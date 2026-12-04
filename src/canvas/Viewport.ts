@@ -136,6 +136,8 @@ export const CanvasViewportProps = Schema.Struct({
 	 * add a suffix after a colon ("home:2") to ask again for the same shape.
 	 */
 	reveal: Schema.optional(Schema.NullOr(Schema.String)),
+	/** top-level frames an agent is drawing: outlined in the agent's color, titled "Generating" */
+	generating: Schema.optional(Schema.Array(Schema.String)),
 	/** report `MovedPointer` for presence */
 	reportPointer: Schema.optional(Schema.Boolean),
 	/** prefix for the ids of new shapes */
@@ -249,6 +251,12 @@ export const CanvasViewportEvents = UiSchema.TaggedEnum({
 	RequestedTool: { tool: CanvasTool },
 	RequestedUndo: {},
 	RequestedRedo: {},
+	/** Mod+C: keep these shapes to paste; the app holds the clipboard (`copyShapes` in Editor.ts) */
+	RequestedCopy: { ids: Schema.Array(Schema.String) },
+	/** Mod+X: copy these shapes, then delete them */
+	RequestedCut: { ids: Schema.Array(Schema.String) },
+	/** Mod+V: paste what was copied (`pasteCanvas` in Editor.ts) */
+	RequestedPaste: {},
 	/** start a comment thread at a world point, on the shape there if any */
 	RequestedComment: { x: Schema.Number, y: Schema.Number, shape: Schema.NullOr(Schema.String) },
 	RequestedOpenPin: { id: Schema.String },
@@ -449,7 +457,7 @@ const Track = Mount.makeStream("CanvasViewport.Track", {}, (node: HTMLElement) =
 				const handled = (e: KeyboardEvent) => {
 					const mod = e.metaKey || e.ctrlKey
 					if (e.key === " " || e.key === "Backspace" || e.key === "Delete" || e.key.startsWith("Arrow") || e.key === "Escape" || e.key === "Enter") return true
-					if (mod && /^[zydgac=+\-0[\]]$/iu.test(e.key)) return true
+					if (mod && /^[zydgacxv=+\-0[\]]$/iu.test(e.key)) return true
 					if (e.shiftKey && /^[012]$/u.test(e.code.replace(/^Digit/u, ""))) return true
 					return false
 				}
@@ -1070,6 +1078,9 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 				case "mod+-": return moved(zoomCenter(stepZoom(m.camera.zoom, -1)))
 				case "mod+z": return { model: m, events: edit ? [CanvasViewportEvents.RequestedUndo()] : [] }
 				case "mod+shift+z": case "mod+y": return { model: m, events: edit ? [CanvasViewportEvents.RequestedRedo()] : [] }
+				case "mod+c": return ids.length === 0 ? none : { model: m, events: [CanvasViewportEvents.RequestedCopy({ ids })] }
+				case "mod+x": return ids.length === 0 || !edit ? none : { model: m, events: [CanvasViewportEvents.RequestedCut({ ids })] }
+				case "mod+v": return edit ? { model: m, events: [CanvasViewportEvents.RequestedPaste()] } : none
 				case "mod+a": {
 					const all = marqueeCandidates(index, m.scope).map((s) => s.id)
 					// in a single board, Mod+A picks its contents
@@ -1175,6 +1186,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 
 const px = (n: number) => `${round(n, 3)}px`
 
+const pulse = stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.45 }, "100%": { opacity: 1 } })
+
 const styles = stylex.create({
 	root: {
 		position: "relative",
@@ -1238,6 +1251,13 @@ const styles = stylex.create({
 	},
 	labelSelected: { color: { default: canvasColor.selection, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.selection } } },
 	labelComponent: { color: { default: canvasColor.component, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.component } } },
+	labelAgent: { color: { default: canvasColor.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": canvasColor.agent } }, fontWeight: 500 },
+	generating: {
+		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "1.6s",
+		animationIterationCount: "infinite",
+		animationTimingFunction: motion.easeInOut,
+	},
 	pill: {
 		position: "absolute",
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
@@ -1667,6 +1687,7 @@ const MeasureLines = (h: H, camera: Camera, measures: ReadonlyArray<Measure>) =>
 })
 
 const overlayTone = stylex.create({
+	agent: { color: canvasColor.agent },
 	selection: { color: canvasColor.selection },
 	guide: { color: canvasColor.guide },
 	measure: { color: canvasColor.measure },
@@ -1810,6 +1831,7 @@ export const CanvasViewport = Html.component({
 
 		const frameLabels = top.filter((s) => (s.kind === "frame" || s.kind === "component") && s.hidden !== true && intersects(boundsOf(live, s), view))
 		const peers = props.peers ?? []
+		const generating = new Set(props.generating ?? [])
 		const pins = (props.pins ?? [])
 		const wires = mode === "prototype" ? props.wires ?? [] : []
 		const editingShape = model.editing === null ? undefined : index.byId.get(model.editing)
@@ -1877,6 +1899,10 @@ export const CanvasViewport = Html.component({
 					if (s === undefined) return null
 					return h.polygon.key(id).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), s.rotation ?? 0)), fill: "none", stroke: peer.color, "stroke-width": "1.5" })
 				}))),
+				generating.size > 0 && h.g.key("generating").attrs(sx(overlayTone.agent)).children([...generating].map((id) => {
+					const s = live.byId.get(id)
+					return s === undefined ? null : h.polygon.key(id).attrs({ points: polygon(cornersOnScreen(camera, box(s.x, s.y, s.w, s.h), 0)), fill: "none", stroke: "currentColor", "stroke-width": "2", ...sx(styles.generating) })
+				})),
 				dropShape !== undefined && h.polygon.key("drop").attrs({ points: polygon(cornersOnScreen(camera, box(dropShape.x, dropShape.y, dropShape.w, dropShape.h), 0)), fill: "none", stroke: "currentColor", "stroke-width": "1", ...sx(overlayTone.selection) }),
 				h.g.key("hover").attrs(sx(overlayTone.selection)).children(
 					hover !== undefined && h.polygon.attrs({ points: polygon(cornersOnScreen(camera, isConnector(hover) ? boundsOf(live, hover) : box(hover.x, hover.y, hover.w, hover.h), isConnector(hover) ? 0 : hover.rotation ?? 0)), fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
@@ -1935,11 +1961,12 @@ export const CanvasViewport = Html.component({
 					const width = f.w * camera.zoom
 					if (width < 24) return null
 					const selected = props.selection.includes(f.id)
+					const busy = generating.has(f.id)
 					return h.div.key(`label-${f.id}`).attrs({
 						"data-shape": f.id, "data-label": "",
-						...sx(styles.label, selected && styles.labelSelected, (f.kind === "component" || f.componentSet === true) && styles.labelComponent,
+						...sx(styles.label, selected && styles.labelSelected, (f.kind === "component" || f.componentSet === true) && styles.labelComponent, busy && styles.labelAgent,
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y - 20, 1)}px)`), dyn.max(px(width))),
-					}).children(f.componentSet === true ? `❖ ${f.name}` : f.kind === "component" ? `◇ ${f.name}` : f.name)
+					}).children(busy ? `✦ Generating: ${f.name}` : f.componentSet === true ? `❖ ${f.name}` : f.kind === "component" ? `◇ ${f.name}` : f.name)
 				}),
 				selScreen !== null && gesture._tag !== "Marquee" && !singleConnector && (() => {
 					const b = selBox!

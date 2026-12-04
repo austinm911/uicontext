@@ -696,53 +696,90 @@ const styles = stylex.create({
  * Fits a line of chips to the room it has: chips that fit whole show, the rest fold into the "+N"
  * chip, whose tooltip and accessible name list them. It measures on mount, when the cell resizes and
  * when the chips change, so a chip is never cut mid-word at any width.
+ *
+ * Every line on the page fits in one pass a frame: show everything, read every width, then hide what
+ * doesn't fit. Reading after each write would lay the page out once per chip, which a grid of tagged
+ * rows turns into seconds.
  */
+const waitingLines = new Set<HTMLElement>()
+let fitFrame = 0
+
+const fitLines = () => {
+	fitFrame = 0
+	const lines = [...waitingLines].filter((node) => node.isConnected)
+	waitingLines.clear()
+	const jobs = lines.flatMap((node) => {
+		const more = node.querySelector<HTMLElement>(":scope > [data-chip-more]")
+		return more === null ? [] : [{ node, more, label: more.firstElementChild as HTMLElement | null, items: [...node.querySelectorAll<HTMLElement>(":scope > [data-chip]")] }]
+	})
+	// write: everything in, and "+N" at its widest
+	for (const { items, more, label } of jobs) {
+		for (const item of items) item.hidden = false
+		more.hidden = false
+		if (label !== null) label.textContent = `+${items.length}`
+	}
+	// read, once for every line; widths in layout pixels, whatever transform scales the page
+	const measured = jobs.map((job) => {
+		const { node, items, more } = job
+		const style = getComputedStyle(node)
+		const box = node.getBoundingClientRect()
+		const scale = node.offsetWidth > 0 && box.width > 0 ? box.width / node.offsetWidth : 1
+		const width = (element: Element) => element.getBoundingClientRect().width / scale
+		return {
+			...job,
+			fits: node.scrollWidth <= node.clientWidth + 1,
+			room: node.clientWidth - (parseFloat(style.paddingInlineStart) || 0) - (parseFloat(style.paddingInlineEnd) || 0),
+			gap: parseFloat(style.columnGap) || 0,
+			widths: items.map(width),
+			moreWidth: width(more),
+		}
+	})
+	// write: hide what doesn't fit
+	for (const { items, more, label, fits, room, gap, widths, moreWidth } of measured) {
+		const all = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, items.length - 1)
+		let shown = items.length
+		if (!fits && all > room + 1) {
+			shown = 0
+			let used = moreWidth
+			for (const w of widths) {
+				if (used + w + gap > room + 1) break
+				used += w + gap
+				shown++
+			}
+			if (shown === items.length) shown--
+		}
+		items.forEach((item, index) => { item.hidden = index >= shown })
+		more.hidden = shown === items.length
+		if (shown === items.length) {
+			more.removeAttribute("title")
+			more.removeAttribute("aria-label")
+			continue
+		}
+		if (label !== null) label.textContent = `+${items.length - shown}`
+		const rest = items.slice(shown).map((item) => item.dataset["chip"] ?? "")
+		more.title = rest.join(", ")
+		more.setAttribute("aria-label", `and ${rest.length} more: ${rest.join(", ")}`)
+	}
+}
+
+const fitSoon = (node: HTMLElement) => {
+	waitingLines.add(node)
+	if (fitFrame === 0) fitFrame = requestAnimationFrame(fitLines)
+}
+
 export const FitChips = Mount.makeStream("Property.FitChips", {}, (node: HTMLElement) =>
 	Stream.callback<never>(() =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
-				const fit = () => {
-					const items = [...node.querySelectorAll<HTMLElement>(":scope > [data-chip]")]
-					const more = node.querySelector<HTMLElement>(":scope > [data-chip-more]")
-					if (more === null) return
-					const label = more.firstElementChild as HTMLElement | null
-					for (const item of items) item.hidden = false
-					more.hidden = true
-					// the room the line has: its width while everything is in it, which max-width caps
-					const room = node.clientWidth
-					if (node.scrollWidth <= room + 1) {
-						more.removeAttribute("title")
-						more.removeAttribute("aria-label")
-						return
-					}
-					more.hidden = false
-					let shown = items.length
-					const hiddenLabels = () => items.slice(shown).map((i) => i.dataset["chip"] ?? "")
-					const update = () => {
-						if (label !== null) label.textContent = `+${items.length - shown}`
-					}
-					do {
-						shown--
-						items[shown]!.hidden = true
-						update()
-					} while (shown > 0 && node.scrollWidth > room + 1)
-					const rest = hiddenLabels()
-					more.title = rest.join(", ")
-					more.setAttribute("aria-label", `and ${rest.length} more: ${rest.join(", ")}`)
-				}
-				let frame = 0
-				const schedule = () => {
-					cancelAnimationFrame(frame)
-					frame = requestAnimationFrame(fit)
-				}
-				fit()
+				const schedule = () => fitSoon(node)
+				schedule()
 				const resize = new ResizeObserver(schedule)
 				if (node.parentElement !== null) resize.observe(node.parentElement)
 				// the chips themselves changing; the "+N" text is a grandchild, so writing it doesn't come back here
 				const mutation = new MutationObserver(schedule)
 				mutation.observe(node, { childList: true })
 				return () => {
-					cancelAnimationFrame(frame)
+					waitingLines.delete(node)
 					resize.disconnect()
 					mutation.disconnect()
 				}

@@ -166,16 +166,28 @@ const LiftOverBottomLayers = Mount.makeStream("Toast.LiftOverBottomLayers", {}, 
 				let frame = 0
 				let lift = -1
 				const sizes = new ResizeObserver(() => schedule())
+				// each element is observed once: observing it again calls back, which would measure every frame
+				const observed = new Set<Element>()
 				const measure = () => {
 					frame = 0
 					const viewport = node.querySelector<HTMLElement>(":scope > [data-toast-viewport]")
 					if (viewport === null) return
-					const height = window.innerHeight
-					const stack = viewport.getBoundingClientRect()
-					let next = 0
-					sizes.disconnect()
-					for (const element of node.ownerDocument.querySelectorAll<HTMLElement>("[data-toast-avoid]")) {
+					// with no toast showing there is nothing to lift, and nothing to measure
+					const avoid = viewport.childElementCount === 0 ? [] : [...node.ownerDocument.querySelectorAll<HTMLElement>("[data-toast-avoid]")]
+					for (const element of observed) {
+						if (avoid.includes(element as HTMLElement)) continue
+						sizes.unobserve(element)
+						observed.delete(element)
+					}
+					for (const element of avoid) {
+						if (observed.has(element)) continue
 						sizes.observe(element)
+						observed.add(element)
+					}
+					const height = window.innerHeight
+					let next = 0
+					const stack = avoid.length === 0 ? null : viewport.getBoundingClientRect()
+					if (stack !== null) for (const element of avoid) {
 						const box = element.getBoundingClientRect()
 						if (box.width === 0 || box.height === 0) continue
 						const below = box.bottom >= height - 96 && box.top > height * 0.35

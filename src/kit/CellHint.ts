@@ -13,12 +13,14 @@ import { hintHost } from "./hint.stylex.ts"
 //     .children(value, reason !== undefined && CellHint(h, hint, reason))
 //
 // The tooltip is `position: fixed` and anchored to its host, so a scroller or a clipped cell around
-// it doesn't cut it off, and it flips above the host near the bottom of the window.
+// it doesn't cut it off, and it flips above the host near the bottom of the window. A host names
+// itself an anchor only while its hint can show: hundreds of named anchors at rest, one per cell,
+// make every layout of the page walk them all.
 
 const ANCHOR = "--uic-cell-hint"
 
 const styles = stylex.create({
-	host: { anchorName: ANCHOR },
+	host: { anchorName: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": ANCHOR }, ":focus": ANCHOR } },
 	hint: {
 		position: "fixed",
 		positionAnchor: ANCHOR,
@@ -62,7 +64,12 @@ const styles = stylex.create({
 			[stylex.when.ancestor(":hover", hintHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 		},
 		transitionProperty: "opacity, visibility",
-		transitionDuration: motion.base,
+		// it leaves at once, as its host stops being an anchor
+		transitionDuration: {
+			default: "0ms",
+			[stylex.when.ancestor(":hover", hintHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": motion.base },
+			[stylex.when.ancestor(":focus", hintHost)]: motion.base,
+		},
 		transitionDelay: {
 			default: "0ms",
 			[stylex.when.ancestor(":hover", hintHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: "500ms", [stylex.when.ancestor(":focus", hintHost)]: "0ms" } },

@@ -1,40 +1,47 @@
-import { Command, Component, Mount, Router, Subscription, UiSchema } from "@effect/ui"
+import { Command, Component, Mount, Router, Subscription, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
-import { answerCanvas, CanvasState, canvasState, changeCanvas } from "../../../canvas/Editor.ts"
+import { answerCanvas, CanvasClipboard, CanvasState, canvasState, changeCanvas, copyShapes, pasteCanvas } from "../../../canvas/Editor.ts"
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { InspectPanel } from "../../../canvas/InspectPanel.ts"
 import { LayerTree } from "../../../canvas/LayerTree.ts"
 import {
-	alignChanges, type CanvasChange, distributeChanges, indexScene, patch, resizeChanges, type Shape, type ShapePatch,
+	alignChanges, type CanvasChange, Constraint, create, distributeChanges, indexScene, patch, remove, reparent, resizeChanges, runCommand, selectionBounds, type Shape,
+	type ShapePatch,
 } from "../../../canvas/Scene.ts"
-import { designTools, ToolPalette } from "../../../canvas/ToolPalette.ts"
+import { designTools, Toolbar } from "../../../canvas/Toolbar.ts"
 import { VersionHistory } from "../../../canvas/VersionHistory.ts"
-import { CanvasMode, CanvasTool, CanvasViewport, CanvasViewportEvents, CanvasWire, framePresets } from "../../../canvas/Viewport.ts"
+import { CanvasMode, CanvasTool, CanvasViewport, CanvasViewportEvents, framePresets } from "../../../canvas/Viewport.ts"
+import { Badge } from "../../../Badge.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
 import { makeRequestNonce } from "../../../kit/RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, shadow, space } from "../../../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../../../tokens.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
-import { detach, reinstance, variantsOf, variantWith } from "../components/instances.ts"
-import { DesignFile, DesignPage, PinnedThread, resolveTokens, TokenMode } from "../domain/Design.ts"
+import { detach, instanceShapes, reinstance, toComponent, variantsOf, variantWith } from "../components/instances.ts"
+import {
+	Animation, animationNames, DesignFile, DesignPage, DevStatus, type Interaction, interactionLabel, PinnedThread, resolveTokens, TokenMode, Trigger, triggerNames,
+} from "../domain/Design.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
+import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 
-// The design editor for one file: pages and layers on the left, the canvas with its floating tools
-// in the middle, and the properties panel on the right, which follows the mode: design edits the
-// selection, prototype links frames, inspect reads specs and code. Comments open from their pins,
-// version history from the file menu, and the Present button plays the prototype. Edits apply at
-// once and save in the background. Below 700px wide the file is view and comment only.
+// The design editor for one file: pages, layers, assets and the agent on the left, the canvas with
+// its toolbar and the agent's prompt bar in the middle, and the properties panel on the right, which
+// follows the mode: design edits the selection, prototype links frames with interactions, inspect
+// reads specs and code and marks frames ready for dev. The agent draws frames onto the canvas while
+// people watch; its work is one undo step. Comments open from their pins, version history from the
+// file menu, and the Present button plays the prototype. Edits apply at once and save in the
+// background. Below 700px wide the file is view and comment only.
 
 export const FilePageProps = Schema.Struct({
 	/** the file as loaded: the page seeds its working copy from it */
@@ -49,20 +56,49 @@ export type FilePageProps = typeof FilePageProps.Type
 const Layout = Schema.Literals(["phone", "tablet", "desktop"])
 type Layout = typeof Layout.Type
 
+/** One request to the design agent and what it did. */
+const AgentRun = Schema.Struct({
+	id: Schema.String,
+	prompt: Schema.String,
+	page: Schema.String,
+	status: Schema.Literals(["working", "done", "stopped"]),
+	/** "Settings": what the frames are of */
+	title: Schema.String,
+	frames: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+	/** the frame it's drawing now */
+	building: Schema.NullOr(Schema.String),
+	layers: Schema.Number,
+	log: Schema.Array(Schema.String),
+	/** where its cursor is, in world units */
+	cursor: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number })),
+	/** presence ticks when it started and ended, for "Worked for 5s" */
+	started: Schema.Number,
+	ended: Schema.NullOr(Schema.Number),
+	/** kept or discarded: it leaves the prompt bar */
+	settled: Schema.Boolean,
+})
+type AgentRun = typeof AgentRun.Type
+
 const FilePageModel = Schema.Struct({
 	pages: Schema.Array(DesignPage),
 	page: Schema.String,
 	canvas: CanvasState,
 	mode: CanvasMode,
 	tokenMode: TokenMode,
-	left: Schema.Literals(["layers", "assets"]),
+	left: Schema.Literals(["layers", "assets", "agent"]),
 	right: Schema.Literals(["design", "comments", "history"]),
 	openPaint: Schema.NullOr(Schema.String),
 	threads: Schema.Array(PinnedThread),
 	activeThread: Schema.NullOr(Schema.String),
 	draftPin: Schema.NullOr(Schema.Struct({ x: Schema.Number, y: Schema.Number, shape: Schema.NullOr(Schema.String) })),
 	outcomes: Schema.Array(Outcome),
-	wires: Schema.Array(CanvasWire),
+	wires: DesignFile.fields.wires,
+	dev: DesignFile.fields.dev,
+	clipboard: CanvasClipboard,
+	prompt: Schema.String,
+	runs: Schema.Array(AgentRun),
+	/** frames visited while presenting, for Back */
+	trail: Schema.Array(Schema.String),
 	versions: DesignFile.fields.versions,
 	viewing: Schema.NullOr(Schema.String),
 	openRuns: Schema.Array(Schema.String),
@@ -77,6 +113,8 @@ const FilePageModel = Schema.Struct({
 	reveal: Schema.NullOr(Schema.String),
 	layout: Layout,
 	tick: Schema.Number,
+	/** collaborators' cursor steps */
+	moved: Schema.Number,
 	nonce: Schema.String,
 })
 type FilePageModel = typeof FilePageModel.Type
@@ -94,18 +132,31 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	PickedTool: { tool: CanvasTool },
 	PickedMode: { mode: CanvasMode },
 	PickedTokenMode: { mode: TokenMode },
-	PickedLeftTab: { tab: Schema.Literals(["layers", "assets"]) },
+	PickedLeftTab: { tab: Schema.Literals(["layers", "assets", "agent"]) },
 	PickedRightTab: { tab: Schema.Literals(["design", "comments", "history"]) },
 	ClickedUndo: {},
 	ClickedRedo: {},
 	ToggledLayers: {},
 	ClickedAsset: { id: Schema.String },
+	ClickedInsertInstance: { id: Schema.String },
+	ClickedAddPage: {},
+	ClickedCreateComponent: {},
+	// agent
+	UpdatedPrompt: { prompt: Schema.String },
+	/** a person pressed Enter in the prompt bar, or an agent asked for a design */
+	SubmittedPrompt: { prompt: Schema.String },
+	ClickedStopAgent: {},
+	ClickedKeepAgent: {},
+	ClickedDiscardAgent: {},
+	ReceivedAgentStep: { run: Schema.String, step: AgentStep },
+	CompletedGenerateDesign: { run: Schema.String },
 	// inspector
 	EditedNumber: { field: Field, value: Schema.Number, live: Schema.Boolean },
 	ShiftedNumber: { field: Field, by: Schema.Number, live: Schema.Boolean },
 	PickedAlign: { edge: Schema.Literals(["left", "hcenter", "right", "top", "vcenter", "bottom"]) },
 	PickedDistribute: { axis: Schema.Literals(["x", "y"]) },
 	PickedSizing: { axis: Schema.Literals(["w", "h"]), value: Schema.Literals(["fixed", "hug", "fill"]) },
+	PickedConstraint: { axis: Schema.Literals(["x", "y"]), value: Constraint },
 	ToggledClip: { clip: Schema.Boolean },
 	PickedPreset: { preset: Schema.String },
 	ToggledAutoLayout: { on: Schema.Boolean },
@@ -135,6 +186,14 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	ClickedMainComponent: {},
 	// prototype
 	PickedLinkTarget: { from: Schema.String, to: Schema.String },
+	PickedTrigger: { from: Schema.String, trigger: Trigger },
+	EditedDelay: { from: Schema.String, delay: Schema.Number },
+	PickedAnimation: { from: Schema.String, animation: Animation },
+	ClickedPlayerBack: {},
+	ClickedRestartPrototype: {},
+	ElapsedPrototypeDelay: { from: Schema.String, to: Schema.String },
+	// inspect
+	PickedDevStatus: { frame: Schema.String, status: Schema.NullOr(DevStatus) },
 	ClickedRemoveLink: { id: Schema.String },
 	ClickedPresent: {},
 	RequestedPlayer: { event: CanvasViewportEvents },
@@ -161,17 +220,18 @@ export const FilePageMessage = UiSchema.TaggedEnum({
 	FailedSave: { seq: Schema.Number },
 	MeasuredWidth: { width: Schema.Number },
 	Ticked: {},
+	MovedPresence: {},
 })
 export type FilePageMessage = typeof FilePageMessage.Type
 
 export class SavePages extends Command.Service<SavePages>()("design-tool/SavePages", {
-	args: { id: Schema.String, pages: Schema.Array(DesignPage), wires: Schema.Array(CanvasWire), at: Schema.String, seq: Schema.Number },
+	args: { id: Schema.String, pages: Schema.Array(DesignPage), wires: DesignFile.fields.wires, dev: DesignFile.fields.dev, at: Schema.String, seq: Schema.Number },
 	success: FilePageMessage,
 	mode: "switch",
 }) {
-	static readonly layer = this.toLayer(Design.useSync((design) => ({ id, pages, wires, at, seq }) =>
+	static readonly layer = this.toLayer(Design.useSync((design) => ({ id, pages, wires, dev, at, seq }) =>
 		// a burst of edits saves once, after it settles
-		Effect.andThen(Effect.sleep("700 millis"), design.savePages(id, pages, wires, at)).pipe(Effect.match({
+		Effect.andThen(Effect.sleep("700 millis"), design.savePages(id, pages, wires, dev, at)).pipe(Effect.match({
 			onSuccess: () => FilePageMessage.SucceededSave({ seq }),
 			onFailure: () => FilePageMessage.FailedSave({ seq }),
 		}))))
@@ -186,6 +246,19 @@ export class SaveVersion extends Command.Service<SaveVersion>()("design-tool/Sav
 			onSuccess: () => FilePageMessage.SucceededSaveVersion({ saved: true }),
 			onFailure: () => FilePageMessage.SucceededSaveVersion({ saved: false }),
 		}))))
+}
+
+/** Streams the agent's steps onto the canvas as it works. Stop interrupts it; what it drew stays. */
+export class GenerateDesign extends Command.Service<GenerateDesign>()("design-tool/GenerateDesign", {
+	args: { run: Schema.String, request: AgentRequest },
+	success: FilePageMessage,
+	stream: true,
+}) {
+	static readonly layer = this.toLayer(DesignAgent.useSync((agent) => ({ run, request }) =>
+		agent.generate(request).pipe(
+			Stream.map((step) => FilePageMessage.ReceivedAgentStep({ run, step })),
+			Stream.concat(Stream.succeed(FilePageMessage.CompletedGenerateDesign({ run }))),
+		)))
 }
 
 /** A new comment's box takes focus as it opens, so people type at once. */
@@ -233,6 +306,58 @@ const patchSelected = (m: FilePageModel, f: (s: Shape) => ShapePatch | null): Re
 const allShapes = (m: FilePageModel) => m.pages.flatMap((p) => (p.id === m.page ? m.canvas.shapes : p.shapes))
 
 const withPages = (m: FilePageModel): ReadonlyArray<DesignPage> => m.pages.map((p) => (p.id === m.page ? { ...p, shapes: m.canvas.shapes } : p))
+
+/** The top-level frame a layer sits in, or the layer itself at the top. */
+const topFrameOf = (index: ReturnType<typeof indexScene>, id: string): Shape | undefined => {
+	let s = index.byId.get(id)
+	while (s !== undefined && (s.parent ?? null) !== null) s = index.byId.get(s.parent!)
+	return s
+}
+
+const interaction = (id: string, from: string, to: string, current?: Interaction): Interaction => {
+	const look = { trigger: current?.trigger ?? "tap", delay: current?.delay ?? 800, animation: current?.animation ?? "smart" } as const
+	return { id, from, to, ...look, label: interactionLabel(look) }
+}
+
+/** The agent's color on the canvas: its cursor and the frames it's drawing. */
+const AGENT = { id: "agent", name: "Design agent", color: "#5B5BD6" }
+
+const suggestions = ["A settings screen", "Onboarding for the habit app", "A paywall with yearly and monthly plans", "A stats screen for this week"]
+
+/** "Worked for 5s": presence ticks are 400ms apart. */
+const workedFor = (run: AgentRun, tick: number) => {
+	const seconds = Math.max(1, Math.round(((run.ended ?? tick) - run.started) * 0.4))
+	return `${new Intl.NumberFormat("en-US").format(seconds)}s`
+}
+
+/**
+ * Wraps loose layers in an auto-layout frame: a row when they sit side by side, a column when they're
+ * stacked, keeping their order on the page and the average gap between them.
+ */
+const stackOf = (scene: ReadonlyArray<Shape>, ids: ReadonlyArray<string>, newId: (n: number) => string) => {
+	const index = indexScene(scene)
+	const items = ids.flatMap((id) => (index.byId.has(id) ? [index.byId.get(id)!] : []))
+	const bounds = selectionBounds(index, ids)
+	if (items.length === 0 || bounds === null) return []
+	const spanX = Math.max(...items.map((s) => s.x + s.w)) - Math.min(...items.map((s) => s.x)) - Math.max(...items.map((s) => s.w))
+	const spanY = Math.max(...items.map((s) => s.y + s.h)) - Math.min(...items.map((s) => s.y)) - Math.max(...items.map((s) => s.h))
+	const row = spanX > spanY
+	const sorted = [...items].sort((a, b) => (row ? a.x - b.x : a.y - b.y))
+	const gaps = sorted.slice(1).map((s, i) => (row ? s.x - (sorted[i]!.x + sorted[i]!.w) : s.y - (sorted[i]!.y + sorted[i]!.h)))
+	const gap = gaps.length === 0 ? 0 : Math.max(0, Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length))
+	const framed = runCommand(scene, ids, "frame", newId)
+	const id = framed.selection[0]!
+	return [
+		{ changes: framed.changes, selection: framed.selection },
+		{
+			changes: [
+				reparent(sorted.map((s) => s.id), id, null),
+				patch([{ id, patch: { name: "Stack", fills: [], clip: false, sizingW: "hug", sizingH: "hug", layout: { direction: row ? "row" : "column", gap, padding: [0, 0, 0, 0], alignX: "start", alignY: "start" } } }]),
+			],
+			selection: [id],
+		},
+	] as const
+}
 
 const defaultEffect = (id: string) => ({ id, kind: "drop-shadow" as const, x: 0, y: 4, blur: 12, spread: 0, color: "#16181D29" })
 
@@ -395,6 +520,50 @@ const styles = stylex.create({
 	player: { position: "absolute", inset: 0, zIndex: 5, display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", backgroundColor: color.panel },
 	playerBar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, fontSize: font.sm, fontWeight: 600 },
 	hint: { color: color.faint, fontSize: font.xs },
+	panelHint: { margin: 0, paddingInline: space.md, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, lineHeight: 1.5 },
+	sectionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", paddingInlineEnd: space.xs },
+	iconButton: {
+		display: "grid",
+		placeItems: "center",
+		width: { default: 24, "@media (pointer: coarse)": 40 },
+		height: { default: 24, "@media (pointer: coarse)": 40 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.base,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	devRow: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.md,
+		borderWidth: 0,
+		borderRadius: radius.sm,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+	},
+	devName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	devHead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
+	actionsRow: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs },
+	fieldRow: { display: "grid", gridTemplateColumns: "88px minmax(0, 1fr)", alignItems: "center", gap: space.sm },
+	number: { fontVariantNumeric: "tabular-nums" },
+	assetRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
+	dockTop: { bottom: "auto", top: space.md },
+	bannerLow: { top: 64 },
+	playerTitle: { fontSize: font.sm, fontWeight: 600 },
+	playerStage: { position: "relative", minHeight: 0, display: "grid" },
 })
 
 const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColor }) })
@@ -405,13 +574,18 @@ const FilePageAgent = Agent.contract({
 	id: () => "design-file",
 	label: (m: FilePageModel) => `Design file, ${m.pages.find((p) => p.id === m.page)?.name ?? ""}`,
 	snapshot: {
-		schema: Schema.Struct({ pages: Schema.Array(Schema.String), page: Schema.String, mode: Schema.String, threads: Schema.Number, versions: Schema.Array(Schema.String) }),
+		schema: Schema.Struct({
+			pages: Schema.Array(Schema.String), page: Schema.String, mode: Schema.String, threads: Schema.Number, versions: Schema.Array(Schema.String),
+			agent: Schema.NullOr(Schema.String), dev: Schema.Array(Schema.String),
+		}),
 		from: (m: FilePageModel) => ({
 			pages: m.pages.map((p) => `${p.id}: ${p.name}`),
 			page: m.page,
 			mode: m.mode,
 			threads: m.threads.filter((t) => t.resolved !== true).length,
 			versions: m.versions.slice(0, 6).map((v) => `${v.id}: ${v.name ?? "Autosave"}`),
+			agent: (() => { const r = m.runs[m.runs.length - 1]; return r === undefined ? null : `${r.status}: ${r.prompt}${r.frames.length > 0 ? ` (${r.frames.map((f) => f.name).join(", ")})` : ""}` })(),
+			dev: Object.entries(m.dev).map(([id, status]) => `${id}: ${status}`),
 		}),
 	},
 	actions: {
@@ -419,6 +593,10 @@ const FilePageAgent = Agent.contract({
 		PickedTokenMode: { description: "Show the file's tokens in light or dark mode" },
 		ClickedPresent: { description: "Play the prototype from the selected frame, or the first linked one" },
 		PickedRightTab: { description: "Show the right panel's design, comments or history tab" },
+		SubmittedPrompt: { description: "Ask the design agent for a screen; it draws three themed variants beside the page's frames" },
+		ClickedStopAgent: { description: "Stop the design agent; what it drew stays" },
+		ClickedDiscardAgent: { description: "Remove the frames the agent's last run drew" },
+		PickedDevStatus: { description: "Mark a top-level frame ready for dev or completed, or back in design (status null)" },
 	},
 })
 
@@ -427,7 +605,10 @@ export const FilePageNoDeps = Html.component({
 	props: FilePageProps,
 	model: FilePageModel,
 	message: FilePageMessage,
-	restore: (model) => ({ ...model, openPaint: null, presenting: null, naming: null, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce() }),
+	restore: (model) => ({
+		...model, openPaint: null, presenting: null, trail: [], naming: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
+		runs: model.runs.map((r) => (r.status === "working" ? { ...r, status: "stopped" as const, building: null, cursor: null, ended: r.started } : r)),
+	}),
 }).make({
 	init: ($) => {
 		const file = $.props.initialFile
@@ -436,16 +617,29 @@ export const FilePageNoDeps = Html.component({
 		return {
 			pages: file.pages, page: page.id, canvas: $.props.node === undefined ? canvas : { ...canvas, selection: [$.props.node] },
 			mode: "design" as const, tokenMode: "light" as const, left: "layers" as const, right: "design" as const, openPaint: null,
-			threads: file.threads, activeThread: null, draftPin: null, outcomes: [], wires: file.wires, versions: file.versions, viewing: null,
+			threads: file.threads, activeThread: null, draftPin: null, outcomes: [], wires: file.wires, dev: file.dev, clipboard: { shapes: [], pastes: 0 },
+			prompt: "", runs: [], trail: [], versions: file.versions, viewing: null,
 			openRuns: [], naming: null, codeFormat: "css" as const, showLayers: false, presenting: null, shown: {}, save: "saved" as const, saveSeq: 0,
-			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, nonce: makeRequestNonce(),
+			edit: 0, reveal: $.props.node ?? null, layout: "desktop" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 		}
 	},
 	subscriptions: ($) => [
 		FilePageAgent($),
 		Subscription.make("FilePage.page", $.props.page, () => Stream.make(FilePageMessage.ChangedPage({ page: $.props.page }))),
 		$.props.node !== undefined && Subscription.make("FilePage.node", $.props.node, () => Stream.make(FilePageMessage.ChangedNode({ node: $.props.node! }))),
-		$.model.presenting === null && Subscription.make("FilePage.presence", null, () => presenceTicks("400 millis").pipe(Stream.map(() => FilePageMessage.Ticked()))),
+		// the clock times the agent's runs; collaborators' cursors move on their own ticks, which stop
+		// for someone who asks for less motion
+		$.model.presenting === null && Subscription.make("FilePage.clock", null, () => Stream.tick("400 millis").pipe(Stream.map(() => FilePageMessage.Ticked()))),
+		$.model.presenting === null && Subscription.make("FilePage.presence", null, () => presenceTicks("400 millis").pipe(Stream.map(() => FilePageMessage.MovedPresence()))),
+		// a frame with an "after delay" link moves on by itself while it's shown
+		(() => {
+			const shown = $.model.presenting
+			if (shown === null) return false
+			const index = indexScene($.model.canvas.shapes)
+			const wire = $.model.wires.find((w) => w.trigger === "delay" && topFrameOf(index, w.from)?.id === shown)
+			return wire !== undefined && Subscription.make("FilePage.delay", `${shown}:${wire.id}:${wire.delay}`, () =>
+				Stream.fromEffect(Effect.as(Effect.sleep(`${Math.max(0, wire.delay)} millis`), FilePageMessage.ElapsedPrototypeDelay({ from: shown, to: wire.to }))))
+		})(),
 	],
 	update: ($, message: FilePageMessage) => {
 		const m = $.model
@@ -453,7 +647,7 @@ export const FilePageNoDeps = Html.component({
 		const viewOnly = m.layout === "phone" || m.viewing !== null
 		const save = (next: FilePageModel) => {
 			const seq = next.saveSeq + 1
-			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SavePages.make({ id: p.initialFile.id, pages: withPages(next), wires: next.wires, at: p.now, seq }))
+			return $.set({ ...next, save: "saving", saveSeq: seq }).run(SavePages.make({ id: p.initialFile.id, pages: withPages(next), wires: next.wires, dev: next.dev, at: p.now, seq }))
 		}
 		const apply = (changes: ReadonlyArray<CanvasChange>, live = false, group?: string) => {
 			if (changes.length === 0 || viewOnly) return $.set(m)
@@ -473,6 +667,18 @@ export const FilePageNoDeps = Html.component({
 		const paintsOf = (list: PaintListName, f: (paints: ReadonlyArray<NonNullable<Shape["fills"]>[number]>, s: Shape) => ReadonlyArray<NonNullable<Shape["fills"]>[number]>) =>
 			patchSelected(m, (s) => ({ [list]: f(s[list] ?? [], s) }))
 		const paintAt = (list: PaintListName, id: string) => selected(m)[0]?.[list]?.findIndex((x) => x.id === id) ?? -1
+		const newId = (n: number) => `${m.nonce.slice(0, 6)}-${m.canvas.made + n}`
+		// several changes as one undo step, with the selection they leave
+		const commitAll = (steps: ReadonlyArray<{ readonly changes: ReadonlyArray<CanvasChange>; readonly selection?: ReadonlyArray<string> }>) => {
+			if (viewOnly || steps.every((x) => x.changes.length === 0)) return $.set(m)
+			const group = `edit:${m.edit}:${m.nonce.slice(0, 4)}`
+			const canvas = steps.reduce((c, x) => changeCanvas(c, x.changes, { group, ...(x.selection !== undefined && { selection: x.selection }) }), m.canvas)
+			return save({ ...m, canvas: { ...canvas, made: m.canvas.made + 64 }, edit: m.edit + 1 })
+		}
+		const run = m.runs[m.runs.length - 1]
+		const updateRun = (id: string, f: (r: AgentRun) => AgentRun) => m.runs.map((r) => (r.id === id ? f(r) : r))
+		const wireFrom = (from: string, f: (w: Interaction) => Interaction) =>
+			save({ ...m, wires: m.wires.map((w) => (w.from === from ? (() => { const next = f(w); return { ...next, label: interactionLabel(next) } })() : w)), edit: m.edit + 1 })
 		switch (message._tag) {
 			case "RequestedCanvas": {
 				const e = message.event
@@ -482,7 +688,19 @@ export const FilePageNoDeps = Html.component({
 					case "RequestedOpenPin":
 						return $.set({ ...m, activeThread: e.id, draftPin: null, right: "comments" })
 					case "RequestedLink":
-						return save({ ...m, wires: [...m.wires.filter((w) => w.from !== e.from), { id: `w-${m.nonce.slice(0, 6)}-${m.wires.length}`, from: e.from, to: e.to, label: "On tap → Smart animate" }] })
+						return save({ ...m, wires: [...m.wires.filter((w) => w.from !== e.from), interaction(`w-${m.nonce.slice(0, 6)}-${m.edit}`, e.from, e.to, m.wires.find((w) => w.from === e.from))], edit: m.edit + 1 })
+					case "RequestedCopy":
+						return $.set({ ...m, clipboard: copyShapes(m.canvas.shapes, e.ids) })
+					case "RequestedCut": {
+						if (viewOnly) return $.set(m)
+						const clipboard = copyShapes(m.canvas.shapes, e.ids)
+						return save({ ...m, clipboard, canvas: changeCanvas(m.canvas, [remove(e.ids)], { selection: [] }), edit: m.edit + 1 })
+					}
+					case "RequestedPaste": {
+						if (viewOnly || m.clipboard.shapes.length === 0) return $.set(m)
+						const pasted = pasteCanvas(m.canvas, m.clipboard, `${m.nonce.slice(0, 6)}-v`)
+						return save({ ...m, canvas: pasted.canvas, clipboard: pasted.clipboard, edit: m.edit + 1 })
+					}
 					case "MovedPointer":
 					case "LeftPointer":
 					case "MovedCamera":
@@ -510,7 +728,13 @@ export const FilePageNoDeps = Html.component({
 				const pages = withPages(m)
 				const shapes = pages.find((x) => x.id === page.id)!.shapes
 				const node = p.node !== undefined && shapes.some((s) => s.id === p.node) ? p.node : null
-				return $.set({ ...m, pages, page: page.id, canvas: { ...canvasState(shapes), tool: m.canvas.tool, selection: node === null ? [] : [node] }, openPaint: null, activeThread: null, draftPin: null, reveal: node === null ? null : `${node}:${m.tick}` })
+				const next = $.set({
+					...m, pages, page: page.id, canvas: { ...canvasState(shapes), tool: m.canvas.tool, selection: node === null ? [] : [node] }, openPaint: null, activeThread: null, draftPin: null,
+					reveal: node === null ? null : `${node}:${m.tick}`,
+					// the agent draws on the page it was asked on: leaving stops it
+					runs: run?.status === "working" ? updateRun(run.id, (x) => ({ ...x, status: "stopped", building: null, cursor: null, ended: m.tick, log: [...x.log, "Stopped: you left the page"] })) : m.runs,
+				})
+				return run?.status === "working" ? next.run(Command.interrupt(GenerateDesign)) : next
 			}
 			case "ChangedNode":
 				return $.set({ ...m, canvas: { ...m.canvas, selection: [message.node] }, reveal: `${message.node}:${m.tick}` })
@@ -532,6 +756,104 @@ export const FilePageNoDeps = Html.component({
 				return $.set({ ...m, showLayers: !m.showLayers })
 			case "ClickedAsset": {
 				return goTo(message.id)
+			}
+			case "ClickedInsertInstance": {
+				const all = allShapes(m)
+				const main = all.find((x) => x.id === message.id)
+				if (main === undefined || viewOnly) return $.set(m)
+				const index = indexScene(m.canvas.shapes)
+				// into the selected frame's middle, or beside everything on the page
+				const target = m.canvas.selection.length === 1 ? topFrameOf(index, m.canvas.selection[0]!) : undefined
+				const frame = target?.kind === "frame" && target.componentSet !== true ? target : undefined
+				const bounds = selectionBounds(index, (index.children.get(null) ?? []).map((x) => x.id))
+				const x = frame !== undefined ? Math.round(frame.x + (frame.w - main.w) / 2) : Math.round((bounds?.x ?? 0) + (bounds?.w ?? 0) + 80)
+				const y = frame !== undefined ? Math.round(frame.y + (frame.h - main.h) / 2) : Math.round(bounds?.y ?? 0)
+				const id = newId(0)
+				return commitAll([{ changes: [create(instanceShapes(all, main.id, id, x, y, frame?.id ?? null))], selection: [id] }])
+			}
+			case "ClickedAddPage": {
+				if (viewOnly) return $.set(m)
+				const id = `page-${m.nonce.slice(0, 6)}-${m.pages.length}`
+				const pages = [...withPages(m), { id, name: `Page ${m.pages.length + 1}`, shapes: [] }]
+				return save({ ...m, pages, edit: m.edit + 1 }).run(Router.push(DesignRoute, DesignRoute.Page({ params: { page: id } })).pipe(Command.asNoop))
+			}
+			case "ClickedCreateComponent": {
+				const ids = m.canvas.selection
+				if (ids.length === 0) return $.set(m)
+				if (ids.length === 1) {
+					const made = toComponent(m.canvas.shapes, ids[0]!, newId(0))
+					return commitAll([{ changes: made.changes, selection: [made.id] }])
+				}
+				// several layers become one component around them
+				const framed = runCommand(m.canvas.shapes, ids, "frame", newId)
+				const wrapped = changeCanvas(m.canvas, framed.changes, { selection: framed.selection })
+				const made = toComponent(wrapped.shapes, framed.selection[0]!, newId(32))
+				return commitAll([{ changes: framed.changes, selection: framed.selection }, { changes: [...made.changes, patch([{ id: made.id, patch: { name: "Component", fills: [], clip: false } }])], selection: [made.id] }])
+			}
+			case "UpdatedPrompt":
+				return $.set({ ...m, prompt: message.prompt })
+			case "SubmittedPrompt": {
+				const prompt = message.prompt.trim()
+				if (prompt === "" || viewOnly || run?.status === "working") return $.set(m)
+				const index = indexScene(m.canvas.shapes)
+				const bounds = selectionBounds(index, (index.children.get(null) ?? []).map((x) => x.id))
+				const id = `run-${m.nonce.slice(0, 6)}-${m.runs.length}`
+				const all = allShapes(m)
+				const next: AgentRun = {
+					id, prompt, page: m.page, status: "working", title: "", frames: [], building: null, layers: 0, log: [], cursor: null,
+					started: m.tick, ended: null, settled: false,
+				}
+				return $.set({ ...m, prompt: "", runs: [...m.runs.slice(-9), next] }).run(GenerateDesign.make({
+					run: id,
+					request: {
+						prompt, prefix: id, colors: p.initialFile.colors,
+						x: bounds === null ? 0 : Math.round(bounds.x + bounds.w + 160), y: bounds === null ? 0 : Math.round(bounds.y),
+						components: all.filter((x) => x.kind === "component" || all.some((c) => c.kind === "component" && x.parent === c.id)),
+					},
+				}))
+			}
+			case "ReceivedAgentStep": {
+				const r = m.runs.find((x) => x.id === message.run)
+				if (r === undefined || r.status !== "working") return $.set(m)
+				const step = message.step
+				switch (step._tag) {
+					case "Thought":
+						return $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, log: [...x.log, step.text] })) })
+					case "Planned":
+						return $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, title: step.title, frames: step.frames, log: [...x.log, `Drawing ${step.frames.map((f) => f.name).join(", ")}`] })) })
+					case "Finished":
+						return $.set({ ...m, runs: updateRun(r.id, (x) => ({ ...x, log: [...x.log, step.summary] })) })
+					case "Drew": {
+						if (r.page !== m.page) return $.set(m)
+						// the agent's whole run is one undo step
+						const canvas = changeCanvas(m.canvas, [create(step.shapes)], { group: `agent:${r.id}` })
+						const last = step.shapes[step.shapes.length - 1]!
+						const top = step.shapes.some((x) => x.id === step.frame)
+						const cursor = { x: Math.round(last.x + Math.min(last.w, 240) * 0.7), y: Math.round(last.y + Math.min(last.h, 120) * 0.8) }
+						const runs = updateRun(r.id, (x) => ({ ...x, building: top ? x.building : step.frame, layers: x.layers + (top ? 0 : step.shapes.length), cursor }))
+						// once the frames are in place, bring the whole row into view
+						const reveal = top && step.frame === r.frames[r.frames.length - 1]?.id ? `all:${r.id}` : m.reveal
+						return save({ ...m, canvas, runs, reveal, edit: m.edit + 1 })
+					}
+				}
+				return $.set(m)
+			}
+			case "CompletedGenerateDesign":
+				return $.set({ ...m, runs: updateRun(message.run, (x) => (x.status === "working" ? { ...x, status: "done", building: null, cursor: null, ended: m.tick } : x)) })
+			case "ClickedStopAgent":
+				return run === undefined || run.status !== "working"
+					? $.set(m)
+					: $.set({ ...m, runs: updateRun(run.id, (x) => ({ ...x, status: "stopped", building: null, cursor: null, ended: m.tick, log: [...x.log, "Stopped"] })) }).run(Command.interrupt(GenerateDesign))
+			case "ClickedKeepAgent":
+				return run === undefined ? $.set(m) : $.set({ ...m, runs: updateRun(run.id, (x) => ({ ...x, settled: true })) })
+			case "ClickedDiscardAgent": {
+				if (run === undefined) return $.set(m)
+				const index = indexScene(m.canvas.shapes)
+				const ids = run.frames.map((f) => f.id).filter((id) => index.byId.has(id))
+				const runs = updateRun(run.id, (x) => ({ ...x, settled: true, log: [...x.log, "Discarded"] }))
+				return ids.length === 0 || viewOnly
+					? $.set({ ...m, runs })
+					: save({ ...m, runs, canvas: changeCanvas(m.canvas, [remove(ids)], { selection: m.canvas.selection.filter((id) => !ids.includes(id)) }), edit: m.edit + 1 })
 			}
 			case "EditedNumber":
 			case "ShiftedNumber": {
@@ -570,16 +892,22 @@ export const FilePageNoDeps = Html.component({
 				return apply(distributeChanges(m.canvas.shapes, m.canvas.selection, message.axis))
 			case "PickedSizing":
 				return apply(patchSelected(m, () => (message.axis === "w" ? { sizingW: message.value } : { sizingH: message.value })))
+			case "PickedConstraint":
+				return apply(patchSelected(m, (s) => ({ constraints: { x: s.constraints?.x ?? "start", y: s.constraints?.y ?? "start", [message.axis]: message.value } })))
 			case "ToggledClip":
 				return apply(patchSelected(m, () => ({ clip: message.clip })))
 			case "PickedPreset": {
 				const preset = framePresets.find((x) => x.value === message.preset)
 				return preset === undefined ? $.set(m) : apply(selected(m).map((s) => resizeChanges(m.canvas.shapes, [s.id], s, { ...s, w: preset.w, h: preset.h })))
 			}
-			case "ToggledAutoLayout":
+			case "ToggledAutoLayout": {
+				const sel = selected(m)
+				const loose = sel.length > 1 || sel.some((s) => s.kind !== "frame" && s.kind !== "component" && s.kind !== "instance")
+				if (message.on && loose) return commitAll(stackOf(m.canvas.shapes, m.canvas.selection, newId))
 				return apply(patchSelected(m, (s) => message.on
 					? { layout: { direction: "column", gap: 12, padding: [16, 16, 16, 16], alignX: "start", alignY: "start" }, sizingW: s.sizingW ?? "fixed", sizingH: "hug" }
 					: { layout: undefined, sizingW: undefined, sizingH: undefined }))
+			}
 			case "PickedDirection":
 				return apply(patchSelected(m, (s) => (s.layout === undefined ? null : { layout: { ...s.layout, direction: message.direction } })))
 			case "PickedLayoutAlign":
@@ -665,7 +993,27 @@ export const FilePageNoDeps = Html.component({
 				return main === undefined ? $.set(m) : goTo(main)
 			}
 			case "PickedLinkTarget":
-				return save({ ...m, wires: [...m.wires.filter((w) => w.from !== message.from), ...(message.to === "" ? [] : [{ id: `w-${m.nonce.slice(0, 6)}-${m.edit}`, from: message.from, to: message.to, label: "On tap → Smart animate" }])], edit: m.edit + 1 })
+				return save({ ...m, wires: [...m.wires.filter((w) => w.from !== message.from), ...(message.to === "" ? [] : [interaction(`w-${m.nonce.slice(0, 6)}-${m.edit}`, message.from, message.to, m.wires.find((w) => w.from === message.from))])], edit: m.edit + 1 })
+			case "PickedTrigger":
+				return wireFrom(message.from, (w) => ({ ...w, trigger: message.trigger }))
+			case "EditedDelay":
+				return wireFrom(message.from, (w) => ({ ...w, delay: Math.max(0, Math.round(message.delay)) }))
+			case "PickedAnimation":
+				return wireFrom(message.from, (w) => ({ ...w, animation: message.animation }))
+			case "ElapsedPrototypeDelay":
+				return m.presenting === message.from ? $.set({ ...m, presenting: message.to, trail: [...m.trail, message.from] }) : $.set(m)
+			case "ClickedPlayerBack": {
+				const back = m.trail[m.trail.length - 1]
+				return back === undefined ? $.set(m) : $.set({ ...m, presenting: back, trail: m.trail.slice(0, -1) })
+			}
+			case "ClickedRestartPrototype": {
+				const first = m.trail[0]
+				return first === undefined ? $.set(m) : $.set({ ...m, presenting: first, trail: [] })
+			}
+			case "PickedDevStatus": {
+				const { [message.frame]: _, ...rest } = m.dev
+				return save({ ...m, dev: message.status === null ? rest : { ...rest, [message.frame]: message.status }, edit: m.edit + 1 })
+			}
 			case "ClickedRemoveLink":
 				return save({ ...m, wires: m.wires.filter((w) => w.id !== message.id), edit: m.edit + 1 })
 			case "ClickedPresent": {
@@ -674,7 +1022,7 @@ export const FilePageNoDeps = Html.component({
 				const sel = selected(m)[0]
 				const top = sel === undefined ? undefined : [sel, ...frames].find((f) => f.parent === null || f.parent === undefined)
 				const start = top?.kind === "frame" ? top.id : (frames.find((f) => m.wires.some((w) => w.to === f.id || indexScene(m.canvas.shapes).byId.get(w.from)?.parent === f.id)) ?? frames[0])?.id
-				return start === undefined ? $.set(m) : $.set({ ...m, presenting: start })
+				return start === undefined ? $.set(m) : $.set({ ...m, presenting: start, trail: [] })
 			}
 			case "RequestedPlayer": {
 				const e = message.event
@@ -685,14 +1033,14 @@ export const FilePageNoDeps = Html.component({
 					let at: string | null = id
 					while (at !== null) {
 						const wire = m.wires.find((w) => w.from === at)
-						if (wire !== undefined) return $.set({ ...m, presenting: wire.to })
+						if (wire !== undefined && wire.trigger === "tap") return $.set({ ...m, presenting: wire.to, trail: [...m.trail, m.presenting] })
 						at = index.byId.get(at)?.parent ?? null
 					}
 				}
 				return $.set(m)
 			}
 			case "ClickedClosePlayer":
-				return $.set({ ...m, presenting: null })
+				return $.set({ ...m, presenting: null, trail: [] })
 			case "PickedCodeFormat":
 				return $.set({ ...m, codeFormat: message.format })
 			case "RequestedComments": {
@@ -769,6 +1117,8 @@ export const FilePageNoDeps = Html.component({
 				if (layout === m.layout) return $.set(m)
 				return $.set({ ...m, layout, mode: layout === "phone" ? "design" : m.mode, canvas: layout === "phone" && !["select", "hand", "comment"].includes(m.canvas.tool) ? { ...m.canvas, tool: "select" } : m.canvas })
 			}
+			case "MovedPresence":
+				return $.set({ ...m, moved: m.moved + 1 })
 			case "Ticked":
 				return $.set({ ...m, tick: m.tick + 1 })
 		}
@@ -787,7 +1137,7 @@ export const FilePageNoDeps = Html.component({
 		const peers = file.collaborators.map((c, i) => {
 			const thread = m.threads.filter((t) => t.page === m.page)[i]
 			const anchor = thread === undefined ? { x: 200 + i * 300, y: 200 } : { x: thread.x + 40, y: thread.y + 60 }
-			return { id: c.id, name: c.name.split(" ")[0]!, color: c.color, cursor: m.presenting === null ? peerCursor(anchor, m.tick, i * 2.1) : null, selection: thread?.shape === null || thread?.shape === undefined ? [] : [thread.shape] }
+			return { id: c.id, name: c.name.split(" ")[0]!, color: c.color, cursor: m.presenting === null ? peerCursor(anchor, m.moved, i * 2.1) : null, selection: thread?.shape === null || thread?.shape === undefined ? [] : [thread.shape] }
 		})
 		const tool = m.canvas.tool as CanvasTool
 		const canEdit = !phone && viewing === null
@@ -800,17 +1150,34 @@ export const FilePageNoDeps = Html.component({
 		const presenting = m.presenting === null ? undefined : index.byId.get(m.presenting)
 		const playerShapes = presenting === undefined ? [] : resolveTokens([presenting, ...descendantsOfIndex(index, presenting.id)], file.colors, m.tokenMode)
 		const frames = (index.children.get(null) ?? []).filter((s) => s.kind === "frame" && s.componentSet !== true)
+		const run = m.runs[m.runs.length - 1]
+		const working = run?.status === "working" && run.page === m.page ? run : undefined
+		const generating = working === undefined ? [] : working.frames.map((f) => f.id).slice(Math.max(0, working.frames.findIndex((f) => f.id === working.building)))
+		const agentPeer = working?.cursor === null || working === undefined ? [] : [{ id: AGENT.id, name: AGENT.name, color: AGENT.color, cursor: working.cursor }]
+		const devFrames = m.pages.flatMap((pg) => (pg.id === m.page ? m.canvas.shapes : pg.shapes).filter((s) => (s.parent ?? null) === null && m.dev[s.id] !== undefined).map((s) => ({ page: pg, shape: s, status: m.dev[s.id]! })))
 
 		const leftPanel = h.aside.key("left").attrs({ "aria-label": "Pages and layers", ...sx(styles.left, m.layout !== "desktop" && styles.leftOverlay) }).children(
 			h.div.attrs(sx(styles.tabs)).children(SegmentedControl(h, {
 				key: "left-tab", label: "Left panel", size: "sm", fullWidth: true, value: m.left,
-				options: [{ value: "layers", label: "Layers" }, { value: "assets", label: "Assets" }],
-				onPick: (tab) => FilePageMessage.PickedLeftTab({ tab: tab === "assets" ? "assets" : "layers" }),
+				options: [{ value: "layers", label: "Layers" }, { value: "assets", label: "Assets" }, { value: "agent", label: "Agent" }],
+				onPick: (tab) => FilePageMessage.PickedLeftTab({ tab: tab === "assets" ? "assets" : tab === "agent" ? "agent" : "layers" }),
 			})),
+			m.left === "layers" && m.mode === "inspect" && h.section.key("ready").attrs({ "aria-label": "Ready for dev", ...sx(styles.pages) }).children(
+				h.p.attrs(sx(styles.sectionLabel)).children(`Ready for dev · ${new Intl.NumberFormat("en-US").format(devFrames.filter((d) => d.status === "ready").length)}`),
+				devFrames.length === 0
+					? h.p.attrs(sx(styles.panelHint)).children("Select a frame and mark it ready, so developers know what to build.")
+					: devFrames.map((d) => h.button.key(d.shape.id).attrs({ type: "button", ...sx(styles.devRow) }).on("click", FilePageMessage.ClickedAsset({ id: d.shape.id })).children(
+						h.span.attrs(sx(styles.devName)).children(d.shape.name),
+						Badge(h, { tone: d.status === "ready" ? "success" : "neutral", size: "sm" }).children(d.status === "ready" ? "Ready" : "Completed"),
+					)),
+			),
 			m.left === "layers"
 				? [
 					h.nav.key("pages").attrs({ "aria-label": "Pages", ...sx(styles.pages) }).children(
-						h.p.attrs(sx(styles.sectionLabel)).children("Pages"),
+						h.div.attrs(sx(styles.sectionHead)).children(
+							h.p.attrs(sx(styles.sectionLabel)).children("Pages"),
+							canEdit && h.button.attrs({ type: "button", "aria-label": "Add page", title: "Add page", ...sx(styles.iconButton) }).on("click", FilePageMessage.ClickedAddPage()).children("+"),
+						),
 						m.pages.map((pg) => h.a.key(pg.id).attrs({ href: pageHref(pg.id), "aria-current": pg.id === m.page ? "page" : undefined, ...sx(styles.pageLink, pg.id === m.page && styles.pageOn) }).children(pg.name)),
 					),
 					h.div.key("tree").attrs(sx(styles.tree)).children(LayerTree(h, {
@@ -819,10 +1186,19 @@ export const FilePageNoDeps = Html.component({
 						onEmit: (event) => FilePageMessage.RequestedLayers({ event: event as never }),
 					})),
 				]
+				: m.left === "agent"
+				? AgentPanel(h, m, canEdit)
 				: h.div.key("assets").attrs(sx(styles.assets)).children(
 					h.p.attrs(sx(styles.sectionLabel)).children("Components"),
 					m.pages.flatMap((pg) => (pg.id === m.page ? m.canvas.shapes : pg.shapes).filter((s) => s.componentSet === true || (s.kind === "component" && (s.parent ?? null) === null)))
-						.map((s) => h.button.key(s.id).attrs({ type: "button", ...sx(styles.assetButton) }).on("click", FilePageMessage.ClickedAsset({ id: s.id })).children(s.componentSet === true ? `❖ ${s.name}` : `◇ ${s.name}`)),
+						.map((s) => {
+							// a set inserts its first variant
+							const main = s.componentSet === true ? all.find((x) => x.parent === s.id && x.kind === "component") : s
+							return h.div.key(s.id).attrs(sx(styles.assetRow)).children(
+								h.button.attrs({ type: "button", title: `Go to ${s.name}`, ...sx(styles.assetButton) }).on("click", FilePageMessage.ClickedAsset({ id: s.id })).children(s.componentSet === true ? `❖ ${s.name}` : `◇ ${s.name}`),
+								canEdit && main !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Insert ${s.name}` }).on("click", FilePageMessage.ClickedInsertInstance({ id: main.id })).children("Insert"),
+							)
+						}),
 					h.p.attrs(sx(styles.sectionLabel)).children("Color"),
 					SegmentedControl(h, { key: "token-mode", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onPick: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
 					file.colors.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(
@@ -838,29 +1214,59 @@ export const FilePageNoDeps = Html.component({
 		const designPanel = () => {
 			if (m.mode === "inspect") {
 				const s = sel[0] ?? null
-				return InspectPanel(h, {
+				const top = s === null ? undefined : topFrameOf(index, s.id)
+				const status = top === undefined ? undefined : m.dev[top.id]
+				return [top !== undefined && top.kind === "frame" && h.div.key("dev").attrs(sx(styles.group)).children(
+					h.div.attrs(sx(styles.devHead)).children(
+						h.h3.attrs(sx(styles.groupTitle, styles.devName)).children(top.name),
+						status !== undefined && Badge(h, { tone: status === "ready" ? "success" : "neutral", size: "sm", dot: true }).children(status === "ready" ? "Ready for dev" : "Completed"),
+					),
+					h.p.attrs(sx(styles.hint)).children(status === undefined ? "In design. Mark it ready when developers can build it." : status === "ready" ? "Developers can build this frame. Mark it completed once it ships." : "Built and shipped."),
+					!phone && h.div.attrs(sx(styles.actionsRow)).children(
+						status === undefined && Button(h, { size: "sm", tone: "primary" }).on("click", FilePageMessage.PickedDevStatus({ frame: top.id, status: "ready" })).children("Mark ready for dev"),
+						status === "ready" && Button(h, { size: "sm" }).on("click", FilePageMessage.PickedDevStatus({ frame: top.id, status: "completed" })).children("Mark as completed"),
+						status !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.PickedDevStatus({ frame: top.id, status: null })).children("Back to design"),
+					),
+				), InspectPanel(h, {
 					shape: s === null ? null : resolveTokens([s], file.colors, m.tokenMode)[0]!,
 					parent: s === null ? null : index.byId.get(s.parent ?? "") ?? null,
 					...(s?.component !== undefined && { main: all.find((x) => x.id === s.component)! }),
 					format: m.codeFormat,
 					onFormat: (format) => FilePageMessage.PickedCodeFormat({ format }),
-				})
+				})]
 			}
 			if (m.mode === "prototype") {
 				const s = sel[0]
 				if (s === undefined) return h.p.attrs(sx(styles.empty)).children(m.wires.length === 0 ? "Select a layer, then drag its + onto a frame to link them." : `${m.wires.length === 1 ? "1 link" : `${m.wires.length} links`} on this page. Select a layer to change its link, or press Present.`)
 				const wire = m.wires.find((w) => w.from === s.id)
+				const field = <C extends View.Input<FilePageMessage>>(id: string, label: string, control: C) =>
+					h.div.key(id).attrs(sx(styles.fieldRow)).children(h.label.attrs({ for: id, ...sx(styles.hint) }).children(label), control)
 				return h.div.attrs(sx(styles.group)).children(
-					h.h3.attrs(sx(styles.groupTitle)).children("Interaction"),
-					h.label.attrs({ for: "link-target", ...sx(styles.hint) }).children("On tap, navigate to"),
-					h.select.attrs({ id: "link-target", ...sx(styles.select) })
+					h.div.attrs(sx(styles.devHead)).children(
+						h.h3.attrs(sx(styles.groupTitle)).children("Interaction"),
+						wire !== undefined && h.span.attrs(sx(styles.hint)).children(s.name),
+					),
+					wire !== undefined && field("link-trigger", "Trigger", h.select.attrs({ id: "link-trigger", ...sx(styles.select) })
+						.on("change", ({ value }) => FilePageMessage.PickedTrigger({ from: s.id, trigger: value === "delay" ? "delay" : "tap" }))
+						.children((["tap", "delay"] as const).map((t) => h.option.key(t).attrs({ value: t }).selected(wire.trigger === t).children(triggerNames[t])))),
+					wire?.trigger === "delay" && h.div.key("delay").attrs(sx(styles.fieldRow)).children(
+						h.label.attrs({ for: "link-delay", ...sx(styles.hint) }).children("Delay (ms)"),
+						h.input.attrs({ id: "link-delay", type: "number", min: "0", step: "100", inputmode: "numeric", ...sx(styles.select, styles.number) }).value(String(wire.delay))
+							.on("change", ({ value }) => FilePageMessage.EditedDelay({ from: s.id, delay: Number(value) || 0 })),
+					),
+					field("link-target", wire === undefined ? "On tap, navigate to" : "Navigate to", h.select.attrs({ id: "link-target", ...sx(styles.select) })
 						.on("change", ({ value }) => FilePageMessage.PickedLinkTarget({ from: s.id, to: value }))
 						.children(
 							h.option.attrs({ value: "" }).selected(wire === undefined).children("None"),
 							frames.filter((f) => f.id !== s.id).map((f) => h.option.key(f.id).attrs({ value: f.id }).selected(wire?.to === f.id).children(f.name)),
-						),
-					wire !== undefined && h.p.attrs(sx(styles.hint)).children("Smart animate · 300ms ease out"),
-					wire !== undefined && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedRemoveLink({ id: wire.id })).children("Remove link"),
+						)),
+					wire !== undefined && field("link-animation", "Animation", h.select.attrs({ id: "link-animation", ...sx(styles.select) })
+						.on("change", ({ value }) => FilePageMessage.PickedAnimation({ from: s.id, animation: value === "instant" ? "instant" : value === "dissolve" ? "dissolve" : value === "slide" ? "slide" : "smart" }))
+						.children((["instant", "dissolve", "slide", "smart"] as const).map((a) => h.option.key(a).attrs({ value: a }).selected(wire.animation === a).children(animationNames[a])))),
+					wire !== undefined && h.div.attrs(sx(styles.actionsRow)).children(
+						Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedPresent()).children("Preview"),
+						Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedRemoveLink({ id: wire.id })).children("Remove link"),
+					),
 				)
 			}
 			if (sel.length === 0) {
@@ -887,6 +1293,7 @@ export const FilePageNoDeps = Html.component({
 				openPaint: m.openPaint,
 				swatches: docColors,
 				tokens: tokenSwatches,
+				canCreateComponent: canEdit && sel.every((x) => x.kind !== "component" && x.kind !== "instance" && x.componentSet !== true),
 				on: inspectorEvents,
 			})
 		}
@@ -989,7 +1396,8 @@ export const FilePageNoDeps = Html.component({
 							tool: viewing === null ? tool : "select",
 							mode: viewing !== null ? "inspect" : m.mode,
 							can: canEdit ? ["edit", "comment"] : ["comment"],
-							peers,
+							peers: [...peers, ...agentPeer],
+							generating,
 							pins: pageThreads.filter((t) => t.resolved !== true).map((t) => ({ id: t.id, x: t.x, y: t.y, author: t.comments[0]?.actor.name ?? "", color: file.collaborators.find((c) => c.id === t.comments[0]?.actor.id)?.color ?? file.me.color, count: t.comments.length, preview: t.comments[0]?.body ?? "" })),
 							activePin: m.activeThread,
 							wires: m.wires,
@@ -999,20 +1407,22 @@ export const FilePageNoDeps = Html.component({
 						},
 						onEmit: (event) => FilePageMessage.RequestedCanvas({ event }),
 					}),
-					viewing !== null && h.div.attrs({ role: "status", ...sx(styles.banner) }).children(
+					viewing !== null && h.div.attrs({ role: "status", ...sx(styles.banner, !phone && styles.bannerLow) }).children(
 						`Viewing ${m.versions.find((v) => v.id === m.viewing)?.name ?? "an earlier version"}`,
 						!phone && Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedRestore({ id: m.viewing! })).children("Restore"),
 						Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedBackToCurrent()).children("Back to current"),
 					),
-					h.div.attrs(sx(styles.dock)).children(ToolPalette(h, {
+					phone && h.div.attrs({ role: "note", ...sx(styles.banner) }).children("View only on small screens. Edit on a computer."),
+					canEdit && PromptBar(h, m, working !== undefined || (run !== undefined && !run.settled && run.page === m.page) ? run : undefined),
+					h.div.attrs(sx(styles.dock, !phone && styles.dockTop)).children(Toolbar(h, {
 						tool: viewing === null ? tool : "select",
 						groups: phone ? designTools.filter((g) => g.id === "pointer" || g.id === "comment") : designTools,
 						shown: m.shown as Readonly<Record<string, CanvasTool>>,
 						onPick: (picked) => FilePageMessage.PickedTool({ tool: picked }),
 						...(m.layout === "desktop" && { mode: { value: m.mode, options: ["design", "prototype", "inspect"] as const, onPick: (mode: CanvasMode) => FilePageMessage.PickedMode({ mode }) } }),
 						...(canEdit && { end: [
-							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(undoStyles.button) }).disabled(!canUndo(m.canvas.history)).on("click", FilePageMessage.ClickedUndo()).children("↶"),
-							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(undoStyles.button) }).disabled(!canRedo(m.canvas.history)).on("click", FilePageMessage.ClickedRedo()).children("↷"),
+							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(undoStyles.button) }).disabled(!canUndo(m.canvas.history)).on("click", FilePageMessage.ClickedUndo()).children(UndoIcon(h, false)),
+							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(undoStyles.button) }).disabled(!canRedo(m.canvas.history)).on("click", FilePageMessage.ClickedRedo()).children(UndoIcon(h, true)),
 						] }),
 					})),
 				),
@@ -1020,18 +1430,210 @@ export const FilePageNoDeps = Html.component({
 			),
 			presenting !== undefined && h.div.key("player").attrs({ role: "dialog", "aria-label": `Prototype: ${presenting.name}`, ...sx(styles.player) }).children(
 				h.div.attrs(sx(styles.playerBar)).children(
-					h.span.children(presenting.name),
-					Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedClosePlayer()).children("Close"),
+					h.div.attrs(sx(styles.actionsRow)).children(
+						Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Back" }).disabled(m.trail.length === 0).on("click", FilePageMessage.ClickedPlayerBack()).children("‹ Back"),
+						h.span.attrs({ role: "status", ...sx(styles.playerTitle) }).children(presenting.name),
+					),
+					h.div.attrs(sx(styles.actionsRow)).children(
+						m.trail.length > 0 && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedRestartPrototype()).children("Restart"),
+						Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedClosePlayer()).children("Close"),
+					),
 				),
-				CanvasViewport(h, {
-					key: "player",
-					props: { label: `Prototype, ${presenting.name}`, shapes: playerShapes, selection: [], tool: "select", mode: "inspect", can: [], background: "plain", reveal: `${presenting.id}`, agentId: "design-player" },
-					onEmit: (event) => FilePageMessage.RequestedPlayer({ event }),
-				}),
+				h.div.key(`shown-${presenting.id}`).attrs(sx(styles.playerStage, enterStyle(m.wires.find((w) => w.to === presenting.id && m.trail[m.trail.length - 1] !== undefined && topFrameOf(index, w.from)?.id === m.trail[m.trail.length - 1])?.animation))).children(
+					CanvasViewport(h, {
+						key: "player",
+						props: { label: `Prototype, ${presenting.name}`, shapes: playerShapes, selection: [], tool: "select", mode: "inspect", can: [], background: "plain", reveal: `${presenting.id}`, agentId: "design-player" },
+						onEmit: (event) => FilePageMessage.RequestedPlayer({ event }),
+					}),
+				),
 			),
 		)
 	},
 })
+
+// --- the agent ------------------------------------------------------------------------------------
+
+const spin = stylex.keyframes({ to: { rotate: "360deg" } })
+
+const agentStyles = stylex.create({
+	bar: {
+		position: "absolute",
+		insetInline: 0,
+		bottom: space.lg,
+		marginInline: "auto",
+		width: "min(540px, calc(100% - 320px))",
+		minWidth: 0,
+		display: "grid",
+		zIndex: 2,
+		borderRadius: radius.xl,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.lg,
+		overflow: "hidden",
+	},
+	status: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.sm,
+		minWidth: 0,
+		paddingBlock: space.xs,
+		paddingInlineStart: space.md,
+		paddingInlineEnd: space.xs,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: color.line,
+		fontSize: font.xs,
+	},
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, fontWeight: 600, color: canvasColor.agent },
+	statusText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.muted, fontVariantNumeric: "tabular-nums" },
+	spinner: {
+		width: 10,
+		height: 10,
+		flexShrink: 0,
+		borderRadius: radius.full,
+		borderWidth: 1.5,
+		borderStyle: "solid",
+		borderColor: canvasColor.agent,
+		borderTopColor: "transparent",
+		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "0.8s",
+		animationIterationCount: "infinite",
+		animationTimingFunction: "linear",
+	},
+	dot: { width: 8, height: 8, flexShrink: 0, borderRadius: radius.full, backgroundColor: canvasColor.agent },
+	input: { display: "flex", alignItems: "center", gap: space.xs, padding: space.xs, paddingInlineStart: space.md },
+	field: {
+		flexGrow: 1,
+		minWidth: 0,
+		height: { default: 32, "@media (pointer: coarse)": 44 },
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
+		outline: "none",
+		"::placeholder": { color: color.faint },
+	},
+	send: {
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: { default: 32, "@media (pointer: coarse)": 44 },
+		height: { default: 32, "@media (pointer: coarse)": 44 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.full,
+		backgroundColor: { default: color.accent, ":disabled": color.raised },
+		color: { default: color.accentFg, ":disabled": color.faint },
+		cursor: { default: "pointer", ":disabled": "default" },
+		scale: { default: 1, ":active:not(:disabled)": motion.press },
+		transitionProperty: "scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	panel: { display: "grid", alignContent: "start", gap: space.md, padding: space.md, overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, flexGrow: 1, fontSize: font.xs },
+	intro: { margin: 0, color: color.muted, lineHeight: 1.5 },
+	suggestions: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	suggestion: {
+		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		paddingInline: space.sm,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: radius.full,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		textAlign: "start",
+		cursor: { default: "pointer", ":disabled": "default" },
+		scale: { default: 1, ":active:not(:disabled)": motion.press },
+		transitionProperty: "scale",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	run: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	ask: { justifySelf: "end", maxWidth: "90%", margin: 0, paddingBlock: space.xs, paddingInline: space.sm, borderRadius: radius.lg, backgroundColor: color.raised, overflowWrap: "anywhere", lineHeight: 1.45 },
+	steps: { display: "grid", gap: space.xxs, margin: 0, paddingInlineStart: space.md, color: color.muted, lineHeight: 1.45 },
+	worked: { margin: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
+})
+
+const runStatus = (run: AgentRun, tick: number) => {
+	if (run.status === "working") {
+		const building = run.frames.find((f) => f.id === run.building)
+		if (building !== undefined) return `Drawing ${building.name} · ${new Intl.NumberFormat("en-US").format(run.layers)} ${run.layers === 1 ? "layer" : "layers"}`
+		return run.frames.length > 0 ? `Placing ${run.frames.length} frames` : run.log[run.log.length - 1] ?? "Thinking"
+	}
+	const frames = run.frames.length === 1 ? "1 frame" : `${new Intl.NumberFormat("en-US").format(run.frames.length)} frames`
+	return run.status === "stopped" ? `Stopped after ${workedFor(run, tick)} · ${frames}` : `Worked for ${workedFor(run, tick)} · ${frames}`
+}
+
+/** The bar at the bottom of the canvas: ask the agent for a design, watch it work, keep or discard it. */
+const PromptBar = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun | undefined) => {
+	const working = run?.status === "working"
+	return h.div.key("prompt").attrs({ "data-canvas-ui": "", role: "group", "aria-label": "Design agent", ...sx(agentStyles.bar) }).children(
+		run !== undefined && h.div.key("status").attrs(sx(agentStyles.status)).children(
+			h.span.attrs(sx(agentStyles.chip)).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(working ? agentStyles.spinner : agentStyles.dot) }),
+				run.title === "" ? "Design agent" : run.title,
+			),
+			h.span.attrs({ role: "status", ...sx(agentStyles.statusText) }).children(runStatus(run, m.tick)),
+			working
+				? Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedStopAgent()).children("Stop")
+				: [
+					run.frames.length > 0 && Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedDiscardAgent()).children("Discard"),
+					Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedKeepAgent()).children(run.frames.length > 0 ? "Keep" : "Close"),
+				],
+		),
+		h.div.key("input").attrs(sx(agentStyles.input)).children(
+			h.input.attrs({
+				type: "text", "aria-label": "Ask the agent to design", placeholder: working ? "The agent is drawing…" : "Design a settings screen, a paywall, a profile…",
+				autocomplete: "off", enterkeyhint: "send", ...sx(agentStyles.field),
+			}).value(m.prompt).disabled(working)
+				.on("input", ({ value }) => FilePageMessage.UpdatedPrompt({ prompt: value }))
+				.on("keydown", ({ key }) => (key === "Enter" ? FilePageMessage.SubmittedPrompt({ prompt: m.prompt }) : undefined), { preventDefault: true }),
+			h.button.attrs({ type: "button", "aria-label": "Send", title: "Send (Enter)", ...sx(agentStyles.send) }).disabled(working || m.prompt.trim() === "")
+				.on("click", FilePageMessage.SubmittedPrompt({ prompt: m.prompt }))
+				.children(h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }).children(h.path.attrs({ d: "M12 19V5m-6 6 6-6 6 6" }))),
+		),
+	)
+}
+
+/** The Agent tab: what to ask, and what the agent did, newest last. */
+const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boolean) => {
+	const working = m.runs.some((r) => r.status === "working")
+	return h.div.key("agent").attrs(sx(agentStyles.panel)).children(
+		h.p.attrs(sx(agentStyles.intro)).children("Ask for a screen and the agent draws it on this page in three themes, using the file's colors and components. Its work is one undo step."),
+		h.div.attrs({ role: "group", "aria-label": "Suggestions", ...sx(agentStyles.suggestions) }).children(
+			suggestions.map((text) => h.button.key(text).attrs({ type: "button", ...sx(agentStyles.suggestion) }).disabled(!canEdit || working).on("click", FilePageMessage.SubmittedPrompt({ prompt: text })).children(text)),
+		),
+		m.runs.map((run) => h.section.key(run.id).attrs({ "aria-label": run.prompt, ...sx(agentStyles.run) }).children(
+			h.p.attrs(sx(agentStyles.ask)).children(run.prompt),
+			run.log.length > 0 && h.ul.attrs(sx(agentStyles.steps)).children(run.log.map((line, i) => h.li.key(`${i}`).children(line))),
+			h.p.attrs(sx(agentStyles.worked)).children(runStatus(run, m.tick)),
+		)),
+	)
+}
+
+/** How a frame comes in when the prototype moves to it. Reduced motion keeps the fade. */
+const enterStyle = (animation: Animation | undefined) =>
+	animation === "dissolve" ? enter.dissolve : animation === "slide" ? enter.slide : animation === "smart" ? enter.smart : null
+
+const fadeIn = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
+const slideIn = stylex.keyframes({ from: { transform: "translateX(24%)", opacity: 0.4 }, to: { transform: "none", opacity: 1 } })
+const settleIn = stylex.keyframes({ from: { transform: "scale(0.97)", opacity: 0 }, to: { transform: "none", opacity: 1 } })
+
+const enter = stylex.create({
+	dissolve: { animationName: fadeIn, animationDuration: motion.enter, animationTimingFunction: motion.easeOut },
+	slide: { animationName: { default: slideIn, "@media (prefers-reduced-motion: reduce)": fadeIn }, animationDuration: motion.slow, animationTimingFunction: motion.easeOut },
+	smart: { animationName: { default: settleIn, "@media (prefers-reduced-motion: reduce)": fadeIn }, animationDuration: motion.slow, animationTimingFunction: motion.easeOut },
+})
+
+const UndoIcon = (h: Html.H<FilePageMessage>, redo: boolean) =>
+	h.svg.attrs({ width: "18", height: "18", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+		.children(h.path.attrs({ d: redo ? "M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" : "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" }))
 
 const descendantsOfIndex = (index: ReturnType<typeof indexScene>, id: string): ReadonlyArray<Shape> => {
 	const out: Array<Shape> = []
@@ -1096,7 +1698,12 @@ const inspectorEvents = {
 	detach: FilePageMessage.ClickedDetach(),
 	reset: FilePageMessage.ClickedResetInstance(),
 	goToMain: FilePageMessage.ClickedMainComponent(),
+	createComponent: FilePageMessage.ClickedCreateComponent(),
+	constraint: (axis: "x" | "y", value: Constraint) => FilePageMessage.PickedConstraint({ axis, value }),
 }
 
-/** The editor with its save Commands' service. */
-export const FilePage = FilePageNoDeps.pipe(Component.provide(Layer.mergeAll(SavePages.layer, SaveVersion.layer).pipe(Layer.provideMerge(DesignLive))))
+/** The editor with its Commands' services: saving, and the design agent. */
+export const FilePage = FilePageNoDeps.pipe(Component.provide(Layer.mergeAll(
+	Layer.mergeAll(SavePages.layer, SaveVersion.layer).pipe(Layer.provideMerge(DesignLive)),
+	GenerateDesign.layer.pipe(Layer.provideMerge(DesignAgentLive)),
+)))

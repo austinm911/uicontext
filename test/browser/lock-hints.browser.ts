@@ -61,14 +61,23 @@ const shown = (element: Element) => {
 	return style.visibility === "visible" && Number(style.opacity) > 0.5
 }
 
+/** Elements under `root` that name themselves an anchor. */
+const anchors = (root: Element) => Array.from(root.querySelectorAll("*")).filter((el) => getComputedStyle(el).anchorName !== "none")
+
 const expectHintOnFocus = async (target: HTMLElement, other: HTMLElement) => {
 	expect(target.getAttribute("title")).toBeNull()
+	// no host is an anchor at rest: a page of hundreds would slow every layout
+	expect(anchors(target.parentElement!.parentElement!)).toEqual([])
 	expect(description(target)).toContain(REASON)
 	// hidden at rest, shown on focus, hidden again when focus moves on
 	expect(shown(target)).toBe(false)
 	target.focus()
 	await until(() => document.activeElement === target, "the locked element holds focus")
 	await expect.poll(() => shown(target)).toBe(true)
+	// beside its host, below or above it
+	const hint = Array.from(target.querySelectorAll<HTMLElement>("[id]")).find((el) => el.textContent === REASON)!
+	const [box, host] = [hint.getBoundingClientRect(), target.getBoundingClientRect()]
+	expect(box.top >= host.bottom - 1 || box.bottom <= host.top + 1).toBe(true)
 	// the reason isn't part of the element's name, only its description
 	expect(target.getAttribute("aria-label") ?? "").not.toContain(REASON)
 	other.focus()

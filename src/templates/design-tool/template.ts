@@ -3,8 +3,8 @@ import type { TemplateManifest } from "../../../scripts/starters.ts"
 export const template = {
 	slug: "design-tool",
 	order: 140,
-	title: "Design tool",
-	description: "Lay out screens in frames on an infinite canvas, edit layers in the inspector, reuse components and variants, prototype, comment with your team, and hand off in inspect mode.",
+	title: "Design",
+	description: "Design screens with people and agents on an infinite canvas: edit layers in the inspector, reuse components and variants, ask an agent for a screen and watch it draw, prototype, comment, and hand off in inspect mode.",
 	dir: "design-tool",
 	entry: "DesignTool",
 	screens: [
@@ -12,5 +12,5 @@ export const template = {
 		{ path: "/pages/:page", title: "Page", description: "Any page of the file, in design, prototype or inspect mode, with comments and version history beside it." },
 	],
 	backend: { file: "services/Design.ts", service: "Design", sample: "services/seed.ts" },
-	remove: ["services/seed.ts, and Design.sample in services/Design.ts", "The collaborators' moving cursors: peerCursor in pages/FilePage.ts, once presence comes from your server"],
+	remove: ["services/seed.ts, and Design.sample in services/Design.ts", "The collaborators' moving cursors: peerCursor in pages/FilePage.ts, once presence comes from your server", "The sample design agent: DesignAgent.sample in services/DesignAgent.ts, once your model draws through it"],
 } as const satisfies TemplateManifest
