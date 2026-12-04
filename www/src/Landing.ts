@@ -52,7 +52,7 @@ const LeaveOnEscape = Mount.makeStream("Landing.LeaveOnEscape", {}, (node: HTMLE
 			Effect.sync(() => {
 				const keydown = (event: KeyboardEvent) => {
 					if (event.key !== "Escape" || event.defaultPrevented) return
-					if (node.querySelector(":popover-open, dialog[open], [aria-modal=true]") !== null) return
+					if (node.querySelector(":popover-open, dialog[open], [aria-modal=true]:not([inert])") !== null) return
 					Queue.offerUnsafe(queue, Message.PressedEscapeInApp())
 				}
 				node.addEventListener("keydown", keydown)
@@ -138,12 +138,12 @@ export const Landing = Html.component({
 								role: "tab",
 								id: tabId(slug),
 								class: "stage-tab",
-								"aria-selected": String(slug === active),
+								"aria-selected": `${slug === active}`,
 								"aria-controls": "app-stage",
 								tabindex: slug === active ? "0" : "-1",
 							})
 							.on("click", Message.ClickedTab({ slug }))
-							.on("mouseenter", Message.PointedAtTab({ slug }))
+							.on("pointerenter", Message.PointedAtTab({ slug }))
 							.on("focus", Message.PointedAtTab({ slug }))
 							.children(AppIcon(h, icon, 16), h.span.children(name)))),
 				h.div.attrs({ id: "app-stage", class: "stage-frame", role: "tabpanel", "aria-labelledby": tabId(app.slug) }).children(
@@ -154,7 +154,7 @@ export const Landing = Html.component({
 						),
 						h.div.attr("class", "stage-actions").children(
 							PopoverTrigger(h, { target: "app-pieces" })
-								.attrs({ class: "stage-action", "aria-expanded": String(pieces) })
+								.attrs({ class: "stage-action", "aria-expanded": `${pieces}` })
 								.children("Pieces", h.span.attr("class", "stage-count").children(String(parts.length))),
 							Popover(h, {
 								id: "app-pieces",
