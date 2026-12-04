@@ -5,31 +5,38 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar, type Glyph } from "../../Glyph.ts"
+import { AppShell } from "../../kit/AppShell.ts"
 import { Call, CallLayout } from "../../kit/Call.ts"
 import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../kit/ChannelSidebar.ts"
 import { type CommandItem, CommandMenu } from "../../kit/CommandMenu.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
-import { type RailPlace, RailIconView, TabBar, WorkspaceRail } from "../../kit/WorkspaceRail.ts"
+import { type RailPlace, RailIconView, WorkspaceRail } from "../../kit/WorkspaceRail.ts"
 import { Popover } from "../../Popover.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
 import { clock, clockStart, timeZone } from "../shared/clock.ts"
 import { followLinks } from "../shared/links.ts"
+import { RecapPanel } from "./components/RecapPanel.ts"
 import { StatusPanel } from "./components/StatusPanel.ts"
-import { type Conversation, MeTag, WorkspaceTag } from "./domain/Chat.ts"
+import { type Conversation, MessagesTag, MeTag, ScheduledTag, WorkspaceTag } from "./domain/Chat.ts"
 import { ActivityPage } from "./pages/activity/ActivityPage.ts"
 import { ConversationPage } from "./pages/conversations/ConversationPage.ts"
+import { SavedPage } from "./pages/saved/SavedPage.ts"
+import { ScheduledPage } from "./pages/scheduled/ScheduledPage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
+import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
-import { activityHref, conversationHref, dmsHref, homeHref, searchHref, TeamChatRoute, youHref } from "./routes.ts"
+import { activityHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 
-// The team chat's root: the far-edge rail, the conversation list, and the open conversation. On a
-// phone it's one screen at a time with tabs along the bottom (Home, DMs, Activity, You); a
-// conversation and a thread are screens of their own. Mod+K jumps to any conversation or person,
-// Alt+Up and Alt+Down walk the list. It owns the `Chat` service's lifetime, so every page shares one
-// workspace. `TeamChatApp` reads the route from the Router you provide (main.ts provides the
-// browser's); `TeamChat` brings its own in-memory Router, for mounting inside another page.
+// The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
+// (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
+// in docked at the bottom), the open page, and a side panel where an agent summarizes. On a phone
+// the rail is the tab bar, the sidebar a drawer, and Home the conversation list. Mod+K jumps to any
+// conversation or person, Alt+Up and Alt+Down walk the list. It owns the `Chat` service's lifetime,
+// so every page shares one workspace, and it sends scheduled messages when their time comes.
+// `TeamChatApp` reads the route from the Router you provide (main.ts provides the browser's);
+// `TeamChat` brings its own in-memory Router, for mounting inside another page.
 
 export const TeamChatMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: TeamChatRoute },
@@ -48,6 +55,10 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	RequestedLayoutCall: { layout: CallLayout },
 	/** an agent opens a conversation by its id ("design-crit") */
 	RequestedOpenConversation: { id: Schema.String },
+	RequestedRecapConversation: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
+	RequestedCatchUpUnreads: {},
+	RequestedClosePanel: {},
+	RequestedTogglePanel: {},
 })
 
 export class ToggleSection extends Command.Service<ToggleSection>()("team-chat/ToggleSection", {
@@ -68,6 +79,14 @@ export class MoveRow extends Command.Service<MoveRow>()("team-chat/MoveRow", {
 export class LeaveCall extends Command.Service<LeaveCall>()("team-chat/LeaveCall", { invalidates: () => [WorkspaceTag, MeTag] }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.leaveCall))
 }
+/** Sends every scheduled message whose time has come. */
+export class DeliverDue extends Command.Service<DeliverDue>()("team-chat/DeliverDue", {
+	args: { now: Schema.String }, mode: "switch", invalidates: () => [ScheduledTag, MessagesTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ now }) => chat.deliverDue(now)))
+}
+
+const Recap = Schema.Struct({ conversation: Schema.NullOr(Schema.String), parent: Schema.NullOr(Schema.String), asked: Schema.String })
 
 const TeamChatProps = Schema.Struct({ route: Schema.optional(TeamChatRoute) })
 const TeamChatModel = Schema.Struct({
@@ -80,8 +99,10 @@ const TeamChatModel = Schema.Struct({
 	unreadsOnly: Schema.NullOr(Schema.Boolean),
 	moves: Schema.Array(Schema.Struct({ row: Schema.String, section: Schema.String, index: Schema.Number })),
 	statusOpen: Schema.Boolean,
-	/** the reader's own call controls */
+	/** the reader's own huddle controls */
 	call: Schema.Struct({ muted: Schema.Boolean, video: Schema.Boolean, sharing: Schema.Boolean, layout: CallLayout }),
+	/** what the side panel summarizes, or null when it's closed */
+	recap: Schema.NullOr(Recap),
 })
 type TeamChatModel = typeof TeamChatModel.Type
 
@@ -93,47 +114,27 @@ const TeamChatAgent = Agent.contract({
 	id: () => "team-chat",
 	label: () => "Team chat",
 	snapshot: {
-		schema: Schema.Struct({ page: Schema.String, path: Schema.String }),
-		from: (model: TeamChatModel) => ({ page: model.route._tag, path: TeamChatRoute.print(model.route) }),
+		schema: Schema.Struct({ page: Schema.String, path: Schema.String, summary: Schema.NullOr(Schema.String) }),
+		from: (model: TeamChatModel) => ({ page: model.route._tag, path: TeamChatRoute.print(model.route), summary: model.recap === null ? null : model.recap.conversation ?? "unreads" }),
 	},
 	actions: {
 		RequestedOpenConversation: { description: "Open a conversation by its id: general, design-crit, eng-platform, launch-q3, dm-ben…", consequential: false },
+		RequestedRecapConversation: { description: "Summarize a conversation (and a thread in it, by its first message's id) in the side panel", consequential: false },
+		RequestedCatchUpUnreads: { description: "Summarize everything unread in the side panel", consequential: false },
 	},
 })
 
 const push = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe(Command.asNoop)
 
-// one screen at a time below this width
-const phone = "@container (max-width: 700px)"
+// one screen at a time below this width: the shell's own narrow width
+const phone = "@container (max-width: 639px)"
 
 const styles = stylex.create({
-	// the frame is the container the layout measures: one screen at a time when it is narrow
-	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0 },
-	root: {
-		display: "grid",
-		gridTemplateColumns: { default: "64px 264px minmax(0, 1fr)", [phone]: "minmax(0, 1fr)" },
-		gridTemplateRows: { default: "minmax(0, 1fr)", [phone]: "minmax(0, 1fr) auto" },
-		blockSize: "100%",
-		minBlockSize: 0,
-		color: color.fg,
-		backgroundColor: color.app,
-		isolation: "isolate",
-		overflow: "hidden",
-	},
-	rail: { display: { default: "flex", [phone]: "none" }, minBlockSize: 0 },
-	side: {
-		display: "flex",
-		flexDirection: "column",
-		minWidth: 0,
-		minBlockSize: 0,
-		backgroundColor: color.raised,
-		borderInlineEndWidth: 1,
-		borderInlineEndStyle: "solid",
-		borderInlineEndColor: color.line,
-	},
-	sideHidden: { display: { default: "flex", [phone]: "none" } },
-	workspace: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: 52, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
-	workspaceName: { margin: 0, flexGrow: 1, minWidth: 0, fontSize: font.base, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// the frame is the container Home measures: the list on a phone, the last conversation otherwise
+	frame: { containerType: "inline-size", blockSize: "100%", minBlockSize: 0, color: color.fg, backgroundColor: color.app },
+	brand: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexGrow: 1 },
+	workspaceName: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	side: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0 },
 	jump: {
 		display: "flex",
 		alignItems: "center",
@@ -146,18 +147,28 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.md,
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.muted,
 		fontSize: font.sm,
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	jumpKeys: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, display: { default: "inline", "@media (pointer: coarse)": "none" } },
+	places: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.sm, paddingBlockStart: space.md },
+	place: {
+		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 30, "@media (pointer: coarse)": 40 }, paddingInline: space.sm, borderRadius: radius.md,
+		color: color.fg, fontSize: font.sm, textDecoration: "none",
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transitionProperty: "background-color", transitionDuration: motion.fast,
+	},
+	placeOn: { backgroundColor: color.selected, fontWeight: 600 },
+	placeIcon: { flexShrink: 0, color: color.muted },
+	placeLabel: { flexGrow: 1, minWidth: 0 },
+	placeCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
-	callDock: { padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	main: { display: "flex", flexDirection: "column", minWidth: 0, minBlockSize: 0, backgroundColor: color.panel },
-	mainHidden: { display: { default: "flex", [phone]: "none" } },
-	tabs: { display: { default: "none", [phone]: "block" } },
+	// the huddle you're in, docked under the list
+	callDock: { padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, flexShrink: 0 },
 	me: { position: "relative", display: "grid", padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
@@ -165,7 +176,11 @@ const styles = stylex.create({
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", padding: space.lg, backgroundColor: color.panel },
 	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	main: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0, minWidth: 0 },
 	stage: { flexGrow: 1, minBlockSize: 0 },
+	// Home on a phone is the list; on a wider frame it's the last conversation
+	onlyPhone: { display: { default: "none", [phone]: "flex" }, flexDirection: "column", flexGrow: 1, minBlockSize: 0 },
+	notPhone: { display: { default: "flex", [phone]: "none" }, flexDirection: "column", flexGrow: 1, minBlockSize: 0 },
 })
 
 /** The sidebar's sections with the reader's own choices on top, until the service has them. */
@@ -186,6 +201,12 @@ const sectionsWith = (sections: ReadonlyArray<SidebarSection>, model: TeamChatMo
 const conversationOf = (route: TeamChatRoute): string | undefined =>
 	route._tag === "Conversation" || route._tag === "Thread" ? route.params.id : undefined
 
+const placeIcons = {
+	unreads: "M4 6h16M4 12h16M4 18h10",
+	saved: "M6 4h12v16l-6-4-6 4z",
+	scheduled: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+} as const
+
 export const TeamChatNoDeps = Html.component({
 	name: "TeamChat",
 	props: TeamChatProps,
@@ -198,7 +219,7 @@ export const TeamChatNoDeps = Html.component({
 		const route = $.props.route ?? TeamChatRoute.Home()
 		return {
 			route, now: clockStart, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false,
-			call: { muted: false, video: false, sharing: false, layout: "bar" as const },
+			call: { muted: false, video: false, sharing: false, layout: "bar" as const }, recap: null,
 		}
 	},
 	subscriptions: ($) => [
@@ -208,7 +229,11 @@ export const TeamChatNoDeps = Html.component({
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route, last: conversationOf(route) ?? $.model.last }),
-		Ticked: ($, { now }) => $.evolve({ now }),
+		// the clock also sends what was scheduled for now
+		Ticked: ($, { now }) => {
+			const waiting = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.scheduled ?? 0
+			return waiting > 0 ? $.evolve({ now }).run(DeliverDue.make({ now })) : $.evolve({ now })
+		},
 		FollowedLink: ($, { href }) => Option.match(TeamChatRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenSidebar: ($, { href }) => Option.match(TeamChatRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenConversation: ($, { id }) => $.run(push(TeamChatRoute.Conversation({ params: { id: id.replace(/^#/u, "") } }))),
@@ -224,6 +249,13 @@ export const TeamChatNoDeps = Html.component({
 		RequestedShareCall: ($, { on }) => $.evolve({ call: (c) => ({ ...c, sharing: on }) }),
 		RequestedLayoutCall: ($, { layout }) => $.evolve({ call: (c) => ({ ...c, layout }) }),
 		RequestedLeaveCall: ($) => $.evolve({ call: { muted: false, video: false, sharing: false, layout: "bar" } }).run(LeaveCall.make({})),
+		RequestedRecapConversation: ($, { conversation, parent }) => $.evolve({ recap: { conversation, parent, asked: $.model.now } }),
+		RequestedCatchUpUnreads: ($) => $.evolve({ recap: { conversation: null, parent: null, asked: $.model.now } }),
+		RequestedClosePanel: ($) => $.evolve({ recap: null }),
+		// ⌘. shows a summary of what's open, or hides the one showing
+		RequestedTogglePanel: ($) => $.evolve({
+			recap: $.model.recap !== null ? null : { conversation: conversationOf($.model.route) ?? ($.model.route._tag === "Home" ? $.model.last : null), parent: null, asked: $.model.now },
+		}),
 	},
 	view: (h, model) => {
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => undefined)
@@ -237,17 +269,19 @@ export const TeamChatNoDeps = Html.component({
 		const sections = workspace === undefined ? [] : sectionsWith(workspace.sections, model)
 		const call = workspace?.call ?? null
 		const inCall = call !== null && call.participants.some((p) => p.id === me.id)
+		const label = (c: Conversation) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
 		const callTitle = call === null ? "" : (() => {
 			const c = conversations.find((x) => x.id === call.conversation)
-			return c === undefined ? call.conversation : c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name
+			return c === undefined ? call.conversation : label(c)
 		})()
 		const tab = route._tag === "Dms" ? "dms" : route._tag === "Activity" ? "activity" : route._tag === "You" ? "you" : route._tag === "Home" ? "home" : undefined
+		const currentKind = conversations.find((c) => c.id === current)?.kind
+		const railCurrent = tab === "home" || conversationOf(route) !== undefined ? (currentKind === "dm" || currentKind === "group" ? "dms" : "home") : tab
 		const places: ReadonlyArray<RailPlace> = [
 			{ id: "home", label: "Home", href: homeHref, icon: "home" },
 			{ id: "dms", label: "DMs", href: dmsHref, icon: "dms", count: workspace?.dms ?? 0 },
 			{ id: "activity", label: "Activity", href: activityHref, icon: "activity", count: workspace?.activity ?? 0 },
 		]
-		const label = (c: Conversation) => (c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name)
 		// the switcher: each conversation with its mark and what it wants; unread ones first
 		const rowsById = new Map(sections.flatMap((s) => s.rows).map((r) => [r.id, r] as const))
 		const glyphOf = (c: Conversation): Glyph => {
@@ -270,13 +304,16 @@ export const TeamChatNoDeps = Html.component({
 				...(c.topic === undefined ? {} : { keywords: c.topic.split(" ") }),
 			}
 		}
-		const unreadFirst = conversations.filter((c) => wants(c) !== undefined)
+		const isAgentConversation = (c: Conversation) => c.kind === "app" && people.some((p) => p.kind === "agent" && c.members.includes(p.id))
 		const commands: ReadonlyArray<CommandItem> = [
-			...unreadFirst.map((c) => switcherRow(c, "Unread")),
+			...conversations.filter((c) => wants(c) !== undefined).map((c) => switcherRow(c, "Unread")),
 			...conversations.filter((c) => wants(c) === undefined)
-				.map((c) => switcherRow(c, c.kind === "public" || c.kind === "private" ? "Channels" : "Direct messages")),
+				.map((c) => switcherRow(c, c.kind === "public" || c.kind === "private" ? "Channels" : isAgentConversation(c) ? "Agents" : "Direct messages")),
 			...people.filter((p) => p.kind === "person" && p.id !== me.id && !conversations.some((c) => c.kind === "dm" && c.members.includes(p.id)))
 				.map((p): CommandItem => ({ id: searchHref(`from:@${p.id}`), label: p.name, group: "People", ...(p.title === undefined ? {} : { hint: p.title }), glyph: { _tag: "Person", id: p.id, name: p.name, agent: false, presence: p.presence } })),
+			{ id: unreadsHref, label: "Unreads", group: "Go to" },
+			{ id: savedHref, label: "Saved", group: "Go to" },
+			{ id: scheduledHref, label: "Scheduled messages", group: "Go to" },
 			{ id: activityHref, label: "Activity", group: "Go to" },
 			{ id: searchHref(), label: "Search messages", group: "Go to", shortcut: ["/"] },
 			{ id: youHref, label: "Set a status", group: "Go to" },
@@ -284,7 +321,7 @@ export const TeamChatNoDeps = Html.component({
 		const dmSections = sections.filter((s) => s.id === "dms")
 		const sidebar = (only: ReadonlyArray<SidebarSection> | undefined, key: string) => ChannelSidebar(h, {
 			key,
-			props: { label: "Conversations", sections: only ?? sections, current, unreadsOnly, movable: true, agentId: `team-chat-${key}` },
+			props: { label: "Conversations", sections: only ?? sections, current, unreadsOnly, unreadsFilter: false, movable: true, agentId: `team-chat-${key}` },
 			onEmit: {
 				RequestedToggleSection: ({ section, collapsed }) => TeamChatMessage.RequestedToggleSectionSidebar({ section, collapsed }),
 				RequestedUnreadsOnly: ({ on }) => TeamChatMessage.RequestedUnreadsOnlySidebar({ on }),
@@ -294,7 +331,7 @@ export const TeamChatNoDeps = Html.component({
 		})
 		const callView = (layout: "bar" | "stage") => call !== null && inCall && Call(h, {
 			key: `call:${layout}`,
-			props: { layout, title: callTitle, participants: call.participants.map((p) => (p.id === me.id ? { ...p, muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, speaking: false } : p)),
+			props: { layout, title: callTitle, noun: "huddle", participants: call.participants.map((p) => (p.id === me.id ? { ...p, muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, speaking: false } : p)),
 				muted: model.call.muted, video: model.call.video, sharing: model.call.sharing, startedAt: call.startedAt, now, agentId: `team-chat-call-${layout}` },
 			onEmit: {
 				RequestedMute: ({ muted }) => TeamChatMessage.RequestedMuteCall({ muted }),
@@ -304,19 +341,38 @@ export const TeamChatNoDeps = Html.component({
 				RequestedLayout: ({ layout }) => TeamChatMessage.RequestedLayoutCall({ layout }),
 			},
 		})
-		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall }
+		const conversationCall = (id: string) => call === null || call.conversation !== id ? null : { people: call.participants.length, joined: inCall, names: call.participants.map((p) => p.name) }
 		const conversationPage = (id: string, thread: string | null) => ConversationPage(h, {
 			key: `conversation:${id}`,
 			props: { id, thread, now, me: { id: me.id, name: me.name }, people, conversations, call: conversationCall(id) },
+			onEmit: { RequestedRecap: ({ conversation, parent }) => TeamChatMessage.RequestedRecapConversation({ conversation, parent }) },
 		})
-		const main = model.call.layout === "stage" && inCall
+		const place = (id: keyof typeof placeIcons, href: string, text: string, count: number, on: boolean) =>
+			h.a.key(id).attrs({ href, "aria-current": on ? "page" : undefined, ...sx(styles.place, on && styles.placeOn) }).children(
+				h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(styles.placeIcon) })
+					.children(h.path.attrs({ d: placeIcons[id] })),
+				h.span.attrs(sx(styles.placeLabel)).children(text),
+				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(new Intl.NumberFormat("en-US").format(count)),
+			)
+		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
+			place("unreads", unreadsHref, "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),
+			place("saved", savedHref, "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
+			place("scheduled", scheduledHref, "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
+		)
+		const page = model.call.layout === "stage" && inCall
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
 			: TeamChatRoute.match(route, {
-				Home: () => conversationPage(model.last, null),
+				Home: () => h.div.attrs(sx(styles.main)).children(
+					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(workspace === undefined ? Skeleton(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "home-list"))),
+					h.div.attrs(sx(styles.notPhone)).children(conversationPage(model.last, null)),
+				),
 				Conversation: (r) => conversationPage(r.params.id, null),
 				Thread: (r) => conversationPage(r.params.id, r.params.thread),
 				Dms: () => h.div.attrs(sx(styles.page)).children(h.h1.attrs(sx(styles.pageTitle)).children("Direct messages"), sidebar(dmSections, "dms")),
 				Activity: () => ActivityPage(h, { key: "activity", props: { now } }),
+				Unreads: () => UnreadsPage(h, { key: "unreads", props: { now }, onEmit: { RequestedCatchUp: () => TeamChatMessage.RequestedCatchUpUnreads() } }),
+				Saved: () => SavedPage(h, { key: "saved", props: { now } }),
+				Scheduled: () => ScheduledPage(h, { key: "scheduled", props: { now, conversations } }),
 				Search: (r) => SearchPage(h, { key: "search", props: { query: r.search.q ?? "", people, conversations } }),
 				You: () => h.div.attrs(sx(styles.page)).children(
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),
@@ -331,49 +387,69 @@ export const TeamChatNoDeps = Html.component({
 			Avatar(h, { id: me.id, name: me.name }, 32),
 			PresenceDot(h, me.presence, styles.meDot),
 		)
-		return h.div.attrs(sx(styles.frame)).onMount(FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
-			h.div.attrs(sx(styles.rail)).children(WorkspaceRail(h, {
-				label: workspace?.name ?? "Workspace",
-				workspaces: [{ id: "northwind", name: workspace?.name ?? "Northwind Labs", href: homeHref, mark: "NL" }],
-				workspace: "northwind",
-				places,
-				current: tab === "home" || conversationOf(route) !== undefined ? (conversations.find((c) => c.id === current)?.kind === "dm" || conversations.find((c) => c.id === current)?.kind === "group" ? "dms" : "home") : tab,
-				footer: [
-					meButton,
-					Popover(h, {
-						id: "team-chat-status",
-						open: model.statusOpen,
-						onToggle: (open) => TeamChatMessage.ToggledStatusPopover({ open }),
-						label: "Your status",
-						placement: "right-start",
-						style: styles.statusPopover,
-						children: [model.statusOpen && StatusPanel(h, { key: "status-popover", props: { now, timeZone } })],
+		const recap = model.recap
+		const recapLabel = recap === null ? "Summary" : recap.conversation === null ? "Catch up" : recap.parent !== null ? "Thread summary" : "Summary"
+		return h.div.attrs(sx(styles.frame)).onMount(FollowLinks()).children(
+			AppShell(h, {
+				props: {
+					label: workspace?.name ?? "Northwind Labs",
+					mainLabel: "Conversation",
+					panelOpen: recap !== null,
+					panelLabel: recapLabel,
+					storageKey: "team-chat",
+					// a phone needs no drawer: Home is the list, and the tab bar leads there
+					headerToggle: true,
+					agentId: "team-chat-shell",
+					shortcuts: [
+						{ keys: "mod+k", label: "Jump to a conversation" },
+						{ keys: "alt+down", label: "Next conversation" },
+						{ keys: "alt+shift+down", label: "Next unread conversation" },
+						{ keys: "mod+.", label: "Summarize what's open" },
+						{ keys: "up", label: "Edit your last message" },
+						{ keys: "mod+b", label: "Bold" },
+					],
+				},
+				onEmit: {
+					RequestedClosePanel: () => TeamChatMessage.RequestedClosePanel(),
+					RequestedTogglePanel: () => TeamChatMessage.RequestedTogglePanel(),
+				},
+				slots: {
+					rail: WorkspaceRail(h, {
+						label: workspace?.name ?? "Workspace",
+						workspaces: [{ id: "northwind", name: workspace?.name ?? "Northwind Labs", href: homeHref, mark: "NL" }],
+						workspace: "northwind",
+						places,
+						current: railCurrent,
+						footer: [
+							meButton,
+							Popover(h, {
+								id: "team-chat-status",
+								open: model.statusOpen,
+								onToggle: (open) => TeamChatMessage.ToggledStatusPopover({ open }),
+								label: "Your status",
+								placement: "right-start",
+								style: styles.statusPopover,
+								children: [model.statusOpen && StatusPanel(h, { key: "status-popover", props: { now, timeZone } })],
+							}),
+						],
 					}),
-				],
-			})),
-			h.aside.attrs({ "aria-label": workspace?.name ?? "Workspace", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
-				h.div.attrs(sx(styles.workspace)).children(
-					h.h1.attrs({ title: workspace?.name, ...sx(styles.workspaceName) }).children(workspace?.name ?? "Northwind Labs"),
-				),
-				h.a.attrs({ href: searchHref(), ...sx(styles.jump) }).children(
-					RailIconView(h, "search", 16),
-					"Search",
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.jumpKeys) }).children("⌘K to jump"),
-				),
-				h.div.attrs(sx(styles.list)).children(workspace === undefined ? Skeleton(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "sidebar")),
-				inCall && model.call.layout === "bar" && h.div.attrs(sx(styles.callDock)).children(callView("bar")),
-			),
-			h.main.attrs({ "aria-label": "Conversation", ...sx(styles.main, route._tag === "Home" && styles.mainHidden) }).children(main),
-			tab !== undefined && h.div.attrs(sx(styles.tabs)).children(TabBar(h, {
-				label: "Sections",
-				current: tab,
-				places: [
-					{ id: "home", label: "Home", href: homeHref, icon: "home" },
-					{ id: "dms", label: "DMs", href: dmsHref, icon: "dms", count: workspace?.dms ?? 0 },
-					{ id: "activity", label: "Activity", href: activityHref, icon: "activity", count: workspace?.activity ?? 0 },
-					{ id: "you", label: "You", href: youHref, icon: "you" },
-				],
-			})),
+					sidebarHeader: h.div.attrs(sx(styles.brand)).children(
+						h.h1.attrs({ title: workspace?.name, ...sx(styles.workspaceName) }).children(workspace?.name ?? "Northwind Labs"),
+					),
+					sidebar: h.div.attrs(sx(styles.side)).children(
+						h.a.attrs({ href: searchHref(), ...sx(styles.jump) }).children(
+							RailIconView(h, "search", 16),
+							"Search",
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.jumpKeys) }).children("⌘K to jump"),
+						),
+						views("views"),
+						h.div.attrs(sx(styles.list)).children(workspace === undefined ? Skeleton(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "sidebar")),
+						inCall && model.call.layout === "bar" && h.div.attrs(sx(styles.callDock)).children(callView("bar")),
+					),
+					main: page,
+					panel: recap !== null && RecapPanel(h, { key: `recap:${recap.conversation ?? "unreads"}:${recap.parent ?? ""}:${recap.asked}`, props: recap }),
+				},
+			}),
 			CommandMenu(h, {
 				key: "switcher",
 				props: { commands, label: "Jump to", placeholder: "Jump to a conversation or person", agentId: "team-chat-switcher" },
@@ -384,13 +460,13 @@ export const TeamChatNoDeps = Html.component({
 					Closed: () => undefined,
 				},
 			}),
-		))
+		)
 	},
 })
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
 export const TeamChatApp = TeamChatNoDeps.pipe(
-	Component.provide(Layer.mergeAll(GetWorkspace.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer).pipe(Layer.provideMerge(ChatLive))),
+	Component.provide(Layer.mergeAll(GetWorkspace.layer, ToggleSection.layer, SetUnreadsOnly.layer, MoveRow.layer, LeaveCall.layer, DeliverDue.layer).pipe(Layer.provideMerge(ChatLive))),
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default). */

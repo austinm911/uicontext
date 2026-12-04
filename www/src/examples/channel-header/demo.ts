@@ -51,7 +51,7 @@ export const DesignCritHeader = Html.component({
 				RequestedMute: ({ muted }) => Message.ToggledMute({ muted }),
 				RequestedCall: () => Message.JoinedCall(),
 				RequestedMembers: () => undefined,
-				RequestedCopyLink: () => undefined,
+				RequestedCopyLink: () => undefined, RequestedSummary: () => undefined,
 			},
 		})),
 })
