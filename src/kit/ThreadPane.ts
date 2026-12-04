@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
+import { Mount, UiSchema } from "effect/ui"
+import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { buttonStyle } from "../Button.ts"

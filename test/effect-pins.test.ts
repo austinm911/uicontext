@@ -11,23 +11,25 @@ const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" })
 	.filter((file) => /\.(json|md|ts|ya?ml)$/u.test(file))
 
 describe("Effect pins", () => {
-	const pins = tracked.map((file) => ({ file, ...readPins(readFileSync(file, "utf8")) }))
-	const pinned = pins.filter((entry) => entry.commits.length + entry.versions.length > 0)
+	const pins = tracked.map((file) => ({ file, versions: readPins(readFileSync(file, "utf8")) }))
+	const pinned = pins.filter((entry) => entry.versions.length > 0)
 
 	it("are all listed for the update script", () => {
 		expect(pinned.map((entry) => entry.file).toSorted()).toEqual([...pinFiles].toSorted())
 	})
 
-	it("name one Effect UI commit and one effect version", () => {
-		expect(new Set(pinned.flatMap((entry) => entry.commits)).size).toBe(1)
+	it("name one effect version", () => {
 		expect(new Set(pinned.flatMap((entry) => entry.versions)).size).toBe(1)
-		for (const entry of pinned) expect(entry.commits.length, entry.file).toBeGreaterThan(0)
+	})
+
+	it("leave no preview package behind", () => {
+		for (const file of tracked) expect(readFileSync(file, "utf8"), file).not.toMatch(/@effect[/]ui|pkg\.pr\.new/u)
 	})
 
 	it("rewrite in place and stay put when run again", () => {
-		const text = `"@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1234567",\n"effect": "4.1.0"`
-		const once = rewritePins(text, "abcdef0", "4.2.0")
-		expect(readPins(once)).toEqual({ commits: ["abcdef0"], versions: ["4.2.0"] })
-		expect(rewritePins(once, "abcdef0", "4.2.0")).toBe(once)
+		const text = `"effect": "4.1.0"`
+		const once = rewritePins(text, "4.2.0")
+		expect(readPins(once)).toEqual(["4.2.0"])
+		expect(rewritePins(once, "4.2.0")).toBe(once)
 	})
 })

@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import type { Item, Property } from "../../src/domain/Record.ts"

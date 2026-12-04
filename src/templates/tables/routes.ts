@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 import { type TableName, tableSlug } from "./domain/Base.ts"
 

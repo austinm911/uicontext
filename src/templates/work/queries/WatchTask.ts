@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { TaskDetail, TaskNotFound } from "../domain/Work.ts"
 import { Work } from "../services/Work.ts"

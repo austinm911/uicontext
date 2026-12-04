@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { BrowserPanel } from "../../../kit/Browser.ts"
 import { Empty } from "../../../kit/States.ts"

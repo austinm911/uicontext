@@ -1,4 +1,4 @@
-import { Subscription } from "@effect/ui"
+import { Subscription } from "effect/ui"
 import type { Duration } from "effect"
 import { Context, Data, Effect, Schedule, Schema } from "effect"
 

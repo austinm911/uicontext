@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { boardTools, Toolbar } from "../../../../src/canvas/Toolbar.ts"
 import { CanvasTool } from "../../../../src/canvas/Viewport.ts"
 

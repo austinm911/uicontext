@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { RadialChart } from "../../../../src/charts/Radial.ts"
 
 // This month's plan limits, one ring each, named with their values beside the rings.

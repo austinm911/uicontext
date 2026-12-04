@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { BookingPage } from "../../../../src/schedule/Booking.ts"
 import { hours } from "../_shared/schedule.ts"

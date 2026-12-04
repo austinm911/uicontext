@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui"
+import { UiSchema } from "effect/ui"
 import { iconStroke } from "./IconStroke.ts"
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { DatePicker } from "./DatePicker.ts"

@@ -1,5 +1,5 @@
-import type { Html } from "@effect/ui/html"
-import { RadioGroup as KitRadioGroup } from "@effect/ui-kit"
+import type { Html } from "effect/ui/html"
+import { RadioGroup as KitRadioGroup } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "./touch.stylex.ts"
 import type { FieldControlAttrs } from "./FormControls.ts"

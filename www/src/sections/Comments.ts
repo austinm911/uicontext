@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"

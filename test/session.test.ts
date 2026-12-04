@@ -1,7 +1,7 @@
-import { MessageLog, Query, Route, UiSchema } from "@effect/ui"
-import { Locator, TestHost } from "@effect/ui/testing"
+import { MessageLog, Query, Route, UiSchema } from "effect/ui"
+import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Option, Redacted, Schema, type Scope } from "effect"
-import { Html, HtmlServer } from "@effect/ui/html"
+import { Html, HtmlServer } from "effect/ui/html"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { describe, expect, it } from "vitest"
 import {

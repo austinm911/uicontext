@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { FormField, Input } from "../../../../src/FormControls.ts"
 import { fieldId, make } from "../../../../src/forms/Form.ts"

@@ -1,4 +1,4 @@
-import { Subscription } from "@effect/ui"
+import { Subscription } from "effect/ui"
 import { Effect, Queue, Stream } from "effect"
 
 // Page keys: the single-key shortcuts an app answers from anywhere (c for compose, j and k to move,

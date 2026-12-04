@@ -1,5 +1,5 @@
-import { HtmlCommand, HtmlServer } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand, HtmlServer } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { Inbox, InboxEvents, type InboxItem, InboxMessage, type InboxProps, inboxRows } from "../src/kit/Inbox.ts"

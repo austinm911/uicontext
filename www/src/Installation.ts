@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { componentHref } from "./components.ts"
 import { Code, CommandBlock, DocHeader, pageNeighbors, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
@@ -7,8 +7,6 @@ import { InstallBlock } from "./Install.ts"
 
 // The Installation and Updating guides: exact commands, the files they make, and the code to write,
 // one short step at a time.
-
-const effectUi = "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82"
 
 /** One numbered step: a title, a sentence or two, then commands and code. */
 const Step = <M>(h: Html.H<M>, title: string, children: View.Children<M, never>): View.Content<M> =>
@@ -20,7 +18,6 @@ const Words = <M>(h: Html.H<M>, text: string): View.Content<M> =>
 
 const overrides = `{
   "overrides": {
-    "@effect/ui": "${effectUi}",
     "effect": "4.2.0"
   }
 }`
@@ -30,7 +27,7 @@ const tsconfig = `{
   "include": ["src"]
 }`
 
-const routes = `import { Route } from "@effect/ui"
+const routes = `import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 export const AppRoute = Route.union({
@@ -78,7 +75,7 @@ const html = `<!-- in <head>: the app paints to a phone's edges and keeps clear 
 
 const newAppTree = `my-app/
 ├─ index.html
-├─ package.json            overrides for @effect/ui and effect
+├─ package.json            overrides for effect     
 ├─ tsconfig.json           extends tsconfig.uicontext.json
 ├─ tsconfig.uicontext.json app-setup
 ├─ vite.config.ts          app-setup
@@ -133,7 +130,6 @@ const workspaceRoot = `{
   "workspaces": {
     "packages": ["apps/*", "packages/*"],
     "catalog": {
-      "@effect/ui": "${effectUi}",
       "effect": "4.2.0",
       "@stylexjs/stylex": "0.19.2",
       "@stylexjs/unplugin": "0.19.2",
@@ -141,7 +137,6 @@ const workspaceRoot = `{
     }
   },
   "overrides": {
-    "@effect/ui": "${effectUi}",
     "effect": "4.2.0"
   }
 }`
@@ -149,7 +144,6 @@ const workspaceRoot = `{
 const workspaceApp = `{
   "name": "@acme/web",
   "dependencies": {
-    "@effect/ui": "catalog:",
     "effect": "catalog:",
     "@stylexjs/stylex": "catalog:"
   }
@@ -193,8 +187,8 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 					CommandBlock(h, "npm create vite@latest my-app -- --template vanilla-ts", "Copy the create command"),
 					CommandBlock(h, "cd my-app", "Copy the cd command"),
 				]),
-				Step(h, "Pin Effect UI", [
-					Words(h, "Add these `overrides` to `package.json` so every item uses the same Effect UI build. Bun needs them before `add`."),
+				Step(h, "Pin Effect", [
+					Words(h, "Effect UI ships in `effect`. Add these `overrides` to `package.json` so every item uses the same `effect`. Bun needs them before `add`."),
 					Code(h, overrides, "the overrides", "json"),
 				]),
 				Step(h, "Add the app setup", [
@@ -228,7 +222,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 		]),
 		Section(h, "existing-app", "Add to an existing app", [
 			Words(h, "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:"),
-			CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", "Copy the app setup command"),
+			CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", "Copy the setup command for an existing app"),
 			h.ol.attr("class", "doc-steps").children(
 				Step(h, "Vite", [
 					Words(h, "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written."),

@@ -1,5 +1,5 @@
-import { Component, Head, Router, UiSchema, type View } from "@effect/ui"
-import { BrowserHost, BrowserRouter, Html, HtmlHead } from "@effect/ui/html"
+import { Component, Head, Router, UiSchema, type View } from "effect/ui"
+import { BrowserHost, BrowserRouter, Html, HtmlHead } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Redacted, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"

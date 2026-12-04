@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 
 // One glyph per app on the landing page, drawn on the site icons' 24px grid and stroke.
 const paths = {

@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Company, CrmTag } from "../domain/Crm.ts"
 import { Crm } from "../services/Crm.ts"

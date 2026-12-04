@@ -1,5 +1,5 @@
-import { Route, Router } from "@effect/ui"
-import { Locator, TestHost } from "@effect/ui/testing"
+import { Route, Router } from "effect/ui"
+import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Layer, Redacted, Schema, type Scope } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { describe, expect, it } from "vitest"

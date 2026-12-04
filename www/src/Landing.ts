@@ -1,6 +1,6 @@
-import { Command, Component, Mount, UiSchema } from "@effect/ui"
-import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
 import { installCommand } from "./components.ts"
@@ -124,6 +124,13 @@ export const Landing = Html.component({
 	model: Schema.Struct({ active: Schema.String, visited: Schema.Array(Schema.String), pieces: Schema.Boolean }),
 	message: Message,
 	restore: (model) => ({ ...model, pieces: false }),
+	// every visited flagship stays bound, so switching back finds its app as it was left
+	children: ($) => ({
+		heroes: Component.childMany(AppIsland, {
+			keys: $.model.visited.map(heroId),
+			props: (key) => ({ slug: key.slice("hero:".length), id: key, wake: "now" as const }),
+		}),
+	}),
 }).make({
 	init: () => ({ active: first.slug, visited: [first.slug], pieces: false }),
 	update: {
@@ -211,10 +218,7 @@ export const Landing = Html.component({
 					),
 					h.div.attr("class", "stage-window").onMount(LeaveOnEscape({})).children(
 						h.div.attr("class", "stage-scale").children(
-							h.keepAlive(
-								({ key, model }) => model.visited.includes(key.slice("hero:".length)),
-								(s) => AppIsland(s, { key: heroId(app.slug), props: { slug: app.slug, id: heroId(app.slug), wake: "now" } }),
-							),
+							h.children.heroes(heroId(app.slug)),
 						),
 					),
 				),

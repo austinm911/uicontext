@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { SearchFilters, SearchHit } from "../domain/Brain.ts"
 import { PagesTag, TreeTag } from "../domain/Doc.ts"
