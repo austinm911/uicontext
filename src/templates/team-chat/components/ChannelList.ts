@@ -78,7 +78,7 @@ const priorityColor: Readonly<Record<ListPriority, string>> = { p0: priority.urg
 
 const pressable = {
 	cursor: "pointer",
-	transform: { default: "none", ":active": "scale(0.97)" },
+	transform: { default: "none", ":active": `scale(${motion.press})` },
 	transitionProperty: "transform, background-color, color",
 	transitionDuration: motion.fast,
 	transitionTimingFunction: motion.easeOut,

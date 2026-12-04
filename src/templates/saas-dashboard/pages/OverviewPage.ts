@@ -140,7 +140,7 @@ const styles = stylex.create({
 	fair: { backgroundColor: color.warning },
 	poor: { backgroundColor: color.danger },
 	more: { fontSize: font.sm },
-	pressable: { transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
+	pressable: { transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 })
 
 const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }

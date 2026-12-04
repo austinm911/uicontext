@@ -1,5 +1,6 @@
 import { Mount } from "@effect/ui"
 import { Effect, Queue, Stream } from "effect"
+import { motion } from "../../../tokens.stylex.ts"
 
 // Swipe a row on a touch screen: left to archive, right to snooze. While the finger is down the row
 // follows it 1:1, past either end it resists; on release it goes on if it moved far enough or fast
@@ -26,7 +27,7 @@ export const SwipeRows = Mount.makeStream("SwipeRows", {}, (node: HTMLElement) =
 				let swallowClick = false
 				const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 				const settle = (face: HTMLElement, to: number, done?: () => void) => {
-					face.style.transition = `transform ${reduced() ? 0 : to === 0 ? 180 : 220}ms cubic-bezier(0.23, 1, 0.32, 1)`
+					face.style.transition = `transform ${reduced() ? "0s" : to === 0 ? motion.exit : motion.enter} ${motion.easeOut}`
 					face.style.transform = to === 0 ? "" : `translateX(${to}px)`
 					const finish = () => {
 						face.style.transition = ""

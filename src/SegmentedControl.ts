@@ -56,9 +56,10 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		backgroundColor: color.panel,
 		boxShadow: shadow.sm,
-		// slides to the picked segment; with reduced motion it's just there
+		// slides to the picked segment; with reduced motion, or when arrow keys pick (a focus-visible
+		// segment), it's just there
 		transitionProperty: "translate",
-		transitionDuration: motion.move,
+		transitionDuration: { default: motion.move, ":has(~ :focus-visible)": "0s" },
 		transitionTimingFunction: motion.easeInOut,
 		pointerEvents: "none",
 	},

@@ -191,7 +191,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: 600,
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

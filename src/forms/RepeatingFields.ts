@@ -247,7 +247,7 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					const row = all[from]!
 					drag = { pointer: event.pointerId, id, row, startY: event.clientY, from, to: from, rects: all.map((r) => r.getBoundingClientRect()) }
 					row.setAttribute("data-dragging", "")
-					const ease = reducedMotion() ? "" : `transform ${200}ms cubic-bezier(0.77, 0, 0.175, 1)`
+					const ease = reducedMotion() ? "" : `transform ${motion.move} ${motion.easeInOut}`
 					all.forEach((r, i) => (r.style.transition = i === from ? "" : ease))
 				}
 				const pointermove = (event: PointerEvent) => {

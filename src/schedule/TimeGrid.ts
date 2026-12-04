@@ -374,7 +374,7 @@ const TrackGestures = Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTML
 				const swipeTargets = () => [...(node.closest("[data-tg-frame]")?.querySelectorAll<HTMLElement>("[data-tg-swipe]") ?? [])]
 				const setSwipe = (dx: number, settle: boolean) => {
 					for (const target of swipeTargets()) {
-						target.style.transition = settle ? "transform 200ms cubic-bezier(0.23, 1, 0.32, 1)" : "none"
+						target.style.transition = settle ? `transform ${motion.move} ${motion.easeOut}` : "none"
 						target.style.transform = dx === 0 ? "" : `translateX(${dx}px)`
 					}
 				}

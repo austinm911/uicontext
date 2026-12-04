@@ -1685,6 +1685,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -1754,6 +1759,11 @@
           "target": "~/src/ui/uicontext/components/DateTimePicker.ts"
         },
         {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -1816,6 +1826,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -2222,6 +2237,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -7337,11 +7357,6 @@
           "path": "src/kit/Messaging.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Messaging.ts"
-        },
-        {
-          "path": "src/kit/persona.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/persona.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -17653,6 +17668,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -28844,11 +28864,6 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
-        },
-        {
-          "path": "src/kit/persona.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/persona.stylex.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
