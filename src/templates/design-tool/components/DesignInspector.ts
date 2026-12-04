@@ -5,7 +5,7 @@ import {
 	AlignBar, AlignmentGrid, EffectList, IconButton, InspectorRow, InspectorSection, PaddingBox, type PaddingSide, PaintList, SizingControl, TypeControls, type TypeField,
 } from "../../../canvas/Inspector.ts"
 import { NumberScrubber } from "../../../canvas/NumberScrubber.ts"
-import type { AlignEdge, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
+import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
 import { framePresets } from "../../../canvas/Viewport.ts"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
@@ -52,7 +52,16 @@ export interface InspectorEvents<M> {
 	readonly detach: M
 	readonly reset: M
 	readonly goToMain: M
+	/** make the selection a main component */
+	readonly createComponent: M
+	readonly constraint: (axis: "x" | "y", value: Constraint) => M
 }
+
+const constraintNames = {
+	x: { start: "Left", end: "Right", both: "Left and right", center: "Center", scale: "Scale" },
+	y: { start: "Top", end: "Bottom", both: "Top and bottom", center: "Center", scale: "Scale" },
+} as const
+const constraintValues: ReadonlyArray<Constraint> = ["start", "end", "both", "center", "scale"]
 
 /** The value every shape agrees on, or null. */
 export const common = <A>(values: ReadonlyArray<A>): A | null => {
@@ -81,6 +90,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	actions: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	create: { justifySelf: "start", gap: space.xs },
 	check: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.fg, cursor: "pointer" },
 	auto: { display: "grid", gridTemplateColumns: "72px minmax(0, 1fr)", gap: space.md, alignItems: "start" },
 	autoFields: { display: "grid", gap: space.sm },
@@ -96,6 +106,8 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	readonly openPaint: string | null
 	readonly swatches: ReadonlyArray<ColorSwatch>
 	readonly tokens: ReadonlyArray<ColorSwatch>
+	/** offer Create component: the selection holds no component or instance */
+	readonly canCreateComponent?: boolean
 	readonly on: InspectorEvents<M>
 }) => {
 	const { shapes, on } = options
@@ -113,6 +125,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 	const anyLayout = allFrames && frames.some((f) => f.layout !== undefined)
 	const inLayout = shapes.every((s) => options.parents[shapes.indexOf(s)]?.layout !== undefined)
 	const texts = shapes.filter((s) => s.kind === "text")
+	const constrained = options.parents.every((p) => p !== null && (p.kind === "frame" || p.kind === "component" || p.kind === "instance") && p.layout === undefined)
 	const paints = (list: PaintListName): ReadonlyArray<Paint> | null => {
 		const all = shapes.map((s) => (s[list] ?? []).map((p) => ({ color: p.color, opacity: p.opacity ?? 1, visible: p.visible !== false, token: p.token ?? null })))
 		return common(all) === null ? null : shapes[0]![list] ?? []
@@ -136,6 +149,10 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", on.reset).children("Reset"),
 				Button(h, { size: "sm", emphasis: "ghost" }).on("click", on.detach).children("Detach"),
 			),
+			options.canCreateComponent === true && Button(h, { size: "sm", style: styles.create }).on("click", on.createComponent).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.componentName) }).children("◇"),
+				"Create component",
+			),
 		),
 		InspectorSection(h, {
 			key: "position",
@@ -149,7 +166,8 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 		InspectorSection(h, {
 			key: "layout",
 			title: anyLayout ? "Auto layout" : "Layout",
-			actions: allFrames ? [IconButton(h, { label: anyLayout ? "Remove auto layout" : "Add auto layout", icon: anyLayout ? "minus" : "plus", onClick: on.autoLayout(!anyLayout) })] : undefined,
+			// on loose layers, auto layout wraps them in a stack
+			actions: allFrames || !anyLayout ? [IconButton(h, { label: anyLayout ? "Remove auto layout" : allFrames && shapes.length === 1 ? "Add auto layout" : "Wrap in auto layout", icon: anyLayout ? "minus" : "plus", onClick: on.autoLayout(!anyLayout) })] : undefined,
 			children: [
 				InspectorRow(h, [num("w", "W", "Width", common(shapes.map((s) => Math.round(s.w))), { min: 1, precision: 0 }), num("h", "H", "Height", common(shapes.map((s) => Math.round(s.h))), { min: 1, precision: 0 })]),
 				(anyLayout || inLayout) && SizingControl(h, { axis: "w", value: common(shapes.map((s) => s.sizingW ?? "fixed")), allow: ["fixed", ...(anyLayout ? ["hug" as const] : []), ...(inLayout ? ["fill" as const] : [])], onPick: (v) => on.sizing("w", v) }),
@@ -169,7 +187,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 					onChange: on.padding,
 					onShift: on.paddingShift,
 				}),
-				allFrames && one !== null && one.parent === null && one.componentSet !== true && h.select.attrs({ "aria-label": "Frame size", ...sx(styles.select) })
+				allFrames && one !== null && (one.parent ?? null) === null && one.componentSet !== true && h.select.attrs({ "aria-label": "Frame size", ...sx(styles.select) })
 					.on("change", ({ value }) => on.preset(value))
 					.children(
 						h.option.attrs({ value: "" }).selected(true).disabled(true).children(framePresets.find((p) => p.w === one.w && p.h === one.h)?.label ?? "Custom size"),
@@ -180,6 +198,20 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 					"Clip content",
 				),
 			],
+		}),
+		// a layer in a plain frame follows it by its constraints when the frame resizes
+		constrained && InspectorSection(h, {
+			key: "constraints",
+			title: "Constraints",
+			children: [InspectorRow(h, (["x", "y"] as const).map((axis) => {
+				const value = common(shapes.map((s) => s.constraints?.[axis] ?? "start"))
+				return h.select.key(axis).attrs({ "aria-label": axis === "x" ? "Horizontal constraint" : "Vertical constraint", ...sx(styles.select) })
+					.on("change", ({ value: v }) => on.constraint(axis, constraintValues.find((c) => c === v) ?? "start"))
+					.children(
+						value === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children("Mixed"),
+						constraintValues.map((c) => h.option.key(c).attrs({ value: c }).selected(value === c).children(constraintNames[axis][c])),
+					)
+			}))],
 		}),
 		InspectorSection(h, {
 			key: "appearance",

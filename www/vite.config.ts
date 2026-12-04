@@ -3,6 +3,7 @@ import { plugin as prerender } from "@effect/ui/html/HtmlServerVite"
 import stylex from "@stylexjs/unplugin"
 import { defineConfig, type Plugin } from "vite"
 import { exampleMeta } from "./examples.plugin.ts"
+import { templatePieces } from "./templates.plugin.ts"
 import { llmsTxt, robotsTxt, sitemapXml } from "./src/pages.ts"
 
 /** Emits robots.txt and sitemap.xml next to the client build. */
@@ -42,7 +43,7 @@ export default defineConfig({
 		}),
 		prerender({ entry: "/src/entry.server.ts" }),
 		crawlerFiles(),
-		exampleMeta(),
+		exampleMeta(), templatePieces(),
 		apiReference(),
 	],
 	// Scan every page and example up front. Otherwise the dev server finds a preview's dependencies
