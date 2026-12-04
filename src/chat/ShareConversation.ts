@@ -9,7 +9,7 @@ import { formatCount } from "../domain/Format.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 
 // Share Conversation: a read-only link to a chat as it is now. The link is a snapshot: messages sent
 // after it stay private until the person updates it, and the dialog says how many that is. Copy the
@@ -65,7 +65,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		flexGrow: 1,
 		minWidth: 0,
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

@@ -105,7 +105,8 @@ const styles = stylex.create({
 		maxWidth: 240,
 		height: 18,
 		paddingInline: space.sm,
-		marginInline: space.px,
+		// on a touch screen neighbouring chips sit apart, so one's grown hit area doesn't reach the next
+		marginInline: { default: space.px, "@media (pointer: coarse)": space.xs },
 		verticalAlign: "baseline",
 		borderRadius: corner.pill,
 		borderWidth: 0,

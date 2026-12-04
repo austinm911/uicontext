@@ -420,7 +420,7 @@ const styles = stylex.create({
 	pageLink: {
 		display: "flex",
 		alignItems: "center",
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		color: color.fg,
@@ -526,8 +526,8 @@ const styles = stylex.create({
 	iconButton: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -542,7 +542,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		minHeight: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": density.row },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -1537,7 +1537,7 @@ const agentStyles = stylex.create({
 	intro: { margin: 0, color: color.muted, lineHeight: 1.5 },
 	suggestions: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	suggestion: {
-		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

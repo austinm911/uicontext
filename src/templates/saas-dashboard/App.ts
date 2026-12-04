@@ -13,6 +13,7 @@ import { WorkspaceRail } from "../../kit/WorkspaceRail.ts"
 import { Menu } from "../../Menu.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
+import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart, since } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
@@ -153,7 +154,10 @@ const styles = stylex.create({
 	rowMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.danger },
 	account: { display: "grid", placeItems: "center", borderRadius: corner.pill, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
-		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast },
+		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
+		// a finger gets 44px around the avatar
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach } },
 	statusBits: { display: "flex", alignItems: "center", gap: space.md },
 })
 

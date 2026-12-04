@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 
 // Voice Input: talk instead of typing. Press the mic and let go to keep listening (then Send or
@@ -187,8 +187,8 @@ const iconButton = {
 	display: "inline-grid",
 	placeItems: "center",
 	flexShrink: 0,
-	width: { default: 32, "@media (pointer: coarse)": 40 },
-	height: { default: 32, "@media (pointer: coarse)": 40 },
+	width: { default: 32, "@media (pointer: coarse)": density.control },
+	height: { default: 32, "@media (pointer: coarse)": density.control },
 	padding: 0,
 	borderWidth: 0,
 	borderRadius: corner.pill,

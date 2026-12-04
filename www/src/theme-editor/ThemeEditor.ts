@@ -15,7 +15,7 @@ import { Sheet } from "../../../src/Sheet.ts"
 import { Slider } from "../../../src/Slider.ts"
 import { sx } from "../../../src/Sx.ts"
 import { scheme } from "../../../src/themes.stylex.ts"
-import { color, font, motion, radius, shadow, space } from "../../../src/tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space, density } from "../../../src/tokens.stylex.ts"
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
@@ -421,7 +421,7 @@ const styles = stylex.create({
 		gap: space.md,
 		minWidth: 0,
 		flex: "1",
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
 		borderWidth: 1,
@@ -461,7 +461,7 @@ const styles = stylex.create({
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		cursor: "pointer",
 		flexShrink: 0,
-		minHeight: { default: 0, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 0, "@media (pointer: coarse)": density.control },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	modesTable: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center", columnGap: space.sm, rowGap: space.xs, fontSize: font.sm },
@@ -469,7 +469,7 @@ const styles = stylex.create({
 	modeCell: {
 		position: "relative",
 		width: 56,
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 1,
 		borderStyle: "solid",

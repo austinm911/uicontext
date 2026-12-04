@@ -21,6 +21,7 @@
     "test:a11y": "bun scripts/verify-a11y.ts",
     "test:layout-shift": "bun scripts/verify-layout-shift.ts",
     "test:landing-layout": "bun scripts/verify-landing-layout.ts",
+    "test:touch": "bun scripts/verify-touch-targets.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && bun scripts/typecheck.ts",
     "lint": "eslint .",

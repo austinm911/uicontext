@@ -85,7 +85,7 @@ export const sectionStyles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		minBlockSize: { default: null, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		fontSize: font.base,
 		fontWeight: 550,
 		color: color.fg,

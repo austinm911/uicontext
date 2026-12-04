@@ -204,6 +204,13 @@ const serif = '"Newsreader", "Newsreader Fallback", ui-serif, Georgia, Cambria, 
 const grotesk = '"Space Grotesk", "Space Grotesk Fallback", ui-sans-serif, system-ui, sans-serif'
 const groteskMono = '"Space Mono", "Space Mono Fallback", ui-monospace, Menlo, monospace'
 
+/**
+ * A finger needs 44×44px. On a coarse pointer, control and row heights grow to at least this, so every
+ * button, field and list row a theme sizes is big enough to tap; a theme's taller ones stay as they are.
+ */
+export const touchTarget = "44px"
+export const touchRoles = { density: ["control", "row"] } as const
+
 export const roles = {
 	/** surfaces and ink, by what they are for */
 	surface: {

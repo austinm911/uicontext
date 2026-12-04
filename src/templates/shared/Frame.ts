@@ -37,7 +37,9 @@ export const frame = stylex.create({
 	// the trail keeps room for the current page's name; the actions give way first
 	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(7rem, 40%)", color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
 	trailLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
+		// a finger gets the bar's height to tap
+		display: { default: null, "@media (pointer: coarse)": "inline-block" }, lineHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	// one crumb and its separator, on one line; only the current page's label shrinks
 	crumb: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 0, whiteSpace: "nowrap" },
 	crumbLast: { flexShrink: 1 },

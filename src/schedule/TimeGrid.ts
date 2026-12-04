@@ -8,7 +8,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
-import { sx } from "../Sx.ts"
+import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { durationMinutes, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -599,7 +599,7 @@ const styles = stylex.create({
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	navButton: {
 		display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
-		blockSize: { default: `calc(${density.control} - 2px)`, [COARSE]: 40 }, minInlineSize: { default: `calc(${density.control} - 2px)`, [COARSE]: 40 }, paddingInline: space.sm,
+		blockSize: { default: `calc(${density.control} - 2px)`, [COARSE]: density.control }, minInlineSize: { default: `calc(${density.control} - 2px)`, [COARSE]: density.control }, paddingInline: space.sm,
 		borderWidth: stroke.control, borderStyle: "solid", borderColor: "transparent", borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
@@ -616,7 +616,7 @@ const styles = stylex.create({
 		borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm,
 	},
 	dismiss: {
-		marginInlineStart: "auto", minInlineSize: { default: 24, [COARSE]: 40 }, minBlockSize: { default: 24, [COARSE]: 40 },
+		marginInlineStart: "auto", minInlineSize: { default: 24, [COARSE]: density.control }, minBlockSize: { default: 24, [COARSE]: density.control },
 		borderWidth: 0, padding: 0, backgroundColor: "transparent", color: "inherit", cursor: "pointer", fontSize: font.base,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -647,7 +647,8 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":is(button:hover *)": color.hover } },
 	},
 	pickedNumber: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
-	strip: { gridColumnStart: "1", gridColumnEnd: "-1", paddingBlock: space.xs, paddingInline: space.sm },
+	// on a touch screen the week runs edge to edge, so each day is a whole target
+	strip: { gridColumnStart: "1", gridColumnEnd: "-1", paddingBlock: space.xs, paddingInline: { default: space.sm, [COARSE]: 0 } },
 	stripDay: {
 		display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minBlockSize: 56, paddingBlock: space.xs, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", cursor: "pointer",
@@ -665,13 +666,13 @@ const styles = stylex.create({
 	},
 	allDayBorder: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	allDayCell: {
-		minBlockSize: { default: 26, [COARSE]: 36 }, borderWidth: 0, padding: 0, backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
+		minBlockSize: { default: 26, [COARSE]: density.control }, borderWidth: 0, padding: 0, backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
 		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	allDayCellStatic: { cursor: "default" },
 	bar: {
-		position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, blockSize: { default: 22, [COARSE]: 30 },
+		position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, blockSize: { default: 22, [COARSE]: density.control },
 		marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500,
 		textAlign: "start", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
@@ -780,6 +781,14 @@ const place = stylex.create({
 	top: (top: string) => ({ insetBlockStart: top }),
 	cells: (columns: string) => ({ gridTemplateColumns: columns }),
 	area: (column: string, row: string) => ({ gridColumn: column, gridRow: row }),
+	// on a touch screen the all-day row ends in a lane of its own for a new event, below the bars, so
+	// a tap meant for a bar never starts an event and a tap there always does
+	allDayLanes: (rows: string) => ({ "--all-day-rows": rows }),
+	column: (column: string) => ({ gridColumn: column }),
+})
+const touchLane = stylex.create({
+	row: { gridTemplateRows: { default: null, [COARSE]: `repeat(var(--all-day-rows), auto) ${density.control}` } },
+	cell: { gridRow: { default: "1 / -1", [COARSE]: "-2 / -1" } },
 })
 
 /** Each choice color as an event's tint, its edge and its text. */
@@ -1114,11 +1123,12 @@ export const TimeGrid = Html.component({
 			)
 
 			const hiddenByDay = days.map((_, i) => bars.filter((b) => b.lane >= shownLanes && b.from <= i && i <= b.to).length)
-			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate) }).children(
+			const allDayRows = shownLanes + (hiddenByDay.some((n) => n > 0) ? 1 : 0)
+			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(String(allDayRows)) as unknown as Style, touchLane.row) }).children(
 				days.map((day, i) => (editable
-					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.area(`${i + 1}`, "1 / -1")) })
+					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.column(`${i + 1}`), touchLane.cell) })
 						.on("click", TimeGridMessage.ClickedAllDay({ date: day }))
-					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.area(`${i + 1}`, "1 / -1"))))),
+					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.column(`${i + 1}`), touchLane.cell)))),
 				bars.filter((b) => b.lane < shownLanes).map((b) => {
 					const o = b.occurrence
 					return (primary ? h.button.key(`bar-${o.id}`).ref(EventButton.at(o.id)) : h.button.key(`bar-${o.id}`)).attrs({
@@ -1161,6 +1171,8 @@ export const TimeGrid = Html.component({
 					tabindex: first && focusedShown && model.focused === o.id ? "0" : "-1",
 					"aria-hidden": first ? undefined : "true",
 					"data-tg-occurrence": o.id,
+					// as tall as its time: a short event can't grow without lying about when it is
+					"data-small-target": "sized by its duration",
 					"data-tg-movable": movable ? "true" : "false",
 					"aria-label": describe(props, o),
 					"aria-expanded": selected === o.id ? "true" : undefined,
@@ -1229,6 +1241,8 @@ export const TimeGrid = Html.component({
 					}),
 					cursorIndex !== -1 && (primary ? h.div.ref(Cursor) : h.div).attrs({
 						"data-tg-cursor": "",
+						// the keyboard's place in the grid; a finger presses the grid itself
+						"data-small-target": "the keyboard cursor, sized by its time span",
 						tabindex: focusedShown ? "-1" : "0",
 						role: "button",
 						"aria-label": `${dayName(props, cursorDay)}, ${rangeText(props, instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,

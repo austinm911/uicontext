@@ -440,7 +440,7 @@ const styles = stylex.create({
 	barRight: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0 },
 	edited: { color: color.faint, fontSize: font.sm, marginInlineEnd: space.sm, whiteSpace: "nowrap", display: { default: "inline", "@container (max-width: 860px)": "none" } },
 	iconButton: {
-		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: `calc(${density.control} - 2px)`, minWidth: `calc(${density.control} - 2px)`, paddingInline: space.sm,
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control }, minWidth: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
 		borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",

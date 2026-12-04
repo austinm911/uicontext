@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 
@@ -65,7 +66,7 @@ const styles = stylex.create({
 	lineCurrent: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
 	link: {
 		display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0,
-		minHeight: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInlineStart: space.md, paddingInlineEnd: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none", fontSize: font.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
@@ -79,6 +80,9 @@ const styles = stylex.create({
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer",
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 0 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		transitionProperty: "opacity", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	ageEnd: { paddingInlineEnd: space.sm },

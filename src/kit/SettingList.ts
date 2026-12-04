@@ -3,6 +3,7 @@ import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -172,6 +173,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 32,
 		height: 18,
+		// a finger gets 44px around it
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		marginBlock: space.xxs,
 		marginInline: 0,
 		borderRadius: corner.pill,

@@ -136,7 +136,7 @@ const styles = stylex.create({
 	scheduleInput: { flexGrow: 1, minWidth: 0, height: density.control },
 	iconButton: {
 		display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

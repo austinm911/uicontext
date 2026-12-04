@@ -40,7 +40,7 @@ const styles = stylex.create({
 	link: {
 		display: "inline-flex",
 		alignItems: "center",
-		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		minBlockSize: density.control,
 		paddingInline: space.sm,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.sm,

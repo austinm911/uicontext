@@ -143,7 +143,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		flexGrow: { default: 1, "@container (min-width: 768px)": 0 },
 		gap: space.sm,
-		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xl,
 		borderWidth: 0,
 		borderRadius: corner.pill,

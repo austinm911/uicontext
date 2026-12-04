@@ -6,7 +6,8 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber, initials } from "../domain/Format.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
@@ -260,6 +261,9 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	link: {
 		color: "inherit",
+	// a finger gets 44px around it
+	position: { default: null, "@media (pointer: coarse)": "relative" },
+	"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -286,6 +290,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		cursor: "pointer",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -325,6 +330,9 @@ const styles = stylex.create({
 	checkStatus: { gridArea: "status", flexShrink: 0, minInlineSize: 76 },
 	checkLink: {
 		color: color.fg,
+	// a finger gets 44px around it
+	position: { default: null, "@media (pointer: coarse)": "relative" },
+	"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: `calc(${corner.control} - 2px)`,

@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
@@ -347,7 +347,8 @@ const styles = stylex.create({
 	description: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	meta: { margin: 0, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	body: { margin: 0, fontSize: font.sm },
-	summary: { cursor: "pointer", fontSize: font.xs, color: color.muted, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	// one line, as tall as a finger needs on a touch screen
+	summary: { cursor: "pointer", fontSize: font.xs, lineHeight: { default: null, "@media (pointer: coarse)": density.control }, color: color.muted, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	pre: {
 		marginTop: space.sm,
 		marginBottom: 0,
@@ -366,7 +367,8 @@ const styles = stylex.create({
 		overscrollBehavior: "contain",
 	},
 	actions: { display: "flex", alignItems: "center", gap: space.xs, flexWrap: "wrap" },
-	switch: { display: "inline-flex", alignItems: "center", gap: space.sm, fontSize: font.sm, flexShrink: 0, cursor: "pointer" },
+	// on a touch screen the small toggle sits in a 44px target
+	switch: { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, fontSize: font.sm, flexShrink: 0, cursor: "pointer", minBlockSize: { default: null, "@media (pointer: coarse)": density.control }, minInlineSize: { default: null, "@media (pointer: coarse)": density.control } },
 	toggle: {
 		appearance: "none",
 		position: "relative",

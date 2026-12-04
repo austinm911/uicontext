@@ -16,6 +16,7 @@ import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
 import { makeRequestNonce } from "../../../kit/RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
+import { touchArea } from "../../../touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { chrome } from "../components/chrome.ts"
 import { diagramExamples, diagramShapes, diagramSummary, parseDiagram } from "../components/diagram.ts"
@@ -387,7 +388,7 @@ const styles = stylex.create({
 	name: {
 		minWidth: 0,
 		maxWidth: 260,
-		height: 36,
+		height: { default: 36, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -411,7 +412,10 @@ const styles = stylex.create({
 	face: {
 		display: "inline-grid",
 		placeItems: "center",
-		marginInlineStart: { default: -6, ":first-child": 0 },
+		// on a touch screen the faces sit a finger apart, each with 44px to tap
+		marginInlineStart: { default: -6, ":first-child": 0, "@media (pointer: coarse)": { default: 12, ":first-child": 0 } },
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 2,
 		borderStyle: "solid",
@@ -452,7 +456,8 @@ const styles = stylex.create({
 	threadMeta: { fontSize: font.xs, color: color.faint },
 	resolved: { opacity: 0.6 },
 	phoneBar: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, paddingInline: space.xs, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, backgroundColor: color.panel },
-	grow: { flexGrow: 1, minWidth: 0 },
+	// the name truncates inside the space left, so it never runs under the board menu beside it
+	grow: { flexGrow: 1, minWidth: 0, display: "flex" },
 	empty: { position: "absolute", inset: 0, pointerEvents: "none", fontFamily: "\"Comic Neue\", \"Chalkboard SE\", \"Segoe Print\", \"Bradley Hand\", cursive", color: color.faint },
 	emptyCenter: { position: "absolute", insetInline: 0, top: "34%", display: "grid", justifyItems: "center", gap: space.sm, textAlign: "center" },
 	emptyTitle: { margin: 0, fontSize: 44, color: color.muted },

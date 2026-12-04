@@ -37,7 +37,7 @@ const styles = stylex.create({
 	total: { fontVariantNumeric: "tabular-nums", fontWeight: 500, whiteSpace: "nowrap" },
 	controls: { gridColumn: "2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	remove: {
-		borderWidth: 0, backgroundColor: "transparent", padding: 0, minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.xs,
+		borderWidth: 0, backgroundColor: "transparent", padding: 0, minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.xs,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		textDecorationLine: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,

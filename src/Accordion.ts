@@ -85,7 +85,7 @@ const styles = stylex.create({
 	panelInner: { paddingBlockEnd: space.lg, maxInlineSize: "65ch", overflowWrap: "anywhere" },
 	disclosureTrigger: {
 		inlineSize: "auto",
-		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		minBlockSize: density.control,
 		gap: space.sm,
 		paddingInline: space.xs,
 		marginInline: `calc(${space.xs} * -1)`,

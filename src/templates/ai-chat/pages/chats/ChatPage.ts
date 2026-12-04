@@ -386,8 +386,8 @@ const styles = stylex.create({
 	close: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: density.control, "@media (pointer: coarse)": 40 },
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		width: density.control,
+		height: density.control,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

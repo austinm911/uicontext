@@ -703,7 +703,8 @@ const styles = stylex.create({
 		minWidth: { default: "40%", [NARROW]: 0 },
 		// on a phone the title shares its line with the start cells and an avatar, and truncates
 		height: { default: 28, [NARROW]: "auto" },
-		minHeight: 28,
+		// a finger gets the title a whole row high, whatever the line holds
+		minHeight: { default: 28, "@media (pointer: coarse)": density.control },
 		gap: space.sm,
 		overflow: "hidden",
 	},
@@ -721,7 +722,14 @@ const styles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		flexShrink: 0,
-		"::after": { content: '""', position: "absolute", inset: collectionTouch.checkInset },
+		// the cell clips at its 4px padding, so on a touch screen the area reaches toward the title instead
+		"::after": {
+			content: '""',
+			position: "absolute",
+			insetBlock: collectionTouch.checkInset,
+			insetInlineStart: collectionTouch.checkInsetStart,
+			insetInlineEnd: collectionTouch.checkInsetEnd,
+		},
 	},
 	prefix: {
 		flexShrink: 0,
@@ -749,6 +757,9 @@ const styles = stylex.create({
 		fontWeight: 500,
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
+		// the link reaches the cell's edges for a finger, without making the line any taller
+		paddingBlock: { default: null, "@media (pointer: coarse)": 12 },
+		marginBlock: { default: null, "@media (pointer: coarse)": -12 },
 	},
 	// the note gives way first, so the title keeps its words
 	note: {

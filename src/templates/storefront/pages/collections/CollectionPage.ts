@@ -145,7 +145,7 @@ const styles = stylex.create({
 	legend: { padding: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: 600, color: color.fg },
 	toggles: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	toggle: {
-		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, minInlineSize: 44, blockSize: { default: `calc(${density.control} + 2px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.md,
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, minInlineSize: 44, blockSize: { default: `calc(${density.control} + 2px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.md,
 		borderRadius: corner.control, borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", fontVariantNumeric: "tabular-nums",
 		transitionProperty: "background-color, color, border-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -155,7 +155,7 @@ const styles = stylex.create({
 	toggleOn: { backgroundColor: color.fg, color: color.panel, borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	colorList: { display: "grid", gap: 2 },
 	colorRow: {
-		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.control,
+		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": density.row }, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textAlign: "start",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},

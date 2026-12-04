@@ -319,7 +319,8 @@ const styles = stylex.create({
 	},
 	chip: {
 		flexShrink: 0,
-		height: { default: `calc(${density.control} - 6px)`, [coarse]: 40 },
+		height: { default: `calc(${density.control} - 6px)`, [coarse]: density.control },
+		minWidth: { default: null, [coarse]: density.control },
 		paddingInline: space.md,
 		borderRadius: corner.pill,
 		borderWidth: stroke.hairline,

@@ -266,7 +266,8 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 	},
 	tab: {
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		minWidth: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -405,8 +406,8 @@ const styles = stylex.create({
 		},
 	},
 	tool: {
-		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
-		minWidth: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		minWidth: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -460,7 +461,7 @@ const styles = stylex.create({
 		display: { default: "inline", "@media (pointer: coarse)": "none" },
 	},
 	// a finger needs 40px: tabs, row tools, answers and Undo grow on touch screens
-	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	empty: { padding: space.xxl, textAlign: "center", color: color.faint },
 	skeleton: { height: 40, margin: space.xs, borderRadius: corner.control, backgroundColor: color.hover },
 })

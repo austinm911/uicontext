@@ -46,7 +46,7 @@ const styles = stylex.create({
 		margin: -3,
 	},
 	link: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: { default: density.control, "@media (pointer: coarse)": 40 }, paddingInline: space.md, whiteSpace: "nowrap",
+		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: density.control, paddingInline: space.md, whiteSpace: "nowrap",
 		borderRadius: corner.control, fontSize: font.sm, fontWeight: 500, textDecoration: "none",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,

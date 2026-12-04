@@ -91,7 +91,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: density.control,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.control,

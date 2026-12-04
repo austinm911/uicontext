@@ -152,7 +152,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		inlineSize: "100%",
 		minWidth: 0,
-		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.control,

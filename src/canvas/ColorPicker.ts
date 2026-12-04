@@ -1,6 +1,7 @@
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Schema } from "effect"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -191,6 +192,9 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
@@ -202,7 +206,7 @@ const styles = stylex.create({
 	eyedropperOn: { backgroundColor: color.selected, color: color.fg },
 	fields: { display: "grid", gridTemplateColumns: "64px minmax(0, 1fr) 52px", gap: space.xs, alignItems: "center" },
 	select: {
-		height: `calc(${density.control} - 4px)`,
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -216,7 +220,7 @@ const styles = stylex.create({
 	input: {
 		width: "100%",
 		minWidth: 0,
-		height: `calc(${density.control} - 4px)`,
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -227,7 +231,8 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		outline: { default: "none", ":focus-visible": `${stroke.hairline} solid ${color.focusRing}` },
 	},
-	swatches: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(20px, 1fr))", gap: space.xs },
+	// a finger gets a whole swatch
+	swatches: { display: "grid", gridTemplateColumns: { default: "repeat(auto-fill, minmax(20px, 1fr))", "@media (pointer: coarse)": "repeat(auto-fill, minmax(44px, 1fr))" }, gap: space.xs },
 	swatch: {
 		position: "relative",
 		aspectRatio: "1",
@@ -246,7 +251,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 28,
+		height: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.tag,

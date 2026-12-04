@@ -3,6 +3,7 @@ import { Checkbox as KitCheckbox } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
+import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Checkbox: a box that is ticked, unticked, or mixed (some of the things it stands for are ticked).
@@ -22,7 +23,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": density.row },
 		color: color.fg,
 		fontSize: font.base,
 		lineHeight: 1.4,
@@ -56,7 +57,7 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		// a press just beside the small box still lands on it
 		position: "relative",
-		"::after": { content: '""', position: "absolute", inset: -8 },
+		"::after": { content: '""', position: "absolute", inset: `min(-8px, ${touchArea.reach})` },
 		opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,

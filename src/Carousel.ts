@@ -216,8 +216,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		// the dot is small; the button around it is a full target, 24px at least (40 for a finger)
-		inlineSize: { default: 24, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 24, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: 24, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 24, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",

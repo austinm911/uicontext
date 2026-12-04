@@ -1,6 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Schema } from "effect"
 import { Avatar } from "../Avatar.ts"
 import { buttonStyle } from "../Button.ts"
@@ -197,7 +198,7 @@ const styles = stylex.create({
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxInlineSize: "65ch" },
 	durations: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	duration: {
-		minBlockSize: { default: 30, [COARSE]: 40 }, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		minBlockSize: { default: 30, [COARSE]: density.control }, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [HOVER]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500,
 		fontVariantNumeric: "tabular-nums", cursor: "pointer", transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
@@ -214,12 +215,16 @@ const styles = stylex.create({
 	monthHead: { display: "flex", alignItems: "center", gap: space.sm },
 	monthTitle: { margin: 0, marginInlineEnd: "auto", fontSize: font.base, fontWeight: 600 },
 	nav: {
-		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, [COARSE]: 40 }, blockSize: { default: 32, [COARSE]: 40 }, borderRadius: corner.pill, borderWidth: 0,
+		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, [COARSE]: density.control }, blockSize: { default: 32, [COARSE]: density.control }, borderRadius: corner.pill, borderWidth: 0,
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover:not(:disabled)": color.hover } }, color: { default: color.fg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "default" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	flip: { transform: { default: "none", ":dir(rtl)": "scaleX(-1)" } },
-	grid: { inlineSize: "100%", borderCollapse: "collapse", tableLayout: "fixed" },
+	grid: {
+		inlineSize: { default: "100%", [COARSE]: { default: "100%", [NARROW]: "calc(100% + 18px)" } }, borderCollapse: "collapse", tableLayout: "fixed",
+		// on a narrow touch screen the month reaches into the padding, so each day gets 44px
+		marginInline: { default: null, [COARSE]: { default: null, [NARROW]: -9 } },
+	},
 	weekday: { paddingBlock: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted, textAlign: "center" },
 	cell: { padding: 2, textAlign: "center" },
 	day: {
@@ -228,6 +233,8 @@ const styles = stylex.create({
 		backgroundColor: { default: `color-mix(in srgb, ${color.info} 10%, transparent)`, [HOVER]: { default: `color-mix(in srgb, ${color.info} 10%, transparent)`, ":hover": `color-mix(in srgb, ${color.info} 20%, transparent)` } },
 		fontWeight: 600, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		// a tap anywhere in the day's cell picks it
+		"::after": { content: touchArea.content, position: "absolute", inset: -2 },
 	},
 	dayNone: { backgroundColor: { default: "transparent", [HOVER]: "transparent" }, color: color.faint, fontWeight: 400, cursor: "default", transform: "none" },
 	dayOn: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
@@ -238,7 +245,7 @@ const styles = stylex.create({
 	slotsTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, outline: "none" },
 	clock: { display: "inline-flex", padding: 2, borderRadius: corner.control, backgroundColor: color.raised, gap: 2 },
 	clockButton: {
-		minBlockSize: { default: `calc(${density.control} - 8px)`, [COARSE]: 36 }, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted,
+		minBlockSize: { default: `calc(${density.control} - 8px)`, [COARSE]: density.control }, paddingInline: space.sm, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted,
 		fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	clockOn: { backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },

@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
+import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -31,8 +32,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		inlineSize: "100%",
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
-		paddingBlock: space.xs,
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": `calc(${density.control} + 2px)` },
+		// on a touch screen the typing line fills the box, so it's a whole target
+		paddingBlock: { default: space.xs, "@media (pointer: coarse)": 0 },
 		paddingInline: space.xs,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -81,12 +83,15 @@ const styles = stylex.create({
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
 		WebkitTapHighlightColor: "transparent",
+		// a finger gets 44px around the small ×
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	input: {
 		flexGrow: 1,
 		flexBasis: 80,
 		minInlineSize: 80,
-		blockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 30 },
+		blockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -116,7 +121,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		minBlockSize: density.control,
 		paddingInline: space.md,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.base,

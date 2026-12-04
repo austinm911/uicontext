@@ -8,6 +8,7 @@ import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { formatTime, relativeTime } from "../domain/Time.ts"
 import { mirrorInRtl } from "../Direction.ts"
@@ -296,10 +297,16 @@ const styles = stylex.create({
 		lineHeight: 1.5,
 		overflowWrap: "anywhere",
 	},
-	link: { color: color.muted, textUnderlineOffset: 2 },
+	link: {
+		color: color.muted,
+		textUnderlineOffset: 2,
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
 	earlier: {
 		alignSelf: "flex-start",
-		minHeight: { default: 24, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 24, "@media (pointer: coarse)": density.control },
 		marginInlineStart: 28,
 		marginBottom: space.xs,
 		padding: 0,
@@ -327,7 +334,7 @@ const styles = stylex.create({
 	},
 	more: {
 		alignSelf: "flex-start",
-		minHeight: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -339,7 +346,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	// a fingertip gets 40px to press without the entry's line growing to 40px
-	restore: { minHeight: { default: null, "@media (pointer: coarse)": 40 }, marginBlock: { default: null, "@media (pointer: coarse)": -9 } },
+	restore: { minHeight: { default: null, "@media (pointer: coarse)": density.control }, marginBlock: { default: null, "@media (pointer: coarse)": -9 } },
 })
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const

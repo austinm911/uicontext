@@ -60,7 +60,7 @@ const styles = stylex.create({
 		alignItems: "flex-start",
 		lineHeight: "20px",
 		gap: space.md,
-		minHeight: 32,
+		minHeight: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		paddingBlock: space.sm,
 		boxSizing: "border-box",
