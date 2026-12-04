@@ -2,7 +2,8 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { touchArea } from "../../../touch.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../../../tokens.stylex.ts"
 import { frame } from "../../shared/Frame.ts"
 import { statusLabel, type WorkflowStatus } from "../domain/Workflow.ts"
 import { runsHref, workflowHref } from "../routes.ts"
@@ -19,11 +20,15 @@ const styles = stylex.create({
 	titleRow: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minWidth: 0 },
 	titleButton: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
 		borderRadius: `calc(${corner.control} - 2px)`, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textDecorationColor: color.lineStrong, textUnderlineOffset: 4,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, overflowWrap: "anywhere" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, overflowWrap: "anywhere",
+		// a finger gets 44px of height on the one-line name
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: 0, insetBlock: touchArea.reach } },
 	right: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: space.lg, rowGap: space.xs },
 	aside: { display: "flex", alignItems: "center", gap: space.sm, paddingBottom: space.sm },
 	tabs: { display: "flex", gap: space.lg, alignSelf: "end" },
-	tab: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.sm, minHeight: { default: null, "@media (pointer: coarse)": 40 },
+	tab: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.sm, minHeight: { default: null, "@media (pointer: coarse)": density.control },
+		minWidth: { default: null, "@media (pointer: coarse)": density.control }, justifyContent: "center",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent",
 		marginBottom: -1, transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,

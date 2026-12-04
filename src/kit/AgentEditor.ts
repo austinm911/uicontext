@@ -798,7 +798,7 @@ const styles = stylex.create({
 	},
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	labelText: { fontSize: font.sm, fontWeight: 500, color: color.fg },
-	insert: { height: 28, paddingInline: space.md, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, width: "auto", borderRadius: corner.control },
+	insert: { height: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.md, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, width: "auto", borderRadius: corner.control },
 	count: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	select: { maxWidth: 360 },
 	options: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },

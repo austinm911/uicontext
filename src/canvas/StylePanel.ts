@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, elevation, font, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space, density } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
 
@@ -113,7 +113,7 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		aspectRatio: "1",
-		minHeight: { default: 0, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 0, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,

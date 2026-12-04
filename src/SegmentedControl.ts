@@ -1,6 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import { RadioGroup as KitRadioGroup } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "./touch.stylex.ts"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -42,8 +43,8 @@ const styles = stylex.create({
 		maxInlineSize: "100%",
 	},
 	full: { display: "grid", inlineSize: "100%" },
-	md: { height: { default: density.control, "@media (pointer: coarse)": 40 } },
-	sm: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 } },
+	md: { height: density.control },
+	sm: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control } },
 	indicator: {
 		position: "absolute",
 		zIndex: -1,
@@ -88,6 +89,9 @@ const styles = stylex.create({
 		transform: { default: null, ":active:not(:disabled, [data-readonly])": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -1,
+		// on a touch screen a segment takes taps out to the control's edge, past the inset and border
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: 0, insetBlock: -3 },
 	},
 	segmentSm: { paddingInline: space.md, fontSize: font.xs },
 	text: { overflow: "hidden", textOverflow: "ellipsis" },

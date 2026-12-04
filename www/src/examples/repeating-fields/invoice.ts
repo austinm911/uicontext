@@ -8,7 +8,7 @@ import { addRow, fieldId, focusField, make, moveRow, removeRow } from "../../../
 import { FormActions } from "../../../../src/forms/FormLayout.ts"
 import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, space, density } from "../../../../src/tokens.stylex.ts"
 
 // An invoice's line items: a description, a quantity and a unit price each, with the amount per line
 // and the totals worked out as you type. Quantities and prices are typed as text and decoded to
@@ -62,7 +62,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "flex-end",
 		marginInlineStart: "auto",
-		minBlockSize: { default: 36, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 36, "@media (pointer: coarse)": density.control },
 		fontVariantNumeric: "tabular-nums",
 		fontSize: font.base,
 		color: color.fg,

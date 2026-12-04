@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { UploadRefusal } from "../domain/Upload.ts"
 import { KindTile } from "../kit/FileList.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, font, motion, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, density } from "../tokens.stylex.ts"
 import { ShowThumbnail } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 
@@ -65,8 +65,8 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: { default: 24, "@media (pointer: coarse)": 40 },
-		height: { default: 24, "@media (pointer: coarse)": 40 },
+		width: { default: 24, "@media (pointer: coarse)": density.control },
+		height: { default: 24, "@media (pointer: coarse)": density.control },
 		marginBlock: { default: -2, "@media (pointer: coarse)": -10 },
 		padding: 0,
 		borderWidth: 0,
