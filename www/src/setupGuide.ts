@@ -4,6 +4,10 @@
 const effectUi = "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82"
 export const shadcn = "shadcn@4.23.1"
 
+/** Whether `uicontext-mcp` is on npm. Until it is, the docs offer only the remote server, so no command they show fails. */
+export const mcpPackagePublished = false
+export const mcpUrl = "https://uicontext.com/mcp"
+
 export type SetupBlock =
 	| { readonly kind: "text"; readonly text: string }
 	| { readonly kind: "command"; readonly value: string; readonly label: string }

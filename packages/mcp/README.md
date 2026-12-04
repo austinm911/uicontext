@@ -3,9 +3,9 @@
 Lets a coding agent search [UiContext](https://uicontext.com)'s components, blocks and app templates, read each one's API and smallest example, and install it.
 
 ```sh
-claude mcp add uicontext -- npx -y uicontext-mcp
+claude mcp add --transport http uicontext https://uicontext.com/mcp
 ```
 
-Other agents take the same command, or the remote server at `https://uicontext.com/mcp`. Setup for each: https://uicontext.com/docs/agents
+Setup for other agents: https://uicontext.com/docs/agents
 
-Tools: `search_pieces`, `get_piece`, `get_app`, `list_categories`, `get_setup`. Everything is answered from an index shipped in the package, with no network.
+Tools: `search_pieces`, `get_piece`, `get_app`, `list_categories`, `get_setup`. Everything is answered from an index built with the site, with no network at query time.

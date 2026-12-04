@@ -2,13 +2,30 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import { agentsHref, Code, CommandBlock, DocHeader, docNeighbors, Section } from "./Docs.ts"
 import { siteUrl } from "./pages.ts"
+import { mcpPackagePublished, mcpUrl } from "./setupGuide.ts"
 
 // Use with coding agents: one line adds the MCP server, then the agent searches the pieces, reads
-// each one's API and example, and installs it.
+// each one's API and example, and installs it. The remote server comes first; the npm command shows
+// only once the package is published.
 
-const remote = `${siteUrl}/mcp`
+type Client = readonly [name: string, file: string, config: string, lang: string]
 
-const clients: ReadonlyArray<readonly [name: string, file: string, config: string, lang: string]> = [
+const remoteClients: ReadonlyArray<Client> = [
+	["Cursor", ".cursor/mcp.json", `{
+  "mcpServers": {
+    "uicontext": { "url": "${mcpUrl}" }
+  }
+}`, "json"],
+	["VS Code", ".vscode/mcp.json", `{
+  "servers": {
+    "uicontext": { "type": "http", "url": "${mcpUrl}" }
+  }
+}`, "json"],
+	["Codex", "~/.codex/config.toml", `[mcp_servers.uicontext]
+url = "${mcpUrl}"`, "text"],
+]
+
+const localClients: ReadonlyArray<Client> = [
 	["Cursor", ".cursor/mcp.json", `{
   "mcpServers": {
     "uicontext": { "command": "npx", "args": ["-y", "uicontext-mcp"] }
@@ -34,10 +51,16 @@ const tools: ReadonlyArray<readonly [name: string, does: string]> = [
 
 export const agentSetupLinks = [
 	["add", "Add the server"],
-	["remote", "Remote server"],
+	...(mcpPackagePublished ? [["local", "Run it locally"] as const] : []),
 	["tools", "What it answers"],
 	["llms-txt", "llms.txt"],
 ] as const
+
+const ClientConfigs = <M>(h: Html.H<M>, clients: ReadonlyArray<Client>): ReadonlyArray<View.Content<M>> =>
+	clients.flatMap(([name, file, config, lang]) => [
+		h.p.children(name, ", in ", h.code.children(file), ":"),
+		Code(h, config, `the ${name} config`, lang),
+	])
 
 export function AgentSetup<M>(h: Html.H<M>): View.Content<M> {
 	const [previous, next] = docNeighbors(agentsHref)
@@ -50,23 +73,16 @@ export function AgentSetup<M>(h: Html.H<M>): View.Content<M> {
 			next,
 		}),
 		Section(h, "add", "Add the server", [
-			h.p.children("Claude Code:"),
-			CommandBlock(h, "claude mcp add uicontext -- npx -y uicontext-mcp", "Copy the Claude Code command"),
-			...clients.flatMap(([name, file, config, lang]) => [
-				h.p.children(name, ", in ", h.code.children(file), ":"),
-				Code(h, config, `the ${name} config`, lang),
-			]),
-			h.p.children("Any other client runs ", h.code.children("npx -y uicontext-mcp"), ". It answers from an index in the package, without the network."),
+			h.p.children("Nothing to install: point your agent at the server. Claude Code:"),
+			CommandBlock(h, `claude mcp add --transport http uicontext ${mcpUrl}`, "Copy the Claude Code command"),
+			...ClientConfigs(h, remoteClients),
+			h.p.children("Any other client that speaks MCP over HTTP takes the URL ", h.code.children(mcpUrl), "."),
 		]),
-		Section(h, "remote", "Remote server", [
-			h.p.children("Nothing to install: point the client at the URL."),
-			CommandBlock(h, `claude mcp add --transport http uicontext ${remote}`, "Copy the remote server command"),
-			Code(h, `{
-  "mcpServers": {
-    "uicontext": { "url": "${remote}" }
-  }
-}`, "the remote server config", "json"),
-		]),
+		mcpPackagePublished ? Section(h, "local", "Run it locally", [
+			h.p.children("The same server over stdio, answering from an index in the package without the network. Claude Code:"),
+			CommandBlock(h, "claude mcp add uicontext -- npx -y uicontext-mcp", "Copy the local Claude Code command"),
+			...ClientConfigs(h, localClients),
+		]) : null,
 		Section(h, "tools", "What it answers", [
 			h.dl.attr("class", "interface-links").children(tools.map(([name, does]) => h.div.key(name).children(
 				h.dt.children(h.code.children(name)),

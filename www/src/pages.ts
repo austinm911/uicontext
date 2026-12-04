@@ -5,6 +5,7 @@ import { blocks } from "../../scripts/blocks.ts"
 import { catalog } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
+import { mcpPackagePublished, mcpUrl } from "./setupGuide.ts"
 
 export const siteUrl = "https://uicontext.com"
 export const siteName = "UiContext"
@@ -242,7 +243,7 @@ export const llmsTxt = () => {
 		"",
 		`Every component and block is source you own: \`npx shadcn add checkfu/uicontext/<name>\` copies it into your app. Source: ${repository}`,
 		"",
-		`Coding agents can search the catalog and read each piece's API and example through the MCP server: \`npx -y uicontext-mcp\`, or ${siteUrl}/mcp.`,
+		`Coding agents can search the catalog and read each piece's API and example through the MCP server at ${mcpUrl}${mcpPackagePublished ? ", or locally with \`npx -y uicontext-mcp\`" : ""}.`,
 		"",
 		"## Docs",
 		"",
