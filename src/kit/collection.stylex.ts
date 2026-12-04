@@ -4,6 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 export const collectionTouch = stylex.defineVars({
 	// a list's bare 13px box
 	checkInset: { default: "-4px", "@media (pointer: coarse)": "-16px" },
+	// a list row's checkbox, whose cell clips at its 4px padding: on a touch screen it reaches toward the title instead
+	checkInsetStart: { default: "-4px", "@media (pointer: coarse)": "-4px" },
+	checkInsetEnd: { default: "-4px", "@media (pointer: coarse)": "-27px" },
 	// a table's 22px slot that holds it
 	slotInset: { default: "-4px", "@media (pointer: coarse)": "0px" },
 })

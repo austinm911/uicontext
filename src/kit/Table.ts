@@ -1293,7 +1293,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		width: { default: null, "@media (pointer: coarse)": density.control },
 		height: { default: null, "@media (pointer: coarse)": density.control },
-		"::after": { content: '""', position: "absolute", inset: { default: collectionTouch.checkInset, "@media (pointer: coarse)": 0 } },
+		"::after": { content: '""', position: "absolute", inset: collectionTouch.slotInset },
 	},
 	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
 	hit: {
