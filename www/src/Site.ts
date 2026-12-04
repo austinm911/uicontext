@@ -68,6 +68,7 @@ const Appearance = Schema.Literals(["light", "dark"])
 type Appearance = typeof Appearance.Type
 const Message = UiSchema.TaggedEnum({
 	ChangedRoute: { route: SiteRoute },
+	CompletedLoadRoute: { route: SiteRoute },
 	ToggledAppearance: {},
 	ClickedMenu: {},
 	ToggledMenu: { open: Schema.Boolean },
@@ -86,6 +87,15 @@ const ToggleAppearance = Command.make("uicontext/ToggleAppearance", {}, () =>
 		root.dataset["appearance"] = value
 		try { localStorage.setItem(appearanceKey, value) } catch { /* Appearance still applies to this tab. */ }
 	}),
+)
+
+/**
+ * Loads the next page's code before it replaces the current one. Rendered sooner, its lazy parts
+ * would show their loading text first and then push everything below them down as they arrive.
+ * A failed load still moves on, to the page's own error.
+ */
+const LoadRoute = Command.make("uicontext/LoadRoute", { args: { route: SiteRoute } }, ({ route }) =>
+	Effect.promise(() => preloadRoute(route).catch(() => undefined)).pipe(Effect.as(Message.CompletedLoadRoute({ route }))),
 )
 
 const github = repository
@@ -197,16 +207,24 @@ const Brand = <M>(h: Html.H<M>) =>
 export const Site = Html.component({
 	name: "Site",
 	props: Schema.Struct({ route: SiteRoute }),
-	model: Schema.Struct({ route: SiteRoute, menu: Schema.Boolean }),
+	/** `route` is the page shown; `next` the one the URL names, shown once its code has loaded */
+	model: Schema.Struct({ route: SiteRoute, next: SiteRoute, menu: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => ({ route: props.route, menu: false }),
+	init: ({ props }) => ({ route: props.route, next: props.route, menu: false }),
 	subscriptions: ({ model }) => [
 		Router.subscription(SiteRoute, model.route, (route) => Message.ChangedRoute({ route })),
 	],
 	update: {
-		ChangedRoute: ($, { route }) => $.evolve({ route, menu: false }),
+		ChangedRoute: ($, { route }) =>
+			// the same page with a new search keeps rendering in step, so a field the search feeds keeps its caret
+			route._tag === $.model.route._tag && SiteRoute.printPath(route) === SiteRoute.printPath($.model.route)
+				? $.evolve({ route, next: route, menu: false })
+				: $.evolve({ next: route, menu: false }).run(LoadRoute.make({ route })),
+		// a later navigation wins over a slower earlier one
+		CompletedLoadRoute: ($, { route }) =>
+			SiteRoute.print(route) === SiteRoute.print($.model.next) ? $.evolve({ route }) : $.model,
 		ClickedMenu: ($) => $.evolve({ menu: (open) => !open }),
 		ToggledMenu: ($, { open }) => $.evolve({ menu: open }),
 		ClickedMenuLink: ($) => $.evolve({ menu: false }),
@@ -218,8 +236,9 @@ export const Site = Html.component({
 			}),
 	},
 	head: ({ model: { route } }) => pageHead(route),
-	view: (h, { route, menu }): View.Content<typeof Message.Type> => {
+	view: (h, { route, next, menu }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
+		const loading = SiteRoute.print(next) !== SiteRoute.print(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
 		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
 		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
@@ -331,7 +350,9 @@ export const Site = Html.component({
 					),
 				),
 			),
-			h.main.attrs({ id: "main", tabindex: "-1" }).children(content()),
+			// the next page's code is on its way: a bar over the top edge, shown only if the wait is noticeable
+			loading && h.div.attrs({ class: "route-progress", "aria-hidden": "true" }),
+			h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined }).children(content()),
 			h.footer.attr("class", "site-footer").children(
 				h.div.attr("class", "site-footer-inner").children(
 					h.div.attr("class", "site-footer-brand").children(
