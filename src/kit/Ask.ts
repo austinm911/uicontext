@@ -306,7 +306,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		cursor: "pointer",
-		minBlockSize: { default: null, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: `calc(${corner.control} - 2px)`,
 	},

@@ -8,7 +8,7 @@ import { ErrorSummary, FieldGrid, FormBody, FormSection, LeaveDialog, LeaveGuard
 import { ShowText } from "../../../../src/kit/ShowText.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Switch } from "../../../../src/Switch.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, radius, space, density } from "../../../../src/tokens.stylex.ts"
 
 // A workspace's settings page: sections with their heading beside the fields on a wide screen and
 // above them on a phone, two fields to a row where they fit, and a bar that rises once something
@@ -123,7 +123,7 @@ const styles = stylex.create({
 	link: {
 		display: "flex",
 		alignItems: "center",
-		minBlockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderRadius: radius.md,
 		color: color.muted,

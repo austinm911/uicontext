@@ -1,6 +1,7 @@
 import { Component, Mount, Subscription, UiSchema, type View } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
@@ -354,7 +355,8 @@ const styles = stylex.create({
 	delivery: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.faint },
 	notSent: { color: color.danger, fontWeight: 500 },
 	inlineButton: {
-		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 36 },
+		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -453,6 +455,9 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: corner.tag,
+		// a finger gets 44px around the small word
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	status: {
 		display: "flex",
@@ -540,8 +545,8 @@ const styles = stylex.create({
 	tool: {
 		display: "inline-grid",
 		placeItems: "center",
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -557,8 +562,8 @@ const styles = stylex.create({
 	toolSep: { inlineSize: 1, blockSize: 16, marginInline: space.xxs, backgroundColor: color.line },
 	toolOn: { color: { default: color.success, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.success } } },
 	addInBar: {
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		borderRadius: `calc(${corner.control} - 2px)`,
 		borderWidth: 0,
 	},
@@ -601,7 +606,7 @@ const styles = stylex.create({
 	editBar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, fontSize: font.xs, color: color.faint },
 	editHint: { marginInlineEnd: "auto" },
 	editButton: {
-		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.control,
 		borderStyle: "solid",

@@ -9,6 +9,7 @@ import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 
 // K-SCOPE: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -224,6 +225,9 @@ const styles = stylex.create({
 	description: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	source: {
 		display: "inline-flex",
+	// a finger gets 44px around it
+	position: { default: null, "@media (pointer: coarse)": "relative" },
+	"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		alignItems: "center",
 		height: 20,
 		paddingInline: space.sm,
@@ -247,6 +251,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "flex-start",
 		gap: space.md,
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingBlock: space.sm,
 		paddingInline: space.md,
 		borderRadius: corner.control,

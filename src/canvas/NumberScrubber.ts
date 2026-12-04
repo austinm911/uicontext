@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { dragMount } from "./Drag.ts"
 
 // NumberScrubber: the inspector's number field. Drag its label left or right to change the value
@@ -136,7 +136,7 @@ const styles = stylex.create({
 		display: "grid",
 		gridTemplateColumns: "24px minmax(0, 1fr)",
 		alignItems: "center",
-		height: { default: 28, "@media (pointer: coarse)": 36 },
+		height: { default: 28, "@media (pointer: coarse)": density.control },
 		minWidth: 0,
 		borderRadius: corner.tag,
 		backgroundColor: { default: color.raised, ":focus-within": color.panel },

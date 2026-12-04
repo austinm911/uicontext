@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import { NumberField } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 
 // NumberInput: a number field with − and + buttons, a range, and the reader's own number format:
@@ -26,7 +26,7 @@ const styles = stylex.create({
 		alignItems: "stretch",
 		inlineSize: "100%",
 		minInlineSize: 0,
-		blockSize: { default: 36, "@media (pointer: coarse)": 44 },
+		blockSize: { default: 36, "@media (pointer: coarse)": `calc(${density.control} + 2px)` },
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {

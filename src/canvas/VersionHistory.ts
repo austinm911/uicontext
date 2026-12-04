@@ -3,7 +3,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, space } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 
 // VersionHistory: a file's saved versions, newest first. Named versions ("Handoff — sprint 14")
 // stand out; autosaves between them fold into one line until opened. Each row shows who and when;
@@ -45,6 +46,7 @@ const styles = stylex.create({
 		gridTemplateColumns: "12px minmax(0, 1fr)",
 		columnGap: space.md,
 		width: "100%",
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.row },
 		paddingBlock: space.sm,
 		paddingInline: space.sm,
 		borderWidth: 0,
@@ -69,6 +71,9 @@ const styles = stylex.create({
 	note: { color: color.muted, overflowWrap: "anywhere" },
 	fold: {
 		marginInlineStart: 28,
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
 		borderWidth: 0,

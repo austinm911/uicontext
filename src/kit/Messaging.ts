@@ -3,6 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, font, motion, space } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 
 // K-MESSAGING: the pieces of a one-to-one conversation with an agent, as a messaging app draws it.
 //
@@ -54,6 +55,9 @@ const styles = stylex.create({
 	subject: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, fontWeight: 500,
 		textDecoration: "none", borderRadius: corner.tag, overflowWrap: "anywhere" },
 	subjectLink: { padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: "inherit", cursor: "pointer",
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	icon: { flexShrink: 0 },
 	divider: { display: "block", marginBlock: space.lg, color: color.faint, fontSize: font.xs, fontWeight: 500, textAlign: "center", fontVariantNumeric: "tabular-nums" },

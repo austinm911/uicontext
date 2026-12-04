@@ -328,8 +328,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		// a fingertip's target on touch screens
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -346,7 +346,7 @@ const styles = stylex.create({
 	},
 	// an icon button: the label stays the button's text (its accessible name), drawn at size zero
 	iconTool: {
-		width: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: 0,
 		fontSize: 0,
 		"::before": {
@@ -434,7 +434,7 @@ const styles = stylex.create({
 	menuItem: {
 		display: "flex",
 		alignItems: "center",
-		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
+		minHeight: density.control,
 		paddingInline: space.md,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.sm,
@@ -508,7 +508,7 @@ const styles = stylex.create({
 	reason: {
 		display: "inline-flex",
 		alignItems: "center",
-		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

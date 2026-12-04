@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "../domain/Upload.ts"
 import { type Style, sx } from "../Sx.ts"
-import { choice, color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { choice, color, corner, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 
 // K-FILES: what an agent made or fetched, as files. `FileCard` is one file in a conversation: its
 // kind, its name, "12 pages · 1.2 MB", and a download. `FileList` is a task's files panel: every
@@ -82,7 +82,7 @@ const styles = stylex.create({
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	download: {
 		display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 },
+		width: { default: 32, "@media (pointer: coarse)": density.control }, height: { default: 32, "@media (pointer: coarse)": density.control },
 		borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

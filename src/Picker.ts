@@ -67,7 +67,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: density.control,
 		width: "100%",
 		paddingInline: space.md,
 		borderRadius: corner.control,
@@ -81,7 +81,7 @@ const styles = stylex.create({
 		// no fade: the highlight keeps up with the arrow keys
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	compact: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, width: "auto", paddingInline: space.sm },
+	compact: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, width: "auto", minWidth: { default: null, "@media (pointer: coarse)": density.control }, paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	disabled: { opacity: 0.5, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } } },
 	content: {
@@ -118,7 +118,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: density.control,
 		paddingInline: space.md,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.base,
