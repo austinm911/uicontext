@@ -14,7 +14,9 @@
     "skipLibCheck": true,
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client", "@effect/ui/html/HtmlServerViteDocument"],
-    "noEmit": true
+    "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tsbuildinfo"
   },
   "include": ["src", "registry", "www", "test", "tokens", "scripts", "vitest*.config.ts"]
 }
