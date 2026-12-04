@@ -28,7 +28,7 @@ import { addDays, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
-import { IssueScope, IssueTrackerRoute, MINE, viewRoute } from "../routes.ts"
+import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../routes.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
@@ -119,7 +119,8 @@ const ObserveLayout = Mount.makeStream("IssuesPage/ObserveLayout", {}, (node: HT
 )
 
 const styles = stylex.create({
-	search: { width: "13rem", maxWidth: "34vw" },
+	// narrower on a phone, so the page's name keeps its room beside it
+	search: { width: { default: "13rem", "@container (max-width: 640px)": "10rem" }, minWidth: 0 },
 	bar: { paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	loading: { padding: space.xl },
@@ -375,7 +376,7 @@ export const IssuesPageNoDeps = Html.component({
 				onEmit: common })
 		}
 		return h.div.attrs(sx(frame.page)).onMount(ObserveLayout()).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: scopeName, href: scopeHref }, { label }],
 				actions: [
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search issues…" })

@@ -31,7 +31,7 @@ import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { ListIssues } from "./queries/ListIssues.ts"
 import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
-import { type IssueScope, IssueTrackerRoute, MINE, viewHref } from "./routes.ts"
+import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 
 // The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
@@ -311,6 +311,7 @@ export const IssueTrackerNoDeps = Html.component({
 				TemplateFrame(h, {
 					app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
 					agentId: "issue-tracker-shell",
+					sidebarId: SIDEBAR,
 					account: h.props.account ?? { name: me.name, meta: me.meta },
 					current,
 					sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })

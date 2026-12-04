@@ -23,7 +23,7 @@ import { cycleName, cycleState, cycleTotals, points, type Workspace } from "../.
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 
 // `/cycles/:id`: one cycle's issues by status, beside its progress: capacity, scope, started and
@@ -206,7 +206,7 @@ export const CyclePageNoDeps = Html.component({
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
 			body(),
 			Dialog(h, { open: model.confirming, label: "Move unfinished issues", size: "sm", onClose: CyclePageMessage.ClosedRollover(), children: [
 				DialogHeader(h, { title: "Move unfinished issues?" }),

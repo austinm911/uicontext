@@ -10,6 +10,7 @@ import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
 import { Block, Embed, insertDatabase, plainText, Range } from "../../../../kit/Blocks.ts"
 import { Board } from "../../../../kit/Board.ts"
+import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { Breadcrumbs } from "../../../../kit/Breadcrumbs.ts"
 import { Comments, type CommentThread } from "../../../../kit/Comments.ts"
 import { Editor, type MentionOption } from "../../../../kit/Editor.ts"
@@ -52,7 +53,7 @@ import {
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, teamspaceHref } from "../../routes.ts"
+import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
@@ -676,6 +677,7 @@ export const PagePageNoDeps = Html.component({
 			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : TemplateIcon(h, icon, 16), extra)
 		const bar = h.header.attrs(sx(styles.bar)).children(
 			h.div.attrs(sx(styles.barLeft)).children(
+				SidebarButton(h, { sidebarId: SIDEBAR, label: "Show navigation" }),
 				tree.some((p) => p.id === id) && Breadcrumbs(h, {
 					props: { trail: trailOf(tree, id), max: 3 },
 					onEmit: { RequestedOpen: ({ id }) => PagePageMessage.BreadcrumbOpened({ page: id }) },

@@ -13,7 +13,7 @@ import { pathOf } from "../../domain/Brain.ts"
 import { type InboxItem, nameOf } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { pageHref } from "../../routes.ts"
+import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 
 // `/inbox`: what's waiting on you. Pages you own whose verification has run out or runs out within
@@ -76,7 +76,7 @@ export const InboxPageNoDeps = Html.component({
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Inbox" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
 			h.div.attrs(sx(frame.scroll)).children(AsyncResult.match(h.queries.inbox, {
 				onInitial: () => h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading inbox", shape: "rows", count: 5 })),
 				onFailure: () => Empty(h, { heading: "h2", title: "Couldn’t load your inbox", hint: "Check your connection, then reload the page." }),

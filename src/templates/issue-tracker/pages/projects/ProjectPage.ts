@@ -27,7 +27,7 @@ import { Health, healthLabel, latestUpdate, personName, projectProgress, project
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 
 // `/projects/:id`: one project. Its summary and properties (status, lead, members, dates, teams),
@@ -295,7 +295,7 @@ export const ProjectPageNoDeps = Html.component({
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }] }),
 			h.div.attrs(sx(frame.scroll)).children(body()),
 			TrackerCommands(h, {
 				commands: navigationCommands(all, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),

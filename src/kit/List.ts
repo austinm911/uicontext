@@ -699,14 +699,22 @@ const styles = stylex.create({
 	title: {
 		flexGrow: 1,
 		flexShrink: 0,
-		flexBasis: { default: 0, [NARROW]: "calc(100% - 64px)" },
+		flexBasis: 0,
 		minWidth: { default: "40%", [NARROW]: 0 },
-		// on a phone the title takes two lines rather than ending after a few words
+		// on a phone the title shares its line with the start cells and an avatar, and truncates
 		height: { default: 28, [NARROW]: "auto" },
 		minHeight: 28,
 		gap: space.sm,
 		overflow: "hidden",
 	},
+	// on a phone the first line is the start cells, the title and the compact end cells (an avatar);
+	// the title's basis leaves them 32px each, and the other chips go to the second line
+	reserve0: { flexBasis: { default: 0, [NARROW]: "100%" } },
+	reserve1: { flexBasis: { default: 0, [NARROW]: "calc(100% - 32px)" } },
+	reserve2: { flexBasis: { default: 0, [NARROW]: "calc(100% - 64px)" } },
+	reserve3: { flexBasis: { default: 0, [NARROW]: "calc(100% - 96px)" } },
+	reserve4: { flexBasis: { default: 0, [NARROW]: "calc(100% - 128px)" } },
+	lineTwo: { order: { default: 0, [NARROW]: 1 } },
 	check: { margin: 0, accentColor: color.accent, flexShrink: 0 },
 	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
 	hit: {
@@ -736,10 +744,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
-		whiteSpace: { default: "nowrap", [NARROW]: "normal" },
-		display: { default: null, [NARROW]: "-webkit-box" },
-		WebkitLineClamp: { default: null, [NARROW]: 2 },
-		WebkitBoxOrient: { default: null, [NARROW]: "vertical" },
+		whiteSpace: "nowrap",
 		overflowWrap: "anywhere",
 		fontWeight: 500,
 		color: "inherit",
@@ -894,6 +899,7 @@ const styles = stylex.create({
 })
 
 const depthStyles = [null, styles.depth1, styles.depth2, styles.depth3]
+const reserves = [styles.reserve0, styles.reserve1, styles.reserve2, styles.reserve3, styles.reserve4]
 
 const MEASURED = new Set<PropertyKind>(["number", "rollup", "formula"])
 const measured = new WeakMap<ReadonlyArray<Item>, Map<string, number>>()
@@ -1659,6 +1665,7 @@ export const List = Html.component({
 													contentWidth(column, property, props.records, props.locale) ??
 													chipWidth(property.kind, compact)),
 											column.wide === true && styles.wideOnly,
+											!compact && styles.lineTwo,
 										),
 									)
 									.children(cell)
@@ -1672,11 +1679,13 @@ export const List = Html.component({
 						const titleFocus = focusItem?.item === item.id && focusItem.key === TITLE
 						const starts = layout.columns.filter((c) => c.column.at === "start")
 						const ends = layout.columns.filter((c) => c.column.at !== "start")
+						// the cells that share the title's line on a phone
+						const firstLine = starts.filter((c) => c.column.wide !== true).length + ends.filter((c) => c.column.compact === true && c.column.wide !== true).length
 						const name = recordName(item)
 						const title = h.div
 							.key(TITLE)
 							.ref(cellRef(item.id, TITLE))
-							.attrs({ role: "gridcell", tabindex: titleFocus ? "0" : "-1", ...sx(styles.cell, styles.title) })
+							.attrs({ role: "gridcell", tabindex: titleFocus ? "0" : "-1", ...sx(styles.cell, styles.title, reserves[Math.min(firstLine, reserves.length - 1)]) })
 							.on("focusin", ListMessage.FocusedCell({ item: item.id, key: TITLE }))
 							.on("click", ListMessage.ClickedCell({ item: item.id, key: TITLE }))
 							.children(

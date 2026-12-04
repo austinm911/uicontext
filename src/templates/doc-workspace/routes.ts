@@ -30,3 +30,6 @@ export const todayHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Today()
 export const askHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Ask())
 export const inboxHref = () => DocWorkspaceRoute.print(DocWorkspaceRoute.Inbox())
 export const teamspaceHref = (id: string) => DocWorkspaceRoute.print(DocWorkspaceRoute.Teamspace({ params: { id } }))
+
+/** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */
+export const SIDEBAR = "doc-workspace-sidebar"

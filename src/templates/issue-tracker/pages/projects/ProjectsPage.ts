@@ -20,7 +20,7 @@ import { addDays, latestUpdate, personName, projectProgress, projectStatusLabel,
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 
 // `/projects`: every project with its health, lead, target date and progress, as a list or on a
@@ -106,7 +106,7 @@ export const ProjectsPageNoDeps = Html.component({
 			h.button.key(layout).attrs({ type: "button", "aria-pressed": `${model.layout === layout}`, ...sx(frame.segment, model.layout === layout && frame.segmentOn) })
 				.on("click", ProjectsPageMessage.PickedLayout({ layout })).children(label)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Projects" }], actions: [h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(frame.segmented) }).children(segment("list", "List"), segment("timeline", "Timeline"))] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(frame.segmented) }).children(segment("list", "List"), segment("timeline", "Timeline"))] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				!loaded
 					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading projects", shape: "rows", count: 3 }))

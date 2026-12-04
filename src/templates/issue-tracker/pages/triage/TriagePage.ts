@@ -25,7 +25,7 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
@@ -242,7 +242,7 @@ export const TriagePageNoDeps = Html.component({
 		const detail = h.queries.detail
 		const decide = (id: string, decision: TriageDecision) => TriagePageMessage.RequestedDecision({ id, decision })
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Triage" }], actions: [h.span.attrs({ role: "status", ...sx(styles.quiet) }).children(
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Triage" }], actions: [h.span.attrs({ role: "status", ...sx(styles.quiet) }).children(
 				AsyncResult.isSuccess(h.queries.issues) ? (queue.length === 1 ? "1 issue to triage" : `${queue.length} issues to triage`) : "",
 			)] }),
 			queue.length > 0 && h.div.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).children(

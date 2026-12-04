@@ -17,7 +17,7 @@ import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
 import { type Folder, FoldersTag, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
 import { ListFolders } from "../queries/ListFolders.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
-import { historyHref, homeHref, WorkflowRoute, workflowHref } from "../routes.ts"
+import { historyHref, homeHref, SIDEBAR, workflowHref, WorkflowRoute } from "../routes.ts"
 import { Workflows, WorkflowsLive } from "../services/Workflows.ts"
 
 // `/` and `/?folder=…`: every workflow, by folder, with its status and version, the apps it touches,
@@ -231,7 +231,7 @@ export const WorkflowsPageNoDeps = Html.component({
 				Row(h, w, folders, h.props.now, (to) => WorkflowsPageMessage.ChoseFolder({ id: w.id, folder: to })))),
 		)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: folder === undefined ? [{ label: "Workflows" }] : [{ label: "Workflows", href: homeHref }, { label: folder.name }],
 				actions: [
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "New folder" }).on("click", WorkflowsPageMessage.ClickedNewFolder())

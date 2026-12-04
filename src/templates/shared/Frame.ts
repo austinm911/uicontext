@@ -1,7 +1,7 @@
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { AppShell, type ShellShortcut } from "../../kit/AppShell.ts"
+import { AppShell, type ShellShortcut, SidebarButton } from "../../kit/AppShell.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
 import { formatCount, formatNumber } from "../../domain/Format.ts"
@@ -41,6 +41,8 @@ export const frame = stylex.create({
 	// one crumb and its separator, on one line; only the current page's label shrinks
 	crumb: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, flexShrink: 0, whiteSpace: "nowrap" },
 	crumbLast: { flexShrink: 1 },
+	// the sidebar's button and the trail, at the start of a page's header row on a phone
+	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(9rem, 50%)", flexShrink: 1 },
 	trailHide: { display: { default: "flex", [narrow]: "none" } },
 	trailCurrent: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
 	trailSep: { color: color.faint },
@@ -219,6 +221,11 @@ export interface FrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, S
 	readonly storageKey?: string | undefined
 	/** the app's own shortcuts, listed under the frame's on ⌘/ */
 	readonly shortcuts?: ReadonlyArray<ShellShortcut> | undefined
+	/**
+	 * the sidebar's id, when every page draws its button in its own header (PageBar's `sidebarId`): a
+	 * phone then gets no row of its own for the button
+	 */
+	readonly sidebarId?: string | undefined
 }
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
@@ -254,6 +261,7 @@ export const TemplateFrame = <
 			...(options.storageKey === undefined ? {} : { storageKey: options.storageKey }),
 			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
 			...(panel?.header === false ? { panelHeader: false } : {}),
+			...(options.sidebarId === undefined ? {} : { sidebarId: options.sidebarId, headerToggle: true }),
 		},
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
@@ -295,14 +303,23 @@ export interface Crumb {
 }
 
 /** A page's header row: where you are on the start side, the page's actions on the end side. */
-export const PageBar = <M, const A extends View.Input<M, unknown> = never>(h: Html.H<M>, options: { readonly trail: ReadonlyArray<Crumb>; readonly actions?: A }) =>
-	h.header.attrs(sx(frame.bar)).children(
-		h.nav.attrs({ "aria-label": "Breadcrumb", ...sx(frame.trail) }).children(
+export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
+	h: Html.H<M>,
+	options: {
+		readonly trail: ReadonlyArray<Crumb>
+		readonly actions?: A
+		/** the frame's sidebar, when it is a drawer on a phone: its button leads this row instead of a row of its own */
+		readonly sidebarId?: string | undefined
+	},
+) => {
+	const trail = h.nav.attrs({ "aria-label": "Breadcrumb", ...sx(frame.trail) }).children(
 			options.trail.map((crumb, index) => {
 				const last = index === options.trail.length - 1
 				// on narrow frames the early crumbs hide, and so does a section name that links nowhere, so
-				// the current page's name has the room; each separator hides with what it follows
-				const hides = (at: number) => at < options.trail.length - 2 || (at < options.trail.length - 1 && options.trail[at]!.href === undefined)
+				// the current page's name has the room; each separator hides with what it follows. Beside
+				// the sidebar's button every crumb but the page's own hides: the drawer has the way back
+				const keep = options.sidebarId === undefined ? 2 : 1
+				const hides = (at: number) => at < options.trail.length - keep || (at < options.trail.length - 1 && options.trail[at]!.href === undefined)
 				const early = hides(index)
 				const leads = index > 0 && !early && hides(index - 1)
 				return h.span.key(`${index}`).attrs(sx(frame.crumb, last && frame.crumbLast, early && frame.trailHide)).children(
@@ -312,6 +329,11 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(h: Ht
 						: h.a.attrs({ href: crumb.href, ...sx(frame.trailLink) }).children(crumb.label),
 				)
 			}),
-		),
+		)
+	return h.header.attrs(sx(frame.bar)).children(
+		options.sidebarId === undefined
+			? trail
+			: h.div.attrs(sx(frame.lead)).children(SidebarButton(h, { sidebarId: options.sidebarId, label: "Show navigation" }), trail),
 		options.actions !== undefined && h.div.attrs(sx(frame.actions)).children(options.actions),
 	)
+}
