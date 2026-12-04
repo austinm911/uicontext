@@ -14,6 +14,53 @@
 	font-style: normal;
 	font-display: swap;
 }
+/* The design languages' other faces, Latin only. A browser fetches one only when a theme uses it, and
+   the fallback faces match its metrics so nothing shifts while it loads. */
+@font-face {
+	font-family: "Space Grotesk";
+	src: url("/fonts/space-grotesk-latin.woff2") format("woff2");
+	font-weight: 300 700;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Space Mono";
+	src: url("/fonts/space-mono-latin.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Newsreader";
+	src: url("/fonts/newsreader-latin.woff2") format("woff2");
+	font-weight: 200 800;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Space Grotesk Fallback";
+	src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+	size-adjust: 111%;
+	ascent-override: 88.6%;
+	descent-override: 26.3%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "Space Mono Fallback";
+	src: local("Courier New"), local("Courier"), local("Liberation Mono");
+	size-adjust: 102%;
+	ascent-override: 109.8%;
+	descent-override: 35.4%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "Newsreader Fallback";
+	src: local("Georgia"), local("Times New Roman"), local("Liberation Serif");
+	size-adjust: 96.4%;
+	ascent-override: 76.2%;
+	descent-override: 27.5%;
+	line-gap-override: 0%;
+}
 
 /* Zinc neutrals, matched to the component tokens so a preview sits on the page instead of in a
    gray box. */
@@ -577,7 +624,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 .example-tools { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; min-width: 0; max-width: 100%; }
 .example-tools > .seg-tabs { overflow-x: auto; scrollbar-width: none; }
-.theme-dots { display: flex; gap: .625rem; padding: .25rem; }
+.theme-dots { display: flex; flex-wrap: wrap; gap: .5rem; padding: .25rem; }
 .theme-dot {
 	width: .875rem;
 	height: .875rem;
@@ -595,10 +642,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .direction-toggle button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
 .direction-toggle button:active { scale: var(--press); }
 @media (pointer: coarse) { .direction-toggle button { min-height: 2.5rem; min-width: 2.75rem; } }
-.theme-dot--default { background: linear-gradient(135deg, #fafafa 50%, #18181b 50%); }
-.theme-dot--workspace { background: #1868b7; }
-.theme-dot--tracker { background: #b9e65f; }
-.theme-dot--builder { background: #f26522; }
+.theme-dot { background: linear-gradient(135deg, var(--dot-canvas) 50%, var(--dot-accent) 50%); }
 .theme-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
 .preview-wait { display: grid; min-height: 12rem; place-items: center; text-align: center; color: var(--muted); font-size: .875rem; }
 /* A quick load shows nothing: the message only appears if the wait passes half a second. */

@@ -9,7 +9,12 @@ import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
-import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
+import { sx } from "../../src/Sx.ts"
+import { templateThemes } from "../../tokens/source.ts"
+import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
+
+/** The design language a template starts in: its own, or the default. */
+export const templateTheme = (slug: string): PreviewTheme => templateThemes[slug] ?? "default"
 
 /** A template's root: it brings its own in-memory router, and its manifest says what props it takes. */
 type TemplateRoot = Component.Lazy<Readonly<Record<string, unknown>>, never>
@@ -46,8 +51,14 @@ const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture
 	return template(h, { key, props, fallback })
 }
 
+/** A site class and a theme's StyleX classes on one element. */
+const themedAttrs = (theme: PreviewTheme, className: string) => {
+	const themed = sx(...previewThemes[theme])
+	return { class: `${className}${themed.class === undefined ? "" : ` ${themed.class}`}`, style: themed.style }
+}
+
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
-	Resized: { compact: Schema.Boolean }, Reset: {}, ChoseDirection: { direction: PreviewDirection } })
+	Resized: { compact: Schema.Boolean }, Reset: {}, ChoseDirection: { direction: PreviewDirection }, ChoseTheme: { theme: PreviewTheme } })
 
 /** A template's files and the shared ones it installs: its root files first, then its folders, then the shared folder. */
 const treeOf = (dir: string) => {
@@ -98,19 +109,20 @@ const FileTree = <M>(h: Html.H<M>, options: { readonly dir: string; readonly fil
 export const StarterDetail = Html.component({
 	name: "StarterDetail",
 	props: Schema.Struct({ slug: StarterSlug }),
-	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection }),
+	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection, theme: PreviewTheme }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr" }),
+	init: ({ props }) => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr", theme: templateTheme(props.slug) }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		SelectedFile: ($, { file }) => $.evolve({ file, mode: "Code" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		Reset: ($) => $.evolve({ reset: (reset) => reset + 1 }),
 		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
+		ChoseTheme: ($, { theme }) => $.evolve({ theme }),
 	},
-	view: (h, { mode, file, compact, reset, direction }) => {
+	view: (h, { mode, file, compact, reset, direction, theme }) => {
 		const { slug } = h.props
 		const { title, description, dir, entry, screens, backend, remove } = starterOf(slug)
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean) =>
@@ -134,6 +146,7 @@ export const StarterDetail = Html.component({
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attr("class", "block-actions").children(
+					mode === "Preview" && ThemeDots(h, theme, (theme) => Message.ChoseTheme({ theme })),
 					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
 					mode === "Preview" && h.div.attrs({ class: "block-buttons starter-devices", role: "group", "aria-label": "Preview controls" }).children(
 						tool("Desktop preview", "desktop", Message.Resized({ compact: false }), !compact),
@@ -145,7 +158,7 @@ export const StarterDetail = Html.component({
 				preview: h.div.attrs({
 					class: "starter-preview",
 					"data-width": compact ? "phone" : "full",
-				}).children(h.div.attrs({ class: "starter-viewport", dir: direction }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${reset}`)))),
+				}).children(h.div.attrs({ ...themedAttrs(theme, "starter-viewport"), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${reset}`)))),
 				source: () => h.div.attr("class", "block-code-pane template-code").children(
 					FileTree(h, { dir, files, current: file, select: open }),
 					h.div.attr("class", "template-code-file").children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file) } })),
@@ -203,7 +216,7 @@ export const StandaloneStarter = Html.component({
 		const { slug, fixture } = h.props
 		return h.div.attr("class", "blocks-shell block-standalone").children(
 			BlockBack(h, blockHref(slug), `Back to ${starterOf(slug).title}`),
-			h.div.attrs({ class: "starter-viewport", ...prerenderedPreviewAttrs }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
+			h.div.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), "starter-viewport"), "data-theme": templateTheme(slug) }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
 		)
 	},
 })

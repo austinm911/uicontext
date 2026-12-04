@@ -7,7 +7,7 @@ import { Button, Toggle } from "../../src/Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
-import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
+import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
 const Message = UiSchema.TaggedEnum({ ChoseTheme: { theme: PreviewTheme }, ChoseDirection: { direction: PreviewDirection }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
 const ControlPreview = Component.lazy("ControlPreview", () =>
@@ -132,17 +132,7 @@ export const Preview = Html.component({
 				),
 				h.div.attr("class", "example-tools").children(
 					DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
-					h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "" }).children(
-						PreviewTheme.literals.map((option) =>
-							h.button.key(option).attrs({
-								type: "button",
-								class: `theme-dot theme-dot--${option}`,
-								"aria-pressed": String(option === theme),
-								"aria-label": themeLabels[option],
-								title: themeLabels[option],
-							}).on("click", Message.ChoseTheme({ theme: option })),
-						),
-					),
+					ThemeDots(h, theme, (option) => Message.ChoseTheme({ theme: option })),
 				),
 			),
 			h.div.attr("class", "example-panel").children(

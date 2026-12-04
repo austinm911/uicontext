@@ -6,7 +6,7 @@ import { sx } from "../../src/Sx.ts"
 import { examplesOf, previewOf, tabName } from "./examples/index.ts"
 import { fileSource } from "./ExampleSource.ts"
 import { TrackIndicator } from "./Motion.ts"
-import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, themeLabels } from "./Themes.ts"
+import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
 // One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
 // any of the registry's themes, and the example's source with the sample data it imports. The
@@ -71,17 +71,7 @@ export const ExampleBlock = Html.component({
 				),
 				h.div.attr("class", "example-tools").children(
 					DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab !== "preview"),
-					h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "", hidden: tab === "preview" ? undefined : "" }).children(
-						PreviewTheme.literals.map((option) =>
-							h.button.key(option).attrs({
-								type: "button",
-								class: `theme-dot theme-dot--${option}`,
-								"aria-pressed": String(option === theme),
-								"aria-label": themeLabels[option],
-								title: themeLabels[option],
-							}).on("click", Message.ClickedTheme({ theme: option })),
-						),
-					),
+					ThemeDots(h, theme, (option) => Message.ClickedTheme({ theme: option }), tab !== "preview"),
 				),
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), class: "example-panel", hidden: tab === "preview" ? undefined : "" }).children(

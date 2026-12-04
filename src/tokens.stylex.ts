@@ -112,3 +112,132 @@ export const motion = stylex.defineVars({
 	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
 	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
+
+// Design language roles: surfaces, type, strokes, corners, elevation, density, icons and motion by
+// what they are for. Every theme sets them; components move to them over time.
+
+export const surface = stylex.defineVars({
+	canvas: "light-dark(#fafafa, #09090b)",
+	sidebar: "light-dark(#f4f4f5, #0c0c0e)",
+	card: "light-dark(#ffffff, #111113)",
+	elevated: "light-dark(#ffffff, #18181b)",
+	subtle: "light-dark(#f4f4f5, #1f1f23)",
+	hairline: "light-dark(#ececef, #232327)",
+	ink: "light-dark(#18181b, #fafafa)",
+	inkMuted: "light-dark(#5c5c66, #a1a1aa)",
+	accent: "light-dark(#18181b, #fafafa)",
+	accentInk: "light-dark(#ffffff, #18181b)",
+	focus: "light-dark(#71717a, #a1a1aa)",
+})
+
+export const signal = stylex.defineVars({
+	success: "light-dark(#13723a, #4ade80)",
+	warning: "light-dark(#a34a0b, #fb923c)",
+	danger: "light-dark(#c4302b, #f87171)",
+	info: "light-dark(#1d4ed8, #60a5fa)",
+})
+
+export const family = stylex.defineVars({
+	sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
+})
+
+export const typography = stylex.defineVars({
+	displayFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	displaySize: "32px",
+	displayWeight: "600",
+	displayLineHeight: "38px",
+	displayTracking: "-0.8px",
+	pageTitleFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	pageTitleSize: "24px",
+	pageTitleWeight: "600",
+	pageTitleLineHeight: "30px",
+	pageTitleTracking: "-0.5px",
+	sectionFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	sectionSize: "18px",
+	sectionWeight: "600",
+	sectionLineHeight: "26px",
+	sectionTracking: "-0.2px",
+	cardTitleFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	cardTitleSize: "15px",
+	cardTitleWeight: "600",
+	cardTitleLineHeight: "22px",
+	cardTitleTracking: "0px",
+	bodyFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	bodySize: "14px",
+	bodyWeight: "400",
+	bodyLineHeight: "20px",
+	bodyTracking: "0px",
+	controlFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	controlSize: "13px",
+	controlWeight: "500",
+	controlLineHeight: "20px",
+	controlTracking: "0px",
+	metaFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	metaSize: "12px",
+	metaWeight: "500",
+	metaLineHeight: "16px",
+	metaTracking: "0px",
+	figureFamily: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	figureSize: "30px",
+	figureWeight: "600",
+	figureLineHeight: "36px",
+	figureTracking: "-0.6px",
+	codeFamily: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	codeSize: "13px",
+	codeWeight: "400",
+	codeLineHeight: "20px",
+	codeTracking: "0px",
+})
+
+export const weight = stylex.defineVars({
+	regular: "400",
+	medium: "500",
+	semibold: "600",
+	bold: "700",
+})
+
+export const stroke = stylex.defineVars({
+	hairline: "1px",
+	control: "1px",
+})
+
+export const corner = stylex.defineVars({
+	tag: "4px",
+	control: "6px",
+	card: "8px",
+	popover: "12px",
+	modal: "12px",
+	pill: "9999px",
+})
+
+export const elevation = stylex.defineVars({
+	card: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
+	menu: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
+	modal: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
+	blur: "0px",
+	opacity: "1",
+})
+
+export const density = stylex.defineVars({
+	row: "36px",
+	control: "32px",
+	sidebar: "240px",
+	header: "52px",
+	content: "1120px",
+	prose: "680px",
+})
+
+export const icon = stylex.defineVars({
+	size: "16px",
+	stroke: "1.5px",
+})
+
+export const tempo = stylex.defineVars({
+	curve: "cubic-bezier(0.23, 1, 0.32, 1)",
+	hover: "100ms",
+	menu: "160ms",
+	modal: "220ms",
+	drawer: "320ms",
+})

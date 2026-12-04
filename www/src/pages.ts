@@ -4,6 +4,7 @@
 import { blocks } from "../../scripts/blocks.ts"
 import { catalog } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
+import { themeNames, themeValues } from "../../src/themeValues.ts"
 
 export const siteUrl = "https://uicontext.com"
 export const siteName = "UiContext"
@@ -59,6 +60,22 @@ const blockPage = (slug: string): Page | undefined => {
 		path: `/blocks/${slug}`,
 		crumbs: [blocksCrumb, { name: entry.title, path: `/blocks/${slug}` }],
 		kind: "block",
+		index: true,
+	}
+}
+
+const themesCrumb: Crumb = { name: "Themes", path: "/themes" }
+
+const themePage = (slug: string): Page | undefined => {
+	const name = themeNames.find((n) => n === slug)
+	if (name === undefined) return undefined
+	const { label, summary } = themeValues[name]
+	return {
+		title: `${label} theme`,
+		description: `${summary} The full spec sheet, its signature piece and its tokens as StyleX, CSS variables and JSON.`,
+		path: `/themes/${name}`,
+		crumbs: [themesCrumb, { name: label, path: `/themes/${name}` }],
+		kind: "doc",
 		index: true,
 	}
 }
@@ -125,10 +142,19 @@ export const pageAt = (path: string): Page => {
 			}
 		case "themes":
 			return {
-				title: "Theme editor",
-				description: "Make UiContext match your brand: set colors, type, radius, density and shadows over real screens in light and dark, check contrast, then export a StyleX theme.",
+				title: "Themes",
+				description: "Eight design languages for UiContext, each a whole personality: surfaces, type, corners, elevation, density, icons and motion, with a spec sheet and tokens to copy.",
 				path: "/themes",
-				crumbs: [{ name: "Themes", path: "/themes" }],
+				crumbs: [themesCrumb],
+				kind: "doc",
+				index: true,
+			}
+		case "themes/editor":
+			return {
+				title: "Theme editor",
+				description: "Make UiContext match your brand: start from a design language, set colors, type, shape, density, elevation and motion over real screens in light and dark, check contrast, then export a StyleX theme.",
+				path: "/themes/editor",
+				crumbs: [themesCrumb, { name: "Editor", path: "/themes/editor" }],
 				kind: "doc",
 				index: true,
 			}
@@ -145,6 +171,7 @@ export const pageAt = (path: string): Page => {
 	const [first, second, third, fourth] = segments
 	if (first === "docs" && second === "components" && third !== undefined && fourth === undefined) return componentPage(third) ?? notFound
 	if (first === "blocks" && second !== undefined && third === undefined) return blockPage(second) ?? notFound
+	if (first === "themes" && second !== undefined && third === undefined) return themePage(second) ?? notFound
 	if (first === "blocks" && second !== undefined && third === "preview" && fourth === undefined) {
 		const block = blockPage(second)
 		// A full-window preview: crawlable for links, but the block's own page is the one to index.
@@ -164,6 +191,8 @@ export const allPaths: ReadonlyArray<string> = [
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),
 	"/blocks",
 	"/themes",
+	"/themes/editor",
+	...themeNames.map((name) => `/themes/${name}`),
 	...[...Object.keys(starters), ...Object.keys(blocks)].flatMap((slug) => [`/blocks/${slug}`, `/blocks/${slug}/preview`]),
 ]
 
@@ -204,7 +233,11 @@ export const llmsTxt = () => {
 		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 		link("Components", "/docs/components", pageAt("/docs/components").description),
 		link("Blocks", "/blocks", pageAt("/blocks").description),
-		link("Theme editor", "/themes", pageAt("/themes").description),
+		link("Themes", "/themes", pageAt("/themes").description),
+		link("Theme editor", "/themes/editor", pageAt("/themes/editor").description),
+		"",
+		"## Themes",
+		...themeNames.map((name) => link(themeValues[name].label, `/themes/${name}`, themeValues[name].summary)),
 		"",
 		...Object.entries(catalog).flatMap(([group, entries]) => [
 			`## Components: ${group}`,
