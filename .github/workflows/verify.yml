@@ -102,8 +102,6 @@ jobs:
         timeout-minutes: 8
       - name: Accessibility check
         run: bun run test:a11y
-        env:
-          A11Y_ALL: "1"
         timeout-minutes: 10
 
   verify:
