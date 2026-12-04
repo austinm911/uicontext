@@ -368,7 +368,7 @@ export const specIcons = {
 	clipboard: "M9 3h6v3H9zM7 5H5v16h14V5h-2",
 	window: "M3 5h18v14H3zM3 9h18",
 	agent: "M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01M9 16h6",
-	lanes: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z",
+	lanes: "M5 4v16M12 4v10M19 4v13",
 	run: "M7 4l13 8-13 8z",
 	shell: "M4 4h16v16H4zM7 9l3 3-3 3M12 15h5",
 } as const
