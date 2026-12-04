@@ -14,6 +14,7 @@ import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Empty } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./Status.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // K-AUDIT: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -525,7 +526,7 @@ export const AuditLog = Html.component({
 		const shownText =
 			props.total !== undefined && props.total > props.entries.length
 				? `Showing ${count(props.entries.length)} of ${count(props.total)}`
-				: `${count(total)} ${total === 1 ? "entry" : "entries"}`
+				: `${formatCount(total, "entry", "entries")}`
 		const rows = props.entries.flatMap((e, i) => {
 			const words = statusWords[e.result.status]
 			const lastRow = i === last

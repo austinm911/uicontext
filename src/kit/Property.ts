@@ -591,7 +591,11 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	number: { fontVariantNumeric: "tabular-nums" },
-	link: { color: color.accent, textDecoration: { default: "none", ":hover": "underline" } },
+	// a long address ends in an ellipsis inside its cell; the title holds the whole of it
+	link: {
+		display: "inline-block", maxWidth: "100%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom",
+		color: color.accent, textDecoration: { default: "none", ":hover": "underline" },
+	},
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	agent: { color: color.agent, fontSize: font.xs, flexShrink: 0 },
 	spinner: {
@@ -849,12 +853,13 @@ export const ValueView = <M>(
 					rel: "noopener noreferrer",
 					target: "_blank",
 					tabindex: "-1",
+					title: String(value),
 					...sx(styles.link),
 				})
 				.children(String(value).replace(/^https?:\/\//u, ""))
 		case "email":
 			return h.a
-				.attrs({ href: `mailto:${String(value)}`, tabindex: "-1", ...sx(styles.link) })
+				.attrs({ href: `mailto:${String(value)}`, tabindex: "-1", title: String(value), ...sx(styles.link) })
 				.children(String(value))
 		case "phone":
 			return h.a

@@ -8,6 +8,7 @@ import type { CartLine } from "../domain/Store.ts"
 import { productHref } from "../routes.ts"
 import { Price, QuantityStepper, srOnly } from "./Bits.ts"
 import { ProductArt } from "./ProductArt.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // The bag's rows and its totals, shared by the slide-over, the bag page and checkout. A row edits
 // its quantity in place and removes with one press (Undo comes from the toast); a row asking for
@@ -128,7 +129,7 @@ export const Summary = <M>(h: Html.H<M>, options: SummaryOptions) => {
 	const row = (label: string, value: string, saving = false) =>
 		h.div.key(label).attrs(sx(styles.sumRow)).children(h.dt.children(label), h.dd.attrs(sx(styles.sumValue, saving && styles.saving)).children(value))
 	return h.dl.attrs(sx(styles.summary)).children(
-		row(options.itemCount === undefined ? "Subtotal" : `Subtotal (${options.itemCount} ${options.itemCount === 1 ? "item" : "items"})`, moneyExact(totals.subtotal)),
+		row(options.itemCount === undefined ? "Subtotal" : `Subtotal (${formatCount(options.itemCount, "item")})`, moneyExact(totals.subtotal)),
 		totals.discount > 0 && row(`Discount${options.code == null ? "" : ` (${options.code})`}`, `−${moneyExact(totals.discount)}`, true),
 		row("Shipping", totals.shipping === null ? (options.shippingPending ?? "Calculated at checkout") : totals.shipping === 0 ? "Free" : moneyExact(totals.shipping)),
 		totals.taxIncluded

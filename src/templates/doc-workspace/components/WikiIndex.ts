@@ -8,6 +8,7 @@ import { color, font, space } from "../../../tokens.stylex.ts"
 import { teamspaceOf } from "../domain/Brain.ts"
 import { people, type Workspace } from "../domain/Doc.ts"
 import { verificationState } from "./VerifiedBadge.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // A wiki's database of pages: every page under it (or, on the company wiki, every wiki page in the
 // workspace) with its owner, whether it's verified, its teamspace and when it last changed. Pages
@@ -69,7 +70,7 @@ export const WikiIndex = <M>(h: Html.H<M>, options: {
 	return h.section.attrs({ "aria-labelledby": `wiki-${options.wiki}`, ...sx(styles.root) }).children(
 		h.div.attrs(sx(styles.head)).children(
 			h.h2.attrs({ id: `wiki-${options.wiki}`, ...sx(styles.title) }).children(options.everywhere ? "All wiki pages" : "Pages in this wiki"),
-			h.span.attrs(sx(styles.meta)).children(`${fmt.format(rows.length)} ${rows.length === 1 ? "page" : "pages"}${attention === 0 ? "" : ` · ${fmt.format(attention)} need a look`}`),
+			h.span.attrs(sx(styles.meta)).children(`${formatCount(rows.length, "page")}${attention === 0 ? "" : ` · ${fmt.format(attention)} need a look`}`),
 		),
 		h.div.attrs(sx(styles.stage)).style({ "--table-height": `${Math.min(rows.length, 14) * 37 + 46}px` }).children(Table(h, {
 			key: `wiki:${options.wiki}`,

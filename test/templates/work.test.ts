@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { TaskDetail } from "../../src/templates/work/domain/Work.ts"
 import { taskHref } from "../../src/templates/work/routes.ts"
 import { exportOf, fileNameFor, scriptFor, titleFor } from "../../src/templates/work/services/seed.ts"
-import { Work } from "../../src/templates/work/services/Work.ts"
+import { Work, WorkFixture } from "../../src/templates/work/services/Work.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // Work's sample service: a task restates the job, stops to ask for apps set to Ask first, runs its
@@ -104,6 +104,24 @@ describe("work: sample service", () => {
 			const deck = yield* work.download("halden-forecast-file")
 			expect(deck.text).toContain("## 8. $1.2M upside if governance clears by Jan 15")
 		})))
+
+	it("starts from the stress case or an empty workspace, and every listed task opens", async () => {
+		const overviewOf = (fixture: "worst" | "empty") => Effect.runPromise(Effect.gen(function* () {
+			const work = yield* Work
+			const head = yield* Stream.runHead(work.overview)
+			const overview = head._tag === "Some" ? head.value : undefined
+			const first = overview?.tasks.find((t) => t.id === "w-url")
+			const detail = first === undefined ? undefined : yield* Stream.runHead(work.task(first.id))
+			return { overview, detail }
+		}).pipe(Effect.provide(Work.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(WorkFixture, fixture)))))
+		const worst = await overviewOf("worst")
+		expect(worst.overview?.tasks.length).toBeGreaterThan(300)
+		expect(worst.overview?.tasks.map((t) => t.title)).toContain("J")
+		expect(worst.detail?._tag === "Some" ? worst.detail.value.deliverables[0]?.name : undefined).toBe("Q3 Board Deck — FINAL (revised) v12 [approved by legal].pptx")
+		const empty = await overviewOf("empty")
+		expect(empty.overview?.tasks).toEqual([])
+		expect(empty.overview?.scheduled).toEqual([])
+	})
 })
 
 describe("work: words", () => {

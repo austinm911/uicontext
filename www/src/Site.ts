@@ -34,8 +34,9 @@ export const SiteRoute = Route.union({
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
 	Block: Route.make("/blocks/:slug", { params: { slug: Schema.String } }),
-	/** `?fixture=worst` or `?fixture=empty` starts a template from its stress case or an empty workspace, in development */
-	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String }, search: { fixture: Schema.optional(Fixture) } }),
+	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
+	/** a template's full preview on its stress case or an empty workspace: `/blocks/crm/preview/worst` */
+	BlockPreviewFixture: Route.make("/blocks/:slug/preview/:fixture", { params: { slug: Schema.String, fixture: Fixture } }),
 	Themes: Route.make("/themes"),
 	NotFound: Route.make("/*"),
 })
@@ -53,7 +54,7 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 		if (item !== undefined) await preloadComponentDocument(item.slug)
 		return
 	}
-	if (route._tag !== "Block" && route._tag !== "BlockPreview") return
+	if (route._tag !== "Block" && route._tag !== "BlockPreview" && route._tag !== "BlockPreviewFixture") return
 	const detail = route._tag === "Block"
 	const starter = starterOf(route.params.slug)
 	const block = blockOf(route.params.slug)
@@ -240,8 +241,9 @@ export const Site = Html.component({
 		const current = SiteRoute.printPath(route)
 		const loading = SiteRoute.print(next) !== SiteRoute.print(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
-		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
-		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
+		const previewing = route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
+		const starter = previewing ? starterOf(route.params.slug) : undefined
+		const block = previewing ? blockOf(route.params.slug) : undefined
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 			result._tag === "Failure" ? "Couldn’t load this page. Reload to retry." : "Loading…",
 		)
@@ -262,11 +264,13 @@ export const Site = Html.component({
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 				case "BlockPreview":
-					if (starter !== undefined) {
-						const fixture = import.meta.env.DEV ? route.search.fixture : undefined
-						return StandaloneStarter(h, { key: starter.slug, props: fixture === undefined ? { slug: starter.slug } : { slug: starter.slug, fixture }, fallback })
-					}
+					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
 					if (block !== undefined) return StandaloneBlock(h, { key: block.slug, props: { slug: block.slug }, fallback })
+					break
+				case "BlockPreviewFixture":
+					if (starter !== undefined && starter.preview?.fixtures?.includes(route.params.fixture) === true) {
+						return StandaloneStarter(h, { key: `${starter.slug}:${route.params.fixture}`, props: { slug: starter.slug, fixture: route.params.fixture }, fallback })
+					}
 					break
 			}
 			return h.div.attr("class", "not-found").children(
@@ -281,7 +285,7 @@ export const Site = Html.component({
 		}
 		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
-		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview"
+		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
 		const themesActive = route._tag === "Themes"
 		const mainLinks = () => [
 			h.a.key("docs").attrs({ href: "/docs", "aria-current": docsActive ? "page" : undefined }).children("Docs"),

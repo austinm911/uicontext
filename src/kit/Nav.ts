@@ -9,6 +9,7 @@ import { sx } from "../Sx.ts"
 import { motionStyles } from "../Motion.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
+import { formatNumber } from "../domain/Format.ts"
 
 // K-NAV: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -993,7 +994,7 @@ export const Nav = Html.component({
 						item.attention === true && h.span.attrs(sx(styles.sr)).children(", needs you"),
 						item.badge !== undefined && h.span.attrs(sx(styles.badge)).children(item.badge),
 						item.count !== undefined &&
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(String(item.count)),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(formatNumber(item.count)),
 						countText !== undefined && h.span.attrs(sx(styles.sr)).children(countText),
 					]
 					const attrs = {

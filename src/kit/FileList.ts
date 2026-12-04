@@ -77,6 +77,8 @@ const styles = stylex.create({
 	// "pre" keeps a space where the name is split, so "Pasted image.png" doesn't read "Pastedimage.png"
 	head: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "pre" },
 	tail: { flexShrink: 0, whiteSpace: "pre" },
+	// the whole name for screen readers, which would otherwise read the two halves as two words
+	whole: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	meta: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	download: {
 		display: "grid", placeItems: "center", flexShrink: 0,
@@ -85,7 +87,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.94)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
@@ -118,8 +120,9 @@ export const FileName = <M>(h: Html.H<M>, name: string, style?: Style) => {
 	const dot = name.lastIndexOf(".")
 	const keep = Math.min(name.length, (dot > 0 ? name.length - dot : 0) + 5)
 	return h.span.attrs({ title: name, ...sx(styles.name, style) }).children(
-		h.span.attrs(sx(styles.head)).children(name.slice(0, name.length - keep)),
-		h.span.attrs(sx(styles.tail)).children(name.slice(name.length - keep)),
+		h.span.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(name.slice(0, name.length - keep)),
+		h.span.attrs({ "aria-hidden": "true", ...sx(styles.tail) }).children(name.slice(name.length - keep)),
+		h.span.attrs(sx(styles.whole)).children(name),
 	)
 }
 

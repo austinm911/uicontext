@@ -21,7 +21,7 @@ import { ScheduledPage } from "./pages/scheduled/ScheduledPage.ts"
 import { TaskPage } from "./pages/tasks/TaskPage.ts"
 import { WatchOverview } from "./queries/WatchOverview.ts"
 import { homeHref, WorkRoute } from "./routes.ts"
-import { Work, WorkLive } from "./services/Work.ts"
+import { Work, WorkFixture, WorkLive } from "./services/Work.ts"
 
 // Work's root: the sidebar of tasks beside the page, and the permissions sheet. It holds the route,
 // the clock and whether the sheet is open, and it owns the `Work` service's lifetime. On a phone the
@@ -55,6 +55,8 @@ const WorkAppProps = Schema.Struct({
 	route: Schema.optional(WorkRoute),
 	/** who is signed in, for the sidebar; the sample person when left out */
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	/** the sample to start from, for a preview: the stress case or an empty workspace; read where the service is built */
+	fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
 })
 const WorkAppModel = Schema.Struct({
 	route: WorkRoute,
@@ -193,6 +195,8 @@ export const WorkApp = WorkAppNoDeps.pipe(
 	Component.provide(Layer.mergeAll(WatchOverview.layer, SetAccess.layer).pipe(Layer.provideMerge(WorkLive))),
 )
 
-/** The whole app on its own in-memory Router, starting at `route` (a new task by default). */
-export const WorkTemplate = WorkApp.pipe(Component.provide((props: { readonly route?: WorkRoute | undefined }) =>
-	Router.memory({ routes: WorkRoute, url: WorkRoute.print(props.route ?? WorkRoute.Home()) })))
+/** The whole app on its own in-memory Router, starting at `route` (a new task by default), from the `fixture` sample. */
+export const WorkTemplate = WorkApp.pipe(Component.provide((props: { readonly route?: WorkRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
+	props.fixture === undefined
+		? Router.memory({ routes: WorkRoute, url: WorkRoute.print(props.route ?? WorkRoute.Home()) })
+		: Layer.mergeAll(Router.memory({ routes: WorkRoute, url: WorkRoute.print(props.route ?? WorkRoute.Home()) }), Layer.succeed(WorkFixture, props.fixture))))

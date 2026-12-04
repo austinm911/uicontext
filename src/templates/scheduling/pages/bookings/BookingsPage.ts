@@ -38,7 +38,8 @@ const styles = stylex.create({
 	name: { fontSize: font.sm, fontWeight: 600, overflowWrap: "anywhere" },
 	meta: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	notes: { fontSize: font.xs, color: color.muted, fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	actions: { display: "flex", gap: space.xs, alignItems: "center" },
+	// on a phone the two buttons take a line of their own, so the email beside them keeps its width
+	actions: { display: "flex", gap: space.xs, alignItems: "center", gridColumn: { default: "auto", [narrow]: "1 / -1" } },
 	past: { opacity: 0.7 },
 })
 
