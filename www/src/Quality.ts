@@ -18,7 +18,7 @@ const qualityOf = (slug: string) => report?.pieces.find((piece) => piece.slug ==
 
 const decimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const whole = new Intl.NumberFormat("en-US")
-const kb = (bytes: number) => `${decimal.format(bytes / 1000)} kB`
+export const kb = (bytes: number) => `${decimal.format(bytes / 1000)} kB`
 const plural = (n: number, one: string, many: string) => `${whole.format(n)} ${n === 1 ? one : many}`
 
 /** Where each measurement comes from. */
@@ -85,7 +85,7 @@ type SortKey = typeof SortKey.Type
 
 const Message = UiSchema.TaggedEnum({ ChoseSort: { key: SortKey } })
 
-const kindLabel = { component: "Component", block: "Block", template: "Template" } as const
+export const kindLabel = { component: "Component", block: "Block", template: "Template" } as const
 
 const value = (piece: PieceQuality, key: SortKey): number | string =>
 	key === "name" ? piece.title.toLowerCase()
@@ -97,6 +97,53 @@ const median = (values: ReadonlyArray<number>) => {
 	const sorted = [...values].sort((a, b) => a - b)
 	return sorted.length === 0 ? 0 : sorted[Math.floor(sorted.length / 2)]!
 }
+
+/** One check: its name, what it asks, its source and how many it covers. */
+export interface QualityCheck { readonly name: string; readonly text: string; readonly path: string; readonly count?: string | undefined }
+
+/** The totals and the checks CI ran, in the page's order: the page and its Markdown twin print them. */
+export const summary = (report: QualityReport) => {
+	const { pieces, suite } = report
+	const has = (check: PieceQuality["checks"][number]) => pieces.filter((piece) => piece.checks.includes(check)).length
+	const components = pieces.filter((piece) => piece.kind === "component")
+	const sized = components.flatMap((piece) => piece.size === null ? [] : [piece.size])
+	const ci = new Set<string>(report.ci)
+	const when = (id: string, check: QualityCheck): ReadonlyArray<QualityCheck> => (ci.has(id) ? [check] : [])
+	const totals: ReadonlyArray<readonly [string, string]> = [
+		[whole.format(pieces.length), `pieces: ${plural(components.length, "component", "components")}, ${plural(pieces.filter((p) => p.kind === "block").length, "block", "blocks")}, ${plural(pieces.filter((p) => p.kind === "template").length, "template", "templates")}`],
+		[whole.format(suite.unit.cases + suite.browser.cases), `tests: ${whole.format(suite.unit.cases)} unit, ${whole.format(suite.browser.cases)} in a browser`],
+		...(ci.has("a11y") ? [[whole.format(has("a11y") * 2), "page loads through axe, light and dark"] as const] : []),
+		[kb(median(sized.map((size) => size.jsGzip))), "median component JavaScript, gzipped"],
+		[kb(median(sized.map((size) => size.cssGzip))), "median component CSS, gzipped"],
+		...(ci.has("install") ? [[whole.format(has("install")), "pieces installed into fresh apps"] as const] : []),
+	]
+	const groups: ReadonlyArray<readonly [string, ReadonlyArray<QualityCheck>]> = [
+		["Lints", [
+			{ name: "Logical properties", text: "Styles name sides by reading direction (`insetInlineStart`, `paddingInlineEnd`), so layouts hold in right-to-left text.", path: source.lint, count: ci.has("rtl") ? plural(pieces.filter((p) => p.rtl).length, "piece", "pieces") : undefined },
+			{ name: "Hover gating", text: "Hover styles apply only to fine pointers, so a tap never leaves one stuck.", path: source.lint },
+			{ name: "Motion tokens", text: "Curves and durations come from motion tokens. No ease-in, no `transition: all`, no layout properties animated.", path: source.lint },
+			{ name: "Shape roles", text: "Corners, lift and heights come from theme roles, so a theme reshapes every piece.", path: source.lint },
+		]],
+		["In a browser", [
+			...when("a11y", { name: "Accessibility", text: "axe loads every component page and preview in light and dark. A serious or critical issue fails.", path: source.a11y, count: plural(has("a11y"), "page", "pages") }),
+			...when("hydration", { name: "Server render and hydration", text: "Every page is rendered on the server. The accessibility check waits for each preview to hydrate.", path: source.hydration, count: plural(has("hydration"), "page", "pages") }),
+			...when("touch", { name: "Touch targets", text: "At 390px with a coarse pointer, every control is at least 44 by 44px.", path: source.touch, count: plural(has("touch"), "page", "pages") }),
+			...when("layout-shift", { name: "Layout shift", text: "Key pages load on a slow connection at 390 and 1440px. A shift of 0.05 or more fails.", path: source["layout-shift"], count: plural(has("layout-shift"), "piece", "pieces") }),
+			...when("keyboard", { name: "Keyboard tables", text: "Every key a page lists must be one its source handles.", path: source.keyboard, count: plural(pieces.filter((p) => p.keys > 0).length, "piece", "pieces") }),
+			...when("browser", { name: "Browser tests", text: "Tests drive pieces with the mouse, the keyboard and touch in Chromium.", path: source.browser, count: plural(suite.browser.cases, "test", "tests") }),
+		]],
+		["Install and data", [
+			...when("install", { name: "Install tests", text: "The CLI installs pieces into fresh apps, which must pass a strict typecheck, build for production and work in a browser.", path: source.install, count: plural(has("install"), "piece", "pieces") }),
+			{ name: "Worst-case data", text: "Previews switch to long, short, missing, huge, non-Latin and right-to-left data.", path: source.worst, count: plural(pieces.filter((p) => p.worstCase).length, "piece", "pieces") },
+			{ name: "Size", text: "Each piece is built alone with Vite and StyleX, minified and gzipped. Effect, Effect UI and the StyleX runtime are left out: every piece shares them.", path: source.size },
+		]],
+	]
+	return { totals, groups }
+}
+
+/** What the table's last column lists for `piece`. */
+export const checkedBy = (piece: PieceQuality) =>
+	[...piece.checks.map((check) => checkShort[check]), ...(piece.keys > 0 ? ["keyboard"] : []), ...(piece.rtl ? ["right-to-left"] : [])].join(", ")
 
 const Words = <M>(h: Html.H<M>, text: string): View.Content<M> =>
 	h.span.children(text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") ? h.code.children(part.slice(1, -1)) : part)))
@@ -122,6 +169,7 @@ export const QualityPage = Html.component({
 	view: (h, { sort, descending }): View.Content<typeof Message.Type> => {
 		const [previous, next] = pageNeighbors("/quality")
 		const header = DocHeader(h, {
+			path: "/quality",
 			trail: [],
 			title: "Quality",
 			description: "What every piece must pass before the site deploys, and what each one measured in CI.",
@@ -134,11 +182,8 @@ export const QualityPage = Html.component({
 				h.p.children(Words(h, "This build has no measurements. CI writes them with `bun scripts/quality.ts` before it builds the site.")),
 			)
 		}
-		const { pieces, suite, commit } = report
-		const has = (check: PieceQuality["checks"][number]) => pieces.filter((piece) => piece.checks.includes(check)).length
-		const components = pieces.filter((piece) => piece.kind === "component")
-		const sized = components.flatMap((piece) => piece.size === null ? [] : [piece.size])
-		const ci = new Set<string>(report.ci)
+		const { pieces, commit } = report
+		const { totals, groups } = summary(report)
 		const rows = [...pieces].sort((a, b) => {
 			const [x, y] = [value(a, sort), value(b, sort)]
 			const order = typeof x === "string" && typeof y === "string" ? x.localeCompare(y) : Number(x) - Number(y)
@@ -151,14 +196,6 @@ export const QualityPage = Html.component({
 					sort === key ? Icon(h, "down", 12) : null,
 				),
 			)
-		const totals: ReadonlyArray<readonly [string, string]> = [
-			[whole.format(pieces.length), `pieces: ${plural(components.length, "component", "components")}, ${plural(pieces.filter((p) => p.kind === "block").length, "block", "blocks")}, ${plural(pieces.filter((p) => p.kind === "template").length, "template", "templates")}`],
-			[whole.format(suite.unit.cases + suite.browser.cases), `tests: ${whole.format(suite.unit.cases)} unit, ${whole.format(suite.browser.cases)} in a browser`],
-			...(ci.has("a11y") ? [[whole.format(has("a11y") * 2), "page loads through axe, light and dark"] as const] : []),
-			[kb(median(sized.map((size) => size.jsGzip))), "median component JavaScript, gzipped"],
-			[kb(median(sized.map((size) => size.cssGzip))), "median component CSS, gzipped"],
-			...(ci.has("install") ? [[whole.format(has("install")), "pieces installed into fresh apps"] as const] : []),
-		]
 		return h.article.attrs({ class: "doc-page quality-page", "data-copy-page": "" }).children(
 			header,
 			Section(h, "totals", "Totals", [
@@ -171,28 +208,10 @@ export const QualityPage = Html.component({
 			]),
 			Section(h, "checks", "Checks", [
 				h.p.children("Every push runs these. The site deploys only when all pass."),
-				h.h3.children("Lints"),
-				h.dl.attr("class", "quality-checks").children(
-					Check(h, "Logical properties", "Styles name sides by reading direction (`insetInlineStart`, `paddingInlineEnd`), so layouts hold in right-to-left text.", source.lint, ci.has("rtl") ? plural(pieces.filter((p) => p.rtl).length, "piece", "pieces") : undefined),
-					Check(h, "Hover gating", "Hover styles apply only to fine pointers, so a tap never leaves one stuck.", source.lint),
-					Check(h, "Motion tokens", "Curves and durations come from motion tokens. No ease-in, no `transition: all`, no layout properties animated.", source.lint),
-					Check(h, "Shape roles", "Corners, lift and heights come from theme roles, so a theme reshapes every piece.", source.lint),
-				),
-				h.h3.children("In a browser"),
-				h.dl.attr("class", "quality-checks").children(
-					ci.has("a11y") ? Check(h, "Accessibility", "axe loads every component page and preview in light and dark. A serious or critical issue fails.", source.a11y, plural(has("a11y"), "page", "pages")) : null,
-					ci.has("hydration") ? Check(h, "Server render and hydration", "Every page is rendered on the server. The accessibility check waits for each preview to hydrate.", source.hydration, plural(has("hydration"), "page", "pages")) : null,
-					ci.has("touch") ? Check(h, "Touch targets", "At 390px with a coarse pointer, every control is at least 44 by 44px.", source.touch, plural(has("touch"), "page", "pages")) : null,
-					ci.has("layout-shift") ? Check(h, "Layout shift", "Key pages load on a slow connection at 390 and 1440px. A shift of 0.05 or more fails.", source["layout-shift"], plural(has("layout-shift"), "piece", "pieces")) : null,
-					ci.has("keyboard") ? Check(h, "Keyboard tables", "Every key a page lists must be one its source handles.", source.keyboard, plural(pieces.filter((p) => p.keys > 0).length, "piece", "pieces")) : null,
-					ci.has("browser") ? Check(h, "Browser tests", "Tests drive pieces with the mouse, the keyboard and touch in Chromium.", source.browser, plural(suite.browser.cases, "test", "tests")) : null,
-				),
-				h.h3.children("Install and data"),
-				h.dl.attr("class", "quality-checks").children(
-					ci.has("install") ? Check(h, "Install tests", "The CLI installs pieces into fresh apps, which must pass a strict typecheck, build for production and work in a browser.", source.install, plural(has("install"), "piece", "pieces")) : null,
-					Check(h, "Worst-case data", "Previews switch to long, short, missing, huge, non-Latin and right-to-left data.", source.worst, plural(pieces.filter((p) => p.worstCase).length, "piece", "pieces")),
-					Check(h, "Size", "Each piece is built alone with Vite and StyleX, minified and gzipped. Effect, Effect UI and the StyleX runtime are left out: every piece shares them.", source.size),
-				),
+				groups.map(([title, checks]) => [
+					h.h3.key(title).children(title),
+					h.dl.key(`${title}-checks`).attr("class", "quality-checks").children(checks.map((check) => Check(h, check.name, check.text, check.path, check.count))),
+				]),
 			]),
 			Section(h, "pieces", "Every piece", [
 				h.div.attr("class", "table-scroll").children(
@@ -213,11 +232,7 @@ export const QualityPage = Html.component({
 								h.td.attr("class", "quality-num").children(piece.size === null ? "—" : kb(piece.size.jsGzip)),
 								h.td.attr("class", "quality-num").children(piece.size === null ? "—" : kb(piece.size.cssGzip)),
 								h.td.attr("class", "quality-num").children(whole.format(piece.tests)),
-								h.td.attr("class", "quality-kind").children([
-									...piece.checks.map((check) => checkShort[check]),
-									...(piece.keys > 0 ? ["keyboard"] : []),
-									...(piece.rtl ? ["right-to-left"] : []),
-								].join(", ") || "—"),
+								h.td.attr("class", "quality-kind").children(checkedBy(piece) || "—"),
 							))),
 					),
 				),

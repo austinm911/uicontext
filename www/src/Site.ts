@@ -10,13 +10,13 @@ import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } fro
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
-	ComponentDocument, DocsLayout, DocsNav, Intro, aiInterfacesHref, componentLinks, docPages, introLinks,
+	ComponentDocument, DocsLayout, DocsNav, aiInterfacesHref, componentLinks, docPages,
 	preloadComponentDocument, qualityLinks,
 } from "./Docs.ts"
-import { Installation, installationLinks, Updating, updatingLinks } from "./Installation.ts"
+import { Installation, installationLinks, Intro, introLinks, Updating, updatingLinks } from "./Installation.ts"
 import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
-import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
+import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
@@ -25,8 +25,8 @@ const StandaloneBlock = Component.lazy("StandaloneBlock", () => import("./Blocks
 const StandaloneStarter = Component.lazy("StandaloneStarter", () => import("./Starters.ts").then((module) => module.StandaloneStarter))
 const Landing = Component.lazy("Landing", () => import("./Landing.ts").then((module) => module.Landing))
 const ThemeEditor = Component.lazy("ThemeEditor", () => import("./theme-editor/ThemeEditor.ts").then((module) => module.ThemeEditor))
-const ThemesGallery = Component.lazy("ThemesGallery", () => import("./ThemePages.ts").then((module) => module.ThemesGallery))
 const QualityPage = Component.lazy("QualityPage", () => import("./Quality.ts").then((module) => module.QualityPage))
+const ThemesGallery = Component.lazy("ThemesGallery", () => import("./ThemePages.ts").then((module) => module.ThemesGallery))
 const ThemePage = Component.lazy("ThemePage", () => import("./ThemePages.ts").then((module) => module.ThemePage))
 
 export const SiteRoute = Route.union({
@@ -172,6 +172,7 @@ const pageHead = (route: typeof SiteRoute.Type) => {
 	const page = pageAt(SiteRoute.printPath(route))
 	const title = page.kind === "home" ? page.title : `${page.title} · ${siteName}`
 	const url = absolute(page.path)
+	const twin = twinPath(page.path)
 	const image = absolute(ogImage.path)
 	const graph: Array<object> = [site, source]
 	if (page.kind === "component" || page.kind === "block") {
@@ -201,6 +202,8 @@ const pageHead = (route: typeof SiteRoute.Type) => {
 		HtmlHead.meta({ name: "description", content: page.description }),
 		HtmlHead.meta({ name: "robots", content: page.index ? "index, follow" : "noindex, follow" }),
 		page.kind === "not-found" ? null : HtmlHead.link({ rel: "canonical", href: url }),
+		// the page as Markdown, for coding agents; the page's copy and open actions read it too
+		twin === undefined ? null : HtmlHead.link({ rel: "alternate", type: "text/markdown", href: twin, key: "markdown" }),
 		HtmlHead.meta({ property: "og:type", content: page.kind === "home" ? "website" : "article" }),
 		HtmlHead.meta({ property: "og:site_name", content: siteName }),
 		HtmlHead.meta({ property: "og:title", content: title }),

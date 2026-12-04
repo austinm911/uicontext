@@ -5,7 +5,8 @@ import type { Actor } from "../domain/Actor.ts"
 // "@query" being typed at the caret, offer matches, put a picked name in, and read back who a text
 // mentions and where, so a view can draw each mention as a chip.
 
-const MENTION_BEFORE_CARET = /(?:^|\s)@([\p{L}\p{N}_.-]*)$/u
+// a path's slashes count, so "@src/app" stays one query
+const MENTION_BEFORE_CARET = /(?:^|\s)@([\p{L}\p{N}_./-]*)$/u
 
 /** The "@query" just before the caret (the end of the draft when there's no caret), or null. */
 export const mentionQuery = (draft: string, caret?: number | null): string | null =>
@@ -75,7 +76,43 @@ export const mentionsIn = (body: string, actors: ReadonlyArray<Actor>): Readonly
 /** The draft with the "@query" before the caret replaced by the actor's name, and the caret after it. */
 export const insertMention = (draft: string, caret: number | null | undefined, actor: Actor) => {
 	const at = Math.min(caret ?? draft.length, draft.length)
-	const before = draft.slice(0, at).replace(/@([\p{L}\p{N}_.-]*)$/u, `@${actor.name} `)
+	const before = draft.slice(0, at).replace(/@([\p{L}\p{N}_./-]*)$/u, `@${actor.name} `)
 	const after = draft.slice(at)
 	return { text: before + (after.startsWith(" ") ? after.slice(1) : after), caret: before.length }
 }
+
+/**
+ * Up to `limit` file paths for an "@query": a file name that starts with it first, then a folder or
+ * word of the path that does, then any path that holds it. With nothing typed, the first `limit`.
+ */
+export const pathMatches = (paths: ReadonlyArray<string>, query: string, limit = 8): ReadonlyArray<string> => {
+	const q = query.toLowerCase()
+	if (q === "") return paths.slice(0, limit)
+	const rank = (path: string) => {
+		const p = path.toLowerCase()
+		const name = p.split("/").at(-1) ?? p
+		if (name.startsWith(q) || p.startsWith(q)) return 0
+		if (p.split(/[/._-]/u).some((part) => part.startsWith(q))) return 1
+		return p.includes(q) ? 2 : 3
+	}
+	return paths
+		.map((path, i) => ({ path, i, r: rank(path) }))
+		.filter((m) => m.r < 3)
+		.sort((a, b) => a.r - b.r || a.i - b.i)
+		.slice(0, limit)
+		.map((m) => m.path)
+}
+
+/** The paths a text names with "@path", each once, in the order of `paths`. */
+export const pathsIn = (body: string, paths: ReadonlyArray<string>): ReadonlyArray<string> =>
+	paths.filter((path) => {
+		const at = `@${path}`
+		for (let i = body.indexOf(at); i >= 0; i = body.indexOf(at, i + 1)) {
+			const before = i === 0 ? "" : body[i - 1]!
+			const next = body[i + at.length]
+			// "@src/a" isn't in "@src/a.ts", but a sentence may end right after a path
+			const runsOn = next !== undefined && (/[\p{L}\p{N}_/-]/u.test(next) || (next === "." && /[\p{L}\p{N}]/u.test(body[i + at.length + 1] ?? "")))
+			if ((before === "" || /[\s([{"'“‘]/u.test(before)) && !runsOn) return true
+		}
+		return false
+	})

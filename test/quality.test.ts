@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { a11yPages } from "../scripts/check-pages.ts"
 import { catalog } from "../scripts/catalog.ts"
-import { allPaths, pageAt } from "../www/src/pages.ts"
+import { allPaths, pageAt, twinPath } from "../www/src/pages.ts"
+import { twinAt } from "../www/src/twins.ts"
 
 // The quality strip and /quality claim what CI measured. These keep the claims tied to CI: the site
 // that deploys is built from a full measurement, and the pages the strip says axe loaded are the ones
@@ -28,8 +29,10 @@ describe("Quality measurements", () => {
 		}
 	})
 
-	it("have a page", () => {
+	it("have a page, and a Markdown twin", async () => {
 		expect(allPaths).toContain("/quality")
 		expect(pageAt("/quality").kind).toBe("doc")
+		expect(twinPath("/quality")).toBe("/quality.md")
+		expect(await twinAt("/quality.md")).toMatch(/^# Quality\n/u)
 	})
 })
