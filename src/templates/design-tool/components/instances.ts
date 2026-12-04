@@ -72,3 +72,58 @@ export const detach = (scene: ReadonlyArray<Shape>, instanceId: string): Readonl
 		reparent([instanceId], parent, next),
 	]
 }
+
+/**
+ * A new instance of `mainId` at (x, y): the main's layers copied under `id`, with text overrides by
+ * layer name and an optional width that stretches the layers set to fill.
+ */
+export const instanceShapes = (
+	all: ReadonlyArray<Shape>, mainId: string, id: string, x: number, y: number, parent: string | null,
+	overrides: Readonly<Record<string, string>> = {}, w?: number,
+): ReadonlyArray<Shape> => {
+	const main = all.find((s) => s.id === mainId)
+	if (main === undefined) return []
+	const set = all.find((s) => s.id === main.parent && s.componentSet === true)
+	const kids = all.filter((s) => s.parent === mainId)
+	const width = w ?? main.w
+	const { variant: _variant, componentSet: _set, ...look } = main
+	return [
+		{ ...look, id, kind: "instance", name: set?.name ?? main.name, component: mainId, parent, x, y, w: width },
+		...kids.map((k) => ({
+			...k, id: `${id}:${k.id.slice(mainId.length + 1)}`, parent: id, x: x + (k.x - main.x), y: y + (k.y - main.y),
+			...(k.sizingW === "fill" && { w: width - (k.x - main.x) * 2 }),
+			...(overrides[k.name] !== undefined && { text: overrides[k.name] }),
+		})),
+	]
+}
+
+/**
+ * Makes a frame or group a main component, in place: same id, layers and position. Anything else
+ * is wrapped in a new component first, named after it.
+ */
+export const toComponent = (scene: ReadonlyArray<Shape>, id: string, newId: string): { readonly changes: ReadonlyArray<CanvasChange>; readonly id: string } => {
+	const index = indexScene(scene)
+	const s = index.byId.get(id)
+	if (s === undefined || s.kind === "component" || s.kind === "instance" || s.componentSet === true) return { changes: [], id }
+	const parent = s.parent ?? null
+	const siblings = (index.children.get(parent) ?? []).map((x) => x.id)
+	const next = siblings[siblings.indexOf(id) + 1] ?? null
+	if (s.kind === "frame" || s.kind === "group") {
+		return {
+			id,
+			changes: [
+				remove([id]),
+				create([{ ...s, kind: "component", ...(s.kind === "group" && { fills: [] }) }, ...descendantsOf(index, id)]),
+				reparent([id], parent, next),
+			],
+		}
+	}
+	return {
+		id: newId,
+		changes: [
+			create([{ id: newId, kind: "component", name: s.name, parent, x: s.x, y: s.y, w: s.w, h: s.h, fills: [] }]),
+			reparent([newId], parent, next),
+			reparent([id], newId, null),
+		],
+	}
+}

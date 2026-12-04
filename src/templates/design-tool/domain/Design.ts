@@ -34,6 +34,32 @@ export const PinnedThread = Schema.Struct({
 })
 export type PinnedThread = typeof PinnedThread.Type
 
+/** What starts a prototype link: a tap on the layer, or a wait on the frame. */
+export const Trigger = Schema.Literals(["tap", "delay"])
+export type Trigger = typeof Trigger.Type
+/** How the next frame comes in. */
+export const Animation = Schema.Literals(["instant", "dissolve", "slide", "smart"])
+export type Animation = typeof Animation.Type
+
+/** A prototype link with its interaction: on tap (or after `delay` ms), go to `to` with an animation. */
+export const Interaction = Schema.Struct({
+	...CanvasWire.fields,
+	trigger: Trigger,
+	/** milliseconds, for "delay" */
+	delay: Schema.Number,
+	animation: Animation,
+})
+export type Interaction = typeof Interaction.Type
+
+export const triggerNames: Record<Trigger, string> = { tap: "On tap", delay: "After delay" }
+export const animationNames: Record<Animation, string> = { instant: "Instant", dissolve: "Dissolve", slide: "Slide in", smart: "Smart animate" }
+export const interactionLabel = (i: Pick<Interaction, "trigger" | "delay" | "animation">) =>
+	`${i.trigger === "delay" ? `After ${new Intl.NumberFormat("en-US").format(i.delay)} ms` : "On tap"} → ${animationNames[i.animation]}`
+
+/** Where a frame is in handoff: ready for developers to build, then built. */
+export const DevStatus = Schema.Literals(["ready", "completed"])
+export type DevStatus = typeof DevStatus.Type
+
 export const Collaborator = Schema.Struct({ ...Actor.fields, color: Schema.String })
 export type Collaborator = typeof Collaborator.Type
 
@@ -45,7 +71,9 @@ export const DesignFile = Schema.Struct({
 	colors: Schema.Array(ColorToken),
 	numbers: Schema.Array(NumberToken),
 	text: Schema.Array(TextToken),
-	wires: Schema.Array(CanvasWire),
+	wires: Schema.Array(Interaction),
+	/** each top-level frame's handoff status, by frame id; frames not in it are still in design */
+	dev: Schema.Record(Schema.String, DevStatus),
 	threads: Schema.Array(PinnedThread),
 	versions: Schema.Array(FileVersion),
 	/** each saved version's pages, by version id */
