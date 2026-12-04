@@ -7,6 +7,7 @@ import { blockHref, blocksHref, type BlockEntry } from "./BlockCatalog.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
+import { PageActions } from "./PageActions.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 export const BlockMode = Schema.Literals(["Preview", "Code"])
@@ -69,7 +70,7 @@ export const BlockDetailHeader = <M>(h: Html.H<M>, { slug, title, description }:
 	h.header.attr("class", "block-detail-header").children(
 		BlockBack(h, blocksHref, "All blocks"),
 		h.div.attr("class", "block-detail-heading").children(
-			h.div.attr("class", "doc-heading").children(h.h1.children(title), h.p.children(description)),
+			h.div.attr("class", "doc-heading").children(h.div.attr("class", "doc-title-row").children(h.h1.children(title), PageActions(h, blockHref(slug))), h.p.children(description)),
 			CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
 		),
 	)

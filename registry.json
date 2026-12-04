@@ -14995,6 +14995,1217 @@
       ]
     },
     {
+      "name": "pricing-section",
+      "type": "registry:block",
+      "title": "Pricing",
+      "description": "Help people pick a plan: monthly or yearly prices, the usual pick marked, a full comparison and common questions. Works as a page or a section. Renamed to pricing.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Badge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Badge.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/SegmentedControl.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/Pricing.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Pricing.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "not-found",
+      "type": "registry:block",
+      "title": "Error pages",
+      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/saas/AuthFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/StatusPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "server-error",
+      "type": "registry:block",
+      "title": "Error pages",
+      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/saas/AuthFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/StatusPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "maintenance",
+      "type": "registry:block",
+      "title": "Error pages",
+      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/saas/AuthFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/StatusPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "offline",
+      "type": "registry:block",
+      "title": "Error pages",
+      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/saas/AuthFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/StatusPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "no-access",
+      "type": "registry:block",
+      "title": "Error pages",
+      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/saas/AuthFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/blocks/saas/StatusPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
+        },
+        {
+          "path": "src/blocks/saas/form.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "nav-bar",
+      "type": "registry:block",
+      "title": "Header",
+      "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu. Renamed to header.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/safeArea.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "nav-mega-menu",
+      "type": "registry:block",
+      "title": "Header",
+      "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu. Renamed to header.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/safeArea.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "nav-mobile",
+      "type": "registry:block",
+      "title": "Header",
+      "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu. Renamed to header.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Nav.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/safeArea.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "hero-centered",
+      "type": "registry:block",
+      "title": "Hero",
+      "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below. Renamed to hero.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "hero-email",
+      "type": "registry:block",
+      "title": "Hero",
+      "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below. Renamed to hero.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "hero-logos",
+      "type": "registry:block",
+      "title": "Hero",
+      "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below. Renamed to hero.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Hero.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "testimonial-quote",
+      "type": "registry:block",
+      "title": "Testimonials",
+      "description": "Let customers make the case: one quote large, the rest in cards with name, role and company. Renamed to testimonial-grid.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Proof.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
       "name": "domain",
       "type": "registry:item",
       "title": "Domain",
@@ -16520,7 +17731,7 @@
       "name": "issue-workspace",
       "type": "registry:block",
       "title": "Issue workspace",
-      "description": "Search and triage issues, then edit a record beside the list.",
+      "description": "Work through a queue of issues without losing your place: search, triage, and edit one beside the list.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -16662,7 +17873,7 @@
       "name": "automation-runs",
       "type": "registry:block",
       "title": "Automation runs",
-      "description": "Find failed runs, inspect step outputs, and replay an execution.",
+      "description": "Find out why an automation failed and fix it: filter runs, read each step’s output, and replay one.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -16809,7 +18020,7 @@
       "name": "dashboard",
       "type": "registry:block",
       "title": "Dashboard",
-      "description": "Key numbers, recurring revenue, customers by plan and support load, scoped by one range control.",
+      "description": "See how the business is doing at a glance: revenue, customers by plan and support load, over one date range.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -16911,7 +18122,7 @@
       "name": "agent-workspace",
       "type": "registry:block",
       "title": "Agent workspace",
-      "description": "Send instructions and review an agent’s proposed action in the same workspace.",
+      "description": "Give an agent a task and approve what it wants to do before it does it, in one workspace.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17153,7 +18364,7 @@
       "name": "assistant-panel",
       "type": "registry:block",
       "title": "Assistant panel",
-      "description": "Ask an assistant beside your work, and accept or undo the changes it proposes.",
+      "description": "Ask an assistant for changes beside the work, then accept or undo each one.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17400,7 +18611,7 @@
       "name": "sign-in",
       "type": "registry:block",
       "title": "Sign in",
-      "description": "Email and password, a passkey or single sign-on, or a one-time link by email.",
+      "description": "Let members back in by password, passkey, single sign-on or an emailed link.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17507,7 +18718,7 @@
       "name": "sign-in-split",
       "type": "registry:block",
       "title": "Sign in, split",
-      "description": "The sign-in form beside a customer’s words, folding to one column on a phone.",
+      "description": "Sign members in beside a customer’s words, for a sign-in page that also sells.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17614,7 +18825,7 @@
       "name": "sign-up",
       "type": "registry:block",
       "title": "Sign up",
-      "description": "Name, work email and a new password with a strength meter, and the terms to agree to.",
+      "description": "Turn a visitor into an account: name, work email and a password with a strength meter.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17721,7 +18932,7 @@
       "name": "forgot-password",
       "type": "registry:block",
       "title": "Forgot password",
-      "description": "Ask for a reset link, then check your email, with a countdown before sending again.",
+      "description": "Send a reset link to someone locked out, and tell them when they can ask again.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17818,7 +19029,7 @@
       "name": "reset-password",
       "type": "registry:block",
       "title": "Reset password",
-      "description": "Choose a new password from the emailed link, or ask for a new link when it expired.",
+      "description": "Set a new password from the emailed link, or get a fresh link when it has expired.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17915,7 +19126,7 @@
       "name": "two-factor-setup",
       "type": "registry:block",
       "title": "Two-step setup",
-      "description": "Connect an authenticator app by QR code or key, then copy or download recovery codes.",
+      "description": "Turn on two-step sign-in with an authenticator app, and save recovery codes before finishing.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18027,7 +19238,7 @@
       "name": "two-factor-challenge",
       "type": "registry:block",
       "title": "Two-step challenge",
-      "description": "A one-time code after the password, checked as soon as it’s typed, or a recovery code.",
+      "description": "Ask for the second step after the password: a one-time code checked as it’s typed, or a recovery code.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18139,7 +19350,7 @@
       "name": "verify-email",
       "type": "registry:block",
       "title": "Verify email",
-      "description": "Enter the emailed code, or send a new one once the countdown ends.",
+      "description": "Confirm a new account’s email with a short code, with a resend once the countdown ends.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18231,7 +19442,7 @@
       "name": "accept-invite",
       "type": "registry:block",
       "title": "Accept invitation",
-      "description": "Who invited you, to which workspace and role, with Accept or Decline and a wrong-account check.",
+      "description": "Join a workspace from an invitation, seeing who sent it and the role, and catch a wrong account.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18318,7 +19529,7 @@
       "name": "workspace-setup",
       "type": "registry:block",
       "title": "Workspace setup",
-      "description": "Name and address, what it’s for, and who to invite, in three short steps.",
+      "description": "Set up a new workspace in three short steps: its name and address, what it’s for, and who to invite.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18420,7 +19631,7 @@
       "name": "welcome-checklist",
       "type": "registry:block",
       "title": "Welcome checklist",
-      "description": "The first screen of an empty workspace: the steps that make it useful, and how far along it is.",
+      "description": "Get a new workspace to useful: the first steps to take, and how far along it is.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18482,7 +19693,7 @@
       "name": "tour-hint",
       "type": "registry:block",
       "title": "Product tour",
-      "description": "One hint at a time beside the control it explains, docked to the bottom on a phone.",
+      "description": "Point out one feature at a time, next to the control it explains.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18539,7 +19750,7 @@
       "name": "pricing",
       "type": "registry:block",
       "title": "Pricing",
-      "description": "Three plans with a monthly or yearly switch, a feature comparison and common questions.",
+      "description": "Help people pick a plan: monthly or yearly prices, the usual pick marked, a full comparison and common questions. Works as a page or a section.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18584,6 +19795,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
         },
         {
           "path": "src/blocks/saas/Icons.ts",
@@ -18631,7 +19847,7 @@
       "name": "checkout",
       "type": "registry:block",
       "title": "Checkout",
-      "description": "Plan, seats, promo code, tax and total beside billing details, ready for your payment provider’s card fields.",
+      "description": "Take payment for a seat-based plan: seats, promo code, tax and total, ready for your payment provider’s card fields.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18733,7 +19949,7 @@
       "name": "billing",
       "type": "registry:block",
       "title": "Billing page",
-      "description": "Current plan, usage meters, payment method, invoices to download, and a cancel flow that says what happens.",
+      "description": "Let customers manage what they pay: plan, usage, payment method, invoices, and a cancel flow that says what happens.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18875,7 +20091,7 @@
       "name": "profile-settings",
       "type": "registry:block",
       "title": "Profile",
-      "description": "Photo, name, title and time zone with a save bar, and an email change confirmed by link.",
+      "description": "Let people keep their profile current: photo, name, title and time zone, and an email change confirmed by link.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18992,7 +20208,7 @@
       "name": "security-settings",
       "type": "registry:block",
       "title": "Account security",
-      "description": "Password, two-step verification, passkeys, and every signed-in device with sign-out.",
+      "description": "Keep an account safe: password, two-step sign-in, passkeys, and sign-out for every device.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19099,7 +20315,7 @@
       "name": "notification-settings",
       "type": "registry:block",
       "title": "Notification preferences",
-      "description": "What you hear about and where, as a matrix with whole-column switches, and an email digest.",
+      "description": "Let people choose what they hear about and where, and how often email arrives.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19196,7 +20412,7 @@
       "name": "team-settings",
       "type": "registry:block",
       "title": "Team members",
-      "description": "Seats against the plan, then members to search, invite, change roles and remove.",
+      "description": "Manage who’s in the workspace: invite, change roles and remove people, with seats against the plan.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19308,7 +20524,7 @@
       "name": "api-keys",
       "type": "registry:block",
       "title": "API keys",
-      "description": "Create a key with access and expiry, see it once with Copy, and revoke it after a check.",
+      "description": "Give developers access to the API: create a key with scopes and an expiry, show it once, revoke it safely.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19460,7 +20676,7 @@
       "name": "danger-zone",
       "type": "registry:block",
       "title": "Danger zone",
-      "description": "Export data, transfer ownership, and delete the workspace after typing its name.",
+      "description": "Handle the actions that can’t be undone: export data, transfer ownership, delete the workspace.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19567,7 +20783,7 @@
       "name": "notification-center",
       "type": "registry:block",
       "title": "Notification center",
-      "description": "A bell with the unread count, opening a panel grouped by day, with tabs, mark all read and empty states.",
+      "description": "Show what changed since the last visit: a bell with the unread count and a panel grouped by day.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19656,398 +20872,10 @@
       ]
     },
     {
-      "name": "not-found",
+      "name": "error-pages",
       "type": "registry:block",
-      "title": "Page not found",
-      "description": "A 404 that offers a search and a way home.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/CopyButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/CopyButton.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/saas/AuthFrame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/blocks/saas/StatusPages.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
-        },
-        {
-          "path": "src/blocks/saas/form.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "server-error",
-      "type": "registry:block",
-      "title": "Server error",
-      "description": "A 500 that says whose problem it is, retries, and gives a reference for support.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/CopyButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/CopyButton.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/saas/AuthFrame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/blocks/saas/StatusPages.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
-        },
-        {
-          "path": "src/blocks/saas/form.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "maintenance",
-      "type": "registry:block",
-      "title": "Maintenance",
-      "description": "Down for maintenance: why, until when, and that work is saved.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/CopyButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/CopyButton.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/saas/AuthFrame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/blocks/saas/StatusPages.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
-        },
-        {
-          "path": "src/blocks/saas/form.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "offline",
-      "type": "registry:block",
-      "title": "Offline",
-      "description": "No connection: what still works, and a way to try again.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/CopyButton.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/CopyButton.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/saas/AuthFrame.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/AuthFrame.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/blocks/saas/StatusPages.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/StatusPages.ts"
-        },
-        {
-          "path": "src/blocks/saas/form.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "no-access",
-      "type": "registry:block",
-      "title": "No access",
-      "description": "Who you’re signed in as, whose it is, and a request for access with a note.",
+      "title": "Error pages",
+      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20144,7 +20972,7 @@
       "name": "empty-states",
       "type": "registry:block",
       "title": "Empty states",
-      "description": "First run, no results, filtered out and all done, each with its next step.",
+      "description": "Give an empty screen a next step: first run, no results, filtered out and all done.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20198,10 +21026,10 @@
       ]
     },
     {
-      "name": "nav-bar",
+      "name": "header",
       "type": "registry:block",
       "title": "Header",
-      "description": "The mark, the main links with the current page marked, Sign in and the main action, folding into a menu on a phone.",
+      "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20280,174 +21108,10 @@
       ]
     },
     {
-      "name": "nav-mega-menu",
+      "name": "hero",
       "type": "registry:block",
-      "title": "Header with panels",
-      "description": "Links that open panels of links with a line about each and a card at the end, by hover, click or arrow keys.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
-        },
-        {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Nav.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Section.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
-        },
-        {
-          "path": "src/blocks/marketing/marketing.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "nav-mobile",
-      "type": "registry:block",
-      "title": "Phone menu",
-      "description": "The header on a phone: a Menu button opening a sheet with every link, grouped, and the actions in thumb reach.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Motion.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Motion.ts"
-        },
-        {
-          "path": "src/Sheet.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sheet.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Nav.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Nav.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Section.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
-        },
-        {
-          "path": "src/blocks/marketing/marketing.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "hero-centered",
-      "type": "registry:block",
-      "title": "Hero, centered",
-      "description": "The headline, a line on who it’s for, two actions and the product underneath, scaled from the real screen.",
+      "title": "Hero",
+      "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20544,201 +21208,7 @@
       "name": "hero-split",
       "type": "registry:block",
       "title": "Hero with screenshot",
-      "description": "The words beside the product from 1024px, the product under them below, running past the column on wide screens.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Avatar.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Avatar.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Hero.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Proof.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Section.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
-        },
-        {
-          "path": "src/blocks/marketing/marketing.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "hero-email",
-      "type": "registry:block",
-      "title": "Hero with email",
-      "description": "An email field in place of the buttons, checked as you fix it, with what happens next once it’s sent.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Avatar.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Avatar.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Hero.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Hero.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Proof.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Section.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
-        },
-        {
-          "path": "src/blocks/marketing/marketing.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "hero-logos",
-      "type": "registry:block",
-      "title": "Hero with logos",
-      "description": "The headline and actions over a row of customers’ logos, sized so nothing moves as they load.",
+      "description": "Open the page with the product beside the pitch, for a product that sells by being seen.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20835,7 +21305,7 @@
       "name": "feature-grid",
       "type": "registry:block",
       "title": "Feature grid",
-      "description": "Six short claims with an icon each, three to a row on a wide screen, one on a phone.",
+      "description": "List what the product does in six short claims, each with an icon.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20902,7 +21372,7 @@
       "name": "feature-rows",
       "type": "registry:block",
       "title": "Features beside screens",
-      "description": "One feature a row, its words and checks beside a real screen, the sides alternating on a wide screen.",
+      "description": "Explain the main features one at a time, each beside a real screen of it.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20969,7 +21439,7 @@
       "name": "feature-bento",
       "type": "registry:block",
       "title": "Feature cards",
-      "description": "Cards of different sizes, the large ones holding a screen cropped at the card’s edge.",
+      "description": "Show several features at once in cards of different sizes, the big ones holding real screens.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21036,7 +21506,7 @@
       "name": "feature-tabs",
       "type": "registry:block",
       "title": "Feature tour",
-      "description": "A row of tabs over one screen at a time, by click or arrow keys, with the feature’s words beside it.",
+      "description": "Tour the product one screen at a time, with a tab for each feature.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21103,7 +21573,7 @@
       "name": "logo-cloud",
       "type": "registry:block",
       "title": "Logo cloud",
-      "description": "Customers’ logos in a ruled grid, two to a row on a phone and six on a wide screen.",
+      "description": "Show who already uses the product with a grid of customers’ logos.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21195,99 +21665,7 @@
       "name": "testimonial-grid",
       "type": "registry:block",
       "title": "Testimonials",
-      "description": "Customers’ words in cards that pack into one, two or three columns, with name, role and company.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Avatar.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Avatar.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Glyph.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Proof.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Proof.ts"
-        },
-        {
-          "path": "src/blocks/marketing/Section.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
-        },
-        {
-          "path": "src/blocks/marketing/marketing.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Format.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Format.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
-      "name": "testimonial-quote",
-      "type": "registry:block",
-      "title": "Quote",
-      "description": "One customer’s words, large, with who said it.",
+      "description": "Let customers make the case: one quote large, the rest in cards with name, role and company.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21379,7 +21757,7 @@
       "name": "stats",
       "type": "registry:block",
       "title": "Stats",
-      "description": "Four numbers that back the claims, each with what it counts and where it comes from.",
+      "description": "Back the claims with four numbers, each saying what it counts and where it comes from.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21468,102 +21846,10 @@
       ]
     },
     {
-      "name": "pricing-section",
-      "type": "registry:block",
-      "title": "Pricing section",
-      "description": "The pricing block as one section of a page: plans side by side, monthly or yearly, the usual pick marked.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/Badge.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Badge.ts"
-        },
-        {
-          "path": "src/Button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Button.ts"
-        },
-        {
-          "path": "src/Direction.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Direction.ts"
-        },
-        {
-          "path": "src/FormControls.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/FormControls.ts"
-        },
-        {
-          "path": "src/IconStroke.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/IconStroke.ts"
-        },
-        {
-          "path": "src/SegmentedControl.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
-        },
-        {
-          "path": "src/Sx.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Sx.ts"
-        },
-        {
-          "path": "src/blocks/saas/Icons.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
-        },
-        {
-          "path": "src/blocks/saas/Pricing.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/Pricing.ts"
-        },
-        {
-          "path": "src/blocks/saas/form.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/blocks/saas/form.ts"
-        },
-        {
-          "path": "src/button.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        },
-        {
-          "path": "src/touch.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
-        },
-        {
-          "path": "src/variants.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/variants.ts"
-        }
-      ]
-    },
-    {
       "name": "faq",
       "type": "registry:block",
       "title": "Questions",
-      "description": "The questions people ask before they buy, beside the header on a wide screen, with a way to ask more.",
+      "description": "Answer the questions people ask before they buy, with a way to ask more.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21660,7 +21946,7 @@
       "name": "cta-banner",
       "type": "registry:block",
       "title": "Call to action",
-      "description": "The page’s last push: a headline, a line and two actions, in ink or on the panel.",
+      "description": "End the page with one clear next step, on the brand’s band or on the panel.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21757,7 +22043,7 @@
       "name": "newsletter",
       "type": "registry:block",
       "title": "Newsletter",
-      "description": "What arrives and how often, beside an email field that says when it worked.",
+      "description": "Collect emails for regular updates, saying what arrives and how often.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21854,7 +22140,7 @@
       "name": "comparison-table",
       "type": "registry:block",
       "title": "Comparison",
-      "description": "Your product against the other ways to do the job, your column tinted, scrolling sideways on a phone.",
+      "description": "Compare the product with the other ways to do the job, feature by feature.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -21951,7 +22237,7 @@
       "name": "integrations",
       "type": "registry:block",
       "title": "Integrations",
-      "description": "What it connects to, each card a link to its setup, and a card to ask for one.",
+      "description": "Show what the product connects to, each one linking to its setup.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22048,7 +22334,7 @@
       "name": "changelog",
       "type": "registry:block",
       "title": "Changelog",
-      "description": "What shipped, newest first: the day and version beside a headline, a screen, and each change by kind.",
+      "description": "Show the product moving: what shipped, newest first, each change marked by kind.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22140,7 +22426,7 @@
       "name": "blog-index",
       "type": "registry:block",
       "title": "Blog index",
-      "description": "The newest post across the top, the rest in a grid, each card one link with author, date and reading time.",
+      "description": "Lead readers into the blog: the newest post first, the rest with author, date and reading time.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22232,7 +22518,7 @@
       "name": "blog-post",
       "type": "registry:block",
       "title": "Blog post",
-      "description": "An article at reading width with its sections listed beside it, marking the one you’re reading.",
+      "description": "Publish an article at reading width, with its sections listed beside it.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22329,7 +22615,7 @@
       "name": "team-grid",
       "type": "registry:block",
       "title": "Team",
-      "description": "The people, two to a row on a phone and four on a wide screen, with a link to open roles.",
+      "description": "Introduce the people behind the product, with a link to open roles.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22426,7 +22712,7 @@
       "name": "contact-form",
       "type": "registry:block",
       "title": "Contact form",
-      "description": "A short form beside the other ways to reach you, checked on send, with a thank-you that says when to expect a reply.",
+      "description": "Take questions from buyers and customers, with the other ways to reach you beside the form.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22513,7 +22799,7 @@
       "name": "footer-simple",
       "type": "registry:block",
       "title": "Footer",
-      "description": "One row: the mark, a few links and the small print, wrapping on a phone.",
+      "description": "Close a small site with the mark, a few links and the small print.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22580,7 +22866,7 @@
       "name": "footer-large",
       "type": "registry:block",
       "title": "Footer with columns",
-      "description": "A line on the product, a newsletter field, four columns of links and the legal links.",
+      "description": "Close a full site with every section’s links, a newsletter field and the legal links.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22647,7 +22933,7 @@
       "name": "landing-page",
       "type": "registry:block",
       "title": "Landing page",
-      "description": "A whole page from the sections: header, hero, a tour of the real screens, features, numbers, customers, pricing, questions and footer.",
+      "description": "Start a marketing site from a whole page: header, hero, product tour, features, numbers, customers, pricing, questions and footer.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -22772,6 +23058,426 @@
           "path": "src/safeArea.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "status-page",
+      "type": "registry:block",
+      "title": "Status page",
+      "description": "Tell customers whether the product works: each part’s uptime over 90 days, past incidents update by update, and email alerts.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Content.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Content.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/StatusPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/StatusPage.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "customer-story",
+      "type": "registry:block",
+      "title": "Customer story",
+      "description": "Show one customer’s results: what was in the way, what changed, their numbers and their words, beside the product they use.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/CustomerStory.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/CustomerStory.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "careers",
+      "type": "registry:block",
+      "title": "Careers",
+      "description": "Hire people who fit: how the team works, benefits in plain numbers, and open roles by team with where each is based.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Careers.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Careers.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "security",
+      "type": "registry:block",
+      "title": "Security",
+      "description": "Answer a buyer’s security review: where data lives, encryption, single sign-on, audit log, subprocessors and how to report a flaw.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Security.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Security.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "legal",
+      "type": "registry:block",
+      "title": "Legal",
+      "description": "Publish terms and privacy people can read: a plain summary over each clause, the sections beside it, and when it last changed.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Avatar.ts"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Popover.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Popover.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Content.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Content.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Legal.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Legal.ts"
+        },
+        {
+          "path": "src/blocks/marketing/Section.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/Section.ts"
+        },
+        {
+          "path": "src/blocks/marketing/marketing.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/marketing/marketing.stylex.ts"
+        },
+        {
+          "path": "src/blocks/saas/Icons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/blocks/saas/Icons.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -30014,9 +30720,19 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/workspaces/WorkspacePage.ts"
         },
         {
+          "path": "src/templates/agent-studio/queries/GetCapabilities.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetCapabilities.ts"
+        },
+        {
           "path": "src/templates/agent-studio/queries/GetWorkspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetWorkspace.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListFiles.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListFiles.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/ListRepos.ts",
