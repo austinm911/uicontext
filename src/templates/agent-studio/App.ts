@@ -321,7 +321,7 @@ export const AgentStudioNoDeps = Html.component({
 		const main = StudioRoute.match(route, {
 			Home: () => HomePage(h, { key: "home", props: { now: model.now, workspaces } }),
 			Workspace: (r) => WorkspacePage(h, { key: `workspace:${r.params.id}`, props: { id: r.params.id, now: model.now, timeZone, ...(r.search.pane === undefined ? {} : { pane: r.search.pane }) } }),
-			Usage: () => UsagePage(h, { key: "usage", props: { workspaces } }),
+			Usage: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
 			NotFound: () => Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
 		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
