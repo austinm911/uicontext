@@ -73,7 +73,7 @@ const SchedulingAgent = Agent.contract({
 	},
 	actions: {
 		RequestedOpenScreen: { description: "Open a screen: calendar, find-a-time, booking (booking pages), availability or bookings" },
-		RequestedOpenBookingPage: { description: "Open a public booking page by its host's id and its link, such as maya and intro" },
+		RequestedOpenBookingPage: { description: "Open a public booking page by its host's id and its link, such as esther and intro" },
 	},
 })
 
@@ -151,7 +151,7 @@ export const SchedulingNoDeps = Html.component({
 				: TemplateFrame(h, {
 					app: { name: "Cadence", mark: "C", href: home },
 					agentId: "scheduling-shell",
-					account: h.props.account ?? { name: me_?.name ?? "Maya Okafor", meta: me_?.title ?? "" },
+					account: h.props.account ?? { name: me_?.name ?? "Esther Mwangi", meta: me_?.title ?? "" },
 					current: currentOf(route),
 					sections: [
 						{ items: [

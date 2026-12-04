@@ -81,20 +81,20 @@ export const plugins: ReadonlyArray<Plugin> = [
 const dataRoom: Tab = {
 	id: "data-room", title: "Halden · Data room", url: "https://files.brightwell.example/halden/data-room", mark: { letter: "F", tone: "blue" },
 	page: { _tag: "Folder", path: "Halden / Data room", files: [
-		{ name: "Halden-Account-Plan.pptx", modified: "Nov 21", by: "Dana Ruiz", open: true },
+		{ name: "Halden-Account-Plan.pptx", modified: "Nov 21", by: "Nina Kowalski", open: true },
 		{ name: "Halden-usage-Q4.xlsx", modified: "Nov 28", by: "Usage export" },
-		{ name: "Pilot-proposal-v3.docx", modified: "Nov 19", by: "Marcus Bell" },
+		{ name: "Pilot-proposal-v3.docx", modified: "Nov 19", by: "Jamal Carter" },
 		{ name: "Security-review-notes.md", modified: "Nov 26", by: "Priya Anand" },
-		{ name: "Pricing-options.xlsx", modified: "Nov 12", by: "Dana Ruiz" },
+		{ name: "Pricing-options.xlsx", modified: "Nov 12", by: "Nina Kowalski" },
 	] },
 }
 
 const haldenChannel: Tab = {
 	id: "acct-halden", title: "#acct-halden", url: "https://chat.brightwell.example/c/acct-halden", mark: { letter: "T", tone: "purple" },
 	page: { _tag: "Channel", channel: "acct-halden", messages: [
-		{ id: "m1", who: "Marcus Bell", at: "Nov 25", text: "Elena confirmed they want forecasting in the pilot, not just reporting." },
+		{ id: "m1", who: "Jamal Carter", at: "Nov 25", text: "Elena confirmed they want forecasting in the pilot, not just reporting." },
 		{ id: "m2", who: "Priya Anand", at: "Nov 26", text: "Their CISO still needs the audit log and data-boundary answers before Jan 15.", lit: true },
-		{ id: "m3", who: "Dana Ruiz", at: "Nov 28", text: "If governance clears, expansion is roughly +$1.2M ARR. Let's say that plainly in the deck." },
+		{ id: "m3", who: "Nina Kowalski", at: "Nov 28", text: "If governance clears, expansion is roughly +$1.2M ARR. Let's say that plainly in the deck." },
 	] },
 }
 
@@ -123,7 +123,7 @@ const opsChannel: Tab = {
 	id: "ops-tools", title: "#ops-tools", url: "https://chat.brightwell.example/c/ops-tools", mark: { letter: "T", tone: "purple" },
 	page: { _tag: "Channel", channel: "ops-tools", messages: [
 		{ id: "o1", who: "Elena Ortiz", at: "Nov 20", text: "Whatever we pick has to sync with the ledger. Manual exports are killing month-end." },
-		{ id: "o2", who: "Marcus Bell", at: "Nov 24", text: "SSO is a must; security won't approve anything without it.", lit: true },
+		{ id: "o2", who: "Jamal Carter", at: "Nov 24", text: "SSO is a must; security won't approve anything without it.", lit: true },
 		{ id: "o3", who: "Priya Anand", at: "Nov 27", text: "Budget is about $8k a year for 40 people." },
 	] },
 }
@@ -206,7 +206,7 @@ const reconciliation: DeliverableContent = { _tag: "Sheet", sheets: [
 		["3318", "Ferro Metals", "Nov 9", "$12,300.00", "Nov 24", "FM 3318"],
 		["1187", "Juniper Office", "Nov 10", "$684.20", "Nov 17", "JO1187"],
 		["7702", "Marlow Freight", "Nov 12", "$2,210.00", "Nov 25", "MF7702"],
-		["5590", "Saltmarsh Foods", "Nov 13", "$5,470.00", "Nov 27", "SF-5590"],
+		["5590", "Tidepool Grocers", "Nov 13", "$5,470.00", "Nov 27", "TG-5590"],
 	], total: ["", "45 invoices", "", "$179,610.00", "", ""] },
 ] }
 
@@ -300,10 +300,10 @@ const deckScript: Script = {
 	],
 	deliverable: { name: "Halden-Account-Plan.pptx", content: { _tag: "Slides", slides: haldenDeck }, changed: [7] },
 	reply: "Done — I reviewed the Halden data room and #acct-halden, then added an executive-ready forecast slide as slide 8. It shows forecast ARR with and without the expansion, and the key context, signals, risks and next steps beside it, in the deck's own style.",
-	ask: { title: "Share the updated deck with Dana Ruiz", tool: "files.share", approve: "Share", fields: [
-		{ label: "File", value: "Halden-Account-Plan.pptx" }, { label: "With", value: "Dana Ruiz · can edit" }, { label: "Note", value: "Slide 8 is new: the forecast." },
+	ask: { title: "Share the updated deck with Nina Kowalski", tool: "files.share", approve: "Share", fields: [
+		{ label: "File", value: "Halden-Account-Plan.pptx" }, { label: "With", value: "Nina Kowalski · can edit" }, { label: "Note", value: "Slide 8 is new: the forecast." },
 	] },
-	done: { reply: "Shared with Dana. She can edit it, and she'll get a note that slide 8 is new.", receipt: { kind: "file", text: "Shared Halden-Account-Plan.pptx with Dana Ruiz" } },
+	done: { reply: "Shared with Nina. She can edit it, and she'll get a note that slide 8 is new.", receipt: { kind: "file", text: "Shared Halden-Account-Plan.pptx with Nina Kowalski" } },
 }
 
 const reconcileScript: Script = {
@@ -380,6 +380,105 @@ const boardScript: Script = {
 	done: { reply: "Posted in #leadership with a Friday deadline for comments.", receipt: { kind: "connector", text: "Posted in #leadership" } },
 }
 
+const churnSummary: DeliverableContent = { _tag: "Document", pages: [{ blocks: [
+	{ _tag: "Heading", level: 1, text: "Q4 churn" },
+	{ _tag: "Paragraph", text: "We lost 6 of 212 customers in Q4, $96k of ARR. Gross revenue churn fell to 2.3% from 3.1% in Q3; expansion more than covered it, so net revenue retention rose to 121%." },
+	{ _tag: "Table", table: { columns: ["", "Q3", "Q4", "Change"], rows: [
+		["Customers lost", "9", "6", "−3"], ["ARR lost", "$108k", "$96k", "−11%"], ["Gross revenue churn", "3.1%", "2.3%", "−0.8 pts"], ["Net revenue retention", "116%", "121%", "+5 pts"],
+	] } },
+	{ _tag: "Heading", level: 2, text: "Why they left" },
+	{ _tag: "Bullets", items: ["Four were under 20 seats and moved to a cheaper tool", "Two were acquired; the buyer's tool won"] },
+	{ _tag: "Callout", text: "Watch: two renewals over $500k land in Q2. Both sponsors are engaged." },
+] }] }
+
+const churnScript: Script = {
+	restate: "I'll pull Q4 churn from the metrics doc, compare it with Q3, and fit it on one page for Friday's board pack.",
+	folder: "Finance / Board",
+	steps: [
+		{ label: "Read the metrics doc", working: "Reading the metrics doc", seconds: 24, apps: ["files"], tab: metricsDoc, reads: ["Q4-metrics.xlsx"], receipts: [
+			{ kind: "file", text: "Read Q4 metrics", detail: "customers, ARR, retention" },
+		] },
+		{ label: "Write the summary", working: "Writing the summary", seconds: 41, apps: ["files"], receipts: [
+			{ kind: "document", text: "Wrote Q4-Churn-Summary.docx", detail: "1 page" },
+		] },
+		{ label: "Check every number", working: "Checking the numbers", seconds: 18, receipts: [
+			{ kind: "think", text: "Checked 8 numbers against the metrics doc" },
+		] },
+	],
+	deliverable: { name: "Q4-Churn-Summary.docx", content: churnSummary },
+	reply: "Done — one page: churn fell to 2.3% of revenue (6 customers, $96k ARR), net retention rose to 121%, and the two big Q2 renewals are flagged.",
+	ask: { title: "Add it to Friday's board pack", tool: "files.move", approve: "Add", fields: [{ label: "File", value: "Q4-Churn-Summary.docx" }, { label: "To", value: "Finance / Board / Board pack" }] },
+	done: { reply: "Added to the board pack.", receipt: { kind: "file", text: "Moved Q4-Churn-Summary.docx", detail: "Board pack" } },
+}
+
+/** A one-page brief written from named sources, for the sample commands that ask for one. */
+const pageScript = (options: {
+	readonly restate: string
+	readonly read: Step
+	readonly name: string
+	readonly blocks: Extract<DeliverableContent, { _tag: "Document" }>["pages"][number]["blocks"]
+	readonly reply: string
+}): Script => ({
+	restate: options.restate,
+	steps: [
+		options.read,
+		{ label: "Write the brief", working: "Writing the brief", seconds: 38, apps: ["files"], receipts: [{ kind: "document", text: `Wrote ${options.name}`, detail: "1 page" }] },
+	],
+	deliverable: { name: options.name, content: { _tag: "Document", pages: [{ blocks: options.blocks }] } },
+	reply: options.reply,
+	ask: { title: "Email the brief to yourself", tool: "mail.send", approve: "Send", fields: [{ label: "To", value: "you" }, { label: "Attach", value: options.name }] },
+	done: { reply: "Sent to your inbox.", receipt: { kind: "mail", text: "Emailed the brief to you" } },
+})
+
+const callPrepScript = pageScript({
+	restate: "I'll read the Halden data room and #acct-halden, then put the talking points, risks and asks for the renewal call on one page.",
+	read: { label: "Read the account", working: "Reading the data room", seconds: 34, apps: ["files", "chat"], tab: dataRoom, reads: ["Halden-usage-Q4.xlsx", "Security-review-notes.md"], receipts: [
+		{ kind: "file", text: "Read the Halden data room", detail: "2 files" }, { kind: "connector", text: "Read #acct-halden", detail: "this month" },
+	] },
+	name: "Halden-Renewal-Call.docx",
+	blocks: [
+		{ _tag: "Heading", level: 1, text: "Halden renewal call" },
+		{ _tag: "Heading", level: 2, text: "Talking points" },
+		{ _tag: "Bullets", items: ["94% of seats are active every week", "Workflows are up 42% since January", "The pilot team wants forecasting for the whole region"] },
+		{ _tag: "Heading", level: 2, text: "Risks" },
+		{ _tag: "Bullets", items: ["Their security review is still open; it has slowed two other deals", "Their new CFO hasn't joined a call yet"] },
+		{ _tag: "Heading", level: 2, text: "Asks" },
+		{ _tag: "Bullets", items: ["A two-year renewal at the current rate", "An intro to the CFO before Feb 1"] },
+	],
+	reply: "Done — one page: three talking points, the two risks (the open security review and a new CFO), and the two asks.",
+})
+
+const prospectScript = pageScript({
+	restate: "I'll read Larkspur Labs' site and recent news, then write a one-page brief for Thursday's call.",
+	read: { label: "Read about Larkspur", working: "Reading the web", seconds: 41, apps: ["browser"], receipts: [{ kind: "browser", text: "Read 5 pages", actions: ["Navigate to URL", "Scroll"] }] },
+	name: "Larkspur-Labs-Brief.docx",
+	blocks: [
+		{ _tag: "Heading", level: 1, text: "Larkspur Labs" },
+		{ _tag: "Paragraph", text: "Lab-automation software for mid-size biotech. About 140 people, Series B in March, three finance hires since." },
+		{ _tag: "Heading", level: 2, text: "Why they might buy" },
+		{ _tag: "Bullets", items: ["They're hiring a head of FP&A: forecasting is about to be someone's job", "Their pricing moved to usage-based, which makes revenue harder to predict"] },
+		{ _tag: "Heading", level: 2, text: "Questions for the call" },
+		{ _tag: "Bullets", items: ["Who owns the forecast today, and in what tool?", "When does the new FP&A lead start?"] },
+	],
+	reply: "Done — one page on Larkspur Labs: who they are, two reasons they might buy now, and the questions to ask on Thursday.",
+})
+
+const weeklyScript = pageScript({
+	restate: "I'll read this week's channels, then write what shipped, what slipped and what needs a decision on one page.",
+	read: { label: "Read the week", working: "Reading the channels", seconds: 29, apps: ["chat"], receipts: [{ kind: "connector", text: "Read 4 channels", detail: "this week" }] },
+	name: "Weekly-Review.docx",
+	blocks: [
+		{ _tag: "Heading", level: 1, text: "This week" },
+		{ _tag: "Heading", level: 2, text: "Shipped" },
+		{ _tag: "Bullets", items: ["Forecasting is generally available", "Invoices export to the ledger nightly"] },
+		{ _tag: "Heading", level: 2, text: "Slipped" },
+		{ _tag: "Bullets", items: ["SSO for the admin console moves a week: the security review isn't done"] },
+		{ _tag: "Heading", level: 2, text: "Needs a decision" },
+		{ _tag: "Bullets", items: ["Approve the FY27 hiring plan so recruiting can start in January"] },
+	],
+	reply: "Done — two things shipped, SSO slipped a week, and one decision is waiting on you: the FY27 hiring plan.",
+})
+
 /** A task's title from the request that started it: its first sentence, short. */
 export const titleFor = (text: string) => {
 	const first = text.trim().split(/(?<=[.?!])\s|\n/u)[0]!.replace(/[.?!]+$/u, "").trim()
@@ -398,7 +497,11 @@ export const scriptFor = (text: string): Script => {
 	if (/halden/u.test(lower) && /(slide|deck|forecast)/u.test(lower)) return deckScript
 	if (/reconcil|invoice/u.test(lower)) return reconcileScript
 	if (/vendor|compare|pricing/u.test(lower)) return vendorScript
-	if (/board update|board/u.test(lower)) return boardScript
+	if (/churn/u.test(lower)) return churnScript
+	if (/halden/u.test(lower) && /renewal|call/u.test(lower)) return callPrepScript
+	if (/larkspur/u.test(lower)) return prospectScript
+	if (/week'?s review|weekly review/u.test(lower)) return weeklyScript
+	if (/board update/u.test(lower)) return boardScript
 	const title = titleFor(text)
 	const subject = title
 		.replace(/^(please\s+)?(make|build|create|draft|write|prepare|prep|put together|turn)\s+(me\s+)?((a|an|the)\s+)?/iu, "")
@@ -455,7 +558,7 @@ const finished = (id: string, script: Script, request: string, at: (minutes: num
 		entries.push({
 			_tag: "Ask", id: `${id}-6`, at: at(ago), title: script.ask.title, tool: script.ask.tool, fields: script.ask.fields,
 			choices: [{ id: "approve", label: script.ask.approve, primary: true }, { id: "later", label: "Not now", dismiss: true }],
-			state: answered === "approve" ? { _tag: "Answered", choice: "approve", at: at(ago - 2), actor: { id: "ada", name: "Ada Okafor", kind: "person" } } : { _tag: "Pending" },
+			state: answered === "approve" ? { _tag: "Answered", choice: "approve", at: at(ago - 2), actor: { id: "callum", name: "Callum Reid", kind: "person" } } : { _tag: "Pending" },
 		})
 		if (answered === "approve") entries.push({ _tag: "Reply", id: `${id}-7`, at: at(ago - 2), text: script.done.reply })
 	}

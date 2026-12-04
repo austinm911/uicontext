@@ -1483,6 +1483,8 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 				key: `channel:${scope}`,
 				props: {
 					label: props.label,
+					// the day's date stuck at the top: its 24px band and the 10px fade below it
+					inset: 34,
 					...(props.maxHeight === undefined ? {} : { maxHeight: props.maxHeight }),
 					...(own === undefined ? {} : { latest: own.id }),
 					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: formatCount(unreadCount, "new message", "new messages", props.locale) }),

@@ -3,6 +3,7 @@ import type { PromptSuggestion } from "../../../chat/PromptSuggestions.ts"
 import type { ChatModel } from "../../../domain/Chat.ts"
 import type { ChatArtifact, ChatNode, ChatSettings, Conversation, Project, ReplyChunk } from "../domain/Chat.ts"
 import { type Answer, answerTo } from "./answers.ts"
+import { history } from "./history.ts"
 
 // Sample data for the chat app: the models, the person's projects and past chats, and the answers
 // the sample assistant writes. Times are hours before the service starts, so the sidebar's groups
@@ -61,7 +62,7 @@ export const suggestions: ReadonlyArray<PromptSuggestion> = [
 	{ id: "quick", icon: "idea", title: "Convert 350°F to Celsius", prompt: "Convert 350°F to Celsius" },
 ]
 
-export const me = { id: "maya", name: "Maya Chen", kind: "person" as const }
+export const me = { id: "talia", name: "Talia Brennan", kind: "person" as const }
 export const assistant = { id: "assistant", name: "Assistant", kind: "agent" as const }
 
 /** How the next answer is written, and where its artifact goes. */
@@ -171,7 +172,8 @@ export const seedConversations = (now: number): ReadonlyArray<Conversation> =>
 		const model = chat.model ?? "quill-4"
 		const nodes: Array<ChatNode> = []
 		const artifacts: Array<ChatArtifact> = []
-		const prompts = chat.prompts ?? [chat.title]
+		const told = history[chat.id]
+		const prompts = told?.map((turn) => turn.prompt) ?? chat.prompts ?? [chat.title]
 		let parent: string | null = null
 		prompts.forEach((prompt, t) => {
 			const user: ChatNode = { id: `${chat.id}-u${t}`, parent, role: "user", body: prompt, at: at(chat.hoursAgo + 0.05 - t * 0.02) }
@@ -181,7 +183,8 @@ export const seedConversations = (now: number): ReadonlyArray<Conversation> =>
 			for (let v = 0; v < versions; v++) {
 				const last = artifacts.at(-1)
 				const latest = last?.versions.at(-1)
-				const answer = answerTo(prompt, false, v, last === undefined || latest === undefined ? {} : { artifact: { id: last.id, kind: last.kind, title: last.title, language: last.language, source: latest.source } })
+				const turn = told?.[t]
+				const answer: Answer = turn !== undefined ? { kind: "write", text: turn.answer, reasoning: turn.reasoning } : answerTo(prompt, false, v, last === undefined || latest === undefined ? {} : { artifact: { id: last.id, kind: last.kind, title: last.title, language: last.language, source: latest.source } })
 				const id = `${chat.id}-a${t}-${v}`
 				const written = at(chat.hoursAgo - t * 0.02 - v * 0.01)
 				let artifact: ChatNode["artifact"]

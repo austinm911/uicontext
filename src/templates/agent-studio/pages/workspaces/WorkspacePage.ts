@@ -21,7 +21,7 @@ import { color, corner, density, font, motion, space, stroke } from "../../../..
 import { since } from "../../../shared/clock.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { Conversation } from "../../components/Conversation.ts"
+import { Conversation, itemDomId } from "../../components/Conversation.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { clampSplit, SPLIT, SplitPane, splitForKey } from "../../components/SplitPane.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
@@ -657,7 +657,12 @@ export const WorkspacePageNoDeps = Html.component({
 			chatTabs,
 			h.div.attrs({ ...(chatTabs === false ? {} : { role: "tabpanel", id: `chat-panel-${w.id}`, "aria-labelledby": `chat-tab-${w.id}-${chat.id}` }), ...sx(styles.viewport) }).children(ConversationViewport(h, {
 				key: `${w.id}:${chat.id}`,
-				props: { label: onMain ? "Conversation with the agent" : `${chat.title} with the agent`, ...(chat.turns.at(-1) === undefined ? {} : { latest: chat.turns.at(-1)!.id }) },
+				props: {
+					label: onMain ? "Conversation with the agent" : `${chat.title} with the agent`,
+					...(chat.turns.at(-1) === undefined ? {} : { latest: chat.turns.at(-1)!.id }),
+					// unread opens on the agent's newest work: the first thing in its last turn
+					...(onMain && w.unread && chat.turns.at(-1)?.items[0] !== undefined ? { unread: itemDomId(w.id, chat.turns.at(-1)!.items[0]!.id), unreadLabel: "Jump to what's new" } : {}),
+				},
 				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0 && !onMain
 					? Empty(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
 					: Conversation(h, {
@@ -715,7 +720,7 @@ export const WorkspacePageNoDeps = Html.component({
 					slots: {
 						tools: h.span.attrs(sx(styles.tools)).children(
 							chat.mode === undefined && ModeSwitch(h, { value: mode, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
-							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions, picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
+							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
 						),
 					},
