@@ -1,6 +1,6 @@
-import { Clock, Context, Effect, Layer, Ref } from "effect"
+import { Context, Effect, Layer, Ref } from "effect"
 import type { Invoice } from "../../../blocks/saas/Billing.ts"
-import { timeZone } from "../../shared/clock.ts"
+import { sampleClock, timeZone } from "../../shared/clock.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
 	type Activity,
@@ -66,7 +66,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 		const customers = yield* Ref.make<ReadonlyArray<Customer>>((fixture === "worst" ? worstCustomers : fixture === "empty" ? [] : sampleCustomers).map(moved))
 		const notes = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Note>>>>({
 			"bluefin-analytics": [{ id: "seed-1", at: time.instant("2026-11-27T16:00:00.000Z"), author: "Marcus Chen", body: "Their data team moved to a homegrown tool. Champion is still with us; offer a usage review." }],
-			"harbor-logistics": [{ id: "seed-2", at: time.instant("2026-11-30T09:40:00.000Z"), author: "Priya Raman", body: "Renewal signed for two years at the new seat count." }],
+			"harbor-logistics": [{ id: "seed-2", at: time.instant("2026-11-30T09:40:00.000Z"), author: "Priya Bhatt", body: "Renewal signed for two years at the new seat count." }],
 		})
 		const extra = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Activity>>>>({})
 		const initialFailed = (yield* Ref.get(customers)).filter((c) => c.status === "past_due")
@@ -80,8 +80,8 @@ export class Dashboard extends Context.Service<Dashboard, {
 			members: [
 				{ id: me.id, name: me.name, kind: "person", email: me.email, role: "owner" },
 				{ id: "marcus", name: "Marcus Chen", kind: "person", email: "marcus@tallyhawk.example", role: "admin" },
-				{ id: "priya", name: "Priya Raman", kind: "person", email: "priya@tallyhawk.example", role: "member" },
-				{ id: "lena", name: "Lena Fischer", kind: "person", email: "lena@tallyhawk.example", role: "member" },
+				{ id: "priya", name: "Priya Bhatt", kind: "person", email: "priya@tallyhawk.example", role: "member" },
+				{ id: "lena", name: "Lena Hartmann", kind: "person", email: "lena@tallyhawk.example", role: "member" },
 				...(fixture === "worst" ? [
 					{ id: "aleksandra", name: "Aleksandra Wiśniewska-Kowalczyk", kind: "person" as const, email: "bartholomew.fitzgerald@northwind-industries-holdings.example.com", role: "admin" },
 					{ id: "j", name: "J", kind: "person" as const, email: "a@b.test", role: "member" },
@@ -90,8 +90,8 @@ export class Dashboard extends Context.Service<Dashboard, {
 			],
 			invitations: [{ id: "inv-1", email: "sam@tallyhawk.example", role: "member", sent: "Sent Nov 27 by Ada" }, ...(fixture === "worst" ? [{ id: "inv-2", email: "first.last+billing-notifications@example.com", role: "admin", sent: "Sent Nov 2 by Christopher Alexander Montgomery III · expired 12 days ago" }] : [])],
 		})
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
-		const today = Effect.map(Clock.currentTimeMillis, (ms) =>
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
+		const today = Effect.map(sampleClock, (ms) =>
 			new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)))
 		const find = (id: string) => Effect.flatMap(Ref.get(customers), (list) => {
 			const found = list.find((c) => c.id === id)
@@ -140,7 +140,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 				const text = body.trim()
 				if (text === "") return yield* Effect.fail(new DashboardRefused({ reason: "Write something first." }))
 				if (text.length > 2000) return yield* Effect.fail(new DashboardRefused({ reason: "Notes can be up to 2,000 characters." }))
-				const note: Note = { id: `note-${yield* Clock.currentTimeMillis}`, at: yield* now, author: me.name, body: text }
+				const note: Note = { id: `note-${yield* sampleClock}`, at: yield* now, author: me.name, body: text }
 				yield* Ref.update(notes, (all) => ({ ...all, [customer]: [note, ...(all[customer] ?? [])] }))
 				return note
 			})),
@@ -176,7 +176,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 				const address = email.trim().toLowerCase()
 				if (s.members.some((m) => m.email === address)) return yield* Effect.fail(new DashboardRefused({ reason: `${address} is already on the team.` }))
 				if (s.invitations.some((i) => i.email === address)) return yield* Effect.fail(new DashboardRefused({ reason: `${address} already has an invitation.` }))
-				yield* Ref.set(settings, { ...s, invitations: [...s.invitations, { id: `inv-${yield* Clock.currentTimeMillis}`, email: address, role, sent: "Sent just now by Ada" }] })
+				yield* Ref.set(settings, { ...s, invitations: [...s.invitations, { id: `inv-${yield* sampleClock}`, email: address, role, sent: "Sent just now by Ada" }] })
 			})),
 			setRole: (person, role) => roundTrip(Effect.gen(function* () {
 				if (person === me.id) return yield* Effect.fail(new DashboardRefused({ reason: "You can’t change your own role." }))

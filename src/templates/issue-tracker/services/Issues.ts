@@ -1,4 +1,4 @@
-import { Clock, Context, Effect, Layer, Ref } from "effect"
+import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../kit/Activity.ts"
 import { type Block, fromMarkdown } from "../../../kit/Blocks.ts"
@@ -24,6 +24,7 @@ import {
 	type ViewDraft,
 } from "../domain/Issue.ts"
 import { cycleName, type NewUpdate, type ProjectUpdate, teamOf, type Workspace } from "../domain/Workspace.ts"
+import { sampleClock } from "../../shared/clock.ts"
 import {
 	seedActivity,
 	seedCounters,
@@ -87,7 +88,7 @@ export class Issues extends Context.Service<Issues, {
 		const inbox = yield* Ref.make(seedNotifications(time))
 		const counters = yield* Ref.make(seedCounters)
 		const ids = yield* Ref.make(0)
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const find = (id: string) => Effect.flatMap(Ref.get(issues), (all) => {
 			const issue = all.find((i) => i.id.toUpperCase() === id.toUpperCase())

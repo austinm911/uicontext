@@ -19,7 +19,7 @@ import { color, corner, font, motion, space, stroke } from "../../../tokens.styl
 import { since } from "../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
-import { atRisk, company, type Customer, CustomersTag, me, statusLabel } from "../domain/Dashboard.ts"
+import { atRisk, company, type Customer, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
 import { DashboardRoute } from "../routes.ts"
@@ -158,11 +158,6 @@ const sortBy = (list: ReadonlyArray<Customer>, key: SortKey, descending: boolean
 	})
 }
 
-const greeting = (now: string) => {
-	const hour = new Date(now).getHours()
-	return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-}
-
 export const OverviewPageNoDeps = Html.component({
 	name: "OverviewPage",
 	props: Schema.Struct({ range: DateRange, today: Schema.String, now: Schema.String, selected: Schema.NullOr(Schema.String) }),
@@ -242,7 +237,7 @@ export const OverviewPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.div.attrs(sx(styles.introText)).children(
-						h.h1.attrs(sx(frame.title)).children(`${greeting(now)}, ${me.name.split(" ")[0]}`),
+						h.h1.attrs(sx(frame.title)).children("Overview"),
 						h.p.attrs(sx(frame.hint)).children(`How revenue and accounts moved, ${formatRange(range, "en-US")}.`),
 					),
 					DateRangePicker(h, {

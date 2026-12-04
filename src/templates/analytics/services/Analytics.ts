@@ -1,6 +1,6 @@
-import { Clock, Context, Effect, Layer, Ref } from "effect"
+import { Context, Effect, Layer, Ref } from "effect"
 import type { ApiAccess } from "../../../blocks/saas/ApiKeys.ts"
-import { sampleNow, timeZone } from "../../shared/clock.ts"
+import { sampleClock, sampleNow, timeZone } from "../../shared/clock.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
 	AnalyticsNotFound,
@@ -57,7 +57,7 @@ export class Analytics extends Context.Service<Analytics, {
 		const time = yield* sampleTime
 		const fixture = wantsFixture() ?? (yield* Effect.service(AnalyticsFixture))
 		// the reader's today, not UTC's, so a report ending today ends where they are
-		const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(yield* Clock.currentTimeMillis))
+		const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(yield* sampleClock))
 		const live = fixture !== "empty"
 		const scale = fixture === "worst" ? 1800 : 1
 		// users are written against the sample's today and moved like every sample time; none is later than now
@@ -66,23 +66,23 @@ export class Analytics extends Context.Service<Analytics, {
 			? [{ ...base[0]!, id: "u-long", name: "Maximiliana Oyelaran-Featherstonehaugh", email: "maximiliana.oyelaran-featherstonehaugh@consolidated-intercontinental-logistics.example", revenue: 1_284_000 },
 				{ ...base[1]!, id: "u-cjk", name: "王秀英", email: "wang@example.cn" }, { ...base[2]!, id: "u-q", name: "Q", email: "q@q.example" }, ...base]
 			: base
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const scaled = <A extends object>(value: A, keys: ReadonlyArray<keyof A>): A =>
 			scale === 1 ? value : { ...value, ...Object.fromEntries(keys.map((k) => [k, Math.round((value[k] as number) * scale)])) }
 		const slow = <A, E>(effect: Effect.Effect<A, E>) => roundTrip(roundTrip(effect))
 		const workspace = yield* Ref.make<Workspace>({
 			members: [
 				{ id: me.id, name: me.name, kind: "person", email: me.email, role: "owner" },
-				{ id: "marcus", name: "Marcus Chen", kind: "person", email: "marcus@larkspur.studio", role: "admin" },
-				{ id: "priya", name: "Priya Raman", kind: "person", email: "priya@larkspur.studio", role: "member" },
-				{ id: "lena", name: "Lena Fischer", kind: "person", email: "lena@larkspur.studio", role: "member" },
+				{ id: "marcus", name: "Marcus Adler", kind: "person", email: "marcus@larkspur.studio", role: "admin" },
+				{ id: "priya", name: "Priya Qureshi", kind: "person", email: "priya@larkspur.studio", role: "member" },
+				{ id: "lena", name: "Lena Virtanen", kind: "person", email: "lena@larkspur.studio", role: "member" },
 				{ id: "tomas", name: "Tomás Ibáñez", kind: "person", email: "tomas@agency.example", role: "viewer" },
 			],
-			invitations: [{ id: "i1", email: "sam@larkspur.studio", role: "member", sent: "Sent 2 days ago by Ada" }],
+			invitations: [{ id: "i1", email: "sam@larkspur.studio", role: "member", sent: "Sent 2 days ago by Sienna" }],
 			keys: [
-				{ id: "k1", name: "Web snippet", prefix: project.key.slice(0, 12), access: "write", created: "Created Mar 3 by Ada", lastUsed: "Used 2 minutes ago" },
+				{ id: "k1", name: "Web snippet", prefix: project.key.slice(0, 12), access: "write", created: "Created Mar 3 by Sienna", lastUsed: "Used 2 minutes ago" },
 				{ id: "k2", name: "Nightly warehouse export", prefix: "lk_live_c21e", access: "read", created: "Created Jun 12 by Marcus", lastUsed: "Used 6 hours ago", expires: "Expires in 3 months" },
-				{ id: "k3", name: "Old reporting script", prefix: "lk_live_77b0", access: "admin", created: "Created Jan 9 by Ada", lastUsed: "Never used", expires: "Expired Nov 2", expired: true },
+				{ id: "k3", name: "Old reporting script", prefix: "lk_live_77b0", access: "admin", created: "Created Jan 9 by Sienna", lastUsed: "Never used", expires: "Expired Nov 2", expired: true },
 			],
 			plan: { name: "Growth", amount: 1490, period: "yearly", seats: 10, renews: "March 3, 2027", status: "active" },
 			invoices: [
@@ -136,7 +136,7 @@ export class Analytics extends Context.Service<Analytics, {
 				if (w.members.filter((m) => m.role !== "viewer").length + w.invitations.length >= w.plan.seats && role !== "viewer") {
 					return yield* new AnalyticsRefused({ reason: `All ${w.plan.seats} seats are taken. Invite them as a viewer, or add a seat.` })
 				}
-				yield* Ref.set(workspace, { ...w, invitations: [...w.invitations, { id: `i${w.invitations.length + 2}`, email: clean, role, sent: "Sent just now by Ada" }] })
+				yield* Ref.set(workspace, { ...w, invitations: [...w.invitations, { id: `i${w.invitations.length + 2}`, email: clean, role, sent: "Sent just now by Sienna" }] })
 			})),
 			setRole: (person, role) => roundTrip(Effect.gen(function* () {
 				const w = yield* Ref.get(workspace)
@@ -153,7 +153,7 @@ export class Analytics extends Context.Service<Analytics, {
 				if (clean === "") return yield* new AnalyticsRefused({ reason: "Name the key after what uses it." })
 				const n = yield* Ref.updateAndGet(keys, (k) => k + 1)
 				const secret = `lk_live_${["9d4c", "1a7f", "e05b"][n % 3]}${"x7Kq2mP8vR3nW6yT1sL5hJ9gF4".slice(0, 24)}`
-				yield* Ref.update(workspace, (w) => ({ ...w, keys: [{ id: `new${n}`, name: clean, prefix: secret.slice(0, 12), access, created: "Created just now by Ada", lastUsed: "Never used",
+				yield* Ref.update(workspace, (w) => ({ ...w, keys: [{ id: `new${n}`, name: clean, prefix: secret.slice(0, 12), access, created: "Created just now by Sienna", lastUsed: "Never used",
 					...(expires === "never" ? {} : { expires: `Expires in ${expires} days` }) }, ...w.keys] }))
 				return secret
 			})),

@@ -81,6 +81,9 @@ export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> =>
 	return blocks
 }
 
+/** The element id of an entry in the conversation, so the view can open on it. */
+export const entryDomId = (entry: string) => `bot-entry-${entry}`
+
 export const Conversation = <M>(h: Html.H<M>, options: {
 	readonly label: string
 	readonly entries: ReadonlyArray<Entry>
@@ -100,10 +103,10 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(blocksOf(options.entries).map((block) => {
 		switch (block._tag) {
 			case "Divider":
-				return h.li.key(block.key).attrs(sx(styles.item)).children(TimeDivider(h, dividerLabel(block.at, options.now), block.at))
+				return h.li.key(block.key).attrs({ "data-anchor": "", ...sx(styles.item) }).children(TimeDivider(h, dividerLabel(block.at, options.now), block.at))
 			case "Mine": {
 				const about = reportOf(block.entries[0]?.about)
-				return h.li.key(block.key).attrs(sx(styles.item, styles.mineStack)).children(
+				return h.li.key(block.key).attrs({ id: entryDomId(block.key), "data-anchor": "", ...sx(styles.item, styles.mineStack) }).children(
 					about !== undefined && h.a.attrs({ href: reportHref(about.bot, about.id), ...sx(styles.quote) }).children(
 						TemplateIcon(h, "back", 12),
 						h.span.attrs(sx(styles.quoteText)).children(`Re: ${about.title}`),
@@ -126,7 +129,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 					BubbleGroup(h, {
 						children: block.entries.map((entry) => {
 							const report = reportOf(entry.report)
-							return h.div.key(entry.id).attrs(sx(styles.stack)).children(
+							return h.div.key(entry.id).attrs({ id: entryDomId(entry.id), "data-anchor": "", ...sx(styles.stack) }).children(
 								entry.text !== ""
 									? Bubble(h, { style: bubble, children: [Prose(h, entry.text, { style: styles.prose })] })
 									: entry.status === "working"
@@ -149,7 +152,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 				const href = entry.routine !== undefined && routineBot !== undefined
 					? routineHref(routineBot, entry.routine)
 					: entry.bot !== undefined ? botHref(entry.bot) : undefined
-				return h.li.key(block.key).attrs(sx(styles.item)).children(ThreadEvent(h, {
+				return h.li.key(block.key).attrs({ id: entryDomId(entry.id), "data-anchor": "", ...sx(styles.item) }).children(ThreadEvent(h, {
 					text: entry.text, icon: entry.icon,
 					...(entry.subject === undefined ? {} : { subject: entry.subject }),
 					...(href === undefined ? {} : { href }),
@@ -158,7 +161,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 			case "Action": {
 				const { entry } = block
 				const bot = botOf(entry.from)
-				return h.li.key(block.key).attrs(sx(styles.item, styles.card)).children(Approval(h, {
+				return h.li.key(block.key).attrs({ id: entryDomId(entry.id), "data-anchor": "", ...sx(styles.item, styles.card) }).children(Approval(h, {
 					key: entry.id,
 					props: {
 						id: entry.id, title: entry.title, fields: entry.fields, digest: entry.id, choices: entry.choices,

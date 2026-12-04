@@ -80,7 +80,7 @@ const merge = (current: ReadonlyArray<Address>, added: ReadonlyArray<Address>) =
 	return [...current, ...added.filter((a) => !seen.has(a.email.toLowerCase()) && (seen.add(a.email.toLowerCase()), true))]
 }
 
-/** A contact named in the typed address book: "Priya" → Priya Raman's address. */
+/** A contact named in the typed address book: "Priya" → Priya Varma's address. */
 const resolve = (contacts: ReadonlyArray<Contact>, a: Address): Address => {
 	const known = contacts.find((c) => c.email.toLowerCase() === a.email.toLowerCase())
 	return known !== undefined && a.name === "" ? { name: known.name, email: known.email } : a
