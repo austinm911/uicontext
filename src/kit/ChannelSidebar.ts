@@ -47,6 +47,8 @@ export const SidebarRow = Schema.Struct({
 	status: Schema.optional(Schema.String),
 	/** the reader left a draft here */
 	draft: Schema.optional(Schema.Boolean),
+	/** a call is going on here: how many are in it */
+	live: Schema.optional(Schema.Number),
 	/** a group DM's people, for its faces; the first two show */
 	people: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String }))),
 })
@@ -70,6 +72,8 @@ export const ChannelSidebarProps = Schema.Struct({
 	unreadsOnly: Schema.optional(Schema.Boolean),
 	/** rows can be dragged to a new place */
 	movable: Schema.optional(Schema.Boolean),
+	/** false: no Unreads toggle over the list, for an app with an Unreads view of its own */
+	unreadsFilter: Schema.optional(Schema.Boolean),
 	agentId: Schema.optional(Schema.String),
 })
 export type ChannelSidebarProps = typeof ChannelSidebarProps.Type
@@ -297,6 +301,9 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 	},
 	glyph: { flexShrink: 0, color: color.faint },
+	// a call going on: a headphones glyph and the count, in the color of something live
+	live: { display: "inline-flex", alignItems: "center", gap: 2, paddingInline: 5, blockSize: 18, borderRadius: radius.full, backgroundColor: `color-mix(in srgb, ${color.success} 16%, transparent)`, color: color.success, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
+	liveGlyph: { color: color.success },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 })
 
@@ -305,6 +312,7 @@ const glyphs = {
 	muted: "M6.5 13a1.5 1.5 0 0 0 3 0M3 3l10 10M5.5 4.6A3.5 3.5 0 0 1 11.5 7v2.5l1 1.5h-6M4.5 7v2.5l-1 1.5h4",
 	draft: "M9.8 3.4l2.8 2.8M2.8 13.2l.6-3 7.1-7.1a1.4 1.4 0 0 1 2 0l.8.8a1.4 1.4 0 0 1 0 2l-7.1 7.1-3.4.2Z",
 	chevron: "m4 6 4 4 4-4",
+	live: "M3 9.5V8a5 5 0 0 1 10 0v1.5M3 9.5v2a1 1 0 0 0 1 1h1v-4H4a1 1 0 0 0-1 1Zm10 0v2a1 1 0 0 1-1 1h-1v-4h1a1 1 0 0 1 1 1Z",
 }
 const Glyph16 = <M>(h: Html.H<M>, d: string, style?: stylex.StyleXStyles) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.glyph, style) })
@@ -350,6 +358,7 @@ const spoken = (row: SidebarRow) => [
 	row.kind === "dm" && row.presence !== undefined ? presenceWords[row.presence] : null,
 	row.muted === true ? "muted" : null,
 	row.draft === true ? "draft" : null,
+	(row.live ?? 0) > 0 ? `call going on, ${row.live} in it` : null,
 ].filter((p) => p !== null).join(", ")
 
 export const ChannelSidebar = Html.component({
@@ -412,7 +421,7 @@ export const ChannelSidebar = Html.component({
 		const all = props.sections.flatMap((s) => shownRows(s, props))
 		const dropLine = (section: string, index: number) => model.drop?.section === section && model.drop.index === index
 		return h.div.attrs(sx(styles.root)).children(
-			h.div.attrs(sx(styles.filter)).children(
+			props.unreadsFilter !== false && h.div.attrs(sx(styles.filter)).children(
 				h.button.attrs({ type: "button", "aria-pressed": String(props.unreadsOnly === true), ...sx(styles.unreads, props.unreadsOnly === true && styles.unreadsOn) })
 					.on("click", ChannelSidebarMessage.ClickedUnreadsOnly())
 					.children("Unreads"),
@@ -474,6 +483,7 @@ export const ChannelSidebar = Html.component({
 										" ",
 										row.status !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.status) }).children(row.status),
 										h.span.attrs(sx(styles.trailing)).children(
+											(row.live ?? 0) > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }).children(Glyph16(h, glyphs.live, styles.liveGlyph), String(row.live)),
 											row.draft === true && !current && Glyph16(h, glyphs.draft),
 											row.muted === true && Glyph16(h, glyphs.muted),
 											isLoud(row) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children((row.mentions ?? 0) > 99 ? "99+" : String(row.mentions)),

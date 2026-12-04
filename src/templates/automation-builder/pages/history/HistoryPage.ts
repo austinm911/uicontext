@@ -1,0 +1,462 @@
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../../../agent/Agent.ts"
+import { Button } from "../../../../Button.ts"
+import { field } from "../../../../Controls.ts"
+import { RadioGroup } from "../../../../RadioGroup.ts"
+import { RunDetail, RunHistory, type RunSummary } from "../../../../kit/Runs.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { NoticeView } from "../../../../kit/Status.ts"
+import { UsageMeter } from "../../../../kit/Usage.ts"
+import { Sheet } from "../../../../Sheet.ts"
+import { Switch } from "../../../../Switch.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { timeZone } from "../../../shared/clock.ts"
+import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { ConnectionsTag, findStep, type HistoryEntry, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
+import { GetRun } from "../../queries/GetRun.ts"
+import { GetSettings } from "../../queries/GetSettings.ts"
+import { GetUsage } from "../../queries/GetUsage.ts"
+import { GetWorkflow } from "../../queries/GetWorkflow.ts"
+import { ListHistory } from "../../queries/ListHistory.ts"
+import { ListWorkflows } from "../../queries/ListWorkflows.ts"
+import { HistoryRange, HistoryStatus, stepRoute, WorkflowRoute, workflowHref } from "../../routes.ts"
+import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+
+// `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
+// with the filters in the URL so a link shows the same runs. The open run sits beside the list with
+// each step's input and output, and a failed step says what happened and why, with its fix and
+// Replay from here. Runs replay one at a time or ticked together. Autoreplay and who hears about a
+// failure are workspace settings; the Task usage tab says what the month's runs cost.
+
+const Replay = Schema.Struct({ workflow: Schema.String, run: Schema.String })
+/** Runs grouped by their workflow, in the order each workflow first appears. */
+const byWorkflowOf = (runs: ReadonlyArray<typeof Replay.Type>) =>
+	[...new Set(runs.map((r) => r.workflow))].map((workflow) => ({ workflow, runs: runs.filter((r) => r.workflow === workflow).map((r) => r.run) }))
+
+export const HistoryPageMessage = UiSchema.TaggedEnum({
+	PickedStatus: { status: Schema.String },
+	PickedWorkflow: { workflow: Schema.String },
+	PickedRange: { range: Schema.String },
+	ClickedClearFilters: {},
+	OpenedRun: { id: Schema.String },
+	RequestedReplay: { ids: Schema.Array(Schema.String), from: Schema.Literals(["failed", "start"]) },
+	RequestedReplayFromStep: { run: Schema.String, step: Schema.String },
+	RequestedFix: { run: Schema.String, step: Schema.String },
+	RequestedDeleteRuns: { ids: Schema.Array(Schema.String) },
+	ToggledAutoreplay: { on: Schema.Boolean },
+	ClickedNotifications: {},
+	ClosedNotifications: {},
+	PickedNotify: { notify: Schema.String },
+	ToggledChatAlerts: { on: Schema.Boolean },
+	SucceededReplay: { workflow: Schema.String, run: Schema.NullOr(Schema.String), count: Schema.Number },
+	SucceededReconnect: { app: Schema.String },
+	SucceededUpdateSettings: { settings: RunSettings },
+	SucceededDeleteRuns: { count: Schema.Number },
+})
+type HistoryPageMessage = typeof HistoryPageMessage.Type
+
+export class ReplayHistory extends Command.Service<ReplayHistory>()("automation-builder/ReplayHistory", {
+	args: { runs: Schema.Array(Replay), from: Schema.Literals(["failed", "start"]), at: Schema.String },
+	success: HistoryPageMessage,
+	invalidates: () => [RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ runs, from, at }) => {
+		const byWorkflow = byWorkflowOf(runs)
+		return Effect.forEach(byWorkflow, ({ workflow, runs: ids }) => Effect.map(workflows.replay(workflow, ids, from, at), (made) => made.map((r) => ({ workflow, run: r.id })))).pipe(
+			Effect.orDie,
+			Effect.map((made) => {
+				const first = made.flat()[0]
+				return HistoryPageMessage.SucceededReplay({ workflow: first?.workflow ?? "", run: first?.run ?? null, count: runs.length })
+			}),
+		)
+	}))
+}
+
+export class ReplayHistoryFromStep extends Command.Service<ReplayHistoryFromStep>()("automation-builder/ReplayHistoryFromStep", {
+	args: { workflow: Schema.String, run: Schema.String, step: Schema.String, at: Schema.String },
+	success: HistoryPageMessage,
+	invalidates: () => [RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ workflow, run, step, at }) =>
+		workflows.replayFromStep(workflow, run, step, at).pipe(Effect.orDie, Effect.map((made) => HistoryPageMessage.SucceededReplay({ workflow, run: made.id, count: 1 })))))
+}
+
+export class ReconnectAccount extends Command.Service<ReconnectAccount>()("automation-builder/ReconnectAccount", {
+	args: { app: Schema.String, account: Schema.String },
+	success: HistoryPageMessage,
+	invalidates: () => [ConnectionsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ app, account }) =>
+		Effect.as(workflows.connect(app, account), HistoryPageMessage.SucceededReconnect({ app }))))
+}
+
+export class UpdateSettings extends Command.Service<UpdateSettings>()("automation-builder/UpdateSettings", {
+	args: { change: Schema.Struct({ autoreplay: Schema.optional(Schema.Boolean), notify: Schema.optional(Schema.Literals(["each", "daily", "off"])), chatAlerts: Schema.optional(Schema.Boolean) }) },
+	success: HistoryPageMessage,
+	invalidates: () => [SettingsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ change }) =>
+		Effect.map(workflows.updateSettings({
+			...(change.autoreplay === undefined ? {} : { autoreplay: change.autoreplay }),
+			...(change.notify === undefined ? {} : { notify: change.notify }),
+			...(change.chatAlerts === undefined ? {} : { chatAlerts: change.chatAlerts }),
+		}), (settings) => HistoryPageMessage.SucceededUpdateSettings({ settings }))))
+}
+
+export class DeleteHistoryRuns extends Command.Service<DeleteHistoryRuns>()("automation-builder/DeleteHistoryRuns", {
+	args: { runs: Schema.Array(Replay) },
+	success: HistoryPageMessage,
+	invalidates: () => [RunsTag, WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ runs }) =>
+		Effect.forEach(byWorkflowOf(runs), ({ workflow, runs: ids }) => workflows.deleteRuns(workflow, ids))
+			.pipe(Effect.as(HistoryPageMessage.SucceededDeleteRuns({ count: runs.length })))))
+}
+
+const stacked = "@container (max-width: 960px)"
+const narrow = "@container (max-width: 640px)"
+const styles = stylex.create({
+	tabs: { display: "flex", gap: space.lg, paddingInline: { default: space.xl, [narrow]: space.lg }, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	tab: { display: "inline-flex", alignItems: "center", minHeight: { default: 40, "@media (pointer: coarse)": 44 }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		fontSize: font.sm, fontWeight: 500, textDecoration: "none", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
+		transitionProperty: "color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	tabOn: { color: color.fg, borderBottomColor: color.fg },
+	filters: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingBlock: space.md, paddingInline: { default: space.xl, [narrow]: space.lg },
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	select: { width: { default: "auto", [narrow]: "100%" }, minWidth: { default: "10rem", [narrow]: 0 }, maxWidth: { default: "16rem", [narrow]: "none" }, flexGrow: { default: 0, [narrow]: 1 }, height: 32, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	spacer: { flexGrow: 1 },
+	chips: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, paddingTop: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg } },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 28, paddingInlineStart: space.md, paddingInlineEnd: space.xs, borderRadius: radius.full,
+		backgroundColor: color.selected, fontSize: font.sm, maxWidth: "100%", minWidth: 0 },
+	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	chipX: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent",
+		color: color.muted, cursor: "pointer", fontSize: font.base,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": "scale(0.97)" } },
+	clear: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong, minHeight: 28,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	count: { margin: 0, color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(20rem, 26rem)", [stacked]: "minmax(0, 1fr)" },
+		flexGrow: 1, minHeight: 0, overflowY: { default: "hidden", [stacked]: "auto" }, overscrollBehavior: "contain" },
+	list: { display: "grid", alignContent: "start", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, [narrow]: space.lg } },
+	detail: { display: "grid", alignContent: "start", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: { default: space.xl, [narrow]: space.lg },
+		borderInlineStartWidth: { default: 1, [stacked]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
+		borderBlockStartWidth: { default: 0, [stacked]: 1 }, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
+	detailHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, fontSize: font.sm },
+	// on a narrow page the list and the open run take turns
+	away: { display: { default: "grid", [stacked]: "none" } },
+	back: { display: { default: "none", [stacked]: "inline" } },
+	link: { color: color.fg, fontWeight: 500, textUnderlineOffset: 3, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	none: { margin: 0, color: color.muted, fontSize: font.sm },
+	autoreplay: { display: "flex", alignItems: "center", gap: space.sm },
+	usage: { width: "100%", maxWidth: 880, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },
+	card: { display: "grid", gap: space.md, padding: space.xl, borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm },
+	th: { textAlign: "start", paddingBlock: space.sm, paddingInline: space.sm, color: color.faint, fontWeight: 500, fontSize: font.xs,
+		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, overflowWrap: "anywhere" },
+	rowHead: { textAlign: "start", fontWeight: 400 },
+	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	bar: { display: "block", height: 6, borderRadius: radius.full, backgroundColor: color.accent, minWidth: 2 },
+	barCell: { width: "30%" },
+	stack: { display: "grid", gap: space.xl },
+	settingNote: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5 },
+	label: { display: { default: "inline", [narrow]: "none" } },
+})
+
+const HistoryPageProps = Schema.Struct({
+	search: Schema.Struct({
+		status: Schema.optional(HistoryStatus),
+		workflow: Schema.optional(Schema.String),
+		range: Schema.optional(HistoryRange),
+		run: Schema.optional(Schema.String),
+		tab: Schema.optional(Schema.Literals(["runs", "usage"])),
+	}),
+	now: Schema.String,
+})
+type HistoryPageProps = typeof HistoryPageProps.Type
+const HistoryPageModel = Schema.Struct({ busy: Schema.Boolean, notice: Schema.NullOr(Schema.String), notifications: Schema.Boolean })
+type HistoryPageModel = typeof HistoryPageModel.Type
+
+const statusWords: Record<HistoryStatus, string> = { failed: "Failed", succeeded: "Succeeded", filtered: "Filtered", test: "Tests" }
+const rangeWords: Record<HistoryRange, string> = { day: "Past 24 hours", week: "Past 7 days", month: "Past 30 days" }
+const rangeMs: Record<HistoryRange, number> = { day: 86_400_000, week: 7 * 86_400_000, month: 30 * 86_400_000 }
+
+const HistoryPageAgent = Agent.contract({
+	component: "HistoryPage",
+	message: HistoryPageMessage,
+	id: () => "run-history",
+	label: () => "Run history",
+	snapshot: {
+		schema: Schema.Struct({ status: Schema.NullOr(Schema.String), workflow: Schema.NullOr(Schema.String), range: Schema.NullOr(Schema.String), run: Schema.NullOr(Schema.String), busy: Schema.Boolean }),
+		from: (model: HistoryPageModel, props: HistoryPageProps) => ({
+			status: props.search.status ?? null, workflow: props.search.workflow ?? null, range: props.search.range ?? null, run: props.search.run ?? null, busy: model.busy,
+		}),
+	},
+	actions: {
+		PickedStatus: { description: "Show runs with one outcome: failed, succeeded, filtered or test; empty for all" },
+		PickedWorkflow: { description: "Show one workflow's runs, by id; empty for all" },
+		PickedRange: { description: "Show runs from the past day, week or month; empty for all time" },
+		ClickedClearFilters: { description: "Show every run" },
+		OpenedRun: { description: "Open a run beside the list, by id" },
+		RequestedReplayFromStep: { description: "Replay a run from one of its steps, by run and step id" },
+		ToggledAutoreplay: { description: "Turn autoreplay on or off for the workspace" },
+	},
+})
+
+/** Whether a run passes the history's filters. */
+export const shownBy = (search: HistoryPageProps["search"], now: string) => (entry: HistoryEntry) => {
+	const r = entry.run
+	if (search.workflow !== undefined && entry.workflow !== search.workflow) return false
+	if (search.range !== undefined && Date.parse(now) - Date.parse(r.startedAt) > rangeMs[search.range]) return false
+	switch (search.status) {
+		case undefined: return true
+		case "failed": return r.status === "failed" || r.status === "refused"
+		case "succeeded": return r.status === "succeeded" && r.test !== true
+		case "filtered": return r.status === "skipped"
+		case "test": return r.test === true
+	}
+}
+
+const go = (search: HistoryPageProps["search"]) => Router.push(WorkflowRoute, WorkflowRoute.History({ search })).pipe(Command.asNoop)
+/** The search with one key set, or removed when the value is empty; a filter change closes the open run. */
+const withSearch = (search: HistoryPageProps["search"], key: "status" | "workflow" | "range", value: string | undefined): HistoryPageProps["search"] => {
+	const { run: _run, [key]: _old, ...rest } = search
+	return value === undefined || value === "" ? rest : { ...rest, [key]: value }
+}
+const plural = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+
+export const HistoryPageNoDeps = Html.component({
+	name: "HistoryPage",
+	props: HistoryPageProps,
+	model: HistoryPageModel,
+	message: HistoryPageMessage,
+	queries: {
+		history: { query: ListHistory, args: () => ({}) },
+		workflows: { query: ListWorkflows, args: () => ({}) },
+		settings: { query: GetSettings, args: () => ({}) },
+		usage: { query: GetUsage, args: ({ props }) => (props.search.tab === "usage" ? {} : undefined) },
+		run: { query: GetRun, args: ({ props, queries }) => {
+			if (!AsyncResult.isSuccess(queries.history)) return undefined
+			const shown = queries.history.value.filter(shownBy(props.search, props.now))
+			const entry = shown.find((e) => e.run.id === props.search.run) ?? queries.history.value.find((e) => e.run.id === props.search.run) ?? shown[0]
+			return entry === undefined ? undefined : { id: entry.workflow, run: entry.run.id }
+		} },
+		workflow: { query: GetWorkflow, args: ({ queries }) => (AsyncResult.isSuccess(queries.run) && queries.run.value !== null
+			? { id: queries.run.value.run.id.replace(/^run-(.+)-\d+$/u, "$1") } : undefined) },
+	},
+	restore: (model) => ({ ...model, busy: false, notifications: false }),
+}).make({
+	init: () => ({ busy: false, notice: null, notifications: false }),
+	subscriptions: ($) => [HistoryPageAgent($)],
+	update: ($, message: HistoryPageMessage) => {
+		const { search, now } = $.props
+		const entries = AsyncResult.getOrElse($.queries.history, () => [] as ReadonlyArray<HistoryEntry>)
+		const pairs = (ids: ReadonlyArray<string>) => ids.flatMap((id) => {
+			const entry = entries.find((e) => e.run.id === id)
+			return entry === undefined ? [] : [{ workflow: entry.workflow, run: id }]
+		})
+		switch (message._tag) {
+			case "PickedStatus": return $.run(go(withSearch(search, "status", message.status)))
+			case "PickedWorkflow": return $.run(go(withSearch(search, "workflow", message.workflow)))
+			case "PickedRange": return $.run(go(withSearch(search, "range", message.range)))
+			case "ClickedClearFilters": return $.run(go(search.tab === undefined ? {} : { tab: search.tab }))
+			case "OpenedRun": return $.run(go({ ...search, run: message.id }))
+			case "RequestedReplay":
+				return $.model.busy ? $.model : $.evolve({ busy: true, notice: null }).run(ReplayHistory.make({ runs: pairs(message.ids), from: message.from, at: now }).pipe(Command.afterRefetch("3 seconds")))
+			case "RequestedReplayFromStep": {
+				const [pair] = pairs([message.run])
+				return pair === undefined || $.model.busy ? $.model
+					: $.evolve({ busy: true, notice: null }).run(ReplayHistoryFromStep.make({ ...pair, step: message.step, at: now }).pipe(Command.afterRefetch("3 seconds")))
+			}
+			case "RequestedFix": {
+				// an expired account is fixed here; anything else in the step's setup
+				const record = AsyncResult.isSuccess($.queries.run) ? $.queries.run.value : null
+				const workflow = AsyncResult.isSuccess($.queries.workflow) ? $.queries.workflow.value : undefined
+				const step = workflow === undefined ? undefined : findStep(workflow.steps, message.step)
+				const failed = record?.run.id === message.run ? record.steps.find((s) => s.id === message.step) : undefined
+				if (workflow === undefined || step === undefined) return $.model
+				return step.account !== null && failed?.fix?.label.startsWith("Reconnect") === true
+					? $.evolve({ notice: null }).run(ReconnectAccount.make({ app: step.app, account: step.account }).pipe(Command.afterRefetch("3 seconds")))
+					: $.run(Router.push(WorkflowRoute, stepRoute(workflow.id, step.id)).pipe(Command.asNoop))
+			}
+			case "RequestedDeleteRuns":
+				return $.run(DeleteHistoryRuns.make({ runs: pairs(message.ids) }).pipe(Command.afterRefetch("3 seconds")))
+			case "ToggledAutoreplay":
+				return $.run(UpdateSettings.make({ change: { autoreplay: message.on } }).pipe(Command.afterRefetch("3 seconds")))
+			case "ClickedNotifications": return $.evolve({ notifications: true })
+			case "ClosedNotifications": return $.evolve({ notifications: false })
+			case "PickedNotify":
+				return message.notify === "each" || message.notify === "daily" || message.notify === "off"
+					? $.run(UpdateSettings.make({ change: { notify: message.notify } }).pipe(Command.afterRefetch("3 seconds"))) : $.model
+			case "ToggledChatAlerts":
+				return $.run(UpdateSettings.make({ change: { chatAlerts: message.on } }).pipe(Command.afterRefetch("3 seconds")))
+			case "SucceededReplay": {
+				const step = $.evolve({ busy: false, notice: message.count > 1 ? `Replayed ${plural(message.count, "run", "runs")}. The newest is open.` : "Replayed. The new run is open." })
+				// the new run may not match the filters; open it with them cleared
+				return message.run === null ? step : step.run(go({ ...(search.tab === undefined ? {} : { tab: search.tab }), run: message.run }))
+			}
+			case "SucceededReconnect": return $.evolve({ notice: `Reconnected. Replay from the failed step to run it again.` })
+			case "SucceededUpdateSettings":
+				return $.evolve({ notice: message.settings.autoreplay ? "Autoreplay is on." : "Autoreplay is off. Failed runs wait for you to replay them." })
+			case "SucceededDeleteRuns": return $.evolve({ notice: `Deleted ${plural(message.count, "run", "runs")}.` }).run(go(withSearch(search, "status", search.status)))
+		}
+	},
+	view: (h, model) => {
+		const { search, now } = h.props
+		const history = h.queries.history
+		const entries = AsyncResult.getOrElse(history, () => [] as ReadonlyArray<HistoryEntry>)
+		const workflows = AsyncResult.getOrElse(h.queries.workflows, () => [])
+		const settings = AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value : undefined
+		const shown = entries.filter(shownBy(search, now))
+		const runs: ReadonlyArray<RunSummary> = shown.map((e) => e.run)
+		const selected = h.queries.run
+		const selectedId = AsyncResult.isSuccess(selected) && selected.value !== null ? selected.value.run.id : null
+		const selectedWorkflow = AsyncResult.isSuccess(h.queries.workflow) ? h.queries.workflow.value : undefined
+		const usageTab = search.tab === "usage"
+		const tabHref = (tab: "runs" | "usage") => WorkflowRoute.print(WorkflowRoute.History({ search: tab === "runs" ? {} : { tab } }))
+		const chips = [
+			search.status !== undefined && { key: "status", label: `Outcome: ${statusWords[search.status]}`, clear: HistoryPageMessage.PickedStatus({ status: "" }) },
+			search.workflow !== undefined && { key: "workflow", label: `Workflow: ${workflows.find((w) => w.id === search.workflow)?.title ?? search.workflow}`, clear: HistoryPageMessage.PickedWorkflow({ workflow: "" }) },
+			search.range !== undefined && { key: "range", label: rangeWords[search.range], clear: HistoryPageMessage.PickedRange({ range: "" }) },
+		].filter((c) => c !== false)
+		const select = (label: string, value: string, options: ReadonlyArray<readonly [string, string]>, message: (value: string) => HistoryPageMessage) =>
+			h.select.attrs({ "aria-label": label, ...sx(field.input, styles.select) }).value(value).on("change", ({ value: next }) => message(next))
+				.children(options.map(([v, l]) => h.option.key(v).attrs({ value: v }).children(l)))
+
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, {
+				trail: [{ label: "Run history" }],
+				actions: [Button(h, { size: "sm" }).attrs({ "aria-label": "Notification settings" }).on("click", HistoryPageMessage.ClickedNotifications())
+					.children(TemplateIcon(h, "bell"), h.span.attrs(sx(styles.label)).children("Notifications"))],
+			}),
+			h.nav.attrs({ "aria-label": "Run history", ...sx(styles.tabs) }).children(
+				h.a.attrs({ href: tabHref("runs"), "aria-current": usageTab ? undefined : "page", ...sx(styles.tab, !usageTab && styles.tabOn) }).children("Runs"),
+				h.a.attrs({ href: tabHref("usage"), "aria-current": usageTab ? "page" : undefined, ...sx(styles.tab, usageTab && styles.tabOn) }).children("Task usage"),
+			),
+			model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(NoticeView(h, { tone: "neutral", text: model.notice })),
+			usageTab
+				? UsageTab(h, h.queries.usage, now)
+				: [
+					h.div.key("filters").attrs({ role: "group", "aria-label": "Filter runs", ...sx(styles.filters) }).children(
+						select("Outcome", search.status ?? "", [["", "All outcomes"], ...HistoryStatus.literals.map((s) => [s, statusWords[s]] as const)], (status) => HistoryPageMessage.PickedStatus({ status })),
+						select("Workflow", search.workflow ?? "", [["", "All workflows"], ...workflows.map((w) => [w.id, w.title] as const)], (workflow) => HistoryPageMessage.PickedWorkflow({ workflow })),
+						select("Date", search.range ?? "", [["", "All time"], ...HistoryRange.literals.map((r) => [r, rangeWords[r]] as const)], (range) => HistoryPageMessage.PickedRange({ range })),
+						h.span.attrs(sx(styles.spacer)),
+						settings !== undefined && h.span.attrs({ title: "Replays a run once, 5 minutes later, when it failed for a reason that passes: a time-out or a rate limit.", ...sx(styles.autoreplay) }).children(
+							Switch(h, { key: "autoreplay", checked: settings.autoreplay, size: "sm", label: "Autoreplay", onToggle: (on) => HistoryPageMessage.ToggledAutoreplay({ on }) }),
+						),
+					),
+					chips.length > 0 && h.div.key("chips").attrs(sx(styles.chips)).children(
+						chips.map((c) => h.span.key(c.key).attrs(sx(styles.chip)).children(
+							h.span.attrs(sx(styles.chipText)).children(c.label),
+							h.button.attrs({ type: "button", "aria-label": `Remove ${c.label}`, ...sx(styles.chipX) }).on("click", c.clear).children(h.span.attrs({ "aria-hidden": "true" }).children("×")),
+						)),
+						h.button.attrs({ type: "button", ...sx(styles.clear) }).on("click", HistoryPageMessage.ClickedClearFilters()).children("Clear all"),
+					),
+					h.div.key("split").attrs(sx(styles.split)).children(
+						h.div.attrs(sx(styles.list, search.run !== undefined && styles.away)).children(
+							AsyncResult.isSuccess(history) && h.p.attrs({ role: "status", ...sx(styles.count) }).children(
+								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${new Intl.NumberFormat("en-US").format(entries.length)}` : ""}`),
+							AsyncResult.isSuccess(history) && shown.length === 0
+								? Empty(h, { title: entries.length === 0 ? "No runs yet" : "No runs match", hint: entries.length === 0 ? "Runs show here once a published workflow starts." : "Try another outcome, workflow or date.",
+									actions: chips.length > 0 ? [Button(h, { size: "sm" }).on("click", HistoryPageMessage.ClickedClearFilters()).children("Clear filters")] : [] })
+								: RunHistory(h, { props: {
+									label: "Runs", agentId: "runs:all", runs, selected: selectedId, selectable: true, filters: false,
+									status: AsyncResult.isSuccess(history) ? "ready" : "loading", timeZone, hideColumns: ["trigger"],
+								}, onEmit: {
+									RequestedOpen: ({ id }) => HistoryPageMessage.OpenedRun({ id }),
+									RequestedReplay: ({ ids, from }) => HistoryPageMessage.RequestedReplay({ ids, from }),
+									RequestedDelete: ({ ids }) => HistoryPageMessage.RequestedDeleteRuns({ ids }),
+									RequestedStop: () => undefined,
+									RequestedMore: () => undefined,
+								} }),
+						),
+						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail, search.run === undefined && styles.away) }).children(
+							AsyncResult.isSuccess(selected) && selected.value !== null
+								? [
+									selectedWorkflow !== undefined && h.div.key("head").attrs(sx(styles.detailHead)).children(
+										h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.History({ search: withSearch(search, "status", search.status) })), ...sx(styles.link, styles.back) }).children("‹ All runs"),
+										h.a.attrs({ href: workflowHref(selectedWorkflow.id), ...sx(styles.link) }).children(`Open ${selectedWorkflow.title}`),
+									),
+									RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone }, onEmit: {
+										RequestedReplay: ({ ids, from }) => HistoryPageMessage.RequestedReplay({ ids, from }),
+										RequestedReplayFromStep: ({ id, step }) => HistoryPageMessage.RequestedReplayFromStep({ run: id, step }),
+										RequestedFix: ({ id, step }) => HistoryPageMessage.RequestedFix({ run: id, step }),
+										RequestedStop: () => undefined,
+									} }),
+								]
+								: AsyncResult.isSuccess(history) && shown.length === 0
+									? h.p.attrs(sx(styles.none)).children("Pick a run to see its steps.")
+									: Skeleton(h, { label: "Loading run", shape: "text", count: 5 }),
+						),
+					),
+				],
+			Sheet(h, {
+				key: "notifications", open: model.notifications, title: "Notifications", size: "sm",
+				description: "Who hears about a failed run, and how.",
+				onRequestedClose: HistoryPageMessage.ClosedNotifications(),
+				children: [settings === undefined ? Skeleton(h, { label: "Loading settings", shape: "text", count: 3 }) : h.div.attrs(sx(styles.stack)).children(
+					RadioGroup(h, {
+						id: "notify", label: "Email the workflow’s owner", value: settings.notify,
+						options: [
+							{ value: "each", label: "For every failed run", description: "Within a minute, with the error and a link to replay." },
+							{ value: "daily", label: "Once a day", description: "A summary at 09:00 of the day’s failed runs." },
+							{ value: "off", label: "Never", description: "Failed runs still show in the history." },
+						],
+						onPick: (notify) => HistoryPageMessage.PickedNotify({ notify }),
+					}),
+					Switch(h, { key: "chat", checked: settings.chatAlerts, label: "Also post failed runs in #automation-alerts", onToggle: (on) => HistoryPageMessage.ToggledChatAlerts({ on }) }),
+					Switch(h, { key: "autoreplay-sheet", checked: settings.autoreplay, label: "Autoreplay", onToggle: (on) => HistoryPageMessage.ToggledAutoreplay({ on }) }),
+					h.p.attrs(sx(styles.settingNote)).children("Autoreplay runs a failed run once more, 5 minutes later, when it failed for a reason that passes, such as a time-out or a rate limit. A run that fails again waits for you."),
+				)],
+			}),
+		)
+	},
+})
+
+/** "Jan 1": the first day of the month after `now`, when the month's tasks reset. */
+export const resetsAfter = (now: string) => {
+	const at = new Date(now)
+	return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+}
+
+const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, unknown>, now: string) => {
+	if (!AsyncResult.isSuccess(usage)) return h.div.key("usage").attrs(sx(styles.usage)).children(Skeleton(h, { label: "Loading task usage", shape: "rows", count: 4 }))
+	const u = usage.value
+	const top = Math.max(1, ...u.byWorkflow.map((w) => w.tasks))
+	return h.div.key("usage").attrs(sx(styles.usage)).children(
+		h.section.attrs({ "aria-label": "This month", ...sx(styles.card) }).children(
+			UsageMeter(h, { label: "Tasks", scope: u.plan, used: u.used, limit: u.limit, unit: "tasks", period: "this month", resets: `Resets ${resetsAfter(now)}`,
+				atLimit: "At the limit, workflows stop starting new runs until the month resets. Runs already going finish." }),
+			h.p.attrs(sx(styles.settingNote)).children("A task is one action step that did its work. Triggers, filters, paths, tests and steps a replay reuses are free."),
+		),
+		h.section.attrs({ "aria-label": "By workflow", ...sx(styles.card) }).children(
+			u.byWorkflow.length === 0 ? Empty(h, { title: "No tasks yet this month" }) : h.table.attrs(sx(styles.table)).children(
+				h.thead.children(h.tr.children(
+					h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Workflow"),
+					h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Runs"),
+					h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Tasks"),
+					h.th.attrs({ scope: "col", ...sx(styles.th, styles.barCell) }).children(h.span.attrs(sx(frame.hideNarrow)).children("Share")),
+				)),
+				h.tbody.children(u.byWorkflow.map((w) => h.tr.key(w.id).children(
+					h.th.attrs({ scope: "row", ...sx(styles.td, styles.rowHead) }).children(h.a.attrs({ href: workflowHref(w.id), ...sx(styles.link) }).children(w.title)),
+					h.td.attrs(sx(styles.td, styles.num)).children(new Intl.NumberFormat("en-US").format(w.runs)),
+					h.td.attrs(sx(styles.td, styles.num)).children(new Intl.NumberFormat("en-US").format(w.tasks)),
+					h.td.attrs(sx(styles.td, styles.barCell)).children(h.span.attrs({ "aria-hidden": "true", class: sx(styles.bar).class, style: `width:${Math.round((w.tasks / top) * 100)}%` })),
+				))),
+			),
+		),
+	)
+}
+
+export const HistoryPage = HistoryPageNoDeps.pipe(Component.provide(
+	Layer.mergeAll(ListHistory.layer, ListWorkflows.layer, GetSettings.layer, GetUsage.layer, GetRun.layer, GetWorkflow.layer,
+		ReplayHistory.layer, ReplayHistoryFromStep.layer, ReconnectAccount.layer, UpdateSettings.layer, DeleteHistoryRuns.layer).pipe(Layer.provide(WorkflowsLive)),
+))

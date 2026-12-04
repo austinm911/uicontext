@@ -1,0 +1,172 @@
+import { Command, Component, Mount, UiSchema } from "@effect/ui"
+import { Html, HtmlSubscription } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Schema, Stream } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Button } from "../../../../Button.ts"
+import { Avatar } from "../../../../Glyph.ts"
+import { Kbd } from "../../../../Kbd.ts"
+import { Prose } from "../../../../kit/Prose.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { since } from "../../../shared/clock.ts"
+import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { GetUnreads } from "../../queries/GetUnreads.ts"
+import { conversationHref } from "../../routes.ts"
+import { Chat, ChatLive } from "../../services/Chat.ts"
+
+// `/unreads`: everything new, one conversation at a time, in the sidebar's order. "Catch up" asks
+// Dispatch to summarize all of it in the side panel; each conversation marks read on its own, or all
+// at once. Keys: J and K move between conversations, E marks the focused one read.
+
+export const UnreadsPageMessage = UiSchema.TaggedEnum({
+	ClickedMarkRead: { conversation: Schema.String, message: Schema.String },
+	ClickedMarkAllRead: {},
+	ClickedCatchUp: {},
+	PressedUnreadKey: { key: Schema.String },
+	FocusedGroup: { conversation: Schema.String },
+})
+
+export const UnreadsPageEvents = UiSchema.TaggedEnum({
+	/** summarize everything unread */
+	RequestedCatchUp: {},
+})
+
+export class MarkConversationRead extends Command.Service<MarkConversationRead>()("team-chat/MarkConversationRead", {
+	args: { conversation: Schema.String, message: Schema.String }, invalidates: () => [WorkspaceTag, MessagesTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ conversation, message }) => chat.markRead({ conversation, message })))
+}
+
+export class MarkAllRead extends Command.Service<MarkAllRead>()("team-chat/MarkAllRead", { invalidates: () => [WorkspaceTag, MessagesTag] }) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => () => chat.markAllRead))
+}
+
+const styles = stylex.create({
+	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
+	head: {
+		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBlock: space.md,
+		backgroundColor: color.panel, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+	},
+	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
+	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
+	keys: { display: { default: "flex", "@media (pointer: coarse)": "none", "@container (max-width: 560px)": "none" }, alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
+	group: {
+		marginInline: space.lg, marginBlockStart: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+	},
+	groupHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	where: { fontWeight: 650, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	newCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	markRead: { marginInlineStart: "auto", flexShrink: 0 },
+	list: { margin: 0, padding: 0, listStyle: "none" },
+	row: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm },
+	who: { display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm },
+	name: { fontWeight: 600 },
+	time: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
+	body: { fontSize: font.sm, overflowWrap: "anywhere" },
+	more: { margin: 0, paddingInline: space.md, paddingBlockEnd: space.sm, fontSize: font.xs, color: color.muted },
+	empty: { padding: space.xl },
+	end: { blockSize: space.xl, flexShrink: 0 },
+})
+
+const SHOWN = 5
+
+/** Moves focus to the conversation J or K chose, each time it becomes the chosen one. */
+const FocusWhen = Mount.make("team-chat/FocusUnreadGroup", { args: { on: Schema.Boolean } }, (node: HTMLElement, _args, changes) =>
+	Stream.runForEach(changes, ({ on }) => Effect.sync(() => {
+		if (on && node.ownerDocument.activeElement !== node) node.focus()
+	})).pipe(Effect.as(Component.noop)))
+
+export const UnreadsPageNoDeps = Html.component({
+	name: "UnreadsPage",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({ read: Schema.Array(Schema.String), focused: Schema.NullOr(Schema.String) }),
+	message: UnreadsPageMessage,
+	events: UnreadsPageEvents,
+	queries: { unreads: { query: GetUnreads, args: () => ({}) } },
+}).make({
+	init: () => ({ read: [], focused: null }),
+	subscriptions: ($) => [
+		HtmlSubscription.onDocument("keydown", ({ key, defaultPrevented, editable, modal, meta, ctrl, alt }) =>
+			!defaultPrevented && !editable && !modal && !meta && !ctrl && !alt && ["j", "k", "e"].includes(key) ? UnreadsPageMessage.PressedUnreadKey({ key }) : undefined),
+	],
+	update: {
+		ClickedMarkRead: ($, { conversation, message }) => $.evolve({ read: (all) => [...all, conversation] }).run(MarkConversationRead.make({ conversation, message })),
+		ClickedMarkAllRead: ($) => {
+			const all = AsyncResult.getOrElse($.queries.unreads, () => []).map((g) => g.conversation.id)
+			return $.evolve({ read: (read) => [...read, ...all] }).run(MarkAllRead.make({}))
+		},
+		ClickedCatchUp: ($) => $.emit(UnreadsPageEvents.RequestedCatchUp()),
+		FocusedGroup: ($, { conversation }) => $.evolve({ focused: conversation }),
+		PressedUnreadKey: ($, { key }) => {
+			const groups = AsyncResult.getOrElse($.queries.unreads, () => []).filter((g) => !$.model.read.includes(g.conversation.id))
+			if (groups.length === 0) return $.model
+			const at = groups.findIndex((g) => g.conversation.id === $.model.focused)
+			if (key === "e") {
+				const group = groups[Math.max(0, at)]!
+				const last = group.messages.at(-1)
+				const next = groups[Math.max(0, at) + 1] ?? groups[Math.max(0, at) - 1]
+				return last === undefined ? $.model
+					: $.evolve({ read: (all) => [...all, group.conversation.id], focused: next?.conversation.id ?? null })
+						.run(MarkConversationRead.make({ conversation: group.conversation.id, message: last.id }))
+			}
+			const index = key === "j" ? Math.min(groups.length - 1, at + 1) : Math.max(0, at - 1)
+			return $.evolve({ focused: groups[index]!.conversation.id })
+		},
+	},
+	view: (h, model) => {
+		const result = h.queries.unreads
+		const now = h.props.now
+		const groups = AsyncResult.getOrElse(result, () => []).filter((g) => !model.read.includes(g.conversation.id))
+		const total = groups.reduce((n, g) => n + g.messages.length, 0)
+		return h.div.attrs(sx(styles.page)).children(
+			h.div.attrs(sx(styles.head)).children(
+				h.h1.attrs(sx(styles.title)).children("Unreads"),
+				groups.length > 0 && h.span.attrs(sx(styles.count)).children(`${new Intl.NumberFormat("en-US").format(total)} new in ${groups.length} ${groups.length === 1 ? "conversation" : "conversations"}`),
+				groups.length > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.keys) }).children(Kbd(h, "j", { size: "sm" }), Kbd(h, "k", { size: "sm" }), "move", Kbd(h, "e", { size: "sm" }), "mark read"),
+				groups.length > 0 && h.div.attrs(sx(styles.actions)).children(
+					Button(h, { size: "sm", tone: "primary" }).on("click", UnreadsPageMessage.ClickedCatchUp()).children("Catch up"),
+					Button(h, { size: "sm" }).on("click", UnreadsPageMessage.ClickedMarkAllRead()).children("Mark all read"),
+				),
+			),
+			!AsyncResult.isSuccess(result)
+				? h.div.attrs(sx(styles.empty)).children(Skeleton(h, { label: "Loading unread messages", shape: "rows", count: 4 }))
+				: groups.length === 0
+				? h.div.attrs(sx(styles.empty)).children(Empty(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." }))
+				: h.div.children(...groups.map((g) => {
+					const c = g.conversation
+					const label = c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name
+					const last = g.messages.at(-1)!
+					const hidden = g.messages.length - SHOWN
+					return h.section.key(c.id).attrs({
+						tabindex: "0",
+						"aria-label": `${label}, ${g.messages.length} new`,
+						"aria-current": model.focused === c.id ? "true" : undefined,
+						...sx(styles.group),
+					}).onMount(FocusWhen({ on: model.focused === c.id })).on("focus", UnreadsPageMessage.FocusedGroup({ conversation: c.id })).children(
+						h.div.attrs(sx(styles.groupHead)).children(
+							h.a.attrs({ href: conversationHref(c.id), ...sx(styles.where) }).children(label),
+							h.span.attrs(sx(styles.newCount)).children(`${g.messages.length} new`),
+							Button(h, { size: "sm", emphasis: "ghost", style: styles.markRead }).attrs({ "aria-label": `Mark ${label} read` })
+								.on("click", UnreadsPageMessage.ClickedMarkRead({ conversation: c.id, message: last.id })).children("Mark read"),
+						),
+						h.ul.attrs(sx(styles.list)).children(...g.messages.slice(-SHOWN).map((m) => h.li.key(m.id).attrs(sx(styles.row)).children(
+							Avatar(h, { id: m.actor.id, name: m.actor.name, agent: m.actor.kind !== "person" }, 28),
+							h.div.children(
+								h.div.attrs(sx(styles.who)).children(h.span.attrs(sx(styles.name)).children(m.actor.name), h.span.attrs(sx(styles.time)).children(since(m.at, now))),
+								h.div.attrs(sx(styles.body)).children(Prose(h, m.body || m.card?.title || "")),
+							),
+						))),
+						hidden > 0 && h.p.attrs(sx(styles.more)).children(`${hidden} earlier ${hidden === 1 ? "message" : "messages"} in the conversation`),
+					)
+				}), h.div.attrs({ "aria-hidden": "true", ...sx(styles.end) })),
+		)
+	},
+})
+
+export const UnreadsPage = UnreadsPageNoDeps.pipe(Component.provide(
+	Layer.mergeAll(GetUnreads.layer, MarkConversationRead.layer, MarkAllRead.layer).pipe(Layer.provide(ChatLive)),
+))

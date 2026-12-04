@@ -19,6 +19,6 @@ export const Header = (h: Html.H<typeof Message.Type>, tab: ChannelTab, notify: 
 			RequestedMute: ({ muted }) => Message.ToggledMute({ muted }),
 			RequestedCall: () => Message.StartedCall(),
 			RequestedMembers: () => undefined,
-			RequestedCopyLink: () => undefined,
+			RequestedCopyLink: () => undefined, RequestedSummary: () => undefined,
 		},
 	})

@@ -1,0 +1,170 @@
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../Glyph.ts"
+import { Prose } from "../../../../kit/Prose.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { Menu } from "../../../../Menu.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { since } from "../../../shared/clock.ts"
+import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { reminderChoices, whenPhrase } from "../../domain/Schedule.ts"
+import { GetSaved } from "../../queries/GetSaved.ts"
+import { conversationHref, threadHref } from "../../routes.ts"
+import { Chat, ChatLive } from "../../services/Chat.ts"
+
+// `/saved`: messages the reader saved for later. Each can get a reminder (in 20 minutes, tomorrow
+// morning…), be marked done, or be unsaved. A reminder whose time has come is marked Due and sorts to
+// the top. "In progress" and "Done" split the list.
+
+export const SavedPageMessage = UiSchema.TaggedEnum({
+	ClickedFilter: { filter: Schema.Literals(["open", "done"]) },
+	PickedReminderMenu: { message: Schema.String, value: Schema.String },
+	ClickedDone: { message: Schema.String, done: Schema.Boolean },
+	ClickedUnsave: { message: Schema.String },
+})
+
+export class SetReminder extends Command.Service<SetReminder>()("team-chat/SetReminder", {
+	args: { message: Schema.String, at: Schema.NullOr(Schema.String) }, invalidates: () => [SavedTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (reminder) => chat.remind(reminder)))
+}
+
+export class CompleteSaved extends Command.Service<CompleteSaved>()("team-chat/CompleteSaved", {
+	args: { message: Schema.String, done: Schema.Boolean }, invalidates: () => [SavedTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (done) => chat.completeSaved(done)))
+}
+
+export class Unsave extends Command.Service<Unsave>()("team-chat/Unsave", {
+	args: { message: Schema.String }, invalidates: () => [SavedTag, MessagesTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ message }) => chat.save({ message, on: false })))
+}
+
+const styles = stylex.create({
+	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
+	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
+	tabs: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	tab: {
+		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 26, "@media (pointer: coarse)": 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm,
+		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", fontVariantNumeric: "tabular-nums",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform", transitionDuration: motion.fast,
+	},
+	tabOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 1px ${color.line}` },
+	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
+	item: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gap: space.md, alignItems: "start", paddingInline: space.xl, paddingBlock: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	check: { inlineSize: 18, blockSize: 18, marginBlockStart: 2, accentColor: color.accent, cursor: "pointer" },
+	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
+	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
+	author: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: 600 },
+	where: { color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	reminder: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	due: { backgroundColor: `color-mix(in srgb, ${color.danger} 14%, transparent)`, color: color.danger, fontWeight: 600 },
+	body: { fontSize: font.sm, overflowWrap: "anywhere" },
+	doneBody: { color: color.muted, textDecorationLine: "line-through" },
+	empty: { padding: space.xl },
+})
+
+export const SavedPageNoDeps = Html.component({
+	name: "SavedPage",
+	props: Schema.Struct({ now: Schema.String }),
+	model: Schema.Struct({
+		filter: Schema.Literals(["open", "done"]),
+		/** what the reader changed here, shown before the list catches up */
+		done: Schema.Array(Schema.Struct({ message: Schema.String, done: Schema.Boolean })),
+		reminders: Schema.Array(Schema.Struct({ message: Schema.String, at: Schema.NullOr(Schema.String) })),
+		unsaved: Schema.Array(Schema.String),
+	}),
+	message: SavedPageMessage,
+	queries: { saved: { query: GetSaved, args: () => ({}) } },
+}).make({
+	init: () => ({ filter: "open" as const, done: [], reminders: [], unsaved: [] }),
+	update: {
+		ClickedFilter: ($, { filter }) => $.evolve({ filter }),
+		PickedReminderMenu: ($, { message, value }) => {
+			const at = value === "none" ? null : value
+			return $.evolve({ reminders: (all) => [...all.filter((r) => r.message !== message), { message, at }] }).run(SetReminder.make({ message, at }))
+		},
+		ClickedDone: ($, { message, done }) => $.evolve({ done: (all) => [...all.filter((d) => d.message !== message), { message, done }] }).run(CompleteSaved.make({ message, done })),
+		ClickedUnsave: ($, { message }) => $.evolve({ unsaved: (all) => [...all, message] }).run(Unsave.make({ message })),
+	},
+	view: (h, model) => {
+		const result = h.queries.saved
+		const now = h.props.now
+		const items = AsyncResult.getOrElse(result, () => [])
+			.filter((x) => !model.unsaved.includes(x.message.id))
+			.map((x) => {
+				const done = model.done.find((d) => d.message === x.message.id)
+				const reminder = model.reminders.find((r) => r.message === x.message.id)
+				return { ...x, done: done?.done ?? x.done, remindAt: reminder === undefined ? x.remindAt : reminder.at }
+			})
+		const isDue = (at: string | null) => at !== null && Date.parse(at) <= Date.parse(now)
+		const open = items.filter((x) => !x.done).toSorted((a, b) => Number(isDue(b.remindAt)) - Number(isDue(a.remindAt)))
+		const done = items.filter((x) => x.done)
+		const shown = model.filter === "open" ? open : done
+		const tab = (filter: "open" | "done", label: string, n: number) =>
+			h.button.key(filter).attrs({ type: "button", "aria-pressed": String(model.filter === filter), ...sx(styles.tab, model.filter === filter && styles.tabOn) })
+				.on("click", SavedPageMessage.ClickedFilter({ filter }))
+				.children(label, h.span.attrs({ "aria-hidden": "true" }).children(n === 0 ? "" : String(n)))
+		return h.div.attrs(sx(styles.page)).children(
+			h.div.attrs(sx(styles.head)).children(
+				h.h1.attrs(sx(styles.title)).children("Saved"),
+				h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.tabs) }).children(tab("open", "In progress", open.length), tab("done", "Done", done.length)),
+			),
+			!AsyncResult.isSuccess(result)
+				? h.div.attrs(sx(styles.empty)).children(Skeleton(h, { label: "Loading saved messages", shape: "rows", count: 3 }))
+				: shown.length === 0
+				? h.div.attrs(sx(styles.empty)).children(Empty(h, model.filter === "open"
+					? { heading: "h2", title: "Nothing saved", hint: "Hover a message and choose Save for later. It waits here, with a reminder if you want one." }
+					: { heading: "h2", title: "Nothing done yet", hint: "Tick a saved message when you’ve dealt with it." }))
+				: h.ul.attrs({ "aria-label": model.filter === "open" ? "Saved messages" : "Done", ...sx(styles.list) }).children(...shown.map((x) => {
+					const href = x.parent === null ? conversationHref(x.conversation) : threadHref(x.conversation, x.parent)
+					return h.li.key(x.message.id).attrs(sx(styles.item)).children(
+						h.input.attrs({ type: "checkbox", "aria-label": x.done ? "Mark as not done" : "Mark as done", ...sx(styles.check) })
+							.checked(x.done)
+							.on("change", ({ checked }) => SavedPageMessage.ClickedDone({ message: x.message.id, done: checked })),
+						h.div.attrs(sx(styles.main)).children(
+							h.div.attrs(sx(styles.meta)).children(
+								h.span.attrs(sx(styles.author)).children(Avatar(h, { id: x.message.actor.id, name: x.message.actor.name, agent: x.message.actor.kind !== "person" }, 18), x.message.actor.name),
+								h.a.attrs({ href, ...sx(styles.where) }).children(x.parent === null ? x.where : `Thread in ${x.where}`),
+								h.span.children(since(x.message.at, now)),
+								x.remindAt !== null && !x.done && h.span.attrs(sx(styles.reminder, isDue(x.remindAt) && styles.due)).children(isDue(x.remindAt) ? "Due" : `Remind ${whenPhrase(x.remindAt, now)}`),
+							),
+							h.div.attrs(sx(styles.body, x.done && styles.doneBody)).children(Prose(h, x.message.body || x.message.card?.title || "")),
+						),
+						Menu(h, {
+							key: `menu-${x.message.id}`,
+							props: {
+								label: "Saved message options",
+								iconOnly: true,
+								emphasis: "ghost",
+								align: "end",
+								entries: [
+									{ _tag: "Label", label: "Remind me" },
+									...reminderChoices(now).map((c) => ({ _tag: "Item" as const, value: c.id, label: c.label })),
+									...(x.remindAt === null ? [] : [{ _tag: "Item" as const, value: "none", label: "Remove the reminder" }]),
+									{ _tag: "Separator" },
+									{ _tag: "Item", value: "unsave", label: "Remove from saved", tone: "danger" },
+								],
+							},
+							onEmit: {
+								Picked: ({ value }) => value === "unsave" ? SavedPageMessage.ClickedUnsave({ message: x.message.id }) : SavedPageMessage.PickedReminderMenu({ message: x.message.id, value }),
+								Toggled: () => undefined,
+								PickedRadio: () => undefined,
+							},
+						}),
+					)
+				})),
+		)
+	},
+})
+
+export const SavedPage = SavedPageNoDeps.pipe(Component.provide(
+	Layer.mergeAll(GetSaved.layer, SetReminder.layer, CompleteSaved.layer, Unsave.layer).pipe(Layer.provide(ChatLive)),
+))

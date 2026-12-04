@@ -179,7 +179,7 @@ export const RunsPageNoDeps = Html.component({
 		const selected = h.queries.run
 		if (AsyncResult.isFailure(workflow)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { trail: [{ label: "Automations", href: home }, { label: "Not found" }] }),
+				PageBar(h, { trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
 				Empty(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: home }).children("All workflows")] }),
 			)
@@ -188,7 +188,7 @@ export const RunsPageNoDeps = Html.component({
 		const selectedId = h.props.run ?? runs[0]?.id ?? ""
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, {
-				trail: [{ label: "Automations", href: home }, { label: title, href: workflowHref(h.props.id) }, { label: "Run history" }],
+				trail: [{ label: "Workflows", href: home }, { label: title, href: workflowHref(h.props.id) }, { label: "Run history" }],
 				actions: [Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: busy ? "" : undefined })
 					.on("click", RunsPageMessage.ClickedTestWorkflow()).children(TemplateIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(busy ? "Running…" : "Test workflow"))],
 			}),

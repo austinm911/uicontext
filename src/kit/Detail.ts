@@ -1,12 +1,12 @@
 import { Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html"
 import { Menu } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { Item, Property, RecordViewEvents, Value } from "../domain/Record.ts"
+import { FieldShortcut, Item, Property, RecordViewEvents, Value } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { motionStyles } from "../Motion.ts"
@@ -73,6 +73,11 @@ export const DetailProps = Schema.Struct({
 	fields: Schema.Array(Property),
 	/** which fields the panel shows, in order; every field by default */
 	panel: Schema.optional(Schema.Array(Schema.String)),
+	/**
+	 * single keys that open a field's picker from anywhere on the page outside a text field:
+	 * `{ key: "s", field: "status" }`. Leave it out where a list on the page takes the same keys.
+	 */
+	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** the title can be edited here */
 	titleEditable: Schema.optional(Schema.Boolean),
 	/**
@@ -634,6 +639,8 @@ export const Detail = Html.component({
 	}),
 	subscriptions: ($) => [
 		DetailAgent($),
+		($.props.shortcuts ?? []).length > 0 && $.model.editing === null &&
+			HtmlSubscription.shortcuts(($.props.shortcuts ?? []).map((s) => ({ key: s.key, message: DetailMessage.ClickedProperty({ key: s.field }) }))),
 		RefusalToasts(untoasted($.model.pending, [$.props.record], $.props.outcomes, $.model.toasted), (requests) =>
 			DetailMessage.RefusedEdits({ requests }),
 		),

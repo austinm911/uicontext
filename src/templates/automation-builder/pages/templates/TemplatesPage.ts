@@ -1,0 +1,166 @@
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import * as Agent from "../../../../agent/Agent.ts"
+import { Button } from "../../../../Button.ts"
+import { field } from "../../../../Controls.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { sx } from "../../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { apps } from "../../domain/Apps.ts"
+import { type Folder, type WorkflowTemplate, WorkflowsTag } from "../../domain/Workflow.ts"
+import { ListFolders } from "../../queries/ListFolders.ts"
+import { ListTemplates } from "../../queries/ListTemplates.ts"
+import { homeHref, WorkflowRoute } from "../../routes.ts"
+import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+
+// `/templates`: workflows to start from, by category, searchable by name or app. Use template makes
+// a draft with the template's steps in the chosen folder and opens it: each step still needs its
+// test before the draft can be published.
+
+export const TemplatesPageMessage = UiSchema.TaggedEnum({
+	UpdatedQuery: { query: Schema.String },
+	PickedCategory: { category: Schema.String },
+	PickedFolder: { folder: Schema.String },
+	ClickedUseTemplate: { id: Schema.String },
+	SucceededUseTemplate: { id: Schema.String },
+})
+type TemplatesPageMessage = typeof TemplatesPageMessage.Type
+
+export class UseTemplate extends Command.Service<UseTemplate>()("automation-builder/UseTemplate", {
+	args: { template: Schema.String, folder: Schema.String },
+	success: TemplatesPageMessage,
+	invalidates: () => [WorkflowsTag],
+}) {
+	static readonly layer = this.toLayer(Workflows.useSync((workflows) => ({ template, folder }) =>
+		workflows.useTemplate(template, folder).pipe(Effect.orDie, Effect.map((w) => TemplatesPageMessage.SucceededUseTemplate({ id: w.id })))))
+}
+
+const narrow = "@container (max-width: 640px)"
+const hover = "@media (hover: hover) and (pointer: fine)"
+const styles = stylex.create({
+	body: { width: "100%", maxWidth: 1120, marginInline: "auto", display: "grid", gap: space.xl, padding: { default: space.xl, [narrow]: space.lg } },
+	intro: { display: "grid", gap: space.xs },
+	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
+	search: { flexGrow: 1, flexBasis: "16rem", minWidth: 0, height: 36 },
+	folder: { width: { default: "auto", [narrow]: "100%" }, height: 36, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
+	cats: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 17rem), 1fr))", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
+	card: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.panel,
+		borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, [hover]: { default: color.line, ":hover": color.lineStrong } },
+		transitionProperty: "border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut, minWidth: 0 },
+	marks: { display: "flex", gap: space.xs },
+	mark: { display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: radius.md, backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 1px ${color.line}`, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflowWrap: "anywhere" },
+	desc: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, flexGrow: 1 },
+	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm, fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums" },
+})
+
+const TemplatesPageModel = Schema.Struct({ query: Schema.String, category: Schema.String, folder: Schema.NullOr(Schema.String), using: Schema.NullOr(Schema.String) })
+type TemplatesPageModel = typeof TemplatesPageModel.Type
+
+const TemplatesPageAgent = Agent.contract({
+	component: "TemplatesPage",
+	message: TemplatesPageMessage,
+	id: () => "templates",
+	label: () => "Workflow templates",
+	snapshot: {
+		schema: Schema.Struct({ query: Schema.String, category: Schema.String, using: Schema.NullOr(Schema.String) }),
+		from: (model: TemplatesPageModel) => ({ query: model.query, category: model.category, using: model.using }),
+	},
+	actions: {
+		UpdatedQuery: { description: "Show templates whose name, description or apps contain this text" },
+		PickedCategory: { description: "Show one category of templates; empty for all" },
+		ClickedUseTemplate: { description: "Make a draft workflow from a template, by id, and open it" },
+	},
+})
+
+const ALL = ""
+export const matchesTemplate = (query: string, category: string) => (t: WorkflowTemplate) => {
+	const words = query.toLowerCase().split(/\s+/u).filter((w) => w !== "")
+	const hay = `${t.title} ${t.description} ${t.apps.join(" ")} ${t.category}`.toLowerCase()
+	return (category === ALL || t.category === category) && words.every((w) => hay.includes(w))
+}
+const short = new Intl.NumberFormat("en-US", { notation: "compact" })
+
+export const TemplatesPageNoDeps = Html.component({
+	name: "TemplatesPage",
+	props: Schema.Struct({}),
+	model: TemplatesPageModel,
+	message: TemplatesPageMessage,
+	queries: {
+		templates: { query: ListTemplates, args: () => ({}) },
+		folders: { query: ListFolders, args: () => ({}) },
+	},
+	restore: (model) => ({ ...model, using: null }),
+}).make({
+	init: () => ({ query: "", category: ALL, folder: null, using: null }),
+	subscriptions: ($) => [TemplatesPageAgent($)],
+	update: ($, message: TemplatesPageMessage) => {
+		switch (message._tag) {
+			case "UpdatedQuery": return $.evolve({ query: message.query })
+			case "PickedCategory": return $.evolve({ category: message.category })
+			case "PickedFolder": return $.evolve({ folder: message.folder })
+			case "ClickedUseTemplate": {
+				const folders = AsyncResult.getOrElse($.queries.folders, () => [] as ReadonlyArray<Folder>)
+				const folder = $.model.folder ?? folders[0]?.id ?? ""
+				return $.model.using !== null ? $.model : $.evolve({ using: message.id }).run(UseTemplate.make({ template: message.id, folder }).pipe(Command.afterRefetch("3 seconds")))
+			}
+			case "SucceededUseTemplate":
+				return $.evolve({ using: null }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id: message.id } })).pipe(Command.asNoop))
+		}
+	},
+	view: (h, model) => {
+		const result = h.queries.templates
+		const templates = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<WorkflowTemplate>)
+		const folders = AsyncResult.getOrElse(h.queries.folders, () => [] as ReadonlyArray<Folder>)
+		const categories = [...new Set(templates.map((t) => t.category))]
+		const shown = templates.filter(matchesTemplate(model.query, model.category))
+		const markOf = (name: string) => apps.find((a) => a.name === name)
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { trail: [{ label: "Workflows", href: homeHref }, { label: "Templates" }] }),
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
+				h.div.attrs(sx(styles.intro)).children(
+					h.h1.attrs(sx(frame.title)).children("Start from a template"),
+					h.p.attrs(sx(frame.hint)).children("Each template is a working workflow. Choose your accounts, test each step, then publish."),
+				),
+				h.div.attrs(sx(styles.tools)).children(
+					h.input.attrs({ type: "search", "aria-label": "Search templates", placeholder: "Search by name or app", ...sx(field.input, styles.search) })
+						.value(model.query).on("input", ({ value }) => TemplatesPageMessage.UpdatedQuery({ query: value })),
+					folders.length > 0 && h.select.attrs({ "aria-label": "Add to folder", ...sx(field.input, styles.folder) }).value(model.folder ?? folders[0]!.id)
+						.on("change", ({ value }) => TemplatesPageMessage.PickedFolder({ folder: value }))
+						.children(folders.map((f) => h.option.key(f.id).attrs({ value: f.id }).children(`Add to ${f.name}`))),
+				),
+				categories.length > 1 && h.div.attrs({ role: "group", "aria-label": "Category", ...sx(styles.cats) }).children(
+					[ALL, ...categories].map((c) => h.button.key(c || "all").attrs({ type: "button", "aria-pressed": model.category === c ? "true" : "false", ...sx(frame.segment, model.category === c && frame.segmentOn) })
+						.on("click", TemplatesPageMessage.PickedCategory({ category: c })).children(c === ALL ? "All" : c)),
+				),
+				!AsyncResult.isSuccess(result)
+					? Skeleton(h, { label: "Loading templates", shape: "rows", count: 4 })
+					: shown.length === 0
+						? Empty(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk, or start from scratch.",
+							actions: [Button(h, { size: "sm" }).on("click", TemplatesPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
+						: h.ul.attrs({ "aria-label": "Templates", ...sx(styles.grid) }).children(shown.map((t) =>
+							h.li.key(t.id).attrs(sx(styles.card)).children(
+								h.div.attrs({ "aria-hidden": "true", ...sx(styles.marks) }).children(t.apps.map((name) =>
+									h.span.key(name).attrs({ title: name, ...sx(styles.mark) }).children(markOf(name)?.emoji ?? name.slice(0, 1)))),
+								h.h2.attrs(sx(styles.title)).children(t.title),
+								h.p.attrs(sx(styles.desc)).children(t.description),
+								h.div.attrs(sx(styles.meta)).children(
+									h.span.children(`${t.apps.join(" · ")} · ${t.steps} steps · used by ${short.format(t.uses)} teams`),
+									Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-label": `Use template: ${t.title}`, disabled: model.using !== null ? "" : undefined })
+										.on("click", TemplatesPageMessage.ClickedUseTemplate({ id: t.id })).children(model.using === t.id ? "Making…" : "Use template"),
+								),
+							))),
+			)),
+		)
+	},
+})
+
+export const TemplatesPage = TemplatesPageNoDeps.pipe(Component.provide(
+	Layer.mergeAll(ListTemplates.layer, ListFolders.layer, UseTemplate.layer).pipe(Layer.provide(WorkflowsLive)),
+))

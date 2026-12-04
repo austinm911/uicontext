@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Duration, Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import type { Actor } from "../../../../domain/Actor.ts"
+import { Actor } from "../../../../domain/Actor.ts"
+import { Block } from "../../../../kit/Blocks.ts"
 import { Button } from "../../../../Button.ts"
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { Channel, ChannelMessage } from "../../../../kit/Channel.ts"
@@ -16,13 +17,21 @@ import { toggleReaction } from "../../../../kit/Reactions.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { ThreadPane } from "../../../../kit/ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, space } from "../../../../tokens.stylex.ts"
-import { Conversation, type ConversationDetail, MessagesTag, MeTag, Person, WorkspaceTag } from "../../domain/Chat.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
+import { ChannelList } from "../../components/ChannelList.ts"
+import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
+import { agentsIn, Conversation, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { ListItem, ListStatus, ListView } from "../../domain/ChannelTools.ts"
+import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
+import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetThread } from "../../queries/GetThread.ts"
-import { conversationHref, dmsHref, homeHref, TeamChatRoute } from "../../routes.ts"
+import { GetTools } from "../../queries/GetTools.ts"
+import { conversationHref, dmsHref, homeHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
+
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
 // something unread (and marks it read), loads older messages as the reader scrolls up, and keeps
@@ -30,6 +39,12 @@ import { safeArea } from "../../../../safeArea.stylex.ts"
 // didn't get there. Up in an empty composer edits the reader's last message; each conversation keeps
 // its own draft. Threads open beside the conversation, or as their own screen on a phone, with
 // "Also send to #channel". In a DM the other person answers (the sample's stand-in), typing first.
+//
+// A channel's tabs: Messages, Canvas (a doc that lives with it), List (a light tracker), Files and
+// Pins. Send's arrow schedules the message for later, or at a custom time; what waits shows over the
+// composer. Mentioning an agent (@Scout, @Dispatch) gets its answer where it was asked. Summarize,
+// from the header's menu, the thread or ⚡, asks the app for the side panel. A huddle going on here
+// shows a LIVE band with Join.
 
 const PAGE = 60
 
@@ -63,10 +78,35 @@ export const ConversationPageMessage = UiSchema.TaggedEnum({
 	FailedPostMessage: { id: Schema.String, reason: Schema.String },
 	SettledWrite: { id: Schema.String },
 	FailedEditMessage: { message: Schema.String, reason: Schema.String },
-	StartedTyping: { actor: Schema.Struct({ id: Schema.String, name: Schema.String, kind: Schema.Literal("person") }) },
+	StartedTyping: { actor: Actor },
 	CompletedAwaitAnswer: {},
+	RequestedScheduleComposer: { preset: Schema.String, text: Schema.String },
+	PickedShortcutComposer: { id: Schema.String },
+	UpdatedScheduleWhen: { value: Schema.String },
+	UpdatedScheduleBody: { value: Schema.String },
+	ClickedConfirmSchedule: {},
+	ClosedScheduleDialog: {},
+	SucceededScheduleMessage: { id: Schema.String },
+	FailedScheduleMessage: { id: Schema.String, reason: Schema.String },
+	RequestedSummaryHeader: {},
+	ClickedSummarizeThread: {},
+	ClickedJoinHuddle: {},
+	ClickedCreateTool: { tool: Schema.Literals(["canvas", "list"]) },
+	RequestedChangeCanvas: { blocks: Schema.Array(Block) },
+	RequestedShareCanvas: {},
+	RequestedViewList: { view: ListView },
+	RequestedAddList: { title: Schema.String, status: ListStatus },
+	RequestedChangeList: { item: ListItem },
+	RequestedRemoveList: { id: Schema.String },
+	CompletedCopyLink: { ok: Schema.Boolean },
 })
 type ConversationPageMessage = typeof ConversationPageMessage.Type
+
+/** What the page asks of the app: the summary panel. */
+export const ConversationPageEvents = UiSchema.TaggedEnum({
+	/** summarize this conversation, or a thread in it */
+	RequestedRecap: { conversation: Schema.String, parent: Schema.NullOr(Schema.String) },
+})
 
 // --- commands ----------------------------------------------------------------------------------------
 
@@ -167,13 +207,73 @@ export class ActOnCard extends Command.Service<ActOnCard>()("team-chat/ActOnCard
 	static readonly layer = this.toLayer(Chat.useSync((chat) => (act) => chat.act(act)))
 }
 
+export class ScheduleMessage extends Command.Service<ScheduleMessage>()("team-chat/ScheduleMessage", {
+	args: { id: Schema.String, conversation: Schema.String, parent: Schema.NullOr(Schema.String), body: Schema.String, at: Schema.String },
+	success: ConversationPageMessage, invalidates: () => [ScheduledTag, WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (message) =>
+		chat.schedule(message).pipe(Effect.match({
+			onSuccess: () => ConversationPageMessage.SucceededScheduleMessage({ id: message.id }),
+			onFailure: ({ reason }) => ConversationPageMessage.FailedScheduleMessage({ id: message.id, reason }),
+		}))))
+}
+
+/** An agent the message mentions reads it for a moment, then answers where it was asked. */
+export class AskAgent extends Command.Service<AskAgent>()("team-chat/AskAgent", {
+	args: { conversation: Schema.String, parent: Schema.NullOr(Schema.String), agent: Actor, question: Schema.String, id: Schema.String, at: Schema.String },
+	success: ConversationPageMessage, stream: true, mode: "queue", invalidates: () => [MessagesTag, ToolsTag, SavedTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ agent, ...ask }) =>
+		Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(400)), ConversationPageMessage.StartedTyping({ actor: agent }))).pipe(
+			Stream.concat(Stream.fromEffect(Effect.andThen(Effect.sleep(Duration.millis(1400)), Effect.as(chat.askAgent({ ...ask, agent: agent.id }), ConversationPageMessage.CompletedAwaitAnswer())))),
+		)))
+}
+
+/** Saves the canvas once the writer pauses; a newer edit cancels the wait. */
+export class SaveCanvas extends Command.Service<SaveCanvas>()("team-chat/SaveCanvas", {
+	args: { conversation: Schema.String, blocks: Schema.Array(Block), at: Schema.String }, mode: "switch",
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (canvas) => Effect.andThen(Effect.sleep(Duration.millis(500)), chat.saveCanvas(canvas))))
+}
+
+export class CreateTool extends Command.Service<CreateTool>()("team-chat/CreateTool", {
+	args: { conversation: Schema.String, tool: Schema.Literals(["canvas", "list"]), at: Schema.String }, invalidates: () => [ToolsTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (create) => chat.createTool(create)))
+}
+
+export class EditList extends Command.Service<EditList>()("team-chat/EditList", {
+	args: { conversation: Schema.String, at: Schema.String, add: Schema.NullOr(ListItem), change: Schema.NullOr(ListItem), remove: Schema.NullOr(Schema.String) },
+	mode: "queue", invalidates: () => [ToolsTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ conversation, at, add, change, remove }) =>
+		add !== null ? chat.addListItem({ conversation, item: add, at })
+			: change !== null ? chat.changeListItem({ conversation, item: change, at })
+			: remove !== null ? chat.removeListItem({ conversation, id: remove, at })
+			: Effect.void))
+}
+
+/** A shortcut that runs a workflow: posts its message in the conversation. */
+export class RunWorkflow extends Command.Service<RunWorkflow>()("team-chat/RunWorkflow", {
+	args: { conversation: Schema.String, workflow: Schema.String, id: Schema.String, at: Schema.String }, invalidates: () => [MessagesTag],
+}) {
+	static readonly layer = this.toLayer(Chat.useSync((chat) => (run) => chat.runWorkflow(run)))
+}
+
+/** Copies the address of a page in this app. */
+const CopyLink = Command.make("team-chat/CopyLink", { args: { path: Schema.String } }, ({ path }) =>
+	Effect.tryPromise({ try: () => navigator.clipboard.writeText(new URL(path, location.href).href), catch: () => "unavailable" as const }).pipe(
+		Effect.as(ConversationPageMessage.CompletedCopyLink({ ok: true })),
+		Effect.orElseSucceed(() => ConversationPageMessage.CompletedCopyLink({ ok: false })),
+	))
+
 /** The other person in a DM types for a moment, then answers. */
 export class AwaitAnswer extends Command.Service<AwaitAnswer>()("team-chat/AwaitAnswer", {
 	args: { conversation: Schema.String, to: Schema.String, id: Schema.String, at: Schema.String, who: Schema.Struct({ id: Schema.String, name: Schema.String }) },
 	success: ConversationPageMessage, stream: true, mode: "switch", invalidates: () => [MessagesTag],
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ who, ...answer }) =>
-		Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(700)), ConversationPageMessage.StartedTyping({ actor: { id: who.id, name: who.name, kind: "person" } }))).pipe(
+		Stream.fromEffect(Effect.as(Effect.sleep(Duration.millis(700)), ConversationPageMessage.StartedTyping({ actor: { id: who.id, name: who.name, kind: "person" as const } }))).pipe(
 			Stream.concat(Stream.fromEffect(Effect.andThen(Effect.sleep(Duration.millis(1800)), Effect.as(chat.answer(answer), ConversationPageMessage.CompletedAwaitAnswer())))),
 		)))
 }
@@ -203,12 +303,23 @@ const ConversationPageModel = Schema.Struct({
 	muted: Schema.NullOr(Schema.Boolean),
 	sent: Schema.Number,
 	editRequest: Schema.NullOr(Schema.Struct({ message: Schema.String, request: Schema.String })),
-	typing: Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String, kind: Schema.Literal("person") })),
+	/** who is writing an answer: the other person in a DM, or an agent someone asked */
+	typing: Schema.Array(Actor),
 	tab: ChannelTab,
 	/** the composer starts over with this text (an app's card filled it in) */
 	draft: Schema.NullOr(Schema.Struct({ text: Schema.String, version: Schema.Number })),
 	confirmDelete: Schema.NullOr(Schema.String),
 	error: Schema.NullOr(Schema.String),
+	/** "Custom time…": the text waiting for a time, and the time as typed */
+	scheduling: Schema.NullOr(Schema.Struct({ text: Schema.String, when: Schema.String, tried: Schema.Boolean })),
+	/** scheduled here, shown before the list catches up */
+	waiting: Schema.Array(Schema.Struct({ id: Schema.String, at: Schema.String })),
+	/** the canvas as the reader last edited it here */
+	canvas: Schema.NullOr(Schema.Array(Block)),
+	/** the list as the reader last changed it here */
+	list: Schema.NullOr(Schema.Array(ListItem)),
+	listView: ListView,
+	note: Schema.NullOr(Schema.String),
 })
 type ConversationPageModel = typeof ConversationPageModel.Type
 
@@ -219,8 +330,8 @@ const ConversationPageProps = Schema.Struct({
 	me: Schema.Struct({ id: Schema.String, name: Schema.String }),
 	people: Schema.Array(Person),
 	conversations: Schema.Array(Conversation),
-	/** the conversation's call: how many are in it and whether the reader is */
-	call: Schema.NullOr(Schema.Struct({ people: Schema.Number, joined: Schema.Boolean })),
+	/** the conversation's huddle: who's in it and whether the reader is */
+	call: Schema.NullOr(Schema.Struct({ people: Schema.Number, joined: Schema.Boolean, names: Schema.Array(Schema.String) })),
 })
 type ConversationPageProps = typeof ConversationPageProps.Type
 
@@ -241,6 +352,34 @@ const styles = stylex.create({
 	files: { display: "grid", gap: space.lg },
 	fileGroup: { display: "grid", gap: space.sm },
 	fileMeta: { margin: 0, fontSize: font.xs, color: color.faint },
+	tool: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
+	// a huddle going on here: a quiet band over the composer with a Join button
+	live: {
+		display: "flex", alignItems: "center", gap: space.md, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.sm,
+		paddingInline: space.md, paddingBlock: space.sm, borderRadius: radius.lg,
+		backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`,
+	},
+	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: radius.md, backgroundColor: color.success, color: "white" },
+	liveText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1, fontSize: font.sm },
+	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 650 },
+	liveTag: { paddingInline: space.xs, borderRadius: radius.sm, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, color: color.success, fontSize: font.xs, fontWeight: 700, letterSpacing: "0.04em" },
+	liveWho: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// messages waiting to send from here: one line over the composer
+	waiting: {
+		display: "flex", alignItems: "center", gap: space.sm, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs,
+		fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums",
+	},
+	waitingLink: { color: color.accent, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
+	threadTools: { display: "flex", justifyContent: "flex-end", paddingInline: space.md, paddingBlockStart: space.sm },
+	summarize: {
+		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.sm,
+		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md, backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
+		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer",
+		transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	toolEmpty: { padding: space.xl },
 })
 
 const PageAgent = Agent.contract({
@@ -271,6 +410,21 @@ const routeTo = (route: TeamChatRoute) => Router.push(TeamChatRoute, route).pipe
 const isDm = (c: Conversation | undefined) => c !== undefined && (c.kind === "dm" || c.kind === "group")
 const replierFor = (id: string) => ({ "dm-ben": { id: "ben", name: "Ben Okafor" }, "dm-mira": { id: "mira", name: "Mira Patel" }, "group-review": { id: "dana", name: "Dana Ruiz" } } as Record<string, { id: string; name: string } | undefined>)[id]
 
+type ToolsStep = Step & { readonly queries: Queries & { readonly tools: AsyncResult.AsyncResult<Tools, unknown> } }
+
+/** The list as the reader sees it: their own changes, or the stored one. */
+const listOf = ($: ToolsStep): ReadonlyArray<ListItem> =>
+	$.model.list ?? (AsyncResult.isSuccess($.queries.tools) ? $.queries.tools.value.list?.items ?? [] : [])
+
+/** Puts the reader's text in the queue to go out at `at`; the composer has already let it go. */
+const schedule = ($: Step, text: string, at: string) => {
+	const id = `${$.props.id}-scheduled-${Date.parse($.props.now)}-${$.model.sent}`
+	return {
+		model: { ...$.model, sent: $.model.sent + 1, error: null, note: null, waiting: [...$.model.waiting, { id, at }] },
+		commands: [ScheduleMessage.make({ id, conversation: $.props.id, parent: null, body: text.trim(), at })],
+	}
+}
+
 /** Posts the reader's message (or thread reply): it shows at once, and settles when the server has it. */
 const post = ($: Step, text: string, options: { readonly parent: string | null; readonly broadcast: boolean; readonly files: ReadonlyArray<ComposerFile> }) => {
 	const body = text.trim()
@@ -283,6 +437,18 @@ const post = ($: Step, text: string, options: { readonly parent: string | null; 
 		...(files.length === 0 ? {} : { attachments: files }),
 	}
 	const who = options.parent === null && isDm(detail.conversation) ? replierFor(detail.conversation.id) : undefined
+	// an agent answers where it was asked: mentioned anywhere, or written to in its own conversation
+	const own = detail.conversation.kind === "app" ? $.props.people.filter((p) => p.kind === "agent" && detail.conversation.members.includes(p.id)) : []
+	const asked = [...new Map([...agentsIn(body, $.props.people), ...own].map((p) => [p.id, p] as const)).values()]
+	const asks = asked.map((agent, i) => AskAgent.make({
+		conversation: detail.conversation.id,
+		// the answer goes where the question was: the channel, the thread, or the agent's own conversation
+		parent: options.parent,
+		agent: { id: agent.id, name: agent.name, kind: "agent" },
+		question: body,
+		id: `${id}-${agent.id}-${i}`,
+		at: $.props.now,
+	}))
 	return {
 		model: {
 			...$.model,
@@ -294,6 +460,7 @@ const post = ($: Step, text: string, options: { readonly parent: string | null; 
 			// the stored list has the message by the time the pending copy goes, so it never blinks out
 			PostMessage.make({ conversation: detail.conversation.id, id, body, at: $.props.now, ...(options.parent === null ? {} : { parent: options.parent, broadcast: options.broadcast }), ...(files.length === 0 ? {} : { files }) }).pipe(Command.afterRefetch("3 seconds")),
 			...(who === undefined ? [] : [AwaitAnswer.make({ conversation: detail.conversation.id, to: body, id: `${detail.conversation.id}-${detail.next}-${$.model.sent + 1}`, at: $.props.now, who })]),
+			...asks,
 		],
 	}
 }
@@ -303,18 +470,22 @@ export const ConversationPageNoDeps = Html.component({
 	props: ConversationPageProps,
 	model: ConversationPageModel,
 	message: ConversationPageMessage,
+	events: ConversationPageEvents,
 	queries: {
 		detail: {
 			query: GetConversation,
 			args: ({ props, model }) => ({ id: props.id, limit: model.limit }),
 		},
 		thread: { query: GetThread, args: ({ props }) => (props.thread === null ? undefined : { conversation: props.id, parent: props.thread }) },
+		tools: { query: GetTools, args: ({ props }) => ({ conversation: props.id }) },
+		scheduled: { query: GetScheduled, args: () => ({}) },
 	},
-	restore: (model) => ({ ...model, typing: null, confirmDelete: null, error: null }),
+	restore: (model) => ({ ...model, typing: [], confirmDelete: null, error: null, scheduling: null, note: null }),
 }).make({
 	init: () => ({
 		limit: PAGE, posts: [], reactions: [], edits: [], deleted: [], saved: [], notify: null, muted: null, sent: 0, editRequest: null,
-		typing: null, tab: "messages" as const, draft: null, confirmDelete: null, error: null,
+		typing: [], tab: "messages" as const, draft: null, confirmDelete: null, error: null,
+		scheduling: null, waiting: [], canvas: null, list: null, listView: "table" as const, note: null,
 	}),
 	subscriptions: ($) => {
 		// each time the newest message changes (on load, hydrated or fetched, and as messages arrive)
@@ -423,8 +594,59 @@ export const ConversationPageNoDeps = Html.component({
 		ClickedCallPerson: ($) => $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
 		RequestedNotifyHeader: ($, { level }) => $.evolve({ notify: level }).run(SetNotify.make({ conversation: $.props.id, level })),
 		RequestedMuteHeader: ($, { muted }) => $.evolve({ muted }).run(SetMuted.make({ conversation: $.props.id, muted })),
-		StartedTyping: ($, { actor }) => $.evolve({ typing: actor }),
-		CompletedAwaitAnswer: ($) => $.evolve({ typing: null }),
+		StartedTyping: ($, { actor }) => $.evolve({ typing: (all) => [...all.filter((a) => a.id !== actor.id), actor] }),
+		CompletedAwaitAnswer: ($) => $.evolve({ typing: [] }),
+		RequestedScheduleComposer: ($, { preset, text }) => {
+			if (text.trim() === "") return $.model
+			if (preset === "custom") {
+				const first = sendLaterChoices($.props.now)[0]
+				return $.evolve({ scheduling: { text, when: toLocalInput(first?.id ?? $.props.now), tried: false } })
+			}
+			const next = schedule($, text, preset)
+			return $.set(next.model).run(...next.commands)
+		},
+		UpdatedScheduleWhen: ($, { value }) => $.evolve({ scheduling: (s) => (s === null ? null : { ...s, when: value }) }),
+		UpdatedScheduleBody: ($, { value }) => $.evolve({ scheduling: (s) => (s === null ? null : { ...s, text: value }) }),
+		ClickedConfirmSchedule: ($) => {
+			const s = $.model.scheduling
+			if (s === null) return $.model
+			const at = fromLocalInput(s.when)
+			if (timeProblem(at, $.props.now) !== null || s.text.trim() === "") return $.evolve({ scheduling: { ...s, tried: true } })
+			const next = schedule({ ...$, model: { ...$.model, scheduling: null } }, s.text, at!)
+			return $.set(next.model).run(...next.commands)
+		},
+		// closing the dialog keeps what was written: it goes back in the composer
+		ClosedScheduleDialog: ($) => {
+			const s = $.model.scheduling
+			return s === null ? $.model : $.evolve({ scheduling: null, draft: { text: s.text, version: ($.model.draft?.version ?? 0) + 1 } })
+		},
+		SucceededScheduleMessage: ($) => $.model,
+		FailedScheduleMessage: ($, { id, reason }) => $.evolve({ waiting: (all) => all.filter((w) => w.id !== id), error: reason, note: null }),
+		PickedShortcutComposer: ($, { id }) => {
+			if (id === "summarize") return $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: null }))
+			if (id === "huddle") return $.props.call?.joined === true ? $.model : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now }))
+			if (id === "canvas" || id === "list") return $.evolve({ tab: id })
+			if (id === "remind") return $.evolve({ draft: { text: "@Dispatch remind me about ", version: ($.model.draft?.version ?? 0) + 1 } })
+			if (!workflows.some((w) => w.id === id)) return $.model
+			return $.evolve({ sent: (n) => n + 1 }).run(RunWorkflow.make({ conversation: $.props.id, workflow: id, id: `${$.props.id}-workflow-${id}-${$.model.sent}`, at: $.props.now }))
+		},
+		RequestedSummaryHeader: ($) => $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: null })),
+		ClickedSummarizeThread: ($) => $.props.thread === null ? $.model : $.emit(ConversationPageEvents.RequestedRecap({ conversation: $.props.id, parent: $.props.thread })),
+		ClickedJoinHuddle: ($) => $.props.call?.joined === true ? $.model : $.run(JoinCall.make({ conversation: $.props.id, at: $.props.now })),
+		ClickedCreateTool: ($, { tool }) => $.run(CreateTool.make({ conversation: $.props.id, tool, at: $.props.now })),
+		RequestedChangeCanvas: ($, { blocks }) => $.evolve({ canvas: blocks }).run(SaveCanvas.make({ conversation: $.props.id, blocks, at: $.props.now })),
+		RequestedShareCanvas: ($) => $.run(CopyLink.make({ path: conversationHref($.props.id) })),
+		CompletedCopyLink: ($, { ok }) => $.evolve({ note: ok ? "Link copied." : null, error: ok ? null : "Couldn’t copy the link. Copy it from the address bar instead." }),
+		RequestedViewList: ($, { view }) => $.evolve({ listView: view }),
+		RequestedAddList: ($, { title, status }) => {
+			const items = listOf($)
+			const item: ListItem = { id: `${$.props.id}-item-${items.length + 1}-${$.model.sent}`, title, status, priority: "p2", owner: $.props.me.id, due: null }
+			return $.evolve({ list: [...items, item], sent: (n) => n + 1 }).run(EditList.make({ conversation: $.props.id, at: $.props.now, add: item, change: null, remove: null }))
+		},
+		RequestedChangeList: ($, { item }) =>
+			$.evolve({ list: listOf($).map((x) => (x.id === item.id ? item : x)) }).run(EditList.make({ conversation: $.props.id, at: $.props.now, add: null, change: item, remove: null })),
+		RequestedRemoveList: ($, { id }) =>
+			$.evolve({ list: listOf($).filter((x) => x.id !== id) }).run(EditList.make({ conversation: $.props.id, at: $.props.now, add: null, change: null, remove: id })),
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -506,7 +728,54 @@ export const ConversationPageNoDeps = Html.component({
 		const files = messages.flatMap((m) => (m.attachments ?? []).length === 0 ? [] : [m])
 		const pins = messages.filter((m) => m.pinned === true)
 		const readOnly = conversation?.readOnly === true
-		const typing = model.typing === null ? [] : [model.typing]
+		const typing = model.typing
+		const mentionables = people.filter((p) => p.id !== props.me.id).map((p) => ({ id: p.id, name: p.name, kind: p.kind }))
+		const tools = AsyncResult.getOrElse(h.queries.tools, () => undefined)
+		const canvas = tools?.canvas ?? null
+		const list = tools?.list ?? null
+		// what waits to send from here: stored ones, and ones scheduled before the list caught up
+		const queued = AsyncResult.getOrElse(h.queries.scheduled, () => []).filter((x) => x.conversation === props.id)
+		const waiting = [...queued, ...model.waiting.filter((w) => !queued.some((x) => x.id === w.id))].toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at))
+		const scheduling = model.scheduling
+		const scheduleAt = scheduling === null ? null : fromLocalInput(scheduling.when)
+		const scheduleProblem = scheduling === null || !scheduling.tried ? null : scheduling.text.trim() === "" ? "Write a message to send." : timeProblem(scheduleAt, props.now)
+		const call = props.call
+		const shortcuts = [
+			...(channelLike ? [{ id: "summarize", label: "Summarize this channel", description: "Dispatch reads what’s new" }] : []),
+			{ id: "huddle", label: call?.joined === true ? "You’re in the huddle" : call !== null ? "Join the huddle" : "Start a huddle" },
+			{ id: "remind", label: "Set a reminder", description: "Ask Dispatch" },
+			...(channelLike ? [{ id: "canvas", label: "Open the canvas" }, { id: "list", label: "Open the list" }] : []),
+			...workflows.map((w) => ({ id: w.id, label: w.label, description: "Workflow" })),
+		]
+		const toolBody = model.tab === "canvas"
+			? canvas === null
+				? h.div.attrs(sx(styles.toolEmpty)).children(Empty(h, {
+					heading: "h2", title: "No canvas yet", hint: "A canvas is a doc that lives with this channel: plans, notes, decisions.",
+					actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "canvas" })).children("Create a canvas")],
+				}))
+				: ChannelCanvas(h, {
+					key: `canvas:${props.id}`,
+					props: { canvas: model.canvas === null ? canvas : { ...canvas, blocks: model.canvas }, people: people.filter((p) => p.kind === "person").map((p) => ({ id: p.id, name: p.name })), now: props.now, agentId: `team-chat-canvas:${props.id}` },
+					onEmit: {
+						RequestedChange: ({ blocks }) => ConversationPageMessage.RequestedChangeCanvas({ blocks }),
+						RequestedShare: () => ConversationPageMessage.RequestedShareCanvas(),
+					},
+				})
+			: list === null
+			? h.div.attrs(sx(styles.toolEmpty)).children(Empty(h, {
+				heading: "h2", title: "No list yet", hint: "A list tracks work with this channel: tasks, owners, status and dates.",
+				actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "list" })).children("Create a list")],
+			}))
+			: ChannelList(h, {
+				key: `list:${props.id}`,
+				props: { list: model.list === null ? list : { ...list, items: model.list }, people: people.filter((p) => p.kind === "person").map((p) => ({ id: p.id, name: p.name })), now: props.now, view: model.listView, agentId: `team-chat-list:${props.id}` },
+				onEmit: {
+					RequestedView: ({ view }) => ConversationPageMessage.RequestedViewList({ view }),
+					RequestedAdd: ({ title, status }) => ConversationPageMessage.RequestedAddList({ title, status }),
+					RequestedChange: ({ item }) => ConversationPageMessage.RequestedChangeList({ item }),
+					RequestedRemove: ({ id }) => ConversationPageMessage.RequestedRemoveList({ id }),
+				},
+			})
 		return h.div.attrs(sx(styles.page)).children(
 			// on a phone an open thread is a screen of its own, without the conversation's header
 			h.div.attrs(sx(styles.header, props.thread !== null && styles.headerHiddenNarrow)).children(
@@ -518,12 +787,15 @@ export const ConversationPageNoDeps = Html.component({
 					...(conversation?.topic === undefined ? {} : { topic: conversation.topic }),
 					...(dmWith === undefined ? {} : { presence: dmWith.presence, ...(dmWith.status === undefined ? {} : { status: dmWith.status.emoji }) }),
 					members: { total: conversation?.memberCount ?? 0, faces: membersOf.slice(0, 3).map((p) => ({ id: p.id, name: p.name, kind: p.kind })) },
-					call: props.call,
+					call: call === null ? null : { people: call.people, joined: call.joined },
+					callLabel: "Huddle",
 					notify,
 					muted,
 					tab: model.tab,
+					tabs: channelLike ? ["messages", "canvas", "list", "files", "pins"] : ["messages", "files", "pins"],
 					files: files.length,
 					pins: pins.length,
+					summarize: true,
 					back,
 					agentId: "team-chat-header",
 				},
@@ -533,11 +805,17 @@ export const ConversationPageNoDeps = Html.component({
 					RequestedMembers: () => undefined,
 					RequestedNotify: ({ level }) => ConversationPageMessage.RequestedNotifyHeader({ level }),
 					RequestedMute: ({ muted }) => ConversationPageMessage.RequestedMuteHeader({ muted }),
-					RequestedCopyLink: () => undefined,
+					RequestedCopyLink: () => ConversationPageMessage.RequestedShareCanvas(),
+					RequestedSummary: () => ConversationPageMessage.RequestedSummaryHeader(),
 				},
 			})),
 			detail === undefined
 				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
+				: model.tab === "canvas" || model.tab === "list"
+				? h.div.attrs({ role: "tabpanel", "aria-label": model.tab === "canvas" ? "Canvas" : "List", ...sx(styles.tool) }).children(
+					model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
+					tools === undefined ? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading", shape: "rows", count: 4 })) : toolBody,
+				)
 				: model.tab === "files"
 				? h.div.attrs(sx(styles.panel)).children(files.length === 0
 					? h.p.attrs(sx(styles.panelEmpty)).children("No files yet. Files people share here show up in this list.")
@@ -569,6 +847,20 @@ export const ConversationPageNoDeps = Html.component({
 						readOnly
 							? h.p.attrs(sx(styles.readOnly)).children("Only admins can post in #announcements. Reply in a thread instead.")
 							: h.div.attrs(sx(styles.composer)).children(
+								call !== null && !call.joined && h.div.attrs({ role: "region", "aria-label": "Huddle", ...sx(styles.live) }).children(
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.liveIcon) }).children(HeadphonesIcon(h)),
+									h.span.attrs(sx(styles.liveText)).children(
+										h.span.attrs(sx(styles.liveTitle)).children("A huddle is happening", h.span.attrs(sx(styles.liveTag)).children("LIVE")),
+										h.span.attrs(sx(styles.liveWho)).children(peopleIn(call.names)),
+									),
+									Button(h, { size: "sm", tone: "success" }).on("click", ConversationPageMessage.ClickedJoinHuddle()).children("Join"),
+								),
+								waiting.length > 0 && h.p.attrs(sx(styles.waiting)).children(
+									ClockIcon(h),
+									waiting.length === 1 ? `1 message scheduled for ${whenPhrase(waiting[0]!.at, props.now)}` : `${waiting.length} messages scheduled`,
+									h.a.attrs({ href: scheduledHref, ...sx(styles.waitingLink) }).children("See all"),
+								),
+								model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
 								failure !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(failure.failed),
 								model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 								Composer(h, {
@@ -577,11 +869,14 @@ export const ConversationPageNoDeps = Html.component({
 										label: `Message ${label}`,
 										agentId: `team-chat-composer:${props.id}`,
 										placeholder: `Message ${label}`,
-										mentionables: people.filter((p) => p.id !== props.me.id).map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
+										mentionables,
 										channels: conversations.filter((c) => c.kind === "public" || c.kind === "private").map((c) => ({ id: c.id, name: c.name })),
 										emoji: true,
 										editLast: true,
 										attachments: true,
+										formatting: true,
+										schedule: sendLaterChoices(props.now),
+										shortcuts,
 										initialDraft: model.draft?.text ?? detail.draft,
 									},
 									onEmit: {
@@ -590,6 +885,8 @@ export const ConversationPageNoDeps = Html.component({
 										RequestedStop: () => undefined,
 										RequestedEditLast: () => ConversationPageMessage.RequestedEditLastComposer(),
 										Drafted: ({ text }) => ConversationPageMessage.DraftedComposer({ text }),
+										RequestedSchedule: ({ preset, text }) => ConversationPageMessage.RequestedScheduleComposer({ preset, text }),
+										PickedShortcut: ({ id }) => ConversationPageMessage.PickedShortcutComposer({ id }),
 									},
 								}),
 							),
@@ -600,21 +897,27 @@ export const ConversationPageNoDeps = Html.component({
 						slots: {
 							content: parent === undefined
 								? props.thread === null ? null : Skeleton(h, { label: "Loading the thread", shape: "rows", count: 3 })
-								: Channel(h, {
-									key: `thread:${parent.id}`,
-									props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, can: ["react", "edit", "delete", "save"] },
-									onEmit: channelEvents,
-									profile,
-								}),
+								: h.div.children(
+									(parent.replies?.count ?? replies.length) > 1 && h.div.attrs(sx(styles.threadTools)).children(
+										h.button.attrs({ type: "button", ...sx(styles.summarize) }).on("click", ConversationPageMessage.ClickedSummarizeThread()).children(SparkIcon(h), "Summarize thread"),
+									),
+									Channel(h, {
+										key: `thread:${parent.id}`,
+										props: { label: "Thread", agentId: `team-chat-thread:${parent.id}`, messages: threadMessages, me: props.me.id, now: props.now, thread: true, typing, can: ["react", "edit", "delete", "save"] },
+										onEmit: channelEvents,
+										profile,
+									}),
+								),
 							composer: props.thread !== null && Composer(h, {
 								key: `reply:${props.thread}`,
 								props: {
 									label: "Reply in thread",
 									agentId: `team-chat-reply:${props.thread}`,
 									placeholder: "Reply…",
-									mentionables: people.filter((p) => p.id !== props.me.id).map((p) => ({ id: p.id, name: p.name, kind: p.kind })),
+									mentionables,
 									emoji: true,
 									hints: false,
+									formatting: true,
 									...(channelLike && !readOnly ? { broadcast: `Also send to ${label}` } : {}),
 								},
 								onEmit: {
@@ -623,11 +926,28 @@ export const ConversationPageNoDeps = Html.component({
 									RequestedStop: () => undefined,
 									RequestedEditLast: () => undefined,
 									Drafted: () => undefined,
+									RequestedSchedule: () => undefined,
+									PickedShortcut: () => undefined,
 								},
 							}),
 						},
 					}),
 				),
+			ScheduleDialog(h, {
+				key: "schedule-custom",
+				open: scheduling !== null,
+				title: "Schedule message",
+				description: `It goes to ${label} at the time you pick.`,
+				body: scheduling?.text ?? "",
+				when: scheduling?.when ?? "",
+				min: toLocalInput(props.now),
+				error: scheduleProblem,
+				confirm: "Schedule",
+				onBody: (value) => ConversationPageMessage.UpdatedScheduleBody({ value }),
+				onWhen: (value) => ConversationPageMessage.UpdatedScheduleWhen({ value }),
+				onConfirm: ConversationPageMessage.ClickedConfirmSchedule(),
+				onClose: ConversationPageMessage.ClosedScheduleDialog(),
+			}),
 			Dialog(h, {
 				key: "delete",
 				open: model.confirmDelete !== null,
@@ -648,10 +968,24 @@ export const ConversationPageNoDeps = Html.component({
 	},
 })
 
+/** "Mira Patel and Dana Ruiz are in it", "Mira Patel and 3 others are in it". */
+const peopleIn = (names: ReadonlyArray<string>) =>
+	names.length === 0 ? "Nobody’s in it yet."
+		: names.length === 1 ? `${names[0]} is in it.`
+		: names.length === 2 ? `${names[0]} and ${names[1]} are in it.`
+		: `${names[0]} and ${names.length - 1} others are in it.`
+
+const Svg = <M>(h: Html.H<M>, d: string, size = 16) =>
+	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+		.children(h.path.attrs({ d }))
+const HeadphonesIcon = <M>(h: Html.H<M>) => Svg(h, "M4 13v-1a8 8 0 0 1 16 0v1M4 13v3a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2Zm16 0v3a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2Z", 18)
+const ClockIcon = <M>(h: Html.H<M>) => Svg(h, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", 14)
+const SparkIcon = <M>(h: Html.H<M>) => Svg(h, "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6", 14)
+
 export const ConversationPage = ConversationPageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
-		GetConversation.layer, GetThread.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer,
+		GetConversation.layer, GetThread.layer, GetTools.layer, GetScheduled.layer, PostMessage.layer, EditMessage.layer, DeleteMessage.layer, ReactToMessage.layer, SaveMessage.layer,
 		MarkRead.layer, MarkUnread.layer, MarkThreadRead.layer, SaveDraft.layer, SetNotify.layer, SetMuted.layer, JoinCall.layer, ActOnCard.layer, AwaitAnswer.layer,
+		ScheduleMessage.layer, AskAgent.layer, SaveCanvas.layer, CreateTool.layer, EditList.layer, RunWorkflow.layer,
 	).pipe(Layer.provide(ChatLive)),
 ))
-

@@ -1,0 +1,63 @@
+import * as stylex from "@stylexjs/stylex"
+import { color, font, motion, radius, shadow, space } from "../../../tokens.stylex.ts"
+
+// The board's floating chrome: islands that sit over the canvas in its corners, and the square icon
+// buttons inside them. Pressing scales a button down a touch; hover tints only on a mouse.
+
+export const chrome = stylex.create({
+	island: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.xxs,
+		padding: space.xxs,
+		borderRadius: radius.lg,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.md,
+		pointerEvents: "auto",
+	},
+	icon: {
+		position: "relative",
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: { default: 36, "@media (pointer: coarse)": 44 },
+		height: { default: 36, "@media (pointer: coarse)": 44 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: radius.md,
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.fg, ":disabled": color.faint },
+		fontFamily: "inherit",
+		cursor: { default: "pointer", ":disabled": "default" },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: -2,
+		scale: { default: 1, ":active:not(:disabled)": 0.97 },
+		transitionProperty: "scale, background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+	},
+	iconOn: {
+		backgroundColor: { default: color.accent, "@media (hover: hover) and (pointer: fine)": { default: color.accent, ":hover": color.accent } },
+		color: color.accentFg,
+	},
+	iconSoft: {
+		backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } },
+		color: color.accent,
+	},
+	sep: { flexShrink: 0, width: 1, height: 20, marginInline: space.xxs, backgroundColor: color.line },
+	panel: {
+		display: "grid",
+		alignContent: "start",
+		gap: space.md,
+		padding: space.md,
+		borderRadius: radius.lg,
+		backgroundColor: color.overlay,
+		boxShadow: shadow.md,
+		pointerEvents: "auto",
+		overflowY: "auto",
+		overscrollBehavior: "contain",
+	},
+	heading: { margin: 0, color: color.muted, fontSize: font.xs, fontWeight: 500 },
+	text: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
+	sr: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
+})

@@ -465,7 +465,7 @@ export const AgentPageNoDeps = Html.component({
 								text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }),
 							}),
 							Attached: () => undefined,
-							RequestedStop: () => AgentPageMessage.RequestedStopComposer(), RequestedEditLast: () => undefined, Drafted: () => undefined,
+							RequestedStop: () => AgentPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
 						},
 					})),
 				),

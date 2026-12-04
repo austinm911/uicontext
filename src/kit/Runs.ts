@@ -276,6 +276,7 @@ const styles = stylex.create({
 	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
 	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
 	problems: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	problemWhy: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
 	problem: {
 		display: "flex",
 		flexDirection: "column",
@@ -340,6 +341,8 @@ export const RunHistoryProps = Schema.Struct({
 	selected: Schema.optional(Schema.NullOr(Schema.String)),
 	/** checkboxes and bulk replay or delete */
 	selectable: Schema.optional(Schema.Boolean),
+	/** false hides the chips that filter by outcome, for a page that filters the runs itself */
+	filters: Schema.optional(Schema.Boolean),
 	/** metadata columns to omit from the history table when the product doesn't show them */
 	hideColumns: Schema.optional(Schema.Array(Schema.Literals(["trigger", "duration", "cost"]))),
 	/** a bulk outcome or a refusal: "2 of 5 runs couldn't be replayed: the automation is off." */
@@ -573,7 +576,7 @@ export const RunHistory = Html.component({
 		const counts = { all: p.runs.length, failed: 0, succeeded: 0, active: 0, other: 0 }
 		for (const run of p.runs) counts[filterOf(run)]++
 		const kinds = (["failed", "succeeded", "active", "other"] as const).filter((f) => counts[f] > 0)
-		const filter = model.filter !== "all" && counts[model.filter] === 0 ? "all" : model.filter
+		const filter = p.filters === false || (model.filter !== "all" && counts[model.filter] === 0) ? "all" : model.filter
 		const shown = filter === "all" ? p.runs : p.runs.filter((r) => filterOf(r) === filter)
 		const groups: Array<{ readonly name: string | undefined; readonly runs: Array<RunSummary> }> = []
 		for (const run of shown) {
@@ -685,6 +688,7 @@ export const RunHistory = Html.component({
 					),
 			),
 			kinds.length > 1 &&
+				p.filters !== false &&
 				h.div.key("filters").attrs({ role: "group", "aria-label": "Show runs", ...sx(styles.filters) }).children(
 					...(["all", ...kinds] as const).map((f) =>
 						h.button
@@ -768,6 +772,8 @@ export const RunStep = Schema.Struct({
 	/** why it failed, was refused or skipped; the link opens the setting that would allow it */
 	reason: Schema.optional(Schema.String),
 	reasonHref: Schema.optional(Schema.String),
+	/** why it happened and what usually fixes it, in plain words: "The CRM allows 100 requests a minute; this import sent 340." */
+	why: Schema.optional(Schema.String),
 	durationMs: Schema.optional(Schema.Number),
 	cost: Schema.optional(Amount),
 	/** already formatted, often JSON */
@@ -1029,6 +1035,7 @@ export const RunDetail = Html.component({
 						h.li.key(s.id).attrs(sx(styles.problem)).children(
 							h.span.attrs(sx(styles.problemTitle)).children(s.title),
 							s.reason !== undefined && h.span.children(s.reason),
+							s.why !== undefined && h.p.attrs(sx(styles.problemWhy)).children(h.strong.children("Why: "), s.why),
 							(s.fix !== undefined || canReplayFromStep(run, steps, s.id)) &&
 								h.div.attrs(sx(styles.problemActions)).children(
 									s.fix !== undefined &&

@@ -16,6 +16,12 @@ const gridPlacement = {
 	message: "Write grid placement as a string, such as \"2\" or \"-1\".",
 }
 
+// Interface motion starts fast and settles: an ease-in start makes a response feel late.
+const EASE_IN = {
+	selector: "Property[key.name=/^(transition|transitionTimingFunction|animation|animationTimingFunction)$/] Literal[value=/(^|[^-])ease-in($|[^-])/]",
+	message: "Use an ease-out curve (or ease-in-out for movement on screen); ease-in makes the interface feel slow to respond.",
+}
+
 // What makes a page feel like a website on a phone, where it can be caught from the source.
 const mobile = [{
 	// a tap applies :hover and leaves it stuck until the next tap elsewhere (a gate kept in a const is
@@ -131,7 +137,7 @@ export default [
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",
 			"mobile/input-font-size": "error",
-			"no-restricted-syntax": ["error", gridPlacement, ...mobile],
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...mobile],
 		},
 	},
 	{
@@ -140,7 +146,7 @@ export default [
 		// rule on that line and say why.
 		files: ["src/**/*.ts"],
 		rules: {
-			"no-restricted-syntax": ["error", gridPlacement, ...mobile, {
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...mobile, {
 				selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
 				message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
 			}, {

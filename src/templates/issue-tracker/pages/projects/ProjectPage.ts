@@ -1,0 +1,310 @@
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Html, HtmlKeyboard } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Avatar } from "../../../../Avatar.ts"
+import { Button } from "../../../../Button.ts"
+import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { defaultView, Value } from "../../../../domain/Record.ts"
+import { ago } from "../../components/ago.ts"
+import { Textarea } from "../../../../FormControls.ts"
+import { Kbd } from "../../../../Kbd.ts"
+import { List } from "../../../../kit/List.ts"
+import { Edit } from "../../../../kit/Property.ts"
+import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { Progress } from "../../../../Progress.ts"
+import { sx } from "../../../../Sx.ts"
+import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
+import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { frame, PageBar } from "../../../shared/Frame.ts"
+import { commandOf, navigationCommands } from "../../commands.ts"
+import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
+import { PageEvents } from "../../components/scope.ts"
+import { TrackerCommands } from "../../components/TrackerCommands.ts"
+import { issueFieldsFor, IssuesTag, issueShortcuts, quietFields } from "../../domain/Issue.ts"
+import { Health, healthLabel, latestUpdate, personName, projectProgress, projectStatusLabel, teamOf, type Workspace, WorkspaceTag } from "../../domain/Workspace.ts"
+import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ListIssues } from "../../queries/ListIssues.ts"
+import { ListViews } from "../../queries/ListViews.ts"
+import { IssueTrackerRoute } from "../../routes.ts"
+import { Issues, IssuesLive } from "../../services/Issues.ts"
+
+// `/projects/:id`: one project. Its summary and properties (status, lead, members, dates, teams),
+// its milestones with their progress, the latest update with its health, and a composer to post the
+// next one ("On track", "At risk", "Off track", and what's happening). Below, its issues by
+// milestone, edited in place like any list.
+
+export const ProjectPageMessage = UiSchema.TaggedEnum({
+	PickedHealth: { health: Health },
+	UpdatedUpdateBody: { body: Schema.String },
+	SubmittedUpdate: {},
+	SucceededPostUpdate: {},
+	FailedPostUpdate: { reason: Schema.String },
+	RequestedEdit: Edit.fields,
+	RequestedOpen: { item: Schema.String },
+	RequestedCreate: { group: Schema.optional(Schema.String) },
+	SucceededEditProjectIssue: { request: Schema.String },
+	FailedEditProjectIssue: { request: Schema.String, reason: Schema.String },
+	RequestedCommand: { id: Schema.String },
+})
+type ProjectPageMessage = typeof ProjectPageMessage.Type
+
+export class PostUpdate extends Command.Service<PostUpdate>()("issue-tracker/PostUpdate", {
+	args: { project: Schema.String, health: Health, body: Schema.String },
+	success: ProjectPageMessage,
+	invalidates: () => [WorkspaceTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => (update) =>
+		issues.postUpdate(update).pipe(Effect.match({
+			onSuccess: () => ProjectPageMessage.SucceededPostUpdate(),
+			onFailure: ({ reason }) => ProjectPageMessage.FailedPostUpdate({ reason }),
+		}))))
+}
+
+export class EditProjectIssue extends Command.Service<EditProjectIssue>()("issue-tracker/EditProjectIssue", {
+	args: { request: Schema.String, id: Schema.String, key: Schema.String, value: Value },
+	success: ProjectPageMessage,
+	mode: "queue",
+	invalidates: () => [IssuesTag],
+}) {
+	static readonly layer = this.toLayer(Issues.useSync((issues) => ({ request, id, key, value }) =>
+		issues.update({ id, key, value }).pipe(Effect.match({
+			onSuccess: () => ProjectPageMessage.SucceededEditProjectIssue({ request }),
+			onFailure: (error) => ProjectPageMessage.FailedEditProjectIssue({ request, reason: error._tag === "IssueRefused" ? error.reason : "This issue no longer exists." }),
+		}))))
+}
+
+const narrow = "@container (max-width: 640px)"
+const styles = stylex.create({
+	body: { width: "100%", maxWidth: 960, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box", display: "grid", gap: space.xl },
+	icon: { width: 36, height: 36, borderRadius: radius.md, display: "grid", placeItems: "center", color: color.accentFg, fontWeight: 700, fontSize: font.base },
+	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em", lineHeight: 1.2 },
+	summary: { margin: 0, color: color.muted, fontSize: font.base, lineHeight: 1.55, maxWidth: "70ch" },
+	props: { display: "grid", gridTemplateColumns: { default: "110px minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md, alignItems: "center", margin: 0 },
+	propLabel: { color: color.muted, fontSize: font.sm, margin: 0 },
+	propValue: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, margin: 0, fontSize: font.sm, minWidth: 0 },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, height: 26, paddingInline: space.sm, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	faces: { display: "inline-flex", alignItems: "center" },
+	face: { marginInlineStart: -4 },
+	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0 },
+	card: { display: "grid", gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	cardHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
+	cardTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	updateBody: { margin: 0, fontSize: font.base, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	pendingUpdate: { opacity: 0.6 },
+	older: { display: "grid", gap: space.lg, margin: 0, padding: 0, listStyle: "none" },
+	olderItem: { display: "grid", gap: space.xs, paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	composer: { display: "grid", gap: space.md },
+	health: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	healthOption: {
+		display: "inline-flex", alignItems: "center", gap: space.xs, height: 28, paddingInline: space.md, borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
+		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+	},
+	healthOn: { borderColor: color.controlLine, backgroundColor: color.selected, color: color.fg },
+	composerFoot: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
+	error: { margin: 0, color: color.danger, fontSize: font.sm },
+	milestones: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
+	milestone: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 90px 160px", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.md, fontSize: font.sm },
+	milestoneName: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	milestoneDate: { color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	milestoneBar: { gridColumn: { default: "auto", [narrow]: "1 / -1" } },
+	issues: { display: "flex", flexDirection: "column", height: 520, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, overflow: "hidden" },
+	section: { display: "grid", gap: space.md },
+	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
+	loading: { padding: space.xl },
+})
+
+const ProjectPageModel = Schema.Struct({
+	health: Health,
+	body: Schema.String,
+	/** the update on its way, shown at once */
+	posting: Schema.NullOr(Schema.Struct({ health: Health, body: Schema.String })),
+	error: Schema.NullOr(Schema.String),
+	outcomes: Schema.Array(Outcome),
+})
+
+const emptyWorkspace: Workspace = { cycles: [], projects: [] }
+const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
+const columns = [
+	{ key: "priority", at: "start", compact: true },
+	{ key: "status", at: "start", compact: true },
+	{ key: "labels" },
+	{ key: "cycle", compact: true },
+	{ key: "estimate" },
+	{ key: "assignee", compact: true },
+] as const
+
+export const ProjectPageNoDeps = Html.component({
+	name: "ProjectPage",
+	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
+	model: ProjectPageModel,
+	message: ProjectPageMessage,
+	events: PageEvents,
+	queries: {
+		issues: { query: ListIssues, args: () => ({}) },
+		views: { query: ListViews, args: () => ({}) },
+		workspace: { query: GetWorkspace, args: () => ({}) },
+	},
+	reads: { toast: { owner: ToastProvider, optional: true } },
+	restore: (model) => ({ ...model, posting: null, outcomes: [] }),
+}).make({
+	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [] }),
+	update: {
+		PickedHealth: ($, { health }) => $.evolve({ health }),
+		UpdatedUpdateBody: ($, { body }) => $.evolve({ body, error: null }),
+		SubmittedUpdate: ($) => {
+			if ($.model.posting !== null) return $.model
+			if ($.model.body.trim() === "") return $.evolve({ error: "Say how the project is going before you post." })
+			const update = { health: $.model.health, body: $.model.body.trim() }
+			return $.evolve({ posting: update, body: "", error: null })
+				.run(PostUpdate.make({ project: $.props.id, ...update }).pipe(Command.afterRefetch("3 seconds")))
+		},
+		SucceededPostUpdate: ($) =>
+			$.evolve({ posting: null }).send(ToastProvider, showToast({ id: `update:${$.props.id}`, title: "Update posted", variant: "success", timeout: 2500 })),
+		// the words come back to the composer, so nothing is lost
+		FailedPostUpdate: ($, { reason }) => $.evolve({ posting: null, body: $.model.posting?.body ?? $.model.body, error: reason }),
+		RequestedEdit: ($, { request, item, key, value }) =>
+			$.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
+				.run(EditProjectIssue.make({ request, id: item, key, value }).pipe(Command.afterRefetch("3 seconds"))),
+		SucceededEditProjectIssue: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
+		FailedEditProjectIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
+		RequestedOpen: ($, { item }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: item } })).pipe(Command.asNoop)),
+		RequestedCreate: ($, { group }) => $.emit(PageEvents.RequestedCreate({ values: { project: $.props.id, ...(group === undefined ? {} : { milestone: group === "" ? null : group }) } })),
+		RequestedCommand: ($, { id }) => {
+			const command = commandOf(id)
+			switch (command?._tag) {
+				case "go": return $.run(Router.push(IssueTrackerRoute, command.route).pipe(Command.asNoop))
+				case "create": return $.emit(PageEvents.RequestedCreate({ values: { project: $.props.id } }))
+				case "shortcuts": return $.emit(PageEvents.RequestedShortcuts())
+				default: return $.model
+			}
+		},
+	},
+	view: (h, model) => {
+		const { now, id } = h.props
+		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
+		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
+		const loaded = AsyncResult.isSuccess(h.queries.issues) && AsyncResult.isSuccess(h.queries.workspace)
+		const project = workspace.projects.find((p) => p.id === id)
+		const fields = issueFieldsFor(workspace, all)
+		const body = () => {
+			if (!loaded) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading project", shape: "text", count: 6 }))
+			if (project === undefined) {
+				return Empty(h, { heading: "h2", title: "This project doesn’t exist", hint: "It may have been deleted.",
+					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }).children("All projects")] })
+			}
+			const progress = projectProgress(project.id, all)
+			const latest = latestUpdate(project)
+			const earlier = project.updates.slice(0, -1).reverse()
+			const records = all.filter((i) => i.values["project"] === project.id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
+			const shownUpdate = model.posting === null ? latest : { ...model.posting, author: "maya", at: now, id: "posting" }
+			const prop = (label: string, value: unknown) => [h.dt.key(`${label}:l`).attrs(sx(styles.propLabel)).children(label), h.dd.key(`${label}:v`).attrs(sx(styles.propValue)).children(value as never)]
+			return h.div.attrs(sx(styles.body)).children(
+				h.header.attrs(sx(styles.section)).children(
+					h.span.attrs({ "aria-hidden": "true", class: sx(styles.icon).class, style: `background-color:${project.color}` }).children(project.name.charAt(0)),
+					h.h1.attrs(sx(styles.title)).children(project.name),
+					h.p.attrs(sx(styles.summary)).children(project.summary),
+				),
+				h.dl.attrs(sx(styles.props)).children(
+					...prop("Status", h.span.attrs(sx(styles.chip)).children(projectStatusLabel[project.status], ` · ${Math.round(progress.share * 100)}%`)),
+					...prop("Lead", h.span.attrs(sx(styles.chip)).children(Avatar(h, { id: project.lead, name: personName(project.lead), size: "xs", decorative: true }), personName(project.lead))),
+					...prop("Members", h.span.attrs({ role: "list", "aria-label": `${project.members.length} members`, ...sx(styles.faces) }).children(
+						...project.members.map((m, i) => h.span.key(m).attrs({ role: "listitem", ...sx(i > 0 && styles.face) }).children(Avatar(h, { id: m, name: personName(m), size: "xs" }))),
+					)),
+					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now)} → ${shortDate(project.target, now)}`)),
+					...prop("Teams", project.teams.map((t) => {
+						const team = teamOf(t)
+						return h.span.key(t).attrs(sx(styles.chip)).children(
+							h.span.attrs({ "aria-hidden": "true", class: sx(styles.dot).class, style: `background-color:${team?.color ?? "currentColor"}` }),
+							team?.name ?? t,
+						)
+					})),
+				),
+				h.section.attrs({ "aria-labelledby": "project-update", ...sx(styles.card) }).children(
+					h.div.attrs(sx(styles.cardHead)).children(
+						h.h2.attrs({ id: "project-update", ...sx(styles.cardTitle) }).children("Latest update"),
+						shownUpdate !== undefined && HealthBadge(h, shownUpdate.health),
+						shownUpdate !== undefined && h.span.children(`${personName(shownUpdate.author)} · ${model.posting === null ? ago(shownUpdate.at, now) : "Posting…"}`),
+					),
+					shownUpdate === undefined
+						? h.p.attrs(sx(styles.summary)).children("No updates yet. Write the first one below.")
+						: h.p.attrs(sx(styles.updateBody, model.posting !== null && styles.pendingUpdate)).children(shownUpdate.body),
+					(model.posting === null ? earlier : project.updates.slice().reverse()).length > 0 &&
+						h.details.children(
+							h.summary.attrs(sx(styles.cardHead)).children(`Earlier updates (${(model.posting === null ? earlier : project.updates).length})`),
+							h.ul.attrs(sx(styles.older)).children(...(model.posting === null ? earlier : project.updates.slice().reverse()).map((u) =>
+								h.li.key(u.id).attrs(sx(styles.olderItem)).children(
+									h.div.attrs(sx(styles.cardHead)).children(HealthBadge(h, u.health), h.span.children(`${personName(u.author)} · ${ago(u.at, now)}`)),
+									h.p.attrs(sx(styles.updateBody)).children(u.body),
+								))),
+						),
+					h.form
+						.attrs({ "aria-label": "Post an update", novalidate: "", ...sx(styles.composer) })
+						.on("submit", ProjectPageMessage.SubmittedUpdate())
+						.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: ProjectPageMessage.SubmittedUpdate() }]), { preventDefault: true })
+						.children(
+							h.div.attrs({ role: "radiogroup", "aria-label": "Health", ...sx(styles.health) }).children(...Health.literals.map((health) =>
+								h.button.key(health)
+									.attrs({ type: "button", role: "radio", "aria-checked": String(model.health === health), ...sx(styles.healthOption, model.health === health && styles.healthOn) })
+									.on("click", ProjectPageMessage.PickedHealth({ health }))
+									.children(model.health === health ? HealthBadge(h, health) : healthLabel[health]))),
+							Textarea(h).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": model.error === null ? undefined : "true" })
+								.value(model.body).on("input", ({ value }) => ProjectPageMessage.UpdatedUpdateBody({ body: value })),
+							model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
+							h.div.attrs(sx(styles.composerFoot)).children(
+								h.span.attrs(sx(styles.propLabel)).children("Everyone on the project sees it in their inbox."),
+								Button(h, { tone: "primary", size: "sm" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
+									.children("Post update", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
+							),
+						),
+				),
+				h.section.attrs({ "aria-labelledby": "project-milestones", ...sx(styles.section) }).children(
+					h.h2.attrs({ id: "project-milestones", ...sx(styles.sectionTitle) }).children("Milestones"),
+					h.ul.attrs(sx(styles.milestones)).children(...project.milestones.map((m) => {
+						const mine = projectProgress(project.id, all, m.id)
+						return h.li.key(m.id).attrs(sx(styles.milestone)).children(
+							h.span.attrs(sx(styles.milestoneName)).children("◇ ", m.name),
+							h.span.attrs(sx(styles.milestoneDate)).children(shortDate(m.target, now)),
+							h.span.attrs(sx(styles.milestoneBar)).children(Progress(h, {
+								key: `milestone:${m.id}`, value: Math.round(mine.share * 100), label: `${m.name} progress`, hideLabel: true, size: "sm",
+								valueText: `${mine.done} of ${mine.issues} issues done`,
+							})),
+						)
+					})),
+				),
+				h.section.attrs({ "aria-labelledby": "project-issues", ...sx(styles.section) }).children(
+					h.h2.attrs({ id: "project-issues", ...sx(styles.sectionTitle) }).children(`Issues · ${progress.done} of ${progress.issues} done`),
+					h.div.attrs(sx(styles.issues)).children(List(h, {
+						key: `project:${project.id}`,
+						props: {
+							label: `${project.name} issues`, agentId: `issue-tracker-project:${project.id}`, records, fields, view: issueView, shortcuts: issueShortcuts, outcomes: model.outcomes,
+							columns, create: "New issue", rowHeight: 40, locale: "en-US",
+							empty: { title: "No issues in this project yet", create: "New issue" },
+						},
+						onEmit: {
+							RequestedEdit: (e) => ProjectPageMessage.RequestedEdit(e),
+							RequestedOpen: ({ item }) => ProjectPageMessage.RequestedOpen({ item }),
+							RequestedCreate: ({ group }) => ProjectPageMessage.RequestedCreate(group === undefined ? {} : { group }),
+							RequestedAction: () => undefined, RequestedReorder: () => undefined, RequestedView: () => undefined, Selected: () => undefined,
+						},
+					})),
+				),
+			)
+		}
+		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }] }),
+			h.div.attrs(sx(frame.scroll)).children(body()),
+			TrackerCommands(h, {
+				commands: navigationCommands(all, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),
+				onCommand: (id) => ProjectPageMessage.RequestedCommand({ id }),
+			}),
+		)] }))
+	},
+})
+
+export const ProjectPage = ProjectPageNoDeps.pipe(Component.provide(
+	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, PostUpdate.layer, EditProjectIssue.layer).pipe(Layer.provide(IssuesLive)),
+))

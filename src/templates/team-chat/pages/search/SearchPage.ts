@@ -6,13 +6,16 @@ import { AsyncResult } from "effect/reactivity"
 import { Search } from "../../../../kit/Search.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
+import { kitCitation } from "../../components/RecapPanel.ts"
 import { Conversation, Person } from "../../domain/Chat.ts"
 import { SearchChat } from "../../queries/SearchChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
 
 // `/search?q=`: every message, file, channel and person that matches, grouped. `from:`, `in:` and
-// `has:file` narrow it. The query lives in the URL, so a search can be shared and Back returns to it.
+// `has:file` narrow it. A question ("what's our discount policy") gets an answer at the top that
+// cites the messages it came from. The query lives in the URL, so a search can be shared and Back
+// returns to it.
 
 const SearchPageMessage = UiSchema.TaggedEnum({
 	RequestedSearchQuery: { query: Schema.String },
@@ -57,6 +60,13 @@ export const SearchPageNoDeps = Html.component({
 					hint: "Narrow it with from:, in: or has:file.",
 					recent: model.recent,
 					grouped: true,
+					// a question gets an answer at the top, citing the messages it read
+					answer: query.trim() === "" || value?.answer == null ? null : {
+						status: "succeeded",
+						text: value.answer.text,
+						citations: value.answer.citations.map((c, i) => kitCitation(c, i)),
+						notice: "Written by Scout from this workspace’s messages. Check the sources.",
+					},
 					agentId: "team-chat-search",
 					scopes: [
 						{ token: "from:", label: "From", values: h.props.people.filter((p) => p.kind === "person").map((p) => ({ value: `@${p.id}`, label: p.name })) },

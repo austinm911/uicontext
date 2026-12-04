@@ -24,8 +24,8 @@ const lead = WorkflowRoute.Workflow({ params: { id: "lead-intake" } })
 describe("workflow builder template", () => {
 	it("lists the workflows and opens one's editor and run history", async () => {
 		const root = start()
-		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("1 needs setup"), "the workflows load")
-		await userEvent.click(await find(root, 'ul[aria-label="Workflows"] a[href="/workflows/lead-intake"]'))
+		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("1 step needs setup"), "the workflows load")
+		await userEvent.click(await find(root, 'ul[aria-label="Sales"] a[href="/workflows/lead-intake"]'))
 		await until(() => text(root).includes("Split by company size"), "the editor shows")
 		expect(text(root)).toContain("Only continue if Email exists")
 		await userEvent.click(await find(root, 'nav[aria-label="Workflow"] a[href="/workflows/lead-intake/runs"]'))
@@ -46,16 +46,19 @@ describe("workflow builder template", () => {
 		const message = page.getByRole("textbox", { name: "Message" })
 		await userEvent.click(message)
 		await userEvent.keyboard("Welcome aboard")
+		// Configure is done: Continue opens Test, which waits for the person to run it
+		await userEvent.click(page.getByRole("button", { name: "Continue", exact: true }))
 		await userEvent.click(page.getByRole("button", { name: "Test step" }))
 		await until(() => text(root).includes("Message link"), "the test shows what the step returned")
+		await expect.element(page.getByRole("button", { name: "Test, done" })).toBeVisible()
 	})
 
 	it("lists what needs setup when publishing, and opens the step", async () => {
 		const root = start(lead)
 		await until(() => text(root).includes("Split by company size"), "the editor loads")
 		await userEvent.click(page.getByRole("button", { name: /^Publish/ }))
-		await until(() => text(root).includes("Finish setup to publish"), "the dialog lists problems")
-		await userEvent.click(page.getByRole("dialog", { name: "Publish" }).getByRole("button", { name: "Open" }))
+		await until(() => text(root).includes("Finish these steps to publish"), "the dialog lists problems")
+		await userEvent.click(page.getByRole("dialog", { name: "Publish" }).getByRole("button", { name: "Open" }).first())
 		await until(() => root.querySelector('section[aria-labelledby="step-reply-title"]') !== null, "the step's setup opens")
 		await userEvent.click(page.getByRole("button", { name: "Reconnect" }))
 		await until(() => !text(root).includes("Reconnect the account"), "the account is fixed")
@@ -68,6 +71,38 @@ describe("workflow builder template", () => {
 		await until(() => text(root).includes("Reconnected. Replay the run"), "the account reconnects")
 		await userEvent.click(page.getByRole("button", { name: "Replay from here: 3B.1. Send email" }))
 		await until(() => text(root).includes("Replay from step 3B.1"), "the replay ran")
+	})
+
+	it("adds an \"or\" group to a path's rules and says them in a sentence", async () => {
+		const root = start(lead)
+		await until(() => text(root).includes("Split by company size"), "the editor loads")
+		await userEvent.click(page.getByRole("button", { name: /Large company/ }).first())
+		await userEvent.click(page.getByRole("button", { name: "+ Add “or” group" }))
+		await userEvent.click(page.getByRole("button", { name: "Insert data into data to check, rule 2" }))
+		await userEvent.keyboard("message{Enter}")
+		await userEvent.selectOptions(page.getByRole("combobox", { name: "Comparison, rule 2" }), "contains")
+		await userEvent.click(page.getByRole("textbox", { name: "Value, rule 2" }))
+		await userEvent.keyboard("demo")
+		await userEvent.tab()
+		await until(() => text(root).includes("Passes when Company size is more than 200, or Message contains “demo”."), "the summary reads both groups")
+		expect(text(root)).toContain("The sample data passes.")
+	})
+
+	it("filters every workflow's runs, and a renamed sheet keeps failing until the step chooses it again", async () => {
+		const root = start(WorkflowRoute.History({ search: { status: "failed", workflow: "event-signups" } }))
+		await until(() => text(root).includes("3 runs of"), "the filters apply from the link")
+		expect(text(root)).toContain("Workflow: Event sign-ups to a sheet")
+		await userEvent.click(page.getByRole("button", { name: "Remove Workflow: Event sign-ups to a sheet" }))
+		await until(() => !text(root).includes("Workflow: Event sign-ups") && !text(root).includes("3 runs of"), "the chip clears its filter")
+		await userEvent.selectOptions(page.getByRole("combobox", { name: "Workflow" }), "event-signups")
+		await until(() => text(root).includes("3 runs of"), "the select filters again")
+		await userEvent.click(page.getByRole("button", { name: "Event sign-ups to a sheet", exact: true }).first())
+		await until(() => text(root).includes("renamed it “Event sign-ups (archive)”"), "the failed step says why")
+		await userEvent.click(page.getByRole("button", { name: "Replay from failed step" }))
+		await until(() => text(root).includes("Replayed. The new run is open."), "the replay ran")
+		await until(() => text(root).includes("Replay from the failed step") && text(root).includes("couldn’t find the sheet"), "and failed again, the sheet still missing")
+		// the new run may not match the filters, so they clear to show it
+		expect(text(root)).not.toContain("Outcome: Failed")
 	})
 
 	it("shows the setup instead of the canvas on a phone, with a way back", async () => {

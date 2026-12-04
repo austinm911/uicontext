@@ -1,0 +1,31 @@
+import { UiSchema } from "@effect/ui"
+import { Schema } from "effect"
+import { type Item, type Property, Value, type View } from "../../../domain/Record.ts"
+import { filterItems } from "../../../kit/Filter.ts"
+import { groupItems, sortItems } from "../../../kit/Property.ts"
+import type { IssueScope } from "../routes.ts"
+
+// What every page shares with the root: the requests a page can't serve itself (a new issue, the
+// shortcut sheet) and the issues a list page shows, in the order it shows them.
+
+/** What a page asks of the root. Every page that runs the command menu emits these. */
+export const PageEvents = UiSchema.TaggedEnum({
+	/** start a new issue with these values: the group a + was in, the cycle or project on screen */
+	RequestedCreate: { values: Schema.Record(Schema.String, Value) },
+	/** show the keyboard shortcuts */
+	RequestedShortcuts: {},
+})
+export type PageEvents = typeof PageEvents.Type
+
+/** The issues a scope holds: never the ones waiting in triage, which have a page of their own. */
+export const scopeIssues = (issues: ReadonlyArray<Item>, scope: IssueScope): ReadonlyArray<Item> =>
+	issues.filter((i) => i.values["status"] !== "triage" && (scope._tag !== "Team" || i.values["team"] === scope.team))
+
+/** The issues in the order a view shows them: filtered, sorted, then by group and sub-group. */
+export const viewOrder = (issues: ReadonlyArray<Item>, view: View, fields: ReadonlyArray<Property>): ReadonlyArray<Item> => {
+	const sorted = sortItems(filterItems(issues, view.filter, fields), fields, view.sort, "en-US")
+	const group = view.groupBy === null ? undefined : fields.find((f) => f.key === view.groupBy)
+	if (group === undefined || view.layout === "timeline") return sorted
+	const sub = view.subGroupBy == null ? undefined : fields.find((f) => f.key === view.subGroupBy)
+	return groupItems(sorted, group, {}).flatMap((g) => (sub === undefined ? g.items : groupItems(g.items, sub, {}).flatMap((s) => s.items)))
+}

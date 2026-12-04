@@ -226,6 +226,7 @@ const kindIcons: Record<ShapeKind | "auto" | "set", string> = {
 	component: "M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM7 8l4 4-4 4-4-4zM17 8l4 4-4 4-4-4z",
 	instance: "M12 3l9 9-9 9-9-9z",
 	set: "M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM7 8l4 4-4 4-4-4zM17 8l4 4-4 4-4-4z",
+	diamond: "M12 3l9 9-9 9-9-9z",
 }
 
 const iconOf = (shape: Shape) =>
