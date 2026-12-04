@@ -147,7 +147,11 @@ describe("agent studio template: Conductor parity", () => {
 		await userEvent.keyboard("{Enter}")
 		const link = await find<HTMLAnchorElement>(root, 'a[title="Open trace.log"]')
 		expect(link.href.startsWith("blob:")).toBe(true)
-		await until(() => text(root).includes("Looked at trace.log"), "the agent opens it first")
+		// once the turn ends its calls fold into one line; unfolded, the file is the first thing the agent opened
+		const turn = () => [...root.querySelectorAll("article")].find((a) => a.getAttribute("aria-label") === "Turn: These 503s keep coming")
+		await until(() => turn()?.textContent?.includes("Review the diff") === true, "the agent finishes")
+		await userEvent.click([...turn()!.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Read") === true)!)
+		await until(() => turn()?.textContent?.includes("Looked at trace.log") === true, "the agent opened it first")
 	})
 
 	it("edits the pull request's title and description", async () => {
