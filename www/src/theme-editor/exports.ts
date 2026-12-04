@@ -1,5 +1,6 @@
-import { type Pair, semantic } from "../../../tokens/source.ts"
-import { chartDefaults, cssValues, type Tokens } from "./derive.ts"
+import type { ThemeValues } from "../../../src/themeValues.ts"
+import { type Pair, roleValues, semantic, typeRoles } from "../../../tokens/source.ts"
+import { chartDefaults, cssValues, flatTypography, roleGroupNames, type Tokens } from "./derive.ts"
 import { fonts, type ThemeSpec } from "./spec.ts"
 
 // What the editor hands over: a StyleX theme file for an app, the same values as a tokens/source.ts
@@ -7,7 +8,7 @@ import { fonts, type ThemeSpec } from "./spec.ts"
 // each one whole, because a StyleX theme replaces every variable of its group.
 
 type Group = keyof Tokens
-const groups: ReadonlyArray<Group> = ["color", "status", "priority", "choice", "font", "space", "radius", "shadow", "chart", "series"]
+const groups: ReadonlyArray<Group> = ["color", "status", "priority", "choice", "font", "space", "radius", "shadow", "chart", "series", ...roleGroupNames]
 const chartGroups: ReadonlyArray<Group> = ["chart", "series"]
 
 const lit = (s: string) => JSON.stringify(s)
@@ -24,6 +25,7 @@ const defaults = cssValues({
 	shadow: semantic.shadow,
 	chart: chartDefaults,
 	series: { color: chartDefaults.s1 },
+	...roleValues("default"),
 } as Tokens)
 
 /** The groups whose values differ from the token set's. */
@@ -73,10 +75,14 @@ export const sourceEntry = (tokens: Tokens, name = "brand"): string => {
 	// the chart palette isn't part of tokens/source.ts
 	const changed = changedGroups(tokens).filter((g) => !chartGroups.includes(g))
 	const body = changed.flatMap((g) => {
-		const values = tokens[g] as Readonly<Record<string, string | Pair>>
+		const values = tokens[g] as Readonly<Record<string, string | Pair | Readonly<Record<string, string>>>>
 		return [
 			`\t\t${g}: {`,
-			...Object.entries(values).map(([k, v]) => (typeof v === "string" ? `\t\t\t${k}: ${lit(v)},` : pairLine(k, v))),
+			...Object.entries(values).map(([k, v]) =>
+				typeof v === "string" ? `\t\t\t${k}: ${lit(v)},`
+					: "light" in v ? pairLine(k, v as Pair)
+					: `\t\t\t${k}: { ${Object.entries(v).map(([key, value]) => `${key}: ${lit(value)}`).join(", ")} },`,
+			),
 			"\t\t},",
 		]
 	})
@@ -110,3 +116,77 @@ export const registryItem = (file: string): string =>
 	) + "\n"
 
 export const installCommand = `npx shadcn@latest add checkfu/uicontext/themes ./${registryFileName}`
+
+// ---- a design language as CSS variables and JSON ----------------------------------------------------
+
+const kebab = (s: string) => s.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)
+const lightDark = (pair: Pair) => `light-dark(${pair.light}, ${pair.dark})`
+const pairedShadow = (pair: Pair) => {
+	const split = (v: string) => v.split(/,\s*(?![^()]*\))/u).map((layer) => {
+		const at = layer.indexOf("rgb(")
+		return { geometry: layer.slice(0, at).trim(), rgb: layer.slice(at).trim() }
+	})
+	const dark = split(pair.dark)
+	return split(pair.light).map((l, i) => `${l.geometry} light-dark(${l.rgb}, ${dark[i]?.rgb ?? l.rgb})`).join(", ")
+}
+
+/**
+ * Every role of a language as plain CSS custom properties, named for what they are
+ * (`--surface-canvas`, `--type-page-title-size`), for a stylesheet, a prototype or another framework.
+ */
+export const cssVariables = (values: ThemeValues, selector = ":root"): string => {
+	const lines: Array<string> = []
+	const group = (name: string, entries: Readonly<Record<string, string | Pair>>, shadow = false) => {
+		lines.push(`\t/* ${name} */`)
+		for (const [key, value] of Object.entries(entries)) {
+			lines.push(`\t--${kebab(name)}-${kebab(key)}: ${typeof value === "string" ? value : shadow ? pairedShadow(value) : lightDark(value)};`)
+		}
+	}
+	group("surface", values.surface)
+	group("signal", values.signal)
+	group("font", values.family)
+	lines.push("\t/* type */")
+	for (const [key, value] of Object.entries(flatTypography(values.typography, values.family))) lines.push(`\t--type-${kebab(key)}: ${value};`)
+	group("weight", values.weight)
+	group("stroke", values.stroke)
+	group("corner", values.corner)
+	group("elevation", values.elevation, true)
+	group("density", values.density)
+	group("icon", values.icon)
+	group("tempo", values.tempo)
+	const scheme = values.scheme === "system" ? "light dark" : values.scheme
+	return [`/* ${values.label}: a UiContext design language. */`, `${selector} {`, `\tcolor-scheme: ${scheme};`, ...lines, "}", ""].join("\n")
+}
+
+/** A language's roles as JSON, each type role whole: for a design tool or a build step. */
+export const tokensJson = (values: ThemeValues): string =>
+	JSON.stringify(
+		{
+			name: values.name,
+			label: values.label,
+			scheme: values.scheme,
+			surface: values.surface,
+			signal: values.signal,
+			family: values.family,
+			typography: Object.fromEntries(typeRoles.map((role) => [role, values.typography[role]])),
+			weight: values.weight,
+			stroke: values.stroke,
+			corner: values.corner,
+			elevation: values.elevation,
+			density: values.density,
+			icon: values.icon,
+			tempo: values.tempo,
+		},
+		null,
+		"\t",
+	) + "\n"
+
+/** How an app applies a language the registry ships. */
+export const styleXUsage = (name: string) =>
+	[
+		`import { ${name}, ${name}Scheme } from "./ui/uicontext/components/themes.stylex.ts"`,
+		"",
+		`// every group ${name} sets, and the scheme it starts in`,
+		`h.div.attrs(sx(...${name}, ${name}Scheme)).children(app)`,
+		"",
+	].join("\n")
