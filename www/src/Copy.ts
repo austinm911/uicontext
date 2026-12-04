@@ -4,7 +4,10 @@ import { Effect, Schema } from "effect"
 import { Icon } from "./icons.ts"
 
 // The docs' copy button: an icon that turns into a check once the text is on the clipboard. With
-// `page`, it copies the page it's on as Markdown instead of a fixed value.
+// `page`, it copies the page's Markdown twin (the head's `rel="alternate"` link) instead of a fixed
+// value: as it is, or with a line asking an AI chat to use it.
+
+const Page = Schema.Literals(["markdown", "chat"])
 
 const Message = UiSchema.TaggedEnum({
 	ClickedCopy: {},
@@ -12,12 +15,37 @@ const Message = UiSchema.TaggedEnum({
 	CompletedFeedbackDelay: { attempt: Schema.Number },
 })
 
+/** The address of the page's Markdown twin, from the head. */
+export const twinHref = (): string | undefined =>
+	document.querySelector<HTMLLinkElement>('link[rel="alternate"][type="text/markdown"]')?.href
+
+/** The page's Markdown; for a chat, after a line that says what it is and where it came from. */
+const pageText = async (page: typeof Page.Type): Promise<string> => {
+	const href = twinHref()
+	if (href === undefined) throw new Error("This page has no Markdown.")
+	const response = await fetch(href)
+	if (!response.ok) throw new Error(`${href} answered ${response.status}.`)
+	const markdown = await response.text()
+	return page === "markdown"
+		? markdown
+		: `Here is a page from the UiContext docs (${location.origin}${location.pathname}), components for Effect UI and StyleX. Use it to answer my questions.\n\n${markdown}`
+}
+
+/**
+ * Writes text that is still loading. Safari allows the write only during the click, so it takes the
+ * pending text as a ClipboardItem; a browser without one waits for the text, then writes it.
+ */
+const writeLater = (text: Promise<string>): Promise<void> =>
+	typeof ClipboardItem === "function"
+		? navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then((value) => new Blob([value], { type: "text/plain" })) })])
+		: text.then((value) => navigator.clipboard.writeText(value))
+
 const WriteClipboard = Command.make(
 	"Site.WriteClipboard",
-	{ args: { value: Schema.String, page: Schema.Boolean, attempt: Schema.Number }, mode: "switch" },
+	{ args: { value: Schema.String, page: Schema.optional(Page), attempt: Schema.Number }, mode: "switch" },
 	({ value, page, attempt }) =>
 		Effect.tryPromise({
-			try: () => navigator.clipboard.writeText(page ? pageMarkdown() : value),
+			try: () => (page === undefined ? navigator.clipboard.writeText(value) : writeLater(pageText(page))),
 			catch: () => "ClipboardUnavailable" as const,
 		}).pipe(
 			Effect.match({
@@ -41,8 +69,10 @@ export const CopyIcon = Html.component({
 		label: Schema.String,
 		/** a visible label beside the icon: "Copy page" */
 		text: Schema.optional(Schema.String),
-		/** copy the page as Markdown instead of `value` */
-		page: Schema.optional(Schema.Boolean),
+		/** copy the page's Markdown instead of `value`: as it is, or for an AI chat */
+		page: Schema.optional(Page),
+		/** a class besides `copy-icon`, for a menu item */
+		className: Schema.optional(Schema.String),
 	}),
 	model: Schema.Struct({ attempt: Schema.Number, feedback: Schema.Literals(["idle", "copied", "failed"]) }),
 	message: Message,
@@ -53,7 +83,7 @@ export const CopyIcon = Html.component({
 		ClickedCopy: ($) => {
 			const attempt = $.model.attempt + 1
 			return $.evolve({ attempt, feedback: "idle" })
-				.run(WriteClipboard.make({ value: $.props.value, page: $.props.page === true, attempt }))
+				.run(WriteClipboard.make({ value: $.props.value, page: $.props.page, attempt }))
 		},
 		CompletedCopy: ($, { attempt, copied }) =>
 			attempt !== $.model.attempt ? $.model
@@ -61,11 +91,12 @@ export const CopyIcon = Html.component({
 		CompletedFeedbackDelay: ($, { attempt }) => (attempt === $.model.attempt ? $.evolve({ feedback: "idle" }) : $.model),
 	},
 	view: (h, { feedback }) => {
-		const { label, text } = h.props
+		const { label, text, className } = h.props
+		const base = text === undefined ? "copy-icon" : "copy-icon copy-icon--text"
 		return h.button
 			.attrs({
 				type: "button",
-				class: text === undefined ? "copy-icon" : "copy-icon copy-icon--text",
+				class: className === undefined ? base : `${base} ${className}`,
 				"aria-label": text === undefined ? label : undefined,
 				title: text === undefined ? label : undefined,
 				"data-state": feedback,
@@ -84,43 +115,3 @@ export const CopyIcon = Html.component({
 			)
 	},
 })
-
-/** The page's article as Markdown: headings, paragraphs, lists, tables and code, without controls. */
-export const pageMarkdown = (): string => {
-	const root = document.querySelector("[data-copy-page]")
-	if (root === null) return document.title
-	const blocks: Array<string> = []
-	const text = (node: Node): string => {
-		if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ""
-		if (!(node instanceof HTMLElement) || node.hasAttribute("data-copy-skip")) return ""
-		const inner = [...node.childNodes].map(text).join("")
-		if (node.tagName === "CODE") return `\`${inner}\``
-		if (node.tagName === "A" && node.getAttribute("href")?.startsWith("http")) return `[${inner}](${node.getAttribute("href")})`
-		return inner
-	}
-	const walk = (node: Element) => {
-		if (!(node instanceof HTMLElement) || node.hasAttribute("data-copy-skip")) return
-		const tag = node.tagName
-		if (/^H[1-4]$/u.test(tag)) {
-			blocks.push(`${"#".repeat(Number(tag[1]))} ${node.textContent?.trim() ?? ""}`)
-		} else if (tag === "P") {
-			const line = text(node).trim()
-			if (line !== "") blocks.push(line)
-		} else if (tag === "PRE") {
-			const code = [...node.querySelectorAll(".line")].map((line) => line.textContent ?? "").join("\n") || (node.textContent ?? "")
-			blocks.push(`\`\`\`${node.dataset["lang"] ?? ""}\n${code.replace(/\n$/u, "")}\n\`\`\``)
-		} else if (tag === "UL" || tag === "OL") {
-			blocks.push([...node.children].map((li, i) => `${tag === "OL" ? `${i + 1}.` : "-"} ${text(li).trim()}`).join("\n"))
-		} else if (tag === "TABLE") {
-			const rows = [...node.querySelectorAll("tr")].map((tr) => [...tr.children].map((cell) => text(cell).trim().replaceAll("|", "\\|")))
-			const [head, ...body] = rows
-			if (head !== undefined) {
-				blocks.push([`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...body.map((r) => `| ${r.join(" | ")} |`)].join("\n"))
-			}
-		} else {
-			for (const child of node.children) walk(child)
-		}
-	}
-	walk(root)
-	return `${blocks.join("\n\n")}\n\nSource: ${location.href}\n`
-}
