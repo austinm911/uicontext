@@ -5,7 +5,7 @@
 //   @import "tailwindcss";
 //   @import "./base.css" layer(base);
 //   @import "./ui/uicontext/tailwind-theme.css";
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 

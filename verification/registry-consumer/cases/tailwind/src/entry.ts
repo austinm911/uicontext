@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { BrowserHost, Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { Badge } from "./ui/uicontext/components/Badge.ts"
 import { Button, buttonStyle } from "./ui/uicontext/components/Button.ts"
