@@ -7,6 +7,7 @@ import { applyChange, inBox, matches, me, parseAddresses, parseSearch, replySubj
 import { MailRoute } from "../../src/templates/email/routes.ts"
 import { Mail, MailFixture } from "../../src/templates/email/services/Mail.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
+import { sampleMillis } from "../../src/templates/shared/clock.ts"
 
 // The mail client's sample service, checked as a backend would have to behave (every change can
 // be undone, a send waits out its window, a block lets mail back in on undo), and the pure pieces
@@ -15,7 +16,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 const run = <A, E>(effect: Effect.Effect<A, E, Mail>, fixture: "sample" | "worst" | "empty" = "sample") =>
 	Effect.runPromise(effect.pipe(Effect.provide(Mail.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(MailFixture, fixture)))))))
 
-const now = () => new Date().toISOString()
+const now = () => new Date(sampleMillis()).toISOString()
 
 describe("email: sample Mail service", () => {
 	it("holds about 120 believable messages in conversations, with drafts, a scheduled send and labels", () =>
@@ -63,12 +64,12 @@ describe("email: sample Mail service", () => {
 	it("snoozes out of the inbox and refuses a time in the past", () =>
 		run(Effect.gen(function* () {
 			const mail = yield* Mail
-			const until = new Date(Date.now() + 3 * 86_400_000).toISOString()
+			const until = new Date(sampleMillis() + 3 * 86_400_000).toISOString()
 			yield* mail.change(["t2"], { _tag: "Snooze", until })
 			const t2 = (yield* mail.threads).find((t) => t.id === "t2")!
 			expect([inBox(t2, "inbox", now()), inBox(t2, "snoozed", now())]).toEqual([false, true])
 			// once the time comes it's back in the inbox
-			expect(inBox(t2, "inbox", new Date(Date.now() + 4 * 86_400_000).toISOString())).toBe(true)
+			expect(inBox(t2, "inbox", new Date(sampleMillis() + 4 * 86_400_000).toISOString())).toBe(true)
 			const refused = yield* Effect.flip(mail.change(["t2"], { _tag: "Snooze", until: "2020-01-01T00:00:00.000Z" }))
 			expect(refused.reason).toBe("Pick a time in the future.")
 		})))
@@ -99,7 +100,7 @@ describe("email: sample Mail service", () => {
 			yield* mail.send(draft, null)
 			yield* TestClock.adjust("6 seconds")
 			const thread = yield* mail.thread("t4")
-			expect(thread.messages.at(-1)).toMatchObject({ from: me, body: "See you there\n\nMaya" })
+			expect(thread.messages.at(-1)).toMatchObject({ from: me, body: "See you there\n\nChioma" })
 			const late = yield* Effect.flip(mail.cancelSend("dx"))
 			expect(late.reason).toBe("It’s already sent.")
 		}).pipe(Effect.provide(Mail.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), TestClock.layer())), Effect.runPromise))

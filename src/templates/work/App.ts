@@ -8,10 +8,11 @@ import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { AppShell } from "../../kit/AppShell.ts"
 import { type AppAccess, PermissionList } from "../../kit/PermissionSheet.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
+import { iconStroke } from "../../IconStroke.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space } from "../../tokens.stylex.ts"
-import { clock, clockStart, timeZone } from "../shared/clock.ts"
+import { clock, clockStart } from "../shared/clock.ts"
 import { frame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { Sidebar } from "./components/Sidebar.ts"
@@ -89,10 +90,10 @@ const WorkAgent = Agent.contract({
 	},
 })
 
-const greetingAt = (now: string) => {
-	const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone }).format(new Date(now)))
-	return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-}
+/** Work's mark: a box with a check, for work handed over and done. */
+const WorkMark = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w180) })
+		.children(h.path.attr("d", "M3 8.5 6.5 12 13 4.5"))
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
@@ -144,7 +145,7 @@ export const WorkAppNoDeps = Html.component({
 		const main = () => {
 			if (overview === undefined) return h.div.attrs(sx(styles.page)).children(Skeleton(h, { label: "Loading", shape: "rows", count: 6 }))
 			switch (route._tag) {
-				case "Home": return HomePage(h, { key: "home", props: { apps, plugins: overview.plugins, sidebarId: SIDEBAR, greeting: greetingAt(now) } })
+				case "Home": return HomePage(h, { key: "home", props: { apps, plugins: overview.plugins, sidebarId: SIDEBAR } })
 				case "Scheduled": return ScheduledPage(h, { key: "scheduled", props: { scheduled: overview.scheduled, now, sidebarId: SIDEBAR } })
 				case "Task": return task === undefined
 					? h.div.attrs(sx(styles.page)).children(Empty(h, { heading: "h2", title: "This task doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a task")] }))
@@ -158,7 +159,7 @@ export const WorkAppNoDeps = Html.component({
 				onEmit: () => undefined,
 				slots: {
 					sidebarHeader: h.a.attrs({ href: homeHref, ...sx(styles.brand) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("✳"),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(WorkMark(h)),
 						"Work",
 					),
 					sidebar: Sidebar(h, {

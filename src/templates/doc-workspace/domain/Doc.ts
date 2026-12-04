@@ -216,18 +216,18 @@ export const homePage = "p-home"
 export const company = "Oakline"
 
 /** The person using the app. With sign-in, this comes from the session. */
-export const me: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
+export const me: Actor = { id: "freya", name: "Freya Lindgren", kind: "person" }
 export const people: ReadonlyArray<Actor> = [
 	me,
 	{ id: "ana", name: "Ana Ruiz", kind: "person" },
-	{ id: "theo", name: "Theo Robinson", kind: "person" },
+	{ id: "theo", name: "Theo Lambert", kind: "person" },
 	{ id: "iris", name: "Iris Park", kind: "person" },
 	{ id: "sam", name: "Sam Okafor", kind: "person" },
-	{ id: "priya", name: "Priya Nair", kind: "person" },
-	{ id: "jonas", name: "Jonas Weber", kind: "person" },
+	{ id: "priya", name: "Priya Pillai", kind: "person" },
+	{ id: "jonas", name: "Jonas Brandt", kind: "person" },
 	{ id: "lena", name: "Lena Duarte", kind: "person" },
-	{ id: "kofi", name: "Kofi Mensah", kind: "person" },
-	{ id: "grace", name: "Grace Liu", kind: "person" },
+	{ id: "kofi", name: "Kofi Darko", kind: "person" },
+	{ id: "grace", name: "Grace Tan", kind: "person" },
 	{ id: "scribe", name: "Scribe", kind: "agent" },
 ]
 /** A person's name by id; the id itself for someone who left. */

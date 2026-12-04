@@ -96,7 +96,7 @@ describe("workflow builder: sample Workflows service", () => {
 				{ step: "reply", text: "Reconnect the account" }, { step: "has-email", text: "Test this step" }, { step: "notify", text: "Test this step" },
 			])
 			expect((yield* Effect.flip(workflows.setOn("lead-intake", true)))._tag).toBe("NeverPublished")
-			yield* workflows.connect("mail", "mail-maya")
+			yield* workflows.connect("mail", "mail-tariq")
 			for (const step of ["has-email", "notify", "reply"]) expect((yield* workflows.testStep("lead-intake", step, at)).status).toBe("succeeded")
 			const published = yield* workflows.publish("lead-intake", "First version", at)
 			expect(published).toMatchObject({ live: 1, status: "on", changed: false })
@@ -116,7 +116,7 @@ describe("workflow builder: sample Workflows service", () => {
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
 			const [failed] = yield* workflows.runs("lead-intake")
-			yield* workflows.connect("mail", "mail-maya")
+			yield* workflows.connect("mail", "mail-tariq")
 			const replay = yield* workflows.replayFromStep("lead-intake", failed!.id, "size", at)
 			const steps = (yield* workflows.run("lead-intake", replay.id))!.steps
 			expect(steps.filter((s) => s.reused === true).map((s) => s.id)).toEqual(["form", "has-email"])
@@ -228,7 +228,7 @@ describe("workflow builder: templates, folders and connections", () => {
 	it("counts the workflows each account signs in for, and disconnects one", () =>
 		run(Effect.gen(function* () {
 			const workflows = yield* Workflows
-			expect((yield* workflows.connections).find((c) => c.id === "mail-maya")?.usedIn).toBe(2)
+			expect((yield* workflows.connections).find((c) => c.id === "mail-tariq")?.usedIn).toBe(2)
 			yield* workflows.disconnect("mail-team")
 			expect((yield* workflows.connections).some((c) => c.id === "mail-team")).toBe(false)
 			expect((yield* workflows.list).find((w) => w.id === "event-signups")?.problems).toBe(1)

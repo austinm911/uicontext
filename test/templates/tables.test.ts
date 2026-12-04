@@ -4,6 +4,7 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { tableOf } from "../../src/templates/tables/domain/Base.ts"
 import { TablesRoute } from "../../src/templates/tables/routes.ts"
 import { Base } from "../../src/templates/tables/services/Base.ts"
+import { sampleMillis } from "../../src/templates/shared/clock.ts"
 
 // The database's sample service: what a backend must do for the template to work, checked against
 // the in-memory implementation, and the routes every screen links with.
@@ -102,7 +103,7 @@ describe("database: sample dates", () => {
 			const base = yield* Base
 			const fieldwork = (yield* base.records("Companies")).find((r) => r.title === "Fieldwork")!
 			// written as renewing 18 days after the sample's day
-			const days = (Date.parse(String(fieldwork.values["renewal"])) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000
+			const days = (Date.parse(String(fieldwork.values["renewal"])) - Date.parse(new Date(sampleMillis()).toISOString().slice(0, 10))) / 86_400_000
 			expect(days).toBe(18)
 		})))
 })

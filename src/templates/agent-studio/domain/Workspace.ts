@@ -251,7 +251,7 @@ export const currentCall = (w: Workspace) => {
 export const usageOf = (w: Workspace) => chatsOf(w).flatMap((c) => c.turns).reduce((sum, t) => ({ tokens: sum.tokens + t.tokens, cost: sum.cost + t.cost }), { tokens: 0, cost: 0 })
 
 /** The person using the app. With sign-in, this comes from the session. */
-export const me = { id: "maya", name: "Maya Chen", meta: "Fieldwork" } as const
+export const me = { id: "rohan", name: "Rohan Mehta", meta: "Fieldwork" } as const
 
 /** A plan's monthly budget, for the usage page. */
 export const budget = { dollars: 400, resets: "2026-12-31" } as const
