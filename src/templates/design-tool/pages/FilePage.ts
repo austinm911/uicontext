@@ -1,4 +1,4 @@
-import { Command, Component, Mount, Router, Subscription, UiSchema } from "@effect/ui"
+import { Command, Component, Mount, Router, Subscription, UiSchema, type View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
@@ -529,7 +529,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
-		fontSize: font.md,
+		fontSize: font.base,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -1230,7 +1230,7 @@ export const FilePageNoDeps = Html.component({
 				const s = sel[0]
 				if (s === undefined) return h.p.attrs(sx(styles.empty)).children(m.wires.length === 0 ? "Select a layer, then drag its + onto a frame to link them." : `${m.wires.length === 1 ? "1 link" : `${m.wires.length} links`} on this page. Select a layer to change its link, or press Present.`)
 				const wire = m.wires.find((w) => w.from === s.id)
-				const field = (id: string, label: string, control: ReturnType<typeof h.select>) =>
+				const field = <C extends View.Input<FilePageMessage>>(id: string, label: string, control: C) =>
 					h.div.key(id).attrs(sx(styles.fieldRow)).children(h.label.attrs({ for: id, ...sx(styles.hint) }).children(label), control)
 				return h.div.attrs(sx(styles.group)).children(
 					h.div.attrs(sx(styles.devHead)).children(
