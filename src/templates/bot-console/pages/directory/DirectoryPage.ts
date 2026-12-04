@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { relativeTime } from "../../../../domain/Time.ts"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
+import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
@@ -74,6 +75,7 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 		h.header.attrs(sx(styles.head)).children(
 			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
 			h.h1.attrs({ id: "directory-title", ...sx(styles.title) }).children("All bots"),
+			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(TemplateIcon(h, "plus", 14), "New bot"),
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.ul.attrs({ "aria-label": "Bots", ...sx(styles.grid) }).children(
 			bots.map((bot) => {

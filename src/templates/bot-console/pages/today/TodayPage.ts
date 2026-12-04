@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatTime, relativeTime } from "../../../../domain/Time.ts"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
+import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
@@ -20,7 +21,9 @@ const phone = "@container today (max-width: 639px)"
 
 const styles = stylex.create({
 	root: { containerName: "today", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
-	bar: { display: { default: "none", [phone]: "flex" }, alignItems: "center", minHeight: 48, paddingInline: space.sm },
+	// a phone's header: the sidebar's button, the page's name and New bot
+	bar: { display: { default: "none", [phone]: "flex" }, alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.sm, flexShrink: 0 },
+	barName: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 600 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	page: { display: "flex", flexDirection: "column", gap: space.xxl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
@@ -94,7 +97,11 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 		)
 
 	return h.div.attrs(sx(styles.root)).children(
-		h.div.attrs(sx(styles.bar)).children(SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" })),
+		h.header.attrs(sx(styles.bar)).children(
+			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
+			h.p.attrs(sx(styles.barName)).children("Today"),
+			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(TemplateIcon(h, "plus", 14), "New bot"),
+		),
 		h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.page)).children(
 			h.header.attrs(sx(styles.hello)).children(
 				h.h1.attrs(sx(styles.title)).children(`${greetingAt(now)}, ${me.name.split(" ")[0]}`),
