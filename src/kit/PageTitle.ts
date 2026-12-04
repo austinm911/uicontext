@@ -1,5 +1,5 @@
-import { Command, Component, Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Random, Schema, Stream } from "effect"
 import { Can } from "../domain/Permission.ts"

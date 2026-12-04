@@ -1,4 +1,4 @@
-import { Command, UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Value } from "../../../domain/Record.ts"
 import { HelpdeskTag, Status } from "../domain/Helpdesk.ts"

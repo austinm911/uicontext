@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatStamp, relativeTime } from "../../../domain/Time.ts"
 import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"

@@ -1,4 +1,4 @@
-import { BrowserHost, Html } from "@effect/ui/html"
+import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { FormField, Input } from "./ui/uicontext/components/FormControls.ts"
 import "./base.css"

@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { PageDetail, PageNotFound, PagesTag } from "../domain/Doc.ts"
 import { Docs } from "../services/Docs.ts"

@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { InspectPanel } from "../../../../src/canvas/InspectPanel.ts"
 import type { Shape } from "../../../../src/canvas/Scene.ts"

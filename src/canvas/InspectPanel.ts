@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../CopyButton.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"

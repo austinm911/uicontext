@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Kbd } from "../../../../src/Kbd.ts"
 
 // "mod" is ⌘ on a Mac and Ctrl elsewhere

@@ -1,13 +1,13 @@
 // The server entry `HtmlServerVite` builds: `vite build` renders every page in `prerender` to static
 // HTML with the same `Site` the browser hydrates, so crawlers and link previews read each page's
 // content, title and description. Unknown paths prerender to `404.html`.
-import { Router } from "@effect/ui"
-import { HtmlServer } from "@effect/ui/html"
-import { layerHttp } from "@effect/ui/html/HtmlServerHttp"
+import { Router } from "effect/ui"
+import { HtmlServer } from "effect/ui/html"
+import { layerHttp } from "effect/ui/html/HtmlServerHttp"
 import { Context, Effect, Layer, Scope } from "effect"
 import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpServerResponse from "effect/http/HttpServerResponse"
-import { document } from "virtual:@effect/ui/document"
+import { document } from "virtual:effect/ui/document"
 import { starters } from "../../scripts/starters.ts"
 import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"

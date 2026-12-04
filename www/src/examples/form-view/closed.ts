@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { FormConfig } from "../../../../src/domain/Record.ts"
 import { FormView } from "../../../../src/kit/FormView.ts"

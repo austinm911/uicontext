@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import { Effect, Queue, Schema, Stream } from "effect"
 
 // How files reach an upload control besides its picker: dragged onto it, dragged anywhere on the

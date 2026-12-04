@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { ApiEntry, ApiRow } from "../../scripts/api-reference.ts"
 import { api } from "./generated/api.ts"

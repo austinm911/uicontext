@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { PersonaAvatar } from "../../../../src/kit/Persona.ts"
 
 // the face follows what the agent is doing: it bobs while it works, and a dot asks for you

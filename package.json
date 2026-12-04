@@ -30,8 +30,6 @@
     "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run quality && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
   },
   "dependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
     "@stylexjs/stylex": "0.19.2",
     "effect": "4.2.0"
   },
@@ -54,7 +52,6 @@
     "webmcp-types": "0.2.1"
   },
   "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
     "effect": "4.2.0"
   }
 }

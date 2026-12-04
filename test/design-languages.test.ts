@@ -1,4 +1,4 @@
-import { Story } from "@effect/ui/testing"
+import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { amountOf, ThemeSignature } from "../src/ThemeSignature.ts"

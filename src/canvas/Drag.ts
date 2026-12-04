@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import { Effect, Queue, Stream } from "effect"
 
 // A drag on one element, as messages: where the pointer is inside the element (0 to 1 on each

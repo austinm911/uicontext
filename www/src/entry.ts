@@ -1,5 +1,5 @@
-import { Router } from "@effect/ui"
-import { BrowserRouter, HtmlHydrate } from "@effect/ui/html"
+import { Router } from "effect/ui"
+import { BrowserRouter, HtmlHydrate } from "effect/ui/html"
 import { Effect, Option } from "effect"
 import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"

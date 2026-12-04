@@ -1,4 +1,4 @@
-import { BrowserHost, Html } from "@effect/ui/html"
+import { BrowserHost, Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { RouteNav } from "./ui/uicontext/components/kit/RouteNav.ts"

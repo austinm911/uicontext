@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import { Effect, Stream } from "effect"
 
 const focusable = "button:not([aria-disabled=true]), select, input, a[href], [tabindex]:not([tabindex='-1'])"

@@ -1,5 +1,5 @@
-import { Command, Component, Router, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Router, UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import * as Agent from "../../agent/Agent.ts"
