@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 
 // K-TASK-TREE: assistants and the tasks each one owns, as a sidebar. An assistant row (face, name,
@@ -60,13 +60,13 @@ const styles = stylex.create({
 	sectionLabel: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	list: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	assistant: { position: "relative", display: "flex", flexDirection: "column" },
-	line: { position: "relative", display: "flex", alignItems: "center", borderRadius: radius.md,
+	line: { position: "relative", display: "flex", alignItems: "center", borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } } },
 	lineCurrent: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
 	link: {
 		display: "flex", alignItems: "center", gap: space.md, flexGrow: 1, minWidth: 0,
-		minHeight: { default: 30, "@media (pointer: coarse)": 40 },
-		paddingInlineStart: space.md, paddingInlineEnd: space.sm, borderRadius: radius.md,
+		minHeight: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		paddingInlineStart: space.md, paddingInlineEnd: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none", fontSize: font.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
@@ -75,7 +75,7 @@ const styles = stylex.create({
 	// the star sits in the row's end padding, before the age; off stars wait for hover or focus
 	star: {
 		display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, padding: 0, marginInlineEnd: space.xs,
-		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		borderWidth: 0, borderRadius: corner.tag, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer",
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 0 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -91,14 +91,14 @@ const styles = stylex.create({
 		color: color.muted,
 		"::before": {
 			content: '""', position: "absolute", insetInlineStart: 18, top: -2, height: "calc(50% + 2px)", width: 7,
-			borderInlineStartWidth: 1, borderBottomWidth: 1, borderInlineStartStyle: "solid", borderBottomStyle: "solid",
-			borderColor: color.lineStrong, borderEndStartRadius: 5,
+			borderInlineStartWidth: stroke.hairline, borderBottomWidth: stroke.hairline, borderInlineStartStyle: "solid", borderBottomStyle: "solid",
+			borderColor: color.lineStrong, borderEndStartRadius: `calc(${corner.tag} - 1px)`,
 		},
 	},
 	taskCurrent: { color: color.fg },
 	taskTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	unreadTitle: { color: color.fg, fontWeight: 500 },
-	dot: { width: 7, height: 7, borderRadius: radius.full, backgroundColor: color.info },
+	dot: { width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 

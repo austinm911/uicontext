@@ -11,7 +11,7 @@ import { formatStamp, formatTime, type TimeFormat } from "../domain/Time.ts"
 import { Ring } from "../Glyph.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { RoutineResult } from "./Routine.ts"
 import { ConfirmDialog } from "./Status.ts"
 
@@ -130,19 +130,19 @@ const styles = stylex.create({
 		resize: "vertical", fieldSizing: "content", maxHeight: 360,
 	},
 	schedules: { display: "flex", flexDirection: "column", margin: 0, padding: space.xs, listStyle: "none",
-		borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+		borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	schedule: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 40, paddingInlineStart: space.md, paddingInlineEnd: space.xxs,
-		borderRadius: radius.md, color: color.muted, backgroundColor: { default: "transparent", ":focus-within": color.hover } },
-	scheduleInput: { flexGrow: 1, minWidth: 0, height: 32 },
+		borderRadius: corner.control, color: color.muted, backgroundColor: { default: "transparent", ":focus-within": color.hover } },
+	scheduleInput: { flexGrow: 1, minWidth: 0, height: density.control },
 	iconButton: {
 		display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: 28, "@media (pointer: coarse)": 40 }, height: { default: 28, "@media (pointer: coarse)": 40 },
-		padding: 0, borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		padding: 0, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	add: {
-		display: "flex", alignItems: "center", gap: space.sm, minHeight: 36, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.sm, minHeight: `calc(${density.control} + 4px)`, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textAlign: "start",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -150,7 +150,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},
 	save: { position: "sticky", bottom: 0, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: space.sm,
-		paddingBlock: space.md, backgroundColor: color.panel, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+		paddingBlock: space.md, backgroundColor: color.panel, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, marginInlineEnd: "auto", color: color.danger, fontSize: font.sm },
 	runs: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	run: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28, color: color.fg, fontSize: font.sm },

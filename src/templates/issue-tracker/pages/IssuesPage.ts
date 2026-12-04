@@ -18,7 +18,7 @@ import { Empty, Skeleton } from "../../../kit/States.ts"
 import { Timeline } from "../../../kit/Timeline.ts"
 import { sx } from "../../../Sx.ts"
 import { Toaster } from "../../../Toast.ts"
-import { color, font, motion, space } from "../../../tokens.stylex.ts"
+import { color, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
 import { commandOf, navigationCommands } from "../commands.ts"
 import { PageEvents, scopeIssues } from "../components/scope.ts"
@@ -121,11 +121,11 @@ const ObserveLayout = Mount.makeStream("IssuesPage/ObserveLayout", {}, (node: HT
 const styles = stylex.create({
 	// narrower on a phone, so the page's name keeps its room beside it
 	search: { width: { default: "13rem", "@container (max-width: 640px)": "10rem" }, minWidth: 0 },
-	bar: { paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	bar: { paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	loading: { padding: space.xl },
 	// a container, so the hints hide on a narrow page from the first paint, before ObserveLayout reports
-	footer: { flexShrink: 0, containerType: "inline-size", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
+	footer: { flexShrink: 0, containerType: "inline-size", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
 	summary: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: 36, paddingInline: space.xl, cursor: "pointer",
 		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },

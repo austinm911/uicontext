@@ -9,7 +9,7 @@ import { Avatar } from "../../Glyph.ts"
 import { SettingsBody, SettingsSaveBar, type SettingsSaveState, SettingsSection } from "../../kit/Settings.ts"
 import { sx } from "../../Sx.ts"
 import { TimeZonePicker } from "../../TimeZonePicker.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -118,7 +118,7 @@ const styles = stylex.create({
 	emailSub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	emailForm: { display: "grid", gap: space.lg, paddingBlock: space.lg },
 	emailActions: { display: "flex", gap: space.sm, justifyContent: "flex-end" },
-	avatar: { borderRadius: radius.full, flexShrink: 0, display: "inline-flex" },
+	avatar: { borderRadius: corner.pill, flexShrink: 0, display: "inline-flex" },
 })
 
 export const ProfileSettings = Html.component({

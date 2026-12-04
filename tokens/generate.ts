@@ -114,7 +114,7 @@ const tokensFile =
 		groupVars("shadow", semantic.shadow),
 		motionVars(),
 		`// Design language roles: surfaces, type, strokes, corners, elevation, density, icons and motion by
-// what they are for. Every theme sets them; components move to them over time.
+// what they are for. Every theme sets them; components read corner, elevation, stroke, density and icon.
 `,
 		...roleGroups.map((group) => groupVars(group, roleGroupValues(group, defaults))),
 	].join("\n")
@@ -207,7 +207,7 @@ export interface ThemeValues {
 	readonly stroke: { readonly [K in ${Object.keys(roles.stroke).map(lit).join(" | ")}]: string }
 	readonly corner: { readonly [K in ${Object.keys(roles.corner).map(lit).join(" | ")}]: string }
 	/** card, menu and modal as \`x y blur [spread] rgb(r g b / a)\` layers; blur and opacity make a material */
-	readonly elevation: { readonly card: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
+	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in ${Object.keys(roles.density).map(lit).join(" | ")}]: string }
 	readonly icon: { readonly [K in ${Object.keys(roles.icon).map(lit).join(" | ")}]: string }
 	readonly tempo: { readonly [K in ${Object.keys(roles.tempo).map(lit).join(" | ")}]: string }

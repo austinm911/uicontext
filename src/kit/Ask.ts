@@ -10,7 +10,8 @@ import { buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-ASK: the agent needs something from a person to go on, and waits. It asks one question, says
 // why, and takes the answer as a choice, several choices, or text the card checks before sending:
@@ -241,14 +242,14 @@ const styles = stylex.create({
 		gap: space.lg,
 		minWidth: 0,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 	},
-	waiting: { borderColor: color.lineStrong, boxShadow: shadow.md },
+	waiting: { borderColor: color.lineStrong, boxShadow: elevation.raised },
 	header: { display: "flex", alignItems: "flex-start", gap: space.lg, minWidth: 0 },
 	heading: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	asker: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.muted },
@@ -259,15 +260,15 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "flex-start",
 		gap: space.md,
-		minBlockSize: { default: 40, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 44 },
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -287,7 +288,7 @@ const styles = stylex.create({
 	check: { flexShrink: 0, marginBlockStart: 2, accentColor: color.accent, inlineSize: 16, blockSize: 16 },
 	form: { display: "flex", flexDirection: "column", gap: space.sm, minWidth: 0 },
 	inputRow: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	input: { flexGrow: 1, minWidth: 0, blockSize: { default: 36, "@media (pointer: coarse)": 44 } },
+	input: { flexGrow: 1, minWidth: 0, blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 } },
 	long: { flexGrow: 1, minWidth: 0, blockSize: "auto", minBlockSize: 88, maxBlockSize: 280, paddingBlock: space.md, lineHeight: 1.5, resize: "vertical", fieldSizing: "content" },
 	invalid: { borderColor: color.danger },
 	unit: { flexShrink: 0, fontSize: font.sm, color: color.muted },
@@ -307,7 +308,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		minBlockSize: { default: null, "@media (pointer: coarse)": 40 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	result: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, color: color.fg, overflowWrap: "anywhere" },
 	resultIcon: { flexShrink: 0, marginBlockStart: 2, color: color.success },
@@ -410,7 +411,7 @@ export const Ask = Html.component({
 			if (answer !== null && answer !== undefined) {
 				return h.p.attrs({ role: "status", ...sx(styles.result) }).children(
 					h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.resultIcon) })
-						.children(h.path.attrs({ d: "M3.5 8.4 6.6 11.5 12.5 4.8", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" })),
+						.children(h.path.attrs({ d: "M3.5 8.4 6.6 11.5 12.5 4.8", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) })),
 					h.span.children(
 						answer.value.split(", ").map((v) => labelOf(props, v)).join(", "),
 						// "Mira Patel · answered by Mira Patel" says the name twice

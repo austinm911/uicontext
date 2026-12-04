@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
-import { color, font, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 
 export const PickerOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
 export type PickerOption = typeof PickerOption.Type
@@ -67,10 +67,10 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		width: "100%",
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 0,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
@@ -81,7 +81,7 @@ const styles = stylex.create({
 		// no fade: the highlight keeps up with the arrow keys
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	compact: { height: { default: 28, "@media (pointer: coarse)": 40 }, width: "auto", paddingInline: space.sm },
+	compact: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, width: "auto", paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	disabled: { opacity: 0.5, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } } },
 	content: {
@@ -89,21 +89,21 @@ const styles = stylex.create({
 		margin: 0,
 		padding: 0,
 		overflow: "hidden",
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.popover,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 	},
 	input: {
 		boxSizing: "border-box",
-		height: 40,
+		height: `calc(${density.control} + 8px)`,
 		width: "100%",
 		paddingInline: space.lg,
 		borderWidth: 0,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.control,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: "transparent",
@@ -118,9 +118,9 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.base,
 		cursor: "default",
 		outline: { default: "none", ":focus": "2px solid transparent" },

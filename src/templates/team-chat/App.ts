@@ -13,7 +13,7 @@ import { Empty, Skeleton } from "../../kit/States.ts"
 import { type RailPlace, RailIconView, WorkspaceRail } from "../../kit/WorkspaceRail.ts"
 import { Popover } from "../../Popover.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart, timeZone } from "../shared/clock.ts"
 import { followLinks } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
@@ -28,6 +28,7 @@ import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { activityHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
+import { iconStroke } from "../../IconStroke.ts"
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -143,10 +144,10 @@ const styles = stylex.create({
 		marginBlockStart: space.md,
 		minBlockSize: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.muted,
 		fontSize: font.sm,
@@ -156,7 +157,7 @@ const styles = stylex.create({
 	jumpKeys: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, display: { default: "inline", "@media (pointer: coarse)": "none" } },
 	places: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.sm, paddingBlockStart: space.md },
 	place: {
-		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 30, "@media (pointer: coarse)": 40 }, paddingInline: space.sm, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 30, "@media (pointer: coarse)": 40 }, paddingInline: space.sm, borderRadius: corner.control,
 		color: color.fg, fontSize: font.sm, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -168,8 +169,8 @@ const styles = stylex.create({
 	placeCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
 	// the huddle you're in, docked under the list
-	callDock: { padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, flexShrink: 0 },
-	me: { position: "relative", display: "grid", padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent", cursor: "pointer",
+	callDock: { padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, flexShrink: 0 },
+	me: { position: "relative", display: "grid", padding: 0, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "transparent", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
@@ -349,7 +350,7 @@ export const TeamChatNoDeps = Html.component({
 		})
 		const place = (id: keyof typeof placeIcons, href: string, text: string, count: number, on: boolean) =>
 			h.a.key(id).attrs({ href, "aria-current": on ? "page" : undefined, ...sx(styles.place, on && styles.placeOn) }).children(
-				h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(styles.placeIcon) })
+				h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w180, styles.placeIcon) })
 					.children(h.path.attrs({ d: placeIcons[id] })),
 				h.span.attrs(sx(styles.placeLabel)).children(text),
 				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(new Intl.NumberFormat("en-US").format(count)),

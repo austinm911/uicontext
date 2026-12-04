@@ -21,7 +21,7 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { choice, color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { since } from "../../../shared/clock.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -143,7 +143,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	main: { display: "grid", gridTemplateRows: "minmax(0, 1fr) auto", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	aside: { flexShrink: 0, width: 340, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, boxSizing: "border-box",
-		borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.app },
+		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, backgroundColor: color.app },
 	column: { width: "100%", maxWidth: 820, minWidth: 0, marginInline: "auto", boxSizing: "border-box", paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.lg,
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, overflowWrap: "anywhere" },
 	head: { display: "grid", gap: space.sm },
@@ -151,28 +151,28 @@ const styles = stylex.create({
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, color: color.muted, fontSize: font.sm },
 	metaLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
 	dot: { color: color.faint },
-	banner: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md,
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised, fontSize: font.sm },
+	banner: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, borderRadius: `calc(${corner.card} - 4px)`,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised, fontSize: font.sm },
 	bannerText: { flexGrow: 1, minWidth: 0 },
 	viewers: { display: "inline-flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
 	typing: { color: choice.orange, fontWeight: 500 },
-	pulse: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: choice.orange, flexShrink: 0,
+	pulse: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: choice.orange, flexShrink: 0,
 		animationName: { default: stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.35 }, "100%": { opacity: 1 } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.4s", animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
-	csat: { display: "grid", gap: space.xs, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	csat: { display: "grid", gap: space.xs, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	csatGood: { borderColor: `color-mix(in srgb, ${choice.green} 40%, ${color.line})` },
 	csatBad: { borderColor: `color-mix(in srgb, ${choice.red} 40%, ${color.line})` },
 	csatHead: { display: "flex", alignItems: "center", gap: space.sm, margin: 0, fontSize: font.sm, fontWeight: 600 },
 	csatText: { margin: 0, color: color.muted, fontSize: font.sm },
 	quote: { margin: 0, fontSize: font.base, lineHeight: 1.5 },
 	suggestion: { display: "grid", gap: space.md },
-	draft: { padding: space.md, borderRadius: radius.md, backgroundColor: color.raised, maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain" },
+	draft: { padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain" },
 	sources: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, margin: 0, padding: 0, listStyle: "none", fontSize: font.xs, color: color.muted },
-	source: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 24, paddingBlock: 2, paddingInline: space.sm, borderRadius: radius.md, minWidth: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+	source: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 24, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.control, minWidth: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, textDecoration: "none" },
 	reply: {
 		display: "grid", gap: space.sm, paddingTop: space.sm, paddingBottom: { default: space.md, [narrow]: `max(${space.sm}, ${safeArea.bottom})` },
-		paddingInline: { default: space.xl, [narrow]: space.sm }, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.panel,
+		paddingInline: { default: space.xl, [narrow]: space.sm }, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.panel,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	replyNote: { backgroundColor: `color-mix(in srgb, ${choice.yellow} 9%, ${color.panel})`, borderTopColor: `color-mix(in srgb, ${choice.yellow} 45%, ${color.line})` },
@@ -185,8 +185,8 @@ const styles = stylex.create({
 	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
 	loading: { padding: space.xl },
 	mergeList: { display: "grid", gap: space.xxs, maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", margin: 0, padding: 0, listStyle: "none" },
-	mergeOption: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, width: "100%", minHeight: 44, paddingInline: space.md,
-		borderWidth: 1, borderStyle: "solid", borderColor: "transparent", borderRadius: radius.md, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+	mergeOption: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, width: "100%", minHeight: `calc(${density.control} + 12px)`, paddingInline: space.md,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: "transparent", borderRadius: corner.control, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer", textAlign: "start", fontFamily: "inherit", fontSize: font.sm, color: color.fg,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	mergeOn: { borderColor: color.accent, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },

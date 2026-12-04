@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 
 // Typed properties, as the work-object kit shares them: List, Table, Board, Timeline and Detail
 // describe their rows, columns and fields with these, so an app maps its own domain onto plain
@@ -580,8 +580,8 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		height: 20,
 		boxSizing: "border-box",
-		borderRadius: radius.full,
-		borderWidth: 1,
+		borderRadius: corner.pill,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
@@ -603,7 +603,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 10,
 		height: 10,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		borderWidth: 1.5,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
@@ -617,22 +617,22 @@ const styles = stylex.create({
 		display: "inline-block",
 		width: 64,
 		height: 10,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundImage: `linear-gradient(90deg, ${color.hover}, ${color.selected}, ${color.hover})`,
 		backgroundSize: "200% 100%",
 		animationName: { default: stylex.keyframes({ from: { backgroundPosition: "100% 0" }, to: { backgroundPosition: "-100% 0" } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.4s",
 		animationIterationCount: "infinite",
 	},
-	outdated: { width: 6, height: 6, flexShrink: 0, borderRadius: radius.full, backgroundColor: color.warning },
+	outdated: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.warning },
 	error: { color: color.danger, fontSize: font.xs },
 	ring: {
 		display: "inline-block",
 		boxSizing: "border-box",
 		width: 16,
 		height: 16,
-		borderRadius: radius.full,
-		borderWidth: 1,
+		borderRadius: corner.pill,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: color.lineStrong,
 	},
@@ -645,8 +645,8 @@ const styles = stylex.create({
 		height: 20,
 		boxSizing: "border-box",
 		paddingInline: space.sm,
-		borderRadius: radius.full,
-		borderWidth: 1,
+		borderRadius: corner.pill,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
@@ -657,7 +657,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 	},
-	dot: { width: 6, height: 6, flexShrink: 0, borderRadius: radius.full },
+	dot: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill },
 	gray: { backgroundColor: color.neutral },
 	red: { backgroundColor: color.danger },
 	orange: { backgroundColor: color.warning },
@@ -673,10 +673,10 @@ const styles = stylex.create({
 	starOn: { color: color.caution },
 	record: { maxWidth: 180, color: color.fg },
 	recordMark: { color: color.faint, fontSize: 10 },
-	file: { maxWidth: 160, textDecoration: "none", color: color.fg, borderRadius: radius.sm },
+	file: { maxWidth: 160, textDecoration: "none", color: color.fg, borderRadius: corner.tag },
 	fileMark: {
 		paddingInline: 3,
-		borderRadius: 3,
+		borderRadius: `calc(${corner.tag} - 3px)`,
 		backgroundColor: color.hover,
 		color: color.muted,
 		fontSize: 9,
@@ -684,7 +684,7 @@ const styles = stylex.create({
 		letterSpacing: "0.04em",
 	},
 	more: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
-	writer: { width: 5, height: 5, flexShrink: 0, borderRadius: radius.full, backgroundColor: color.faint, opacity: 0.7 },
+	writer: { width: 5, height: 5, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.faint, opacity: 0.7 },
 })
 
 /**

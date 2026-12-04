@@ -3,9 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Prose } from "../../../kit/Prose.ts"
 import { type ConversationMessage, ConversationViewWithBodies } from "../../../kit/Conversation.ts"
 import { sx } from "../../../Sx.ts"
-import { choice, color, font, radius, space } from "../../../tokens.stylex.ts"
+import { choice, color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { channelLabels, type Post } from "../domain/Helpdesk.ts"
+import { iconStroke } from "../../../IconStroke.ts"
 
 // A ticket's conversation, oldest first. The customer's messages and the team's public replies read
 // as one email thread; internal notes sit on an amber card with a lock, so nobody mistakes what the
@@ -14,8 +15,8 @@ import { channelLabels, type Post } from "../domain/Helpdesk.ts"
 
 const styles = stylex.create({
 	note: {
-		display: "grid", gap: space.xs, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md,
-		borderWidth: 1, borderStyle: "solid",
+		display: "grid", gap: space.xs, paddingBlock: space.sm, paddingInline: space.md, borderRadius: `calc(${corner.card} - 4px)`,
+		borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: `color-mix(in srgb, ${choice.yellow} 38%, transparent)`,
 		backgroundColor: `color-mix(in srgb, ${choice.yellow} 10%, ${color.panel})`,
 	},
@@ -68,7 +69,7 @@ export const Conversation = <M>(h: Html.H<M>, options: ConversationOptions) => {
 				return h.div.attrs({ "data-note": "", ...sx(styles.note, faded && styles.sending) }).children(
 					h.span.attrs(sx(styles.noteLabel)).children(
 						h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" })
-							.children(h.path.attrs({ d: lock, stroke: "currentColor", "stroke-width": "1.6", "stroke-linejoin": "round" })),
+							.children(h.path.attrs({ d: lock, stroke: "currentColor", "stroke-width": "1.6", "stroke-linejoin": "round", ...sx(iconStroke.w160) })),
 						"Only your team sees this",
 					),
 					Prose(h, post.body),

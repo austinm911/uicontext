@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../Button.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
-import { choice, color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { choice, color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import { AppMark, type WorkConnector } from "./WorkRail.ts"
 
 // K-PERMISSION-SHEET: what an agent may do in each of your apps, and the moment it asks.
@@ -37,9 +37,9 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "flex", alignItems: "center", gap: space.lg, flexWrap: { default: "nowrap", "@container (max-width: 460px)": "wrap" }, minWidth: 0,
-		paddingBlock: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		paddingBlock: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	mark: { width: 28, height: 28, fontSize: font.sm, borderRadius: radius.md },
+	mark: { width: 28, height: 28, fontSize: font.sm, borderRadius: corner.control },
 	text: { display: "flex", flexDirection: "column", gap: 2, flexGrow: 1, flexBasis: "12rem", minWidth: 0 },
 	name: { fontSize: font.base, fontWeight: 500, color: color.fg },
 	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.4 },
@@ -49,17 +49,17 @@ const styles = stylex.create({
 	// request
 	request: {
 		display: "flex", flexDirection: "column", gap: space.lg, boxSizing: "border-box", width: "min(100%, 32rem)", padding: space.xl,
-		borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, boxShadow: shadow.md,
+		borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, boxShadow: elevation.raised,
 	},
 	settled: { gap: space.sm, paddingBlock: space.md, paddingInline: space.lg, boxShadow: "none", backgroundColor: color.raised },
 	head: { display: "flex", alignItems: "center", gap: space.md, margin: 0, fontSize: font.base, fontWeight: 600 },
 	headIcon: { display: "grid", color: color.muted },
-	apps: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, overflow: "clip" },
+	apps: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, overflow: "clip" },
 	app: { display: "flex", flexDirection: "column", gap: space.xs, paddingBlock: space.md, paddingInline: space.lg,
 		borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	appLine: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	appName: { flexGrow: 1, minWidth: 0, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	scope: { flexShrink: 0, height: 22, display: "inline-flex", alignItems: "center", paddingInline: space.md, borderRadius: radius.full,
+	scope: { flexShrink: 0, height: 22, display: "inline-flex", alignItems: "center", paddingInline: space.md, borderRadius: corner.pill,
 		fontSize: font.xs, fontWeight: 500, backgroundColor: color.selected, color: color.fg, whiteSpace: "nowrap" },
 	view: { backgroundColor: `color-mix(in srgb, ${choice.blue} 12%, transparent)`, color: choice.blue },
 	warning: { display: "flex", alignItems: "center", gap: space.sm, paddingInlineStart: 30, color: color.danger, fontSize: font.sm },

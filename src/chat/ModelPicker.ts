@@ -7,7 +7,8 @@ import * as Agent from "../agent/Agent.ts"
 import { capabilityLabel, ChatModel, costTier, formatTokens, type ModelCapability, priceText } from "../domain/Chat.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Model Picker: which model answers. A button with the model's name opens a list you type to search,
 // grouped by family, where each model shows what it's good at (vision, reasoning, fast), how much it
@@ -90,10 +91,10 @@ const styles = stylex.create({
 		gap: space.xs,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-expanded=true])": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -116,22 +117,22 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		width: "min(22rem, calc(100vw - 16px))",
 		overflow: "hidden",
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.popover,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		outline: "none",
 	},
 	input: {
 		boxSizing: "border-box",
 		width: "100%",
-		height: 40,
+		height: `calc(${density.control} + 8px)`,
 		paddingInline: space.lg,
 		borderWidth: 0,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.control,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: "transparent",
@@ -150,10 +151,10 @@ const styles = stylex.create({
 		gridTemplateColumns: "minmax(0, 1fr) auto 16px",
 		alignItems: "center",
 		columnGap: space.md,
-		minHeight: { default: 44, "@media (pointer: coarse)": 52 },
+		minHeight: { default: `calc(${density.control} + 12px)`, "@media (pointer: coarse)": 52 },
 		paddingBlock: space.sm,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		cursor: "default",
 		outline: "none",
 	},
@@ -169,7 +170,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 16,
 		paddingInline: 5,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: 10,
@@ -177,7 +178,7 @@ const styles = stylex.create({
 		letterSpacing: "0.01em",
 		whiteSpace: "nowrap",
 	},
-	tag: { boxShadow: `inset 0 0 0 1px ${color.lineStrong}`, backgroundColor: "transparent" },
+	tag: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`, backgroundColor: "transparent" },
 	facts: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	cost: { letterSpacing: "0.05em" },
 	costOff: { opacity: 0.35 },
@@ -185,9 +186,9 @@ const styles = stylex.create({
 	action: {
 		display: "flex",
 		alignItems: "center",
-		minHeight: { default: 36, "@media (pointer: coarse)": 44 },
+		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.muted,
 		fontSize: font.sm,
 		cursor: "default",
@@ -223,7 +224,7 @@ const spoken = (model: ChatModel, isDefault: boolean) => {
 
 const Chevron = <M>(h: Html.H<M>, up: boolean) =>
 	h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) }).children(
-		h.path.attrs({ d: up ? "M3 7.5 6 4.5l3 3" : "M3 4.5l3 3 3-3", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d: up ? "M3 7.5 6 4.5l3 3" : "M3 4.5l3 3 3-3", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 	)
 
 export const ModelPicker = Html.component({
@@ -325,7 +326,7 @@ export const ModelPicker = Html.component({
 													),
 													m.id === value
 														? h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.check) }).children(
-															h.path.attrs({ d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+															h.path.attrs({ d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) }),
 														)
 														: h.span,
 													h.span.attrs(sx(styles.srOnly)).children(`. ${spoken(m, isDefault)}`),

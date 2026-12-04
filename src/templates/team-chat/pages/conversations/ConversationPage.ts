@@ -17,7 +17,7 @@ import { toggleReaction } from "../../../../kit/Reactions.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { ThreadPane } from "../../../../kit/ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
 import { ChannelList } from "../../components/ChannelList.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
@@ -31,6 +31,7 @@ import { GetTools } from "../../queries/GetTools.ts"
 import { conversationHref, dmsHref, homeHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -344,7 +345,7 @@ const styles = stylex.create({
 	header: { display: "block", flexShrink: 0 },
 	headerHiddenNarrow: { display: { default: "block", "@container (max-width: 640px)": "none" } },
 	composer: { paddingTop: space.xs, paddingBottom: { default: space.lg, "@container (max-width: 640px)": `max(${space.md}, ${safeArea.bottom})` }, paddingInline: { default: space.lg, "@container (max-width: 640px)": space.sm } },
-	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.xs, color: color.danger, fontSize: font.sm },
 	loading: { padding: space.xl },
 	panel: { overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, flexGrow: 1, padding: space.xl },
@@ -356,13 +357,13 @@ const styles = stylex.create({
 	// a huddle going on here: a quiet band over the composer with a Join button
 	live: {
 		display: "flex", alignItems: "center", gap: space.md, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.sm,
-		paddingInline: space.md, paddingBlock: space.sm, borderRadius: radius.lg,
+		paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.card,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`,
 	},
-	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: radius.md, backgroundColor: color.success, color: "white" },
+	liveIcon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 32, blockSize: 32, borderRadius: corner.control, backgroundColor: color.success, color: "white" },
 	liveText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1, fontSize: font.sm },
 	liveTitle: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 650 },
-	liveTag: { paddingInline: space.xs, borderRadius: radius.sm, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, color: color.success, fontSize: font.xs, fontWeight: 700, letterSpacing: "0.04em" },
+	liveTag: { paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, color: color.success, fontSize: font.xs, fontWeight: 700, letterSpacing: "0.04em" },
 	liveWho: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// messages waiting to send from here: one line over the composer
 	waiting: {
@@ -374,7 +375,7 @@ const styles = stylex.create({
 	threadTools: { display: "flex", justifyContent: "flex-end", paddingInline: space.md, paddingBlockStart: space.sm },
 	summarize: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.sm,
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md, backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -976,7 +977,7 @@ const peopleIn = (names: ReadonlyArray<string>) =>
 		: `${names[0]} and ${names.length - 1} others are in it.`
 
 const Svg = <M>(h: Html.H<M>, d: string, size = 16) =>
-	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w180) })
 		.children(h.path.attrs({ d }))
 const HeadphonesIcon = <M>(h: Html.H<M>) => Svg(h, "M4 13v-1a8 8 0 0 1 16 0v1M4 13v3a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2Zm16 0v3a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2Z", 18)
 const ClockIcon = <M>(h: Html.H<M>) => Svg(h, "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z", 14)

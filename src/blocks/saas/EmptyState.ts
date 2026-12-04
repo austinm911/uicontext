@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 
 // An empty state with a next step: what isn't here, why, and the one or two things to do about it.
@@ -50,16 +50,16 @@ const styles = stylex.create({
 		textAlign: "center",
 		color: color.fg,
 		fontFamily: font.sans,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 	},
 	framed: { borderWidth: 1.5, borderStyle: "dashed", borderColor: color.lineStrong },
 	art: { position: "relative", display: "grid", placeItems: "center", width: 64, height: 64, marginBottom: space.xs },
 	// three stacked cards behind the icon: a small picture of "things go here"
-	sheet: { position: "absolute", inset: 0, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	sheet: { position: "absolute", inset: 0, borderRadius: corner.modal, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	sheetBack: { transform: "rotate(-8deg) translate(-6px, 2px)", backgroundColor: color.raised },
 	sheetMid: { transform: "rotate(6deg) translate(6px, 0)" },
-	iconTile: { position: "relative", display: "grid", placeItems: "center", width: 64, height: 64, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg, boxShadow: "0 1px 2px rgb(0 0 0 / 0.04)" },
-	doneTile: { borderRadius: radius.full, backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`, color: color.success, borderColor: "transparent" },
+	iconTile: { position: "relative", display: "grid", placeItems: "center", width: 64, height: 64, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },
+	doneTile: { borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`, color: color.success, borderColor: "transparent" },
 	text: { display: "grid", gap: space.xs, maxWidth: "44ch" },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	hint: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.muted, overflowWrap: "anywhere" },

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 
 // Small pieces the automation and agent-configuration kit share: a status badge, a notice banner for
@@ -37,15 +37,15 @@ const styles = stylex.create({
 		flexShrink: 0,
 		height: 20,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		borderRadius: corner.pill,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: font.xs,
 		fontWeight: 500,
 		whiteSpace: "nowrap",
 		lineHeight: 1,
 		fontVariantNumeric: "tabular-nums",
 	},
-	dot: { width: 6, height: 6, borderRadius: radius.full, flexShrink: 0 },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0 },
 	// the dot stays beside the first line however the text wraps
 	notice: {
 		display: "flex",
@@ -54,9 +54,9 @@ const styles = stylex.create({
 		margin: 0,
 		paddingInline: space.lg,
 		paddingBlock: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: font.sm,
 		lineHeight: 1.45,
 		color: color.fg,
@@ -100,7 +100,7 @@ const dotTone = stylex.create({
 
 const noticeDot = stylex.create({
 	// centered on the first line: half of what the line height leaves around the 6px dot
-	dot: { width: 6, height: 6, marginTop: "calc((1.45em - 6px) / 2)", marginInlineEnd: -2, borderRadius: radius.full, flexShrink: 0 },
+	dot: { width: 6, height: 6, marginTop: "calc((1.45em - 6px) / 2)", marginInlineEnd: -2, borderRadius: corner.pill, flexShrink: 0 },
 	text: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" },
 })
 

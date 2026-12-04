@@ -8,7 +8,7 @@ import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { AppShell } from "../../kit/AppShell.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateIcon } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -79,8 +79,8 @@ const sidebarPage = (route: BotsRoute): SidebarPage =>
 
 const styles = stylex.create({
 	shell: { height: "100%", minHeight: 0 },
-	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: radius.md },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.sm, color: color.panel, backgroundColor: color.fg },
+	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: corner.control },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag, color: color.panel, backgroundColor: color.fg },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, height: "100%", backgroundColor: color.panel },
 })
 

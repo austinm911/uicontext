@@ -4,7 +4,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, motion } from "./tokens.stylex.ts"
+import { color, corner, motion } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 
 // Resizable: panels side by side (or stacked) with a handle between each pair: a mail app's list and
@@ -307,7 +307,7 @@ const styles = stylex.create({
 			inlineSize: 4,
 			blockSize: 24,
 			transform: "translateY(-50%)",
-			borderRadius: 2,
+			borderRadius: `calc(${corner.tag} - 4px)`,
 			backgroundColor: color.lineStrong,
 			zIndex: 2,
 		},
@@ -326,7 +326,7 @@ const styles = stylex.create({
 			inlineSize: 24,
 			blockSize: 4,
 			transform: "translateY(-50%)",
-			borderRadius: 2,
+			borderRadius: `calc(${corner.tag} - 4px)`,
 			backgroundColor: color.lineStrong,
 			zIndex: 2,
 		},

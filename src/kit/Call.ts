@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { scheme } from "../themes.stylex.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { formatCount } from "../domain/Format.ts"
 
 // K-CALL: a quick call in a channel or a DM. As a `bar` it docks under the sidebar while you work:
@@ -105,16 +105,16 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.md,
 		padding: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		minWidth: 0,
 	},
 	head: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
-	live: { inlineSize: 8, blockSize: 8, flexShrink: 0, borderRadius: radius.full, backgroundColor: color.success },
+	live: { inlineSize: 8, blockSize: 8, flexShrink: 0, borderRadius: corner.pill, backgroundColor: color.success },
 	title: {
 		display: "grid",
 		minWidth: 0,
@@ -127,12 +127,12 @@ const styles = stylex.create({
 		textAlign: "start",
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 	},
 	titleName: { fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	titleMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	faces: { display: "flex", flexWrap: "wrap", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
-	face: { position: "relative", display: "grid", borderRadius: radius.full, transitionProperty: "box-shadow", transitionDuration: motion.base },
+	face: { position: "relative", display: "grid", borderRadius: corner.pill, transitionProperty: "box-shadow", transitionDuration: motion.base },
 	speaking: {
 		boxShadow: `0 0 0 2px ${color.success}`,
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
@@ -148,7 +148,7 @@ const styles = stylex.create({
 		placeItems: "center",
 		inlineSize: 14,
 		blockSize: 14,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: color.panel,
 		boxShadow: `0 0 0 2px ${color.panel}`,
@@ -158,10 +158,10 @@ const styles = stylex.create({
 	control: {
 		display: "grid",
 		placeItems: "center",
-		inlineSize: { default: 36, "@media (pointer: coarse)": 44 },
-		blockSize: { default: 36, "@media (pointer: coarse)": 44 },
+		inlineSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
+		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		cursor: "pointer",
@@ -207,7 +207,7 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		minWidth: 0,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.raised,
 		transitionProperty: "box-shadow",
 		transitionDuration: motion.base,
@@ -226,7 +226,7 @@ const styles = stylex.create({
 		maxInlineSize: "calc(100% - 16px)",
 		paddingInline: space.sm,
 		paddingBlock: 2,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.app} 72%, transparent)`,
 		fontSize: font.xs,
 		fontWeight: 500,

@@ -7,7 +7,7 @@ import { Input } from "../../../../../FormControls.ts"
 import { Empty, Skeleton } from "../../../../../kit/States.ts"
 import { Pagination } from "../../../../../Pagination.ts"
 import { sx } from "../../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../shared/Frame.ts"
 import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
@@ -50,10 +50,10 @@ export const OrdersPageMessage = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	tabs: { display: "flex", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	tabs: { display: "flex", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	tab: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, blockSize: 40, paddingInline: space.md, whiteSpace: "nowrap", textDecoration: "none", fontSize: font.sm, fontWeight: 500,
-		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		display: "inline-flex", alignItems: "center", gap: space.sm, blockSize: `calc(${density.control} + 8px)`, paddingInline: space.md, whiteSpace: "nowrap", textDecoration: "none", fontSize: font.sm, fontWeight: 500,
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},
 	tabOn: { color: color.fg, boxShadow: `inset 0 -2px 0 ${color.fg}` },

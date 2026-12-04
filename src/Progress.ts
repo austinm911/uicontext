@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import { Progress as KitProgress } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 
 // Progress: how far a task has got, as a bar or a ring. The kit's `Progress` gives the role, the
 // value and the label wiring; these draw it. Pass `value: null` while the amount is unknown, and the
@@ -35,7 +35,7 @@ const styles = stylex.create({
 		position: "relative",
 		overflow: "hidden",
 		blockSize: 6,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 	},
 	sm: { blockSize: 4 },

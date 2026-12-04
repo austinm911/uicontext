@@ -176,8 +176,9 @@ export const reducedMotion = { move: "0ms", press: "1", pop: "1", shift: "0px" }
 //
 // What a theme says beyond color and a few sizes: surfaces by role, type by role, strokes, corners,
 // elevation, density, icons and motion. Each group is its own set of StyleX variables, so a theme
-// can replace one and keep the rest. Components move to these roles over time; until then they read
-// the semantic groups above, which every theme also sets.
+// can replace one and keep the rest. Components take corners, lift, strokes, heights and icon lines
+// from these roles (lint keeps them there), and colors, type and spacing from the semantic groups.
+// The default's roles are the sizes the components were drawn at.
 
 /** One step of the type scale: which family, its size, weight, line height and tracking. */
 export type TypeRole = {
@@ -239,10 +240,14 @@ export const roles = {
 	} satisfies Typography as Typography,
 	weight: { regular: "400", medium: "500", semibold: "600", bold: "700" },
 	stroke: { hairline: "1px", control: "1px" },
-	corner: { tag: "4px", control: "6px", card: "8px", popover: "12px", modal: "12px", pill: "9999px" },
-	/** three levels of lift, each with the ring or border that goes with it; `blur` and `opacity` make a material */
+	corner: { tag: "6px", control: "8px", card: "12px", popover: "12px", modal: "12px", pill: "9999px" },
+	/** five levels of lift, each with the ring or border that goes with it; `blur` and `opacity` make a material */
 	elevation: {
-		card: semantic.shadow.md,
+		/** a control's lift: a button, a switch thumb, the chosen segment */
+		control: semantic.shadow.sm,
+		card: semantic.shadow.sm,
+		/** floating chrome over content: a toolbar, a pinned hint, a jump button */
+		raised: semantic.shadow.md,
 		menu: semantic.shadow.lg,
 		modal: semantic.shadow.lg,
 		/** the backdrop blur behind menus and modals */
@@ -387,7 +392,9 @@ export const themes = {
 		stroke: { hairline: "0.5px", control: "1px" },
 		corner: corner(4, 6, 8, 10, 12),
 		elevation: {
+			control: pair("0 1px 2px rgb(17 18 24 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
 			card: pair("0 0 0 1px rgb(17 18 24 / 0.06), 0 1px 2px rgb(17 18 24 / 0.04)", "0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4)"),
+			raised: pair("0 0 0 1px rgb(17 18 24 / 0.06), 0 2px 8px rgb(17 18 24 / 0.08)", "0 0 0 1px rgb(255 255 255 / 0.07), 0 2px 8px rgb(0 0 0 / 0.45)"),
 			menu: pair("0 0 0 1px rgb(17 18 24 / 0.08), 0 4px 16px rgb(17 18 24 / 0.1)", "0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 16px rgb(0 0 0 / 0.5)"),
 			modal: pair("0 0 0 1px rgb(17 18 24 / 0.08), 0 16px 48px rgb(17 18 24 / 0.16)", "0 0 0 1px rgb(255 255 255 / 0.1), 0 16px 48px rgb(0 0 0 / 0.6)"),
 			blur: "16px",
@@ -435,7 +442,9 @@ export const themes = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: corner(4, 6, 8, 12, 12),
 		elevation: {
+			control: pair("0 0 0 0 rgb(0 0 0 / 0)", "0 0 0 0 rgb(0 0 0 / 0)"),
 			card: pair("0 0 0 1px rgb(0 0 0 / 0.08)", "0 0 0 1px rgb(255 255 255 / 0.14)"),
+			raised: pair("0 0 0 1px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.06)", "0 0 0 1px rgb(255 255 255 / 0.14), 0 4px 12px rgb(0 0 0 / 0.5)"),
 			menu: pair("0 0 0 1px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.08)", "0 0 0 1px rgb(255 255 255 / 0.16), 0 8px 24px rgb(0 0 0 / 0.6)"),
 			modal: pair("0 0 0 1px rgb(0 0 0 / 0.08), 0 24px 64px rgb(0 0 0 / 0.14)", "0 0 0 1px rgb(255 255 255 / 0.18), 0 24px 64px rgb(0 0 0 / 0.8)"),
 			blur: "0px",
@@ -483,7 +492,9 @@ export const themes = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: corner(4, 6, 10, 10, 12),
 		elevation: {
+			control: pair("0 1px 1px rgb(0 0 0 / 0.06)", "0 1px 1px rgb(0 0 0 / 0.4)"),
 			card: pair("0 0 0 1px rgb(50 50 93 / 0.05), 0 2px 5px rgb(50 50 93 / 0.09), 0 1px 1px rgb(0 0 0 / 0.04)", "0 0 0 1px rgb(255 255 255 / 0.06), 0 2px 5px rgb(0 0 0 / 0.4), 0 1px 1px rgb(0 0 0 / 0.3)"),
+			raised: pair("0 0 0 1px rgb(50 50 93 / 0.06), 0 4px 10px rgb(50 50 93 / 0.1)", "0 0 0 1px rgb(255 255 255 / 0.07), 0 4px 10px rgb(0 0 0 / 0.45)"),
 			menu: pair("0 0 0 1px rgb(50 50 93 / 0.06), 0 7px 14px rgb(50 50 93 / 0.1), 0 3px 6px rgb(0 0 0 / 0.07)", "0 0 0 1px rgb(255 255 255 / 0.08), 0 7px 14px rgb(0 0 0 / 0.45), 0 3px 6px rgb(0 0 0 / 0.35)"),
 			modal: pair("0 0 0 1px rgb(50 50 93 / 0.06), 0 30px 60px rgb(50 50 93 / 0.22), 0 18px 36px rgb(0 0 0 / 0.1)", "0 0 0 1px rgb(255 255 255 / 0.1), 0 30px 60px rgb(0 0 0 / 0.6), 0 18px 36px rgb(0 0 0 / 0.4)"),
 			blur: "0px",
@@ -532,7 +543,9 @@ export const themes = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: corner(4, 6, 8, 10, 12),
 		elevation: {
+			control: pair("0 1px 2px rgb(84 72 49 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
 			card: pair("0 0 0 1px rgb(84 72 49 / 0.08), 0 1px 2px rgb(84 72 49 / 0.06)", "0 0 0 1px rgb(255 255 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.4)"),
+			raised: pair("0 0 0 1px rgb(84 72 49 / 0.09), 0 3px 8px rgb(84 72 49 / 0.1)", "0 0 0 1px rgb(255 255 255 / 0.08), 0 3px 8px rgb(0 0 0 / 0.45)"),
 			menu: pair("0 0 0 1px rgb(84 72 49 / 0.1), 0 3px 6px rgb(84 72 49 / 0.08), 0 9px 24px rgb(84 72 49 / 0.14)", "0 0 0 1px rgb(255 255 255 / 0.09), 0 3px 6px rgb(0 0 0 / 0.4), 0 9px 24px rgb(0 0 0 / 0.5)"),
 			modal: pair("0 0 0 1px rgb(84 72 49 / 0.1), 0 5px 10px rgb(84 72 49 / 0.1), 0 15px 40px rgb(84 72 49 / 0.2)", "0 0 0 1px rgb(255 255 255 / 0.1), 0 5px 10px rgb(0 0 0 / 0.4), 0 15px 40px rgb(0 0 0 / 0.6)"),
 			blur: "0px",
@@ -579,9 +592,11 @@ export const themes = {
 			code: typeRole("mono", 13, 400, 20),
 		},
 		stroke: { hairline: "1px", control: "1px" },
-		corner: corner(6, 8, 12, 18, 24),
+		corner: corner(8, 10, 16, 18, 24),
 		elevation: {
+			control: pair("0 1px 2px rgb(92 72 44 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
 			card: pair("0 0 0 1px rgb(92 72 44 / 0.08), 0 1px 3px rgb(92 72 44 / 0.06)", "0 0 0 1px rgb(255 245 230 / 0.07), 0 1px 3px rgb(0 0 0 / 0.4)"),
+			raised: pair("0 0 0 1px rgb(92 72 44 / 0.08), 0 2px 8px rgb(92 72 44 / 0.1)", "0 0 0 1px rgb(255 245 230 / 0.08), 0 2px 8px rgb(0 0 0 / 0.45)"),
 			menu: pair("0 0 0 1px rgb(92 72 44 / 0.08), 0 4px 14px rgb(92 72 44 / 0.1)", "0 0 0 1px rgb(255 245 230 / 0.09), 0 4px 14px rgb(0 0 0 / 0.5)"),
 			modal: pair("0 0 0 1px rgb(92 72 44 / 0.08), 0 12px 40px rgb(92 72 44 / 0.16)", "0 0 0 1px rgb(255 245 230 / 0.1), 0 12px 40px rgb(0 0 0 / 0.6)"),
 			blur: "0px",
@@ -629,7 +644,9 @@ export const themes = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: corner(4, 6, 8, 8, 10),
 		elevation: {
+			control: pair("0 0 0 0 rgb(0 0 0 / 0)", "0 0 0 0 rgb(0 0 0 / 0)"),
 			card: pair("0 0 0 1px rgb(0 0 0 / 0.08)", "0 0 0 1px rgb(255 255 255 / 0.07)"),
+			raised: pair("0 0 0 1px rgb(0 0 0 / 0.1), 0 2px 6px rgb(0 0 0 / 0.05)", "0 0 0 1px rgb(255 255 255 / 0.09), 0 2px 6px rgb(0 0 0 / 0.3)"),
 			menu: pair("0 0 0 1px rgb(0 0 0 / 0.1), 0 4px 12px rgb(0 0 0 / 0.06)", "0 0 0 1px rgb(255 255 255 / 0.09), 0 4px 12px rgb(0 0 0 / 0.3)"),
 			modal: pair("0 0 0 1px rgb(0 0 0 / 0.1), 0 8px 24px rgb(0 0 0 / 0.08)", "0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 24px rgb(0 0 0 / 0.4)"),
 			blur: "0px",
@@ -677,7 +694,9 @@ export const themes = {
 		stroke: { hairline: "1px", control: "1px" },
 		corner: corner(4, 8, 10, 12, 16),
 		elevation: {
+			control: pair("0 1px 2px rgb(20 20 30 / 0.06)", "0 1px 2px rgb(0 0 0 / 0.4)"),
 			card: pair("0 0 0 1px rgb(255 255 255 / 0.6), 0 1px 3px rgb(20 20 30 / 0.08)", "0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.4)"),
+			raised: pair("0 0 0 1px rgb(255 255 255 / 0.65), 0 4px 14px rgb(20 20 30 / 0.12)", "0 0 0 1px rgb(255 255 255 / 0.11), 0 4px 14px rgb(0 0 0 / 0.45)"),
 			menu: pair("0 0 0 1px rgb(255 255 255 / 0.7), 0 10px 30px rgb(20 20 30 / 0.16)", "0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 30px rgb(0 0 0 / 0.5)"),
 			modal: pair("0 0 0 1px rgb(255 255 255 / 0.8), 0 24px 60px rgb(20 20 30 / 0.25)", "0 0 0 1px rgb(255 255 255 / 0.14), 0 24px 60px rgb(0 0 0 / 0.6)"),
 			blur: "40px",
@@ -741,7 +760,9 @@ export const themes = {
 		corner: corner(4, 8, 10, 12, 12),
 		// hard ink offsets; in the dark, cream strokes and a yellow offset
 		elevation: {
+			control: pair("2px 2px 0 0 rgb(20 20 20 / 1)", "2px 2px 0 0 rgb(255 210 31 / 1)"),
 			card: pair("0 0 0 2px rgb(20 20 20 / 1), 2px 2px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 2px 2px 0 2px rgb(255 210 31 / 1)"),
+			raised: pair("0 0 0 2px rgb(20 20 20 / 1), 3px 3px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 3px 3px 0 2px rgb(255 210 31 / 1)"),
 			menu: pair("0 0 0 2px rgb(20 20 20 / 1), 4px 4px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 4px 4px 0 2px rgb(255 210 31 / 1)"),
 			modal: pair("0 0 0 2px rgb(20 20 20 / 1), 6px 6px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 6px 6px 0 2px rgb(255 210 31 / 1)"),
 			blur: "0px",

@@ -8,7 +8,7 @@ import { buttonStyle } from "../Button.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
 
 // K-SUGGEST: a value an AI proposes, beside the property it would set, for a person to accept or
@@ -182,11 +182,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		maxWidth: "100%",
-		minHeight: 28,
+		minHeight: `calc(${density.control} - 4px)`,
 		paddingInlineStart: space.md,
 		paddingInlineEnd: space.xs,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: color.controlLine,
 		backgroundColor: color.panel,
@@ -204,7 +204,7 @@ const styles = stylex.create({
 		height: 22,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -219,7 +219,7 @@ const styles = stylex.create({
 		display: "inline-block",
 		width: 96,
 		height: 12,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundImage: `linear-gradient(90deg, ${color.hover}, ${color.selected}, ${color.hover})`,
 		backgroundSize: "200% 100%",
 		animationName: {
@@ -242,12 +242,12 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 	},
 	cardDone: { boxShadow: "none", backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },

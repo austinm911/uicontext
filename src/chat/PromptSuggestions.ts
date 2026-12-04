@@ -1,7 +1,8 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Prompt Suggestions: what an empty chat offers to start with, each sending (or filling in) its
 // prompt when pressed. As cards, a short title and the rest of the prompt, two columns where there's
@@ -56,10 +57,10 @@ const styles = stylex.create({
 		minHeight: { default: 64, "@media (pointer: coarse)": 56 },
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -89,12 +90,12 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		minHeight: { default: 36, "@media (pointer: coarse)": 44 },
+		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -138,7 +139,7 @@ export const PromptSuggestions = <M>(
 						.on("click", options.onPick(suggestion))
 						.children(
 							mark !== undefined && h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true", ...sx(styles.chipMark) }).children(
-								h.path.attrs({ d: mark, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+								h.path.attrs({ d: mark, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 							),
 							suggestion.title,
 						),

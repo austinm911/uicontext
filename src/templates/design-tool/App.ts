@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { color, space } from "../../tokens.stylex.ts"
+import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -49,7 +49,7 @@ const DesignToolAgent = Agent.contract({
 
 const styles = stylex.create({
 	loading: { display: "grid", gridTemplateRows: "48px minmax(0, 1fr)", height: "100%", backgroundColor: color.panel },
-	loadingBar: { borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, padding: space.md },
+	loadingBar: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, padding: space.md },
 	loadingBody: { display: "grid", gridTemplateColumns: "240px minmax(0, 1fr) 272px", gap: space.lg, padding: space.lg },
 })
 

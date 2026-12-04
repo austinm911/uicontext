@@ -17,7 +17,7 @@ import { Picker } from "../../../../Picker.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, motion, space } from "../../../../tokens.stylex.ts"
+import { color, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { ChangeTickets, undoId, UpdateTicket, writeMessages } from "../../components/commands.ts"
@@ -131,7 +131,7 @@ const styles = stylex.create({
 	sort: { width: "8.5rem", flexShrink: 0 },
 	sortWrap: { display: { default: "block", "@container (max-width: 640px)": "none" } },
 	loading: { padding: space.xl },
-	footer: { flexShrink: 0, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm,
+	footer: { flexShrink: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm,
 		display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" } },
 	summary: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: 40, paddingInline: space.xl, cursor: "pointer",

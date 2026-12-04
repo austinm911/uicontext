@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
 
 // K-AGENT-LIST: agents as a list of conversations. Each row is one agent: its face, its name, when it
@@ -30,7 +30,7 @@ const styles = stylex.create({
 		columnGap: space.lg,
 		paddingBlock: 9,
 		paddingInline: space.md,
-		borderRadius: 10,
+		borderRadius: `calc(${corner.control} + 2px)`,
 		color: color.fg,
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
@@ -56,7 +56,7 @@ const styles = stylex.create({
 	role: {
 		// the role keeps up to 40% of the line and gives way before the name, which keeps ~10 letters
 		flexShrink: 4, maxWidth: "40%", minWidth: "3ch", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		paddingInline: space.sm, borderRadius: radius.full, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, lineHeight: "18px",
+		paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.selected, color: color.muted, fontSize: font.xs, lineHeight: "18px",
 	},
 	stamp: { flexShrink: 0, marginInlineStart: "auto", paddingInlineStart: space.xs, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	bottom: { display: "flex", alignItems: "flex-start", gap: space.md, minWidth: 0 },
@@ -66,7 +66,7 @@ const styles = stylex.create({
 	},
 	previewOne: { WebkitLineClamp: 1 },
 	unreadPreview: { color: color.fg },
-	dot: { flexShrink: 0, width: 8, height: 8, marginTop: 5, borderRadius: radius.full, backgroundColor: color.info },
+	dot: { flexShrink: 0, width: 8, height: 8, marginTop: 5, borderRadius: corner.pill, backgroundColor: color.info },
 	star: { flexShrink: 0, alignSelf: "center", color: color.caution },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	// pinned faces: three across, more scroll sideways and snap
@@ -77,14 +77,14 @@ const styles = stylex.create({
 	},
 	pin: {
 		position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: space.sm, scrollSnapAlign: "start",
-		minWidth: 0, paddingBlock: space.md, paddingInline: space.xs, borderRadius: radius.lg, color: color.muted, textDecoration: "none",
+		minWidth: 0, paddingBlock: space.md, paddingInline: space.xs, borderRadius: corner.card, color: color.muted, textDecoration: "none",
 		fontSize: font.xs, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	pinCurrent: { backgroundColor: color.selected, color: color.fg },
 	pinName: { maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	pinDot: { position: "absolute", top: space.md, insetInlineEnd: "calc(50% - 30px)", width: 10, height: 10, borderRadius: radius.full,
+	pinDot: { position: "absolute", top: space.md, insetInlineEnd: "calc(50% - 30px)", width: 10, height: 10, borderRadius: corner.pill,
 		backgroundColor: color.info, boxShadow: `0 0 0 2px ${color.app}` },
 })
 

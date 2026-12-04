@@ -14,7 +14,7 @@ import { BlocksView } from "../../../../kit/EditorBlocks.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
@@ -83,7 +83,7 @@ const styles = stylex.create({
 	row: {
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.md, rowGap: space.xxs,
 		paddingBlock: space.md, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "pointer",
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, cursor: "pointer",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
@@ -95,18 +95,18 @@ const styles = stylex.create({
 	source: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.xs },
 	sourceName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	age: { color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "end", whiteSpace: "nowrap" },
-	dot: { width: 8, height: 8, borderRadius: radius.full, flexShrink: 0 },
+	dot: { width: 8, height: 8, borderRadius: corner.pill, flexShrink: 0 },
 	preview: { display: { default: "none", [wide]: "flex" }, flexDirection: "column", gap: space.lg, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.xl },
 	previewTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.25 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	quiet: { color: color.faint, fontSize: font.sm, margin: 0 },
-	bar: { display: { default: "flex", "@container (max-width: 640px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
+	bar: { display: { default: "flex", "@container (max-width: 640px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, paddingInline: space.xl, paddingBlock: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, color: color.faint, fontSize: font.xs },
 	barKeys: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	loading: { padding: space.xl },
 	mergeList: { display: "grid", margin: 0, padding: 0, listStyle: "none", maxHeight: 320, overflowY: "auto", overscrollBehavior: "contain" },
 	mergeRow: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 36, paddingInline: space.md, borderRadius: radius.md, cursor: "pointer",
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.row, paddingInline: space.md, borderRadius: corner.control, cursor: "pointer",
 		color: color.fg, fontSize: font.sm,
 	},
 	mergeOn: { backgroundColor: color.selected },

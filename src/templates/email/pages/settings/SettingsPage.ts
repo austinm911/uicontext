@@ -14,7 +14,7 @@ import { sx } from "../../../../Sx.ts"
 import { Switch } from "../../../../Switch.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { localDay } from "../../components/format.ts"
 import { count, Filter, FilterAction, filterActions, inBox, MailTag, matches, parseSearch, Settings, type Signature } from "../../domain/Mail.ts"
@@ -68,13 +68,13 @@ export class SaveSettings extends Command.Service<SaveSettings>()("email/SaveSet
 
 const styles = stylex.create({
 	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
-	tab: { display: "inline-flex", alignItems: "center", height: 36, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: 500,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
+	tab: { display: "inline-flex", alignItems: "center", height: `calc(${density.control} + 4px)`, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: 500,
 		textDecoration: "none", whiteSpace: "nowrap", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	tabOn: { color: color.fg, borderBottomColor: color.fg },
 	list: { display: "grid", gap: space.lg },
-	item: { display: "grid", gap: space.md, padding: space.lg, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	item: { display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	itemHead: { display: "flex", alignItems: "end", gap: space.md, flexWrap: "wrap" },
 	grow: { flexGrow: 1, minWidth: "12rem" },
 	pair: { display: "grid", gridTemplateColumns: { default: "1fr 1fr", "@container (max-width: 560px)": "1fr" }, gap: space.lg },

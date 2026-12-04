@@ -5,7 +5,8 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // RepeatingFields: a group of fields someone adds rows to, such as teammates to invite (an email
 // and a role each) or an invoice's line items. Rows are added at the end, removed, and reordered by
@@ -52,11 +53,11 @@ const styles = stylex.create({
 		borderWidth: { default: "1px", "@container rows (min-width: 520px)": "0" },
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, "@container rows (min-width: 520px)": "transparent", ":is([data-dragging])": color.panel },
 		// lifted while dragged
 		zIndex: { default: "auto", ":is([data-dragging])": 1 },
-		boxShadow: { default: "none", ":is([data-dragging])": shadow.lg },
+		boxShadow: { default: "none", ":is([data-dragging])": elevation.menu },
 		minInlineSize: 0,
 	},
 	fields: {
@@ -76,7 +77,7 @@ const styles = stylex.create({
 		blockSize: { default: 36, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: {
 			default: "transparent",
 			"@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover },
@@ -116,7 +117,7 @@ export const rowLabel = styles.rowLabel
 
 const Icon = <M>(h: Html.H<M>, d: string) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true" })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) }))
 
 const Grip = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "currentColor", "aria-hidden": "true" }).children(

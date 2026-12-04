@@ -10,8 +10,9 @@ import { formatBytes } from "../domain/Upload.ts"
 import { FileName } from "../kit/FileList.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Project Knowledge: what an assistant reads in every chat of a project. The files people added
 // (picked with Add, or dropped on the card), and the project's own instructions: how to behave and
@@ -108,8 +109,8 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		minWidth: 0,
 		padding: space.xl,
-		borderRadius: radius.xl,
-		borderWidth: 1,
+		borderRadius: `calc(${corner.card} + 4px)`,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
@@ -126,10 +127,10 @@ const styles = stylex.create({
 		width: "100%",
 		minHeight: 44,
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: color.lineStrong,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -148,7 +149,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.xs,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.raised,
 	},
 	instructionsHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, fontSize: font.xs, fontWeight: 600, color: color.muted },
@@ -171,10 +172,10 @@ const styles = stylex.create({
 		minHeight: 120,
 		maxHeight: 320,
 		padding: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: color.lineStrong, ":focus": color.controlLine },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		resize: "vertical",
 		fieldSizing: "content",
 		backgroundColor: "transparent",
@@ -197,7 +198,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInline: space.sm,
 		marginInline: `calc(-1 * ${space.sm})`,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 	},
 	badge: {
@@ -206,8 +207,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 36,
 		height: 44,
-		borderRadius: radius.sm,
-		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
+		borderRadius: corner.tag,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		backgroundColor: color.panel,
 		color: color.muted,
 		fontSize: 10,
@@ -224,11 +225,11 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: { default: 28, "@media (pointer: coarse)": 40 },
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger } },
 		cursor: "pointer",
@@ -250,7 +251,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		gap: space.sm,
 		padding: space.xl,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		borderWidth: 2,
 		borderStyle: "solid",
 		borderColor: color.info,
@@ -264,7 +265,7 @@ const styles = stylex.create({
 
 const icon = <M>(h: Html.H<M>, d: string, size = 16) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", width: String(size), height: String(size), fill: "none", "aria-hidden": "true" }).children(
-		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 	)
 
 const InstructionsField = Html.ref("ProjectKnowledge.instructions", "textarea")

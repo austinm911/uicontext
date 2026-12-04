@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 
 // Badge: a short label that marks something: "Beta", "3 new", "Admin", "Overdue". It isn't
@@ -21,10 +21,10 @@ const styles = stylex.create({
 		gap: space.xs,
 		flexShrink: 0,
 		maxWidth: "100%",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: "transparent",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		fontFamily: "inherit",
 		fontWeight: 500,
 		lineHeight: 1,
@@ -36,9 +36,9 @@ const styles = stylex.create({
 		verticalAlign: "middle",
 	},
 	md: { height: 22, paddingInline: space.sm, fontSize: font.xs },
-	sm: { height: 18, paddingInline: 5, fontSize: font.xs, borderRadius: `calc(${radius.sm} - 2px)` },
-	pill: { borderRadius: radius.full },
-	dot: { width: 6, height: 6, flexShrink: 0, borderRadius: radius.full, backgroundColor: "currentColor" },
+	sm: { height: 18, paddingInline: 5, fontSize: font.xs, borderRadius: `calc(${corner.tag} - 2px)` },
+	pill: { borderRadius: corner.pill },
+	dot: { width: 6, height: 6, flexShrink: 0, borderRadius: corner.pill, backgroundColor: "currentColor" },
 })
 
 // Soft: the tone's text on a faint wash of it. Outline: a hairline in the tone. Solid: filled.

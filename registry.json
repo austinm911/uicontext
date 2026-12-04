@@ -433,6 +433,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -523,6 +528,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -703,6 +713,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -735,6 +750,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -776,6 +796,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/RadioGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RadioGroup.ts"
@@ -813,6 +838,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -920,6 +950,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -962,6 +997,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/NumberInput.ts",
@@ -1042,6 +1082,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -1089,6 +1134,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -1207,6 +1257,11 @@
           "target": "~/src/ui/uicontext/components/Accordion.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -1278,6 +1333,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -1485,6 +1545,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -1536,6 +1601,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Stepper.ts",
@@ -1596,6 +1666,11 @@
           "target": "~/src/ui/uicontext/components/DateField.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -1648,6 +1723,11 @@
           "path": "src/DatePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DatePicker.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -1719,6 +1799,11 @@
           "target": "~/src/ui/uicontext/components/DateRangePicker.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -1776,6 +1861,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -1852,6 +1942,11 @@
           "target": "~/src/ui/uicontext/components/DateTimePicker.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -1926,6 +2021,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -1988,6 +2088,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -2087,6 +2192,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -2206,6 +2316,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -2342,6 +2457,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -2469,6 +2589,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -2819,6 +2944,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -2876,6 +3006,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -3075,6 +3210,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -3229,6 +3369,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -3290,6 +3435,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -3386,6 +3536,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Pagination.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Pagination.ts"
@@ -3422,6 +3577,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Stepper.ts",
@@ -3579,6 +3739,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -3783,6 +3948,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -3962,6 +4132,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -4131,6 +4306,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -4285,6 +4465,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -4417,6 +4602,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -4563,6 +4753,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -4676,6 +4871,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -4738,6 +4938,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -4867,6 +5072,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -5003,6 +5213,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -5127,6 +5342,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -5214,6 +5434,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -5314,6 +5539,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -5395,6 +5625,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -5451,6 +5686,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -5514,6 +5754,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -5638,6 +5883,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -5732,6 +5982,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -5804,6 +6059,11 @@
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -5888,6 +6148,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -6019,6 +6284,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -6085,6 +6355,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -6154,6 +6429,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -6233,6 +6513,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -6322,6 +6607,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -6488,6 +6778,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -6611,6 +6906,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -6662,6 +6962,11 @@
           "path": "src/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -6732,6 +7037,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -6793,6 +7103,11 @@
           "path": "src/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -6871,6 +7186,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -6966,6 +7286,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -7042,6 +7367,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -7141,6 +7471,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -7255,6 +7590,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -7456,6 +7796,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
@@ -7624,6 +7969,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -7671,6 +8021,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -7731,6 +8086,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -7767,6 +8127,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -7822,6 +8187,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -7854,6 +8224,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Motion.ts",
@@ -7902,6 +8277,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -8006,6 +8386,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -8135,6 +8520,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -8192,6 +8582,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -8277,6 +8672,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -8333,6 +8733,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -8406,6 +8811,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -9072,6 +9482,11 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -9255,6 +9670,11 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -9347,6 +9767,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -9457,6 +9882,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -9564,6 +9994,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -9727,6 +10162,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -9810,6 +10250,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -9883,6 +10328,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -9954,6 +10404,11 @@
           "path": "src/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -10043,6 +10498,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -10157,6 +10617,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -10399,6 +10864,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -10496,6 +10966,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -10597,6 +11072,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -10659,6 +11139,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -10933,6 +11418,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -11047,6 +11537,11 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -11149,6 +11644,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -11278,6 +11778,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -11564,6 +12069,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -11833,6 +12343,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -11915,6 +12430,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -12049,6 +12569,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -12399,6 +12924,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -12653,6 +13183,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -13542,6 +14077,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -13603,6 +14143,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -13678,6 +14223,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -13730,6 +14280,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -13808,6 +14363,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -14018,6 +14578,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -14293,6 +14858,11 @@
           "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -14394,6 +14964,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -14581,6 +15156,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -15912,6 +16492,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -16061,6 +16646,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -16180,6 +16770,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
@@ -16287,6 +16882,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -16521,6 +17121,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -16767,6 +17372,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -16864,6 +17474,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -16965,6 +17580,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -17059,6 +17679,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -17151,6 +17776,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -17257,6 +17887,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -17361,6 +17996,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -17448,6 +18088,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -17539,6 +18184,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -17626,6 +18276,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/RadioGroup.ts",
@@ -17845,6 +18500,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
@@ -17927,6 +18587,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
@@ -18036,6 +18701,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/RadioGroup.ts",
@@ -18157,6 +18827,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -18276,6 +18951,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -18380,6 +19060,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -18456,6 +19141,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -18585,6 +19275,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/RadioGroup.ts",
@@ -18721,6 +19416,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -18820,6 +19520,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -18907,6 +19612,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19003,6 +19713,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -19095,6 +19810,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19191,6 +19911,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -19283,6 +20008,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -19685,6 +20415,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -19777,6 +20512,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -19873,6 +20613,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -19965,6 +20710,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -20337,6 +21087,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -20424,6 +21179,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -20515,6 +21275,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -20602,6 +21367,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -20693,6 +21463,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
@@ -20780,6 +21555,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -20876,6 +21656,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -20968,6 +21753,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -21064,6 +21854,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -21158,6 +21953,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -21245,6 +22045,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -21336,6 +22141,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -21423,6 +22233,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -21524,6 +22339,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Popover.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Popover.ts"
@@ -21606,6 +22426,11 @@
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -21840,6 +22665,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -22015,6 +22845,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -22554,6 +23389,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -23049,6 +23889,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -23621,6 +24466,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -24200,6 +25050,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -24757,6 +25612,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -25302,6 +26162,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -25891,6 +26756,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -26398,6 +27268,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -26895,6 +27770,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -27355,6 +28235,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -28047,6 +28932,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -28761,6 +29651,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -29218,6 +30113,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -29655,6 +30555,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -30080,6 +30985,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -30649,6 +31559,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -31191,6 +32106,11 @@
           "target": "~/src/ui/uicontext/components/Glyph.ts"
         },
         {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -31566,6 +32486,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
           "path": "src/Kbd.ts",

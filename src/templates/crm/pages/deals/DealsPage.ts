@@ -15,7 +15,7 @@ import { Edit } from "../../../../kit/Property.ts"
 import { Table } from "../../../../kit/Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, space } from "../../../../tokens.stylex.ts"
+import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { toCsv } from "../../components/csv.ts"
 import { localDate, moneyShort } from "../../components/format.ts"
@@ -101,9 +101,9 @@ const DownloadDeals = Command.make("crm/DownloadDeals", { args: { name: Schema.S
 
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	toolbar: { paddingInline: { default: space.xl, [narrow]: space.lg }, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	toolbar: { paddingInline: { default: space.xl, [narrow]: space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	filters: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg }, paddingBlock: space.sm,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	summary: { display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: space.lg, rowGap: space.xs, marginInlineStart: "auto", color: color.muted, fontSize: font.sm },
 	figure: { color: color.fg, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
 	search: { width: "min(100%, 14rem)", minWidth: 0 },

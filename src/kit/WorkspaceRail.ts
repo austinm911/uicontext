@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { safeArea } from "../safeArea.stylex.ts"
 
 // K-WORKSPACE-RAIL: the narrow strip at the far edge of a chat app: the workspaces you belong to, then
@@ -128,7 +128,7 @@ const styles = stylex.create({
 		minInlineSize: { default: 0, [phone]: 44 },
 		minBlockSize: { default: 0, [phone]: 48 },
 		paddingBlock: { default: space.xs, [phone]: 0 },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: 10,
 		fontWeight: 500,
@@ -145,7 +145,7 @@ const styles = stylex.create({
 		placeItems: "center",
 		inlineSize: 36,
 		blockSize: 36,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
@@ -158,10 +158,10 @@ const styles = stylex.create({
 		placeItems: "center",
 		inlineSize: 36,
 		blockSize: 36,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
-		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		fontSize: font.sm,
 		fontWeight: 700,
 		textDecoration: "none",
@@ -180,7 +180,7 @@ const styles = stylex.create({
 		minInlineSize: 18,
 		blockSize: 18,
 		paddingInline: 5,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.danger,
 		color: color.panel,
 		boxShadow: `0 0 0 2px ${color.raised}`,
@@ -196,7 +196,7 @@ const styles = stylex.create({
 		insetInlineEnd: 0,
 		inlineSize: 8,
 		blockSize: 8,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		boxShadow: `0 0 0 2px ${color.raised}`,
 	},
@@ -209,11 +209,11 @@ const styles = stylex.create({
 		flexShrink: 0,
 		paddingBlockStart: space.xs,
 		paddingBlockEnd: `max(${space.xs}, ${safeArea.bottom})`,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 	},
 	tab: {
 		position: "relative",

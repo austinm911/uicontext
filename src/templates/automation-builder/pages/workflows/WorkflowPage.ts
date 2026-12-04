@@ -17,7 +17,7 @@ import type { StepPickerApp } from "../../../../kit/StepPicker.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
@@ -237,14 +237,14 @@ const styles = stylex.create({
 	dialogBody: { paddingInline: space.xxl, paddingBlock: space.xl },
 	problems: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	problem: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingBlock: space.xs, fontSize: font.sm,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	versions: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	version: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "start", gap: space.sm, paddingBlock: space.lg,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	versionHead: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 600 },
 	versionMeta: { fontSize: font.sm, color: color.muted },
 	versionNote: { margin: 0, marginTop: space.xs, fontSize: font.sm },
-	draftRow: { padding: space.md, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm },
+	draftRow: { padding: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm },
 	deletePath: { alignSelf: "flex-start" },
 })
 

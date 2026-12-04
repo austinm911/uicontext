@@ -9,7 +9,7 @@ import { AppShell } from "../../kit/AppShell.ts"
 import { sx } from "../../Sx.ts"
 import { scheme } from "../../themes.stylex.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -97,8 +97,8 @@ const freshId = (n: number) => `chat-${Date.parse(clockStart).toString(36)}-${n}
 const styles = stylex.create({
 	frame: { containerType: "inline-size" },
 	shell: { height: "100%", minHeight: 0 },
-	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: radius.md },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.sm, color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs },
+	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: corner.control },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.tag, color: color.accentFg, backgroundColor: color.accent, fontSize: font.xs },
 })
 
 export const AiChatNoDeps = Html.component({

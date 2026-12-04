@@ -8,7 +8,7 @@ import { PieChart } from "../charts/PieChart.ts"
 import { Stat } from "../charts/Stat.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 
 // A business overview: key numbers, recurring revenue by source, customers by plan and support load.
 // One range control above everything scopes every card, so the numbers always agree. The app owns
@@ -98,10 +98,10 @@ const styles = stylex.create({
 		gap: space.lg,
 		minWidth: 0,
 		padding: space.xl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	wide: { gridColumn: { default: "auto", "@container (min-width: 900px)": "1 / -1" } },

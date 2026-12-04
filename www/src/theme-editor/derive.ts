@@ -156,16 +156,18 @@ const pxOf = (value: string) => Number.parseFloat(value)
 const rgbOf = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(" ")
 
 /** An elevation recipe, from the ink it casts in each mode. */
-const elevationRecipe = (style: Exclude<ThemeSpec["elevation"], "auto">, ink: Pair): Pick<RoleGroups["elevation"], "card" | "menu" | "modal" | "blur" | "opacity"> => {
+const elevationRecipe = (style: Exclude<ThemeSpec["elevation"], "auto">, ink: Pair): Pick<RoleGroups["elevation"], "control" | "card" | "raised" | "menu" | "modal" | "blur" | "opacity"> => {
 	const both = (f: (rgb: string, mode: Mode) => string): Pair => ({ light: f(rgbOf(ink.light), "light"), dark: f(rgbOf(ink.dark), "dark") })
 	const ring = (mode: Mode, a: number) => (mode === "light" ? `rgb(0 0 0 / ${a})` : `rgb(255 255 255 / ${a})`)
 	const drop = (mode: Mode, a: number) => `rgb(0 0 0 / ${mode === "light" ? a : Math.min(0.8, a * 4)})`
 	switch (style) {
 		case "soft":
-			return { card: semantic.shadow.md, menu: semantic.shadow.lg, modal: both((_, m) => `0 0 0 1px ${ring(m, 0.06)}, 0 16px 32px -8px ${drop(m, 0.12)}, 0 32px 64px -16px ${drop(m, 0.18)}`), blur: "0px", opacity: "1" }
+			return { control: semantic.shadow.sm, card: semantic.shadow.md, raised: semantic.shadow.md, menu: semantic.shadow.lg, modal: both((_, m) => `0 0 0 1px ${ring(m, 0.06)}, 0 16px 32px -8px ${drop(m, 0.12)}, 0 32px 64px -16px ${drop(m, 0.18)}`), blur: "0px", opacity: "1" }
 		case "ring":
 			return {
+				control: both(() => "0 0 0 0 rgb(0 0 0 / 0)"),
 				card: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.14)}`),
+				raised: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.15)}, 0 4px 12px ${drop(m, 0.06)}`),
 				menu: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.16)}, 0 8px 24px ${drop(m, 0.08)}`),
 				modal: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.18)}, 0 24px 64px ${drop(m, 0.14)}`),
 				blur: "0px",
@@ -173,7 +175,9 @@ const elevationRecipe = (style: Exclude<ThemeSpec["elevation"], "auto">, ink: Pa
 			}
 		case "flat":
 			return {
+				control: both(() => "0 0 0 0 rgb(0 0 0 / 0)"),
 				card: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.07)}`),
+				raised: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.1 : 0.09)}, 0 2px 6px ${drop(m, 0.05)}`),
 				menu: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.1 : 0.09)}, 0 4px 12px ${drop(m, 0.06)}`),
 				modal: both((_, m) => `0 0 0 1px ${ring(m, 0.1)}, 0 8px 24px ${drop(m, 0.08)}`),
 				blur: "0px",
@@ -181,7 +185,9 @@ const elevationRecipe = (style: Exclude<ThemeSpec["elevation"], "auto">, ink: Pa
 			}
 		case "hard":
 			return {
+				control: both((rgb) => `2px 2px 0 0 rgb(${rgb} / 1)`),
 				card: both((rgb) => `0 0 0 2px rgb(${rgb} / 1), 2px 2px 0 2px rgb(${rgb} / 1)`),
+				raised: both((rgb) => `0 0 0 2px rgb(${rgb} / 1), 3px 3px 0 2px rgb(${rgb} / 1)`),
 				menu: both((rgb) => `0 0 0 2px rgb(${rgb} / 1), 4px 4px 0 2px rgb(${rgb} / 1)`),
 				modal: both((rgb) => `0 0 0 2px rgb(${rgb} / 1), 6px 6px 0 2px rgb(${rgb} / 1)`),
 				blur: "0px",
@@ -189,7 +195,9 @@ const elevationRecipe = (style: Exclude<ThemeSpec["elevation"], "auto">, ink: Pa
 			}
 		case "glass":
 			return {
+				control: both((_, m) => `0 1px 2px ${drop(m, 0.06)}`),
 				card: both((_, m) => `0 0 0 1px rgb(255 255 255 / ${m === "light" ? 0.6 : 0.1}), 0 1px 3px ${drop(m, 0.08)}`),
+				raised: both((_, m) => `0 0 0 1px rgb(255 255 255 / ${m === "light" ? 0.65 : 0.11}), 0 4px 14px ${drop(m, 0.12)}`),
 				menu: both((_, m) => `0 0 0 1px rgb(255 255 255 / ${m === "light" ? 0.7 : 0.12}), 0 10px 30px ${drop(m, 0.16)}`),
 				modal: both((_, m) => `0 0 0 1px rgb(255 255 255 / ${m === "light" ? 0.8 : 0.14}), 0 24px 60px ${drop(m, 0.25)}`),
 				blur: "40px",
@@ -223,7 +231,7 @@ const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: st
 		return [name, { ...r, family: fam, size: `${next}px`, lineHeight }]
 	})) as unknown as Typography
 
-	const k = spec.radius / pxOf(base.corner.card)
+	const k = spec.radius / pxOf(base.corner.control)
 	const round = (value: string) => `${Math.round(pxOf(value) * k)}px`
 	const lift = spec.elevation === "auto" ? base.elevation : elevationRecipe(spec.elevation, c.fg)
 	const shadowK = spec.shadow / 100
@@ -250,7 +258,9 @@ const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: st
 		stroke: { hairline: `${spec.hairline / 10}px`, control: spec.hairline >= 15 ? "2px" : base.stroke.control === "2px" ? "1px" : base.stroke.control },
 		corner: { tag: round(base.corner.tag), control: round(base.corner.control), card: round(base.corner.card), popover: round(base.corner.popover), modal: round(base.corner.modal), pill: base.corner.pill },
 		elevation: {
+			control: mapPair(lift.control, (v) => scaleShadow(v, shadowK)),
 			card: mapPair(lift.card, (v) => scaleShadow(v, shadowK)),
+			raised: mapPair(lift.raised, (v) => scaleShadow(v, shadowK)),
 			menu: mapPair(lift.menu, (v) => scaleShadow(v, shadowK)),
 			modal: mapPair(lift.modal, (v) => scaleShadow(v, shadowK)),
 			blur: lift.blur,

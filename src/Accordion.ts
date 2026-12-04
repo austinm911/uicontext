@@ -3,7 +3,8 @@ import type { Html } from "@effect/ui/html"
 import { Accordion as KitAccordion, AccordionItem, Collapsible } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // Accordion: sections under headings, each opened and closed by its heading's button, such as the
 // questions of a help page or the groups of a long settings form. One open at a time by default, or
@@ -21,15 +22,15 @@ import { color, font, motion, radius, space } from "./tokens.stylex.ts"
 const styles = stylex.create({
 	root: { display: "grid", minInlineSize: 0 },
 	boxed: {
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		paddingInline: space.xl,
 	},
 	item: {
-		borderBlockEndWidth: 1,
+		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: { default: color.line, ":last-child": "transparent" },
 	},
@@ -39,7 +40,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.lg,
 		inlineSize: "100%",
-		minBlockSize: { default: 44, "@media (pointer: coarse)": 48 },
+		minBlockSize: { default: `calc(${density.control} + 12px)`, "@media (pointer: coarse)": 48 },
 		paddingBlock: space.md,
 		paddingInline: 0,
 		borderWidth: 0,
@@ -51,7 +52,7 @@ const styles = stylex.create({
 		lineHeight: 1.4,
 		textAlign: "start",
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -84,7 +85,7 @@ const styles = stylex.create({
 	panelInner: { paddingBlockEnd: space.lg, maxInlineSize: "65ch", overflowWrap: "anywhere" },
 	disclosureTrigger: {
 		inlineSize: "auto",
-		minBlockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
 		gap: space.sm,
 		paddingInline: space.xs,
 		marginInline: `calc(${space.xs} * -1)`,
@@ -98,7 +99,7 @@ const styles = stylex.create({
 const Chevron = <M>(h: Html.H<M>, style?: Style) =>
 	h.svg
 		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.chevron, style) })
-		.children(h.path.attrs({ d: "M4 6l4 4 4-4", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d: "M4 6l4 4 4-4", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 export interface AccordionItemData {
 	/** A stable id: what `open` holds. */

@@ -8,7 +8,7 @@ import { Funnel, funnelRates } from "../../../../charts/Funnel.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../shared/Frame.ts"
 import { count, day, localDate, number, percent, signedPercent } from "../../components/format.ts"
 import { Segment } from "../../domain/Analytics.ts"
@@ -25,8 +25,8 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg, alignContent: "start", width: "100%", maxWidth: 1180, marginInline: "auto", boxSizing: "border-box", paddingBlock: space.xl,
 		paddingInline: { default: space.xl, [narrow]: space.lg } },
-	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		borderRadius: radius.lg, backgroundColor: color.panel },
+	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		borderRadius: corner.card, backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	sub: { margin: 0, color: color.muted, fontSize: font.sm, maxWidth: "65ch" },
@@ -39,7 +39,7 @@ const styles = stylex.create({
 	thStart: { textAlign: "start" },
 	week: { textAlign: "start", paddingInline: space.sm, whiteSpace: "nowrap", color: color.fg, fontSize: font.sm },
 	users: { textAlign: "end", paddingInline: space.sm, color: color.muted, whiteSpace: "nowrap" },
-	cell: { minWidth: 52, height: 34, textAlign: "center", borderRadius: radius.sm, color: color.fg, whiteSpace: "nowrap" },
+	cell: { minWidth: 52, height: 34, textAlign: "center", borderRadius: `calc(${corner.control} - 2px)`, color: color.fg, whiteSpace: "nowrap" },
 	empty: { backgroundColor: "transparent", color: color.faint },
 	l0: { backgroundColor: chart.q0 },
 	l1: { backgroundColor: chart.q1 },
@@ -49,7 +49,7 @@ const styles = stylex.create({
 	l5: { backgroundColor: chart.q5, color: "light-dark(white, #0b1220)" },
 	legend: { display: "flex", alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	swatch: { width: 14, height: 10, borderRadius: 2 },
+	swatch: { width: 14, height: 10, borderRadius: `calc(${corner.tag} - 4px)` },
 })
 
 const level = (share: number) => (share >= 0.8 ? styles.l5 : share >= 0.45 ? styles.l4 : share >= 0.3 ? styles.l3 : share >= 0.2 ? styles.l2 : share >= 0.1 ? styles.l1 : styles.l0)

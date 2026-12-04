@@ -9,7 +9,7 @@ import { Dialog } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { meaningful, noFilters, pathOf, SearchFilters, type SearchHit } from "../domain/Brain.ts"
@@ -77,18 +77,18 @@ const rowsOf = (model: SearchModalModel, hits: ReadonlyArray<SearchHit>, recent:
 const styles = stylex.create({
 	dialog: { padding: 0, width: "min(720px, 100%)", maxHeight: "min(640px, 85dvh)", display: "flex", flexDirection: "column", overflow: "hidden" },
 	top: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, minHeight: 56, flexShrink: 0 },
-	field: { flexGrow: 1, minWidth: 0, height: 40, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
+	field: { flexGrow: 1, minWidth: 0, height: `calc(${density.control} + 8px)`, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit",
 		fontSize: font.lg, outline: "none" },
 	glass: { color: color.muted, display: "inline-flex", flexShrink: 0 },
 	filters: { display: "flex", alignItems: "center", gap: space.xs, paddingInline: space.lg, paddingBottom: space.md, flexShrink: 0,
-		overflowX: "auto", scrollbarWidth: "none", borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		overflowX: "auto", scrollbarWidth: "none", borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	chipOn: { backgroundColor: color.selected, color: color.fg },
 	list: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.sm },
 	group: { margin: 0, paddingInline: space.md, paddingTop: space.md, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	options: { margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "grid", gridTemplateColumns: "24px minmax(0, 1fr) auto", columnGap: space.md, rowGap: space.xxs, alignItems: "baseline",
-		paddingBlock: space.md, paddingInline: space.md, borderRadius: radius.md, color: color.fg, textDecoration: "none", cursor: "pointer",
+		paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none", cursor: "pointer",
 		minHeight: { default: 0, "@media (pointer: coarse)": 44 },
 	},
 	rowActive: { backgroundColor: color.hover },
@@ -103,12 +103,12 @@ const styles = stylex.create({
 	ask: { color: color.agent, display: "inline-flex", justifyContent: "center" },
 	askTitle: { minWidth: 0, fontWeight: 500, fontSize: font.base, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	askQuery: { color: color.muted, fontWeight: 400 },
-	answer: { gridColumnStart: "2", gridColumnEnd: "4", display: "grid", gap: space.xs, marginTop: space.xs, padding: space.md, borderRadius: radius.md,
+	answer: { gridColumnStart: "2", gridColumnEnd: "4", display: "grid", gap: space.xs, marginTop: space.xs, padding: space.md, borderRadius: corner.control,
 		backgroundColor: color.raised, color: color.fg, fontSize: font.sm, lineHeight: 1.55 },
 	answerFrom: { color: color.muted, fontSize: font.xs },
 	empty: { margin: 0, padding: space.xl, textAlign: "center", color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	foot: { display: { default: "flex", "@media (pointer: coarse)": "none" }, alignItems: "center", gap: space.lg, flexShrink: 0, paddingInline: space.xl, paddingBlock: space.sm,
-		borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
+		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
 	footKey: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	shimmer: { color: color.faint, transitionProperty: "opacity", transitionDuration: motion.base },
 })

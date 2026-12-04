@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { color, font, space } from "./tokens.stylex.ts"
+import { color, font, icon, space } from "./tokens.stylex.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ClickedCopy: {},
@@ -43,7 +43,7 @@ const styles = stylex.create({
 	label: { gridRow: "1", gridColumn: "1", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs },
 	hidden: { visibility: "hidden" },
 	check: { width: 12, height: 12, flexShrink: 0, color: color.success },
-	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
+	stroke: { fill: "none", stroke: "currentColor", strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`, strokeLinecap: "round", strokeLinejoin: "round" },
 	failed: { color: color.danger, fontSize: font.sm },
 	// announced, not shown: the button itself says Copied
 	sr: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },

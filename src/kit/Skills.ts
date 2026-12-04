@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
@@ -312,12 +312,12 @@ const styles = stylex.create({
 		margin: 0,
 		padding: 0,
 		listStyle: "none",
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		overflow: "hidden",
 	},
 	item: {
@@ -352,9 +352,9 @@ const styles = stylex.create({
 		marginTop: space.sm,
 		marginBottom: 0,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.xs,
@@ -374,7 +374,7 @@ const styles = stylex.create({
 		width: 30,
 		height: 18,
 		margin: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.lineStrong, ":checked": color.fg },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
@@ -389,7 +389,7 @@ const styles = stylex.create({
 			insetInlineStart: 2,
 			width: 14,
 			height: 14,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: color.panel,
 			transitionProperty: "translate",
 			transitionDuration: motion.move,
@@ -402,9 +402,9 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	textarea: { height: "auto", minHeight: 140, paddingBlock: space.sm, lineHeight: 1.5, resize: "vertical", fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },

@@ -10,7 +10,7 @@ import { DateRange, daysBetween } from "../../../../dates/DateMath.ts"
 import { Input } from "../../../../FormControls.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../shared/Frame.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
@@ -40,7 +40,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg },
 		gridTemplateColumns: { default: "minmax(16rem, 22rem) minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" } },
 	listCard: { display: "grid", gap: space.sm, minWidth: 0 },
-	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, overflow: "hidden" },
+	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
 	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	link: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 72px", gridTemplateRows: "auto auto", columnGap: space.md, padding: space.md, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -52,8 +52,8 @@ const styles = stylex.create({
 	up: { color: color.success },
 	down: { color: color.danger },
 	detail: { display: "grid", gap: space.lg, minWidth: 0 },
-	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderWidth: 1, borderStyle: "solid",
-		borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
+	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, "@container (max-width: 640px)": space.lg }, borderWidth: stroke.hairline, borderStyle: "solid",
+		borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	title: { margin: 0, fontFamily: font.mono, fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
 	sub: { margin: 0, fontSize: font.sm, color: color.muted },
 	figures: { display: "flex", gap: space.xl, flexWrap: "wrap" },
@@ -64,10 +64,10 @@ const styles = stylex.create({
 	breakdown: { display: "grid", gap: space.xs, alignContent: "start" },
 	breakdownTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	bar: { position: "relative", display: "flex", justifyContent: "space-between", gap: space.sm, width: "100%", minHeight: 32, paddingInline: space.sm, alignItems: "center", borderWidth: 0,
-		borderRadius: radius.sm, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", isolation: "isolate",
+		borderRadius: corner.tag, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", isolation: "isolate",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	fill: { position: "absolute", insetBlock: 3, insetInlineStart: 0, zIndex: -1, borderRadius: radius.sm, backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":is(button:hover *)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 20%, transparent)` } } },
+	fill: { position: "absolute", insetBlock: 3, insetInlineStart: 0, zIndex: -1, borderRadius: corner.tag, backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":is(button:hover *)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 20%, transparent)` } } },
 	share: (size: string) => ({ inlineSize: size }),
 	barValue: { fontVariantNumeric: "tabular-nums", color: color.muted },
 	recent: { listStyle: "none", margin: 0, padding: 0, display: "grid" },

@@ -8,7 +8,7 @@ import { Members } from "../../../../kit/Members.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { accessOptions, me, nameOf, people, roles, type Teamspace, TeamspaceAccess, TeamspaceRole, teamspaceRoles, TreeTag } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -86,10 +86,10 @@ const styles = stylex.create({
 	hint: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	options: { display: "grid", gap: space.xs, margin: 0, padding: 0, borderWidth: 0 },
 	option: {
-		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, alignItems: "start", padding: space.md, borderRadius: radius.md,
-		boxShadow: `inset 0 0 0 1px ${color.line}`, cursor: "pointer", minHeight: 44, boxSizing: "border-box",
+		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, alignItems: "start", padding: space.md, borderRadius: corner.control,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, cursor: "pointer", minHeight: `calc(${density.control} + 12px)`, boxSizing: "border-box",
 	},
-	optionOn: { boxShadow: `inset 0 0 0 1px ${color.focusRing}`, backgroundColor: color.raised },
+	optionOn: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.focusRing}`, backgroundColor: color.raised },
 	optionLabel: { fontSize: font.sm, fontWeight: 500 },
 	optionHint: { gridColumn: "2", color: color.muted, fontSize: font.xs, lineHeight: 1.5 },
 	radio: { marginTop: 3, accentColor: color.fg },

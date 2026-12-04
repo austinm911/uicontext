@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../../Button.ts"
 import { Dialog } from "../../../Dialog.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { firstInStock, variantFor } from "../domain/Shop.ts"
 import { CartEdit, Product } from "../domain/Store.ts"
 import { productHref } from "../routes.ts"
@@ -33,7 +33,7 @@ export const QuickViewEvents = UiSchema.TaggedEnum({
 const narrow = "@media (max-width: 640px)"
 const styles = stylex.create({
 	body: { position: "relative", padding: { default: space.xxl, [narrow]: space.xl }, display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1.1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.xxl },
-	media: { aspectRatio: "4 / 5", borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised, maxBlockSize: { default: null, [narrow]: "38dvh" }, justifySelf: { default: "stretch", [narrow]: "center" } },
+	media: { aspectRatio: "4 / 5", borderRadius: corner.card, overflow: "hidden", backgroundColor: color.raised, maxBlockSize: { default: null, [narrow]: "38dvh" }, justifySelf: { default: "stretch", [narrow]: "center" } },
 	info: { display: "grid", gap: space.xl, alignContent: "start", minInlineSize: 0 },
 	head: { display: "grid", gap: space.sm },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere", paddingInlineEnd: space.xxl },

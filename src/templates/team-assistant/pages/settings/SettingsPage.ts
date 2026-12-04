@@ -10,7 +10,7 @@ import { AgentMark } from "../../../../Glyph.ts"
 import { Skeleton } from "../../../../kit/States.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, shadow, space } from "../../../../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { type AssistantSettings, SettingsTag, SettingSwitch } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -57,11 +57,11 @@ type SettingsPageModel = typeof SettingsPageModel.Type
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, width: "100%", maxWidth: 680, marginInline: "auto", padding: { default: space.xl, "@container (max-width: 640px)": space.lg } },
-	card: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		backgroundColor: color.panel, boxShadow: shadow.sm },
+	card: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		backgroundColor: color.panel, boxShadow: elevation.card },
 	identity: { display: "flex", alignItems: "center", gap: space.lg },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 44, height: 44, borderRadius: 13, backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`, color: color.fg },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 44, height: 44, borderRadius: `calc(${corner.card} + 1px)`, backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`, color: color.fg },
 	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	switches: { display: "grid", gap: space.md },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55 },

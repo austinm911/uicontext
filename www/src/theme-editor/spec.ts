@@ -110,7 +110,7 @@ export const ThemeSpec = Schema.Struct({
 	scale: Schema.Int.check(Schema.isBetween({ minimum: 70, maximum: 150 })),
 	/** spacing, in percent of the default */
 	density: Schema.Int.check(Schema.isBetween({ minimum: 70, maximum: 130 })),
-	/** the medium radius, in px; the others follow */
+	/** the control radius, in px; the other corners follow */
 	radius: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 24 })),
 	/** shadow opacity, in percent of the default */
 	shadow: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 200 })),

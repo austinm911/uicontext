@@ -7,7 +7,7 @@ import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
 import { personaColor } from "./persona.stylex.ts"
 
@@ -84,13 +84,13 @@ const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", alignItems: "center", gap: space.xxl, width: "100%",
 		paddingBlock: { default: 48, "@container (max-width: 520px)": space.xl }, boxSizing: "border-box" },
 	form: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.xl, width: "min(100%, 26rem)" },
-	stage: { display: "grid", placeItems: "center", width: 136, height: 136, borderRadius: 36, backgroundColor: color.raised },
+	stage: { display: "grid", placeItems: "center", width: 136, height: 136, borderRadius: `calc(${corner.card} * 3)`, backgroundColor: color.raised },
 	face: { transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut },
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	legend: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	swatch: {
 		appearance: "none", margin: 0, flexShrink: 0, width: { default: 26, "@media (pointer: coarse)": 32 }, height: { default: 26, "@media (pointer: coarse)": 32 },
-		borderRadius: radius.full, cursor: "pointer",
+		borderRadius: corner.pill, cursor: "pointer",
 		boxShadow: { default: `inset 0 0 0 1px rgb(0 0 0 / 0.08)`, ":checked": `0 0 0 2px ${color.panel}, 0 0 0 4px ${color.fg}` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 5,
 		transitionProperty: "transform, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -98,7 +98,7 @@ const styles = stylex.create({
 	},
 	shape: {
 		position: "relative", display: "grid", placeItems: "center", width: { default: 40, "@media (pointer: coarse)": 44 },
-		height: { default: 40, "@media (pointer: coarse)": 44 }, borderRadius: radius.lg, cursor: "pointer",
+		height: { default: 40, "@media (pointer: coarse)": 44 }, borderRadius: corner.card, cursor: "pointer",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -108,7 +108,7 @@ const styles = stylex.create({
 	radio: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	name: { display: "flex", flexDirection: "column", gap: space.sm, width: "100%" },
 	label: { color: color.muted, fontSize: font.sm, fontWeight: 500 },
-	input: { width: "100%", height: 40 },
+	input: { width: "100%", height: `calc(${density.control} + 8px)` },
 	error: { margin: 0, color: color.danger, fontSize: font.sm, textAlign: "center" },
 	suggestions: { display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 44rem)" },
 	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
@@ -116,7 +116,7 @@ const styles = stylex.create({
 		gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	card: {
 		display: "flex", alignItems: "center", gap: space.lg, width: "100%", height: "100%", boxSizing: "border-box", padding: space.lg,
-		borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
+		borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "border-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,

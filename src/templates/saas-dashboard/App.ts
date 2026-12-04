@@ -13,7 +13,7 @@ import { WorkspaceRail } from "../../kit/WorkspaceRail.ts"
 import { Menu } from "../../Menu.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart, since } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -141,8 +141,8 @@ const styles = stylex.create({
 	sidebar: { display: "grid", gap: space.xs, alignContent: "start", minHeight: 0 },
 	count: { margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	list: { display: "grid", gap: 1, margin: 0, padding: 0, listStyle: "none" },
-	row: { display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: 44, paddingInline: space.md, paddingBlock: space.xs,
-		borderWidth: 0, borderRadius: radius.md, backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
+	row: { display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: `calc(${density.row} + 8px)`, paddingInline: space.md, paddingBlock: space.xs,
+		borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
@@ -151,8 +151,8 @@ const styles = stylex.create({
 	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: 1.3 },
 	rowName: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	rowMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.danger },
-	account: { display: "grid", placeItems: "center", borderRadius: radius.full, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.danger },
+	account: { display: "grid", placeItems: "center", borderRadius: corner.pill, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast },
 	statusBits: { display: "flex", alignItems: "center", gap: space.md },
 })

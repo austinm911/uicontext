@@ -5,7 +5,7 @@ import { formatKeys, spokenKeys } from "../Kbd.ts"
 import { Menu } from "../Menu.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, motion, space } from "../tokens.stylex.ts"
 import type { CanvasMode, CanvasTool } from "./Viewport.ts"
 
 // Toolbar: the floating toolbar of a canvas, at its top or bottom. Tools sit in groups; a group with
@@ -61,9 +61,9 @@ const styles = stylex.create({
 		gap: space.xxs,
 		maxWidth: "100%",
 		padding: space.xs,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		overflowX: "auto",
 		scrollbarWidth: "none",
 		pointerEvents: "auto",
@@ -73,11 +73,11 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: { default: 36, "@media (pointer: coarse)": 44 },
-		height: { default: 36, "@media (pointer: coarse)": 44 },
+		width: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
+		height: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		cursor: "pointer",

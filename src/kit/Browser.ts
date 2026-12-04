@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { choice, color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { choice, color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 // K-BROWSER: the browser an agent drives, shown beside its work so a person can see the real page
 // it's reading. Tabs with their site's mark and a close button, back, forward and reload, and an
@@ -63,8 +63,8 @@ const styles = stylex.create({
 	},
 	tab: {
 		position: "relative", display: "flex", alignItems: "center", gap: space.sm, flexShrink: 1, minWidth: 72, maxWidth: 200, flexBasis: 200,
-		height: { default: 32, [coarse]: 40 }, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
-		borderStartStartRadius: radius.md, borderStartEndRadius: radius.md,
+		height: { default: density.control, [coarse]: 40 }, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
+		borderStartStartRadius: corner.control, borderStartEndRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontSize: font.xs,
 	},
@@ -72,30 +72,30 @@ const styles = stylex.create({
 	tabButton: {
 		display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0,
 		backgroundColor: "transparent", color: "inherit", font: "inherit", textAlign: "start", cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: `calc(${corner.control} - 2px)`,
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
 	tabTitle: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 14, height: 14, borderRadius: 3, color: "#fff", fontSize: 9, fontWeight: 700, lineHeight: 1 },
-	markLoading: { borderRadius: radius.full, backgroundColor: "transparent", borderWidth: 2, borderStyle: "solid", borderColor: color.lineStrong,
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 14, height: 14, borderRadius: `calc(${corner.tag} - 3px)`, color: "#fff", fontSize: 9, fontWeight: 700, lineHeight: 1 },
+	markLoading: { borderRadius: corner.pill, backgroundColor: "transparent", borderWidth: 2, borderStyle: "solid", borderColor: color.lineStrong,
 		borderTopColor: color.fg, boxSizing: "border-box",
 		animationName: spin, animationDuration: "0.8s", animationIterationCount: "infinite", animationTimingFunction: "linear" },
 	iconButton: {
 		position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: 28, [coarse]: 40 }, height: { default: 28, [coarse]: 40 }, padding: 0,
-		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		width: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, height: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, padding: 0,
+		borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint }, cursor: { default: "pointer", ":disabled": "default" },
 		opacity: { default: 1, ":disabled": 0.45 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 	},
-	close: { width: { default: 20, [coarse]: 32 }, height: { default: 20, [coarse]: 32 } },
+	close: { width: { default: `calc(${density.control} - 12px)`, [coarse]: 32 }, height: { default: `calc(${density.control} - 12px)`, [coarse]: 32 } },
 	bar: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, paddingInline: space.sm, paddingBlock: space.xs,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	address: {
-		display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, height: 28, marginInlineStart: space.xs, paddingInline: space.md,
-		borderRadius: radius.full, backgroundColor: color.raised, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap", overflow: "hidden",
+		display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, height: `calc(${density.control} - 4px)`, marginInlineStart: space.xs, paddingInline: space.md,
+		borderRadius: corner.pill, backgroundColor: color.raised, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap", overflow: "hidden",
 	},
 	host: { color: color.fg, flexShrink: 0, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis" },
 	path: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", color: color.faint },

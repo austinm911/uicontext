@@ -1,4 +1,5 @@
 import { UiSchema } from "@effect/ui"
+import { iconStroke } from "./IconStroke.ts"
 import { Html } from "@effect/ui/html"
 import { RangeCalendar } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
@@ -6,7 +7,7 @@ import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
 import { sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import {
@@ -53,16 +54,16 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		maxInlineSize: "100%",
-		minBlockSize: { default: 36, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-visible": color.fg,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is([aria-expanded=true])": color.hover },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -112,7 +113,7 @@ const styles = stylex.create({
 		borderWidth: { default: 0, [phone]: 1 },
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: { default: radius.sm, [phone]: radius.full },
+		borderRadius: { default: corner.tag, [phone]: corner.pill },
 		backgroundColor: {
 			default: "transparent",
 			":hover:not([aria-pressed=true])": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
@@ -150,7 +151,7 @@ const styles = stylex.create({
 		justifyContent: "space-between",
 		gap: space.md,
 		paddingTop: space.md,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		// on a phone the actions stay in reach while the months scroll
@@ -341,7 +342,7 @@ export const DateRangePicker = Html.component({
 		// closed, the calendar already follows the value, so opening doesn't move it under the focus
 		const month = (model.open ? model.month : null) ?? startOfMonth(addMonths(clampDate(p.value?.end ?? p.today, min, max), -1))
 		const icon = (d: string, flip = false) =>
-			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(flip && pickerStyles.flip) }).children(h.path.attrs({ d }))
+			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w150, flip && pickerStyles.flip) }).children(h.path.attrs({ d }))
 		const range = (r: DateRange) => formatRange(r, p.locale, { month: "short", day: "numeric", year: "numeric" })
 		const compareRange = current === null ? null : previousPeriod(current)
 		const dirty = model.draft !== null && (p.value === null || model.draft.start !== p.value.start || model.draft.end !== p.value.end)

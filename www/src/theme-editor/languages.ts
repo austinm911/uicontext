@@ -18,7 +18,7 @@ const languageSpec = (name: ThemeName): ThemeSpec => {
 		accentDark: theme.color.accent.dark,
 		font: name === "sunburst" ? "grotesk" : "inter",
 		baseSize: px(roles.typography.body.size),
-		radius: px(roles.corner.card),
+		radius: px(roles.corner.control),
 		row: px(roles.density.row),
 		sidebar: px(roles.density.sidebar),
 		content: px(roles.density.content),

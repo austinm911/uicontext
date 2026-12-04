@@ -1,7 +1,7 @@
 import { Command, Component, Mount } from "@effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Effect, Schema, Stream } from "effect"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { Style } from "../Sx.ts"
 import type { IsoDate } from "./DateMath.ts"
 import { safeArea } from "../safeArea.stylex.ts"
@@ -33,13 +33,13 @@ export const pickerStyles = stylex.create({
 		maxBlockSize: { default: "min(80dvh, 640px)", [phone]: "88dvh" },
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: { default: radius.lg, [phone]: `${radius.xl} ${radius.xl} 0 0` },
+		borderRadius: { default: corner.popover, [phone]: `calc(${corner.modal} + 4px) calc(${corner.modal} + 4px) 0 0` },
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontSize: font.base,
 		// a dropdown grows from the field; a sheet rises from the bottom edge
 		transformOrigin: { default: "top left", ":dir(rtl)": "top right" },
@@ -65,7 +65,7 @@ export const pickerStyles = stylex.create({
 		gap: space.md,
 		paddingBlock: space.md,
 		paddingInline: space.xl,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		position: "sticky",
@@ -87,11 +87,11 @@ export const pickerStyles = stylex.create({
 	jump: { display: "flex", alignItems: "center", gap: space.xxs, flexGrow: 1, minInlineSize: 0 },
 	jumpSelect: {
 		appearance: "none",
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		blockSize: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInlineStart: space.sm,
 		paddingInlineEnd: 22,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		backgroundImage: `linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`,
 		backgroundRepeat: "no-repeat",
@@ -113,7 +113,7 @@ export const pickerStyles = stylex.create({
 		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
 		color: { default: color.muted, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
@@ -145,7 +145,7 @@ export const pickerStyles = stylex.create({
 		blockSize: { default: 36, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: {
 			default: "transparent",
 			":hover:not(:disabled, [aria-disabled], [data-selected])": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
@@ -176,11 +176,11 @@ export const pickerStyles = stylex.create({
 	// a range: a band from the first day to the last, the ends solid
 	rangeDay: {
 		borderRadius: {
-			default: radius.md,
+			default: corner.control,
 			":is([data-in-range])": 0,
-			":is([data-range-start])": `${radius.md} 0 0 ${radius.md}`,
-			":is([data-range-end])": `0 ${radius.md} ${radius.md} 0`,
-			":is([data-range-start][data-range-end])": radius.md,
+			":is([data-range-start])": `${corner.control} 0 0 ${corner.control}`,
+			":is([data-range-end])": `0 ${corner.control} ${corner.control} 0`,
+			":is([data-range-start][data-range-end])": corner.control,
 		},
 		backgroundColor: {
 			default: "transparent",
@@ -198,11 +198,11 @@ export const pickerStyles = stylex.create({
 	},
 	rangeDayRtl: {
 		borderRadius: {
-			default: radius.md,
+			default: corner.control,
 			":is([data-in-range])": 0,
-			":is([data-range-start])": `0 ${radius.md} ${radius.md} 0`,
-			":is([data-range-end])": `${radius.md} 0 0 ${radius.md}`,
-			":is([data-range-start][data-range-end])": radius.md,
+			":is([data-range-start])": `0 ${corner.control} ${corner.control} 0`,
+			":is([data-range-end])": `${corner.control} 0 0 ${corner.control}`,
+			":is([data-range-start][data-range-end])": corner.control,
 		},
 	},
 	// a copy of a day another month shows: kept for the grid's shape, out of the way
@@ -212,10 +212,10 @@ export const pickerStyles = stylex.create({
 		inlineSize: "100%",
 		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":focus-visible": color.fg },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -231,7 +231,7 @@ export const pickerStyles = stylex.create({
 		justifyContent: "space-between",
 		gap: space.md,
 		paddingTop: space.sm,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		fontSize: font.sm,
@@ -244,7 +244,7 @@ export const pickerStyles = stylex.create({
 		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover:not(:disabled)": color.hover } },
 		color: { default: color.fg, ":disabled": color.faint },
 		fontFamily: "inherit",
@@ -265,11 +265,11 @@ export const pickerStyles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: 28, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: {
 			default: "transparent",
 			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
@@ -304,7 +304,7 @@ const pseudo = stylex.create({
 			inlineSize: 4,
 			blockSize: 4,
 			marginInlineStart: -2,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: { default: "transparent", ":is([data-today]:not([data-selected]))": color.info, ":is([data-today][data-selected])": color.accentFg },
 		},
 	},

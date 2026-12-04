@@ -11,12 +11,13 @@ import { Avatar } from "../Glyph.ts"
 import { formatKeys, Kbd } from "../Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.ts"
 import { FileName } from "./FileList.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
 // line. Typing "@" offers the people and agents in `mentionables`; the picked name shows as a chip in
@@ -173,13 +174,13 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.xs,
 		padding: space.md,
-		borderRadius: radius.xl,
-		borderWidth: 1,
+		borderRadius: `calc(${corner.card} + 4px)`,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
 		backgroundColor: color.panel,
 		boxShadow: {
-			default: shadow.sm,
+			default: elevation.card,
 			":focus-within": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
 		},
 		transitionProperty: "border-color, box-shadow",
@@ -197,7 +198,7 @@ const styles = stylex.create({
 		zIndex: 1,
 		display: "grid",
 		placeItems: "center",
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		color: color.fg,
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -224,7 +225,7 @@ const styles = stylex.create({
 	// the same text under the field, invisible but for each mention's chip behind its name
 	mirror: { ...mirrorText, gridRow: "1", gridColumn: "1", color: "transparent", pointerEvents: "none", userSelect: "none", overflow: "hidden" },
 	chip: {
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.info} 13%, transparent)`,
 		boxShadow: `0 0 0 2px color-mix(in srgb, ${color.info} 13%, transparent)`,
 	},
@@ -246,12 +247,12 @@ const styles = stylex.create({
 		width: "min(20rem, calc(100vw - 32px))",
 		color: color.fg,
 		padding: space.xs,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 	},
 	mentionHead: { paddingInline: space.sm, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	option: {
@@ -259,10 +260,10 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		width: "100%",
-		minHeight: 34,
+		minHeight: `calc(${density.control} + 2px)`,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -285,14 +286,14 @@ const styles = stylex.create({
 		marginBlockStart: space.xs,
 		paddingInline: space.sm,
 		paddingBlock: space.xs,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		color: color.faint,
 		fontSize: font.xs,
 	},
 	hint: { display: "inline-flex", alignItems: "center", gap: space.xs },
-	row: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 32, minWidth: 0 },
+	row: { display: "flex", alignItems: "center", gap: space.sm, minHeight: `calc(${density.row} - 4px)`, minWidth: 0 },
 	spacer: { flexGrow: 1 },
 	hints: {
 		display: { default: "inline-flex", [narrow]: "none", "@media (hover: none)": "none" },
@@ -307,14 +308,14 @@ const styles = stylex.create({
 	refusal: { margin: 0, fontSize: font.sm, color: color.danger },
 	select: {
 		appearance: "none",
-		height: 28,
+		height: `calc(${density.control} - 4px)`,
 		paddingInlineStart: space.sm,
 		paddingInlineEnd: 24,
 		backgroundImage: `linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`,
 		backgroundRepeat: "no-repeat",
 		backgroundPosition: { default: "right 12px center, right 8px center", ":dir(rtl)": "left 8px center, left 12px center" },
 		backgroundSize: "4px 4px",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		borderWidth: 0,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
@@ -330,7 +331,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 28,
 		height: 28,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
@@ -351,15 +352,15 @@ const styles = stylex.create({
 		height: 48,
 		paddingInlineStart: 4,
 		paddingInlineEnd: space.md,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.raised,
 	},
-	thumb: { display: "block", flexShrink: 0, width: 40, height: 40, borderRadius: radius.md, objectFit: "cover", backgroundColor: color.hover },
-	fileTile: { display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: radius.md, backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`, color: color.muted, fontSize: 10, fontWeight: 600, letterSpacing: "0.02em" },
+	thumb: { display: "block", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, objectFit: "cover", backgroundColor: color.hover },
+	fileTile: { display: "grid", placeItems: "center", flexShrink: 0, width: 40, height: 40, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.panel,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, color: color.muted, fontSize: 10, fontWeight: 600, letterSpacing: "0.02em" },
 	fileText: { display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.3 },
 	fileName: { fontSize: font.xs, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	fileMeta: { fontSize: font.xs, color: color.faint },
@@ -373,7 +374,7 @@ const styles = stylex.create({
 		height: 20,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		color: color.panel,
 		cursor: "pointer",
@@ -387,14 +388,14 @@ const styles = stylex.create({
 	},
 	// a round ink button with an arrow, the shape people know from chat apps; Stop takes its place
 	send: {
-		width: 32,
-		height: 32,
+		width: density.control,
+		height: density.control,
 		paddingInline: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		// unavailable reads as the same button, faded: never a dead gray
 		opacity: { default: 1, ":disabled": 0.3 },
 	},
-	stopIcon: { display: "block", width: 10, height: 10, borderRadius: 2, backgroundColor: "currentColor" },
+	stopIcon: { display: "block", width: 10, height: 10, borderRadius: `calc(${corner.tag} - 4px)`, backgroundColor: "currentColor" },
 	// Send and its schedule menu read as one control
 	split: { display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 },
 	formatBar: {
@@ -403,7 +404,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: 2,
 		paddingBlockEnd: space.xs,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -412,11 +413,11 @@ const styles = stylex.create({
 		display: "inline-grid",
 		placeItems: "center",
 		flexShrink: 0,
-		minInlineSize: { default: 28, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		minInlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: {
 			default: "transparent",
 			"@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover },
@@ -752,7 +753,7 @@ const toolIcons: Partial<Record<ComposerFormat, string>> = {
 }
 const ToolIcon = <M>(h: Html.H<M>, d: string) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 const ComposerSnapshot = Schema.Struct({
 	draft: Schema.String,
@@ -1130,7 +1131,7 @@ export const Composer = ComposerDef.make({
 									.attrs({ type: "button", "aria-label": `Remove ${file.name}`, title: "Remove", ...sx(styles.remove) })
 									.on("click", ComposerMessage.ClickedRemoveFile({ index: i }))
 									.children(h.svg.attrs({ viewBox: "0 0 10 10", width: "10", height: "10", "aria-hidden": "true" }).children(
-										h.path.attrs({ d: "M2.5 2.5l5 5M7.5 2.5l-5 5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+										h.path.attrs({ d: "M2.5 2.5l5 5M7.5 2.5l-5 5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 									)),
 							),
 						),

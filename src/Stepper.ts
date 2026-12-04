@@ -3,7 +3,8 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // Stepper: where someone is in a flow of several steps, such as a sign-up wizard, an import or
 // workspace setup. Each step is complete, current, upcoming, or has an error to fix; optional steps
@@ -45,7 +46,7 @@ const styles = stylex.create({
 		insetInlineStart: 36,
 		insetInlineEnd: 8,
 		blockSize: 2,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.line,
 	},
 	lineV: {
@@ -54,7 +55,7 @@ const styles = stylex.create({
 		insetBlockStart: 36,
 		insetBlockEnd: 6,
 		inlineSize: 2,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.line,
 	},
 	lineDone: { backgroundColor: color.accent },
@@ -69,7 +70,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		textAlign: "start",
 		minInlineSize: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -83,7 +84,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		inlineSize: 28,
 		blockSize: 28,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		borderWidth: 1.5,
 		borderStyle: "solid",
 		fontSize: font.sm,
@@ -122,11 +123,11 @@ const styles = stylex.create({
 
 const Check = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true" })
-		.children(h.path.attrs({ d: "M3 7.4l2.6 2.6L11 4.6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d: "M3 7.4l2.6 2.6L11 4.6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w180) }))
 
 const Alert = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true" })
-		.children(h.path.attrs({ d: "M7 3.5v4.2M7 10.2v.1", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round" }))
+		.children(h.path.attrs({ d: "M7 3.5v4.2M7 10.2v.1", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", ...sx(iconStroke.w190) }))
 
 export interface StepperOptions<M, S extends Step> {
 	readonly steps: ReadonlyArray<S>

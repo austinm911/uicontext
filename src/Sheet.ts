@@ -4,7 +4,7 @@ import { Drawer } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 
 // Sheet: a panel that slides in from the end, the start or the bottom of the screen, over the page:
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.modal,
 		fontSize: font.base,
 		pointerEvents: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -69,7 +69,7 @@ const styles = stylex.create({
 		paddingTop: safeArea.top,
 		paddingBottom: safeArea.bottom,
 		paddingInlineEnd: { default: safeArea.right, ":dir(rtl)": safeArea.left },
-		borderInlineStartWidth: 1,
+		borderInlineStartWidth: stroke.hairline,
 		transform: {
 			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
 			":is([data-starting-style], [data-ending-style])": { default: "translateX(100%)", ":dir(rtl)": "translateX(-100%)" },
@@ -80,7 +80,7 @@ const styles = stylex.create({
 		paddingTop: safeArea.top,
 		paddingBottom: safeArea.bottom,
 		paddingInlineStart: { default: safeArea.left, ":dir(rtl)": safeArea.right },
-		borderInlineEndWidth: 1,
+		borderInlineEndWidth: stroke.hairline,
 		transform: {
 			default: "translateX(var(--drawer-swipe-movement-x, 0px))",
 			":is([data-starting-style], [data-ending-style])": { default: "translateX(-100%)", ":dir(rtl)": "translateX(100%)" },
@@ -89,9 +89,9 @@ const styles = stylex.create({
 	bottom: {
 		width: "100%",
 		maxHeight: "min(85dvh, 720px)",
-		borderTopWidth: 1,
-		borderStartStartRadius: radius.xl,
-		borderStartEndRadius: radius.xl,
+		borderTopWidth: stroke.hairline,
+		borderStartStartRadius: `calc(${corner.modal} + 4px)`,
+		borderStartEndRadius: `calc(${corner.modal} + 4px)`,
 		paddingBottom: safeArea.bottom,
 		paddingInlineStart: { default: safeArea.left, ":dir(rtl)": safeArea.right },
 		paddingInlineEnd: { default: safeArea.right, ":dir(rtl)": safeArea.left },
@@ -110,7 +110,7 @@ const styles = stylex.create({
 		width: 36,
 		height: 4,
 		marginTop: space.md,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.lineStrong,
 	},
 	header: {
@@ -141,7 +141,7 @@ const styles = stylex.create({
 		gap: space.md,
 		paddingInline: space.xxl,
 		paddingBlock: space.lg,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
@@ -153,10 +153,10 @@ const styles = stylex.create({
 		width: "100%",
 		height: 400,
 		overflow: "hidden",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.modal,
 		backgroundColor: color.app,
 		display: "flex",
 	},
@@ -169,7 +169,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		padding: space.xl,
 	},
-	frameLine: { height: 10, borderRadius: radius.full, backgroundColor: color.lineStrong },
+	frameLine: { height: 10, borderRadius: corner.pill, backgroundColor: color.lineStrong },
 	line40: { width: "40%" },
 	line60: { width: "60%" },
 	line70: { width: "70%" },
@@ -179,7 +179,7 @@ const styles = stylex.create({
 		paddingTop: 0, paddingBottom: 0, paddingInlineStart: 0, paddingInlineEnd: 0 },
 	stillBottom: { height: "auto", maxWidth: "100%", maxHeight: "85%", marginTop: "auto" },
 	x: { width: 14, height: 14 },
-	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" },
+	stroke: { fill: "none", stroke: "currentColor", strokeWidth: icon.stroke, strokeLinecap: "round" },
 })
 
 /**

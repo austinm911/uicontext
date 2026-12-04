@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
 import { sx, type Style } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { money, swatch } from "../domain/Shop.ts"
 
 // Small pieces every shop screen shares: a price with its sale, stars, a color swatch and the
@@ -20,14 +20,14 @@ const styles = stylex.create({
 	star: { inlineSize: 14, blockSize: 14, flexShrink: 0 },
 	starLg: { inlineSize: 18, blockSize: 18 },
 	dot: {
-		display: "inline-block", flexShrink: 0, inlineSize: 14, blockSize: 14, borderRadius: radius.full,
+		display: "inline-block", flexShrink: 0, inlineSize: 14, blockSize: 14, borderRadius: corner.pill,
 		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 16%, transparent)`,
 	},
 	stepper: {
-		display: "inline-flex", alignItems: "center", blockSize: 36, borderWidth: 1, borderStyle: "solid", borderColor: color.lineStrong,
-		borderRadius: radius.md, backgroundColor: color.panel, overflow: "hidden", flexShrink: 0,
+		display: "inline-flex", alignItems: "center", blockSize: `calc(${density.control} + 4px)`, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.lineStrong,
+		borderRadius: corner.control, backgroundColor: color.panel, overflow: "hidden", flexShrink: 0,
 	},
-	stepperSm: { blockSize: 32 },
+	stepperSm: { blockSize: density.control },
 	step: {
 		display: "grid", placeItems: "center", inlineSize: { default: 34, "@media (pointer: coarse)": 40 }, blockSize: "100%", padding: 0, borderWidth: 0,
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.fg, ":disabled": color.faint },

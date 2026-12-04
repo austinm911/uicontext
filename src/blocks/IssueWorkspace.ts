@@ -10,7 +10,7 @@ import { formatCount } from "../domain/Format.ts"
 import { Detail, DetailEvents } from "../kit/Detail.ts"
 import { Edit, ItemAction, ValueView } from "../kit/Property.ts"
 import { Prose } from "../kit/Prose.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 
 const Message = UiSchema.TaggedEnum({
@@ -24,12 +24,12 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	filters: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md },
 	withStatus: { gridTemplateColumns: "minmax(0, 1fr) minmax(7rem, max-content)" },
-	list: { display: "grid", gap: space.px, listStyle: "none", padding: space.xs, margin: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, boxShadow: shadow.sm },
+	list: { display: "grid", gap: space.px, listStyle: "none", padding: space.xs, margin: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, boxShadow: elevation.card },
 	item: {},
 	row: {
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md,
-		inlineSize: "100%", minHeight: 48, padding: `${space.sm} ${space.md}`,
-		borderWidth: 0, borderRadius: radius.md, textAlign: "start", color: color.fg, fontFamily: "inherit", fontSize: font.base,
+		inlineSize: "100%", minHeight: `calc(${density.row} + 12px)`, padding: `${space.sm} ${space.md}`,
+		borderWidth: 0, borderRadius: corner.control, textAlign: "start", color: color.fg, fontFamily: "inherit", fontSize: font.base,
 		cursor: "pointer", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: -2,

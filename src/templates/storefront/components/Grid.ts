@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Skeleton, SkeletonGroup } from "../../../Skeleton.ts"
 import { sx, type Style } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../../tokens.stylex.ts"
 
 // The product grid and its loading state. The skeleton draws the same boxes a card does (a 4:5
 // picture, a title line and a price), so the grid holds still when the products arrive.
@@ -21,13 +21,13 @@ const styles = stylex.create({
 	},
 	gridTight: { columnGap: { default: space.md, "@container (min-width: 640px)": space.xl }, rowGap: { default: space.xxl, "@container (min-width: 640px)": 36 } },
 	card: { display: "grid", gap: space.md, alignContent: "start" },
-	picture: { aspectRatio: "4 / 5", inlineSize: "100%", borderRadius: radius.lg },
+	picture: { aspectRatio: "4 / 5", inlineSize: "100%", borderRadius: corner.card },
 	title: { inlineSize: "80%" },
 	price: { inlineSize: "30%" },
 	section: { display: "grid", gap: space.xl, minInlineSize: 0 },
 	sectionHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap" },
 	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em" },
-	sectionLink: { color: color.fg, fontSize: font.sm, fontWeight: 500, textUnderlineOffset: 3, borderRadius: radius.sm },
+	sectionLink: { color: color.fg, fontSize: font.sm, fontWeight: 500, textUnderlineOffset: 3, borderRadius: `calc(${corner.control} - 2px)` },
 })
 
 /** Wrap rows in a container that queries its own width: 4, 3 or 2 across. */

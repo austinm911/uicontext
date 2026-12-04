@@ -7,7 +7,7 @@ import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, formatDateTime, Notice, NoticeView, StatusBadge } from "./Status.ts"
@@ -313,7 +313,7 @@ const styles = stylex.create({
 		width: 32,
 		height: 18,
 		margin: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.controlLine, ":checked": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed" },
 		opacity: { default: 1, ":disabled": 0.5 },
@@ -329,9 +329,9 @@ const styles = stylex.create({
 			insetInlineStart: 2,
 			width: 14,
 			height: 14,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: color.panel,
-			boxShadow: shadow.sm,
+			boxShadow: elevation.control,
 			transitionProperty: "translate",
 			transitionDuration: motion.move,
 			transitionTimingFunction: motion.easeInOut,
@@ -342,7 +342,7 @@ const styles = stylex.create({
 	groupHead: {
 		margin: 0,
 		paddingBottom: space.sm,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		fontSize: font.sm,
@@ -355,18 +355,18 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.sm,
 		paddingBlock: space.lg,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
 	// a suggested memory waits in a well until someone keeps it
 	proposed: {
 		paddingInline: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderBottomWidth: 0,
 		marginBlock: space.sm,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	text: { margin: 0, lineHeight: 1.5, overflowWrap: "anywhere" },
 	row: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },
@@ -381,7 +381,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		paddingTop: space.lg,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},

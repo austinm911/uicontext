@@ -2,7 +2,8 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // A native select draws its own arrow; hide it and draw a small chevron with two gradient strokes in
 // the muted ink, so it follows the theme and color scheme, with room on the right so the value never
@@ -56,8 +57,8 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minInlineSize: 0,
 		// a finger needs a taller target than a pointer
-		minBlockSize: { default: 36, "@media (pointer: coarse)": 40 },
-		borderWidth: 1,
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		// hover darkens the hairline a step and focus takes the text color; an error stays red through
 		// both; read-only and disabled fields drop to a quiet hairline
@@ -68,7 +69,7 @@ const styles = stylex.create({
 			":is(:disabled, [readonly]):not(:focus-visible)": color.lineStrong,
 			':is([aria-invalid="true"])': color.danger,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		// read-only and disabled fields sit on a recessed fill, so they don't read as fields to type in
 		backgroundColor: { default: color.panel, ":is(:disabled, [readonly])": color.raised },
 		color: { default: color.fg, ":disabled": color.muted },
@@ -104,14 +105,14 @@ const styles = stylex.create({
 		alignItems: "stretch",
 		inlineSize: "100%",
 		minInlineSize: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":focus-within": color.fg,
 			":has([aria-invalid='true'])": color.danger,
 		},
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.panel,
 		overflow: "hidden",
 		boxShadow: {
@@ -143,8 +144,8 @@ const styles = stylex.create({
 		userSelect: "none",
 		backgroundColor: color.raised,
 	},
-	addonStart: { borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
-	addonEnd: { borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
+	addonStart: { borderInlineEndWidth: stroke.control, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
+	addonEnd: { borderInlineStartWidth: stroke.control, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 })
 
 interface ControlOptions {
@@ -301,11 +302,11 @@ const StatusIcon = <M>(h: Pick<Html.H<M>, "svg" | "path" | "circle">, tone: "pen
 		.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true", ...sx(styles.icon, tone === "error" && styles.errorIcon, tone === "pending" && styles.spin) })
 		.children(
 			tone === "pending"
-				? h.path.attrs({ d: "M12 7a5 5 0 1 1-5-5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" })
+				? h.path.attrs({ d: "M12 7a5 5 0 1 1-5-5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160) })
 				: tone === "success"
-					? h.path.attrs({ d: "M3 7.4l2.6 2.6L11 4.6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })
+					? h.path.attrs({ d: "M3 7.4l2.6 2.6L11 4.6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w180) })
 					: [
-							h.circle.attrs({ cx: "7", cy: "7", r: "5.5", stroke: "currentColor", "stroke-width": "1.4" }),
-							h.path.attrs({ d: "M7 4.2v3.3M7 9.6v.1", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" }),
+							h.circle.attrs({ cx: "7", cy: "7", r: "5.5", stroke: "currentColor", "stroke-width": "1.4", ...sx(iconStroke.w140) }),
+							h.path.attrs({ d: "M7 4.2v3.3M7 9.6v.1", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160) }),
 						],
 		)

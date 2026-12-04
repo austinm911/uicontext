@@ -3,7 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { type Action, ArrowLink, Section, SectionHeader, sectionStyles } from "./Section.ts"
 
 // The pages that change every week: the changelog and the blog's index. (The article itself is
@@ -58,7 +58,7 @@ const styles = stylex.create({
 		gap: { default: space.lg, "@container (min-width: 768px)": 40 },
 		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "11rem minmax(0, 1fr)" },
 		paddingBlock: { default: space.xxl, "@container (min-width: 768px)": 40 },
-		borderBlockStartWidth: 1,
+		borderBlockStartWidth: stroke.hairline,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
@@ -78,9 +78,9 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		paddingInline: space.sm,
 		paddingBlock: space.xxs,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.raised,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		color: color.fg,
@@ -92,7 +92,7 @@ const styles = stylex.create({
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 4,
 		textDecorationThickness: 1,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -116,10 +116,10 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.xxl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":has(a:hover)": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: { default: color.panel, ":has(a:hover)": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
 		transitionProperty: "background-color, border-color",
 		transitionDuration: motion.fast,
@@ -140,7 +140,7 @@ const styles = stylex.create({
 		color: "inherit",
 		textDecoration: "none",
 		outline: "none",
-		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: radius.xl },
+		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: `calc(${corner.card} + 4px)` },
 	},
 	excerpt: { margin: 0, flexGrow: 1, fontSize: font.base, lineHeight: 1.6, color: color.muted, textWrap: "pretty" },
 	leadExcerpt: { fontSize: font.lg, maxInlineSize: "60ch" },

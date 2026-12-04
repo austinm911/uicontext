@@ -3,7 +3,7 @@ import { Slider as KitSlider } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space } from "./tokens.stylex.ts"
 
 // Slider: pick a number, or a range, by dragging along a track. The kit's `Slider` owns the pointer,
 // the keys and the hidden range inputs; this draws the track, the thumbs, the marks and a bubble with
@@ -28,7 +28,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		// the press area is taller than the track, and taller still for a finger
-		blockSize: { default: 24, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
 		// a vertical swipe still scrolls the page; a sideways one drags
 		touchAction: "pan-y",
 		cursor: { default: "pointer", ":is([data-disabled])": "not-allowed" },
@@ -38,7 +38,7 @@ const styles = stylex.create({
 		position: "relative",
 		flexGrow: 1,
 		blockSize: 4,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 	},
 	// the kit counts positions from the left in both directions (reversing the values in right-to-left
@@ -63,12 +63,12 @@ const styles = stylex.create({
 		// eslint-disable-next-line no-restricted-syntax -- centers on a position measured from the left
 		marginLeft: -8,
 		marginBlockStart: -8,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		borderWidth: 2,
 		borderStyle: "solid",
 		borderColor: color.accent,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.control,
 		cursor: { default: "grab", ":is([data-dragging])": "grabbing", ":is([data-disabled])": "not-allowed" },
 		// grows a touch while held, so the finger or pointer feels it caught
 		transform: { default: "none", ":is([data-dragging])": "scale(1.15)" },
@@ -78,7 +78,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a bigger target than the thumb you see
-		"::before": { content: '""', position: "absolute", inset: -10, borderRadius: radius.full },
+		"::before": { content: '""', position: "absolute", inset: -10, borderRadius: corner.pill },
 	},
 	// the value over the thumb: shown while it's held, focused from the keyboard, or hovered
 	bubble: {
@@ -88,7 +88,7 @@ const styles = stylex.create({
 		left: "50%",
 		paddingBlock: space.xxs,
 		paddingInline: space.sm,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.fg,
 		color: color.app,
 		fontSize: font.xs,
@@ -125,7 +125,7 @@ const styles = stylex.create({
 		blockSize: 4,
 		marginInlineStart: -2,
 		marginBlockStart: -2,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.controlLine,
 		pointerEvents: "none",
 	},

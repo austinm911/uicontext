@@ -139,7 +139,9 @@ export const midnightCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const midnightElevation = stylex.createTheme(elevation, {
+	control: "0 1px 2px light-dark(rgb(17 18 24 / 0.06), rgb(0 0 0 / 0.4))",
 	card: "0 0 0 1px light-dark(rgb(17 18 24 / 0.06), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(17 18 24 / 0.04), rgb(0 0 0 / 0.4))",
+	raised: "0 0 0 1px light-dark(rgb(17 18 24 / 0.06), rgb(255 255 255 / 0.07)), 0 2px 8px light-dark(rgb(17 18 24 / 0.08), rgb(0 0 0 / 0.45))",
 	menu: "0 0 0 1px light-dark(rgb(17 18 24 / 0.08), rgb(255 255 255 / 0.08)), 0 4px 16px light-dark(rgb(17 18 24 / 0.1), rgb(0 0 0 / 0.5))",
 	modal: "0 0 0 1px light-dark(rgb(17 18 24 / 0.08), rgb(255 255 255 / 0.1)), 0 16px 48px light-dark(rgb(17 18 24 / 0.16), rgb(0 0 0 / 0.6))",
 	blur: "16px",
@@ -284,7 +286,9 @@ export const inkCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const inkElevation = stylex.createTheme(elevation, {
+	control: "0 0 0 light-dark(rgb(0 0 0 / 0), rgb(0 0 0 / 0))",
 	card: "0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.14))",
+	raised: "0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.14)), 0 4px 12px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.5))",
 	menu: "0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.16)), 0 8px 24px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.6))",
 	modal: "0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.18)), 0 24px 64px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.8))",
 	blur: "0px",
@@ -429,7 +433,9 @@ export const slateCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const slateElevation = stylex.createTheme(elevation, {
+	control: "0 1px 1px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.4))",
 	card: "0 0 0 1px light-dark(rgb(50 50 93 / 0.05), rgb(255 255 255 / 0.06)), 0 2px 5px light-dark(rgb(50 50 93 / 0.09), rgb(0 0 0 / 0.4)), 0 1px 1px light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.3))",
+	raised: "0 0 0 1px light-dark(rgb(50 50 93 / 0.06), rgb(255 255 255 / 0.07)), 0 4px 10px light-dark(rgb(50 50 93 / 0.1), rgb(0 0 0 / 0.45))",
 	menu: "0 0 0 1px light-dark(rgb(50 50 93 / 0.06), rgb(255 255 255 / 0.08)), 0 7px 14px light-dark(rgb(50 50 93 / 0.1), rgb(0 0 0 / 0.45)), 0 3px 6px light-dark(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.35))",
 	modal: "0 0 0 1px light-dark(rgb(50 50 93 / 0.06), rgb(255 255 255 / 0.1)), 0 30px 60px light-dark(rgb(50 50 93 / 0.22), rgb(0 0 0 / 0.6)), 0 18px 36px light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4))",
 	blur: "0px",
@@ -584,7 +590,9 @@ export const paperCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const paperElevation = stylex.createTheme(elevation, {
+	control: "0 1px 2px light-dark(rgb(84 72 49 / 0.06), rgb(0 0 0 / 0.4))",
 	card: "0 0 0 1px light-dark(rgb(84 72 49 / 0.08), rgb(255 255 255 / 0.07)), 0 1px 2px light-dark(rgb(84 72 49 / 0.06), rgb(0 0 0 / 0.4))",
+	raised: "0 0 0 1px light-dark(rgb(84 72 49 / 0.09), rgb(255 255 255 / 0.08)), 0 3px 8px light-dark(rgb(84 72 49 / 0.1), rgb(0 0 0 / 0.45))",
 	menu: "0 0 0 1px light-dark(rgb(84 72 49 / 0.1), rgb(255 255 255 / 0.09)), 0 3px 6px light-dark(rgb(84 72 49 / 0.08), rgb(0 0 0 / 0.4)), 0 9px 24px light-dark(rgb(84 72 49 / 0.14), rgb(0 0 0 / 0.5))",
 	modal: "0 0 0 1px light-dark(rgb(84 72 49 / 0.1), rgb(255 255 255 / 0.1)), 0 5px 10px light-dark(rgb(84 72 49 / 0.1), rgb(0 0 0 / 0.4)), 0 15px 40px light-dark(rgb(84 72 49 / 0.2), rgb(0 0 0 / 0.6))",
 	blur: "0px",
@@ -731,15 +739,17 @@ export const parchmentStroke = stylex.createTheme(stroke, {
 	control: "1px",
 })
 export const parchmentCorner = stylex.createTheme(corner, {
-	tag: "6px",
-	control: "8px",
-	card: "12px",
+	tag: "8px",
+	control: "10px",
+	card: "16px",
 	popover: "18px",
 	modal: "24px",
 	pill: "9999px",
 })
 export const parchmentElevation = stylex.createTheme(elevation, {
+	control: "0 1px 2px light-dark(rgb(92 72 44 / 0.06), rgb(0 0 0 / 0.4))",
 	card: "0 0 0 1px light-dark(rgb(92 72 44 / 0.08), rgb(255 245 230 / 0.07)), 0 1px 3px light-dark(rgb(92 72 44 / 0.06), rgb(0 0 0 / 0.4))",
+	raised: "0 0 0 1px light-dark(rgb(92 72 44 / 0.08), rgb(255 245 230 / 0.08)), 0 2px 8px light-dark(rgb(92 72 44 / 0.1), rgb(0 0 0 / 0.45))",
 	menu: "0 0 0 1px light-dark(rgb(92 72 44 / 0.08), rgb(255 245 230 / 0.09)), 0 4px 14px light-dark(rgb(92 72 44 / 0.1), rgb(0 0 0 / 0.5))",
 	modal: "0 0 0 1px light-dark(rgb(92 72 44 / 0.08), rgb(255 245 230 / 0.1)), 0 12px 40px light-dark(rgb(92 72 44 / 0.16), rgb(0 0 0 / 0.6))",
 	blur: "0px",
@@ -884,7 +894,9 @@ export const carbonCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const carbonElevation = stylex.createTheme(elevation, {
+	control: "0 0 0 light-dark(rgb(0 0 0 / 0), rgb(0 0 0 / 0))",
 	card: "0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.07))",
+	raised: "0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09)), 0 2px 6px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.3))",
 	menu: "0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09)), 0 4px 12px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.3))",
 	modal: "0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1)), 0 8px 24px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4))",
 	blur: "0px",
@@ -1029,7 +1041,9 @@ export const glassCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const glassElevation = stylex.createTheme(elevation, {
+	control: "0 1px 2px light-dark(rgb(20 20 30 / 0.06), rgb(0 0 0 / 0.4))",
 	card: "0 0 0 1px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1)), 0 1px 3px light-dark(rgb(20 20 30 / 0.08), rgb(0 0 0 / 0.4))",
+	raised: "0 0 0 1px light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.11)), 0 4px 14px light-dark(rgb(20 20 30 / 0.12), rgb(0 0 0 / 0.45))",
 	menu: "0 0 0 1px light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.12)), 0 10px 30px light-dark(rgb(20 20 30 / 0.16), rgb(0 0 0 / 0.5))",
 	modal: "0 0 0 1px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.14)), 0 24px 60px light-dark(rgb(20 20 30 / 0.25), rgb(0 0 0 / 0.6))",
 	blur: "40px",
@@ -1184,7 +1198,9 @@ export const sunburstCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const sunburstElevation = stylex.createTheme(elevation, {
+	control: "2px 2px 0 light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
 	card: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 2px 2px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
+	raised: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 3px 3px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
 	menu: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 4px 4px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
 	modal: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 6px 6px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
 	blur: "0px",

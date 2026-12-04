@@ -9,7 +9,7 @@ import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizi
 import { framePresets } from "../../../canvas/Viewport.ts"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
 import { canvasColor } from "../../../canvas/canvas.stylex.ts"
 
 // The design mode's properties panel for the selection: component and variants, position, layout
@@ -71,7 +71,7 @@ export const common = <A>(values: ReadonlyArray<A>): A | null => {
 }
 
 const styles = stylex.create({
-	head: { display: "grid", gap: space.sm, paddingBlock: space.lg, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	head: { display: "grid", gap: space.sm, paddingBlock: space.lg, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	kind: { margin: 0, fontSize: font.xs, color: color.faint },
 	name: { margin: 0, fontSize: font.sm, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	componentName: { color: canvasColor.component },
@@ -79,10 +79,10 @@ const styles = stylex.create({
 	select: {
 		width: "100%",
 		minWidth: 0,
-		height: { default: 28, "@media (pointer: coarse)": 36 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: color.raised,
 		color: color.fg,
 		fontFamily: "inherit",

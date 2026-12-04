@@ -1,4 +1,5 @@
 import { UiSchema } from "@effect/ui"
+import { iconStroke } from "./IconStroke.ts"
 import { Html } from "@effect/ui/html"
 import { Calendar as KitCalendar } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
@@ -229,7 +230,7 @@ export const DatePicker = Html.component({
 		const typedProblem = typed === null ? null : dateProblem(typed, rulesOf(p), p.locale)
 		const todayAllowed = dateProblem(p.today, rulesOf(p), p.locale) === null
 		const icon = (d: string, flip = false) =>
-			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(flip && pickerStyles.flip) }).children(h.path.attrs({ d }))
+			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w150, flip && pickerStyles.flip) }).children(h.path.attrs({ d }))
 
 		const trigger = h.button
 			.attrs({

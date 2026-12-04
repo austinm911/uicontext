@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
@@ -55,10 +55,10 @@ const styles = stylex.create({
 		gap: space.sm,
 		minWidth: 0,
 		padding: space.xl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: font.sans,
@@ -69,7 +69,7 @@ const styles = stylex.create({
 		textDecoration: "none",
 		outline: "none",
 		// the whole card opens the report
-		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: radius.lg },
+		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: `calc(${corner.control} + 4px)` },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: 2 },
 	},
 	// the trend sits beside the value; in a narrow card it moves under it, full width, rather than hiding
@@ -102,7 +102,7 @@ const styles = stylex.create({
 		// the value's own line box, so the card keeps its height when the number replaces it
 		fontSize: { default: font.xxl, "@container (max-width: 180px)": font.xl },
 		blockSize: "1.1em",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.hover,
 		transitionProperty: "opacity",
 		transitionDuration: motion.slow,

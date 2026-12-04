@@ -8,7 +8,7 @@ import { buttonStyle } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { type Style, sx } from "../Sx.ts"
-import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 
 // K-DELIVERABLE: the finished file an agent hands back, and a viewer to read it before you take it.
@@ -246,11 +246,11 @@ const grid = stylex.create({
 	table: { borderCollapse: "separate", borderSpacing: 0, fontVariantNumeric: "tabular-nums", color: color.fg, minWidth: "100%" },
 	corner: { position: "sticky", top: 0, insetInlineStart: 0, zIndex: 3, backgroundColor: color.raised },
 	letter: { position: "sticky", top: 0, zIndex: 2, height: 22, paddingInline: space.md, color: color.faint, fontSize: font.xs, fontWeight: 500, textAlign: "center",
-		backgroundColor: color.raised, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
+		backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	number: { position: "sticky", insetInlineStart: 0, zIndex: 1, minWidth: 36, paddingInline: space.sm, color: color.faint, fontSize: font.xs, textAlign: "center",
-		backgroundColor: color.raised, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
+		backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	cell: { height: 30, paddingInline: space.md, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
 	head: { fontWeight: 600, backgroundColor: color.raised, position: "sticky", top: 22, zIndex: 1 },
 	end: { textAlign: "end" },
 	total: { fontWeight: 600, borderTopWidth: 2, borderTopStyle: "solid", borderTopColor: color.lineStrong },
@@ -325,7 +325,7 @@ const card = stylex.create({
 	card: {
 		display: "flex", alignItems: "center", gap: space.lg, boxSizing: "border-box", width: "min(100%, 26rem)", minWidth: 0,
 		paddingBlock: space.md, paddingInlineStart: space.md, paddingInlineEnd: space.md,
-		borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, boxShadow: shadow.sm,
+		borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, boxShadow: elevation.card,
 	},
 	open: { borderColor: color.lineStrong, backgroundColor: color.raised },
 	tile: { width: 40, height: 40 },
@@ -480,7 +480,7 @@ const DeliverableViewerAgent = contract({
 const viewer = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel, color: color.fg },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	titleBox: { display: "flex", alignItems: "baseline", gap: space.sm, flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	format: { flexShrink: 0, color: color.faint, fontSize: font.sm, textTransform: "lowercase" },
@@ -491,7 +491,7 @@ const viewer = stylex.create({
 	icon: {
 		display: "grid", placeItems: "center", flexShrink: 0,
 		width: { default: 32, [coarse]: 40 }, height: { default: 32, [coarse]: 40 },
-		padding: 0, borderWidth: 0, borderRadius: radius.md,
+		padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
 		cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -501,7 +501,7 @@ const viewer = stylex.create({
 	},
 	iconOn: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } }, color: color.fg },
 	zoom: {
-		height: 30, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.md, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
+		height: `calc(${density.control} - 2px)`, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -510,21 +510,21 @@ const viewer = stylex.create({
 	body: { display: "flex", flexGrow: 1, minHeight: 0 },
 	thumbs: { display: { default: "flex", "@container (max-width: 560px)": "none" }, flexDirection: "column", gap: space.lg, flexShrink: 0, width: 136, margin: 0,
 		paddingBlock: space.lg, paddingInline: space.md, overflowY: "auto", overscrollBehavior: "contain", listStyle: "none",
-		borderInlineEndWidth: 1, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, backgroundColor: color.raised },
+		borderInlineEndWidth: stroke.hairline, borderInlineEndStyle: "solid", borderInlineEndColor: color.line, backgroundColor: color.raised },
 	thumb: {
 		position: "relative", display: "flex", alignItems: "flex-start", gap: space.sm, width: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent",
 		color: color.faint, fontFamily: "inherit", fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "start", cursor: "pointer",
-		borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 3,
+		borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 3,
 	},
 	thumbNumber: { width: "2.5ch", flexShrink: 0, paddingTop: 2, textAlign: "end" },
 	thumbPage: {
-		display: "block", position: "relative", flexGrow: 1, minWidth: 0, borderRadius: radius.sm, overflow: "hidden", pointerEvents: "none",
-		boxShadow: `0 0 0 1px ${color.line}`,
+		display: "block", position: "relative", flexGrow: 1, minWidth: 0, borderRadius: corner.tag, overflow: "hidden", pointerEvents: "none",
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
 		transitionProperty: "box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 	},
 	thumbOn: { boxShadow: `0 0 0 2px ${choice.indigo}` },
 	thumbOnNumber: { color: color.fg, fontWeight: 600 },
-	fresh: { position: "absolute", top: 4, insetInlineEnd: 4, paddingInline: 5, borderRadius: radius.full, backgroundColor: choice.indigo, color: color.panel,
+	fresh: { position: "absolute", top: 4, insetInlineEnd: 4, paddingInline: 5, borderRadius: corner.pill, backgroundColor: choice.indigo, color: color.panel,
 		fontSize: 10, fontWeight: 600, lineHeight: "16px" },
 	stage: {
 		containerType: "size", position: "relative", display: "flex", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "auto", overscrollBehavior: "contain",
@@ -532,17 +532,17 @@ const viewer = stylex.create({
 	},
 	// `margin: auto` centres the page while it fits and lets it scroll from its edge once it doesn't
 	page: { flexShrink: 0, margin: "auto", padding: space.xxl },
-	pageInner: { borderRadius: radius.sm, overflow: "hidden", boxShadow: shadow.md },
+	pageInner: { borderRadius: corner.tag, overflow: "hidden", boxShadow: elevation.raised },
 	sheetBody: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
-	tabs: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, minHeight: 40, paddingInline: space.sm, overflowX: "auto",
-		borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.raised },
+	tabs: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, minHeight: `calc(${density.control} + 8px)`, paddingInline: space.sm, overflowX: "auto",
+		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.raised },
 	tab: {
-		display: "inline-flex", alignItems: "center", flexShrink: 0, height: { default: 28, [coarse]: 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm,
+		display: "inline-flex", alignItems: "center", flexShrink: 0, height: { default: `calc(${density.control} - 4px)`, [coarse]: 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	tabOn: { backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.panel } }, color: color.fg, boxShadow: `0 0 0 1px ${color.line}` },
+	tabOn: { backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.panel } }, color: color.fg, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 	empty: { margin: "auto", color: color.muted, fontSize: font.sm },
 })
 

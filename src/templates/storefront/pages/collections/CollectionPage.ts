@@ -11,7 +11,7 @@ import { Progress } from "../../../../Progress.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Slider } from "../../../../Slider.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { Dot } from "../../components/Bits.ts"
 import { GridItem, GridSkeleton, ProductGrid } from "../../components/Grid.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
@@ -23,6 +23,7 @@ import { ListCollections } from "../../queries/ListCollections.ts"
 import { type CollectionRoute, collectionHref, Sort, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
 
 // `/collections/:id`: a collection's products in a grid, narrowed by price, size, color and what's
 // in stock, and sorted. Every choice lives in the URL, so a filtered list is a link, Back undoes a
@@ -123,7 +124,7 @@ const styles = stylex.create({
 	side: { display: { default: "none", [wide]: "grid" }, gap: space.xxl, position: "sticky", insetBlockStart: 84 },
 	toolbar: {
 		display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap", paddingBlockEnd: space.lg, marginBlockEnd: space.xl,
-		borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
+		borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	tools: { display: "flex", alignItems: "center", gap: space.sm, marginInlineStart: "auto" },
@@ -131,21 +132,21 @@ const styles = stylex.create({
 	sort: { inlineSize: "auto", minInlineSize: "11rem", blockSize: 36 },
 	chips: { display: "flex", flexWrap: "wrap", gap: space.sm, marginBlockEnd: space.xl },
 	chip: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, blockSize: 32, paddingInlineStart: space.lg, paddingInlineEnd: space.md,
-		borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.lineStrong, color: color.fg,
+		display: "inline-flex", alignItems: "center", gap: space.sm, blockSize: density.control, paddingInlineStart: space.lg, paddingInlineEnd: space.md,
+		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
-	clear: { borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, textDecorationLine: "underline", textUnderlineOffset: 3, cursor: "pointer", paddingInline: space.sm, blockSize: 32,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	clear: { borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, textDecorationLine: "underline", textUnderlineOffset: 3, cursor: "pointer", paddingInline: space.sm, blockSize: density.control,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	group: { display: "grid", gap: space.md, borderWidth: 0, margin: 0, padding: 0, minInlineSize: 0 },
 	legend: { padding: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: 600, color: color.fg },
 	toggles: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	toggle: {
-		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, minInlineSize: 44, blockSize: { default: 34, "@media (pointer: coarse)": 40 }, paddingInline: space.md,
-		borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: color.panel, color: color.fg,
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, minInlineSize: 44, blockSize: { default: `calc(${density.control} + 2px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.md,
+		borderRadius: corner.control, borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", fontVariantNumeric: "tabular-nums",
 		transitionProperty: "background-color, color, border-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
@@ -154,7 +155,7 @@ const styles = stylex.create({
 	toggleOn: { backgroundColor: color.fg, color: color.panel, borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	colorList: { display: "grid", gap: 2 },
 	colorRow: {
-		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textAlign: "start",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
@@ -169,7 +170,7 @@ const styles = stylex.create({
 })
 
 const CheckIcon = <M>(h: Html.H<M>) => h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.check) })
-	.children(h.path.attrs({ d: "M3.5 8.5l3 3 6-6.5", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+	.children(h.path.attrs({ d: "M3.5 8.5l3 3 6-6.5", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w180) }))
 
 const CollectionProps = Schema.Struct({ route: StoreRoute.cases.Collection, now: Schema.String })
 

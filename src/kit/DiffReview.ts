@@ -8,7 +8,7 @@ import { Kbd } from "../Kbd.ts"
 import { formatCount } from "../domain/Format.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
 
 // K-DIFF-REVIEW: review an agent's change and send it back with notes on its lines. Every changed
@@ -145,8 +145,8 @@ const styles = stylex.create({
 		flexWrap: "wrap",
 		paddingInline: space.lg,
 		paddingBlock: space.md,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: `color-mix(in srgb, ${color.info} 35%, ${color.line})`,
 		backgroundColor: `color-mix(in srgb, ${color.info} 6%, ${color.panel})`,
@@ -158,7 +158,7 @@ const styles = stylex.create({
 	comment: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0 },
 	head: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
 	author: { fontWeight: 600, color: color.fg },
-	state: { paddingInline: space.sm, borderRadius: radius.full, fontSize: font.xs, fontWeight: 500, backgroundColor: color.selected, color: color.muted },
+	state: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 500, backgroundColor: color.selected, color: color.muted },
 	stateDraft: { backgroundColor: `color-mix(in srgb, ${color.warning} 14%, transparent)`, color: color.warning },
 	stateSent: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
 	stateDone: { backgroundColor: `color-mix(in srgb, ${color.success} 14%, transparent)`, color: color.success },
@@ -182,10 +182,10 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minBlockSize: 72,
 		padding: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",

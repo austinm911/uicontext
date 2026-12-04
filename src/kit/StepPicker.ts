@@ -5,9 +5,10 @@ import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Skeleton } from "./States.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-STEP-PICKER: what a workflow step does, chosen from a catalog. Search apps and what they do
 // ("send email" finds every app that sends one), browse by category, or open an app and pick its
@@ -259,11 +260,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		flexGrow: 1,
 		minWidth: 0,
-		height: { default: 36, [coarse]: 44 },
+		height: { default: `calc(${density.control} + 4px)`, [coarse]: 44 },
 		paddingInline: space.md,
 		gap: space.sm,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":focus-within": color.fg },
 		backgroundColor: color.panel,
@@ -293,8 +294,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		height: { default: 36, [coarse]: 44 },
 		paddingInline: space.md,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -318,10 +319,10 @@ const styles = stylex.create({
 	},
 	chip: {
 		flexShrink: 0,
-		height: { default: 26, [coarse]: 40 },
+		height: { default: `calc(${density.control} - 6px)`, [coarse]: 40 },
 		paddingInline: space.md,
-		borderRadius: radius.full,
-		borderWidth: 1,
+		borderRadius: corner.pill,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -363,14 +364,14 @@ const styles = stylex.create({
 		gridTemplateColumns: "auto minmax(0, 1fr) auto",
 		alignItems: "center",
 		columnGap: space.md,
-		minHeight: { default: 44, [coarse]: 48 },
+		minHeight: { default: `calc(${density.control} + 12px)`, [coarse]: 48 },
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		cursor: "pointer",
 		scrollMarginBlock: space.lg,
 	},
-	optionActive: { backgroundColor: color.hover, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	optionActive: { backgroundColor: color.hover, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	optionDisabled: { cursor: "not-allowed", opacity: 0.6 },
 	optionText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	optionName: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -384,7 +385,7 @@ const styles = stylex.create({
 		justifyContent: "center",
 		width: 28,
 		height: 28,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: font.sm,
@@ -550,8 +551,8 @@ export const StepPicker = Html.component({
 					h.svg
 						.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.searchIcon) })
 						.children(
-							h.circle.attrs({ cx: "7", cy: "7", r: "4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
-							h.path.attrs({ d: "M10.5 10.5 14 14", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+							h.circle.attrs({ cx: "7", cy: "7", r: "4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5", ...sx(iconStroke.w150) }),
+							h.path.attrs({ d: "M10.5 10.5 14 14", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 						),
 					h.input
 						.ref(SearchRef)

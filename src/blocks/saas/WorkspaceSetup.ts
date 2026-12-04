@@ -8,7 +8,7 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert } from "./AuthFrame.ts"
 import { errorOf, FocusById, isEmail, isPending, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -119,24 +119,24 @@ const styles = stylex.create({
 	progress: { display: "grid", gap: space.sm },
 	progressText: { display: "flex", justifyContent: "space-between", fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	bars: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: space.xs },
-	bar: { height: 4, borderRadius: radius.full, backgroundColor: color.line, transitionProperty: "background-color", transitionDuration: motion.base },
+	bar: { height: 4, borderRadius: corner.pill, backgroundColor: color.line, transitionProperty: "background-color", transitionDuration: motion.base },
 	barOn: { backgroundColor: color.fg },
 	address: {
 		display: "flex",
 		alignItems: "stretch",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		minWidth: 0,
 	},
 	host: {
 		display: "flex",
 		alignItems: "center",
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
 		borderInlineEndWidth: 0,
-		borderStartStartRadius: radius.md,
-		borderEndStartRadius: radius.md,
+		borderStartStartRadius: corner.control,
+		borderEndStartRadius: corner.control,
 		backgroundColor: color.raised,
 		color: color.muted,
 		fontSize: font.base,
@@ -154,10 +154,10 @@ const styles = stylex.create({
 		minWidth: 0,
 		paddingInlineStart: space.md,
 		paddingInlineEnd: space.xxs,
-		height: 28,
-		borderRadius: radius.full,
+		height: `calc(${density.control} - 4px)`,
+		borderRadius: corner.pill,
 		backgroundColor: color.raised,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		fontSize: font.sm,
@@ -173,7 +173,7 @@ const styles = stylex.create({
 		height: { default: 22, "@media (pointer: coarse)": 32 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",

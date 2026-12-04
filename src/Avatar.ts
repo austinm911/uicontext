@@ -8,7 +8,7 @@ import { formatCount, formatNumber, initials } from "./domain/Format.ts"
 import { AgentMark } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Avatar: a person's picture, or their initials on a color fixed by their id, with an optional
 // presence dot. A picture that fails to load falls back to the initials. AvatarGroup stacks several
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		overflow: "hidden",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontFamily: font.sans,
 		fontWeight: 600,
 		letterSpacing: "0.01em",
@@ -67,12 +67,12 @@ const styles = stylex.create({
 	md: { inlineSize: 32, blockSize: 32, fontSize: 12 },
 	lg: { inlineSize: 40, blockSize: 40, fontSize: 15 },
 	xl: { inlineSize: 64, blockSize: 64, fontSize: 24 },
-	agent: { backgroundColor: color.raised, color: color.fg, boxShadow: `inset 0 0 0 1px ${color.lineStrong}` },
-	agentXs: { borderRadius: 6 },
-	agentSm: { borderRadius: 7 },
-	agentMd: { borderRadius: radius.md },
-	agentLg: { borderRadius: 11 },
-	agentXl: { borderRadius: radius.xl },
+	agent: { backgroundColor: color.raised, color: color.fg, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}` },
+	agentXs: { borderRadius: corner.tag },
+	agentSm: { borderRadius: `calc(${corner.control} - 1px)` },
+	agentMd: { borderRadius: corner.control },
+	agentLg: { borderRadius: `calc(${corner.control} + 3px)` },
+	agentXl: { borderRadius: `calc(${corner.card} + 4px)` },
 	image: { display: "block", inlineSize: "100%", blockSize: "100%", objectFit: "cover" },
 	// a pale tint with ink of the same hue: a page of people stays calm and still tells them apart
 	h0: { backgroundColor: "light-dark(hsl(215 70% 93%), hsl(215 30% 22%))", color: "light-dark(hsl(215 45% 30%), hsl(215 70% 82%))" },
@@ -89,7 +89,7 @@ const styles = stylex.create({
 		insetInlineEnd: 0,
 		insetBlockEnd: 0,
 		boxSizing: "content-box",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
 	},
 	dotXs: { inlineSize: 6, blockSize: 6 },
@@ -169,7 +169,7 @@ const groupStyles = stylex.create({
 	item: {
 		display: "inline-flex",
 		flexShrink: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
 	},
 	overlapXs: { marginInlineStart: { default: -5, ":first-child": 0 } },
@@ -185,7 +185,7 @@ const groupStyles = stylex.create({
 		flexShrink: 0,
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: color.fg,
 		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
@@ -212,7 +212,7 @@ const groupStyles = stylex.create({
 	boxXl: { minInlineSize: 64, blockSize: 64, fontSize: font.lg },
 	list: { margin: 0, padding: space.xs, listStyle: "none", minInlineSize: 220, maxBlockSize: 320, overflowY: "auto", overscrollBehavior: "contain" },
 	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, fontWeight: 600, color: color.muted },
-	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: radius.sm },
+	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: `calc(${corner.control} - 2px)` },
 	name: { minInlineSize: 0, flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, color: color.fg },
 	status: { flexShrink: 0, fontSize: font.sm, color: color.muted },
 	rest: { paddingInline: space.md, paddingBlock: space.sm, fontSize: font.sm, color: color.muted },

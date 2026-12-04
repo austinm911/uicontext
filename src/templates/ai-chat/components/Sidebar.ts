@@ -8,7 +8,7 @@ import type { ConversationSummary } from "../../../domain/Chat.ts"
 import { Skeleton } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
@@ -72,7 +72,7 @@ const styles = stylex.create({
 		gap: space.md,
 		minHeight: { default: 36, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.sm,
@@ -89,11 +89,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		paddingTop: space.md,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 28, height: 28, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },
 	who: { display: "grid", flexGrow: 1, minWidth: 0, lineHeight: 1.3, fontSize: font.sm },
 	whoName: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoMeta: { color: color.faint, fontSize: font.xs },
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		width: { default: 32, "@media (pointer: coarse)": 40 },
 		height: { default: 32, "@media (pointer: coarse)": 40 },
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",

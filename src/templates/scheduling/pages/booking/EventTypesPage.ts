@@ -15,7 +15,7 @@ import { eventTints } from "../../../../schedule/TimeGrid.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { BookingTag, EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
@@ -77,7 +77,7 @@ const styles = stylex.create({
 	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: space.md },
 	card: {
-		display: "grid", gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
+		display: "grid", gap: space.md, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
 		borderInlineStartWidth: 4, minWidth: 0,
 	},
 	// the color marks the edge; the card stays quiet
@@ -92,7 +92,7 @@ const styles = stylex.create({
 	lengths: { display: "flex", flexWrap: "wrap", gap: space.md },
 	colors: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	swatch: {
-		inlineSize: 24, blockSize: 24, borderRadius: radius.full, borderWidth: 2, borderStyle: "solid", borderInlineStartWidth: 2, padding: 0, cursor: "pointer",
+		inlineSize: 24, blockSize: 24, borderRadius: corner.pill, borderWidth: 2, borderStyle: "solid", borderInlineStartWidth: 2, padding: 0, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	swatchOn: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 4px ${color.fg}` },

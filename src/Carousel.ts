@@ -4,8 +4,9 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, motion, space, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // Carousel: a row of slides you swipe, scroll or step through: product shots, onboarding cards,
 // templates to start from. It's a native scroll-snap row, so a finger, a trackpad and a scroll wheel
@@ -164,7 +165,7 @@ const styles = stylex.create({
 		scrollSnapType: "x mandatory",
 		scrollbarWidth: "none",
 		"::-webkit-scrollbar": { display: "none" },
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -185,17 +186,17 @@ const styles = stylex.create({
 		display: { default: "inline-flex", "@media (pointer: coarse)": "none" },
 		alignItems: "center",
 		justifyContent: "center",
-		inlineSize: 32,
-		blockSize: 32,
+		inlineSize: `calc(${density.row} - 4px)`,
+		blockSize: `calc(${density.row} - 4px)`,
 		marginBlockStart: -16,
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		cursor: "pointer",
 		// an arrow with nowhere to go fades out instead of sitting there disabled
 		opacity: { default: 1, ":disabled": 0 },
@@ -223,25 +224,25 @@ const styles = stylex.create({
 		cursor: "pointer",
 		WebkitTapHighlightColor: "transparent",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		"::after": {
 			content: '""',
 			inlineSize: 6,
 			blockSize: 6,
-			borderRadius: radius.full,
+			borderRadius: corner.pill,
 			backgroundColor: color.lineStrong,
 			transitionProperty: "background-color, transform",
 			transitionDuration: motion.base,
 			transitionTimingFunction: motion.easeOut,
 		},
 	},
-	dotCurrent: { "::after": { content: '""', inlineSize: 6, blockSize: 6, borderRadius: radius.full, backgroundColor: color.fg, transform: "scale(1.25)" } },
+	dotCurrent: { "::after": { content: '""', inlineSize: 6, blockSize: 6, borderRadius: corner.pill, backgroundColor: color.fg, transform: "scale(1.25)" } },
 	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
 
 const Chevron = <M>(h: Html.H<M>, d: string) =>
 	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(mirrorInRtl) })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 export interface CarouselOptions<M, A> {
 	/** Names the carousel among others in the same view; needed for more than one. */

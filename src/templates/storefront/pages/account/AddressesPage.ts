@@ -10,7 +10,7 @@ import { FormField, Input } from "../../../../FormControls.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { AccountFrame, Pill } from "../../components/Account.ts"
 import { AddressFields } from "../../components/AddressFields.ts"
 import { type AddressField, addressLines, addressProblems, emptyAddress, normalizePostal } from "../../domain/Shop.ts"
@@ -58,7 +58,7 @@ const styles = stylex.create({
 	top: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	subtitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.lg },
-	card: { display: "grid", gap: space.md, alignContent: "space-between", padding: space.xl, borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minBlockSize: 180 },
+	card: { display: "grid", gap: space.md, alignContent: "space-between", padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minBlockSize: 180 },
 	cardHead: { display: "flex", alignItems: "center", gap: space.md, justifyContent: "space-between" },
 	label: { margin: 0, fontWeight: 600 },
 	lines: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.6, whiteSpace: "pre-line", overflowWrap: "anywhere" },
@@ -66,7 +66,7 @@ const styles = stylex.create({
 	body: { display: "grid", gap: space.xl, paddingInline: space.xxl, paddingBlock: space.xl, maxBlockSize: "60dvh", overflowY: "auto", overscrollBehavior: "contain" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	loading: { display: "grid", gap: space.lg, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
-	box: { blockSize: 180, borderRadius: radius.xl },
+	box: { blockSize: 180, borderRadius: `calc(${corner.card} + 4px)` },
 })
 
 const AddressesModel = Schema.Struct({

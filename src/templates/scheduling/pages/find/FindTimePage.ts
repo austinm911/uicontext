@@ -16,7 +16,7 @@ import { dayStart } from "../../../../schedule/Layout.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { CalendarTag, me, type Person } from "../../domain/Scheduling.ts"
@@ -93,11 +93,11 @@ const styles = stylex.create({
 	people: { display: "flex", flexWrap: "wrap", gap: space.md },
 	days: { display: "flex", gap: space.xs, overflowX: "auto", paddingBlockEnd: space.xxs },
 	day: {
-		display: "grid", justifyItems: "center", gap: 2, minInlineSize: 72, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid",
+		display: "grid", justifyItems: "center", gap: 2, minInlineSize: 72, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid",
 		borderColor: color.line, backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	dayOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 1px ${color.fg}` },
+	dayOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.fg}` },
 	dayName: { fontSize: font.xs, color: color.muted },
 	dayCount: { fontSize: font.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 	dayNone: { color: color.faint },
@@ -106,18 +106,18 @@ const styles = stylex.create({
 	who: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontSize: font.sm },
 	whoName: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	whoZone: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap" },
-	track: { position: "relative", blockSize: 20, borderRadius: radius.sm, overflow: "hidden",
+	track: { position: "relative", blockSize: 20, borderRadius: corner.tag, overflow: "hidden",
 		backgroundImage: `repeating-linear-gradient(135deg, ${color.raised} 0 4px, ${color.hover} 4px 8px)` },
-	hours: { position: "absolute", insetBlock: 0, backgroundColor: color.panel, boxShadow: `inset 0 0 0 1px ${color.line}` },
-	busy: { position: "absolute", insetBlock: 3, borderRadius: 3, backgroundColor: color.neutral, opacity: 0.55 },
-	free: { position: "absolute", insetBlock: 0, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, boxShadow: `inset 0 0 0 1px ${color.success}` },
+	hours: { position: "absolute", insetBlock: 0, backgroundColor: color.panel, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
+	busy: { position: "absolute", insetBlock: 3, borderRadius: `calc(${corner.tag} - 3px)`, backgroundColor: color.neutral, opacity: 0.55 },
+	free: { position: "absolute", insetBlock: 0, backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.success}` },
 	scale: { display: "grid", gridTemplateColumns: { default: "11rem minmax(0, 1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.md },
 	ticks: { position: "relative", blockSize: 14, fontSize: 10, color: color.faint, fontVariantNumeric: "tabular-nums" },
 	tick: { position: "absolute", transform: "translateX(-50%)" },
 	slots: { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: space.sm },
 	slot: {
 		display: "grid", gridTemplateColumns: { default: "8rem minmax(0, 1fr) auto", [narrow]: "minmax(0, 1fr) auto" }, alignItems: "center", gap: space.md,
-		paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md, backgroundColor: color.raised,
+		paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: color.raised,
 	},
 	slotTime: { fontSize: font.sm, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 	slotPeople: { display: "flex", flexWrap: "wrap", gap: space.sm, fontSize: font.xs, color: color.muted, gridColumn: { default: "auto", [narrow]: "1 / -1" }, gridRow: { default: "auto", [narrow]: "2" } },

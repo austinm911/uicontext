@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 
 // Skeleton: grey shapes in the place of content that's loading. Build one from the real layout: the
 // same container, the same gaps, a text line for each line of text at its font size, a circle for an
@@ -42,10 +42,10 @@ const styles = stylex.create({
 		animationIterationCount: "infinite",
 		userSelect: "none",
 	},
-	rect: { inlineSize: "100%", blockSize: 96, borderRadius: radius.md },
-	circle: { inlineSize: 32, blockSize: 32, borderRadius: radius.full },
+	rect: { inlineSize: "100%", blockSize: 96, borderRadius: corner.control },
+	circle: { inlineSize: 32, blockSize: 32, borderRadius: corner.pill },
 	// a bar where the letters sit, centred in a line box of the same font size and line height
-	text: { inlineSize: "100%", blockSize: "0.72em", marginBlock: "calc((1lh - 0.72em) / 2)", borderRadius: radius.sm },
+	text: { inlineSize: "100%", blockSize: "0.72em", marginBlock: "calc((1lh - 0.72em) / 2)", borderRadius: corner.tag },
 	xs: { fontSize: font.xs, lineHeight: 1.4 },
 	sm: { fontSize: font.sm, lineHeight: 1.4 },
 	base: { fontSize: font.base, lineHeight: 1.5 },

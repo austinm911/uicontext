@@ -7,7 +7,7 @@ import { type Citation as KitCitation, CiteChip, CiteList } from "../../../kit/C
 import { Empty, Skeleton } from "../../../kit/States.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import type { Citation } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
 import { ChatLive } from "../services/Chat.ts"
@@ -35,14 +35,14 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.base, fontWeight: 650, overflowWrap: "anywhere" },
 	scope: { margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	tag: {
-		flexShrink: 0, marginInlineStart: "auto", paddingInline: space.xs, borderRadius: radius.sm, backgroundColor: color.selected,
+		flexShrink: 0, marginInlineStart: "auto", paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: color.selected,
 		color: color.muted, fontSize: font.xs, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase",
 	},
 	group: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	heading: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
 	point: { display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm, lineHeight: 1.5, overflowWrap: "anywhere" },
 	pointText: { flexGrow: 1, minWidth: 0 },
-	sources: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlockStart: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	sources: { display: "flex", flexDirection: "column", gap: space.sm, paddingBlockStart: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	note: { margin: 0, fontSize: font.xs, color: color.faint },
 })
 

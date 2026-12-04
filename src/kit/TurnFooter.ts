@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../CopyButton.ts"
 import { formatCount, formatNumber, middleTruncate } from "../domain/Format.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 
@@ -77,10 +77,10 @@ const styles = stylex.create({
 		maxInlineSize: "100%",
 		minBlockSize: { default: 22, "@media (pointer: coarse)": 32 },
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",

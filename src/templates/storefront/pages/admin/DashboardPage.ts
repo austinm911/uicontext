@@ -8,7 +8,7 @@ import type { ChartFormat } from "../../../../charts/Data.ts"
 import { Stat } from "../../../../charts/Stat.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { admin } from "../../components/admin.ts"
 import { linkButton } from "../../components/Bits.ts"
@@ -29,10 +29,10 @@ const styles = stylex.create({
 	stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: space.lg },
 	charts: { display: "grid", gridTemplateColumns: { default: "minmax(0, 2fr) minmax(0, 1fr)", "@container (max-width: 900px)": "minmax(0, 1fr)" }, gap: space.lg },
 	lists: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 900px)": "minmax(0, 1fr)" }, gap: space.lg },
-	todo: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap", padding: space.lg, borderRadius: radius.lg, backgroundColor: `color-mix(in srgb, ${color.warning} 9%, ${color.panel})`, borderWidth: 1, borderStyle: "solid", borderColor: `color-mix(in srgb, ${color.warning} 30%, ${color.line})` },
+	todo: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.lg, flexWrap: "wrap", padding: space.lg, borderRadius: corner.card, backgroundColor: `color-mix(in srgb, ${color.warning} 9%, ${color.panel})`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: `color-mix(in srgb, ${color.warning} 30%, ${color.line})` },
 	todoText: { margin: 0, fontWeight: 500 },
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
-	item: { position: "relative", display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, fontSize: font.sm },
+	item: { position: "relative", display: "flex", alignItems: "center", gap: space.md, paddingBlock: space.md, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, fontSize: font.sm },
 	itemMain: { display: "grid", minInlineSize: 0, flexGrow: 1 },
 	itemTitle: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, textDecoration: "none" },
 	itemMeta: { color: color.muted, fontSize: font.xs },

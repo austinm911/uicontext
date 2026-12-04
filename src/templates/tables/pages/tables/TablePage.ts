@@ -20,7 +20,7 @@ import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Table } from "../../../../kit/Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
-import { color, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { FieldsTag, noun, RecordsTag, shortcuts, TableName, ViewsTag } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
@@ -148,12 +148,12 @@ export class DeleteField extends Command.Service<DeleteField>()("tables/DeleteFi
 const stacked = "@container (max-width: 640px)"
 const styles = stylex.create({
 	search: { width: "14rem", maxWidth: "30vw", display: { default: "block", "@container (max-width: 860px)": "none" } },
-	bar: { paddingInline: { default: space.xl, [stacked]: space.lg }, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	bar: { paddingInline: { default: space.xl, [stacked]: space.lg }, paddingTop: space.md, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	scroll: { overflowY: "auto", overscrollBehavior: "contain" },
 	loading: { padding: space.xl },
 	form: { paddingBlock: space.xl, paddingInline: space.lg, backgroundColor: color.app },
-	formCard: { width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	formCard: { width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", borderRadius: corner.card, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	label: { display: { default: "inline", [stacked]: "none" } },
 })
 

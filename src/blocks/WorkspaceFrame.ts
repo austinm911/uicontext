@@ -2,16 +2,16 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 
 export const workspace = stylex.create({
 	frame: { backgroundColor: color.panel, color: color.fg, minWidth: 0, containerType: "inline-size" },
 	header: {
 		display: "grid", gap: space.sm, paddingBlock: space.xl, paddingInline: space.xxl,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	trail: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
-	mark: { display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: radius.sm, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xs, fontWeight: 600 },
+	mark: { display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: corner.tag, backgroundColor: color.accent, color: color.accentFg, fontSize: font.xs, fontWeight: 600 },
 	title: { margin: 0, fontSize: font.xl, letterSpacing: "-0.01em", fontWeight: 600, lineHeight: 1.2 },
 	columns: {
 		display: "grid",

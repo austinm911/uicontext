@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "../domain/Upload.ts"
 import { type Style, sx } from "../Sx.ts"
-import { choice, color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { choice, color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 // K-FILES: what an agent made or fetched, as files. `FileCard` is one file in a conversation: its
 // kind, its name, "12 pages · 1.2 MB", and a download. `FileList` is a task's files panel: every
@@ -65,10 +65,10 @@ const styles = stylex.create({
 	card: {
 		display: "flex", alignItems: "center", gap: space.lg, boxSizing: "border-box", width: "min(100%, 18rem)", minWidth: 0,
 		paddingBlock: space.md, paddingInlineStart: space.md, paddingInlineEnd: space.sm,
-		borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
+		borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel,
 	},
 	kind: {
-		display: "grid", placeItems: "center", flexShrink: 0, width: 36, height: 36, borderRadius: radius.md,
+		display: "grid", placeItems: "center", flexShrink: 0, width: 36, height: 36, borderRadius: corner.control,
 		fontSize: 9, fontWeight: 700, letterSpacing: "0.04em",
 	},
 	text: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
@@ -83,7 +83,7 @@ const styles = stylex.create({
 	download: {
 		display: "grid", placeItems: "center", flexShrink: 0,
 		width: { default: 32, "@media (pointer: coarse)": 40 }, height: { default: 32, "@media (pointer: coarse)": 40 },
-		borderRadius: radius.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		borderRadius: corner.control, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -91,7 +91,7 @@ const styles = stylex.create({
 	},
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
-		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.md, paddingInline: space.md, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,

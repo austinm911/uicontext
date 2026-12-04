@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Progress } from "../../../Progress.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { FREE_SHIPPING, money, moneyExact, type Totals, variantLabel } from "../domain/Shop.ts"
 import type { CartLine } from "../domain/Store.ts"
 import { productHref } from "../routes.ts"
@@ -18,29 +18,29 @@ const styles = stylex.create({
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	row: {
 		display: "grid", gridTemplateColumns: "72px minmax(0, 1fr)", columnGap: space.lg, rowGap: space.sm, paddingBlock: space.lg,
-		borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
+		borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	rowCompact: { gridTemplateColumns: "56px minmax(0, 1fr) auto", alignItems: "center", paddingBlock: space.md },
-	thumb: { display: "block", inlineSize: "100%", aspectRatio: "4 / 5", borderRadius: radius.md, overflow: "hidden", backgroundColor: color.raised, gridRow: "span 2" },
+	thumb: { display: "block", inlineSize: "100%", aspectRatio: "4 / 5", borderRadius: `calc(${corner.card} - 4px)`, overflow: "hidden", backgroundColor: color.raised, gridRow: "span 2" },
 	thumbCompact: { position: "relative", display: "block" },
 	qtyBadge: {
 		position: "absolute", insetBlockStart: -6, insetInlineEnd: -6, minInlineSize: 20, blockSize: 20, paddingInline: 5, boxSizing: "border-box",
-		display: "grid", placeItems: "center", borderRadius: radius.full, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums",
+		display: "grid", placeItems: "center", borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums",
 	},
 	head: { display: "flex", justifyContent: "space-between", alignItems: "start", gap: space.md, minInlineSize: 0 },
 	info: { display: "grid", gap: 2, minInlineSize: 0 },
 	title: {
 		color: color.fg, textDecoration: "none", fontWeight: 500, fontSize: font.base, lineHeight: 1.35, overflowWrap: "anywhere",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
 	},
 	variant: { color: color.muted, fontSize: font.sm },
 	total: { fontVariantNumeric: "tabular-nums", fontWeight: 500, whiteSpace: "nowrap" },
 	controls: { gridColumn: "2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	remove: {
-		borderWidth: 0, backgroundColor: "transparent", padding: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.xs,
+		borderWidth: 0, backgroundColor: "transparent", padding: 0, minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.xs,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		textDecorationLine: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},
 	warn: { gridColumn: "2", margin: 0, color: color.warning, fontSize: font.sm },
@@ -50,7 +50,7 @@ const styles = stylex.create({
 	saving: { color: color.success },
 	sumTotal: {
 		display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, paddingBlockStart: space.md, marginBlockStart: space.xs,
-		borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, color: color.fg, fontSize: font.lg, fontWeight: 600,
+		borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, color: color.fg, fontSize: font.lg, fontWeight: 600,
 	},
 	totalValue: { margin: 0, fontVariantNumeric: "tabular-nums", display: "flex", alignItems: "baseline", gap: space.sm },
 	currency: { color: color.faint, fontSize: font.xs, fontWeight: 500 },

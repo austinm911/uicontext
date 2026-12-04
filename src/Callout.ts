@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
-import { color, font, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 
 const styles = stylex.create({
 	base: {
@@ -13,9 +13,9 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		lineHeight: 1.5,
 		overflowWrap: "anywhere",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 	},
 	// a quiet well; an error is a hairline card with red text, never a red-filled box
 	info: { backgroundColor: color.raised, borderColor: color.line, color: color.fg },

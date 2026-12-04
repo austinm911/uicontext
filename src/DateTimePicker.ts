@@ -1,4 +1,5 @@
 import { UiSchema } from "@effect/ui"
+import { iconStroke } from "./IconStroke.ts"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -6,7 +7,7 @@ import { DatePicker } from "./DatePicker.ts"
 import { sx } from "./Sx.ts"
 import { TimePicker } from "./TimePicker.ts"
 import { localZoneOf, TimeZonePicker } from "./TimeZonePicker.ts"
-import { color, font, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, space } from "./tokens.stylex.ts"
 import {
 	describeZone,
 	formatDate,
@@ -54,7 +55,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingBlock: space.sm,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.raised,
 		fontSize: font.sm,
 		color: color.muted,
@@ -247,7 +248,7 @@ export const DateTimePicker = Html.component({
 				h.div.attrs({ id: `${id}-notes`, "aria-live": "polite", ...sx(styles.notes) }).children(
 					notes.map((note, i) =>
 						h.p.key(String(i)).attrs(sx(styles.note, note.warn && styles.warn)).children(
-							h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "aria-hidden": "true", ...sx(styles.noteIcon) }).children(
+							h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w150, styles.noteIcon) }).children(
 								h.path.attrs({ d: note.warn ? "M8 5.5v3M8 11h.01M7.1 2.6 1.6 12a1 1 0 0 0 .9 1.5h11a1 1 0 0 0 .9-1.5L8.9 2.6a1 1 0 0 0-1.8 0z" : "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.5V11M8 5h.01" }),
 							),
 							h.span.children(note.text),

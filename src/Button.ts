@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { buttonPrimary, buttonTone } from "./button.stylex.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import type { Emphasis, Size, Tone } from "./variants.ts"
 
 // Button: a native <button>, so it's focusable, keyboard-operable and takes part in forms with no
@@ -19,10 +19,10 @@ const styles = stylex.create({
 		justifyContent: "center",
 		gap: space.sm,
 		flexShrink: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: "transparent",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		fontFamily: "inherit",
 		fontWeight: 500,
 		lineHeight: 1,
@@ -39,9 +39,9 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	// a finger needs 40px, whatever the size under a pointer
-	sm: { height: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.md, gap: space.xs, fontSize: font.sm },
-	md: { height: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.lg, fontSize: font.sm },
-	lg: { height: { default: 40, "@media (pointer: coarse)": 44 }, paddingInline: space.xl, borderRadius: radius.lg, fontSize: font.base },
+	sm: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.md, gap: space.xs, fontSize: font.sm },
+	md: { height: { default: density.control, "@media (pointer: coarse)": 40 }, paddingInline: space.lg, fontSize: font.sm },
+	lg: { height: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 44 }, paddingInline: space.xl, borderRadius: `calc(${corner.control} + 4px)`, fontSize: font.base },
 	iconOnly: { paddingInline: 0, aspectRatio: "1" },
 	// emphasis × tone: the tone sets one custom property, the emphasis decides how it's used
 	solid: {
@@ -68,7 +68,7 @@ const styles = stylex.create({
 	neutralOutline: {
 		borderColor: color.lineStrong,
 		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		boxShadow: shadow.sm,
+		boxShadow: elevation.control,
 	},
 	ghost: {
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },

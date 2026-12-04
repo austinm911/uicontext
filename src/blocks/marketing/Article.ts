@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		borderWidth: { default: 1, "@container (min-width: 1024px)": 0 },
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: { default: radius.lg, "@container (min-width: 1024px)": 0 },
+		borderRadius: { default: corner.card, "@container (min-width: 1024px)": 0 },
 		fontSize: font.sm,
 	},
 	tocTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.sm, fontWeight: 600 },
@@ -103,7 +103,7 @@ const styles = stylex.create({
 		fontWeight: { default: 400, ":is([aria-current=true])": 550 },
 		lineHeight: 1.45,
 		textDecoration: "none",
-		borderRadius: { default: radius.sm, "@container (min-width: 1024px)": 0 },
+		borderRadius: { default: `calc(${corner.control} - 2px)`, "@container (min-width: 1024px)": 0 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -133,10 +133,10 @@ const styles = stylex.create({
 		marginBlockEnd: "1.5em",
 		padding: space.xl,
 		overflowX: "auto",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
 		fontSize: font.sm,
@@ -144,7 +144,7 @@ const styles = stylex.create({
 		tabSize: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	code: { fontFamily: font.mono, fontSize: "0.875em", paddingInline: "0.35em", paddingBlock: "0.1em", borderRadius: radius.sm, backgroundColor: color.raised, overflowWrap: "anywhere" },
+	code: { fontFamily: font.mono, fontSize: "0.875em", paddingInline: "0.35em", paddingBlock: "0.1em", borderRadius: corner.tag, backgroundColor: color.raised, overflowWrap: "anywhere" },
 	link: { color: color.fg, textDecoration: "underline", textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textUnderlineOffset: 3, textDecorationThickness: 1, overflowWrap: "anywhere" },
 	note: {
 		display: "flex",
@@ -152,14 +152,14 @@ const styles = stylex.create({
 		margin: 0,
 		marginBlockEnd: "1.5em",
 		padding: space.xl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: `color-mix(in srgb, ${color.info} 8%, ${color.panel})`,
 		fontSize: "0.9375em",
 		lineHeight: 1.6,
 	},
 	noteIcon: { display: "inline-flex", color: color.info, marginBlockStart: 3 },
 	figure: { margin: 0, marginBlock: "1.75em" },
-	img: { display: "block", inlineSize: "100%", blockSize: "auto", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	img: { display: "block", inlineSize: "100%", blockSize: "auto", borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	caption: { marginBlockStart: space.md, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 })
 

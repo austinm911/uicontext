@@ -14,7 +14,7 @@ import { Pagination } from "../../../../Pagination.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame } from "../../../shared/Frame.ts"
 import { dateTime, money, number } from "../../components/format.ts"
@@ -48,7 +48,7 @@ const styles = stylex.create({
 	search: { flexGrow: 1, flexBasis: "14rem", maxWidth: "22rem", minWidth: 0 },
 	sort: { width: "11rem" },
 	total: { marginInlineStart: "auto", color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, overflow: "hidden" },
+	list: { listStyle: "none", margin: 0, padding: 0, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },
 	row: { borderTopWidth: { default: 1, ":first-child": 0 }, borderTopStyle: "solid", borderTopColor: color.line },
 	link: { display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", [narrow]: "minmax(0, 1fr) auto" },
 		alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.lg, paddingBlock: space.sm, color: color.fg, textDecoration: "none",
@@ -65,7 +65,7 @@ const styles = stylex.create({
 	headRow: { display: { default: "grid", [narrow]: "none" }, gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) 6rem 7rem", gap: space.md, paddingInline: space.lg, color: color.faint, fontSize: font.xs,
 		fontWeight: 500 },
 	headEnd: { textAlign: "end" },
-	skeletonRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.lg },
+	skeletonRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: `calc(${density.row} + 16px)`, paddingInline: space.lg },
 	avatar: { inlineSize: 32, blockSize: 32 },
 	sheet: { display: "grid", gap: space.xl, alignContent: "start" },
 	profile: { display: "flex", alignItems: "center", gap: space.lg, minWidth: 0 },
@@ -74,7 +74,7 @@ const styles = stylex.create({
 	profileEmail: { margin: 0, fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	badges: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	facts: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md, margin: 0 },
-	fact: { display: "grid", gap: 2, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised },
+	fact: { display: "grid", gap: 2, padding: space.md, borderRadius: corner.control, backgroundColor: color.raised },
 	factLabel: { fontSize: font.xs, color: color.muted },
 	factValue: { margin: 0, fontSize: font.base, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
 	section: { display: "grid", gap: space.sm },

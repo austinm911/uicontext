@@ -7,7 +7,7 @@ import { Can } from "../domain/Permission.ts"
 import { Menu } from "../Menu.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import {
 	boxToScreen, Camera, centerOn, fitBounds, fitWidth, gridSpacing, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds,
 	wheelZoom, zoomAt, zoomLabel,
@@ -1218,6 +1218,7 @@ const styles = stylex.create({
 	shape: { position: "absolute", boxSizing: "border-box", transformOrigin: "center" },
 	clip: { overflow: "hidden" },
 	textBody: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 },
+	// fixed shape: a sticky note is drawn on the canvas, the same paper in every theme
 	sticky: { boxSizing: "border-box", padding: 16, boxShadow: "0 1px 2px rgb(0 0 0 / 0.12), 0 6px 16px -6px rgb(0 0 0 / 0.25)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" },
 	svg: { position: "absolute", overflow: "visible", pointerEvents: "none" },
 	hit: { pointerEvents: "stroke" },
@@ -1229,8 +1230,8 @@ const styles = stylex.create({
 	// a followed view glides between the positions it's told, as the person's cursor does
 	// eslint-disable-next-line no-restricted-syntax -- a steady glide timed to how often positions arrive, not a UI duration
 	following: { transitionProperty: { default: "transform", "@media (prefers-reduced-motion: reduce)": "none" }, transitionDuration: "420ms", transitionTimingFunction: "linear" },
-	editorLabel: { textAlign: "center", backgroundColor: canvasColor.stage, borderRadius: 4 },
-	componentSet: { outlineWidth: 1, outlineStyle: "dashed", outlineColor: canvasColor.component, outlineOffset: 0, borderRadius: 4 },
+	editorLabel: { textAlign: "center", backgroundColor: canvasColor.stage, borderRadius: `calc(${corner.tag} - 2px)` },
+	componentSet: { outlineWidth: 1, outlineStyle: "dashed", outlineColor: canvasColor.component, outlineOffset: 0, borderRadius: `calc(${corner.tag} - 2px)` },
 	image: { backgroundSize: "cover", backgroundPosition: "center" },
 	overlay: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" },
 	handle: { pointerEvents: "all" },
@@ -1265,7 +1266,7 @@ const styles = stylex.create({
 		top: 0,
 		translate: "-50% 0",
 		paddingInline: 5,
-		borderRadius: 4,
+		borderRadius: `calc(${corner.tag} - 2px)`,
 		fontSize: font.xs,
 		lineHeight: "16px",
 		fontVariantNumeric: "tabular-nums",
@@ -1287,7 +1288,7 @@ const styles = stylex.create({
 		top: 16,
 		paddingInline: 6,
 		paddingBlock: 2,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: 500,
 		lineHeight: "16px",
@@ -1295,6 +1296,7 @@ const styles = stylex.create({
 		color: "#fff",
 	},
 	pinInitials: { "::before": { content: "attr(data-initials)" } },
+	// fixed shape: a comment pin on the canvas keeps its teardrop in every theme
 	pin: {
 		position: "absolute",
 		// eslint-disable-next-line no-restricted-syntax -- canvas coordinates run left to right in every direction
@@ -1317,7 +1319,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		fontWeight: 600,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		cursor: "pointer",
 		pointerEvents: "auto",
 		transitionProperty: "scale",
@@ -1366,21 +1368,21 @@ const styles = stylex.create({
 	zoom: {
 		display: "flex",
 		alignItems: "center",
-		height: 32,
+		height: density.control,
 		padding: 2,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		pointerEvents: "auto",
 	},
 	zoomButton: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: 28, "@media (pointer: coarse)": 36 },
-		height: 28,
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
+		height: `calc(${density.control} - 4px)`,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		fontSize: font.base,
@@ -1395,9 +1397,9 @@ const styles = stylex.create({
 		overflow: "hidden",
 		width: 176,
 		height: 120,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		pointerEvents: "auto",
 		cursor: "pointer",
 		touchAction: "none",

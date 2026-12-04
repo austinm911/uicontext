@@ -22,7 +22,7 @@ import { type ConversationMessage, ConversationView, type MessageAction, type Me
 import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, TemplateIcon } from "../../../shared/Frame.ts"
 import { ProjectHome } from "../../components/ProjectHome.ts"
 import { chatType } from "../../components/typography.ts"
@@ -35,6 +35,7 @@ import { ListChats } from "../../queries/ListChats.ts"
 import { AiChatRoute, homeHref, projectHref } from "../../routes.ts"
 import { Chats, ChatsLive } from "../../services/Chats.ts"
 import { assistant, me, suggestions } from "../../services/seed.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
 
 // `/`, `/p/:id` and `/c/:id`: one chat. An empty chat greets the person and offers prompts that each
 // run a real answer; in a project, it opens on the project's home, with its chats and knowledge.
@@ -301,11 +302,11 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		minHeight: 52,
+		minHeight: density.header,
 		paddingInline: { default: space.xl, [narrow]: space.md },
 	},
 	trail: { display: "flex", alignItems: "center", gap: space.sm, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 500 },
-	crumb: { flexShrink: 1, minWidth: 0, maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	crumb: { flexShrink: 1, minWidth: 0, maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	crumbSep: { flexShrink: 0, color: color.faint },
 	title: { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	column: { boxSizing: "border-box", width: "100%", maxWidth: "46rem", marginInline: "auto", paddingInline: { default: space.xl, [narrow]: space.md } },
@@ -337,14 +338,14 @@ const styles = stylex.create({
 		marginBottom: space.sm,
 		paddingBlock: space.sm,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 10%, ${color.panel})`,
 		color: color.fg,
 		fontSize: font.sm,
 	},
 	queued: { display: "flex", alignItems: "center", gap: space.md, margin: 0, marginBottom: space.sm, paddingInline: space.lg, color: color.muted, fontSize: font.sm },
 	queuedText: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	frameBox: { display: "block", width: "100%", height: "min(60dvh, 480px)", borderWidth: 0, borderRadius: radius.md, backgroundColor: "white" },
+	frameBox: { display: "block", width: "100%", height: "min(60dvh, 480px)", borderWidth: 0, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: "white" },
 	loading: { padding: space.xl },
 	// the model, effort and voice sit at the end, beside Send
 	// on a phone the controls that don't fit wrap under the others, rather than squeezing the model's name
@@ -372,24 +373,24 @@ const styles = stylex.create({
 		height: "100%",
 		minHeight: 0,
 		boxSizing: "border-box",
-		borderRadius: { default: radius.lg, [stacked]: 0 },
+		borderRadius: { default: corner.card, [stacked]: 0 },
 		borderWidth: { default: 1, [stacked]: 0 },
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		overflow: "hidden",
 	},
-	sourcesHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	sourcesHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	sourcesTitle: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: 600 },
 	sourcesBody: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.sm },
 	close: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: 32, "@media (pointer: coarse)": 40 },
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		width: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
@@ -542,7 +543,7 @@ const settlePanel = (panel: Panel | null, artifact: Working["artifact"] | undefi
 
 const Spark = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ viewBox: "0 0 24 24", width: "32", height: "32", fill: "none", "aria-hidden": "true", ...sx(styles.spark) }).children(
-		h.path.attrs({ d: "M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3 5.3 18.7", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" }),
+		h.path.attrs({ d: "M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3 5.3 18.7", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", ...sx(iconStroke.w220) }),
 	)
 
 /** "Good morning", by the hour `now` falls on where the reader is. */

@@ -7,7 +7,7 @@ import { formatBytes, formatTimeLeft, uploadFraction, UploadItem, uploadStatus, 
 import { FileName } from "../kit/FileList.ts"
 import { KeepFocus } from "../kit/KeepFocus.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 
 // Upload Queue: the files on their way, one row each, with the line over them saying how far the
@@ -77,10 +77,10 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -98,10 +98,10 @@ const styles = stylex.create({
 		margin: 0,
 		padding: 0,
 		listStyle: "none",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		// a long batch scrolls inside the panel instead of pushing the page
 		maxBlockSize: "min(28rem, 70dvh)",
@@ -153,7 +153,7 @@ const styles = stylex.create({
 		height: { default: 28, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",

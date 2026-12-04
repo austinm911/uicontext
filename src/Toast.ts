@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 
 // Toast: a short note that something happened ("Issue archived", "Couldn't save"), shown at the
@@ -99,12 +99,12 @@ const styles = stylex.create({
 		paddingBlock: space.lg,
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontFamily: font.sans,
 		pointerEvents: "auto",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -141,7 +141,7 @@ const styles = stylex.create({
 	// a preview: the stack drawn in place, at rest
 	stillStack: { display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 360px)" },
 	stillToast: { transitionProperty: "none" },
-	stroke: { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" },
+	stroke: { fill: "none", stroke: "currentColor", strokeWidth: icon.stroke, strokeLinecap: "round", strokeLinejoin: "round" },
 })
 
 /** How far a toast travels sideways before letting go dismisses it, in pixels. */

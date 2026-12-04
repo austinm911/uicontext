@@ -8,7 +8,7 @@ import { formatKeys } from "../../../Kbd.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
 import type { BoardMember, LinkAccess } from "../domain/Board.ts"
 
 // The board's dialogs: Share (the link, who it lets in, and the people here), Export (a preview, its
@@ -19,12 +19,12 @@ const styles = stylex.create({
 	link: {
 		flexGrow: 1,
 		minWidth: 0,
-		height: 36,
+		height: `calc(${density.control} + 4px)`,
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.hover,
 		color: color.fg,
 		fontFamily: font.mono,
@@ -38,13 +38,13 @@ const styles = stylex.create({
 	personName: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.sm },
 	role: { flexShrink: 0, fontSize: font.xs, color: color.muted },
 	live: { display: "inline-flex", alignItems: "center", gap: space.xxs, flexShrink: 0, fontSize: font.xs, color: color.success },
-	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.success },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.success },
 	preview: {
 		display: "grid",
 		placeItems: "center",
 		height: 220,
 		padding: space.sm,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.hover,
 		backgroundImage: "repeating-conic-gradient(rgb(0 0 0 / 0.05) 0 25%, transparent 0 50%)",
 		backgroundSize: "16px 16px",

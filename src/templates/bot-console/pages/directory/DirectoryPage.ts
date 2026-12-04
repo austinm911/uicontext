@@ -5,7 +5,7 @@ import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newGroupHref, newHref } from "../../routes.ts"
@@ -21,14 +21,14 @@ const phone = "@container directory (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "directory", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: space.lg, margin: 0, padding: { default: space.xxl, [phone]: space.lg }, listStyle: "none" },
 	card: {
-		position: "relative", display: "flex", flexDirection: "column", gap: space.md, height: "100%", boxSizing: "border-box", padding: space.xl, borderRadius: radius.xl,
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg, textDecoration: "none",
-		boxShadow: { default: "none", [fine]: { default: "none", ":hover": "0 4px 16px -6px rgb(0 0 0 / 0.12)" } },
+		position: "relative", display: "flex", flexDirection: "column", gap: space.md, height: "100%", boxSizing: "border-box", padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`,
+		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg, textDecoration: "none",
+		boxShadow: { default: "none", [fine]: { default: "none", ":hover": elevation.raised } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "box-shadow, transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut,
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -39,18 +39,18 @@ const styles = stylex.create({
 	name: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, fontSize: font.lg, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	role: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	star: { display: "inline-flex", flexShrink: 0, color: color.warning },
-	state: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 22, paddingInline: space.md, borderRadius: radius.full, fontSize: font.xs, fontWeight: 500 },
-	stateDot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: "currentColor", flexShrink: 0 },
+	state: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 22, paddingInline: space.md, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 500 },
+	stateDot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "currentColor", flexShrink: 0 },
 	working: { color: color.info },
 	waiting: { color: color.warning },
 	paused: { color: color.muted, backgroundColor: color.selected },
 	idle: { color: color.success },
 	status: { margin: 0, fontSize: font.sm, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
-	foot: { display: "flex", flexDirection: "column", gap: 2, marginTop: "auto", paddingTop: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
+	foot: { display: "flex", flexDirection: "column", gap: 2, marginTop: "auto", paddingTop: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.faint, fontSize: font.xs },
 	footLine: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	unread: { position: "absolute", top: space.lg, insetInlineEnd: space.lg, width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.info },
+	unread: { position: "absolute", top: space.lg, insetInlineEnd: space.lg, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.info },
 	add: { alignItems: "center", justifyContent: "center", textAlign: "center", borderStyle: "dashed", color: color.muted, minHeight: 180 },
-	addIcon: { display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg },
+	addIcon: { display: "grid", placeItems: "center", width: `calc(${density.control} + 8px)`, height: `calc(${density.control} + 8px)`, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg },
 	addTitle: { color: color.fg, fontWeight: 600, fontSize: font.base },
 	addHint: { fontSize: font.sm, lineHeight: 1.45, maxWidth: "26ch" },
 })

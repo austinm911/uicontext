@@ -7,7 +7,7 @@ import { allows, Can } from "../domain/Permission.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Empty } from "./States.ts"
 import { StatusBadge } from "./Status.ts"
@@ -240,12 +240,12 @@ const styles = stylex.create({
 		gap: space.md,
 		minWidth: 0,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.fg,
 		fontSize: font.base,
 	},
@@ -267,9 +267,9 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 32,
 		height: 32,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.fg,
 		fontWeight: 600,
 		fontSize: font.base,
@@ -298,8 +298,8 @@ const styles = stylex.create({
 	},
 	permission: {
 		paddingInline: space.sm,
-		borderRadius: radius.full,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		borderRadius: corner.pill,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.muted,
 		fontSize: font.xs,
 		fontWeight: 500,
@@ -315,7 +315,7 @@ const styles = stylex.create({
 		minWidth: 0,
 	},
 	legend: { padding: 0, marginBottom: space.xs, color: color.muted, fontSize: font.sm },
-	option: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 24, fontSize: font.base },
+	option: { display: "flex", alignItems: "center", gap: space.sm, minHeight: `calc(${density.control} - 8px)`, fontSize: font.base },
 	optionLocked: { color: color.faint },
 	checkbox: {
 		width: 14,
@@ -331,9 +331,9 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	confirmText: { margin: 0, lineHeight: 1.5 },
 	confirmWarning: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
@@ -341,7 +341,7 @@ const styles = stylex.create({
 	catalog: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	toolbar: { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: space.md },
 	search: { flexGrow: 1, minWidth: 200, maxWidth: 360 },
-	select: { height: 32, paddingInline: space.md, borderRadius: radius.md },
+	select: { height: density.control, paddingInline: space.md, borderRadius: corner.control },
 	count: { margin: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	grid: {
 		display: "grid",
@@ -355,12 +355,12 @@ const styles = stylex.create({
 		margin: 0,
 		padding: 0,
 		listStyle: "none",
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		overflow: "hidden",
 	},
 	listItem: {

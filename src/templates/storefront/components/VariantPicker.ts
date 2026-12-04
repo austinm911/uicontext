@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { colorAvailable, sizeAvailable } from "../domain/Shop.ts"
 import type { Product } from "../domain/Store.ts"
 import { Dot, srOnly } from "./Bits.ts"
@@ -18,19 +18,19 @@ const styles = stylex.create({
 	options: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	input: { position: "absolute", opacity: 0, inlineSize: 1, blockSize: 1, margin: 0, pointerEvents: "none" },
 	swatch: {
-		position: "relative", display: "grid", placeItems: "center", inlineSize: 40, blockSize: 40, borderRadius: radius.full, cursor: "pointer",
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		position: "relative", display: "grid", placeItems: "center", inlineSize: 40, blockSize: 40, borderRadius: corner.pill, cursor: "pointer",
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		outlineWidth: 2, outlineStyle: "solid", outlineOffset: 2, outlineColor: { default: "transparent", ":has(input:focus-visible)": color.focusRing },
 		transitionProperty: "transform, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 	},
 	swatchOn: { boxShadow: `0 0 0 2px ${color.app}, 0 0 0 4px ${color.fg}` },
-	fill: { inlineSize: 30, blockSize: 30, borderRadius: radius.full, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)` },
+	fill: { inlineSize: 30, blockSize: 30, borderRadius: corner.pill, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)` },
 	// a diagonal line through what's sold out
-	slash: { position: "absolute", inlineSize: 34, blockSize: 2, backgroundColor: color.fg, transform: "rotate(-45deg)", borderRadius: 1, boxShadow: `0 0 0 1px ${color.app}` },
+	slash: { position: "absolute", inlineSize: 34, blockSize: 2, backgroundColor: color.fg, transform: "rotate(-45deg)", borderRadius: `calc(${corner.tag} - 5px)`, boxShadow: `0 0 0 ${stroke.hairline} ${color.app}` },
 	size: {
 		position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", minInlineSize: 52, blockSize: 44, paddingInline: space.lg,
-		boxSizing: "border-box", borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
+		boxSizing: "border-box", borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: color.panel, color: color.fg, fontSize: font.sm, fontWeight: 500, cursor: "pointer", fontVariantNumeric: "tabular-nums",
 		outlineWidth: 2, outlineStyle: "solid", outlineOffset: 2, outlineColor: { default: "transparent", ":has(input:focus-visible)": color.focusRing },
 		transitionProperty: "border-color, background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,

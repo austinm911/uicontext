@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // The frame work apps share: a sidebar on the window, the page in an inset panel, a header bar
 // on each page, and empty states.
@@ -15,18 +15,18 @@ export const layout = stylex.create({
 		marginBlock: space.md,
 		marginInlineEnd: space.md,
 		overflow: "hidden",
-		borderRadius: radius.xl,
-		borderWidth: 1,
+		borderRadius: `calc(${corner.card} + 4px)`,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 	},
 	sidebar: {
 		display: "flex",
 		flexDirection: "column",
 		gap: space.xl,
-		width: 240,
+		width: density.sidebar,
 		flexShrink: 0,
 		height: "100%",
 		boxSizing: "border-box",
@@ -46,9 +46,9 @@ export const layout = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 32,
+		height: density.control,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		fontSize: font.sm,
 		fontWeight: 500,
 		textDecoration: "none",
@@ -65,10 +65,10 @@ export const layout = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		height: 48,
+		height: `calc(${density.header} - 4px)`,
 		flexShrink: 0,
 		paddingInline: space.xl,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},

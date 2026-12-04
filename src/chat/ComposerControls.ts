@@ -6,7 +6,8 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Composer Controls: the switches that sit in a chat composer beside the model. `ResearchToggle`
 // turns research on for the next message: the assistant searches and reads many sources and writes
@@ -26,10 +27,10 @@ const styles = stylex.create({
 		flexShrink: 0,
 		height: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":is([aria-pressed=true])": `color-mix(in srgb, ${color.info} 35%, transparent)` },
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: {
 			default: "transparent",
 			"@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover },
@@ -53,10 +54,10 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		flexShrink: 0,
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-expanded=true])": color.hover },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -70,7 +71,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	bars: { display: "inline-flex", alignItems: "flex-end", gap: 2, height: 12 },
-	bar: { width: 3, borderRadius: 1, backgroundColor: color.lineStrong },
+	bar: { width: 3, borderRadius: `calc(${corner.tag} - 5px)`, backgroundColor: color.lineStrong },
 	bar0: { height: 5 },
 	bar1: { height: 8 },
 	bar2: { height: 11 },
@@ -80,13 +81,13 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		width: "min(17rem, calc(100vw - 16px))",
 		padding: space.xs,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.popover,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		outline: "none",
 	},
 	heading: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
@@ -95,10 +96,10 @@ const styles = stylex.create({
 		gridTemplateColumns: "minmax(0, 1fr) 16px",
 		alignItems: "center",
 		columnGap: space.md,
-		minHeight: { default: 44, "@media (pointer: coarse)": 52 },
+		minHeight: { default: `calc(${density.control} + 12px)`, "@media (pointer: coarse)": 52 },
 		paddingBlock: space.sm,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		cursor: "default",
 		outline: "none",
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
@@ -111,7 +112,7 @@ const styles = stylex.create({
 
 const Svg = <M>(h: Html.H<M>, d: string, size = 14) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", width: String(size), height: String(size), fill: "none", "aria-hidden": "true" }).children(
-		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 	)
 
 /**
@@ -256,7 +257,7 @@ export const EffortPicker = Html.component({
 									),
 									l.id === h.props.value
 										? h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.check) }).children(
-											h.path.attrs({ d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+											h.path.attrs({ d: "M3.5 8.5l3 3 6-7", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) }),
 										)
 										: h.span,
 								),

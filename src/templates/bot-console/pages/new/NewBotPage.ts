@@ -10,7 +10,7 @@ import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { Persona, PersonaAvatar, personaColors, personaShapes } from "../../../../kit/Persona.ts"
 import { scheduleSentence } from "../../../../kit/ScheduledTasks.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { BotDraft, connections, draftFrom, parseSchedule, tools } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -59,7 +59,7 @@ const phone = "@container new-bot (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "new-bot", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	page: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 640, marginInline: "auto", boxSizing: "border-box",
@@ -70,7 +70,7 @@ const styles = stylex.create({
 	sentence: { minHeight: 120, fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" }, lineHeight: 1.5 },
 	suggestions: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	suggestion: {
-		display: "flex", flexDirection: "column", gap: 2, width: "100%", padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+		display: "flex", flexDirection: "column", gap: 2, width: "100%", padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -81,8 +81,8 @@ const styles = stylex.create({
 	label: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
 	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, flexWrap: "wrap" },
 	button: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 36, "@media (pointer: coarse)": 44 }, paddingInline: space.lg, borderRadius: radius.full,
-		borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
+		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingInline: space.lg, borderRadius: corner.pill,
+		borderWidth: stroke.control, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -90,12 +90,12 @@ const styles = stylex.create({
 	},
 	primary: { borderColor: color.fg, backgroundColor: { default: color.fg, [fine]: { default: color.fg, ":hover": color.fg } }, color: color.panel },
 	// the bot as it will look: face, name, role and when it runs
-	card: { display: "flex", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised },
-	face: { position: "relative", flexShrink: 0, padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent", cursor: "pointer",
+	card: { display: "flex", alignItems: "center", gap: space.lg, padding: space.lg, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised },
+	face: { position: "relative", flexShrink: 0, padding: 0, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "transparent", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` } },
-	faceBadge: { position: "absolute", insetBlockEnd: -2, insetInlineEnd: -2, display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: radius.full,
-		backgroundColor: color.panel, color: color.muted, boxShadow: `0 0 0 1px ${color.line}` },
+	faceBadge: { position: "absolute", insetBlockEnd: -2, insetInlineEnd: -2, display: "grid", placeItems: "center", width: 20, height: 20, borderRadius: corner.pill,
+		backgroundColor: color.panel, color: color.muted, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 	cardText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },
 	cardName: { fontSize: font.lg, fontWeight: 600, overflowWrap: "anywhere" },
 	cardMeta: { color: color.muted, fontSize: font.sm },

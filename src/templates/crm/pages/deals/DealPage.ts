@@ -13,7 +13,7 @@ import { Detail } from "../../../../kit/Detail.ts"
 import { Edit } from "../../../../kit/Property.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { due, localDate } from "../../components/format.ts"
 import { PeopleRows, Section, TaskRows } from "../../components/Related.ts"
@@ -94,7 +94,7 @@ const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
 	path: { display: "flex", gap: 2, marginBottom: space.xl, overflowX: "auto", scrollbarWidth: "none" },
 	step: {
-		position: "relative", flexGrow: 1, flexBasis: 0, minWidth: "6.5rem", height: 36, borderWidth: 0, paddingInline: space.lg, cursor: "pointer",
+		position: "relative", flexGrow: 1, flexBasis: 0, minWidth: "6.5rem", height: `calc(${density.control} + 4px)`, borderWidth: 0, paddingInline: space.lg, cursor: "pointer",
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, whiteSpace: "nowrap", color: color.muted,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%)",
@@ -102,13 +102,13 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -4,
 	},
-	stepFirst: { clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)", borderStartStartRadius: radius.md, borderEndStartRadius: radius.md },
+	stepFirst: { clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)", borderStartStartRadius: corner.control, borderEndStartRadius: corner.control },
 	stepPassed: { color: color.fg, backgroundColor: { default: `color-mix(in srgb, ${color.accent} 14%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.accent} 22%, ${color.panel})` } } },
 	stepCurrent: { color: color.accentFg, backgroundColor: { default: color.accent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } } },
 	stepWon: { color: "white", backgroundColor: { default: color.success, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.success } } },
 	stepLost: { color: "white", backgroundColor: { default: color.danger, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger } } },
 	stack: { display: "grid", gap: space.xl },
-	next: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	next: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	nextMissing: { borderColor: `color-mix(in srgb, ${color.warning} 55%, ${color.line})`, backgroundColor: `color-mix(in srgb, ${color.warning} 7%, ${color.panel})` },
 	nextLabel: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
 	nextRow: { display: "flex", gap: space.sm, alignItems: "center", flexWrap: { default: "nowrap", [narrow]: "wrap" } },

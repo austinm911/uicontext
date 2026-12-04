@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { pathOf } from "../../domain/Brain.ts"
@@ -27,7 +27,7 @@ const styles = stylex.create({
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		display: "grid", gridTemplateColumns: "28px minmax(0, 1fr) auto", columnGap: space.md, rowGap: space.xxs, alignItems: "center",
-		minHeight: { default: 52, "@media (pointer: coarse)": 60 }, paddingBlock: space.md, paddingInline: space.md, borderRadius: radius.md, color: color.fg, textDecoration: "none",
+		minHeight: { default: `calc(${density.row} + 16px)`, "@media (pointer: coarse)": 60 }, paddingBlock: space.md, paddingInline: space.md, borderRadius: corner.control, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,

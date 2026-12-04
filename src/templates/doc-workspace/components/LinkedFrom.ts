@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import type { Backlink } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
 
@@ -9,12 +9,12 @@ import { pageHref } from "../routes.ts"
 // link, so a link written once is found from both ends. Nothing shows until a page links here.
 
 const styles = stylex.create({
-	root: { display: "grid", gap: space.sm, marginTop: space.xxl, paddingTop: space.lg, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	root: { display: "grid", gap: space.sm, marginTop: space.xxl, paddingTop: space.lg, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	heading: { margin: 0, color: color.muted, fontSize: font.sm, fontWeight: 500 },
 	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	link: {
 		display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.sm, alignItems: "baseline",
-		minHeight: { default: 36, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: radius.md,
+		minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingBlock: space.sm, paddingInline: space.sm, borderRadius: corner.control,
 		color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,

@@ -8,7 +8,7 @@ import { Activity } from "../../../kit/Activity.ts"
 import { Picker } from "../../../Picker.ts"
 import { sx } from "../../../Sx.ts"
 import { TagInput } from "../../../TagInput.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { groups, me, planLabels, priorities, statuses, team, type Ticket, type TicketDetail } from "../domain/Helpdesk.ts"
 import { customerHref, orgHref } from "../routes.ts"
@@ -21,21 +21,21 @@ import { TicketRows } from "./Tickets.ts"
 
 const styles = stylex.create({
 	side: { display: "grid", gap: space.lg, alignContent: "start", minWidth: 0 },
-	card: { display: "grid", gap: space.sm, minWidth: 0, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	card: { display: "grid", gap: space.sm, minWidth: 0, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	heading: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, letterSpacing: "0.02em" },
-	field: { display: "grid", gridTemplateColumns: "6rem minmax(0, 1fr)", alignItems: "center", columnGap: space.sm, minHeight: 36 },
+	field: { display: "grid", gridTemplateColumns: "6rem minmax(0, 1fr)", alignItems: "center", columnGap: space.sm, minHeight: `calc(${density.control} + 4px)` },
 	fieldStack: { display: "grid", gap: space.xs },
 	label: { color: color.muted, fontSize: font.sm },
 	refusal: { gridColumnStart: "2", margin: 0, color: color.danger, fontSize: font.xs },
 	take: {
 		justifySelf: "start", marginInlineStart: "6.5rem", paddingInline: 0, borderWidth: 0, backgroundColor: "transparent", cursor: "pointer",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.xs, textDecoration: "underline", textUnderlineOffset: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
 	},
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	whoText: { display: "grid", minWidth: 0, lineHeight: 1.35 },
 	name: { color: color.fg, fontWeight: 600, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag },
 	sub: { color: color.muted, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	email: { color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	facts: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.sm, margin: 0 },

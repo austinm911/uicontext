@@ -6,8 +6,9 @@ import { Can } from "../domain/Permission.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { Popover } from "../Popover.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Item, Property, readValue, ValueView } from "./Property.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // PageTitle: the top of a document. A large title the person types into, with "Untitled" until
 // they do; an icon (an emoji) and a cover that "Add icon" and "Add cover" put there, showing as
@@ -258,9 +259,9 @@ const styles = stylex.create({
 		translate: "-50% -50%",
 		paddingBlock: space.xs,
 		paddingInline: space.md,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.muted,
 		fontSize: font.sm,
 		whiteSpace: "nowrap",
@@ -281,7 +282,7 @@ const styles = stylex.create({
 		height: 78,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: 62,
 		lineHeight: 1,
@@ -296,7 +297,7 @@ const styles = stylex.create({
 		display: "flex",
 		flexWrap: "wrap",
 		gap: space.xxs,
-		minHeight: 28,
+		minHeight: `calc(${density.control} - 4px)`,
 		marginTop: space.lg,
 		marginBottom: space.xxs,
 		marginInlineStart: -6,
@@ -310,10 +311,10 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } },
 		fontFamily: "inherit",
@@ -324,7 +325,7 @@ const styles = stylex.create({
 	onCover: {
 		backgroundColor: { default: `color-mix(in srgb, ${color.panel} 88%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.panel } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		backdropFilter: "blur(6px)",
 	},
 	toolIcon: { width: 15, height: 15 },
@@ -358,7 +359,7 @@ const styles = stylex.create({
 		rowGap: space.xxs,
 		marginTop: space.xl,
 		paddingBottom: space.lg,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		fontSize: font.base,
@@ -385,10 +386,10 @@ const styles = stylex.create({
 		height: { default: 30, "@media (pointer: coarse)": 40 },
 		marginBottom: space.sm,
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":focus": color.focusRing, ":is([aria-invalid=true])": color.danger },
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -403,7 +404,7 @@ const styles = stylex.create({
 		height: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: color.hover, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -418,7 +419,7 @@ const styles = stylex.create({
 	emoji: {
 		height: { default: 32, "@media (pointer: coarse)": 36 },
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: 20,
 		cursor: "pointer",
@@ -429,10 +430,10 @@ const styles = stylex.create({
 		height: 44,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundSize: "cover",
 		backgroundPosition: "center",
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		cursor: "pointer",
 		overflow: "hidden",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -440,10 +441,10 @@ const styles = stylex.create({
 	},
 	swatchImage: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
 	remove: {
-		height: { default: 24, "@media (pointer: coarse)": 36 },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 36 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -457,7 +458,7 @@ const coverPlace = stylex.create({ cover: (position: string) => ({ objectPositio
 
 const Glyph = <M>(h: Html.H<M>, d: string) =>
 	h.svg
-		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(styles.toolIcon) })
+		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w135, styles.toolIcon) })
 		.children(h.path.attr("d", d))
 
 const SMILE = "M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM5.75 9.5s.75 1.25 2.25 1.25 2.25-1.25 2.25-1.25M6 6.25h.01M10 6.25h.01"

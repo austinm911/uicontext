@@ -9,7 +9,7 @@ import { Input } from "../../../../FormControls.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
 import { directory } from "../../components/Directory.ts"
 import { count, day, percent } from "../../components/format.ts"
@@ -41,10 +41,10 @@ export class CreateArticle extends Command.Service<CreateArticle>()("helpdesk/Cr
 const styles = stylex.create({
 	section: { display: "grid", gap: space.sm },
 	sectionTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.muted },
-	list: { listStyle: "none", margin: 0, padding: space.xs, display: "grid", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	list: { listStyle: "none", margin: 0, padding: space.xs, display: "grid", borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto auto auto", "@container (max-width: 640px)": "minmax(0, 1fr) auto" }, alignItems: "center", columnGap: space.lg,
-		minHeight: 44, paddingInline: space.md, borderRadius: radius.md, textDecoration: "none", color: color.fg,
+		minHeight: `calc(${density.row} + 8px)`, paddingInline: space.md, borderRadius: corner.control, textDecoration: "none", color: color.fg,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
@@ -52,8 +52,8 @@ const styles = stylex.create({
 	name: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500, fontSize: font.sm },
 	untitled: { color: color.muted, fontStyle: "italic" },
 	stat: { color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 640px)": "none" } },
-	draft: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: radius.full, fontSize: font.xs, fontWeight: 500, color: color.muted, backgroundColor: color.selected },
-	live: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: radius.full, fontSize: font.xs, fontWeight: 500, color: color.success,
+	draft: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 500, color: color.muted, backgroundColor: color.selected },
+	live: { display: "inline-flex", alignItems: "center", height: 20, paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 500, color: color.success,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 })

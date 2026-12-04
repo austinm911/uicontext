@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select, Textarea } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { Section, SectionHeader } from "./Section.ts"
@@ -92,8 +92,8 @@ const styles = stylex.create({
 		gridRow: "span 3",
 		inlineSize: 36,
 		blockSize: 36,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.raised,
@@ -105,10 +105,10 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.xl,
 		padding: { default: space.xxl, "@container (min-width: 768px)": 32 },
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
 	},
 	pair: { display: "grid", gap: space.xl, gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 768px)": "repeat(2, minmax(0, 1fr))" } },
@@ -117,9 +117,9 @@ const styles = stylex.create({
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.lg },
 	fine: { margin: 0, fontSize: font.sm, color: color.muted, maxInlineSize: "36ch" },
 	submit: { flexGrow: { default: 1, "@container (min-width: 768px)": 0 } },
-	alert: { margin: 0, display: "flex", gap: space.sm, padding: space.lg, borderRadius: radius.md, fontSize: font.sm, color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
+	alert: { margin: 0, display: "flex", gap: space.sm, padding: space.lg, borderRadius: `calc(${corner.card} - 4px)`, fontSize: font.sm, color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})` },
 	done: { display: "grid", gap: space.lg, justifyItems: "start", textAlign: "start" },
-	doneIcon: { display: "grid", placeItems: "center", inlineSize: 40, blockSize: 40, borderRadius: radius.full, backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },
+	doneIcon: { display: "grid", placeItems: "center", inlineSize: 40, blockSize: 40, borderRadius: corner.pill, backgroundColor: `color-mix(in srgb, ${color.success} 14%, ${color.panel})`, color: color.success },
 	doneTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	doneText: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, overflowWrap: "anywhere" },
 })

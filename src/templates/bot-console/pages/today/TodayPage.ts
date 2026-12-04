@@ -6,7 +6,7 @@ import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { type Bot, me, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newHref, reportHref, routineHref } from "../../routes.ts"
@@ -22,7 +22,7 @@ const phone = "@container today (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "today", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	// a phone's header: the sidebar's button, the page's name and New bot
-	bar: { display: { default: "none", [phone]: "flex" }, alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.sm, flexShrink: 0 },
+	bar: { display: { default: "none", [phone]: "flex" }, alignItems: "center", gap: space.md, minHeight: density.header, paddingInline: space.sm, flexShrink: 0 },
 	barName: { flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 600 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	page: { display: "flex", flexDirection: "column", gap: space.xxl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
@@ -35,7 +35,7 @@ const styles = stylex.create({
 	count: { fontVariantNumeric: "tabular-nums", color: color.faint, fontWeight: 500 },
 	rows: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
 	row: {
-		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, padding: space.md, borderRadius: radius.lg, color: color.fg, textDecoration: "none",
+		display: "flex", alignItems: "center", gap: space.lg, minWidth: 0, padding: space.md, borderRadius: `calc(${corner.control} + 4px)`, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -50,7 +50,7 @@ const styles = stylex.create({
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	time: { flexShrink: 0, width: 64, color: color.fg, fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
 	empty: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, color: color.faint, fontSize: font.sm },
-	allClear: { display: "flex", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
+	allClear: { display: "flex", alignItems: "center", gap: space.md, padding: space.lg, borderRadius: `calc(${corner.control} + 4px)`, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	start: { color: color.fg, fontWeight: 500 },
 })
 

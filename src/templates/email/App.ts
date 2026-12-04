@@ -10,7 +10,7 @@ import { fromMarkdown } from "../../kit/Blocks.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
-import { color, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, elevation, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
@@ -180,8 +180,8 @@ const styles = stylex.create({
 	compose: { width: "100%", justifyContent: "start", gap: space.sm },
 	// on a phone the sidebar is a drawer, so Compose floats over the list
 	// above the minimized drafts' bars
-	fabRaised: { position: "absolute", insetInlineEnd: space.xl, bottom: `calc(${space.xl} + ${space.xxl} * 2)`, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: radius.full, boxShadow: shadow.lg },
-	fab: { position: "absolute", insetInlineEnd: space.xl, bottom: space.xl, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: radius.full, boxShadow: shadow.lg },
+	fabRaised: { position: "absolute", insetInlineEnd: space.xl, bottom: `calc(${space.xl} + ${space.xxl} * 2)`, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: corner.pill, boxShadow: elevation.menu },
+	fab: { position: "absolute", insetInlineEnd: space.xl, bottom: space.xl, zIndex: 10, height: 48, paddingInline: space.xl, borderRadius: corner.pill, boxShadow: elevation.menu },
 	kbd: { marginInlineStart: "auto" },
 })
 

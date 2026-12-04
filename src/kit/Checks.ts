@@ -8,9 +8,10 @@ import { formatCount, formatNumber } from "../domain/Format.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
 import { Switch } from "../Switch.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
 import { PullRequestCheck } from "./PullRequest.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-CHECKS: a branch's CI checks. A row of counts (in progress, passed, failed, skipped), then each
 // check with its status in words, how long it took and why it failed, with Re-run on a failed one.
@@ -122,7 +123,7 @@ const ChecksAgent = Agent.contract({
 const styles = stylex.create({
 	root: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	counts: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.xs, margin: 0, padding: 0 },
-	count: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, paddingInline: space.md, paddingBlock: space.sm, borderRadius: radius.md, backgroundColor: color.raised },
+	count: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, paddingInline: space.md, paddingBlock: space.sm, borderRadius: corner.control, backgroundColor: color.raised },
 	countLabel: { margin: 0, display: "flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap" },
 	countValue: { margin: 0, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: color.fg },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
@@ -131,16 +132,16 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		minWidth: 0,
-		minBlockSize: 40,
+		minBlockSize: `calc(${density.row} + 4px)`,
 		paddingBlock: space.xs,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 16 },
 	text: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	nameLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	nameLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	required: { marginInlineStart: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 400 },
 	description: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	descriptionFailed: { color: color.danger },
@@ -164,7 +165,7 @@ const marks = {
 
 const Mark = <M>(h: Html.H<M>, d: string, style: stylex.StyleXStyles) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(style) })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w175) }))
 
 const statusWords: Record<CheckRun["status"], string> = { passed: "Passed", failed: "Failed", pending: "In progress", skipped: "Skipped" }
 

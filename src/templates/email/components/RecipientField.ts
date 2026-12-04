@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../../Avatar.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { Address, Contact, parseAddresses, validEmail } from "../domain/Mail.ts"
 import { MailIcon } from "./parts.ts"
 
@@ -43,20 +43,20 @@ type RecipientFieldModel = typeof RecipientFieldModel.Type
 
 const styles = stylex.create({
 	field: { position: "relative", display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs, flexGrow: 1, minWidth: 0, paddingBlock: space.xs },
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, maxWidth: "100%", minWidth: 0, height: 24, paddingInlineStart: 3, paddingInlineEnd: space.xxs,
-		borderRadius: radius.full, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}`, fontSize: font.sm },
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, maxWidth: "100%", minWidth: 0, height: `calc(${density.control} - 8px)`, paddingInlineStart: 3, paddingInlineEnd: space.xxs,
+		borderRadius: corner.pill, backgroundColor: color.raised, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, fontSize: font.sm },
 	bad: { backgroundColor: `color-mix(in srgb, ${color.danger} 10%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.danger} 40%, transparent)`, color: color.danger },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0, paddingInlineStart: space.xxs },
-	remove: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, padding: 0, borderWidth: 0, borderRadius: radius.full,
+	remove: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, padding: 0, borderWidth: 0, borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	input: { flexGrow: 1, flexBasis: "8rem", minWidth: "6rem", height: 28, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg,
+	input: { flexGrow: 1, flexBasis: "8rem", minWidth: "6rem", height: `calc(${density.control} - 4px)`, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg,
 		fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none" },
 	list: { position: "absolute", insetInlineStart: 0, top: "100%", zIndex: 5, display: "grid", width: "min(100%, 22rem)", maxHeight: "16rem", overflowY: "auto",
 	overscrollBehavior: "contain",
-		margin: 0, marginTop: space.xs, padding: space.xs, listStyle: "none", borderRadius: radius.md, backgroundColor: color.overlay, boxShadow: shadow.lg },
-	option: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, minHeight: 40, paddingInline: space.md,
-		borderRadius: radius.sm, cursor: "pointer", transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
+		margin: 0, marginTop: space.xs, padding: space.xs, listStyle: "none", borderRadius: `calc(${corner.popover} - 4px)`, backgroundColor: color.overlay, boxShadow: elevation.menu },
+	option: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, minHeight: `calc(${density.control} + 8px)`, paddingInline: space.md,
+		borderRadius: `calc(${corner.control} - 2px)`, cursor: "pointer", transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	optionOn: { backgroundColor: color.hover },
 	optionText: { display: "grid", minWidth: 0, lineHeight: 1.3 },
 	optionName: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

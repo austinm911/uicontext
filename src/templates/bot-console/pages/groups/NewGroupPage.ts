@@ -7,7 +7,7 @@ import { FormField, Input } from "../../../../FormControls.ts"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { Bot } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
@@ -41,7 +41,7 @@ const phone = "@container new-group (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "new-group", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	form: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 560, marginInline: "auto", boxSizing: "border-box",
@@ -50,7 +50,7 @@ const styles = stylex.create({
 	fieldset: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	legend: { padding: 0, marginBottom: space.sm, fontSize: font.sm, fontWeight: 600 },
 	member: {
-		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, padding: space.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
+		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, padding: space.md, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } }, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "background-color, border-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -60,11 +60,11 @@ const styles = stylex.create({
 	memberText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
 	memberName: { fontSize: font.sm, fontWeight: 600 },
 	memberRole: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	tick: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.lineStrong, color: color.panel },
+	tick: { display: "grid", placeItems: "center", flexShrink: 0, width: 20, height: 20, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.lineStrong, color: color.panel },
 	ticked: { borderColor: color.fg, backgroundColor: color.fg },
 	actions: { display: "flex", justifyContent: "flex-end" },
 	button: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 36, "@media (pointer: coarse)": 44 }, paddingInline: space.lg, borderRadius: radius.full, borderWidth: 0,
+		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 }, paddingInline: space.lg, borderRadius: corner.pill, borderWidth: 0,
 		backgroundColor: color.fg, color: color.panel, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` },

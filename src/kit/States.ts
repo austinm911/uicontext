@@ -7,7 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 // K-STATES: the states every screen has besides "here is your data".
 //
@@ -37,16 +37,16 @@ const styles = stylex.create({
 	},
 	bar: {
 		height: 12,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.hover,
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.4s",
 		animationIterationCount: "infinite",
 		animationTimingFunction: motion.easeInOut,
 	},
-	row: { display: "flex", alignItems: "center", gap: space.lg, height: 32 },
-	dot: { flexShrink: 0, width: 16, height: 16, borderRadius: radius.full, backgroundColor: color.hover },
-	block: { height: 96, borderRadius: radius.lg },
+	row: { display: "flex", alignItems: "center", gap: space.lg, height: `calc(${density.row} - 4px)` },
+	dot: { flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.hover },
+	block: { height: 96, borderRadius: corner.card },
 	// line widths vary so the placeholder reads as text, not a grid
 	w0: { width: "92%" },
 	w1: { width: "76%" },
@@ -77,12 +77,12 @@ const styles = stylex.create({
 		gap: space.lg,
 		paddingBlock: space.lg,
 		paddingInline: space.lg,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		fontSize: font.base,
 		color: color.fg,
 		lineHeight: 1.5,
@@ -92,7 +92,7 @@ const styles = stylex.create({
 	warning: {},
 	info: {},
 	neutral: { backgroundColor: color.raised, boxShadow: "none" },
-	mark: { flexShrink: 0, width: 8, height: 8, marginTop: "calc((1.5em - 8px) / 2)", borderRadius: radius.full },
+	mark: { flexShrink: 0, width: 8, height: 8, marginTop: "calc((1.5em - 8px) / 2)", borderRadius: corner.pill },
 	markDanger: { backgroundColor: color.danger },
 	markWarning: { backgroundColor: color.warning },
 	markInfo: { backgroundColor: color.info },

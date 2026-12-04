@@ -7,7 +7,7 @@ import { Prose } from "../../../kit/Prose.ts"
 import { type ToolCall, ToolCallGroup } from "../../../kit/ToolCallGroup.ts"
 import { TurnFooter } from "../../../kit/TurnFooter.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
 import { formatCount } from "../../../domain/Format.ts"
 
@@ -23,9 +23,9 @@ const styles = stylex.create({
 		maxInlineSize: "min(85%, 560px)",
 		paddingInline: space.lg,
 		paddingBlock: space.md,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.raised,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		fontSize: font.base,
@@ -35,7 +35,7 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 	},
 	promptMeta: { display: "flex", alignItems: "center", gap: space.sm, marginBlockEnd: space.xs, fontSize: font.xs, color: color.muted },
-	tag: { paddingInline: space.sm, borderRadius: radius.full, fontSize: font.xs, fontWeight: 600, backgroundColor: color.selected, color: color.muted },
+	tag: { paddingInline: space.sm, borderRadius: corner.pill, fontSize: font.xs, fontWeight: 600, backgroundColor: color.selected, color: color.muted },
 	askTag: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, transparent)`, color: color.info },
 	reviewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm },
 	reviewPath: { fontFamily: font.mono, fontSize: font.xs, color: color.muted },

@@ -7,7 +7,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { Item, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { filterItems } from "./Filter.ts"
 import {
 	Edit,
@@ -298,7 +298,7 @@ const CalendarAgent = Agent.contract({
 	},
 })
 
-const line = { borderWidth: 1, borderStyle: "solid", borderColor: color.line } as const
+const line = { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line } as const
 
 // A calendar narrower than this shows dots on its days and lists the month's records under the grid,
 // since a day is too narrow for a title.
@@ -328,10 +328,10 @@ const styles = stylex.create({
 		minWidth: { default: 28, [COARSE]: 40 },
 		margin: 0,
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: "transparent",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -351,7 +351,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		paddingBlock: space.xs,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, transparent)`,
 		color: color.danger,
 		fontSize: font.sm,
@@ -407,7 +407,7 @@ const styles = stylex.create({
 		marginBottom: space.xxs,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: "inherit",
 		fontFamily: "inherit",
@@ -434,7 +434,7 @@ const styles = stylex.create({
 		height: 20,
 		boxSizing: "border-box",
 		paddingInline: space.xs,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: 500,
 		fontVariantNumeric: "tabular-nums",
@@ -445,13 +445,13 @@ const styles = stylex.create({
 	chips: { display: { default: "flex", [NARROW]: "none" }, flexDirection: "column", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	// on a narrow calendar a day shows a dot per record (up to three); the agenda below names them
 	dots: { display: { default: "none", [NARROW]: "flex" }, flexWrap: "wrap", gap: 3, paddingInline: space.xxs },
-	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.accent },
 	agenda: { display: { default: "none", [NARROW]: "grid" }, gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	agendaDay: { display: "grid", gap: space.xs },
 	agendaDate: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
 	agendaToday: { color: color.fg },
 	agendaList: { display: "flex" },
-	agendaChip: { height: 40, lineHeight: "40px", paddingInline: space.md, fontSize: font.sm },
+	agendaChip: { height: `calc(${density.control} + 8px)`, lineHeight: "40px", paddingInline: space.md, fontSize: font.sm },
 	chip: {
 		display: "flex",
 		alignItems: "center",
@@ -463,7 +463,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.sm, "@media (max-width: 560px)": space.xs },
 		paddingBlock: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		fontFamily: "inherit",
 		fontSize: font.xs,
 		textAlign: "start",
@@ -476,12 +476,12 @@ const styles = stylex.create({
 		transitionProperty: "background-color, opacity, box-shadow",
 		transitionDuration: motion.fast,
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	chipPending: { opacity: 0.6 },
 	chipDragging: { opacity: 0.4 },
-	chipRefused: { boxShadow: `inset 0 0 0 1px ${color.danger}` },
+	chipRefused: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.danger}` },
 	chipTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// on a phone a day is too narrow for glyphs: the title alone
 	chipMark: { display: { default: "inline-flex", "@media (max-width: 560px)": "none" }, flexShrink: 0, alignItems: "center" },
@@ -490,7 +490,7 @@ const styles = stylex.create({
 		height: 20,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space } from "../tokens.stylex.ts"
 
 // VersionHistory: a file's saved versions, newest first. Named versions ("Handoff — sprint 14")
 // stand out; autosaves between them fold into one line until opened. Each row shows who and when;
@@ -48,7 +48,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	},
 	rowOn: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	rail: { position: "relative", display: "grid", justifyItems: "center", paddingTop: 4 },
-	dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.lineStrong },
+	dot: { width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.lineStrong },
 	dotNamed: { backgroundColor: color.fg },
 	dotCurrent: { boxShadow: `0 0 0 3px ${color.selected}` },
 	name: { fontWeight: 600, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -72,7 +72,7 @@ const styles = stylex.create({
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: "transparent",
 		color: color.faint,
 		fontFamily: "inherit",

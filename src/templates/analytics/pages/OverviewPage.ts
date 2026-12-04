@@ -13,7 +13,7 @@ import { DateRange, daysBetween, formatRange } from "../../../dates/DateMath.ts"
 import { Empty } from "../../../kit/States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, TemplateIcon } from "../../shared/Frame.ts"
 import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
@@ -56,29 +56,29 @@ const styles = stylex.create({
 	stats: { display: "grid", gap: space.md,
 		gridTemplateColumns: { default: "repeat(5, minmax(0, 1fr))", "@container (min-width: 641px) and (max-width: 1100px)": "repeat(3, minmax(0, 1fr))", "@container (max-width: 640px)": "repeat(2, minmax(0, 1fr))" } },
 	grid: { display: "grid", gap: space.lg, gridTemplateColumns: { default: "minmax(0, 3fr) minmax(0, 2fr)", "@container (max-width: 980px)": "minmax(0, 1fr)" } },
-	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		borderRadius: radius.lg, backgroundColor: color.panel },
+	card: { display: "grid", gap: space.md, alignContent: "start", minWidth: 0, padding: { default: space.xl, [narrow]: space.lg }, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
+		borderRadius: corner.card, backgroundColor: color.panel },
 	cardHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	hint: { margin: 0, fontSize: font.xs, color: color.faint },
 	table: { width: "100%", borderCollapse: "collapse", fontSize: font.sm, fontVariantNumeric: "tabular-nums", tableLayout: "fixed" },
-	th: { textAlign: "end", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	th: { textAlign: "end", fontWeight: 500, color: color.muted, fontSize: font.xs, paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	thStart: { textAlign: "start", width: "46%" },
-	td: { textAlign: "end", paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
+	td: { textAlign: "end", paddingBlock: space.sm, paddingInline: space.sm, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line, whiteSpace: "nowrap" },
 	tdStart: { textAlign: "start", overflow: "hidden", textOverflow: "ellipsis" },
 	// the row's share drawn behind its name, so the table reads as a bar chart too
 	barCell: { position: "relative", isolation: "isolate" },
-	bar: { position: "absolute", insetBlock: 4, insetInlineStart: 0, zIndex: -1, borderRadius: radius.sm, backgroundColor: `color-mix(in srgb, ${color.accent} 9%, transparent)` },
+	bar: { position: "absolute", insetBlock: 4, insetInlineStart: 0, zIndex: -1, borderRadius: corner.tag, backgroundColor: `color-mix(in srgb, ${color.accent} 9%, transparent)` },
 	share: (size: string) => ({ inlineSize: size }),
 	rowButton: { display: "block", width: "100%", textAlign: "start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } },
 		fontFamily: "inherit", fontSize: "inherit", cursor: "pointer", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	path: { fontFamily: font.mono, fontSize: font.xs },
 	up: { color: color.success },
 	down: { color: color.danger },
 	muted: { color: color.faint },
-	snippet: { margin: 0, padding: space.lg, borderRadius: radius.md, backgroundColor: color.raised, fontFamily: font.mono, fontSize: font.xs, overflowX: "auto", whiteSpace: "pre", textAlign: "start" },
+	snippet: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: color.raised, fontFamily: font.mono, fontSize: font.xs, overflowX: "auto", whiteSpace: "pre", textAlign: "start" },
 	setup: { display: "grid", gap: space.lg, maxWidth: 640, marginInline: "auto", paddingBlock: space.xxl, textAlign: "center" },
 	setupActions: { display: "flex", gap: space.sm, justifyContent: "center", flexWrap: "wrap" },
 })

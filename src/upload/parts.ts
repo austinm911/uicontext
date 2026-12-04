@@ -4,24 +4,25 @@ import * as stylex from "@stylexjs/stylex"
 import type { UploadRefusal } from "../domain/Upload.ts"
 import { KindTile } from "../kit/FileList.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../tokens.stylex.ts"
 import { ShowThumbnail } from "./Receive.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Pieces the upload controls share: the upload mark, a file's thumbnail or kind tile, a thin
 // progress bar, and the list of files the rules turned away.
 
 const styles = stylex.create({
-	thumb: { position: "relative", display: "grid", flexShrink: 0, overflow: "hidden", borderRadius: radius.md },
+	thumb: { position: "relative", display: "grid", flexShrink: 0, overflow: "hidden", borderRadius: `calc(${corner.card} - 4px)` },
 	tile: { gridRow: "1", gridColumn: "1", width: "100%", height: "100%" },
 	image: { gridRow: "1", gridColumn: "1", width: "100%", height: "100%", objectFit: "cover", backgroundColor: color.raised },
 	size: (px: string) => ({ width: px, height: px }),
-	track: { position: "relative", display: "block", height: 4, overflow: "hidden", borderRadius: radius.full, backgroundColor: color.hover },
+	track: { position: "relative", display: "block", height: 4, overflow: "hidden", borderRadius: corner.pill, backgroundColor: color.hover },
 	fill: {
 		position: "absolute",
 		insetBlock: 0,
 		insetInlineStart: 0,
 		width: "100%",
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		transformOrigin: { default: "left center", ":dir(rtl)": "right center" },
 		// progress arrives in steps; the bar glides between them so it reads as one motion
@@ -37,7 +38,7 @@ const styles = stylex.create({
 		paddingBlock: space.md,
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.xs,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: `color-mix(in srgb, ${color.danger} 8%, ${color.panel})`,
 		color: color.fg,
 		fontSize: font.sm,
@@ -58,7 +59,7 @@ const styles = stylex.create({
 		textUnderlineOffset: 2,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	dismiss: {
 		display: "grid",
@@ -69,7 +70,7 @@ const styles = stylex.create({
 		marginBlock: { default: -2, "@media (pointer: coarse)": -10 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
@@ -88,7 +89,7 @@ export const UploadGlyph = <M>(h: Html.H<M>, size = 20) =>
 /** A small ×. */
 export const CloseGlyph = <M>(h: Html.H<M>, size = 12) =>
 	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 12 12", "aria-hidden": "true" }).children(
-		h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+		h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 	)
 
 const isImage = (file: { readonly name: string; readonly type: string }) =>
@@ -140,8 +141,8 @@ export const RefusalList = <M>(
 	return h.div.attrs({ role: "alert", ...sx(styles.refusals, options.style) }).children(
 		h.div.attrs(sx(styles.refusalHead)).children(
 			h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.mark) }).children(
-				h.circle.attrs({ cx: "8", cy: "8", r: "6.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5" }),
-				h.path.attrs({ d: "M8 4.5v4.25", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+				h.circle.attrs({ cx: "8", cy: "8", r: "6.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5", ...sx(iconStroke.w150) }),
+				h.path.attrs({ d: "M8 4.5v4.25", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 				h.circle.attrs({ cx: "8", cy: "11.25", r: "0.9", fill: "currentColor" }),
 			),
 			h.ul.attrs(sx(styles.refusalList)).children(

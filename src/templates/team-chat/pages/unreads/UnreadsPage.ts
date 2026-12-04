@@ -9,7 +9,7 @@ import { Kbd } from "../../../../Kbd.ts"
 import { Prose } from "../../../../kit/Prose.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
@@ -47,17 +47,17 @@ const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
 	head: {
 		position: "sticky", insetBlockStart: 0, zIndex: 1, display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, paddingInline: space.xl, paddingBlock: space.md,
-		backgroundColor: color.panel, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		backgroundColor: color.panel, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
 	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
 	count: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	actions: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 	keys: { display: { default: "flex", "@media (pointer: coarse)": "none", "@container (max-width: 560px)": "none" }, alignItems: "center", gap: space.xs, color: color.faint, fontSize: font.xs },
 	group: {
-		marginInline: space.lg, marginBlockStart: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, overflow: "hidden",
+		marginInline: space.lg, marginBlockStart: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, overflow: "hidden",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
-	groupHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	groupHead: { display: "flex", alignItems: "center", gap: space.sm, paddingInline: space.md, paddingBlock: space.sm, backgroundColor: color.raised, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	where: { fontWeight: 650, fontSize: font.sm, color: color.fg, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	newCount: { flexShrink: 0, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	markRead: { marginInlineStart: "auto", flexShrink: 0 },

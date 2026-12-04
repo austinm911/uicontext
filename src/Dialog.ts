@@ -4,7 +4,7 @@ import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as Dialog
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 
 // Dialog: a modal window over the page, in the top layer. Focus moves in, stays inside and goes back
@@ -41,14 +41,14 @@ const styles = stylex.create({
 		maxBlockSize: "min(85dvb, 720px)",
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: { default: radius.lg, "@media (max-width: 640px)": `${radius.xl} ${radius.xl} 0 0` },
+		borderRadius: { default: corner.modal, "@media (max-width: 640px)": `calc(${corner.modal} + 4px) calc(${corner.modal} + 4px) 0 0` },
 		paddingBlockEnd: { default: 0, "@media (max-width: 640px)": safeArea.bottom },
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.modal,
 		fontSize: font.base,
 		pointerEvents: "auto",
 		outline: "none",

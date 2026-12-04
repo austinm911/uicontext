@@ -3,12 +3,13 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Sheet } from "../../../Sheet.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { FREE_SHIPPING, money } from "../domain/Shop.ts"
 import type { Collection } from "../domain/Store.ts"
 import { collectionHref, href, StoreRoute } from "../routes.ts"
 import { ScrollToTop } from "./mounts.ts"
 import { formatCount } from "../../../domain/Format.ts"
+import { iconStroke } from "../../../IconStroke.ts"
 
 // The shop's frame: a slim notice, the header (brand, collections, search, account and the bag) and
 // the footer. Below 860px of frame the collections move into a menu sheet and search into the menu,
@@ -30,23 +31,23 @@ const styles = stylex.create({
 		backgroundColor: color.fg, color: color.panel, fontSize: font.xs, fontWeight: 500, letterSpacing: "0.01em", textAlign: "center",
 	},
 	noticeLink: { color: "inherit", opacity: 0.75, textDecorationLine: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap", display: { default: "inline", [tiny]: "none" },
-		outline: { default: "none", ":focus-visible": `2px solid currentColor` }, borderRadius: radius.sm },
+		outline: { default: "none", ":focus-visible": `2px solid currentColor` }, borderRadius: `calc(${corner.control} - 2px)` },
 	header: {
 		position: "sticky", insetBlockStart: 0, zIndex: 20, display: "flex", alignItems: "center", gap: { default: space.xl, [narrow]: space.xs },
-		minBlockSize: 60, paddingInline: { default: space.xxl, [narrow]: space.md },
+		minBlockSize: `calc(${density.header} + 8px)`, paddingInline: { default: space.xxl, [narrow]: space.md },
 		backgroundColor: `color-mix(in srgb, ${color.app} 88%, transparent)`, backdropFilter: "saturate(1.6) blur(14px)",
-		borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
+		borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	brand: {
 		display: "inline-flex", alignItems: "center", gap: space.md, color: color.fg, textDecoration: "none", fontWeight: 650, fontSize: font.lg, letterSpacing: "-0.02em",
-		whiteSpace: "nowrap", minBlockSize: 40, paddingInline: space.xs, borderRadius: radius.md, flexShrink: 0,
+		whiteSpace: "nowrap", minBlockSize: 40, paddingInline: space.xs, borderRadius: corner.control, flexShrink: 0,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	brandName: { display: { default: "inline", [tiny]: "none" } },
 	mark: { inlineSize: 26, blockSize: 26, flexShrink: 0 },
 	nav: { display: { default: "flex", [narrow]: "none" }, alignItems: "center", gap: space.xs, minInlineSize: 0, overflow: "hidden" },
 	navLink: {
-		display: "inline-flex", alignItems: "center", blockSize: 36, paddingInline: space.md, borderRadius: radius.md, whiteSpace: "nowrap",
+		display: "inline-flex", alignItems: "center", blockSize: `calc(${density.control} + 4px)`, paddingInline: space.md, borderRadius: corner.control, whiteSpace: "nowrap",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		textDecoration: "none", fontSize: font.sm, fontWeight: 500,
 		transitionProperty: "color, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
@@ -57,8 +58,8 @@ const styles = stylex.create({
 	end: { display: "flex", alignItems: "center", gap: space.xs, marginInlineStart: "auto", flexShrink: 0 },
 	search: { display: { default: "flex", [narrow]: "none" }, position: "relative", alignItems: "center" },
 	searchInput: {
-		inlineSize: "13rem", blockSize: 36, boxSizing: "border-box", paddingInlineStart: 34, paddingInlineEnd: space.md, borderRadius: radius.full,
-		borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.fg }, backgroundColor: color.panel, color: color.fg,
+		inlineSize: "13rem", blockSize: `calc(${density.control} + 4px)`, boxSizing: "border-box", paddingInlineStart: 34, paddingInlineEnd: space.md, borderRadius: corner.pill,
+		borderWidth: stroke.control, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.fg }, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none",
 		transitionProperty: "border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		"::placeholder": { color: color.faint },
@@ -66,7 +67,7 @@ const styles = stylex.create({
 	searchIcon: { position: "absolute", insetInlineStart: 11, color: color.faint, pointerEvents: "none" },
 	icon: {
 		position: "relative", display: "grid", placeItems: "center", inlineSize: { default: 40, [narrow]: 44 }, blockSize: { default: 40, [narrow]: 44 }, flexShrink: 0,
-		borderWidth: 0, borderRadius: radius.md, padding: 0, color: color.fg, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, cursor: "pointer", textDecoration: "none",
+		borderWidth: 0, borderRadius: corner.control, padding: 0, color: color.fg, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, cursor: "pointer", textDecoration: "none",
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
@@ -74,7 +75,7 @@ const styles = stylex.create({
 	menuButton: { display: { default: "none", [narrow]: "grid" } },
 	badge: {
 		position: "absolute", insetBlockStart: 4, insetInlineEnd: 2, minInlineSize: 18, blockSize: 18, paddingInline: 5, boxSizing: "border-box",
-		display: "grid", placeItems: "center", borderRadius: radius.full, backgroundColor: color.fg, color: color.panel,
+		display: "grid", placeItems: "center", borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel,
 		fontSize: 10, fontWeight: 650, fontVariantNumeric: "tabular-nums", lineHeight: 1,
 		boxShadow: `0 0 0 2px ${color.app}`,
 	},
@@ -82,29 +83,29 @@ const styles = stylex.create({
 	footer: {
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 2fr) repeat(3, minmax(0, 1fr))", [narrow]: "repeat(2, minmax(0, 1fr))" }, gap: space.xxl,
 		paddingBlock: 48, paddingInline: { default: space.xxl, [narrow]: space.xl }, marginBlockStart: 64,
-		borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, color: color.muted, fontSize: font.sm,
+		borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, color: color.muted, fontSize: font.sm,
 	},
 	footBrand: { gridColumn: { default: "auto", [narrow]: "1 / -1" }, display: "grid", gap: space.md, alignContent: "start", maxInlineSize: "32ch" },
 	footHead: { margin: 0, color: color.fg, fontSize: font.sm, fontWeight: 600 },
 	footHeadGap: { marginBlockEnd: space.lg },
 	footText: { margin: 0, lineHeight: 1.55 },
 	footList: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.sm },
-	footLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", display: "inline-flex", minBlockSize: { default: 24, "@media (pointer: coarse)": 36 }, alignItems: "center",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	footLink: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", display: "inline-flex", minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 36 }, alignItems: "center",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)` },
 	menu: { display: "grid", gap: space.xl },
 	menuSearch: { position: "relative", display: "flex", alignItems: "center" },
 	menuSearchInput: { inlineSize: "100%" },
 	menuList: { listStyle: "none", margin: 0, padding: 0, display: "grid" },
 	menuLink: {
 		display: "flex", alignItems: "center", justifyContent: "space-between", minBlockSize: 48, paddingInline: space.xs, color: color.fg, textDecoration: "none",
-		fontSize: font.lg, fontWeight: 500, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
+		fontSize: font.lg, fontWeight: 500, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	menuQuiet: { fontSize: font.base, color: color.muted },
 })
 
 const path = (d: string, size = 20) => <M>(h: Html.H<M>) =>
-	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })
+	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w170) })
 		.children(h.path.attrs({ d }))
 const BagIcon = path("M5 8h14l-1 12H6L5 8Zm4 0V6a3 3 0 0 1 6 0v2")
 const UserIcon = path("M20 21a8 8 0 0 0-16 0M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z")
@@ -115,7 +116,7 @@ const Chevron = path("m9 6 6 6-6 6", 16)
 /** The brand mark: a fern frond in a circle. */
 const Mark = <M>(h: Html.H<M>) => h.svg.attrs({ viewBox: "0 0 32 32", "aria-hidden": "true", ...sx(styles.mark) }).children(
 	h.circle.attrs({ cx: "16", cy: "16", r: "16", fill: "currentColor" }),
-	h.path.attrs({ d: "M16 25V8m0 4-4-3m4 7-5-3m5 7-5-2m5-6 4-3m-4 7 5-3m-5 7 5-2", stroke: "light-dark(#fafafa, #18181b)", "stroke-width": "1.6", "stroke-linecap": "round", fill: "none" }),
+	h.path.attrs({ d: "M16 25V8m0 4-4-3m4 7-5-3m5 7-5-2m5-6 4-3m-4 7 5-3m-5 7 5-2", stroke: "light-dark(#fafafa, #18181b)", "stroke-width": "1.6", "stroke-linecap": "round", fill: "none", ...sx(iconStroke.w160) }),
 )
 
 export interface ShopFrameOptions<M, Main extends View.Input<M, unknown>, Extra extends View.Input<M, unknown>> {

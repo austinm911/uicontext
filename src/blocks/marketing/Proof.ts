@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../Avatar.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { Section, SectionHeader } from "./Section.ts"
 
 // What others say and how much: customers' logos, their words, and the numbers that back them.
@@ -65,10 +65,10 @@ const styles = stylex.create({
 		padding: 0,
 		listStyle: "none",
 		overflow: "hidden",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.line,
 	},
 	logoCell: { display: "grid", placeItems: "center", blockSize: { default: 88, "@container (min-width: 768px)": 112 }, backgroundColor: color.panel, paddingInline: space.lg },
@@ -80,10 +80,10 @@ const styles = stylex.create({
 		gap: space.xl,
 		margin: 0,
 		padding: space.xxl,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
 	},
 	quoteText: { margin: 0, fontSize: font.lg, lineHeight: 1.55, color: color.fg, textWrap: "pretty" },
@@ -115,7 +115,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		minInlineSize: 0,
 		paddingBlockStart: space.xl,
-		borderBlockStartWidth: 1,
+		borderBlockStartWidth: stroke.hairline,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.lineStrong,
 	},

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 
 // The first screen of an empty workspace: a short checklist that gets it useful, with how far along
@@ -81,12 +81,12 @@ const styles = stylex.create({
 	card: {
 		display: "grid",
 		minWidth: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		overflow: "hidden",
 	},
 	cardHead: {
@@ -95,7 +95,7 @@ const styles = stylex.create({
 		gap: space.lg,
 		paddingInline: space.xl,
 		paddingBlock: space.lg,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -128,7 +128,7 @@ const styles = stylex.create({
 		borderWidth: 1.5,
 		borderStyle: { default: "dashed", ":is([aria-checked=true])": "solid" },
 		borderColor: { default: color.controlLine, ":is([aria-checked=true])": color.success },
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":is([aria-checked=true])": color.success },
 		color: color.panel,
 		cursor: "pointer",
@@ -155,7 +155,7 @@ const styles = stylex.create({
 		fontFamily: "inherit",
 		textAlign: "start",
 		cursor: "pointer",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		minHeight: { default: null, "@media (pointer: coarse)": 32 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 4,
@@ -172,10 +172,10 @@ const styles = stylex.create({
 		gridTemplateColumns: "auto minmax(0, 1fr)",
 		gap: space.lg,
 		padding: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
 		color: color.fg,
 		textDecoration: "none",
@@ -189,7 +189,7 @@ const styles = stylex.create({
 		placeItems: "center",
 		width: 36,
 		height: 36,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		color: color.muted,
 	},
@@ -197,7 +197,7 @@ const styles = stylex.create({
 	helpTitle: { fontSize: font.base, fontWeight: 500 },
 	helpDescription: { fontSize: font.sm, color: color.muted, lineHeight: 1.45 },
 	doneCard: { display: "grid", justifyItems: "center", gap: space.md, padding: 40, textAlign: "center" },
-	doneIcon: { display: "grid", placeItems: "center", width: 48, height: 48, borderRadius: radius.full, backgroundColor: color.success, color: color.panel },
+	doneIcon: { display: "grid", placeItems: "center", width: 48, height: 48, borderRadius: corner.pill, backgroundColor: color.success, color: color.panel },
 })
 
 /** The step open by default: the first not done. */

@@ -9,7 +9,7 @@ import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { SettingsBody, SettingsSection } from "../../kit/Settings.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { isPending } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -90,15 +90,15 @@ export const SESSIONS_SHOWN = 5
 
 const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
-	rowBorder: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	icon: { display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: radius.md, backgroundColor: color.raised, color: color.muted },
+	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	icon: { display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, color: color.muted },
 	text: { display: "grid", gap: 2, flexGrow: 1, flexBasis: 200, minWidth: 0 },
 	main: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", fontWeight: 500, overflowWrap: "anywhere" },
 	sub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },
 	actions: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", marginInlineStart: "auto" },
 	ask: { fontSize: font.sm, color: color.fg },
 	list: { margin: 0, padding: 0, listStyle: "none" },
-	more: { paddingBlock: space.md, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	more: { paddingBlock: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	empty: { margin: 0, paddingBlock: space.xl, fontSize: font.sm, color: color.muted },
 })
 

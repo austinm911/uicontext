@@ -22,7 +22,7 @@ import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { TimeZonePicker } from "../../../TimeZonePicker.ts"
-import { choice, color, font, radius, space } from "../../../tokens.stylex.ts"
+import { choice, color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { frame, TemplateIcon } from "../../shared/Frame.ts"
 import { TrackWidth } from "../../shared/width.ts"
@@ -33,6 +33,7 @@ import { ListEvents } from "../queries/ListEvents.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
 import { SchedulingRoute } from "../routes.ts"
 import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
+import { iconStroke } from "../../../IconStroke.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -189,8 +190,8 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	page: { position: "relative" },
 	bar: {
-		display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: 52, paddingBlock: space.sm,
-		paddingInline: { default: space.xl, [narrow]: space.md }, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
+		display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: density.header, paddingBlock: space.sm,
+		paddingInline: { default: space.xl, [narrow]: space.md }, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	title: { margin: 0, marginInlineEnd: "auto", minWidth: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", order: { default: 0, [narrow]: -1 }, flexBasis: { default: "auto", [narrow]: "100%" } },
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
@@ -200,7 +201,7 @@ const styles = stylex.create({
 	people: { display: "grid", gap: space.xs, padding: space.sm, minInlineSize: 240 },
 	peopleHead: { margin: 0, paddingInline: space.xs, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 600, color: color.muted },
 	person: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: 32, paddingInline: space.xs, fontSize: font.sm },
-	dot: { inlineSize: 8, blockSize: 8, borderRadius: radius.full, flexShrink: 0 },
+	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, flexShrink: 0 },
 	zone: { fontSize: font.xs, color: color.faint, marginInlineStart: "auto", whiteSpace: "nowrap" },
 	divider: { blockSize: 1, backgroundColor: color.line, marginBlock: space.xs },
 	label: { display: { default: "inline", [narrow]: "none" } },
@@ -217,7 +218,7 @@ const dots = stylex.create({
 })
 
 const chevron = (d: string) => <M>(h: Html.H<M>) =>
-	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }).children(h.path.attrs({ d }))
+	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w160) }).children(h.path.attrs({ d }))
 const previousIcon = chevron("M10 3.5 5.5 8l4.5 4.5")
 const nextIcon = chevron("M6 3.5 10.5 8 6 12.5")
 

@@ -1,9 +1,10 @@
 import { Component, UiSchema } from "@effect/ui"
+import { iconStroke } from "../IconStroke.ts"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, type Style } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import {
 	dateProblem,
 	dayPeriods,
@@ -57,17 +58,17 @@ const styles = stylex.create({
 		gap: space.xxs,
 		inlineSize: "100%",
 		minInlineSize: 0,
-		minBlockSize: { default: 36, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		paddingInlineStart: space.md,
 		paddingInlineEnd: space.xxs,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-within": color.fg,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
@@ -96,11 +97,11 @@ const styles = stylex.create({
 	},
 	segment: {
 		boxSizing: "content-box",
-		blockSize: { default: 26, "@media (pointer: coarse)": 34 },
+		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 34 },
 		paddingInline: 2,
 		margin: 0,
 		borderWidth: 0,
-		borderRadius: 4,
+		borderRadius: `calc(${corner.tag} - 2px)`,
 		backgroundColor: { default: "transparent", ":focus": color.selected },
 		color: "inherit",
 		caretColor: "transparent",
@@ -124,11 +125,11 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: 28, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -566,7 +567,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 								})
 								.on("click", SegmentFieldMessage.ClickedClear())
 								.children(
-									h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true" }).children(
+									h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w160) }).children(
 										h.path.attrs({ d: "M4 4l8 8M12 4l-8 8" }),
 									),
 								),

@@ -19,7 +19,7 @@ import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { ProgressCircle } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
-import { color, font, motion, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
@@ -178,24 +178,24 @@ const styles = stylex.create({
 	headCount: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	subscribe: { marginInlineStart: "auto" },
 	saveError: { margin: 0, color: color.danger, fontSize: font.sm },
-	subs: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	subs: { display: "grid", margin: 0, padding: 0, listStyle: "none", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	sub: {
 		display: "flex", alignItems: "center", gap: space.md, minHeight: 38, minWidth: 0, paddingInline: space.sm,
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	subKey: { flexShrink: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	subTitle: {
 		flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontSize: font.sm, textDecoration: "none",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: corner.tag,
 	},
 	subAvatar: { flexShrink: 0 },
 	glyph: { display: "inline-flex", flexShrink: 0 },
 	addSub: {
-		boxSizing: "border-box", width: "100%", minHeight: 36, paddingInline: space.sm, borderWidth: 0, backgroundColor: "transparent",
+		boxSizing: "border-box", width: "100%", minHeight: `calc(${density.control} + 4px)`, paddingInline: space.sm, borderWidth: 0, backgroundColor: "transparent",
 		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: `calc(${corner.control} - 2px)`,
 		"::placeholder": { color: color.faint },
 	},
 	subError: { margin: 0, color: color.danger, fontSize: font.xs },

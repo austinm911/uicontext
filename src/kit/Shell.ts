@@ -7,10 +7,11 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { CopyButton } from "../CopyButton.ts"
-import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-SHELL-PANE: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
@@ -214,12 +215,12 @@ const termStyles = stylex.create({
 		maxHeight: "100%",
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		// A terminal is dark in both schemes. `color-scheme: dark` makes every light-dark() token inside
 		// resolve to its dark value, so the text colors are the theme's own dark ones, whose contrast on
 		// these surfaces the token contrast test already checks, in every theme.
 		colorScheme: "dark",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.app,
@@ -254,7 +255,7 @@ const termStyles = stylex.create({
 	earlierSummary: {
 		cursor: "pointer",
 		width: "fit-content",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -524,10 +525,10 @@ const treeStyles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		width: "100%",
-		height: 28,
+		height: `calc(${density.row} - 8px)`,
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
@@ -611,7 +612,7 @@ export const FileTree = Html.component({
 												...sx(treeStyles.chevron, open && treeStyles.chevronOpen),
 											})
 											.children(
-												h.path.attrs({ d: "M3.5 2l3 3-3 3", fill: "none", stroke: "currentColor", "stroke-width": "1.3" }),
+												h.path.attrs({ d: "M3.5 2l3 3-3 3", fill: "none", stroke: "currentColor", "stroke-width": "1.3", ...sx(iconStroke.w130) }),
 											),
 										h.span.attrs(sx(treeStyles.name, n.status === "deleted" && treeStyles.gone)).children(n.name),
 										mark(n),
@@ -744,8 +745,8 @@ const editorStyles = stylex.create({
 		minWidth: 0,
 		minHeight: 0,
 		overflow: "clip",
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
@@ -757,7 +758,7 @@ const editorStyles = stylex.create({
 		gap: space.md,
 		height: 36,
 		paddingInline: space.lg,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		fontSize: font.sm,
@@ -777,7 +778,7 @@ const editorStyles = stylex.create({
 		direction: "rtl",
 		textAlign: "end",
 	},
-	dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.fg, flexShrink: 0 },
+	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.fg, flexShrink: 0 },
 	textarea: {
 		flexGrow: 1,
 		minHeight: 240,
@@ -826,7 +827,7 @@ const editorStyles = stylex.create({
 		gap: space.lg,
 		height: 28,
 		paddingInline: space.lg,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		fontSize: font.xs,
@@ -948,18 +949,18 @@ const switchStyles = stylex.create({
 		alignSelf: "flex-start",
 		gap: space.xxs,
 		padding: 3,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	button: {
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: 26,
+		height: `calc(${density.control} - 6px)`,
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		font: "inherit",
@@ -971,12 +972,12 @@ const switchStyles = stylex.create({
 		transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	on: { backgroundColor: color.panel, color: color.fg, boxShadow: `${shadow.sm}, 0 0 0 1px ${color.line}` },
+	on: { backgroundColor: color.panel, color: color.fg, boxShadow: `${elevation.control}, 0 0 0 ${stroke.hairline} ${color.line}` },
 	badge: {
 		minWidth: 16,
 		height: 16,
 		paddingInline: space.xs,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		color: color.fg,
 		fontSize: font.xs,

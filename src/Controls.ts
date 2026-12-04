@@ -2,7 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Buttons, text fields and small controls, as styles to spread with `sx` on native elements.
 
@@ -21,8 +21,8 @@ export const button = stylex.create({
 		gap: space.sm,
 		height: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.lg,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: "transparent",
 		fontFamily: "inherit",
@@ -49,7 +49,7 @@ export const button = stylex.create({
 		backgroundColor: { default: color.panel, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		borderColor: color.lineStrong,
 		color: color.fg,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.control,
 	},
 	ghost: {
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -67,10 +67,10 @@ export const field = stylex.create({
 	label: { display: "flex", flexDirection: "column", gap: space.sm, fontSize: font.sm, color: color.muted },
 	input: {
 		boxSizing: "border-box",
-		height: { default: 32, "@media (pointer: coarse)": 40 },
+		height: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.lg,
-		borderRadius: radius.md,
-		borderWidth: 1,
+		borderRadius: corner.control,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		// the same states as Input: hover, focus, invalid, then read-only and disabled on a quiet fill
 		borderColor: {

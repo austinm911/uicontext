@@ -3,7 +3,7 @@ import { OTPField } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // OneTimeCode: the boxes for a verification code from an email, a text or an authenticator app. Typing
 // moves to the next box, Backspace goes back across them, and a pasted or autofilled code fills them
@@ -30,7 +30,7 @@ const styles = stylex.create({
 		maxInlineSize: 44,
 		blockSize: { default: 52, "@container (max-width: 340px)": 46 },
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
@@ -38,7 +38,7 @@ const styles = stylex.create({
 			":is([aria-invalid=true])": color.danger,
 			":is(:disabled, [readonly])": color.lineStrong,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is(:disabled, [readonly])": color.raised },
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: font.mono,
@@ -59,7 +59,7 @@ const styles = stylex.create({
 	},
 	// a filled box settles in, so each digit lands visibly; reduced motion keeps it still
 	filled: { animationName: { default: settle, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: motion.fast, animationTimingFunction: motion.easeOut },
-	dash: { inlineSize: 10, blockSize: 2, borderRadius: radius.full, backgroundColor: color.lineStrong, flexShrink: 0 },
+	dash: { inlineSize: 10, blockSize: 2, borderRadius: corner.pill, backgroundColor: color.lineStrong, flexShrink: 0 },
 	hint: { margin: 0, fontSize: font.sm, color: color.muted },
 	error: { margin: 0, fontSize: font.sm, color: color.danger },
 })

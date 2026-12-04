@@ -7,9 +7,10 @@ import { Can } from "../domain/Permission.ts"
 import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's
@@ -485,7 +486,7 @@ const styles = stylex.create({
 		height: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: "transparent",
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } },
 		fontFamily: "inherit",
@@ -516,9 +517,9 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: { default: 30, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": 40 },
 		paddingInlineEnd: space.xs,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: font.base,
@@ -542,7 +543,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: { default: 20, "@media (pointer: coarse)": 28 },
 		height: { default: 20, "@media (pointer: coarse)": 28 },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		color: color.faint,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		// turns at once: trees open and close from the keyboard many times a day
@@ -562,9 +563,9 @@ const styles = stylex.create({
 		height: 24,
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.panel,
-		boxShadow: `0 0 0 1px ${color.focusRing}`,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.focusRing}`,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
@@ -582,7 +583,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		gap: 1,
 		paddingInlineStart: { default: space.md, "@media (hover: none)": 0 },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundImage: { default: `linear-gradient(to right, transparent, ${color.hover} ${space.md})`, "@media (hover: none)": "none" },
 		// its own row hovered, not the section around it, which would show every row's at once
 		opacity: { default: 0, [stylex.when.ancestor(":hover", pageRow)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-within": 1, ":has([data-popup-open])": 1, "@media (hover: none)": 1 },
@@ -594,11 +595,11 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: 24, "@media (pointer: coarse)": 32 },
-		height: { default: 24, "@media (pointer: coarse)": 32 },
+		width: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 32 },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 32 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -614,12 +615,12 @@ const indent = (level: number) => ({ paddingInlineStart: `${4 + (level - 1) * 14
 
 const PageGlyph = <M>(h: Html.H<M>) =>
 	h.svg
-		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.25", "stroke-linejoin": "round", ...sx(styles.glyph) })
+		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.25", "stroke-linejoin": "round", ...sx(iconStroke.w125, styles.glyph) })
 		.children(h.path.attr("d", "M4.5 1.75h4.25l3 3v9.5h-7.25zM8.5 1.75v3.25h3.25M6.5 8.5h3.5M6.5 11h3.5"))
 
 const Plus = <M>(h: Html.H<M>) =>
 	h.svg
-		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(styles.addIcon) })
+		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160, styles.addIcon) })
 		.children(h.path.attr("d", "M8 3.5v9M3.5 8h9"))
 
 /** The menu of a page's row. */
@@ -960,7 +961,7 @@ export const PageTree = Html.component({
 										.on("click", PageTreeMessage.ClickedChevron({ key: row.key }), { preventDefault: true })
 										.children(
 											h.svg
-												.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(styles.chevronIcon) })
+												.attrs({ viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w170, styles.chevronIcon) })
 												.children(h.path.attr("d", "M6 3.5 10.5 8 6 12.5")),
 										)
 								: h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }),

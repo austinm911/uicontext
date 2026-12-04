@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
 import { type Style, sx } from "../../../Sx.ts"
 import { Tip } from "../../../Tip.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../../../tokens.stylex.ts"
 import type { Label } from "../domain/Mail.ts"
 
 // The mail client's small parts: its icons, an icon button with a tooltip that names its shortcut,
@@ -60,12 +60,12 @@ export const styles = stylex.create({
 	iconButton: { flexShrink: 0, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		minWidth: { default: null, "@media (pointer: coarse)": 40 }, minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	on: { color: color.caution },
-	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: radius.sm,
+	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: corner.tag,
 		fontSize: font.xs, fontWeight: 500, lineHeight: 1, color: color.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
 		backgroundColor: `color-mix(in srgb, var(--label) 14%, transparent)`, boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--label) 22%, transparent)" },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis" },
-	chipDot: { width: 6, height: 6, borderRadius: radius.full, flexShrink: 0, backgroundColor: "var(--label)" },
-	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: -4, padding: 0, borderWidth: 0, borderRadius: radius.sm,
+	chipDot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0, backgroundColor: "var(--label)" },
+	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: -4, padding: 0, borderWidth: 0, borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	kbd: { fontFamily: font.sans, fontSize: font.xs, color: color.faint },

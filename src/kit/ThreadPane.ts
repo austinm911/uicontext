@@ -5,8 +5,9 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { buttonStyle } from "../Button.ts"
 import { Sheet } from "../Sheet.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, space } from "../tokens.stylex.ts"
+import { color, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { mirrorInRtl } from "../Direction.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-THREAD-PANE: a reply thread opened beside a channel. Where there's room it's a panel at the
 // channel's side: focus moves to its heading when it opens and goes back to what opened it when it
@@ -101,7 +102,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		height: "100%",
 		minHeight: 0,
-		borderInlineStartWidth: 1,
+		borderInlineStartWidth: stroke.hairline,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		backgroundColor: color.panel,
@@ -117,9 +118,9 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: 52,
+		minHeight: density.header,
 		paddingInline: space.xl,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 	},
@@ -140,11 +141,11 @@ const styles = stylex.create({
 
 const CloseIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ viewBox: "0 0 14 14", "aria-hidden": "true", ...sx(styles.x) })
-		.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", fill: "none" }))
+		.children(h.path.attrs({ d: "M3.5 3.5l7 7M10.5 3.5l-7 7", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", fill: "none", ...sx(iconStroke.w150) }))
 
 const BackIcon = <M>(h: Html.H<M>) =>
 	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", ...sx(mirrorInRtl) })
-		.children(h.path.attrs({ d: "M10 3.5 5.5 8l4.5 4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" }))
+		.children(h.path.attrs({ d: "M10 3.5 5.5 8l4.5 4.5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none", ...sx(iconStroke.w160) }))
 
 export const ThreadPane = Html.component({
 	name: "ThreadPane",

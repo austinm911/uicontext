@@ -12,7 +12,7 @@ import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { Thinking } from "../../../../kit/Stream.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Conversation } from "../../components/Conversation.ts"
 import { Bot, Group, mentionedIn, Report } from "../../domain/Bot.ts"
 import { WatchGroupSession } from "../../queries/WatchSession.ts"
@@ -52,9 +52,9 @@ const phone = "@container group (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "group", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 56, paddingInline: { default: space.lg, [phone]: space.sm },
-		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	faces: { display: "flex", flexShrink: 0 },
-	face: { marginInlineStart: -4, borderRadius: radius.full, boxShadow: `0 0 0 2px ${color.panel}`, ":first-child": { marginInlineStart: 0 } },
+	face: { marginInlineStart: -4, borderRadius: corner.pill, boxShadow: `0 0 0 2px ${color.panel}`, ":first-child": { marginInlineStart: 0 } },
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	members: { display: "flex", gap: space.xs, flexWrap: "wrap", color: color.muted, fontSize: font.xs },
@@ -62,7 +62,7 @@ const styles = stylex.create({
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },
 	working: { display: "flex", flexDirection: "column", gap: space.sm, width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xl, [phone]: space.lg }, paddingBottom: space.md },
-	workingRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: 32 },
+	workingRow: { display: "flex", alignItems: "center", gap: space.md, minHeight: `calc(${density.row} - 4px)` },
 	composer: { flexShrink: 0, width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xl, [phone]: space.md }, paddingBottom: space.lg, paddingTop: space.xs },
 	hint: { margin: 0, paddingTop: space.xs, color: color.faint, fontSize: font.xs, textAlign: "center" },

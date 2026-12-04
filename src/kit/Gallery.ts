@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
 import { inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { filterItems } from "./Filter.ts"
 import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { Empty, Skeleton } from "./States.ts"
@@ -191,13 +191,13 @@ const styles = stylex.create({
 		minWidth: 0,
 		padding: space.md,
 		paddingBottom: space.lg,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: { default: shadow.sm, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": shadow.md } },
+		boxShadow: { default: elevation.card, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": elevation.raised } },
 		outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transitionProperty: "box-shadow, border-color, transform",
@@ -212,9 +212,9 @@ const styles = stylex.create({
 		placeItems: "center",
 		aspectRatio: "16 / 9",
 		overflow: "hidden",
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	cover: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
 	contain: { objectFit: "contain", padding: space.md, boxSizing: "border-box" },
@@ -249,7 +249,7 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 		outline: "none",
 		// the title's hit area covers the whole card, so a press anywhere opens the record
-		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: radius.lg },
+		"::after": { content: "''", position: "absolute", inset: 0, borderRadius: corner.card },
 	},
 	prefix: { color: color.faint, fontWeight: 500, marginInlineEnd: space.xs, fontVariantNumeric: "tabular-nums" },
 	field: { display: "flex", flexDirection: "column", gap: space.xxs, minWidth: 0, marginInline: space.xs, fontSize: font.sm },
@@ -274,8 +274,8 @@ const styles = stylex.create({
 		gap: space.xs,
 		flexGrow: 1,
 		minHeight: { default: 160, [COARSE]: 120 },
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "dashed",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },

@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { ButtonBuilder } from "./Reactions.ts"
 
 // Emoji: the set a team picks from, by name, and a picker with a search field and categories. The
@@ -163,12 +163,12 @@ const styles = stylex.create({
 	search: {
 		boxSizing: "border-box",
 		inlineSize: "100%",
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		blockSize: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":focus": color.controlLine },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -181,11 +181,11 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: 30, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		fontSize: 16,
 		lineHeight: 1,
@@ -213,7 +213,7 @@ const styles = stylex.create({
 		minInlineSize: 0,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
 		fontSize: 22,
 		lineHeight: 1,

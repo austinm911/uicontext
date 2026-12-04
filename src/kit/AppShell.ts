@@ -6,7 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Dialog, DialogBody, DialogHeader } from "../Dialog.ts"
 import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, icon, motion, space, stroke } from "../tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "../safeArea.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
@@ -171,6 +171,8 @@ export const AppShellEvents = UiSchema.TaggedEnum({
 
 const LIMITS = { sidebar: { min: 200, max: 420 }, panel: { min: 300, max: 720 } } as const
 const STEP = 16
+/** the sidebar's width until someone sets one: the theme's, 244px in the default */
+const THEMED_SIDEBAR = 244
 
 const clamp = (side: "sidebar" | "panel", width: number) =>
 	Math.round(Math.min(LIMITS[side].max, Math.max(LIMITS[side].min, width)))
@@ -288,10 +290,12 @@ const RegionKeys = Mount.makeStream("AppShell.RegionKeys", {}, (node: HTMLElemen
  */
 const Frame = Mount.makeStream(
 	"AppShell.Frame",
-	{ args: { sidebar: Schema.Number, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) } },
+	{ args: { sidebar: Schema.Number, themed: Schema.Boolean, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) } },
 	(node: HTMLElement, args, changes) => {
-		const write = (sidebar: number, panel: number, collapsed: boolean) => {
-			node.style.setProperty(propertyOf(shellVars.sidebar), `${sidebar}px`)
+		const write = (sidebar: number, panel: number, collapsed: boolean, themed = false) => {
+			// until someone sets a width, the theme's density says how wide the sidebar is
+			if (themed) node.style.removeProperty(propertyOf(shellVars.sidebar))
+			else node.style.setProperty(propertyOf(shellVars.sidebar), `${sidebar}px`)
 			node.style.setProperty(propertyOf(shellVars.panel), `${panel}px`)
 			node.style.setProperty(propertyOf(shellVars.sidebarDisplay), collapsed ? "none" : "flex")
 			node.style.setProperty(propertyOf(shellVars.toggleDisplay), collapsed ? "flex" : "none")
@@ -311,14 +315,14 @@ const Frame = Mount.makeStream(
 		return Stream.merge(
 			Stream.merge(
 				changes.pipe(
-					Stream.tap(({ sidebar, panel, collapsed }) =>
+					Stream.tap(({ sidebar, themed, panel, collapsed }) =>
 						Effect.sync(() => {
 							// the first args are the defaults the restore below replaces
 							if (first) {
 								first = false
 								return
 							}
-							write(sidebar, panel, collapsed)
+							write(sidebar, panel, collapsed, themed)
 						}),
 					),
 					Stream.drain,
@@ -561,7 +565,7 @@ const styles = stylex.create({
 		display: { default: shellVars.toggleDisplay as "none", [narrowQuery]: "none" },
 		justifyContent: "center",
 		paddingBlockStart: space.md,
-		borderInlineEndWidth: 1,
+		borderInlineEndWidth: stroke.control,
 		borderInlineEndStyle: "solid",
 		borderInlineEndColor: color.line,
 		backgroundColor: color.raised,
@@ -591,7 +595,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", [narrowQuery]: color.panel },
 		color: "inherit",
 		outline: "none",
-		boxShadow: { default: "none", [narrowQuery]: shadow.lg },
+		boxShadow: { default: "none", [narrowQuery]: elevation.menu },
 		// none on wide frames: a translate makes a stacking context, and the page would cover the edge
 		translate: {
 			default: "none",
@@ -628,11 +632,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: { default: 28, "@media (pointer: coarse)": 40 },
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, "@media (hover: hover) and (pointer: fine)": { default: color.muted, ":hover": color.fg } },
 		fontSize: font.base,
@@ -675,12 +679,12 @@ const styles = stylex.create({
 		marginBlock: { default: space.md, [narrowQuery]: 0 },
 		marginInlineEnd: { default: space.md, [narrowQuery]: 0 },
 		overflow: "hidden",
-		borderRadius: { default: radius.xl, [narrowQuery]: 0 },
+		borderRadius: { default: `calc(${corner.card} + 4px)`, [narrowQuery]: 0 },
 		borderWidth: { default: 1, [narrowQuery]: 0 },
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: { default: shadow.sm, [narrowQuery]: "none" },
+		boxShadow: { default: elevation.card, [narrowQuery]: "none" },
 	},
 	// the status bar sits right under the card
 	centerAboveStatus: { marginBlockEnd: { default: space.sm, [narrowQuery]: 0 } },
@@ -691,7 +695,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		minWidth: 0,
 		paddingInlineStart: { default: 0, [narrowQuery]: space.sm },
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.hairline,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: color.raised,
@@ -719,13 +723,13 @@ const styles = stylex.create({
 		minHeight: { default: 0, [narrowQuery]: "40%" },
 		marginBlock: { default: space.md, [narrowQuery]: 0 },
 		marginInlineEnd: { default: space.md, [narrowQuery]: 0 },
-		borderRadius: { default: radius.xl, [narrowQuery]: `${radius.xl} ${radius.xl} 0 0` },
-		borderWidth: 1,
+		borderRadius: { default: `calc(${corner.modal} + 4px)`, [narrowQuery]: `calc(${corner.modal} + 4px) calc(${corner.modal} + 4px) 0 0` },
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
 		outline: "none",
-		boxShadow: { default: shadow.sm, [overlayQuery]: shadow.lg },
+		boxShadow: { default: elevation.card, [overlayQuery]: elevation.menu },
 		// the sheet rises from the bottom, the overlay slides in from its edge
 		translate: { default: "0 0", "@starting-style": { default: "0 0", [mediumQuery]: "24px 0", [narrowQuery]: "0 100%" } },
 		opacity: { default: 1, "@starting-style": { default: 1, [mediumQuery]: 0 } },
@@ -752,7 +756,7 @@ const styles = stylex.create({
 		width: 36,
 		height: 4,
 		marginBlockStart: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.lineStrong,
 	},
 	panelHeader: {
@@ -774,7 +778,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		outline: "none",
 	},
-	icon: { width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: 1.5 },
+	icon: { width: 16, height: 16, fill: "none", stroke: "currentColor", strokeWidth: icon.stroke },
 	help: { display: "grid", gap: space.xl },
 	helpList: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", columnGap: space.xl, rowGap: space.md, margin: 0 },
 	helpTerm: { margin: 0, color: color.fg, fontSize: font.sm },
@@ -873,7 +877,7 @@ export const AppShellComponent = Html.component({
 	slots: ["rail", "sidebar", "sidebarHeader", "tabs", "main", "panel", "status", "banner"],
 }).make({
 	init: ($) => ({
-		sidebar: clamp("sidebar", $.props.sidebarWidth ?? 244),
+		sidebar: clamp("sidebar", $.props.sidebarWidth ?? THEMED_SIDEBAR),
 		panel: clamp("panel", $.props.panelWidth ?? 380),
 		collapsed: $.props.collapsed === true,
 		drawer: false,
@@ -1056,7 +1060,7 @@ export const AppShellComponent = Html.component({
 		})
 		return h.div
 			.attrs({ id: frameId(props), "data-shell-frame": "true", ...sx(styles.frame) })
-			.onMount(Frame({ sidebar: model.sidebar, panel: model.panel, collapsed: model.collapsed, storageKey: props.storageKey }))
+			.onMount(Frame({ sidebar: model.sidebar, themed: props.sidebarWidth === undefined && model.sidebar === THEMED_SIDEBAR, panel: model.panel, collapsed: model.collapsed, storageKey: props.storageKey }))
 			.children(
 				h.div.attrs(sx(styles.inner)).onMount(HearHelpButtons({})).children(
 					filled.rail
@@ -1207,7 +1211,7 @@ const statusStyles = stylex.create({
 		height: 22,
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: "transparent",
 		color: "inherit",
 		fontFamily: "inherit",
@@ -1226,7 +1230,7 @@ const statusStyles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 	},
-	dot: { width: 7, height: 7, flexShrink: 0, borderRadius: radius.full },
+	dot: { width: 7, height: 7, flexShrink: 0, borderRadius: corner.pill },
 	good: { backgroundColor: color.success },
 	busy: { backgroundColor: color.warning },
 	bad: { backgroundColor: color.danger },

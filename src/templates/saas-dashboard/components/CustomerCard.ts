@@ -10,7 +10,7 @@ import { Button } from "../../../Button.ts"
 import { Textarea } from "../../../FormControls.ts"
 import { Empty, Skeleton } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { type Activity, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
@@ -78,8 +78,8 @@ const styles = stylex.create({
 	up: { color: color.success },
 	down: { color: color.danger },
 	meter: { display: "flex", alignItems: "center", gap: space.sm },
-	track: { flexGrow: 1, maxWidth: 120, height: 6, borderRadius: radius.full, backgroundColor: color.selected, overflow: "hidden" },
-	fill: { display: "block", height: "100%", borderRadius: radius.full },
+	track: { flexGrow: 1, maxWidth: 120, height: 6, borderRadius: corner.pill, backgroundColor: color.selected, overflow: "hidden" },
+	fill: { display: "block", height: "100%", borderRadius: corner.pill },
 	good: { backgroundColor: color.success },
 	fair: { backgroundColor: color.warning },
 	poor: { backgroundColor: color.danger },
@@ -88,18 +88,18 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	list: { display: "grid", gap: 0, margin: 0, padding: 0, listStyle: "none" },
 	event: { display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", gap: space.md, paddingBlock: space.sm, alignItems: "start" },
-	eventIcon: { display: "grid", placeItems: "center", width: 24, height: 24, borderRadius: radius.full, backgroundColor: color.raised, color: color.muted },
+	eventIcon: { display: "grid", placeItems: "center", width: 24, height: 24, borderRadius: corner.pill, backgroundColor: color.raised, color: color.muted },
 	failed: { color: color.danger },
 	eventText: { margin: 0, fontSize: font.sm, lineHeight: 1.45, overflowWrap: "anywhere" },
 	eventTime: { display: "block", color: color.faint, fontSize: font.xs },
-	note: { display: "grid", gap: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm },
+	note: { display: "grid", gap: space.xs, padding: space.md, borderRadius: `calc(${corner.card} - 4px)`, backgroundColor: color.raised, fontSize: font.sm },
 	noteBody: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.5 },
 	noteMeta: { margin: 0, color: color.faint, fontSize: font.xs },
 	form: { display: "grid", gap: space.sm },
 	formRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	hint: { margin: 0, color: color.faint, fontSize: font.xs },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
-	open: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.accent, textDecoration: "none", borderRadius: radius.sm,
+	open: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.sm, color: color.accent, textDecoration: "none", borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 })
 

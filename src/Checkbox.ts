@@ -3,7 +3,7 @@ import { Checkbox as KitCheckbox } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Checkbox: a box that is ticked, unticked, or mixed (some of the things it stands for are ticked).
 // It's a real button with role="checkbox", so Space toggles it and Tab reaches it; Enter does
@@ -22,7 +22,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
 		color: color.fg,
 		fontSize: font.base,
 		lineHeight: 1.4,
@@ -40,14 +40,14 @@ const styles = stylex.create({
 		height: 16,
 		margin: 0,
 		padding: 0,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":is([data-checked], [data-indeterminate])": color.accent,
 			':is([aria-invalid="true"]):not([data-checked]):not([data-indeterminate])': color.danger,
 		},
-		borderRadius: `calc(${radius.sm} - 2px)`,
+		borderRadius: `calc(${corner.tag} - 2px)`,
 		backgroundColor: {
 			default: color.panel,
 			":is([data-checked], [data-indeterminate])": color.accent,
@@ -76,7 +76,7 @@ const styles = stylex.create({
 	stroke: {
 		fill: "none",
 		stroke: "currentColor",
-		strokeWidth: 2,
+		strokeWidth: `calc(${icon.stroke} * 2 / 1.5)`,
 		strokeLinecap: "round",
 		strokeLinejoin: "round",
 		strokeDasharray: "14",

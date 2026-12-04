@@ -5,8 +5,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatCount } from "./domain/Format.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the
@@ -30,10 +31,10 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		inlineSize: "100%",
-		minBlockSize: { default: 36, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		paddingBlock: space.xs,
 		paddingInline: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
@@ -41,7 +42,7 @@ const styles = stylex.create({
 			":is([data-invalid])": color.danger,
 			":is([data-disabled])": color.lineStrong,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":is([data-disabled])": color.raised },
 		boxShadow: { default: "none", ":focus-within": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)` },
 		cursor: "text",
@@ -55,10 +56,10 @@ const styles = stylex.create({
 		gap: space.xxs,
 		maxInlineSize: "100%",
 		minInlineSize: 0,
-		blockSize: { default: 24, "@media (pointer: coarse)": 30 },
+		blockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 30 },
 		paddingInlineStart: space.sm,
 		paddingInlineEnd: space.xxs,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: color.selected, ":focus-visible": color.lineStrong },
 		color: color.fg,
 		fontSize: font.sm,
@@ -75,7 +76,7 @@ const styles = stylex.create({
 		blockSize: { default: 20, "@media (pointer: coarse)": 26 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -85,7 +86,7 @@ const styles = stylex.create({
 		flexGrow: 1,
 		flexBasis: 80,
 		minInlineSize: 80,
-		blockSize: { default: 24, "@media (pointer: coarse)": 30 },
+		blockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 30 },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -103,21 +104,21 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		padding: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 	},
 	item: {
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.base,
 		cursor: "default",
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
@@ -323,7 +324,7 @@ export const TagInput = Html.component({
 									? null
 									: combobox.chipRemove({ element: h.button.attrs({ type: "button", "aria-label": `Remove ${tag}`, ...sx(styles.remove) }), value: tag }).children(
 											h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" }).children(
-												h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
+												h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 											),
 										),
 							)),

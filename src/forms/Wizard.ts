@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { type Step, Stepper } from "../Stepper.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 
 // FormWizard: a long form split into steps, such as onboarding or an import. The Stepper shows where
 // someone is; each step validates only its own fields before Next; an optional step can be skipped;
@@ -76,7 +76,7 @@ const styles = stylex.create({
 		fontWeight: 600,
 		letterSpacing: "-0.01em",
 		color: color.fg,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
@@ -87,7 +87,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		paddingBlockStart: space.xl,
-		borderBlockStartWidth: 1,
+		borderBlockStartWidth: stroke.hairline,
 		borderBlockStartStyle: "solid",
 		borderBlockStartColor: color.line,
 	},
@@ -102,7 +102,7 @@ const styles = stylex.create({
 	end: { display: "flex", gap: space.sm, marginInlineStart: "auto" },
 	// review: each step's answers under its title, with a way back to change them
 	review: { display: "grid", gap: space.lg, margin: 0 },
-	reviewGroup: { display: "grid", gap: space.sm, padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
+	reviewGroup: { display: "grid", gap: space.sm, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.card} - 4px)` },
 	reviewHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	reviewTitle: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
 	reviewRows: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 480px)": "minmax(0, 12rem) minmax(0, 1fr)" }, columnGap: space.lg, rowGap: space.xs, margin: 0 },

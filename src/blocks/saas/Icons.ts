@@ -2,6 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { mirrorInRtl } from "../../Direction.ts"
+import { icon } from "../../tokens.stylex.ts"
 
 // The line icons the app screens share, drawn on a 24-unit grid with a 1.75 stroke so they stay
 // crisp from 14px to 48px. Decorative: the text beside each one carries the meaning.
@@ -74,7 +75,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		fill: "none",
 		stroke: "currentColor",
-		strokeWidth: 1.75,
+		strokeWidth: `calc(${icon.stroke} * 1.75 / 1.5)`,
 		strokeLinecap: "round",
 		strokeLinejoin: "round",
 	},

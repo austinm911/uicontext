@@ -8,7 +8,7 @@ import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
-import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { CodeField, codeDigits, CodeInputRef } from "./CodeField.ts"
 import { errorOf, FocusById, isPending, outcomeOf } from "./form.ts"
@@ -30,8 +30,8 @@ const styles = stylex.create({
 		placeItems: "center",
 		width: 22,
 		height: 22,
-		borderRadius: radius.full,
-		borderWidth: 1,
+		borderRadius: corner.pill,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
 		fontSize: font.xs,
@@ -54,8 +54,8 @@ const styles = stylex.create({
 		width: 152,
 		height: 152,
 		padding: space.md,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		// a code reads best dark on light, in both themes
@@ -71,7 +71,7 @@ const styles = stylex.create({
 		paddingBlock: space.sm,
 		paddingInlineStart: space.lg,
 		paddingInlineEnd: space.xs,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.raised,
 	},
 	key: { fontFamily: font.mono, fontSize: font.sm, color: color.fg, letterSpacing: "0.04em", overflowWrap: "anywhere", minWidth: 0 },
@@ -82,8 +82,8 @@ const styles = stylex.create({
 		margin: 0,
 		padding: space.lg,
 		listStyle: "none",
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.raised,

@@ -6,7 +6,7 @@ import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { formatCost, formatTokenCount } from "../../../../kit/TurnFooter.ts"
 import { UsageMeter } from "../../../../kit/Usage.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { budget, models, usageOf, Workspace } from "../../domain/Workspace.ts"
 import { workspaceHref } from "../../routes.ts"
 
@@ -21,21 +21,21 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.xxl, inlineSize: "100%", maxInlineSize: 960, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 640px)": space.lg } },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em" },
 	tiles: { display: "grid", gridTemplateColumns: { default: "repeat(3, minmax(0, 1fr))", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.md, margin: 0 },
-	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	tile: { display: "flex", flexDirection: "column", gap: space.xs, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	tileLabel: { margin: 0, fontSize: font.xs, color: color.muted, fontFamily: font.mono, textTransform: "uppercase", letterSpacing: "0.06em" },
 	tileValue: { margin: 0, fontSize: 26, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
 	section: { display: "flex", flexDirection: "column", gap: space.md },
 	head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	label: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.faint, fontFamily: font.mono, textTransform: "uppercase", letterSpacing: "0.06em" },
-	rows: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel, overflow: "hidden" },
+	rows: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: `calc(${corner.control} + 4px)`, backgroundColor: color.panel, overflow: "hidden" },
 	row: {
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 1fr) 9rem 6rem minmax(0, 8rem) 5.5rem", "@container (max-width: 640px)": "minmax(0, 1fr) 5.5rem" },
 		alignItems: "center",
 		columnGap: space.lg,
-		minBlockSize: 44,
+		minBlockSize: `calc(${density.row} + 8px)`,
 		paddingInline: space.lg,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 		fontSize: font.sm,
@@ -46,13 +46,13 @@ const styles = stylex.create({
 	muted: { color: color.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: { default: "block", "@container (max-width: 640px)": "none" } },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	numWide: { display: { default: "block", "@container (max-width: 640px)": "none" } },
-	bar: { blockSize: 6, borderRadius: radius.full, backgroundColor: color.raised, overflow: "hidden", display: { default: "block", "@container (max-width: 640px)": "none" } },
-	fill: { blockSize: "100%", borderRadius: radius.full, backgroundColor: color.agent },
+	bar: { blockSize: 6, borderRadius: corner.pill, backgroundColor: color.raised, overflow: "hidden", display: { default: "block", "@container (max-width: 640px)": "none" } },
+	fill: { blockSize: "100%", borderRadius: corner.pill, backgroundColor: color.agent },
 	modelList: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	models: { display: "grid", gridTemplateColumns: "minmax(0, 10rem) minmax(0, 1fr) 4rem 5rem", alignItems: "center", columnGap: space.lg, fontSize: font.sm },
-	sort: { display: "inline-flex", gap: 2, padding: 2, borderRadius: radius.md, backgroundColor: color.raised },
-	sortButton: { minBlockSize: 26, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm, backgroundColor: "transparent", color: color.muted, fontFamily: font.mono, fontSize: font.xs, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	sortOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 1px ${color.line}` },
+	sort: { display: "inline-flex", gap: 2, padding: 2, borderRadius: corner.control, backgroundColor: color.raised },
+	sortButton: { minBlockSize: `calc(${density.control} - 6px)`, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: "transparent", color: color.muted, fontFamily: font.mono, fontSize: font.xs, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	sortOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 ${stroke.hairline} ${color.line}` },
 	empty: { margin: 0, padding: space.lg, fontSize: font.sm, color: color.muted },
 })
 

@@ -8,7 +8,7 @@ import { RunStatus } from "../domain/Run.ts"
 import { Button } from "../Button.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Empty, Skeleton } from "./States.ts"
 
@@ -274,18 +274,18 @@ const styles = stylex.create({
 	field: {
 		boxSizing: "border-box",
 		width: "100%",
-		height: 40,
+		height: `calc(${density.control} + 8px)`,
 		paddingInline: space.lg,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: color.controlLine, ":focus-visible": color.fg },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus": "2px solid transparent" },
-		boxShadow: { default: shadow.sm, ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
+		boxShadow: { default: elevation.control, ":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.fg} 8%, transparent)` },
 		transitionProperty: "border-color, box-shadow",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -298,10 +298,10 @@ const styles = stylex.create({
 		gap: space.xs,
 		height: { default: 26, "@media (pointer: coarse)": 36 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -326,12 +326,12 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 	},
 	answerHead: { display: "flex", alignItems: "center", gap: space.md },
 	answerTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
@@ -347,7 +347,7 @@ const styles = stylex.create({
 		gap: space.md,
 		paddingInline: space.md,
 		paddingBlock: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
 		// no fade: the highlight keeps up with the arrow keys
@@ -388,9 +388,9 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		cursor: "pointer",
 		fontSize: font.base,
 	},

@@ -8,7 +8,7 @@ import { Empty } from "../../../../kit/States.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { BagLines, FreeShipping, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { arrival, countries, deliveryOptions, itemCount, money, subtotalOf, totalsOf, localDay } from "../../domain/Shop.ts"
@@ -52,14 +52,14 @@ const styles = stylex.create({
 	title: { margin: 0, marginBlockEnd: space.xxl, fontSize: { default: 28, [wide]: 34 }, fontWeight: 650, letterSpacing: "-0.03em" },
 	layout: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1fr) 380px" }, gap: { default: space.xxl, [wide]: 56 }, alignItems: "start" },
 	lines: { display: "grid", gap: space.xl, minInlineSize: 0 },
-	card: { display: "grid", gap: space.xl, padding: space.xl, borderRadius: radius.xl, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line, position: { default: "static", [wide]: "sticky" }, insetBlockStart: 84 },
+	card: { display: "grid", gap: space.xl, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, backgroundColor: color.panel, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, position: { default: "static", [wide]: "sticky" }, insetBlockStart: 84 },
 	subhead: { margin: 0, fontSize: font.base, fontWeight: 600 },
-	block: { display: "grid", gap: space.md, paddingBlockEnd: space.xl, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	block: { display: "grid", gap: space.md, paddingBlockEnd: space.xl, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	codeForm: { display: "grid", gap: space.xs },
 	codeRow: { display: "flex", gap: space.sm, alignItems: "center" },
 	codeError: { margin: 0, color: color.danger, fontSize: font.sm, minBlockSize: 0 },
 	grow: { flexGrow: 1, minInlineSize: 0 },
-	applied: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingInline: space.lg, minBlockSize: 40, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm },
+	applied: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.md, paddingInline: space.lg, minBlockSize: 40, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm },
 	code: { fontFamily: font.mono, fontWeight: 600 },
 	problem: { margin: 0, color: color.warning, fontSize: font.sm },
 	checkout: { inlineSize: "100%", boxSizing: "border-box", justifyContent: "center" },

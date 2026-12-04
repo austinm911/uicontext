@@ -6,10 +6,11 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber, initials } from "../domain/Format.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { NoticeView, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-PR: a pull request: its state, branch and base, the size of the change, checks, reviewers, and
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a
@@ -243,12 +244,12 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.lg,
 		padding: space.xl,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		color: color.fg,
 		fontSize: font.base,
 		minWidth: 0,
@@ -262,14 +263,14 @@ const styles = stylex.create({
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	number: { color: color.faint, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	sub: { margin: 0, fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	branch: {
 		paddingInline: space.sm,
 		paddingBlock: 1,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.selected,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
@@ -288,7 +289,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		transitionProperty: "color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
@@ -302,9 +303,9 @@ const styles = stylex.create({
 		marginBottom: 0,
 		padding: space.xs,
 		listStyle: "none",
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	// status, name, then what applies to it: a grid, so a Re-run never wraps under the status
 	check: {
@@ -317,7 +318,7 @@ const styles = stylex.create({
 		minHeight: 36,
 		paddingInline: space.sm,
 		paddingBlock: space.xxs,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	checkMeta: { gridArea: "meta", display: "flex", alignItems: "center", gap: space.sm },
@@ -326,7 +327,7 @@ const styles = stylex.create({
 		color: color.fg,
 		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 	},
 	checkName: { gridArea: "name", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	checkDesc: { fontSize: font.xs, color: color.faint, overflowWrap: "anywhere" },
@@ -340,7 +341,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 22,
 		height: 22,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: 10,
@@ -352,16 +353,16 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	mergeReady: { boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.success} 45%, transparent)` },
 	mergeHead: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
 	mergeTitle: { margin: 0, flexGrow: 1, fontSize: font.sm, fontWeight: 600 },
 	blockers: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	blocker: { display: "flex", alignItems: "baseline", gap: space.sm, fontSize: font.sm, color: color.muted },
-	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: radius.full, transform: "translateY(-1px)" },
+	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: corner.pill, transform: "translateY(-1px)" },
 	dotDanger: { backgroundColor: color.danger },
 	dotWarning: { backgroundColor: color.warning },
 	dotInfo: { backgroundColor: color.info },
@@ -371,7 +372,7 @@ const styles = stylex.create({
 		gap: space.md,
 		flexWrap: "wrap",
 		paddingTop: space.lg,
-		borderTopWidth: 1,
+		borderTopWidth: stroke.hairline,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,
 	},
@@ -456,10 +457,10 @@ export const PullRequestCard = Html.component({
 				h.svg
 					.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.icon, stateColor) })
 					.children(
-						h.circle.attrs({ cx: "4", cy: "3.5", r: "1.8", fill: "none", stroke: "currentColor", "stroke-width": "1.4" }),
-						h.circle.attrs({ cx: "4", cy: "12.5", r: "1.8", fill: "none", stroke: "currentColor", "stroke-width": "1.4" }),
-						h.circle.attrs({ cx: "12", cy: "12.5", r: "1.8", fill: "none", stroke: "currentColor", "stroke-width": "1.4" }),
-						h.path.attrs({ d: "M4 5.3v5.4M12 10.7V6.5a2 2 0 0 0-2-2H7.5", fill: "none", stroke: "currentColor", "stroke-width": "1.4" }),
+						h.circle.attrs({ cx: "4", cy: "3.5", r: "1.8", fill: "none", stroke: "currentColor", "stroke-width": "1.4", ...sx(iconStroke.w140) }),
+						h.circle.attrs({ cx: "4", cy: "12.5", r: "1.8", fill: "none", stroke: "currentColor", "stroke-width": "1.4", ...sx(iconStroke.w140) }),
+						h.circle.attrs({ cx: "12", cy: "12.5", r: "1.8", fill: "none", stroke: "currentColor", "stroke-width": "1.4", ...sx(iconStroke.w140) }),
+						h.path.attrs({ d: "M4 5.3v5.4M12 10.7V6.5a2 2 0 0 0-2-2H7.5", fill: "none", stroke: "currentColor", "stroke-width": "1.4", ...sx(iconStroke.w140) }),
 					),
 				h.div.attrs(sx(styles.headText)).children(
 					h.h3.attrs({ id: titleId, ...sx(styles.title) }).children(

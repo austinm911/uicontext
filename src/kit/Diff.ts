@@ -6,7 +6,8 @@ import { contract } from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-DIFF: before and after, for text or code. Lines are compared with Myers' algorithm and the words
 // inside a changed line with it again, so a one-word edit reads as one word. Removed text is a real
@@ -291,12 +292,12 @@ const styles = stylex.create({
 		containerType: "inline-size",
 		display: "flex",
 		flexDirection: "column",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		overflow: "clip",
 		fontSize: font.sm,
 		minWidth: 0,
@@ -313,7 +314,7 @@ const styles = stylex.create({
 		paddingInline: { default: space.lg, [tiny]: space.md },
 		backgroundColor: color.panel,
 	},
-	headRule: { borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
+	headRule: { borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	fold: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -324,7 +325,7 @@ const styles = stylex.create({
 		marginInlineStart: { default: -4, [coarse]: -12 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
@@ -389,14 +390,14 @@ const styles = stylex.create({
 	addedWord: {
 		backgroundColor: `color-mix(in srgb, ${color.success} 22%, transparent)`,
 		textDecoration: "none",
-		borderRadius: 2,
+		borderRadius: `calc(${corner.tag} - 4px)`,
 		color: "inherit",
 	},
 	removedWord: {
 		backgroundColor: `color-mix(in srgb, ${color.danger} 18%, transparent)`,
 		textDecorationLine: "line-through",
 		textDecorationColor: `color-mix(in srgb, ${color.danger} 60%, transparent)`,
-		borderRadius: 2,
+		borderRadius: `calc(${corner.tag} - 4px)`,
 		color: "inherit",
 	},
 	plain: { textDecoration: "none", color: "inherit", backgroundColor: "transparent" },
@@ -404,7 +405,7 @@ const styles = stylex.create({
 	colSign: { width: 20 },
 	hunkCell: {
 		padding: 0,
-		borderBlockWidth: 1,
+		borderBlockWidth: stroke.hairline,
 		borderBlockStyle: "solid",
 		borderBlockColor: color.line,
 	},
@@ -436,15 +437,15 @@ const styles = stylex.create({
 		fontFamily: font.sans,
 		backgroundColor: color.raised,
 	},
-	gapRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.md, minHeight: 32 },
+	gapRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: space.md, minHeight: `calc(${density.row} - 4px)` },
 	more: {
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		minHeight: { default: 28, [coarse]: 40 },
+		minHeight: { default: `calc(${density.control} - 4px)`, [coarse]: 40 },
 		paddingInline: space.xs,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -473,7 +474,7 @@ const styles = stylex.create({
 		height: 20.8,
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: color.info,
 		color: color.panel,
 		cursor: "pointer",
@@ -488,10 +489,10 @@ const styles = stylex.create({
 		gap: 3,
 		height: 20,
 		paddingInline: space.sm,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		fontFamily: font.sans,
@@ -507,7 +508,7 @@ const styles = stylex.create({
 	threadCell: {
 		paddingBlock: space.md,
 		paddingInline: { default: space.lg, [tiny]: space.sm },
-		borderBlockWidth: 1,
+		borderBlockWidth: stroke.hairline,
 		borderBlockStyle: "solid",
 		borderBlockColor: color.line,
 		backgroundColor: color.raised,
@@ -569,12 +570,12 @@ const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean) => {
 const Chevron = <M>(h: Html.H<M>, folded: boolean) =>
 	h.svg
 		.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevron, folded && styles.chevronFolded) })
-		.children(h.path.attrs({ d: "M3 4.5 6 7.5 9 4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d: "M3 4.5 6 7.5 9 4.5", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 const CommentGlyph = <M>(h: Html.H<M>) =>
 	h.svg
 		.attrs({ width: "11", height: "11", viewBox: "0 0 16 16", "aria-hidden": "true" })
-		.children(h.path.attrs({ d: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 // ---------------------------------------------------------------------------
 // The component
@@ -1435,10 +1436,10 @@ const fileStyles = stylex.create({
 		overscrollBehavior: "contain",
 		margin: 0,
 		padding: space.xs,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		listStyle: "none",
 		fontSize: font.sm,
@@ -1466,7 +1467,7 @@ const fileStyles = stylex.create({
 		minHeight: { default: 30, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: font.mono,
@@ -1502,15 +1503,15 @@ const fileStyles = stylex.create({
 		display: { default: "inline-flex", "@container files (max-width: 640px)": "none" },
 		marginInlineStart: "auto",
 		padding: 2,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	segment: {
-		minHeight: { default: 26, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -1519,7 +1520,7 @@ const fileStyles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: shadow.sm },
+	segmentOn: { backgroundColor: color.panel, color: color.fg, boxShadow: elevation.control },
 })
 
 type TreeNode = { readonly name: string; readonly path: string; readonly folders: Array<TreeNode>; readonly files: Array<ChangedFile> }

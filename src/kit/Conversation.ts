@@ -13,13 +13,14 @@ import { Avatar } from "../Glyph.ts"
 import { Menu as KitMenu } from "@effect/ui-kit"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
 import { FileName } from "./FileList.ts"
 import { Citation, splitCitations, CiteChip } from "./Cite.ts"
 import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-CONVERSATION: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
@@ -208,9 +209,9 @@ const styles = stylex.create({
 		maxInlineSize: "min(16rem, 100%)",
 		minBlockSize: 32,
 		paddingInline: space.sm,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		color: color.fg,
 		fontSize: font.xs,
 		textDecoration: "none",
@@ -273,7 +274,7 @@ const styles = stylex.create({
 		maxWidth: "min(85%, 34rem)",
 		paddingBlock: 10,
 		paddingInline: 16,
-		borderRadius: 20,
+		borderRadius: `calc(${corner.card} + 8px)`,
 		backgroundColor: color.selected,
 		color: color.fg,
 	},
@@ -287,9 +288,9 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: 1,
 		padding: 2,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.overlay,
-		boxShadow: shadow.md,
+		boxShadow: elevation.raised,
 		opacity: {
 			default: 0,
 			":focus-within": 1,
@@ -305,7 +306,7 @@ const styles = stylex.create({
 	// on touch screens the bar sits under the message instead of floating over the one above
 	toolsTouch: {
 		position: { default: "absolute", "@media (hover: none)": "static" },
-		boxShadow: { default: shadow.md, "@media (hover: none)": "none" },
+		boxShadow: { default: elevation.raised, "@media (hover: none)": "none" },
 		backgroundColor: { default: color.overlay, "@media (hover: none)": "transparent" },
 		alignSelf: { default: "auto", "@media (hover: none)": "flex-start" },
 	},
@@ -327,11 +328,11 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		// a fingertip's target on touch screens
-		height: { default: 28, "@media (pointer: coarse)": 40 },
-		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minWidth: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -369,8 +370,8 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		width: "min(100%, 34rem)",
 		padding: space.sm,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.lineStrong, ":focus-within": color.controlLine },
 		backgroundColor: color.panel,
@@ -378,7 +379,7 @@ const styles = stylex.create({
 	editField: {
 		boxSizing: "border-box",
 		width: "100%",
-		minHeight: 44,
+		minHeight: `calc(${density.control} + 12px)`,
 		maxHeight: 320,
 		margin: 0,
 		paddingBlock: space.xs,
@@ -421,21 +422,21 @@ const styles = stylex.create({
 		overflowY: "auto",
 		overscrollBehavior: "contain",
 		padding: space.xs,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.popover,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		outline: "none",
 	},
 	menuItem: {
 		display: "flex",
 		alignItems: "center",
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
+		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		fontSize: font.sm,
 		cursor: "default",
 		outline: "none",
@@ -444,7 +445,7 @@ const styles = stylex.create({
 	menuSeparator: { height: 1, marginBlock: space.xs, marginInline: `calc(-1 * ${space.xs})`, backgroundColor: color.line },
 	menuLabel: { paddingInline: space.md, paddingTop: space.xs, paddingBottom: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	artifacts: { display: "flex", flexDirection: "column", gap: space.sm, marginBlockStart: space.xs },
-	sources: { gap: space.sm, paddingInlineStart: space.xs, paddingInlineEnd: space.md, borderRadius: radius.full, boxShadow: `inset 0 0 0 1px ${color.line}`, fontVariantNumeric: "tabular-nums" },
+	sources: { gap: space.sm, paddingInlineStart: space.xs, paddingInlineEnd: space.md, borderRadius: corner.pill, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`, fontVariantNumeric: "tabular-nums" },
 	sourceMarks: { display: "inline-flex" },
 	sourceMark: {
 		display: "grid",
@@ -452,7 +453,7 @@ const styles = stylex.create({
 		width: 18,
 		height: 18,
 		marginInlineStart: { default: -5, ":first-child": 0 },
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		boxShadow: `0 0 0 2px ${color.panel}`,
 		color: color.muted,
@@ -466,7 +467,7 @@ const styles = stylex.create({
 		display: "block",
 		width: 8,
 		height: 8,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.fg,
 		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 0.25, transform: "scale(0.9)" }, "50%": { opacity: 1, transform: "none" } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1s",
@@ -478,9 +479,9 @@ const styles = stylex.create({
 		display: "block",
 		width: 96,
 		height: 96,
-		borderRadius: radius.md,
+		borderRadius: `calc(${corner.card} - 4px)`,
 		overflow: "hidden",
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		backgroundColor: color.raised,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
@@ -495,8 +496,8 @@ const styles = stylex.create({
 		width: "min(100%, 34rem)",
 		marginBlockStart: space.xs,
 		padding: space.lg,
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
@@ -509,10 +510,10 @@ const styles = stylex.create({
 		alignItems: "center",
 		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -532,10 +533,10 @@ const styles = stylex.create({
 		maxHeight: 160,
 		paddingBlock: space.sm,
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: { default: color.lineStrong, ":focus": color.controlLine },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		resize: "none",
 		fieldSizing: "content",
 		backgroundColor: "transparent",
@@ -748,7 +749,7 @@ const branchPager = <M>(
 			.disabled(disabled)
 			.children(
 				h.svg.attrs({ viewBox: "0 0 12 12", width: "12", height: "12", fill: "none", "aria-hidden": "true" }).children(
-					h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+					h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 				),
 			)
 	return h.div

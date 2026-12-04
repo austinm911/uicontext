@@ -10,7 +10,7 @@ import { Detail } from "../../../kit/Detail.ts"
 import { Edit } from "../../../kit/Property.ts"
 import { Empty, Skeleton } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../shared/Frame.ts"
 import {
 	type CompanyDetail,
@@ -90,7 +90,7 @@ const styles = stylex.create({
 	line: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	link: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, fontWeight: 500, textDecoration: "none" },
 	figures: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.md },
-	figure: { display: "grid", gap: space.xxs, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
+	figure: { display: "grid", gap: space.xxs, padding: space.lg, borderRadius: corner.card, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	figureLabel: { fontSize: font.xs, color: color.muted },
 	figureValue: { fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" },
 })

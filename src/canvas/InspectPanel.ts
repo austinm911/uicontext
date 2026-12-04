@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../CopyButton.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import type { Paint, Shape } from "./Scene.ts"
 
@@ -82,7 +82,7 @@ const styles = stylex.create({
 	specs: { display: "grid", gridTemplateColumns: "88px minmax(0, 1fr)", columnGap: space.md, rowGap: space.sm, margin: 0 },
 	term: { margin: 0, color: color.faint },
 	value: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
-	chip: { flexShrink: 0, width: 12, height: 12, borderRadius: 3, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
+	chip: { flexShrink: 0, width: 12, height: 12, borderRadius: `calc(${corner.tag} - 3px)`, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
 	token: { color: color.muted },
 	code: {
 		margin: 0,
@@ -90,7 +90,7 @@ const styles = stylex.create({
 		maxHeight: 260,
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
 		fontSize: font.xs,

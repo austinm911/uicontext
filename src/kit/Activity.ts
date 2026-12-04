@@ -7,7 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { formatTime, relativeTime } from "../domain/Time.ts"
 import { mirrorInRtl } from "../Direction.ts"
@@ -261,14 +261,14 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 19,
 		height: 19,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.panel,
 		boxShadow: `0 0 0 3px ${color.panel}`,
 		color: color.agent,
 		fontSize: font.xs,
 	},
 	body: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0, flexGrow: 1, paddingTop: 1 },
-	entry: { borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+	entry: { borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	line: {
 		margin: 0,
 		display: "flex",
@@ -289,7 +289,7 @@ const styles = stylex.create({
 	detail: {
 		margin: 0,
 		paddingInlineStart: space.md,
-		borderInlineStartWidth: 1,
+		borderInlineStartWidth: stroke.hairline,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.line,
 		color: color.muted,
@@ -312,7 +312,7 @@ const styles = stylex.create({
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	skeleton: { height: 12, marginBlock: space.md, borderRadius: radius.sm, backgroundColor: color.hover },
+	skeleton: { height: 12, marginBlock: space.md, borderRadius: corner.tag, backgroundColor: color.hover },
 	empty: { color: color.faint },
 	restoreNote: { margin: 0, fontSize: font.xs, color: color.muted },
 	day: { display: "flex", flexDirection: "column", marginTop: { default: 0, ":not(:first-of-type)": space.md } },
@@ -327,7 +327,7 @@ const styles = stylex.create({
 	},
 	more: {
 		alignSelf: "flex-start",
-		minHeight: { default: 24, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",

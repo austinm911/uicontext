@@ -6,8 +6,9 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { keyedChange, motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
+import { iconStroke } from "./IconStroke.ts"
 
 // TimeZonePicker: every IANA time zone, found by what people know: a city ("berlin", "são paulo"),
 // a region, a zone's name ("pacific"), its abbreviation ("CET") or its offset ("+5:30", "utc-3").
@@ -30,16 +31,16 @@ const styles = stylex.create({
 		gap: space.md,
 		inlineSize: "100%",
 		minInlineSize: 0,
-		minBlockSize: { default: 36, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
-		borderWidth: 1,
+		borderWidth: stroke.control,
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
 			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-visible": color.fg,
 		},
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":disabled": color.raised },
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: "inherit",
@@ -61,23 +62,23 @@ const styles = stylex.create({
 		flexDirection: "column",
 		inlineSize: "min(max(var(--anchor-width, 20rem), 20rem), calc(100vw - 16px))",
 		maxBlockSize: "min(24rem, var(--available-height, 24rem))",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		overflow: "hidden",
 	},
 	search: {
 		boxSizing: "border-box",
 		flexShrink: 0,
 		inlineSize: "100%",
-		blockSize: { default: 40, "@media (pointer: coarse)": 48 },
+		blockSize: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 48 },
 		paddingInline: space.lg,
 		borderWidth: 0,
-		borderBottomWidth: 1,
+		borderBottomWidth: stroke.control,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		backgroundColor: "transparent",
@@ -94,10 +95,10 @@ const styles = stylex.create({
 		gridTemplateColumns: "minmax(0, 1fr) auto",
 		columnGap: space.md,
 		alignItems: "center",
-		minBlockSize: { default: 40, "@media (pointer: coarse)": 48 },
+		minBlockSize: { default: `calc(${density.control} + 8px)`, "@media (pointer: coarse)": 48 },
 		paddingInline: space.md,
 		paddingBlock: space.xs,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":is([data-highlighted])": color.hover },
 		cursor: "default",
 	},
@@ -217,7 +218,7 @@ export const TimeZonePicker = Html.component({
 		const ordered = [...matches.filter((o) => o.zone === local), ...matches.filter((o) => o.zone !== local)]
 		const byZone = new Map(options.map((o) => [o.zone, o]))
 		const svg = (d: string) =>
-			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "aria-hidden": "true" }).children(h.path.attrs({ d }))
+			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w140) }).children(h.path.attrs({ d }))
 		return Combobox(h, {
 			props: {
 				open: model.open,

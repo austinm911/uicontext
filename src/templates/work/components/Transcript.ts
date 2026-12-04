@@ -8,7 +8,7 @@ import { PermissionRequest } from "../../../kit/PermissionSheet.ts"
 import { RunSummary } from "../../../kit/RunSummary.ts"
 import { Thinking } from "../../../kit/Stream.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
@@ -29,7 +29,7 @@ const styles = stylex.create({
 	plan: { color: color.fg },
 	working: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 24 },
 	event: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.sm, marginInline: `calc(-1 * ${space.sm})`, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: 32, paddingInline: space.sm, marginInline: `calc(-1 * ${space.sm})`, borderRadius: corner.control,
 		color: color.muted, fontSize: font.sm, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

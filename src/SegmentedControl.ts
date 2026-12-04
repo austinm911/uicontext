@@ -3,7 +3,7 @@ import { RadioGroup as KitRadioGroup } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
-import { color, font, motion, radius, shadow, space } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Segmented Control: a compact row of two to eight mutually exclusive choices, such as List and
 // Board, or Day, Week and Month, with a raised indicator that slides to the picked one. It is a
@@ -33,29 +33,29 @@ const styles = stylex.create({
 		gridAutoColumns: "minmax(0, 1fr)",
 		alignItems: "stretch",
 		padding: 2,
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		isolation: "isolate",
 		maxInlineSize: "100%",
 	},
 	full: { display: "grid", inlineSize: "100%" },
-	md: { height: { default: 32, "@media (pointer: coarse)": 40 } },
-	sm: { height: { default: 28, "@media (pointer: coarse)": 36 } },
+	md: { height: { default: density.control, "@media (pointer: coarse)": 40 } },
+	sm: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 } },
 	indicator: {
 		position: "absolute",
 		zIndex: -1,
 		insetBlock: 2,
 		insetInlineStart: 2,
 		boxSizing: "border-box",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.control,
 		// slides to the picked segment; with reduced motion, or when arrow keys pick (a focus-visible
 		// segment), it's just there
 		transitionProperty: "translate",
@@ -72,7 +72,7 @@ const styles = stylex.create({
 		margin: 0,
 		paddingInline: space.lg,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: "transparent",
 		color: { default: color.muted, ":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([data-checked])": color.fg },
 		fontFamily: "inherit",

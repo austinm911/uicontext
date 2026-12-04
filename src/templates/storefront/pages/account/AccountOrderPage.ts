@@ -9,7 +9,7 @@ import { Empty } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, moment, Pill, shopperStatus } from "../../components/Account.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { addressLines, arrival, countryOf, returnable, variantLabel, localDay } from "../../domain/Shop.ts"
@@ -48,9 +48,9 @@ const styles = stylex.create({
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 650, letterSpacing: "-0.02em", display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap" },
 	meta: { margin: 0, color: color.muted, fontSize: font.sm },
-	back: { color: color.muted, fontSize: font.sm, textDecoration: "none", borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	back: { color: color.muted, fontSize: font.sm, textDecoration: "none", borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	grid: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1.2fr) minmax(0, 1fr)", "@container (max-width: 760px)": "minmax(0, 1fr)" }, gap: space.xxl, alignItems: "start" },
-	card: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: radius.xl, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minInlineSize: 0 },
+	card: { display: "grid", gap: space.lg, padding: space.xl, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, minInlineSize: 0 },
 	cardTitle: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	text: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.55, overflowWrap: "anywhere" },
 	lines: { whiteSpace: "pre-line" },
@@ -59,10 +59,10 @@ const styles = stylex.create({
 	returnRow: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 6.5rem", alignItems: "center", gap: space.md },
 	returnLabel: { fontSize: font.sm, overflowWrap: "anywhere" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
-	success: { margin: 0, padding: space.lg, borderRadius: radius.md, backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`, color: color.fg, fontSize: font.sm, display: "grid", gap: space.xs },
+	success: { margin: 0, padding: space.lg, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`, color: color.fg, fontSize: font.sm, display: "grid", gap: space.xs },
 	actions: { display: "flex", gap: space.sm, flexWrap: "wrap" },
 	loading: { display: "grid", gap: space.lg },
-	box: { blockSize: 220, borderRadius: radius.xl },
+	box: { blockSize: 220, borderRadius: `calc(${corner.card} + 4px)` },
 })
 
 const ReturnDraft = Schema.Struct({ quantities: Schema.Record(Schema.String, Schema.Number), reason: Schema.String, busy: Schema.Boolean, error: Schema.NullOr(Schema.String) })

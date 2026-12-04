@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "../domain/Format.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { diffLines } from "./Diff.ts"
 
 // K-DIFF-STAT: the size of a change, "+297 −2", in green and red. It goes everywhere a change is
@@ -63,8 +63,8 @@ const styles = stylex.create({
 	boxed: {
 		paddingInline: space.sm,
 		paddingBlock: 1,
-		borderRadius: radius.sm,
-		borderWidth: 1,
+		borderRadius: corner.tag,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "../saas/Icons.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
 
@@ -72,7 +72,7 @@ export const sectionStyles = stylex.create({
 	actionsCenter: { justifyContent: "center" },
 	// marketing buttons sit a step above the app's largest, and stretch to the width on a phone
 	action: {
-		height: 44,
+		height: `calc(${density.control} + 12px)`,
 		paddingInline: 20,
 		fontSize: 15,
 		textDecoration: "none",
@@ -80,7 +80,7 @@ export const sectionStyles = stylex.create({
 	},
 	list: { margin: 0, padding: 0, listStyle: "none" },
 	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	focus: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: radius.sm },
+	focus: { outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, borderRadius: corner.tag },
 	textLink: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -122,7 +122,7 @@ export const sectionStyles = stylex.create({
 		flexShrink: 0,
 		inlineSize: 28,
 		blockSize: 28,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.fg,
 		color: color.panel,
 		fontSize: font.base,
@@ -137,18 +137,18 @@ const shotStyles = stylex.create({
 		containerType: "inline-size",
 		overflow: "hidden",
 		inlineSize: "100%",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
-		borderRadius: { default: radius.lg, "@container (min-width: 768px)": radius.xl },
+		borderRadius: { default: corner.card, "@container (min-width: 768px)": `calc(${corner.card} + 4px)` },
 		backgroundColor: color.app,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		// the screen's own type, whatever the section sets
 		fontSize: font.base,
 		lineHeight: "normal",
 		textAlign: "start",
 	},
-	bare: { boxShadow: "none", borderRadius: radius.lg },
+	bare: { boxShadow: "none", borderRadius: corner.card },
 	// a tall screen is cut at the size's height; a short one keeps its own
 	clip: { overflow: "hidden" },
 	clipDesktop: { maxBlockSize: "calc(100cqi * 800 / 1280)" },

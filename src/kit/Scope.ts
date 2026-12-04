@@ -8,7 +8,7 @@ import { allows, Can } from "../domain/Permission.ts"
 import { field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 
 // K-SCOPE: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -227,7 +227,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 20,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: 500,
 		whiteSpace: "nowrap",
@@ -249,7 +249,7 @@ const styles = stylex.create({
 		gap: space.md,
 		paddingBlock: space.sm,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
 		transitionProperty: "background-color",
@@ -258,7 +258,7 @@ const styles = stylex.create({
 	},
 	optionChecked: {
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	optionDisabled: { cursor: "not-allowed", color: color.faint, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } } },
 	radio: {
@@ -282,7 +282,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
 	},
-	select: { alignSelf: "flex-start", minWidth: 220, height: 32, borderRadius: radius.md },
+	select: { alignSelf: "flex-start", minWidth: 220, height: density.control, borderRadius: corner.control },
 	note: { margin: 0, color: color.faint, fontSize: font.sm, lineHeight: 1.45 },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
 	// tree
@@ -294,7 +294,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		minHeight: 32,
 		paddingInline: space.sm,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		textDecoration: "none",
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -306,7 +306,7 @@ const styles = stylex.create({
 	overrides: {
 		flexShrink: 0,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.selected,
 		color: color.muted,
 		fontSize: font.xs,

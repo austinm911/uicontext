@@ -11,7 +11,7 @@ import { Prose } from "../../../../kit/Prose.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, font, radius, space } from "../../../../tokens.stylex.ts"
+import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -70,7 +70,7 @@ const styles = stylex.create({
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	body: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1fr)", "@container (max-width: 900px)": "minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },
 	pane: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.md } },
-	previewPane: { backgroundColor: color.app, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
+	previewPane: { backgroundColor: color.app, borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 	title: { fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", minBlockSize: 44 },
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	section: { width: "14rem", maxWidth: "100%" },
@@ -81,7 +81,7 @@ const styles = stylex.create({
 	previewMeta: { margin: 0, color: color.muted, fontSize: font.sm },
 	previewEmpty: { margin: 0, color: color.faint, fontSize: font.sm },
 	paper: { display: "grid", gap: space.md, maxWidth: "65ch" },
-	link: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, padding: space.sm, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.xs, color: color.muted },
+	link: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, padding: space.sm, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.xs, color: color.muted },
 	url: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: font.mono },
 	paneSwitch: { display: { default: "none", "@container (max-width: 900px)": "flex" } },
 	hide: { display: "none" },

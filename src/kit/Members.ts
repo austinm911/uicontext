@@ -11,7 +11,7 @@ import { Avatar } from "../Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
 
 // K-MEMBERS: a workspace's people and invitations. Who is here with their role, searchable once the
@@ -293,12 +293,12 @@ const styles = stylex.create({
 		margin: 0,
 		padding: 0,
 		listStyle: "none",
-		borderRadius: radius.lg,
-		borderWidth: 1,
+		borderRadius: corner.card,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		overflow: "clip",
 	},
 	person: {
@@ -328,7 +328,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 20,
 		paddingInline: space.sm,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		fontSize: font.xs,
 		fontWeight: 500,
 		backgroundColor: color.selected,
@@ -336,7 +336,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	controls: { display: "flex", alignItems: "center", gap: space.sm, marginInlineStart: "auto" },
-	select: { width: "auto", minWidth: 128, height: { default: 28, "@media (pointer: coarse)": 40 }, borderRadius: radius.md },
+	select: { width: "auto", minWidth: 128, height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, borderRadius: corner.control },
 	invitee: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -344,8 +344,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 28,
 		height: 28,
-		borderRadius: radius.full,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		borderRadius: corner.pill,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		borderStyle: "dashed",
 		color: color.faint,
 		fontSize: font.sm,
@@ -362,9 +362,9 @@ const styles = stylex.create({
 		flexBasis: 200,
 		minWidth: 0,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontFamily: font.mono,
 		fontVariantLigatures: "none",
 		fontSize: font.sm,

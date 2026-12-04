@@ -5,7 +5,7 @@ import { formatStamp } from "../../../domain/Time.ts"
 import { AgentGroup, AgentList, AgentRow } from "../../../kit/AgentList.ts"
 import { PersonaAvatar } from "../../../kit/Persona.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
 import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
 import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, scheduleHref, todayHref } from "../routes.ts"
@@ -21,7 +21,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, paddingBlock: space.md },
 	nav: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md },
 	link: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: { default: 32, [coarse]: 40 }, paddingInline: space.md, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: { default: density.control, [coarse]: 40 }, paddingInline: space.md, borderRadius: corner.control,
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		fontSize: font.sm, fontWeight: 500, textDecoration: "none",
@@ -31,7 +31,7 @@ const styles = stylex.create({
 	},
 	current: { color: color.fg, backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	count: { flexShrink: 0, minWidth: 18, paddingInline: 5, borderRadius: radius.full, backgroundColor: color.info, color: "white", fontSize: 11, fontWeight: 600, lineHeight: "18px", textAlign: "center", fontVariantNumeric: "tabular-nums", boxSizing: "border-box" },
+	count: { flexShrink: 0, minWidth: 18, paddingInline: 5, borderRadius: corner.pill, backgroundColor: color.info, color: "white", fontSize: 11, fontWeight: 600, lineHeight: "18px", textAlign: "center", fontVariantNumeric: "tabular-nums", boxSizing: "border-box" },
 	search: { position: "relative", display: "flex", alignItems: "center", marginInline: space.md, color: color.faint },
 	searchIcon: { position: "absolute", insetInlineStart: 10, display: "flex", pointerEvents: "none" },
 	input: { width: "100%", minWidth: 0, paddingInlineStart: 32, borderColor: { default: "transparent", ":focus-visible": color.fg },
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5, overflowWrap: "anywhere" },
 	heading: { display: "flex", alignItems: "center", justifyContent: "space-between", margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	groups: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
-	group: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md, color: color.fg, textDecoration: "none",
+	group: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: `calc(${corner.card} - 4px)`, color: color.fg, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	faces: { display: "flex", flexShrink: 0, width: 40 },
@@ -48,11 +48,11 @@ const styles = stylex.create({
 	groupText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
 	groupName: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	groupPreview: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	dot: { flexShrink: 0, width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.info },
-	plus: { display: "grid", placeItems: "center", width: { default: 24, [coarse]: 36 }, height: { default: 24, [coarse]: 36 }, borderRadius: radius.sm, color: color.muted, textDecoration: "none",
+	dot: { flexShrink: 0, width: 8, height: 8, borderRadius: corner.pill, backgroundColor: color.info },
+	plus: { display: "grid", placeItems: "center", width: { default: 24, [coarse]: 36 }, height: { default: 24, [coarse]: 36 }, borderRadius: corner.tag, color: color.muted, textDecoration: "none",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	foot: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md, paddingTop: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
-	me: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontSize: 10, fontWeight: 600 },
+	foot: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md, paddingTop: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	me: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: corner.pill, backgroundColor: color.selected, color: color.fg, fontSize: 10, fontWeight: 600 },
 })
 
 const initials = (name: string) => name.split(/\s+/u).filter((w) => w !== "").map((w) => w[0]!).join("").slice(0, 2).toUpperCase()

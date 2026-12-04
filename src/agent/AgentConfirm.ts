@@ -5,7 +5,7 @@ import { Clock, Context, Deferred, Duration, Effect, Layer, Schema, Stream, Subs
 import { Button } from "../Button.ts"
 import { Dialog, DialogFooter } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
-import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
 
@@ -266,9 +266,9 @@ const styles = stylex.create({
 		margin: 0,
 		paddingBlock: space.md,
 		paddingInline: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 1px ${color.line}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontSize: font.sm,
 	},
 	name: { color: color.muted },
@@ -282,13 +282,13 @@ const styles = stylex.create({
 	preview: {
 		boxSizing: "border-box",
 		inlineSize: "min(100%, 400px)",
-		borderWidth: 1,
+		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontSize: font.base,
 		textAlign: "start",
 	},

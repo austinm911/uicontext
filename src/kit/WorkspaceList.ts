@@ -5,9 +5,10 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Kbd } from "../Kbd.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // K-WORKSPACE-LIST: the sidebar of an app that runs many agents at once, each in its own workspace
 // (a branch or a worktree), grouped by repository. A row says what the workspace is, where its agent
@@ -151,10 +152,10 @@ const styles = stylex.create({
 		gap: space.xs,
 		inlineSize: "100%",
 		minWidth: 0,
-		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
 		paddingInline: space.sm,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
@@ -180,7 +181,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		paddingInline: space.md,
 		paddingBlock: { default: space.sm, "@media (pointer: coarse)": space.md },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.muted,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		textDecoration: "none",
@@ -201,7 +202,7 @@ const styles = stylex.create({
 	bad: { color: color.danger, fontWeight: 500 },
 	good: { color: color.success, fontWeight: 500 },
 	done: { color: color.done },
-	unread: { flexShrink: 0, inlineSize: 7, blockSize: 7, borderRadius: radius.full, backgroundColor: color.info },
+	unread: { flexShrink: 0, inlineSize: 7, blockSize: 7, borderRadius: corner.pill, backgroundColor: color.info },
 	archive: {
 		position: "absolute",
 		insetInlineEnd: space.xs,
@@ -212,7 +213,7 @@ const styles = stylex.create({
 		blockSize: { default: 24, "@media (pointer: coarse)": 36 },
 		padding: 0,
 		borderWidth: 0,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
@@ -233,10 +234,10 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		inlineSize: "100%",
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": 44 },
 		paddingInline: space.md,
 		borderWidth: 0,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
@@ -269,7 +270,7 @@ const paths = {
 
 const Glyph = <M>(h: Html.H<M>, d: string, ...style: ReadonlyArray<Style>) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(...style) })
-		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }))
+		.children(h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }))
 
 /** The mark at a row's start: what the agent is doing, at a glance. */
 export const WorkspaceGlyph = <M>(h: Html.H<M>, status: WorkspaceStatus) => {

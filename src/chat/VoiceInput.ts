@@ -3,7 +3,8 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
-import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { iconStroke } from "../IconStroke.ts"
 
 // Voice Input: talk instead of typing. Press the mic and let go to keep listening (then Send or
 // Cancel), or hold it, talk, and let go to send. While it listens it covers the box it sits in (the
@@ -190,7 +191,7 @@ const iconButton = {
 	height: { default: 32, "@media (pointer: coarse)": 40 },
 	padding: 0,
 	borderWidth: 0,
-	borderRadius: radius.full,
+	borderRadius: corner.pill,
 	fontFamily: "inherit",
 	cursor: "pointer",
 	transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -224,7 +225,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderRadius: "inherit",
 		backgroundColor: color.panel,
-		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: "scale(0.98)" } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
 		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,
@@ -236,7 +237,7 @@ const styles = stylex.create({
 	bar: {
 		width: 3,
 		height: 28,
-		borderRadius: 2,
+		borderRadius: `calc(${corner.tag} - 4px)`,
 		backgroundColor: color.fg,
 		transform: "scaleY(0.08)",
 		transformOrigin: "center",
@@ -267,9 +268,9 @@ const styles = stylex.create({
 		width: 8,
 		height: 8,
 		flexShrink: 0,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		backgroundColor: color.danger,
-		boxShadow: shadow.sm,
+		boxShadow: elevation.card,
 		animationName: { default: stylex.keyframes({ "50%": { opacity: 0.35 } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.2s",
 		animationIterationCount: "infinite",
@@ -278,7 +279,7 @@ const styles = stylex.create({
 
 const Icon = <M>(h: Html.H<M>, d: string, size = 16) =>
 	h.svg.attrs({ width: String(size), height: String(size), viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
-		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
+		h.path.attrs({ d, stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w160) }),
 	)
 const micPath = "M8 2a2 2 0 0 0-2 2v4a2 2 0 0 0 4 0V4a2 2 0 0 0-2-2Zm-4.5 6a4.5 4.5 0 0 0 9 0M8 12.5V14.5"
 

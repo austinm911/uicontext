@@ -5,7 +5,7 @@ import { chart } from "../../../charts/chart.stylex.ts"
 import type { Item } from "../../../domain/Record.ts"
 import { GlyphView } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { addDays, burnUp, type Cycle, daysBetween, cycleState, cycleTotals, weekdaysLeft } from "../domain/Workspace.ts"
 
 // A cycle's progress, as the cycles list and the cycle page show it: how full it is against the
@@ -18,7 +18,7 @@ const styles = stylex.create({
 	statLabel: { display: "flex", alignItems: "center", gap: space.sm, color: color.muted, fontSize: font.sm },
 	statValue: { margin: 0, fontSize: font.lg, fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	statShare: { color: color.faint, fontSize: font.sm, fontWeight: 400 },
-	swatch: { width: 8, height: 8, borderRadius: radius.sm, flexShrink: 0 },
+	swatch: { width: 8, height: 8, borderRadius: corner.tag, flexShrink: 0 },
 	scope: { backgroundColor: chart.quiet },
 	started: { backgroundColor: chart.s4 },
 	completed: { backgroundColor: chart.s7 },
