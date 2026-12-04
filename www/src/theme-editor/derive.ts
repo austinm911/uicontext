@@ -1,8 +1,12 @@
 import { chart, series } from "../../../src/charts/chart.stylex.ts"
-import { choice, color, font, priority, radius, shadow, space, status } from "../../../src/tokens.stylex.ts"
-import { type Pair, semantic } from "../../../tokens/source.ts"
+import type { ThemeValues } from "../../../src/themeValues.ts"
+import {
+	choice, color, corner, density, elevation, family, font, icon, priority, radius, shadow, signal, space, status, stroke, surface, tempo,
+	typography, weight,
+} from "../../../src/tokens.stylex.ts"
+import { type Pair, type RoleGroups, roleValues, semantic, themes, type Typography, typeRoles } from "../../../tokens/source.ts"
 import { contrast, fromOklch, reachContrast, textOn, toOklch } from "./color.ts"
-import { type ColorToken, fonts, grays, type Mode, type StatusKey, StatusKey as StatusKeys, type ThemeSpec } from "./spec.ts"
+import { type ColorToken, curves, fonts, grays, type Mode, type StatusKey, StatusKey as StatusKeys, type ThemeSpec } from "./spec.ts"
 
 // Every token value from a ThemeSpec: the neutrals bent toward a gray family, lines pushed from or
 // pulled toward their surface, the accent and status colors made to read in both modes, then the
@@ -24,7 +28,21 @@ export interface Tokens {
 	readonly shadow: Colors<typeof semantic.shadow>
 	readonly chart: Colors<typeof chartDefaults>
 	readonly series: { readonly color: Pair }
+	readonly surface: RoleGroups["surface"]
+	readonly signal: RoleGroups["signal"]
+	readonly family: RoleGroups["family"]
+	readonly typography: Typography
+	readonly weight: RoleGroups["weight"]
+	readonly stroke: RoleGroups["stroke"]
+	readonly corner: RoleGroups["corner"]
+	readonly elevation: RoleGroups["elevation"]
+	readonly density: RoleGroups["density"]
+	readonly icon: RoleGroups["icon"]
+	readonly tempo: RoleGroups["tempo"]
 }
+
+/** The groups a design language adds, in the order the token file defines them. */
+export const roleGroupNames = ["surface", "signal", "family", "typography", "weight", "stroke", "corner", "elevation", "density", "icon", "tempo"] as const
 
 const p = (light: string, dark: string): Pair => ({ light, dark })
 
@@ -133,6 +151,130 @@ const px = (n: number) => `${Math.round(n)}px`
 const scaleShadow = (value: string, k: number) =>
 	value.replace(/\/ ([\d.]+)\)/gu, (_, a: string) => `/ ${Math.round(Math.min(1, Number(a) * k) * 1000) / 1000})`)
 
+const samePair = (a: Pair, b: Pair) => a.light === b.light && a.dark === b.dark
+const pxOf = (value: string) => Number.parseFloat(value)
+const rgbOf = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(" ")
+
+/** An elevation recipe, from the ink it casts in each mode. */
+const elevationRecipe = (style: Exclude<ThemeSpec["elevation"], "auto">, ink: Pair): Pick<RoleGroups["elevation"], "card" | "menu" | "modal" | "blur" | "opacity"> => {
+	const both = (f: (rgb: string, mode: Mode) => string): Pair => ({ light: f(rgbOf(ink.light), "light"), dark: f(rgbOf(ink.dark), "dark") })
+	const ring = (mode: Mode, a: number) => (mode === "light" ? `rgb(0 0 0 / ${a})` : `rgb(255 255 255 / ${a})`)
+	const drop = (mode: Mode, a: number) => `rgb(0 0 0 / ${mode === "light" ? a : Math.min(0.8, a * 4)})`
+	switch (style) {
+		case "soft":
+			return { card: semantic.shadow.md, menu: semantic.shadow.lg, modal: both((_, m) => `0 0 0 1px ${ring(m, 0.06)}, 0 16px 32px -8px ${drop(m, 0.12)}, 0 32px 64px -16px ${drop(m, 0.18)}`), blur: "0px", opacity: "1" }
+		case "ring":
+			return {
+				card: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.14)}`),
+				menu: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.16)}, 0 8px 24px ${drop(m, 0.08)}`),
+				modal: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.18)}, 0 24px 64px ${drop(m, 0.14)}`),
+				blur: "0px",
+				opacity: "1",
+			}
+		case "flat":
+			return {
+				card: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.08 : 0.07)}`),
+				menu: both((_, m) => `0 0 0 1px ${ring(m, m === "light" ? 0.1 : 0.09)}, 0 4px 12px ${drop(m, 0.06)}`),
+				modal: both((_, m) => `0 0 0 1px ${ring(m, 0.1)}, 0 8px 24px ${drop(m, 0.08)}`),
+				blur: "0px",
+				opacity: "1",
+			}
+		case "hard":
+			return {
+				card: both((rgb) => `0 0 0 2px rgb(${rgb} / 1), 2px 2px 0 2px rgb(${rgb} / 1)`),
+				menu: both((rgb) => `0 0 0 2px rgb(${rgb} / 1), 4px 4px 0 2px rgb(${rgb} / 1)`),
+				modal: both((rgb) => `0 0 0 2px rgb(${rgb} / 1), 6px 6px 0 2px rgb(${rgb} / 1)`),
+				blur: "0px",
+				opacity: "1",
+			}
+		case "glass":
+			return {
+				card: both((_, m) => `0 0 0 1px rgb(255 255 255 / ${m === "light" ? 0.6 : 0.1}), 0 1px 3px ${drop(m, 0.08)}`),
+				menu: both((_, m) => `0 0 0 1px rgb(255 255 255 / ${m === "light" ? 0.7 : 0.12}), 0 10px 30px ${drop(m, 0.16)}`),
+				modal: both((_, m) => `0 0 0 1px rgb(255 255 255 / ${m === "light" ? 0.8 : 0.14}), 0 24px 60px ${drop(m, 0.25)}`),
+				blur: "40px",
+				opacity: "0.74",
+			}
+	}
+}
+
+/**
+ * The design language's roles under the person's choices. A surface keeps the language's own value
+ * while its color matches the language's; once the person changes that color, the role follows it.
+ */
+const deriveRoles = (spec: ThemeSpec, c: Colors<typeof semantic.color>, sans: string, mono: string): Omit<Tokens, "color" | "status" | "priority" | "choice" | "font" | "space" | "radius" | "shadow" | "chart" | "series"> => {
+	const base = roleValues(spec.language)
+	const own: Colors<typeof semantic.color> = spec.language === "default" ? semantic.color : themes[spec.language].color
+	const role = (key: keyof RoleGroups["surface"], token: ColorToken): Pair => (samePair(c[token], own[token]) ? base.surface[key] : c[token])
+	const tinted = spec.language === "default" ? mapPair(base.surface.sidebar, (hex) => tint(hex, spec.gray)) : base.surface.sidebar
+	const sig = (key: keyof RoleGroups["signal"]): Pair => (samePair(c[key], own[key]) ? base.signal[key] : c[key])
+
+	// type: the language's scale, moved to the body size and contrast chosen, with the serif where asked
+	const body = pxOf(base.typography.body.size)
+	const t = spec.scale / 100
+	const resize = (size: number) => (size === body ? spec.baseSize : Math.round(spec.baseSize * (size / body) ** t))
+	const serifRoles: ReadonlyArray<(typeof typeRoles)[number]> = spec.serif === "headings" ? ["display", "pageTitle", "section"] : spec.serif === "prose" ? ["display", "pageTitle", "section", "body"] : []
+	const typographyOut = Object.fromEntries(typeRoles.map((name) => {
+		const r = base.typography[name]
+		const size = pxOf(r.size)
+		const next = resize(size)
+		const lineHeight = r.lineHeight.endsWith("px") ? `${next === size ? pxOf(r.lineHeight) : Math.round(pxOf(r.lineHeight) * (next / size))}px` : r.lineHeight
+		const fam = spec.serif === "auto" ? r.family : serifRoles.includes(name) ? "serif" : r.family === "serif" ? "sans" : r.family
+		return [name, { ...r, family: fam, size: `${next}px`, lineHeight }]
+	})) as unknown as Typography
+
+	const k = spec.radius / pxOf(base.corner.card)
+	const round = (value: string) => `${Math.round(pxOf(value) * k)}px`
+	const lift = spec.elevation === "auto" ? base.elevation : elevationRecipe(spec.elevation, c.fg)
+	const shadowK = spec.shadow / 100
+	const speed = (value: string) => `${Math.round(pxOf(value) * spec.speed / 100)}ms`
+	const gap = pxOf(base.density.row) - pxOf(base.density.control)
+	return {
+		surface: {
+			canvas: role("canvas", "app"),
+			sidebar: tinted,
+			card: role("card", "panel"),
+			elevated: role("elevated", "overlay"),
+			subtle: role("subtle", "hover"),
+			hairline: role("hairline", "line"),
+			ink: role("ink", "fg"),
+			inkMuted: role("inkMuted", "muted"),
+			accent: role("accent", "accent"),
+			accentInk: role("accentInk", "accentFg"),
+			focus: role("focus", "focusRing"),
+		},
+		signal: { success: sig("success"), warning: sig("warning"), danger: sig("danger"), info: sig("info") },
+		family: { sans, mono, serif: base.family.serif },
+		typography: typographyOut,
+		weight: base.weight,
+		stroke: { hairline: `${spec.hairline / 10}px`, control: spec.hairline >= 15 ? "2px" : base.stroke.control === "2px" ? "1px" : base.stroke.control },
+		corner: { tag: round(base.corner.tag), control: round(base.corner.control), card: round(base.corner.card), popover: round(base.corner.popover), modal: round(base.corner.modal), pill: base.corner.pill },
+		elevation: {
+			card: mapPair(lift.card, (v) => scaleShadow(v, shadowK)),
+			menu: mapPair(lift.menu, (v) => scaleShadow(v, shadowK)),
+			modal: mapPair(lift.modal, (v) => scaleShadow(v, shadowK)),
+			blur: lift.blur,
+			opacity: lift.opacity,
+		},
+		density: {
+			row: `${spec.row}px`,
+			control: `${Math.max(24, spec.row - gap)}px`,
+			sidebar: `${spec.sidebar}px`,
+			header: base.density.header,
+			content: `${spec.content}px`,
+			prose: base.density.prose,
+		},
+		icon: { size: base.icon.size, stroke: `${spec.iconStroke / 100}px` },
+		tempo: {
+			curve: spec.curve === "auto" ? base.tempo.curve : curves[spec.curve].value,
+			hover: speed(base.tempo.hover),
+			menu: speed(base.tempo.menu),
+			modal: speed(base.tempo.modal),
+			drawer: speed(base.tempo.drawer),
+		},
+	}
+}
+
 export const deriveTokens = (spec: ThemeSpec): Tokens => {
 	const c: Mutable<Colors<typeof semantic.color>> = { ...semantic.color }
 	for (const key of grayTokens) c[key] = mapPair(semantic.color[key], (hex) => tint(hex, spec.gray))
@@ -189,6 +331,7 @@ export const deriveTokens = (spec: ThemeSpec): Tokens => {
 	const r = spec.radius
 	const palette = chartPalette(c.accent, (mode) => [c.app[mode], c.panel[mode]])
 	return {
+		...deriveRoles(spec, c, fonts[spec.font].sans, fonts[spec.font].mono),
 		chart: palette,
 		series: { color: palette.s1 },
 		color: c,
@@ -220,10 +363,29 @@ export const shadowCss = (pair: Pair) => {
 	return split(pair.light).map((l, i) => `${l.geometry} light-dark(${l.rgb}, ${dark[i]?.rgb ?? l.rgb})`).join(", ")
 }
 
+/** The type scale as its StyleX variables hold it: `pageTitleSize`, with each family as its stack. */
+export const flatTypography = (typographyValues: Typography, families: RoleGroups["family"]): Readonly<Record<string, string>> =>
+	Object.fromEntries(typeRoles.flatMap((name) => {
+		const r = typographyValues[name]
+		return [[`${name}Family`, families[r.family]], [`${name}Size`, r.size], [`${name}Weight`, r.weight], [`${name}LineHeight`, r.lineHeight], [`${name}Tracking`, r.tracking]]
+	}))
+
 /** Each group's values as CSS, in the form the StyleX variables take. */
 export const cssValues = (tokens: Tokens): Readonly<Record<keyof Tokens, Readonly<Record<string, string>>>> => {
 	const colors = (g: Record<string, Pair>) => Object.fromEntries(Object.entries(g).map(([k, v]) => [k, lightDark(v)]))
+	const plain = (g: Readonly<Record<string, string | Pair>>) => Object.fromEntries(Object.entries(g).map(([k, v]) => [k, typeof v === "string" ? v : shadowCss(v)]))
 	return {
+		surface: colors(tokens.surface),
+		signal: colors(tokens.signal),
+		family: tokens.family,
+		typography: flatTypography(tokens.typography, tokens.family),
+		weight: tokens.weight,
+		stroke: tokens.stroke,
+		corner: tokens.corner,
+		elevation: plain(tokens.elevation),
+		density: tokens.density,
+		icon: tokens.icon,
+		tempo: tokens.tempo,
 		color: colors(tokens.color),
 		status: colors(tokens.status),
 		priority: colors(tokens.priority),
@@ -237,7 +399,32 @@ export const cssValues = (tokens: Tokens): Readonly<Record<keyof Tokens, Readonl
 	}
 }
 
-const variables = { color, status, priority, choice, font, space, radius, shadow, chart, series } as const
+const variables = {
+	color, status, priority, choice, font, space, radius, shadow, chart, series, surface, signal, family, typography, weight, stroke, corner, elevation, density, icon, tempo,
+} as const
+
+/** The tokens as a sheet reads them: every role, with a name and a summary. */
+export const themeValuesOf = (tokens: Tokens, spec: ThemeSpec, label = "Your theme"): ThemeValues => {
+	const base = spec.language === "default" ? null : themes[spec.language]
+	return {
+		name: "custom",
+		label,
+		summary: base === null ? "Your colors, type and shape over the default roles." : `Your colors, type and shape over ${base.label}’s roles.`,
+		signature: base === null ? "command-menu" : base.signature,
+		scheme: "system",
+		surface: tokens.surface,
+		signal: tokens.signal,
+		family: tokens.family,
+		typography: tokens.typography,
+		weight: tokens.weight,
+		stroke: tokens.stroke,
+		corner: tokens.corner,
+		elevation: tokens.elevation,
+		density: tokens.density,
+		icon: tokens.icon,
+		tempo: tokens.tempo,
+	}
+}
 
 /** The custom property behind a StyleX variable: `var(--x1a2b)` is `--x1a2b`. */
 const propertyOf = (variable: unknown) => (typeof variable === "string" ? /var\((--[^,)\s]+)/u.exec(variable)?.[1] : undefined)
