@@ -362,6 +362,13 @@ export const researchReport = (text: string): Omit<Report, "id" | "bot" | "at" |
 			links: [{ label: "Search results", href: `https://search.example/?q=${encodeURIComponent(text)}` }],
 		}
 
+/** One run of a routine, in the one shape every run has. */
+const runOf = (id: string, at: string, status: Run["status"], extra: { readonly reason?: string; readonly report?: string } = {}): Run => ({
+	id, at, status,
+	...(extra.reason === undefined ? {} : { reason: extra.reason }),
+	...(extra.report === undefined ? {} : { report: extra.report }),
+})
+
 /** The sample state, with every time read back from `now` (epoch milliseconds). */
 export const seed = (now: number): State => {
 	const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
@@ -373,10 +380,10 @@ export const seed = (now: number): State => {
 			const n = times.length - 1 - index
 			const id = `${seedOf.id}-run-${index + 1}`
 			const failure = seedOf.failed?.[n]
-			if (seedOf.active === false) return { id, at: when, status: "skipped", reason: "The routine was off." }
+			if (seedOf.active === false) return runOf(id, when, "skipped", { reason: "The routine was off." })
 			if (failure !== undefined) {
 				entries[seedOf.bot]!.push({ _tag: "Reply", id: `${id}-say`, from: seedOf.bot, at: when, status: "done", text: failure })
-				return { id, at: when, status: "failed", reason: failure }
+				return runOf(id, when, "failed", { reason: failure })
 			}
 			const report = seedOf.report?.(n, when)
 			const reportId = report === undefined ? undefined : `${seedOf.id}-${index + 1}`
@@ -385,7 +392,7 @@ export const seed = (now: number): State => {
 				_tag: "Reply", id: `${id}-say`, from: seedOf.bot, at: when, status: "done", text: seedOf.say?.(n) ?? "Done.",
 				...(reportId === undefined ? {} : { report: reportId }),
 			})
-			return { id, at: when, status: "succeeded", ...(reportId === undefined ? {} : { report: reportId }) }
+			return runOf(id, when, "succeeded", reportId === undefined ? {} : { report: reportId })
 		}).reverse()
 		return { id: seedOf.id, bot: seedOf.bot, name: seedOf.name, instruction: seedOf.instruction, schedules: seedOf.schedules, active: seedOf.active !== false, runs }
 	})

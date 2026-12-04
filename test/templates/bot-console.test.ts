@@ -81,7 +81,8 @@ describe("bots: sample service", () => {
 		run(Effect.gen(function* () {
 			const bots = yield* Bots
 			yield* bots.setPaused("otto", true)
-			expect((yield* Effect.flip(bots.send("otto", "How's stock?", []))).reason).toContain("paused")
+			const refused = yield* Effect.flip(bots.send("otto", "How's stock?", []))
+			expect(refused._tag === "BotRefused" ? refused.reason : refused._tag).toContain("paused")
 			expect((yield* Effect.flip(bots.runRoutine("stock"))).reason).toContain("paused")
 			yield* bots.setPaused("otto", false)
 			yield* bots.send("otto", "How's stock?", [])
