@@ -30,6 +30,7 @@ import { type ArrangeAction, BoardStylePanel } from "../components/StylePanel.ts
 import { BoardToolbar, toolForDigit } from "../components/Toolbar.ts"
 import { Board, type BoardSummary, BoardThread, LinkAccess } from "../domain/Board.ts"
 import { Boards, BoardsLive } from "../services/Boards.ts"
+import { presenceTicks } from "../../shared/clock.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a
@@ -511,7 +512,7 @@ export const BoardPageNoDeps = Html.component({
 	subscriptions: ($) => [
 		BoardPageAgent($),
 		$.props.section !== undefined && Subscription.make("BoardPage.section", $.props.section, () => Stream.make(BoardPageMessage.ChangedSection({ section: $.props.section! }))),
-		Subscription.make("BoardPage.presence", null, () => Stream.tick("400 millis").pipe(Stream.map(() => BoardPageMessage.Ticked()))),
+		Subscription.make("BoardPage.presence", null, () => presenceTicks("400 millis").pipe(Stream.map(() => BoardPageMessage.Ticked()))),
 	],
 	update: ($, message: BoardPageMessage) => {
 		const m = $.model
