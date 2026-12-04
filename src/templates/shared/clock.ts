@@ -1,4 +1,4 @@
-import { Subscription } from "@effect/ui"
+import { Subscription } from "effect/ui"
 import { Effect, Stream } from "effect"
 
 // Time in a template stays pure: `update` and `view` read `model.now`, never the system clock. The

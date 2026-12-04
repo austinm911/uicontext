@@ -1,5 +1,5 @@
-import { Component } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Component } from "effect/ui"
+import type { Html } from "effect/ui/html"
 
 const previews = {
 	"activity": Component.lazy("ActivitySection", () => import("./Activity.ts").then((m) => m.ActivitySection)),

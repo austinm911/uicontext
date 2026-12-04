@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut, SidebarButton } from "../../kit/AppShell.ts"
 import { sx } from "../../Sx.ts"

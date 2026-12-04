@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { MailTag, Outgoing } from "../domain/Mail.ts"
 import { Mail } from "../services/Mail.ts"

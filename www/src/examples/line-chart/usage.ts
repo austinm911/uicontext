@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Chart } from "../../../../src/charts/Chart.ts"
 import { ChartX, type ChartSeries } from "../../../../src/charts/Data.ts"
 

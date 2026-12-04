@@ -1,5 +1,5 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { ShowText } from "./ShowText.ts"
 import { Schema } from "effect"

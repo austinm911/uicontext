@@ -1,5 +1,5 @@
-import { HtmlServer } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlServer } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { PullRequestCard, PullRequestCardEvents, type PullRequestCardProps } from "../src/kit/PullRequest.ts"

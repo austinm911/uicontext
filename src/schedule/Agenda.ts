@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { addDays, epochDay, type IsoDate, wallTime } from "../dates/DateMath.ts"
 import { sx } from "../Sx.ts"

@@ -183,7 +183,7 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 			await copyTemplate(join(fixtures, "cases", test.name), app)
 		}
 		const manifest = await json<Manifest>(join(app, "package.json"))
-		for (const name of ["@effect/ui", "@effect/ui-kit", "effect", "@stylexjs/stylex"]) {
+		for (const name of ["effect", "@stylexjs/stylex"]) {
 			assert(!manifest.dependencies?.[name] && !manifest.devDependencies?.[name], `Template preinstalls ${name}`)
 		}
 		run(app, bun, ["install"])

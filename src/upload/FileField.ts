@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatCount } from "../domain/Format.ts"

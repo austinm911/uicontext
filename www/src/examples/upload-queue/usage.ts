@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { UploadItem } from "../../../../src/domain/Upload.ts"
 import { UploadQueue } from "../../../../src/upload/UploadQueue.ts"

@@ -1,6 +1,6 @@
-import { Component, UiSchema } from "@effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { iconStroke } from "../IconStroke.ts"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, type Style } from "../Sx.ts"

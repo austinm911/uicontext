@@ -1,5 +1,5 @@
-import type { Html } from "@effect/ui/html"
-import { Slider as KitSlider } from "@effect/ui-kit"
+import type { Html } from "effect/ui/html"
+import { Slider as KitSlider } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"

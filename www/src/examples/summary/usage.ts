@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import type { Citation } from "../../../../src/kit/Cite.ts"
 import { Summary, type SummaryStatus } from "../../../../src/kit/Summary.ts"
 

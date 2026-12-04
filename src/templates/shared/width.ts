@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import { Effect, Queue, Schema, Stream } from "effect"
 
 // Some choices can't be CSS alone: whether a panel sits beside the page or opens as a modal sheet

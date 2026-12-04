@@ -1,4 +1,4 @@
-import { UiSchema } from "@effect/ui"
+import { UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { type Item, type Property, Value, type View } from "../../../domain/Record.ts"
 import { filterItems } from "../../../kit/Filter.ts"

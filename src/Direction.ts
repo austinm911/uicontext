@@ -1,4 +1,4 @@
-import { DirectionProvider } from "@effect/ui-kit"
+import { DirectionProvider } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 
 // Reading direction for the components that handle Left and Right themselves. Wrap a right-to-left app,

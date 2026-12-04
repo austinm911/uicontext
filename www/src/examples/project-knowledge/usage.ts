@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { ProjectKnowledge } from "../../../../src/chat/ProjectKnowledge.ts"
 import type { KnowledgeFile } from "../../../../src/domain/Chat.ts"

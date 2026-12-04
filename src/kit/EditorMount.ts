@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { color, corner } from "../tokens.stylex.ts"

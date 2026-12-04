@@ -1,4 +1,4 @@
-import { Command, Component, Mount } from "@effect/ui"
+import { Command, Component, Mount } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Effect, Schema, Stream } from "effect"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"

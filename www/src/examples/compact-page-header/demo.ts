@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Chip } from "../../../../src/compact-dashboard/collection.ts"
 import { Button } from "../../../../src/compact-dashboard/controls.ts"
 import { PageHeader } from "../../../../src/compact-dashboard/page-header.ts"

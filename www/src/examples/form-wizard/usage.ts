@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import type { Step } from "../../../../src/Stepper.ts"
 import { FormWizard, nextStep, type WizardState } from "../../../../src/forms/Wizard.ts"
 

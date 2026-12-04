@@ -1,5 +1,5 @@
-import { Command, Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"

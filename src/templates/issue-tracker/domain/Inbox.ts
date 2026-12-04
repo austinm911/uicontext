@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 
 // What lands in a person's Inbox: something happened on an issue they're part of. Each notification

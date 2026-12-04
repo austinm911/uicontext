@@ -1,4 +1,4 @@
-import { HtmlSubscription } from "@effect/ui/html"
+import { HtmlSubscription } from "effect/ui/html"
 import { Effect, Layer } from "effect"
 
 // Several live apps share the landing page, and each listens for its shortcuts on the document. Each

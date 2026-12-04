@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { SettingsTag, Workspace } from "../domain/Analytics.ts"
 import { Analytics } from "../services/Analytics.ts"
 

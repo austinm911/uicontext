@@ -1,6 +1,6 @@
 import "@w3c/webmcp-polyfill/auto"
-import { UiSchema } from "@effect/ui"
-import { BrowserHost, Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AgentConfirm, layer as confirmLayer } from "./ui/uicontext/components/agent/AgentConfirm.ts"
 import { layer as pageLayer } from "./ui/uicontext/components/agent/AgentPage.ts"

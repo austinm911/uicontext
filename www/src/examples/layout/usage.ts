@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Crumbs, EmptyState, Page } from "../../../../src/Layout.ts"
 
 export const ProjectsPage = <M>(h: Html.H<M>) =>

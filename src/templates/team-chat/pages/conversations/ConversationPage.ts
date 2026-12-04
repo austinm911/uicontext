@@ -1,5 +1,5 @@
-import { Command, Component, Router, Subscription, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
+import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
+import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Duration, Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"

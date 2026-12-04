@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Effect, Schema } from "effect"
 
 // Every screen of the shop has a URL, the shopper's at the top and the merchant's under /admin.

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Prose } from "../../../../src/kit/Prose.ts"
 import { color, radius, space } from "../../../../src/tokens.stylex.ts"

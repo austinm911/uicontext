@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { ApiKey } from "../../../blocks/saas/ApiKeys.ts"
 import { BillingPlan, Invoice } from "../../../blocks/saas/Billing.ts"

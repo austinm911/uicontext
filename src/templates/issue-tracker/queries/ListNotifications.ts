@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { InboxTag, Notification } from "../domain/Inbox.ts"
 import { Issues } from "../services/Issues.ts"
