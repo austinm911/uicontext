@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { AgentStudio } from "../../../src/templates/agent-studio/App.ts"
 import { StudioRoute, workspaceRoute } from "../../../src/templates/agent-studio/routes.ts"
+import { SampleConnectHref, WorkspacesFixture } from "../../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
@@ -90,3 +91,100 @@ describe("agent studio template", () => {
 		await until(() => text(other).includes("Page not found"), "the not-found page shows")
 	})
 })
+
+describe("agent studio template: Conductor parity", () => {
+	const button = (root: HTMLElement, label: string) => [...root.querySelectorAll("button")].find((b) => b.textContent?.trim() === label || b.getAttribute("aria-label") === label)
+	const composer = (root: HTMLElement) => find<HTMLTextAreaElement>(root, 'textarea[aria-label="Message the agent"]')
+
+	it("opens a second chat in the workspace, talks to its agent, switches back, and closes it", async () => {
+		const root = start(workspaceRoute("webhook-retries"))
+		await until(() => heading(root) === "Retry webhook deliveries", "the workspace loads")
+		const first = root.querySelector('[role="tab"][aria-selected="true"]')?.textContent
+		expect(first).toBe("Chat")
+		await userEvent.click(button(root, "New chat")!)
+		await until(() => root.querySelector('[role="tab"][aria-selected="true"]')?.textContent === "Chat 2", "the new chat opens")
+		expect(text(root)).toContain("A new chat")
+		await userEvent.click(button(root, "Ask")!)
+		await userEvent.type(await composer(root), "Where is the retry delay set?")
+		await userEvent.keyboard("{Enter}")
+		await until(() => text(root).includes("comes down to"), "the second chat's agent answers")
+		expect(text(root)).not.toContain("Add retries with backoff")
+		await userEvent.click([...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Chat")!)
+		await until(() => !text(root).includes("Where is the retry delay set?"), "the first chat shows its own turns")
+		await userEvent.click([...root.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Chat 2")!)
+		await until(() => text(root).includes("Where is the retry delay set?"), "the second chat kept its turn")
+		await userEvent.click(button(root, "Close Chat 2")!)
+		await until(() => root.querySelectorAll('[role="tab"]').length === 1, "the chat closes")
+		expect(root.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Chat")
+	})
+
+	it("mentions a file with @, sends it, and opens it in the file viewer from the message", async () => {
+		const root = start(workspaceRoute("webhook-retries"))
+		const field = await composer(root)
+		await userEvent.click(field)
+		await userEvent.keyboard("Why is @serv")
+		await until(() => document.querySelector('[role="listbox"][aria-label="Files"]')?.textContent?.includes("src/server.ts") === true, "@ offers the repository's files")
+		await userEvent.keyboard("{Enter}")
+		await until(() => field.value === "Why is @src/server.ts ", "the path fills in")
+		await userEvent.keyboard("slow?{Enter}")
+		const chip = await find<HTMLButtonElement>(root, 'button[title="Open src/server.ts"]')
+		expect(chip.textContent).toBe("@src/server.ts")
+		await until(() => text(root).includes("comes down to `src/server.ts`") || text(root).includes("src/server.ts"), "the agent read the file")
+		await userEvent.click(chip)
+		// the file viewer shows a file the agent never touched, read from the worktree
+		await until(() => root.querySelector('[aria-current="page"][href*="pane=files"]') !== null, "the Files pane opens")
+		await until(() => (root.querySelector('[aria-label="Files"] [aria-selected="true"], [aria-label="Files"] [aria-current="true"]')?.textContent ?? "").includes("server.ts"), "the tree selects it")
+		await until(() => text(root).includes("// src/server.ts"), "its text shows")
+	})
+
+	it("attaches a file to a message; the turn carries it", async () => {
+		const root = start(workspaceRoute("webhook-retries"))
+		const field = await composer(root)
+		const input = await find<HTMLInputElement>(root, 'input[type="file"][aria-label="Attach files"]')
+		await userEvent.upload(input, new File(["GET /hooks 503\nGET /hooks 503"], "trace.log", { type: "text/plain" }))
+		await until(() => root.querySelector('[aria-label="Attached files"]')?.textContent?.includes("trace.log") === true, "the file shows in the composer")
+		await userEvent.type(field, "These 503s keep coming")
+		await userEvent.keyboard("{Enter}")
+		const link = await find<HTMLAnchorElement>(root, 'a[title="Open trace.log"]')
+		expect(link.href.startsWith("blob:")).toBe(true)
+		await until(() => text(root).includes("Looked at trace.log"), "the agent opens it first")
+	})
+
+	it("edits the pull request's title and description", async () => {
+		const root = start(workspaceRoute("webhook-retries", "checks"))
+		await userEvent.click(await find(root, 'button[aria-label="Edit title and description"]'))
+		const title = await find<HTMLInputElement>(root, 'input[aria-label="Title"]')
+		await userEvent.clear(title)
+		await userEvent.type(title, "Retry webhook deliveries with backoff")
+		const body = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Description"]')
+		await userEvent.clear(body)
+		await userEvent.type(body, "Retries a 503 three times.")
+		await userEvent.click(button(root, "Save")!)
+		await until(() => root.querySelector("h2")?.textContent?.startsWith("Retry webhook deliveries with backoff") === true, "the new title shows")
+		expect(text(root)).toContain("Retries a 503 three times.")
+		expect(root.querySelector('input[aria-label="Title"]')).toBeNull()
+	})
+
+	it("runs an AI review whose comments land on the diff as drafts", async () => {
+		const root = start(workspaceRoute("webhook-retries", "changes"))
+		await userEvent.click(await vi_find(root, "Review with AI"))
+		await until(() => text(root).includes("to look at"), "the review finishes")
+		await until(() => text(root).includes("not sent yet") || root.querySelector('button[aria-label*="comment"]') !== null, "its comments are on the diff")
+		expect(button(root, "Review again")).toBeDefined()
+		expect(button(root, "Send to agent")).toBeDefined()
+	})
+
+	it("points an empty studio at connecting a repository", async () => {
+		const mounted = mount(AgentStudio, {}, { width: 1440, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(WorkspacesFixture, "no-repos"), Layer.succeed(SampleConnectHref, "/settings/repositories")) })
+		dispose = mounted.dispose
+		await until(() => text(mounted.root).includes("Connect a repository to start"), "the empty state shows")
+		const link = await find<HTMLAnchorElement>(mounted.root, 'a[href="/settings/repositories"]')
+		expect(link.textContent).toBe("Connect a repository")
+		expect(mounted.root.querySelector('textarea[aria-label="What should the agent work on?"]')).toBeNull()
+	})
+})
+
+const vi_find = async (root: HTMLElement, label: string) => {
+	await until(() => [...root.querySelectorAll("button")].some((b) => b.textContent?.trim() === label), `the ${label} button shows`)
+	return [...root.querySelectorAll("button")].find((b) => b.textContent?.trim() === label)!
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../src/domain/Actor.ts"
-import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn } from "../src/kit/Mention.ts"
+import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn, pathMatches, pathsIn } from "../src/kit/Mention.ts"
 
 // Mentions: "@Name" in plain text, read against who can be mentioned.
 
@@ -52,5 +52,29 @@ describe("typing a mention", () => {
 	it("puts the picked name in place of the query, with the caret after it", () => {
 		expect(insertMention("ask @Sc", 7, scout)).toEqual({ text: "ask @Scout ", caret: 11 })
 		expect(insertMention("ask @Sc now", 7, scout)).toEqual({ text: "ask @Scout now", caret: 11 })
+	})
+})
+
+describe("file mentions", () => {
+	const paths = ["README.md", "src/app/routes.tsx", "src/invoices/InvoicesTable.tsx", "src/invoices/InvoicesTable.test.tsx", "src/ui/Button.tsx"]
+
+	it("reads a path being typed as one query, slashes and all", () => {
+		expect(mentionQuery("look at @src/inv")).toBe("src/inv")
+		expect(insertMention("look at @src/inv", null, { id: "p", name: "src/invoices/InvoicesTable.tsx", kind: "system" }).text).toBe("look at @src/invoices/InvoicesTable.tsx ")
+	})
+
+	it("offers a file whose name starts with the query first, then a folder or word that does, then any path holding it", () => {
+		expect(pathMatches(paths, "Invoices")).toEqual(["src/invoices/InvoicesTable.tsx", "src/invoices/InvoicesTable.test.tsx"])
+		expect(pathMatches(paths, "src/ui")).toEqual(["src/ui/Button.tsx"])
+		expect(pathMatches(paths, "test")[0]).toBe("src/invoices/InvoicesTable.test.tsx")
+		expect(pathMatches(paths, "outes")).toEqual(["src/app/routes.tsx"])
+		expect(pathMatches(paths, "", 2)).toEqual(["README.md", "src/app/routes.tsx"])
+		expect(pathMatches(paths, "zzz")).toEqual([])
+	})
+
+	it("reads back the paths a text names, not a path that is only the start of another", () => {
+		expect(pathsIn("Fix @src/invoices/InvoicesTable.tsx and check @README.md.", paths)).toEqual(["README.md", "src/invoices/InvoicesTable.tsx"])
+		expect(pathsIn("see @src/invoices/InvoicesTable.test.tsx", ["src/invoices/InvoicesTable", ...paths])).toEqual(["src/invoices/InvoicesTable.test.tsx"])
+		expect(pathsIn("mail me@src/ui/Button.tsx", paths)).toEqual([])
 	})
 })

@@ -93,7 +93,7 @@ const AgentStudioProps = Schema.Struct({
 	route: Schema.optional(StudioRoute),
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
 	/** the sample to start from, for a preview: the stress case or an empty studio; read where the service is built */
-	fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
+	fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty", "no-repos"])),
 })
 const AgentStudioModel = Schema.Struct({
 	route: StudioRoute,
@@ -371,7 +371,7 @@ export const AgentStudioApp = AgentStudioNoDeps.pipe(
 )
 
 /** The whole app on its own in-memory Router, starting at `route` (Home by default), from the `fixture` sample. */
-export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
+export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | "no-repos" | undefined }) =>
 	props.fixture === undefined
 		? Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) })
 		: Layer.mergeAll(Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) }), Layer.succeed(WorkspacesFixture, props.fixture))))

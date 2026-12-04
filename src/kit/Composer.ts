@@ -14,14 +14,14 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.ts"
 import { FileName } from "./FileList.ts"
-import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn } from "./Mention.ts"
+import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn, pathMatches, pathsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
-// line. Typing "@" offers the people and agents in `mentionables`; the picked name shows as a chip in
-// the text, and `Sent` lists who the message mentions. Attached files show as previews (a thumbnail
+// line. Typing "@" offers the people and agents in `mentionables`, and the files in `paths`; the
+// picked name shows as a chip in the text, and `Sent` lists who and which files the message mentions. Attached files show as previews (a thumbnail
 // for an image) until the message is sent. While the agent runs (`running`), the send button turns
 // into Stop until the person writes again; while it's busy, a message is queued instead (where the
 // product queues). When the person can't send (a usage limit, no access), the composer says why
@@ -82,6 +82,7 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	PressedMentionKey: { key: Schema.String },
 	PickedMention: { actor: Schema.String },
 	PickedChannel: { name: Schema.String },
+	PickedPath: { path: Schema.String },
 	PickedEmoji: { emoji: Schema.String },
 	PressedEditLastKey: {},
 	ToggledBroadcast: { checked: Schema.Boolean },
@@ -101,6 +102,8 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 		request: Schema.optional(Schema.String),
 		/** who the message mentions by "@Name", from `mentionables` */
 		mentions: Schema.optional(Schema.Array(Actor)),
+		/** the files the message names by "@path", from `paths` */
+		paths: Schema.optional(Schema.Array(Schema.String)),
 		/** the attached files, by the ids `Attached.added` gave their `File`s */
 		files: Schema.optional(Schema.Array(ComposerFile)),
 		/** the slash command the message starts with, from `commands`: "summarize" */
@@ -274,6 +277,7 @@ const styles = stylex.create({
 	optionActive: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	optionName: { flexGrow: 1, minWidth: 0, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	optionKind: { color: color.faint, fontSize: font.xs },
+	optionPath: { fontFamily: font.mono, fontSize: font.sm, fontWeight: 400 },
 	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: 16, lineHeight: 1 },
 	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
 		color: color.muted, fontSize: font.sm, cursor: "pointer" },
@@ -450,6 +454,7 @@ type ComposerProps = {
 	readonly running?: boolean | undefined
 	readonly disabledReason?: string | null | undefined
 	readonly mentionables?: ReadonlyArray<Actor> | undefined
+	readonly paths?: ReadonlyArray<string> | undefined
 	readonly commands?: ReadonlyArray<ComposerCommand> | undefined
 	readonly attachments?: boolean | undefined
 	readonly channels?: ReadonlyArray<ComposerChannel> | undefined
@@ -615,6 +620,16 @@ const mentionChoices = (model: ComposerModel, props: ComposerProps) => {
 	return query === null ? [] : mentionMatches(props.mentionables ?? [], query)
 }
 
+/** The files "@" offers at the caret, when no person or agent matches. */
+const pathChoices = (model: ComposerModel, props: ComposerProps) => {
+	if (model.mention === null || (props.paths ?? []).length === 0) return []
+	const query = mentionQuery(model.draft, model.caret)
+	return query === null ? [] : pathMatches(props.paths ?? [], query)
+}
+
+/** A path as the mention helpers read it: a name to put after "@". */
+const pathActor = (path: string): Actor => ({ id: `path:${path}`, name: path, kind: "system" })
+
 /** The "#query" just before the caret, or null. */
 const channelQuery = (draft: string, caret?: number | null) =>
 	/(?:^|\s)#([\p{L}\p{N}_-]*)$/u.exec(draft.slice(0, caret ?? draft.length))?.[1] ?? null
@@ -647,6 +662,7 @@ const insertChannel = (draft: string, caret: number | null | undefined, name: st
 type Typeahead =
 	| { readonly kind: "command"; readonly items: ReadonlyArray<ComposerCommand> }
 	| { readonly kind: "mention"; readonly items: ReadonlyArray<Actor> }
+	| { readonly kind: "path"; readonly items: ReadonlyArray<string> }
 	| { readonly kind: "channel"; readonly items: ReadonlyArray<ComposerChannel> }
 	| { readonly kind: "emoji"; readonly items: ReadonlyArray<{ readonly emoji: string; readonly name: string }> }
 
@@ -656,6 +672,8 @@ const typeahead = (model: ComposerModel, props: ComposerProps): Typeahead | null
 	if (commands.length > 0) return { kind: "command", items: commands }
 	const mentions = mentionChoices(model, props)
 	if (mentions.length > 0) return { kind: "mention", items: mentions }
+	const paths = pathChoices(model, props)
+	if (paths.length > 0) return { kind: "path", items: paths }
 	const channels = channelChoices(model, props)
 	if (channels.length > 0) return { kind: "channel", items: channels }
 	const emoji = emojiChoices(model, props)
@@ -670,6 +688,8 @@ const pickChoice = (model: ComposerModel, choices: Typeahead, index: number) => 
 			return insertCommand(model.draft, model.caret, choices.items[index]!)
 		case "mention":
 			return insertMention(model.draft, model.caret, choices.items[index]!)
+		case "path":
+			return insertMention(model.draft, model.caret, pathActor(choices.items[index]!))
 		case "channel":
 			return insertChannel(model.draft, model.caret, choices.items[index]!.name)
 		case "emoji":
@@ -819,6 +839,8 @@ const ComposerDef = Html.component({
 		dropAnywhere: Schema.optional(Schema.Boolean),
 		/** who "@" offers: the channel's members and agents */
 		mentionables: Schema.optional(Schema.Array(Actor)),
+		/** files "@" offers too, by path ("src/app/routes.ts"): a coding agent's repository; `Sent.paths` names the ones used */
+		paths: Schema.optional(Schema.Array(Schema.String)),
 		/** what "/" offers at the start of a message; `Sent.command` names the one used */
 		commands: Schema.optional(Schema.Array(ComposerCommand)),
 		/** what "#" offers: the channels a message can link to */
@@ -915,6 +937,14 @@ export const Composer = ComposerDef.make({
 			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.PickedShortcut({ id: value })) : $.model,
 		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
 		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
+		PickedPath: ($, { path }) => {
+			if (isSending($.model) || !($.props.paths ?? []).includes(path)) return $.model
+			const next = insertMention($.model.draft, $.model.caret, pathActor(path))
+			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
+				.emit(ComposerEvents.Drafted({ text: next.text }))
+				.run(HtmlCommand.focus(Draft, silent))
+				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
+		},
 		PickedChannel: ($, { name }) => {
 			if (isSending($.model)) return $.model
 			const next = insertChannel($.model.draft, $.model.caret, name)
@@ -999,12 +1029,14 @@ export const Composer = ComposerDef.make({
 			const { draft, mode, submission, files } = $.model
 			const text = draft.trim()
 			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
+			const paths = $.props.paths === undefined ? undefined : [...pathsIn(text, $.props.paths)]
 			const command = commandIn(text, $.props.commands ?? [])
 			const sent = {
 				text,
 				mode,
 				queued: $.props.busy === true,
 				...(mentions === undefined ? {} : { mentions }),
+				...(paths === undefined ? {} : { paths }),
 				...(files.length === 0 ? {} : { files }),
 				...(command === undefined ? {} : { command }),
 				...($.props.broadcast === undefined ? {} : { broadcast: $.model.broadcast === true }),
@@ -1038,6 +1070,7 @@ export const Composer = ComposerDef.make({
 		const ahead = typeahead(model, h.props)
 		const commands = ahead?.kind === "command" ? ahead.items : []
 		const mentions = ahead?.kind === "mention" ? ahead.items : []
+		const pathItems = ahead?.kind === "path" ? ahead.items : []
 		const channelItems = ahead?.kind === "channel" ? ahead.items : []
 		const emojiItems = ahead?.kind === "emoji" ? ahead.items : []
 		const choices = ahead?.items ?? []
@@ -1045,10 +1078,14 @@ export const Composer = ComposerDef.make({
 		const listId = h.id("mentions")
 		const fieldId = h.id("field")
 		const stop = showsStop(model, h.props)
-		const segments = mentionables.length === 0 ? [] : mentionSegments(model.draft, mentionables)
+		const paths = h.props.paths ?? []
+		// only the paths the draft names become chips: a whole repository is too many to match against
+		const named = paths.length === 0 ? [] : pathsIn(model.draft, paths).map(pathActor)
+		const chipped = named.length === 0 ? mentionables : [...mentionables, ...named]
+		const segments = chipped.length === 0 ? [] : mentionSegments(model.draft, chipped)
 		const hasChips = segments.some((s) => s._tag === "Mention")
-		const suggests = mentionables.length > 0 || (h.props.commands ?? []).length > 0 || (h.props.channels ?? []).length > 0 || h.props.emoji === true
-		const heading = ahead === null ? "" : { command: "Commands", mention: "Mention", channel: "Channels", emoji: "Emoji" }[ahead.kind]
+		const suggests = mentionables.length > 0 || paths.length > 0 || (h.props.commands ?? []).length > 0 || (h.props.channels ?? []).length > 0 || h.props.emoji === true
+		const heading = ahead === null ? "" : { command: "Commands", mention: "Mention", path: "Files", channel: "Channels", emoji: "Emoji" }[ahead.kind]
 		const accepts = h.props.attachments === true && !blocked
 		const option = (key: string, i: number) =>
 			h.button.key(key).attrs({
@@ -1072,7 +1109,7 @@ export const Composer = ComposerDef.make({
 				choices.length > 0 &&
 					h.div.key("mentions").attrs(sx(styles.mentions)).popover("manual", true).onMount(AnchorTo({ anchor: fieldId })).children(
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(heading),
-						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? "People and agents" : heading }).children(
+						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? "People and agents" : ahead?.kind === "path" ? "Files" : heading }).children(
 							...commands.map((c, i) =>
 								option(`/${c.name}`, i)
 									.on("mousedown", ComposerMessage.PickedCommand({ name: c.name }), { preventDefault: true })
@@ -1088,6 +1125,14 @@ export const Composer = ComposerDef.make({
 										Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 22),
 										h.span.attrs(sx(styles.optionName)).children(a.name),
 										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : "Agent"),
+									),
+							),
+							...pathItems.map((path, i) =>
+								option(`path:${path}`, i)
+									.on("mousedown", ComposerMessage.PickedPath({ path }), { preventDefault: true })
+									.children(
+										h.span.attrs({ "aria-hidden": "true", ...sx(styles.optionGlyph) }).children("@"),
+										h.span.attrs({ title: path, ...sx(styles.optionName, styles.optionPath) }).children(path),
 									),
 							),
 							...channelItems.map((c, i) =>
@@ -1172,7 +1217,7 @@ export const Composer = ComposerDef.make({
 							// typed text runs the way its language does, whatever the page's direction
 							dir: "auto",
 							"aria-label": h.props.label,
-							placeholder: h.props.placeholder ?? (mentionables.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
+							placeholder: h.props.placeholder ?? (mentionables.length > 0 || paths.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
 							rows: "2",
 							// a phone keyboard labels its Enter key Send when Enter sends
 							enterkeyhint: modSend ? "enter" : "send",
