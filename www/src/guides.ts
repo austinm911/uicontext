@@ -230,12 +230,12 @@ export const installation: Guide = {
 			] },
 			{ title: "Add the app setup", blocks: [
 				{ words: "This installs `vite.config.ts` with StyleX, `src/base.css`, `tsconfig.uicontext.json`, the WebMCP polyfill for development and the lock script." },
-				{ command: "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", label: "Copy the app setup command" },
+				{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the app setup command" },
 				{ words: "Then point `tsconfig.json` at the shared settings:" },
 				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
 			] },
 			{ title: "Add the bootstrap and the shell", blocks: [
-				{ command: "npx shadcn@4.23.1 add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell", label: "Copy the bootstrap command" },
+				{ command: "npx shadcn@latest add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell", label: "Copy the bootstrap command" },
 			] },
 			{ title: "Write the routes, the app and the entry", blocks: [
 				{ words: "`src/routes.ts` lists the pages. `Claim` and `Join` open the owner's claim link and invitations." },
@@ -258,7 +258,7 @@ export const installation: Guide = {
 		] }] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
 			{ words: "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:" },
-			{ command: "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", label: "Copy the setup command for an existing app" },
+			{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the setup command for an existing app" },
 			{ steps: [
 				{ title: "Vite", blocks: [
 					{ words: "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written." },
@@ -293,7 +293,7 @@ export const installation: Guide = {
 					{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
 				] },
 				{ title: "Install into the package", blocks: [
-					{ command: "npx shadcn@4.23.1 add --cwd apps/web checkfu/uicontext/app-setup checkfu/uicontext/app-bootstrap", label: "Copy the workspace install command" },
+					{ command: "npx shadcn@latest add --cwd apps/web checkfu/uicontext/app-setup checkfu/uicontext/app-bootstrap", label: "Copy the workspace install command" },
 				] },
 			] },
 		] },
@@ -348,7 +348,7 @@ export const updating: Guide = {
 			] },
 			{ title: "Install the newer commit", blocks: [
 				{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's." },
-				{ command: "npx shadcn@4.23.1 add checkfu/uicontext/app-shell#<sha> --overwrite", label: "Copy the update command" },
+				{ command: "npx shadcn@latest add checkfu/uicontext/app-shell#<sha> --overwrite", label: "Copy the update command" },
 			] },
 			{ title: "Read the diff", blocks: [
 				{ words: "Review the changes, put back your own edits, and run your typecheck and tests." },

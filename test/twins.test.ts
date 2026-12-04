@@ -73,7 +73,7 @@ describe("Markdown twins", () => {
 		const button = files.get("/docs/components/button.md") ?? ""
 		for (const name of ["demo", "sizes"]) expect(button).toContain(`title="www/src/examples/button/${name}.ts"`)
 		expect(button).toContain("## API reference")
-		expect(button).toContain("pnpm dlx shadcn@4.23.1 add checkfu/uicontext/button")
+		expect(button).toContain("pnpm dlx shadcn@latest add checkfu/uicontext/button")
 	})
 
 	it("lists a template's pieces and structure", () => {
