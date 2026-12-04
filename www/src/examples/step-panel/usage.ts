@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type MapperData, type MapperField, StepPanel } from "../../../../src/kit/StepPanel.ts"
 import type { StepPickerApp } from "../../../../src/kit/StepPicker.ts"

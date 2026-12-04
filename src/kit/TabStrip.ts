@@ -1,6 +1,7 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Menu } from "../Menu.ts"
@@ -195,7 +196,7 @@ const TabStripAgent = Agent.contract({
 const hover = "@media (hover: hover) and (pointer: fine)"
 
 const styles = stylex.create({
-	root: { display: "flex", alignItems: "stretch", flexGrow: 1, minWidth: 0, height: 40 },
+	root: { display: "flex", alignItems: "stretch", flexGrow: 1, minWidth: 0, height: { default: 40, "@media (pointer: coarse)": density.control } },
 	list: {
 		display: "flex",
 		alignItems: "stretch",
@@ -275,6 +276,8 @@ const styles = stylex.create({
 		transitionProperty: "opacity, background-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
+		// a finger gets 44px around the small ×
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	closeShown: { opacity: 1 },
 	dirty: {
@@ -293,8 +296,8 @@ const styles = stylex.create({
 	add: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

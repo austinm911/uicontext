@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minInlineSize: 0,
 		// a finger needs a taller target than a pointer
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
 		borderWidth: stroke.control,
 		borderStyle: "solid",
 		// hover darkens the hairline a step and focus takes the text color; an error stays red through

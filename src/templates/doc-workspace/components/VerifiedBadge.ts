@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
@@ -89,7 +89,7 @@ const VerifiedAgent = Agent.contract({
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, marginBlock: space.md },
 	badge: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, minHeight: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.md,
+		display: "inline-flex", alignItems: "center", gap: space.sm, minHeight: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.md,
 		borderWidth: 0, borderRadius: corner.pill, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,

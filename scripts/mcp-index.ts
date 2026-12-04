@@ -31,7 +31,7 @@ type RegistryItem = {
 
 const targetRoot = "src/ui/uicontext/components"
 const install = (name: string) => `npx ${shadcn} add ${registryName}/${name}`
-/** `@effect/ui@https://…` → `@effect/ui`, `vite@8.3.8` → `vite` */
+/** `effect@4.2.0` → `effect`, `@stylexjs/stylex@0.19.2` → `@stylexjs/stylex` */
 const packageName = (spec: string) => spec.replace(/^(@?[^@]+)@.*$/u, "$1")
 const field = (row: ApiRow): ApiField => [row.name, row.type, row.required, row.default, row.description]
 

@@ -1,10 +1,10 @@
-import { Mount, type View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Mount, type View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
 
 // Typed properties, as the work-object kit shares them: List, Table, Board, Timeline and Detail
 // describe their rows, columns and fields with these, so an app maps its own domain onto plain
@@ -594,6 +594,8 @@ const styles = stylex.create({
 	// a long address ends in an ellipsis inside its cell; the title holds the whole of it
 	link: {
 		display: "inline-block", maxWidth: "100%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", verticalAlign: "bottom",
+		// an address, a number or a link in a field is a whole row to a finger
+		lineHeight: { default: null, "@media (pointer: coarse)": density.control },
 		color: color.accent, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 	},
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -673,7 +675,7 @@ const styles = stylex.create({
 	starOn: { color: color.caution },
 	record: { maxWidth: 180, color: color.fg },
 	recordMark: { color: color.faint, fontSize: 10 },
-	file: { maxWidth: 160, textDecoration: "none", color: color.fg, borderRadius: corner.tag },
+	file: { maxWidth: 160, minBlockSize: { default: null, "@media (pointer: coarse)": density.control }, textDecoration: "none", color: color.fg, borderRadius: corner.tag },
 	fileMark: {
 		paddingInline: 3,
 		borderRadius: `calc(${corner.tag} - 3px)`,

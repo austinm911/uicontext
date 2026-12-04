@@ -1,6 +1,6 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
-import { Accordion as KitAccordion, AccordionItem, Collapsible } from "@effect/ui-kit"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import { Accordion as KitAccordion, AccordionItem, Collapsible } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -85,7 +85,7 @@ const styles = stylex.create({
 	panelInner: { paddingBlockEnd: space.lg, maxInlineSize: "65ch", overflowWrap: "anywhere" },
 	disclosureTrigger: {
 		inlineSize: "auto",
-		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		minBlockSize: density.control,
 		gap: space.sm,
 		paddingInline: space.xs,
 		marginInline: `calc(${space.xs} * -1)`,

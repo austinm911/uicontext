@@ -1,5 +1,5 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -306,7 +306,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		cursor: "pointer",
-		minBlockSize: { default: null, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: `calc(${corner.control} - 2px)`,
 	},

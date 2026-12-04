@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../Button.ts"
@@ -33,8 +33,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
-		minWidth: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: density.control,
+		minWidth: density.control,
 		justifyContent: "center",
 		paddingInline: space.sm,
 		borderWidth: 0,

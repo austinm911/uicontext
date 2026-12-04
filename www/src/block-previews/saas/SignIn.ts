@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Redacted, Schema } from "effect"
 import { AuthFrame, AuthHeader } from "../../../../src/blocks/saas/AuthFrame.ts"
 import { SignIn } from "../../../../src/blocks/saas/SignIn.ts"

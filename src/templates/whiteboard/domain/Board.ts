@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Shape } from "../../../canvas/Scene.ts"
 import { CommentThread } from "../../../kit/Comments.ts"

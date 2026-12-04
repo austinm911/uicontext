@@ -1,5 +1,5 @@
-import { Command, Component, Query, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Query, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect"
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
@@ -9,7 +9,7 @@ import { ActorKind, Member } from "../domain/Actor.ts"
 import { Field, field } from "../Controls.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, corner, font, space } from "../tokens.stylex.ts"
+import { color, corner, font, space, density } from "../tokens.stylex.ts"
 
 // The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
 // or an invitation (`AuthScreen`), and signing out (`SignOut`). Apps use these as they are, with
@@ -440,7 +440,8 @@ const styles = stylex.create({
 	show: {
 		position: "absolute",
 		insetInlineEnd: space.xs,
-		insetBlock: space.xxs,
+		// a finger gets the field's whole height
+		insetBlock: { default: space.xxs, "@media (pointer: coarse)": 0 },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -465,7 +466,7 @@ const styles = stylex.create({
 		textDecoration: "underline",
 		textUnderlineOffset: 2,
 		cursor: "pointer",
-		minHeight: { default: null, "@media (pointer: coarse)": 40 },
+		minHeight: { default: null, "@media (pointer: coarse)": density.control },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 })

@@ -1,5 +1,5 @@
-import { HtmlServer } from "@effect/ui/html"
-import { Locator, Story, TestHost } from "@effect/ui/testing"
+import { HtmlServer } from "effect/ui/html"
+import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { SkillLibrary, SkillLibraryEvents, type SkillLibraryProps, skillMatches } from "../src/kit/Skills.ts"

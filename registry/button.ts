@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { StyleXStyles } from "@stylexjs/stylex"
 import { color, motion, radius } from "./tokens.stylex.ts"
@@ -32,20 +32,20 @@ const styles = stylex.create({
     transitionTimingFunction: motion.easeOut,
   },
   default: {
-    minBlockSize: { default: "2rem", "@media (pointer: coarse)": "2.5rem" },
+    minBlockSize: { default: "2rem", "@media (pointer: coarse)": "2.75rem" },
     paddingBlock: "0.25rem",
     paddingInline: "0.625rem",
   },
   sm: {
-    minBlockSize: { default: "1.75rem", "@media (pointer: coarse)": "2.5rem" },
+    minBlockSize: { default: "1.75rem", "@media (pointer: coarse)": "2.75rem" },
     paddingBlock: "0.1875rem",
     paddingInline: "0.625rem",
     fontSize: "0.8125rem",
   },
   // a finger needs 40px, whatever the size under a pointer
-  icon: { minBlockSize: { default: "2rem", "@media (pointer: coarse)": "2.5rem" }, minInlineSize: { default: "2rem", "@media (pointer: coarse)": "2.5rem" }, padding: 0 },
-  "icon-sm": { minBlockSize: { default: "1.75rem", "@media (pointer: coarse)": "2.5rem" }, minInlineSize: { default: "1.75rem", "@media (pointer: coarse)": "2.5rem" }, padding: 0 },
-  "icon-xs": { minBlockSize: { default: "1.5rem", "@media (pointer: coarse)": "2.5rem" }, minInlineSize: { default: "1.5rem", "@media (pointer: coarse)": "2.5rem" }, padding: 0 },
+  icon: { minBlockSize: { default: "2rem", "@media (pointer: coarse)": "2.75rem" }, minInlineSize: { default: "2rem", "@media (pointer: coarse)": "2.75rem" }, padding: 0 },
+  "icon-sm": { minBlockSize: { default: "1.75rem", "@media (pointer: coarse)": "2.75rem" }, minInlineSize: { default: "1.75rem", "@media (pointer: coarse)": "2.75rem" }, padding: 0 },
+  "icon-xs": { minBlockSize: { default: "1.5rem", "@media (pointer: coarse)": "2.75rem" }, minInlineSize: { default: "1.5rem", "@media (pointer: coarse)": "2.75rem" }, padding: 0 },
 })
 
 const variants = stylex.create({

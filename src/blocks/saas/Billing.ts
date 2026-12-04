@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Badge } from "../../Badge.ts"
@@ -12,7 +12,7 @@ import { SettingsBody, SettingsSection } from "../../kit/Settings.ts"
 import { UsageMeter } from "../../kit/Usage.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
@@ -162,7 +162,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		paddingBlock: space.xs,
 		paddingInline: space.sm,
-		minHeight: { default: null, "@media (pointer: coarse)": 40 },
+		minHeight: { default: null, "@media (pointer: coarse)": density.control },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

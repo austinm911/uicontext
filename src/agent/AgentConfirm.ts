@@ -1,5 +1,5 @@
-import { Command, Component, Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Clock, Context, Deferred, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
 import { Button } from "../Button.ts"

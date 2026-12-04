@@ -1,6 +1,6 @@
 import { Effect } from "effect"
-import { HtmlCommand } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import {
 	type Block,

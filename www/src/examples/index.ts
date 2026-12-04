@@ -1,6 +1,6 @@
-import { Component } from "@effect/ui"
-import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component } from "effect/ui"
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { ExampleFileMeta, ExampleInfo } from "../../examples.plugin.ts"
 

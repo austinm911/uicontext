@@ -1,5 +1,5 @@
-import { Command, Component, Mount, Router, Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Mount, Router, Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -183,7 +183,7 @@ const styles = stylex.create({
 	captionLive: { color: color.info },
 	iconButton: {
 		position: "relative", display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: density.control, "@media (pointer: coarse)": 40 }, height: { default: density.control, "@media (pointer: coarse)": 40 },
+		width: density.control, height: density.control,
 		padding: 0, borderWidth: 0, borderRadius: corner.control, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } }, cursor: "pointer", textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -202,7 +202,7 @@ const styles = stylex.create({
 	aboutTitle: { color: color.fg, fontWeight: 500 },
 	paused: { display: "flex", alignItems: "center", gap: space.md, flexWrap: "wrap", padding: space.md, borderRadius: corner.card, backgroundColor: color.raised, color: color.muted, fontSize: font.sm },
 	pausedText: { flexGrow: 1, minWidth: "12rem" },
-	resume: { minHeight: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.lg, borderWidth: 0, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel,
+	resume: { minHeight: { default: 32, "@media (pointer: coarse)": density.control }, paddingInline: space.lg, borderWidth: 0, borderRadius: corner.pill, backgroundColor: color.fg, color: color.panel,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	hello: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: space.md, height: "100%", padding: space.xl, textAlign: "center" },

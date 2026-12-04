@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { NavItem } from "../../../../src/blocks/marketing/Nav.ts"
 import type { Logo, Stat, Testimonial } from "../../../../src/blocks/marketing/Proof.ts"

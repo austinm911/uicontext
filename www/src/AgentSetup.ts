@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { agentsHref, Code, CommandBlock, DocHeader, docNeighbors, Section } from "./Docs.ts"
 import { siteUrl } from "./pages.ts"
 import { mcpPackagePublished, mcpUrl } from "./setupGuide.ts"

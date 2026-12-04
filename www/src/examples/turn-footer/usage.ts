@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { TurnFooter, type TurnFooterFile } from "../../../../src/kit/TurnFooter.ts"
 
 // your app measures the turn; the footer formats it. Leave `at` out while the turn still runs.

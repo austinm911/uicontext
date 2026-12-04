@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type AuditEntry, type AuditFilter, AuditLog, filterAudit } from "../../../src/kit/Audit.ts"
 import { Section } from "../Section.ts"

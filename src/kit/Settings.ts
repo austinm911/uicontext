@@ -1,5 +1,5 @@
-import { Component, Mount, type View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Component, Mount, type View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { Button } from "../Button.ts"

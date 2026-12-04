@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "../Button.ts"
@@ -9,7 +9,7 @@ import { FormField, Select } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { TimeZonePicker } from "../TimeZonePicker.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
 import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesProblem } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { formatCount } from "../domain/Format.ts"
@@ -79,7 +79,7 @@ const styles = stylex.create({
 	dayName: { display: "flex", alignItems: "center", minBlockSize: 32, fontSize: font.sm, fontWeight: 500 },
 	ranges: { display: "grid", gap: space.sm, gridColumn: { default: "auto", "@container (max-width: 520px)": "1 / -1" }, gridRow: { default: "auto", "@container (max-width: 520px)": "2" }, minWidth: 0 },
 	range: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
-	time: { inlineSize: "7.5rem", minBlockSize: 32 },
+	time: { inlineSize: "7.5rem", minBlockSize: { default: 32, "@media (pointer: coarse)": density.control } },
 	dash: { color: color.muted },
 	off: { display: "flex", alignItems: "center", minBlockSize: 32, fontSize: font.sm, color: color.muted },
 	tools: { display: "flex", gap: space.xs, alignItems: "center", gridColumn: { default: "auto", "@container (max-width: 520px)": "2" }, gridRow: { default: "auto", "@container (max-width: 520px)": "1" } },

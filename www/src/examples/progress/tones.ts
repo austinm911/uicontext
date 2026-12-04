@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "../../../../src/domain/Format.ts"
 import { Progress } from "../../../../src/Progress.ts"

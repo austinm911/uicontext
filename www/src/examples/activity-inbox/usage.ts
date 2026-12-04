@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { ActivityFilter, ActivityInbox, type ActivityItem } from "../../../../src/kit/ActivityInbox.ts"
 

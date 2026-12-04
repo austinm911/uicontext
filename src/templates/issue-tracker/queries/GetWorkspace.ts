@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Workspace, WorkspaceTag } from "../domain/Workspace.ts"
 import { Issues } from "../services/Issues.ts"
 

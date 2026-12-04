@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { ArrowHead } from "../../../canvas/Scene.ts"
 import type { DrawStyle } from "../../../canvas/Viewport.ts"
@@ -46,8 +46,8 @@ const styles = stylex.create({
 	option: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: density.control, "@media (pointer: coarse)": 40 },
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		width: density.control,
+		height: density.control,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

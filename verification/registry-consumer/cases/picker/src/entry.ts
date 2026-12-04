@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { BrowserHost, Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { Picker, type PickerOption } from "./ui/uicontext/components/Picker.ts"
 import "./base.css"

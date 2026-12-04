@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { contract } from "../agent/Agent.ts"
@@ -258,8 +258,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		flexShrink: 0,
 		padding: 0,
 		borderWidth: 0,
@@ -359,7 +359,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		flexShrink: 0,
-		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
@@ -382,8 +382,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: { default: 24, "@media (pointer: coarse)": 40 },
-		height: { default: 24, "@media (pointer: coarse)": 40 },
+		width: { default: 24, "@media (pointer: coarse)": density.control },
+		height: { default: 24, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -409,7 +409,7 @@ const styles = stylex.create({
 	failedText: { color: color.danger, fontSize: font.sm },
 	refusedText: { color: color.faint, fontSize: font.sm, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// a finger needs 40px
-	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 })
 
 const send = (preset: InlineAiPreset | undefined, prompt: string, id: string) =>

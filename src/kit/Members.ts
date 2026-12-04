@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -336,7 +336,7 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 	},
 	controls: { display: "flex", alignItems: "center", gap: space.sm, marginInlineStart: "auto" },
-	select: { width: "auto", minWidth: 128, height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 }, borderRadius: corner.control },
+	select: { width: "auto", minWidth: 128, height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, borderRadius: corner.control },
 	invitee: {
 		display: "inline-flex",
 		alignItems: "center",

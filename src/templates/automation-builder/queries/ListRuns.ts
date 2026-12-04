@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { RunSummary } from "../../../kit/Runs.ts"
 import { RunsTag, WorkflowNotFound } from "../domain/Workflow.ts"

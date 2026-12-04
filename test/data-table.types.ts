@@ -1,5 +1,5 @@
-import { type Component, type View, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { type Component, type View, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expectTypeOf } from "vitest"
 import { DataTable } from "../src/DataTable.ts"

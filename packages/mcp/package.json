@@ -1,7 +1,7 @@
 {
   "name": "uicontext-mcp",
   "version": "0.1.0",
-  "description": "An MCP server for coding agents: search UiContext's Effect UI and StyleX components, read their APIs and examples, and install them.",
+  "description": "An MCP server for coding agents: search UiContext's Effect UI and StyleX components, blocks and app templates, read their APIs and examples, and install them. Setup: https://uicontext.com/docs/agents",
   "license": "MIT",
   "type": "module",
   "homepage": "https://uicontext.com/docs/agents",

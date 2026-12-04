@@ -1,6 +1,6 @@
-import { Component } from "@effect/ui"
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Component } from "effect/ui"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { CodeLines } from "./Code.ts"
 import { contractOf } from "./ComponentContracts.ts"
 import { categories, componentHref, componentIndex, components, previewOf, sourceHref } from "./components.ts"
@@ -21,11 +21,12 @@ import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 export const aiInterfacesHref = "/docs/ai-interfaces"
 export const agentsHref = "/docs/agents"
 
-/** A one-line command with a copy button, for page headers. A page that shows one command twice gives each its own `key`. */
-export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string, key = value): View.Content<M> =>
+/** A one-line command with a copy button, for page headers. */
+export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
 	h.div.attr("class", "command-block").children(
 		h.code.attr("translate", "no").children(value),
-		CopyIcon(h, { key, props: { value, label: accessibleName } }),
+		// keyed by its name too: a page may show one command twice
+		CopyIcon(h, { key: `${accessibleName}: ${value}`, props: { value, label: accessibleName } }),
 	)
 
 const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock.ts").then((m) => m.ExampleBlock))

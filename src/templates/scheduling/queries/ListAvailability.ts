@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { AvailabilityByPerson, BookingTag } from "../domain/Scheduling.ts"
 import { Scheduling } from "../services/Scheduling.ts"
 

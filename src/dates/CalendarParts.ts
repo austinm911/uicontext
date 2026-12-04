@@ -1,4 +1,4 @@
-import { Command, Component, Mount } from "@effect/ui"
+import { Command, Component, Mount } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { DateTime, Effect, Schema, Stream } from "effect"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -87,7 +87,7 @@ export const pickerStyles = stylex.create({
 	jump: { display: "flex", alignItems: "center", gap: space.xxs, flexGrow: 1, minInlineSize: 0 },
 	jumpSelect: {
 		appearance: "none",
-		blockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		blockSize: density.control,
 		paddingInlineStart: space.sm,
 		paddingInlineEnd: 22,
 		borderWidth: 0,
@@ -109,8 +109,8 @@ export const pickerStyles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: 32, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: 32, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -141,7 +141,7 @@ export const pickerStyles = stylex.create({
 		display: "inline-grid",
 		placeItems: "center",
 		inlineSize: { default: 36, "@media (pointer: coarse)": 44, [phone]: "100%" },
-		minInlineSize: { default: 36, "@media (pointer: coarse)": 40 },
+		minInlineSize: { default: 36, "@media (pointer: coarse)": density.control },
 		blockSize: { default: 36, "@media (pointer: coarse)": 44 },
 		padding: 0,
 		borderWidth: 0,
@@ -210,7 +210,7 @@ export const pickerStyles = stylex.create({
 	natural: {
 		boxSizing: "border-box",
 		inlineSize: "100%",
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -241,7 +241,7 @@ export const pickerStyles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		blockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -265,8 +265,8 @@ export const pickerStyles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
@@ -163,7 +163,7 @@ const styles = stylex.create({
 	search: {
 		boxSizing: "border-box",
 		inlineSize: "100%",
-		blockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		blockSize: density.control,
 		paddingInline: space.md,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
@@ -181,8 +181,8 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
-		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
+		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

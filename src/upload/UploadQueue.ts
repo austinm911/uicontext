@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatNumber } from "../domain/Format.ts"
@@ -77,7 +77,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		minHeight: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -149,8 +149,8 @@ const styles = stylex.create({
 	icon: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: 28, "@media (pointer: coarse)": 40 },
-		height: { default: 28, "@media (pointer: coarse)": 40 },
+		width: { default: 28, "@media (pointer: coarse)": density.control },
+		height: { default: 28, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -163,7 +163,7 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":active": `scale(${motion.press})` },
 	},
-	retry: { color: color.fg, width: "auto", paddingInline: space.sm, gap: space.xs, display: "inline-flex", alignItems: "center", fontFamily: "inherit", fontSize: font.sm, fontWeight: 500 },
+	retry: { color: color.fg, width: "auto", minWidth: { default: null, "@media (pointer: coarse)": density.control }, paddingInline: space.sm, gap: space.xs, display: "inline-flex", alignItems: "center", fontFamily: "inherit", fontSize: font.sm, fontWeight: 500 },
 	// on a narrow queue the name needs the room more than the word does
 	retryWord: { display: { default: "inline", "@container upload-queue (max-width: 420px)": "none" } },
 	live: { position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },

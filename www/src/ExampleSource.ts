@@ -1,5 +1,5 @@
-import { Component } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { CodeBlock } from "./CodeBlock.ts"
 import { displaySource, splitUsage } from "./exampleText.ts"

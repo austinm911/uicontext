@@ -1,7 +1,6 @@
 // The Installation guide as plain data: the docs page renders it, and the MCP server hands the same
 // steps to coding agents. Text uses `code` spans; commands and files are copied as written.
 
-const effectUi = "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82"
 export const shadcn = "shadcn@4.23.1"
 
 /** Whether `uicontext-mcp` is on npm. Until it is, the docs offer only the remote server, so no command they show fails. */
@@ -34,7 +33,6 @@ const code = (source: string, label: string, lang: "ts" | "json" | "html" | "tex
 
 const overrides = `{
   "overrides": {
-    "@effect/ui": "${effectUi}",
     "effect": "4.2.0"
   }
 }`
@@ -44,7 +42,7 @@ const tsconfig = `{
   "include": ["src"]
 }`
 
-const routes = `import { Route } from "@effect/ui"
+const routes = `import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 export const AppRoute = Route.union({
@@ -92,7 +90,7 @@ const html = `<!-- in <head>: the app paints to a phone's edges and keeps clear 
 
 const newAppTree = `my-app/
 ├─ index.html
-├─ package.json            overrides for @effect/ui and effect
+├─ package.json            overrides for effect     
 ├─ tsconfig.json           extends tsconfig.uicontext.json
 ├─ tsconfig.uicontext.json app-setup
 ├─ vite.config.ts          app-setup
@@ -147,7 +145,6 @@ const workspaceRoot = `{
   "workspaces": {
     "packages": ["apps/*", "packages/*"],
     "catalog": {
-      "@effect/ui": "${effectUi}",
       "effect": "4.2.0",
       "@stylexjs/stylex": "0.19.2",
       "@stylexjs/unplugin": "0.19.2",
@@ -155,7 +152,6 @@ const workspaceRoot = `{
     }
   },
   "overrides": {
-    "@effect/ui": "${effectUi}",
     "effect": "4.2.0"
   }
 }`
@@ -163,7 +159,6 @@ const workspaceRoot = `{
 const workspaceApp = `{
   "name": "@acme/web",
   "dependencies": {
-    "@effect/ui": "catalog:",
     "effect": "catalog:",
     "@stylexjs/stylex": "catalog:"
   }
@@ -201,8 +196,8 @@ export const setupSections: ReadonlyArray<SetupSection> = [
 				command("npm create vite@latest my-app -- --template vanilla-ts", "Copy the create command"),
 				command("cd my-app", "Copy the cd command"),
 			] },
-			{ title: "Pin Effect UI", blocks: [
-				text("Add these `overrides` to `package.json` so every item uses the same Effect UI build. Bun needs them before `add`."),
+			{ title: "Pin Effect", blocks: [
+				text("Effect UI ships in `effect`. Add these `overrides` to `package.json` so every item uses the same `effect`. Bun needs them before `add`."),
 				code(overrides, "the overrides", "json"),
 			] },
 			{ title: "Add the app setup", blocks: [
@@ -239,7 +234,7 @@ export const setupSections: ReadonlyArray<SetupSection> = [
 		title: "Add to an existing app",
 		intro: [
 			text("Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:"),
-			command(`npx ${shadcn} add checkfu/uicontext/app-setup`, "Copy the app setup command"),
+			command(`npx ${shadcn} add checkfu/uicontext/app-setup`, "Copy the setup command for an existing app"),
 		],
 		steps: [
 			{ title: "Vite", blocks: [

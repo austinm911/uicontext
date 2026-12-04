@@ -1,5 +1,5 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { CodeLines } from "./Code.ts"
 import { CopyIcon } from "./Copy.ts"
@@ -71,7 +71,7 @@ export const InstallBlock = Html.component({
 						h.p.children("Install the packages it uses:"),
 						CodeLines(h, { lines: highlightShell(packages), lang: "sh", numbers: false, label: "Package install command" }),
 						h.p.children(
-							"Then copy each file into your project, at the path shown. Pin ", h.code.children("@effect/ui"), " to the version on the ",
+							"Then copy each file into your project, at the path shown. Pin ", h.code.children("effect"), " to the version on the ",
 							h.a.attr("href", "/docs/installation").children("Installation"), " page.",
 						),
 						ManualFiles(h, { key: item, props: { files }, fallback }),

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Checklist } from "../../../../src/kit/Steps.ts"
 import { Thinking } from "../../../../src/kit/Stream.ts"

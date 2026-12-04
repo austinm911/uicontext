@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Sparkline } from "../../../charts/Sparkline.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -40,7 +40,7 @@ const styles = stylex.create({
 	trend: { display: "flex", alignItems: "center", gap: space.md, color: color.muted, fontSize: font.xs },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	action: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: density.control, "@media (pointer: coarse)": 40 }, paddingInline: space.lg,
+		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: density.control, paddingInline: space.lg,
 		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textDecoration: "none", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,

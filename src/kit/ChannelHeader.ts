@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -101,8 +101,8 @@ const styles = stylex.create({
 		display: { default: "none", [narrow]: "inline-grid" },
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: 40,
-		blockSize: 40,
+		inlineSize: { default: 40, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 40, "@media (pointer: coarse)": density.control },
 		marginInlineStart: `calc(-1 * ${space.sm})`,
 		borderRadius: corner.control,
 		color: color.fg,
@@ -130,7 +130,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 32, "@media (pointer: coarse)": density.control },
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -161,7 +162,10 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
+		// a short tab ("Pins") is still a whole target
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
+		justifyContent: "center",
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatAge } from "../../../domain/Time.ts"
 import { sx } from "../../../Sx.ts"
@@ -18,7 +18,7 @@ const styles = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
 	nav: { display: "flex", flexDirection: "column", gap: 1 },
 	link: {
-		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: { default: density.control, [coarse]: 40 }, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",

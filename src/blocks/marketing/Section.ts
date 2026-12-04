@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "../../Button.ts"
@@ -85,7 +85,7 @@ export const sectionStyles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		minBlockSize: { default: null, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		fontSize: font.base,
 		fontWeight: 550,
 		color: color.fg,

@@ -1,11 +1,11 @@
-import { Component, Mount, type View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Component, Mount, type View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 
 // RepeatingFields: a group of fields someone adds rows to, such as teammates to invite (an email
@@ -73,8 +73,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		inlineSize: { default: 28, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 36, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: 28, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 36, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		WebkitTapHighlightColor: "transparent",
 	},
 	handle: { cursor: { default: "grab", ":active": "grabbing" }, touchAction: "none" },
-	remove: { inlineSize: { default: 32, "@media (pointer: coarse)": 40 } },
+	remove: { inlineSize: { default: 32, "@media (pointer: coarse)": density.control } },
 	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md, minInlineSize: 0 },
 	limit: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	live: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },

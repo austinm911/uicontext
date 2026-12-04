@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the company brain has a URL. Build links with `DocWorkspaceRoute.print`, never by

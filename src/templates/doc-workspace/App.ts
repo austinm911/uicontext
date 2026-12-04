@@ -1,5 +1,5 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
+import { Command, Component, Router, UiSchema } from "effect/ui"
+import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -91,7 +91,7 @@ const push = (route: DocWorkspaceRoute) => Router.push(DocWorkspaceRoute, route)
 const styles = stylex.create({
 	nav: { display: "grid", gap: space.xxs, marginBottom: space.md },
 	item: {
-		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
+		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: density.control,
 		paddingInline: space.md, borderWidth: 0, borderRadius: corner.control, boxSizing: "border-box",
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },

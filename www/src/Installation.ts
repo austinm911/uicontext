@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { componentHref } from "./components.ts"
 import { Code, CommandBlock, DocHeader, pageNeighbors, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
@@ -18,10 +18,10 @@ const Words = <M>(h: Html.H<M>, text: string): View.Content<M> =>
 	h.p.children(text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") ? h.code.children(part.slice(1, -1)) : part)))
 
 /** A block of a guide step: words, a command, a file, or an item's install command. */
-const Block = <M>(h: Html.H<M>, section: string, block: SetupBlock, index: number): View.Content<M> => {
+const Block = <M>(h: Html.H<M>, block: SetupBlock, index: number): View.Content<M> => {
 	switch (block.kind) {
 		case "text": return Words(h, block.text)
-		case "command": return CommandBlock(h, block.value, block.label, `${section}:${block.value}`)
+		case "command": return CommandBlock(h, block.value, block.label)
 		case "code": return Code(h, block.source, block.label, block.lang)
 		case "install": return InstallBlock(h, { key: `${block.item}-${index}`, props: { item: block.item } })
 	}
@@ -29,8 +29,8 @@ const Block = <M>(h: Html.H<M>, section: string, block: SetupBlock, index: numbe
 
 const GuideSection = <M>(h: Html.H<M>, section: SetupSection): View.Content<M> =>
 	Section(h, section.id, section.title, [
-		...section.intro.map((block, i) => Block(h, section.id, block, i)),
-		h.ol.attr("class", "doc-steps").children(section.steps.map((step) => Step(h, step.title, step.blocks.map((block, i) => Block(h, section.id, block, i))))),
+		...section.intro.map((block, i) => Block(h, block, i)),
+		h.ol.attr("class", "doc-steps").children(section.steps.map((step) => Step(h, step.title, step.blocks.map((block, i) => Block(h, block, i))))),
 	])
 
 export function Installation<M>(h: Html.H<M>): View.Content<M> {
