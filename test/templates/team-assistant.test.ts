@@ -14,13 +14,13 @@ describe("team assistant: Scout in threads", () => {
 	it("asks for approval in the thread, then does it there", () =>
 		run(Effect.gen(function* () {
 			const team = yield* Team
-			yield* team.reply({ channel: "triage", parent: "t2", id: "r9", body: "@Scout assign PAY-418 to Ben", at })
+			yield* team.reply({ channel: "triage", parent: "t2", id: "r9", body: "@Scout assign PAY-418 to Kofi", at })
 			const detail = yield* team.channel("triage")
 			const approval = detail.approvals.find((a) => a.message === "r9-scout")!
-			expect(approval).toMatchObject({ title: "Assign PAY-418 to Ben Okafor", state: { _tag: "Pending" } })
+			expect(approval).toMatchObject({ title: "Assign PAY-418 to Kofi Boateng", state: { _tag: "Pending" } })
 			yield* team.answer({ message: "r9-scout", digest: approval.digest, choice: "approve", id: "r10", at })
 			const replies = (yield* team.thread("triage", "t2")).replies
-			expect(replies.at(-1)?.body).toBe("PAY-418 is assigned to Ben Okafor.")
+			expect(replies.at(-1)?.body).toBe("PAY-418 is assigned to Kofi Boateng.")
 			expect(detail.messages.find((m) => m.id === "t2")?.replies?.count).toBe(5)
 		})))
 
@@ -28,7 +28,7 @@ describe("team assistant: Scout in threads", () => {
 		run(Effect.gen(function* () {
 			const team = yield* Team
 			yield* team.reply({ channel: "triage", parent: "t2", id: "r9", body: "@Scout who owns invoices?", at })
-			expect((yield* team.thread("triage", "t2")).replies.at(-1)?.body).toContain("Mira owns invoices")
+			expect((yield* team.thread("triage", "t2")).replies.at(-1)?.body).toContain("Sasha owns invoices")
 			yield* team.saveSettings({ ...(yield* team.settings), askBeforeChanges: false })
 			yield* team.reply({ channel: "triage", parent: "t2", id: "r11", body: "@Scout close PAY-415", at })
 			expect((yield* team.thread("triage", "t2")).replies.at(-1)?.body).toBe("PAY-415 is closed.")
@@ -38,10 +38,10 @@ describe("team assistant: Scout in threads", () => {
 	it("turns a change asked for in the channel into an approval card there", () =>
 		run(Effect.gen(function* () {
 			const team = yield* Team
-			yield* Stream.runDrain(team.ask({ channel: "triage", id: "c1", body: "@Scout assign PAY-418 to Ben", at }))
+			yield* Stream.runDrain(team.ask({ channel: "triage", id: "c1", body: "@Scout assign PAY-418 to Kofi", at }))
 			const approval = (yield* team.channel("triage")).approvals.find((a) => a.message === "c1")!
-			expect(approval.title).toBe("Assign PAY-418 to Ben Okafor")
+			expect(approval.title).toBe("Assign PAY-418 to Kofi Boateng")
 			yield* team.answer({ message: "c1", digest: approval.digest, choice: "approve", id: "c2", at })
-			expect((yield* team.channel("triage")).messages.at(-1)?.body).toBe("PAY-418 is assigned to Ben Okafor.")
+			expect((yield* team.channel("triage")).messages.at(-1)?.body).toBe("PAY-418 is assigned to Kofi Boateng.")
 		})))
 })

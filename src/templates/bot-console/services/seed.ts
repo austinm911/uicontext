@@ -48,12 +48,12 @@ const seats: ReadonlyArray<Seat> = [
 	{
 		bot: {
 			id: "juno", name: "Juno", persona: { shape: "circle", color: "purple" }, role: "Chief of staff", primary: true,
-			instructions: "You coordinate the other bots for Ada, who runs Northfield Coffee. Take any request, hand it to the bot whose job it is, and report back in one short message. Ask before anything that spends money or speaks for the company.",
+			instructions: "You coordinate the other bots for Bea, who runs Northfield Coffee. Take any request, hand it to the bot whose job it is, and report back in one short message. Ask before anything that spends money or speaks for the company.",
 			tools: ["browse", "mail", "calendar", "docs", "sheets"], connections: ["mail", "calendar", "chat", "store"], where: ["Direct messages", "#leads"],
 		},
 		job: {
 			topics: /\b(?:plan|week|priorit|status|everyone|team|update|wrap)/iu,
-			url: "https://docs.northfield.example/weekly-plan", page: { title: "Weekly plan", lines: ["Holiday blend ships Dec 8", "Label proofs due Thursday", "Guji stock: reorder this week", "Café hours change Dec 22"], highlight: 0 },
+			url: "https://docs.northfield.example/weekly-plan", page: { title: "Weekly plan", lines: ["Holiday blend ships Dec 7", "Label proofs due Thursday", "Guji stock: reorder this week", "Café hours change Dec 22"], highlight: 0 },
 			doing: ["Checking in with the team", "Writing it up"],
 			answer: "Everyone's on track. Two things need you this week: Otto's Guji reorder and Pip's holiday teaser.",
 			status: "Two things need you this week.",
@@ -63,7 +63,7 @@ const seats: ReadonlyArray<Seat> = [
 	{
 		bot: {
 			id: "sol", name: "Sol", persona: { shape: "blob", color: "amber" }, role: "Morning briefing", primary: false,
-			instructions: "Every morning, read yesterday's sales, the cafés' takings, wholesale orders and today's calendar. Send Ada a briefing she can read in two minutes: what changed, what needs her today, and anything at risk.",
+			instructions: "Every morning, read yesterday's sales, the cafés' takings, wholesale orders and today's calendar. Send Bea a briefing she can read in two minutes: what changed, what needs her today, and anything at risk.",
 			tools: ["sheets", "calendar", "mail", "docs"], connections: ["store", "calendar", "mail"], where: ["Direct messages"],
 		},
 		unread: true,
@@ -79,7 +79,7 @@ const seats: ReadonlyArray<Seat> = [
 	{
 		bot: {
 			id: "wren", name: "Wren", persona: { shape: "drop", color: "teal" }, role: "Research", primary: false,
-			instructions: "Research what Ada asks with sources she can check. Every Wednesday, watch green coffee prices and importer offers, and flag lots that fit our espresso and filter blends.",
+			instructions: "Research what Bea asks with sources she can check. Every Wednesday, watch green coffee prices and importer offers, and flag lots that fit our espresso and filter blends.",
 			tools: ["browse", "docs", "sheets"], connections: ["mail"], where: ["Direct messages", "#sourcing"],
 		},
 		unread: true,
@@ -95,7 +95,7 @@ const seats: ReadonlyArray<Seat> = [
 	{
 		bot: {
 			id: "pip", name: "Pip", persona: { shape: "cloud", color: "pink" }, role: "Social and content", primary: false,
-			instructions: "Draft one post every weekday in our voice: warm, plain, no hype. Use photos from the shared folder. Never publish without Ada's OK. On Fridays, recap what worked.",
+			instructions: "Draft one post every weekday in our voice: warm, plain, no hype. Use photos from the shared folder. Never publish without Bea's OK. On Fridays, recap what worked.",
 			tools: ["docs", "post", "browse"], connections: ["social", "chat"], where: ["Direct messages", "#marketing"],
 		},
 		state: "waiting",
@@ -111,7 +111,7 @@ const seats: ReadonlyArray<Seat> = [
 	{
 		bot: {
 			id: "otto", name: "Otto", persona: { shape: "square", color: "blue" }, role: "Ops", primary: false,
-			instructions: "Every evening, check green and roasted stock against the roast plan and open orders. Flag anything with under two weeks left, and draft reorders for Ada to approve. Watch for late shipments.",
+			instructions: "Every evening, check green and roasted stock against the roast plan and open orders. Flag anything with under two weeks left, and draft reorders for Bea to approve. Watch for late shipments.",
 			tools: ["sheets", "order", "browse", "mail"], connections: ["inventory", "store", "mail"], where: ["Direct messages", "#roastery"],
 		},
 		state: "waiting",
@@ -127,7 +127,7 @@ const seats: ReadonlyArray<Seat> = [
 	{
 		bot: {
 			id: "mae", name: "Mae", persona: { shape: "pill", color: "green" }, role: "Support triage", primary: false,
-			instructions: "Twice each weekday, read new help desk tickets. Answer the simple ones with our saved replies, tag the rest, and draft replies for anything about refunds or damaged orders for Ada to approve.",
+			instructions: "Twice each weekday, read new help desk tickets. Answer the simple ones with our saved replies, tag the rest, and draft replies for anything about refunds or damaged orders for Bea to approve.",
 			tools: ["tickets", "mail", "send"], connections: ["helpdesk", "mail", "store"], where: ["Direct messages", "#support"],
 		},
 		state: "waiting",
@@ -314,7 +314,7 @@ const routineSeeds: ReadonlyArray<RoutineSeed> = [
 		say: () => "This week's plan, from everyone.",
 		report: (_n, at) => ({
 			title: `Weekly plan, ${dayLabel(at, { month: "short", day: "numeric" })}`,
-			summary: "Holiday blend ships Monday the 8th. The one risk is Guji stock; Otto has a reorder ready.",
+			summary: "Holiday blend ships Monday the 7th. The one risk is Guji stock; Otto has a reorder ready.",
 			metrics: [{ label: "Bots reporting", value: "5 of 5", tone: "good" }, { label: "Needs you", value: "3" }],
 			sections: [
 				{ heading: "Ships this week", body: "- Holiday blend labels (proofs Thursday)\n- Café holiday hours, posted Friday" },
@@ -444,7 +444,7 @@ export const seed = (now: number): State => {
 				fields: [
 					{ label: "Account", value: "@northfieldcoffee" },
 					{ label: "When", value: "Friday, 9:00 AM" },
-					{ label: "Caption", value: "Something warm is coming. Our holiday blend: Guji for berries, Huila for chocolate, roasted this week in small batches. Out Monday the 8th.", kind: "long" },
+					{ label: "Caption", value: "Something warm is coming. Our holiday blend: Guji for berries, Huila for chocolate, roasted this week in small batches. Out Monday the 7th.", kind: "long" },
 				],
 				choices: [{ id: "approve", label: "Approve & schedule", primary: true }, { id: "later", label: "Not now", dismiss: true }],
 			},
@@ -495,7 +495,7 @@ export const seed = (now: number): State => {
 
 	const launch: ReadonlyArray<Entry> = [
 		person("g1", 60 * 5, "@Juno where are we on the holiday blend?", { mentions: ["juno"] }),
-		reply("g2", "juno", 60 * 5 - 1, "On track for Monday the 8th. Two open items: label proofs and Guji stock. @Otto, can you confirm stock?"),
+		reply("g2", "juno", 60 * 5 - 1, "On track for Monday the 7th. Two open items: label proofs and Guji stock. @Otto, can you confirm stock?"),
 		event("g3", 60 * 5 - 1, "handoff", "Handed to", "Otto", { bot: "otto" }),
 		reply("g4", "otto", 60 * 5 - 2, "9 days of Guji at this pace. The blend is 40% Guji, so I'd order 10 bags this week. The order is drafted in my messages."),
 		reply("g5", "pip", 60 * 5 - 3, "The teaser is ready for Friday. It names the origins but not the price, per Juno's note."),
@@ -516,27 +516,27 @@ export const seed = (now: number): State => {
 		memory: {
 			juno: [
 				{ id: "m1", text: "Prices stay as they are until January.", state: "remembered", savedAt: at(60 * 26), source: { label: "Chat" }, group: "Decisions" },
-				{ id: "m2", text: "Anything that spends over $500 waits for Ada.", state: "remembered", savedAt: at(60 * 24 * 20), source: { label: "Instructions" }, group: "How Ada works" },
-				{ id: "m3", text: "Ada reads messages at 7:15 and after 4:00; nothing urgent between.", state: "remembered", savedAt: at(60 * 24 * 12), source: { label: "Chat" }, group: "How Ada works" },
+				{ id: "m2", text: "Anything that spends over $500 waits for Bea.", state: "remembered", savedAt: at(60 * 24 * 20), source: { label: "Instructions" }, group: "How Bea works" },
+				{ id: "m3", text: "Bea reads messages at 7:15 and after 4:00; nothing urgent between.", state: "remembered", savedAt: at(60 * 24 * 12), source: { label: "Chat" }, group: "How Bea works" },
 				{ id: "m4", text: "Harbor Street Café is the biggest wholesale account.", state: "proposed", savedAt: at(60 * 3), source: { label: "Sol's briefing" }, group: "Accounts" },
 			],
 			sol: [
-				{ id: "m5", text: "Keep the briefing under 200 words; Ada reads it on her phone.", state: "remembered", savedAt: at(60 * 24 * 9), source: { label: "Chat" }, group: "How Ada works" },
-				{ id: "m6", text: "Show the cafés' takings on their own line.", state: "remembered", savedAt: at(60 * 24 * 2), source: { label: "Chat" }, group: "How Ada works" },
+				{ id: "m5", text: "Keep the briefing under 200 words; Bea reads it on her phone.", state: "remembered", savedAt: at(60 * 24 * 9), source: { label: "Chat" }, group: "How Bea works" },
+				{ id: "m6", text: "Show the cafés' takings on their own line.", state: "remembered", savedAt: at(60 * 24 * 2), source: { label: "Chat" }, group: "How Bea works" },
 			],
 			otto: [
 				{ id: "m7", text: "Flag any coffee under 14 days of stock.", state: "remembered", savedAt: at(60 * 24 * 30), source: { label: "Instructions" }, group: "Rules" },
 				{ id: "m8", text: "Halden delivers in 5 days if ordered by Thursday.", state: "remembered", savedAt: at(60 * 24 * 6), source: { label: "Supplier email" }, group: "Suppliers" },
 			],
-			mae: [{ id: "m9", text: "Refunds under $25 can go out with an apology; anything more asks Ada.", state: "proposed", savedAt: at(60 * 4), source: { label: "Chat" }, group: "Rules" }],
+			mae: [{ id: "m9", text: "Refunds under $25 can go out with an apology; anything more asks Bea.", state: "proposed", savedAt: at(60 * 4), source: { label: "Chat" }, group: "Rules" }],
 		},
 		skills: {
 			juno: [
 				{ id: "handoff", name: "Hand off", description: "Sends each request to the bot whose job it is, and reports back.", enabled: true, origin: "Built in", version: "v2" },
-				{ id: "plan", name: "Weekly plan", description: "Asks every bot what's ahead and writes one plan.", enabled: true, origin: "Written by Ada", version: "v3" },
+				{ id: "plan", name: "Weekly plan", description: "Asks every bot what's ahead and writes one plan.", enabled: true, origin: "Written by Bea", version: "v3" },
 				{ id: "risks", name: "Risk sweep", description: "Flags anything a bot has said twice without a fix.", enabled: false, draft: true, origin: "Proposed by Juno", version: "v1" },
 			],
-			mae: [{ id: "saved", name: "Saved replies", description: "Answers delivery, grind and subscription questions from the saved replies.", enabled: true, origin: "Written by Ada", version: "v4" }],
+			mae: [{ id: "saved", name: "Saved replies", description: "Answers delivery, grind and subscription questions from the saved replies.", enabled: true, origin: "Written by Bea", version: "v4" }],
 		},
 	}
 }

@@ -64,21 +64,21 @@ export const worstWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => {
 			],
 			terminal: [{ id: "t1", cwd: `~/${longRepo.id}`, command: "pnpm vitest run packages/billing-reconciliation --reporter=verbose --coverage", exitCode: 1, output: [{ text: `FAIL  ${longPath} > keeps overrides\nAssertionError: expected 1284 to be 1283\n${longUrl}`, error: true }] }],
 		},
-		{ ...base("w-x", "fieldwork/web", "x", "maya/x", 3), turns: [turn("x", 3, [{ _tag: "Text", id: "a1", body: "ok" }], { tokens: 1, cost: 0 })] },
-		{ ...base("w-cjk", "fieldwork/web", "修复发票模板中公司名称被截断的问题 🧾", "maya/修复发票模板", 6), unread: true, turns: [turn("公司名称太长时被截断。", 6, [{ _tag: "Text", id: "a1", body: "已修复。" }], { tokens: 0, cost: 0 })] },
-		{ ...base("w-rtl", "fieldwork/api", "إصلاح ترتيب الأسماء في تقرير نور الهدى عبد الرحمن", "maya/rtl-names", 9), effort: "low" },
-		{ ...base("w-emoji", "fieldwork/web", "🦊 👩🏽‍💻 Initials for emoji-first names", "maya/emoji-initials", 12) },
+		{ ...base("w-x", "fieldwork/web", "x", "rohan/x", 3), turns: [turn("x", 3, [{ _tag: "Text", id: "a1", body: "ok" }], { tokens: 1, cost: 0 })] },
+		{ ...base("w-cjk", "fieldwork/web", "修复发票模板中公司名称被截断的问题 🧾", "rohan/修复发票模板", 6), unread: true, turns: [turn("公司名称太长时被截断。", 6, [{ _tag: "Text", id: "a1", body: "已修复。" }], { tokens: 0, cost: 0 })] },
+		{ ...base("w-rtl", "fieldwork/api", "إصلاح ترتيب الأسماء في تقرير نور الهدى عبد الرحمن", "rohan/rtl-names", 9), effort: "low" },
+		{ ...base("w-emoji", "fieldwork/web", "🦊 👩🏽‍💻 Initials for emoji-first names", "rohan/emoji-initials", 12) },
 		{
-			...base("w-failing", "fieldwork/web", "Paramètres de confidentialité et de sécurité", "maya/parametres-confidentialite", 20),
+			...base("w-failing", "fieldwork/web", "Paramètres de confidentialité et de sécurité", "rohan/parametres-confidentialite", 20),
 			files: [{ path: "src/settings/SettingsPage.tsx", before: settingsBefore, after: settingsAfter }],
 			pullRequest: { number: 1_000_000, title: "Paramètres de confidentialité et de sécurité : traduire chaque libellé, y compris Benachrichtigungseinstellungen", state: "open", checks: failingChecks, autoFix: true, autoMerge: false },
 			turns: [turn("Translate the settings page.", 20, [], { tokens: 1_000_000, cost: 99.99 }, { state: "failed" })],
 		},
-		{ ...base("w-untitled", "fieldwork/api", "Untitled", "maya/untitled", 40), turns: [turn("   ", 40, [], { tokens: 0, cost: 0 }, { state: "stopped" })] },
+		{ ...base("w-untitled", "fieldwork/api", "Untitled", "rohan/untitled", 40), turns: [turn("   ", 40, [], { tokens: 0, cost: 0 }, { state: "stopped" })] },
 	]
 	const titles = ["Retry failed card payments", "Konstantin Oberhauser-Wettstein’s onboarding checklist", "Đặng Thị Ngọc Hân reports the export is empty", "J"]
 	const rest = Array.from({ length: 53 }, (_, i) => ({
-		...base(`w-${i + 1}`, i % 3 === 0 ? longRepo.id : i % 2 === 0 ? "fieldwork/web" : "fieldwork/api", `${titles[i % 4]} (${i + 1})`, `maya/task-${i + 1}`, 60 + i * 97),
+		...base(`w-${i + 1}`, i % 3 === 0 ? longRepo.id : i % 2 === 0 ? "fieldwork/web" : "fieldwork/api", `${titles[i % 4]} (${i + 1})`, `rohan/task-${i + 1}`, 60 + i * 97),
 		archived: i % 9 === 0,
 	}))
 	return [...featured, ...rest]

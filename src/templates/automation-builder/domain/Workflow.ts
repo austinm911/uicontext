@@ -197,7 +197,7 @@ export const FoldersTag = Query.Tag("automation-builder/folders")
 export const SettingsTag = Query.Tag("automation-builder/settings")
 
 /** The person building, and the builder's assistant. With sign-in, `builder` comes from the session. */
-export const builder: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
+export const builder: Actor = { id: "tariq", name: "Tariq Hassan", kind: "person" }
 export const assistant: Actor = { id: "relay-assistant", name: "Relay", kind: "agent" }
 
 // ---------------------------------------------------------------------------

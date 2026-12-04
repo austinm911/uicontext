@@ -1,11 +1,12 @@
-import { Effect, Layer, Stream } from "effect"
+import { Effect, Layer, Schema, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { checksSummary } from "../../src/kit/Checks.ts"
 import { changeCount } from "../../src/kit/DiffStat.ts"
 import { toolCallSummary } from "../../src/kit/ToolCallGroup.ts"
 import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { turnFiles } from "../../src/templates/agent-studio/components/Conversation.ts"
-import { AI_REVIEWER, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
+import { modelOptions } from "../../src/templates/agent-studio/components/Pickers.ts"
+import { AI_REVIEWER, Model, modelName, models, setModels, chatOf, chatsOf, diffSize, MAIN_CHAT, running, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
 import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
@@ -56,7 +57,7 @@ describe("agent studio: sample Workspaces service", () => {
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
 			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "medium", mode: "code" })
-			expect(created.branch).toBe("maya/add-health-check-queue")
+			expect(created.branch).toBe("rohan/add-health-check-queue")
 			expect(statusOf(created)).toBe("setup")
 			const done = (yield* until(created.id, idle))!
 			expect(done.setup.every((s) => s.state === "done")).toBe(true)
@@ -162,9 +163,9 @@ describe("agent studio: sample Workspaces service", () => {
 
 describe("agent studio: words and rows", () => {
 	it("names a branch from the task, without filler words, and never twice", () => {
-		expect(branchFor("Add CSV export to the invoices table", [])).toBe("maya/add-csv-export-invoices")
-		expect(branchFor("Add CSV export to the invoices table", ["maya/add-csv-export-invoices"])).toBe("maya/add-csv-export-invoices-2")
-		expect(branchFor("!!!", [])).toBe("maya/task")
+		expect(branchFor("Add CSV export to the invoices table", [])).toBe("rohan/add-csv-export-invoices")
+		expect(branchFor("Add CSV export to the invoices table", ["rohan/add-csv-export-invoices"])).toBe("rohan/add-csv-export-invoices-2")
+		expect(branchFor("!!!", [])).toBe("rohan/task")
 	})
 
 	it("folds tool calls into one sentence by kind", () => {
@@ -288,4 +289,18 @@ describe("agent studio: words and rows", () => {
 			expect(yield* ws.repos).toEqual([])
 			expect(reasonOf(yield* Effect.flip(ws.create({ repo: "fieldwork/web", base: "main", task: "x", model: "quill-4", effort: "low", mode: "code" })))).toBe("Choose a repository.")
 		}), 0, "no-repos"))
+
+	it("reads the models at run time: a provider's list replaces the sample's everywhere", () => {
+		const sample = [...models]
+		try {
+			setModels([])
+			expect(models).toEqual(sample)
+			setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
+			expect(modelOptions()).toEqual([{ value: "openrouter/anthropic/claude-sonnet-4.5", label: "Claude Sonnet 4.5" }])
+			expect(modelName("openrouter/anthropic/claude-sonnet-4.5")).toBe("Claude Sonnet 4.5")
+			expect(Schema.is(Model)("openrouter/anthropic/claude-sonnet-4.5")).toBe(true)
+		} finally {
+			setModels(sample)
+		}
+	})
 })
