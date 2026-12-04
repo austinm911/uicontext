@@ -1,157 +1,200 @@
-import { UiSchema } from "@effect/ui"
+import { Command, Component, Mount, UiSchema } from "@effect/ui"
 import type { View } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Schema } from "effect"
-import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
-import { color } from "../../src/tokens.stylex.ts"
-import { starters } from "../../scripts/starters.ts"
-import { blockHref, blocksHref } from "./BlockCatalog.ts"
-import { componentHref, componentIndex } from "./components.ts"
+import { Effect, Queue, Schema, Stream } from "effect"
+import { Popover, PopoverTrigger } from "../../src/Popover.ts"
+import { installCommand } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
-import { IssueBoard } from "./examples/board/demo.ts"
-import { AskAgent } from "./examples/composer/demo.ts"
-import { IssueDetail } from "./examples/detail/demo.ts"
-import { AutomationRuns } from "./examples/runs/demo.ts"
-import { IssueGrid } from "./examples/table/demo.ts"
-import { ConversationWithApproval } from "./examples/conversation/with-approval.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
+import { flagships, type LandingApp, moreApps, piecesOf, previewHref } from "./landing/apps.ts"
+import { AppIsland, preloadWhenIdle } from "./landing/AppIsland.ts"
+import { AppIcon } from "./landing/icons.ts"
+import { templateRoot } from "./templateRoots.ts"
 
-// The home page: what UiContext is in one sentence, then the components working together as the
-// screens of real apps (live, not pictures), then the app templates built from them.
+// The home page is the apps. A short hero, then one app live in a window with a tab per flagship,
+// then every app as a live card. The server renders all of them, so the page reads complete at first
+// paint; the hero's app hydrates at once and each card when it nears the viewport.
 
-const Message = UiSchema.TaggedEnum({ RanCommand: { id: Schema.String } })
+const first = flagships[0]!
+const heroId = (slug: string) => `hero:${slug}`
+const tabId = (slug: string) => `app-tab-${slug}`
 
-const ring = (progress: number, label: string) => ({ _tag: "Ring" as const, color: progress === 1 ? color.done : color.caution, progress, label })
-const commands: ReadonlyArray<CommandItem> = [
-	{ id: "status", label: "Change status…", group: "Issue", shortcut: ["S"], hint: "In Progress" },
-	{ id: "status:doing", label: "In Progress", parent: "status", glyph: ring(0.5, "In Progress") },
-	{ id: "status:done", label: "Done", parent: "status", glyph: ring(1, "Done") },
-	{ id: "assign", label: "Assign to…", group: "Issue", shortcut: ["A"] },
-	{ id: "assign:grace", label: "Grace Hopper", parent: "assign" },
-	{ id: "agent", label: "Ask Scout to draft a fix", group: "Agent" },
-	{ id: "run", label: "Run the release checklist", group: "Agent" },
-	{ id: "inbox", label: "Go to inbox", group: "Navigation", shortcut: ["G", "I"] },
-]
+// The first app's code starts loading with this module, so the hero hydrates as soon as it can.
+if (typeof document !== "undefined") void templateRoot(first.slug).preload().catch(() => undefined)
 
-type PaletteRow = { readonly label: string; readonly keys: ReadonlyArray<string>; readonly hint?: string; readonly active?: boolean }
-const palette: ReadonlyArray<{ readonly group: string; readonly rows: ReadonlyArray<PaletteRow> }> = [
-	{
-		group: "Issue",
-		rows: [
-			{ label: "Assign to…", keys: ["A"], hint: "Ada Lovelace", active: true },
-			{ label: "Change status…", keys: ["S"], hint: "In Progress" },
-		],
-	},
-	{
-		group: "Agent",
-		rows: [{ label: "Ask Scout to draft a fix", keys: ["⌘", "↵"] }],
-	},
-]
+const Message = UiSchema.TaggedEnum({
+	ClickedTab: { slug: Schema.String },
+	PressedTabKey: { key: Schema.String },
+	PointedAtTab: { slug: Schema.String },
+	ToggledPieces: { open: Schema.Boolean },
+	PressedEscapeInApp: {},
+})
+type Message = typeof Message.Type
 
-const templates = Object.values(starters)
+const FocusElement = Command.make("Landing.FocusElement", { args: { selector: Schema.String } }, ({ selector }) =>
+	Effect.sync(() => document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })))
 
-const Tile = <M>(
-	h: Html.H<M>,
-	options: { readonly area: string; readonly label: string; readonly href: string; readonly children: View.Children<M, never>; readonly flush?: boolean },
-): View.Content<M> =>
-	h.figure.attrs({ class: `bento-tile bento-tile--${options.area}` }).children(
-		h.figcaption.attr("class", "bento-caption").children(
-			h.span.children(options.label),
-			h.a.attrs({ href: options.href, class: "bento-link", "aria-label": `${options.label} docs` }).children(Icon(h, "arrow", 14)),
+const PreloadApp = Command.make("Landing.PreloadApp", { args: { slug: Schema.String } }, ({ slug }) =>
+	Effect.promise(() => templateRoot(slug).preload().catch(() => undefined)))
+
+/** Loads every flagship's code once the browser is idle, so switching tabs never waits. */
+const PreloadFlagships = Mount.make("Landing.PreloadFlagships", {}, () =>
+	Effect.sync(() => preloadWhenIdle(flagships.map(({ slug }) => slug))).pipe(Effect.as(Component.noop)))
+
+/**
+ * Escape that the app didn't use (no popup or dialog open in it) hands focus back to the tabs, so a
+ * keyboard can always leave the app it entered.
+ */
+const LeaveOnEscape = Mount.makeStream("Landing.LeaveOnEscape", {}, (node: HTMLElement) =>
+	Stream.callback<Message>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const keydown = (event: KeyboardEvent) => {
+					if (event.key !== "Escape" || event.defaultPrevented) return
+					if (node.querySelector(":popover-open, dialog[open], [aria-modal=true]") !== null) return
+					Queue.offerUnsafe(queue, Message.PressedEscapeInApp())
+				}
+				node.addEventListener("keydown", keydown)
+				return () => node.removeEventListener("keydown", keydown)
+			}),
+			(cleanup) => Effect.sync(cleanup),
 		),
-		h.div.attr("class", options.flush === true ? "bento-body bento-body--flush" : "bento-body").children(options.children),
+	),
+)
+
+const steps: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+
+const AppCard = <M>(h: Html.H<M>, app: LandingApp, heading: "h3") =>
+	h.li.key(app.slug).children(
+		h.article.attrs({ class: "app-card", "aria-labelledby": `card-${app.slug}` }).children(
+			h.a.attrs({ class: "app-card-bar", href: previewHref(app.slug) }).children(
+				AppIcon(h, app.icon, 15),
+				h[heading].attr("id", `card-${app.slug}`).children(app.name),
+				h.span.attr("class", "app-card-open").children("Open", Icon(h, "diagonal", 13)),
+			),
+			h.div.attr("class", "app-card-window").children(
+				h.div.attr("class", "app-card-scale").children(
+					AppIsland(h, { key: `card:${app.slug}`, props: { slug: app.slug, id: `card:${app.slug}`, wake: "near" } }),
+				),
+			),
+			h.p.attr("class", "app-card-description").children(app.template.description),
+		),
 	)
 
 export const Landing = Html.component({
 	name: "Landing",
-	model: Schema.Struct({ ran: Schema.NullOr(Schema.String) }),
+	model: Schema.Struct({ active: Schema.String, visited: Schema.Array(Schema.String), pieces: Schema.Boolean }),
 	message: Message,
+	restore: (model) => ({ ...model, pieces: false }),
 }).make({
-	init: () => ({ ran: null }),
-	update: { RanCommand: ($, { id }) => $.evolve({ ran: id }) },
-	view: (h, { ran }) => {
+	init: () => ({ active: first.slug, visited: [first.slug], pieces: false }),
+	update: {
+		ClickedTab: ($, { slug }) =>
+			$.evolve({ active: slug, pieces: false, visited: (visited) => (visited.includes(slug) ? visited : [...visited, slug]) }),
+		PressedTabKey: ($, { key }) => {
+			if (key === "Enter" || key === " ") return $.run(FocusElement.make({ selector: `[data-app-island="${heroId($.model.active)}"]` }).pipe(Command.asNoop))
+			const index = flagships.findIndex(({ slug }) => slug === $.model.active)
+			const next = key === "Home" ? 0 : key === "End" ? flagships.length - 1 : (index + (steps[key] ?? 0) + flagships.length) % flagships.length
+			const slug = flagships[next]!.slug
+			return $.evolve({ active: slug, pieces: false, visited: (visited) => (visited.includes(slug) ? visited : [...visited, slug]) })
+				.run(FocusElement.make({ selector: `#${tabId(slug)}` }).pipe(Command.asNoop))
+		},
+		PointedAtTab: ($, { slug }) => $.run(PreloadApp.make({ slug }).pipe(Command.asNoop)),
+		ToggledPieces: ($, { open }) => $.evolve({ pieces: open }),
+		PressedEscapeInApp: ($) => $.run(FocusElement.make({ selector: `#${tabId($.model.active)}` }).pipe(Command.asNoop)),
+	},
+	view: (h, { active, pieces }): View.Content<Message> => {
+		const app = flagships.find(({ slug }) => slug === active) ?? first
 		const install = installCommandFor("npm", "board")
+		const parts = piecesOf(app.template)
 		return h.div.attr("class", "landing").children(
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
-				h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
-				h.p.attr("class", "hero-sub").children(
-					"Components and app templates for Effect UI and StyleX. They share one data model, so they fit together. The source is yours.",
+				h.div.attr("class", "hero-copy").children(
+					h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
+					h.p.attr("class", "hero-sub").children(
+						"Components and complete apps for Effect UI and StyleX, built from one set of pieces. Every app below is live, and the source is yours.",
+					),
 				),
 				h.div.attr("class", "hero-actions").children(
-					h.a.attrs({ href: "/docs", class: "pill-link pill-link--primary pill-link--lg" }).children("Get started", Icon(h, "arrow", 15)),
-					h.a.attrs({ href: componentIndex, class: "pill-link pill-link--lg" }).children("Browse components"),
-				),
-				h.div.attr("class", "hero-install").children(
-					h.code.attr("translate", "no").children(h.span.attr("class", "hero-install-prompt").children("$"), install),
-					CopyIcon(h, { key: "hero", props: { value: install, label: "Copy the install command" } }),
+					h.div.attr("class", "hero-install").children(
+						h.code.attr("translate", "no").children(h.span.attr("class", "hero-install-prompt").children("$"), install),
+						CopyIcon(h, { key: "hero", props: { value: install, label: "Copy the install command" } }),
+					),
+					h.a.attrs({ href: "/docs", class: "pill-link pill-link--primary" }).children("Get started", Icon(h, "arrow", 15)),
 				),
 			),
-			h.section.attrs({ class: "bento", "aria-label": "Live components" }).children(
-				Tile(h, { area: "thread", label: "Conversation with an approval", href: componentHref("approval"), children: [ConversationWithApproval(h, {})] }),
-				Tile(h, {
-					area: "commands",
-					label: "Command menu",
-					href: componentHref("command-menu"),
-					children: [h.div.attr("class", "bento-commands").children(
-						// the palette as it looks open; the button below opens the real one
-						h.div.attrs({ class: "palette", "aria-hidden": "true" }).children(
-							h.div.attr("class", "palette-search").children(
-								h.span.attr("class", "palette-chip").children("ENG-142"),
-								h.span.attr("class", "palette-query").children("as", h.span.attr("class", "palette-caret")),
-							),
-							palette.map(({ group, rows }) => h.div.key(group).attr("class", "palette-group").children(
-								h.div.attr("class", "palette-label").children(group),
-								rows.map(({ label, keys, hint, active }) => h.div.key(label).attr("class", active === true ? "palette-row palette-row--active" : "palette-row").children(
-									h.span.children(label),
-									hint === undefined ? null : h.span.attr("class", "palette-hint").children(hint),
-									h.span.attr("class", "palette-keys").children(keys.map((key) => h.kbd.key(key).children(key))),
-								)),
-							)),
-							h.div.attr("class", "palette-foot").children(h.span.children("↑↓ to move"), h.span.children("↵ to run"), h.span.children("esc to close")),
+			h.section.attrs({ class: "stage", "aria-label": "Live apps" }).children(
+				h.div
+					.attrs({ class: "stage-tabs", role: "tablist", "aria-label": "Apps" })
+					.onMount(PreloadFlagships({}))
+					.on("keydown", ({ key, alt, ctrl, meta }) =>
+						alt || ctrl || meta || !(key in steps || key === "Home" || key === "End" || key === "Enter" || key === " ") ? undefined : Message.PressedTabKey({ key }),
+					{ preventDefault: true })
+					.children(flagships.map(({ slug, name, icon }) =>
+						h.button.key(slug)
+							.attrs({
+								type: "button",
+								role: "tab",
+								id: tabId(slug),
+								class: "stage-tab",
+								"aria-selected": String(slug === active),
+								"aria-controls": "app-stage",
+								tabindex: slug === active ? "0" : "-1",
+							})
+							.on("click", Message.ClickedTab({ slug }))
+							.on("mouseenter", Message.PointedAtTab({ slug }))
+							.on("focus", Message.PointedAtTab({ slug }))
+							.children(AppIcon(h, icon, 16), h.span.children(name)))),
+				h.div.attrs({ id: "app-stage", class: "stage-frame", role: "tabpanel", "aria-labelledby": tabId(app.slug) }).children(
+					h.div.attr("class", "stage-bar").children(
+						h.div.attr("class", "stage-title").children(
+							h.strong.children(app.name),
+							h.span.children(app.template.description),
 						),
-						h.div.attr("class", "bento-try").children(
-							CommandMenu(h, {
-								props: { commands, shortcut: false, trigger: "Try it", context: "ENG-142", label: "Issue commands", agentId: "landing-commands" },
-								onEmit: { RequestedCommand: ({ id }) => Message.RanCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+						h.div.attr("class", "stage-actions").children(
+							PopoverTrigger(h, { target: "app-pieces" })
+								.attrs({ class: "stage-action", "aria-expanded": String(pieces) })
+								.children("Pieces", h.span.attr("class", "stage-count").children(String(parts.length))),
+							Popover(h, {
+								id: "app-pieces",
+								open: pieces,
+								onToggle: (open) => Message.ToggledPieces({ open }),
+								placement: "bottom-end",
+								label: `What ${app.name} is built from`,
+								children: [
+									h.p.attr("class", "pieces-head").children(`${app.name} is built from ${parts.length} pieces`),
+									h.ul.attr("class", "pieces-list").children(parts.map((piece) =>
+										h.li.key(piece.slug).children(h.a.attr("href", piece.href).children(piece.title)))),
+								],
 							}),
-							h.p.attrs({ class: "bento-note", role: "status" }).children(ran === null ? "Nested pages, shortcuts, and reasons for what can’t run." : `Ran “${ran}”.`),
+							CopyIcon(h, { key: "install", props: { value: installCommand(app.slug), label: `Copy the command that installs ${app.name}`, text: "Install" } }),
+							h.a.attrs({ class: "stage-action stage-action--primary", href: previewHref(app.slug) }).children("Open full app", Icon(h, "diagonal", 13)),
 						),
-					)],
-				}),
-				Tile(h, { area: "composer", label: "Composer", href: componentHref("composer"), children: [AskAgent(h, {})] }),
-				Tile(h, { area: "grid", label: "Data grid", href: componentHref("table"), flush: true, children: [IssueGrid(h, {})] }),
-				Tile(h, { area: "detail", label: "Record detail", href: componentHref("detail"), children: [IssueDetail(h, {})] }),
-				Tile(h, { area: "board", label: "Board", href: componentHref("board"), flush: true, children: [IssueBoard(h, {})] }),
-				Tile(h, { area: "runs", label: "Run history", href: componentHref("runs"), flush: true, children: [AutomationRuns(h, {})] }),
+					),
+					h.div.attr("class", "stage-window").onMount(LeaveOnEscape({})).children(
+						h.div.attr("class", "stage-scale").children(
+							h.keepAlive(
+								({ key, model }) => model.visited.includes(key.slice("hero:".length)),
+								(s) => AppIsland(s, { key: heroId(app.slug), props: { slug: app.slug, id: heroId(app.slug), wake: "now" } }),
+							),
+						),
+					),
+				),
+				h.p.attr("class", "stage-hint").children(
+					"Press ", h.kbd.children("Enter"), " on a tab to use the app with the keyboard, and ", h.kbd.children("Esc"), " to leave it.",
+				),
 			),
-			h.section.attrs({ class: "landing-templates", "aria-labelledby": "templates-title" }).children(
+			h.section.attrs({ class: "every-app", "aria-labelledby": "every-app-title" }).children(
 				h.div.attr("class", "section-head").children(
 					h.div.children(
-						h.h2.attr("id", "templates-title").children("Start from a working app"),
-						h.p.attr("class", "section-sub").children("Complete screens with sample data. Point them at your backend."),
+						h.h2.attr("id", "every-app-title").children("Every app"),
+						h.p.attr("class", "section-sub").children("Each one is a template: its pages, sample data and agent tools, installed into your project."),
 					),
-					h.a.attrs({ href: blocksHref, class: "pill-link" }).children("All templates", Icon(h, "arrow", 14)),
 				),
-				h.ul.attr("class", "template-grid").children(templates.map((template, index) =>
-					h.li.key(template.slug).children(
-						h.a.attrs({ href: blockHref(template.slug), class: "template-card" }).children(
-							h.div.attr("class", "template-image").children((["light", "dark"] as const).map((appearance) =>
-								h.img.key(appearance).attrs({
-									class: `when-${appearance}`,
-									src: `/previews/${template.slug}-${appearance}.webp`,
-									alt: "",
-									width: "864",
-									height: "486",
-									decoding: "async",
-									loading: "eager",
-								}))),
-							h.div.attr("class", "template-body").children(
-								h.h3.children(template.title),
-								h.p.children(template.description),
-							),
-						),
-					))),
+				h.ul.attrs({ class: "app-grid", "aria-label": "Flagship apps" }).children(flagships.map((app) => AppCard(h, app, "h3"))),
+				h.h3.attr("class", "app-grid-label").children("More templates"),
+				h.ul.attrs({ class: "app-grid", "aria-label": "More templates" }).children(moreApps.map((app) => AppCard(h, app, "h3"))),
 			),
 		)
 	},

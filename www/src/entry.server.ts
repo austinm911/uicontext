@@ -10,7 +10,10 @@ import { allow } from "./agent.config.ts"
 import { allPaths } from "./pages.ts"
 import { Site, SiteRoute } from "./Site.ts"
 
-export default layerHttp(Site, { routes: SiteRoute, document, budget: "5 seconds" }).pipe(
+// The home page renders every app with its sample data, while the build renders every other page at
+// the same time. An app that misses the budget ships its loading state, so the budget is generous: a
+// page that settles sooner is done sooner.
+export default layerHttp(Site, { routes: SiteRoute, document, budget: "60 seconds" }).pipe(
 	Layer.provide(AgentPage.layer({ allow })),
 	Layer.provide(AgentConfirm.layer()),
 )
