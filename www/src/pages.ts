@@ -207,6 +207,18 @@ export const allPaths: ReadonlyArray<string> = [
 export const sitemapPaths = (): ReadonlyArray<string> =>
 	allPaths.map(pageAt).filter((page) => page.index && page.kind !== "not-found").map((page) => page.path)
 
+/**
+ * The page's Markdown twin, for coding agents: `/docs/components/button` → `/docs/components/button.md`,
+ * the home page → `/index.md`. A preview shares its block's twin; an unknown path has none.
+ */
+export const twinPath = (path: string): string | undefined => {
+	const page = pageAt(path)
+	return page.kind === "not-found" ? undefined : page.path === "/" ? "/index.md" : `${page.path}.md`
+}
+
+/** Every twin, once each, in the order of `allPaths`. */
+export const twinPaths: ReadonlyArray<string> = [...new Set(allPaths.flatMap((path) => twinPath(path) ?? []))]
+
 export const absolute = (path: string) => `${siteUrl}${path === "/" ? "/" : path}`
 
 export const sitemapXml = () =>
@@ -217,46 +229,5 @@ export const sitemapXml = () =>
 		`</urlset>`,
 		"",
 	].join("\n")
-
-/** A plain-text map of the site for language models (https://llmstxt.org). */
-export const llmsTxt = () => {
-	const link = (title: string, path: string, description: string) => `- [${title}](${absolute(path)}): ${description}`
-	const blockLinks = [...Object.keys(starters), ...Object.keys(blocks)].flatMap((slug) => {
-		const entry = blockEntry(slug)
-		return entry === undefined ? [] : [link(entry.title, `/blocks/${slug}`, entry.description)]
-	})
-	return [
-		`# ${siteName}`,
-		"",
-		`> ${siteDescription}`,
-		"",
-		`Every component and block is source you own: \`npx shadcn add checkfu/uicontext/<name>\` copies it into your app. Source: ${repository}`,
-		"",
-		"## Docs",
-		"",
-		link("Introduction", "/docs", pageAt("/docs").description),
-		link("Installation", "/docs/installation", pageAt("/docs/installation").description),
-		link("Updating", "/docs/updating", pageAt("/docs/updating").description),
-		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
-		link("Components", "/docs/components", pageAt("/docs/components").description),
-		link("Blocks", "/blocks", pageAt("/blocks").description),
-		link("Themes", "/themes", pageAt("/themes").description),
-		link("Theme editor", "/themes/editor", pageAt("/themes/editor").description),
-		"",
-		"## Themes",
-		...themeNames.map((name) => link(themeValues[name].label, `/themes/${name}`, themeValues[name].summary)),
-		"",
-		...Object.entries(catalog).flatMap(([group, entries]) => [
-			`## Components: ${group}`,
-			"",
-			...Object.entries(entries).map(([slug, [title, description]]) => link(title, `/docs/components/${slug}`, description)),
-			"",
-		]),
-		"## Blocks and app templates",
-		"",
-		...blockLinks,
-		"",
-	].join("\n")
-}
 
 export const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`
