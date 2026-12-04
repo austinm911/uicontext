@@ -18,11 +18,12 @@
     "test:consumer": "bun scripts/verify-consumer.ts",
     "test:previews": "bun scripts/verify-site-previews.ts",
     "test:a11y": "bun scripts/verify-a11y.ts",
+    "test:layout-shift": "bun scripts/verify-layout-shift.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && tsc --noEmit --singleThreaded",
     "lint": "eslint .",
     "verify": "bun run verify:checks && bun run test:browser",
-    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews && bun run test:a11y"
+    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:a11y"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",

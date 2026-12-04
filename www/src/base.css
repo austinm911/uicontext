@@ -15,6 +15,26 @@
 	font-display: swap;
 }
 
+/* Local fonts reshaped to the web fonts' metrics, so text keeps its size and line breaks while the
+   web fonts load and nothing moves when they swap in. Measured from the font files: Inter against
+   Arial (Liberation Sans has Arial's metrics), JetBrains Mono against Menlo and Courier New. */
+@font-face {
+	font-family: "Inter Fallback";
+	src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+	size-adjust: 107.35%;
+	ascent-override: 90.25%;
+	descent-override: 22.47%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "JetBrains Mono Fallback";
+	src: local("Menlo"), local("Menlo-Regular"), local("Courier New"), local("Liberation Mono");
+	size-adjust: 99.65%;
+	ascent-override: 102.36%;
+	descent-override: 30.1%;
+	line-gap-override: 0%;
+}
+
 /* Zinc neutrals, matched to the component tokens so a preview sits on the page instead of in a
    gray box. */
 :root {
@@ -54,8 +74,8 @@
 	/* on-screen movement and the press scale: both drop out for reduced motion */
 	--move: 200ms;
 	--press: .97;
-	--sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-	--mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	--sans: "Inter Variable", "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--mono: "JetBrains Mono Variable", "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root[data-appearance="dark"] {
@@ -217,6 +237,10 @@ body {
 	font: 500 .6875rem/1.25rem var(--sans);
 	box-shadow: none;
 }
+/* index.html marks Apple platforms on <html> before the first paint, so the button shows ⌘K from the
+   start instead of swapping it in for Ctrl K when the page hydrates. */
+:root[data-apple] .site-search button[aria-haspopup="dialog"] kbd:first-child { display: none; }
+:root[data-apple] .site-search button[aria-haspopup="dialog"] kbd:last-child { display: inline-flex; }
 
 /* ---- Phone menu sheet -------------------------------------------------------------------------- */
 
@@ -562,7 +586,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 /* `example.stage: "fill"`: grids, boards and other wide views span the stage. */
 .example-stage[data-stage="fill"] { padding: 1.25rem; place-items: stretch; }
 .example-stage[data-stage="fill"] .example-stage-inner > * { width: 100%; }
-.example-tools > [hidden] { display: none; }
+.example-tools > [hidden] { display: flex; visibility: hidden; }
 /* An example under the Examples heading: its title, a sentence, then Preview and Code. */
 .doc-example { display: grid; gap: .5rem; min-width: 0; scroll-margin-top: calc(var(--header-height) + 1rem); }
 .doc-example + .doc-example { margin-top: 2rem; }
@@ -589,7 +613,8 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	transition: box-shadow var(--fast) var(--ease), scale var(--fast) var(--ease);
 }
 .direction-toggle { display: flex; padding: .125rem; border: 1px solid var(--line); border-radius: .4375rem; }
-.direction-toggle[hidden] { display: none; }
+/* The Code tab hides the preview's tools but keeps their room, so the tabs don't move under the pointer. */
+.direction-toggle[hidden] { display: flex; visibility: hidden; }
 .direction-toggle button { min-width: 2.25rem; min-height: 1.5rem; padding-inline: .375rem; border: 1px solid transparent; border-radius: .3125rem; background: transparent; color: var(--muted); font: 500 .6875rem/1 var(--sans, inherit); letter-spacing: .04em; cursor: pointer; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
 .direction-toggle button:hover { color: var(--ink); }
 .direction-toggle button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
