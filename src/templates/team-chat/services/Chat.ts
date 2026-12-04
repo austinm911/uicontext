@@ -32,6 +32,12 @@ export const ChatFixture: Context.Reference<"sample" | "worst"> = Context.Refere
 	defaultValue: () => "sample",
 })
 
+/**
+ * Whether the sample keeps the reader's state (read marks, drafts, saved items) in this browser
+ * between visits. Tests provide `Layer.succeed(ChatKeeps, false)` so every mount starts from the sample.
+ */
+export const ChatKeeps: Context.Reference<boolean> = Context.Reference<boolean>("team-chat/ChatKeeps", { defaultValue: () => true })
+
 export class Chat extends Context.Service<Chat, {
 	readonly workspace: Effect.Effect<Workspace>
 	/** the newest `limit` messages of a conversation */
@@ -102,8 +108,11 @@ export class Chat extends Context.Service<Chat, {
 	 * `?fixture=worst` in the URL of a page the browser renders, loads the worst case instead: long names, 1,284 members, emoji-only messages and a
 	 * 1,000-message channel, to check every screen holds up.
 	 */
-	static readonly sample = Layer.effect(Chat, Effect.map(Effect.service(ChatFixture), (fixture) =>
-		fixture === "worst" || wantsWorstCase() ? make(worstState(), false) : make(seedState(), true)))
+	static readonly sample = Layer.effect(Chat, Effect.gen(function*() {
+		const fixture = yield* Effect.service(ChatFixture)
+		const keeps = yield* Effect.service(ChatKeeps)
+		return fixture === "worst" || wantsWorstCase() ? make(worstState(), false) : make(seedState(), keeps)
+	}))
 }
 
 const wantsWorstCase = () =>
