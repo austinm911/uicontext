@@ -77,7 +77,7 @@ const FindTimeAgent = Agent.contract({
 		from: (model: FindTimePageModel) => ({ people: model.people, duration: model.duration, week: model.week, day: model.day }),
 	},
 	actions: {
-		ToggledPerson: { description: "Add or remove someone by id: maya, priya, sofia, kenji or diego" },
+		ToggledPerson: { description: "Add or remove someone by id: esther, priya, sofia, kenji or diego" },
 		PickedDuration: { description: "How long the meeting is: 30, 45 or 60 minutes" },
 		PickedWeek: { description: "This week (0) or next (1)" },
 		ClickedSchedule: { description: "Open a new event at a time everyone is free: two ISO instants" },

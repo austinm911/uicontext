@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { AgentStudio } from "../../../src/templates/agent-studio/App.ts"
 import { StudioRoute, workspaceRoute } from "../../../src/templates/agent-studio/routes.ts"
-import { SampleConnectHref, WorkspacesFixture } from "../../../src/templates/agent-studio/services/Workspaces.ts"
+import { models, setModels } from "../../../src/templates/agent-studio/domain/Workspace.ts"
+import { SampleConnectHref, Workspaces, WorkspacesBackend, WorkspacesFixture } from "../../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
@@ -192,3 +193,59 @@ const vi_find = async (root: HTMLElement, label: string) => {
 	await until(() => [...root.querySelectorAll("button")].some((b) => b.textContent?.trim() === label), `the ${label} button shows`)
 	return [...root.querySelectorAll("button")].find((b) => b.textContent?.trim() === label)!
 }
+
+describe("agent studio template: inside an app", () => {
+	const mountWith = (props: Record<string, unknown>, layer: Layer.Layer<never>) => {
+		const mounted = mount(AgentStudio, props, { width: 1440, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), layer) })
+		dispose = mounted.dispose
+		return mounted.root
+	}
+
+	it("takes the app's name and settings link, and leaves the app's own links to the app's Router", async () => {
+		const root = mountWith({ brand: "Code", settingsHref: "/settings/repositories", inApp: true }, Layer.empty)
+		await until(() => text(root).includes("fieldwork/api"), "the workspaces load")
+		expect(root.querySelector('aside a[href="/"]')?.textContent).toBe("Code")
+		const settings = await find<HTMLAnchorElement>(root, 'aside a[href="/settings/repositories"]')
+		expect(settings.textContent).toBe("Settings")
+		// the studio doesn't take the click: the app's Router (here, this listener) gets it
+		let taken: boolean | null = null
+		const after = (event: MouseEvent) => {
+			taken = event.defaultPrevented
+			event.preventDefault()
+		}
+		window.addEventListener("click", after)
+		await userEvent.click(settings)
+		window.removeEventListener("click", after)
+		expect(taken).toBe(false)
+		expect(text(root)).not.toContain("Page not found")
+		// a studio link is still the studio's
+		await userEvent.click(await find(root, 'nav a[href="/w/audit-export"]'))
+		await until(() => heading(root) === "Export the audit log as CSV", "the workspace opens")
+	})
+
+	it("on its own, takes every link and shows its own Page not found", async () => {
+		const root = mountWith({ settingsHref: "/settings/repositories" }, Layer.empty)
+		await until(() => text(root).includes("fieldwork/api"), "the workspaces load")
+		expect(root.querySelector('aside a[href="/"]')?.textContent).toBe("Agent studio")
+		await userEvent.click(await find(root, 'aside a[href="/settings/repositories"]'))
+		await until(() => text(root).includes("Page not found"), "the studio's not-found page shows")
+	})
+
+	it("runs on the backend the app provides, with the models it lists", async () => {
+		const sample = [...models]
+		setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
+		try {
+			// the app's runner, provided at the root: here the sample with no repository, which the page doesn't ask for
+			const backend = Workspaces.sample.pipe(Layer.provide(Layer.succeed(WorkspacesFixture, "no-repos")))
+			const root = mountWith({}, Layer.succeed(WorkspacesBackend, backend))
+			await until(() => text(root).includes("Connect a repository to start"), "the app's backend answers")
+			await dispose()
+			const other = mountWith({}, Layer.empty)
+			const model = await find<HTMLSelectElement>(other, 'form[aria-label="New workspace"] select[aria-label="Model"]')
+			expect([...model.options].map((o) => o.textContent)).toEqual(["Claude Sonnet 4.5"])
+			expect(model.value).toBe("openrouter/anthropic/claude-sonnet-4.5")
+		} finally {
+			setModels(sample)
+		}
+	})
+})

@@ -1,4 +1,4 @@
-import { Clock, Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
+import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../kit/Checks.ts"
 import type { DiffSide } from "../../../kit/Diff.ts"
 import { changeCount } from "../../../kit/DiffStat.ts"
@@ -10,11 +10,12 @@ import {
 } from "../domain/Workspace.ts"
 import { aiReviewOf, answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, pullRequestBody, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, textOf, titleFor, treeOf } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
 // Workspaces are live: `list` and `watch` stream every change, so rows, turns and panes move as the
-// agents work. To use your backend, implement `Workspaces` and point `WorkspacesLive` at your Layer.
+// agents work. To use your backend, implement `Workspaces` and provide its Layer as `WorkspacesBackend`.
 
 export interface NewWorkspace {
 	readonly repo: string
@@ -125,7 +126,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const counter = { workspace: 1, pr: 513, item: 1, chat: 2 }
 		const working = new Map<string, Fiber.Fiber<void>>()
 		const afterGate = new Map<string, ReadonlyArray<Step>>()
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const wait = (ms: number) => (latency > 0 ? Effect.sleep(Duration.millis(Math.min(Math.max(ms * 0.55, 320), 1600) * (latency / 160))) : Effect.void)
 		const nextId = (prefix: string) => `${prefix}-${counter.item++}`
 
@@ -215,9 +216,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 							yield* change(id, (w) => ({ ...w, gate: step.gate, unread: true }))
 							return
 						}
-						const started = yield* Clock.currentTimeMillis
+						const started = yield* sampleClock
 						yield* wait(step.ms)
-						const took = latency > 0 ? (yield* Clock.currentTimeMillis) - started : step.ms
+						const took = latency > 0 ? (yield* sampleClock) - started : step.ms
 						yield* change(id, (w, at) => {
 							const settled = lastTurn(w, (turn) => spend({
 								...turn,
@@ -682,5 +683,14 @@ const wantsFixture = (): "worst" | "empty" | undefined => {
 	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
-/** The implementation the app runs. Swap in your runner's Layer here. */
-export const WorkspacesLive = Workspaces.sample
+/**
+ * Your runner, for the studio to build `Workspaces` from: provide it once at the app's root,
+ * `Layer.succeed(WorkspacesBackend, Layer.effect(Workspaces, makeMyRunner))`, and every page uses
+ * it, with no edit to this file. The sample runs until one is provided.
+ */
+export const WorkspacesBackend: Context.Reference<Layer.Layer<Workspaces>> = Context.Reference<Layer.Layer<Workspaces>>("agent-studio/WorkspacesBackend", {
+	defaultValue: () => Workspaces.sample,
+})
+
+/** The implementation the app runs: the `WorkspacesBackend` provided at the root, or the sample. */
+export const WorkspacesLive: Layer.Layer<Workspaces> = Layer.unwrap(Effect.map(Effect.service(WorkspacesBackend), (backend) => backend))

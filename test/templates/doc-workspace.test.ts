@@ -81,7 +81,7 @@ describe("company brain: sample Docs service", () => {
 			yield* docs.favoritePage(created.id, true)
 			const workspace = yield* docs.workspace
 			expect(workspace.pages.find((p) => p.id === created.id)).toMatchObject({ title: "Postmortems", icon: "🧯", section: "private" })
-			expect(workspace.info[created.id]?.author).toBe("maya")
+			expect(workspace.info[created.id]?.author).toBe("freya")
 			expect(workspace.favorites).toContain(created.id)
 		})))
 
@@ -99,7 +99,7 @@ describe("company brain: sample Docs service", () => {
 	it("lists the pages that link here, at the linking block", () =>
 		run(Effect.gen(function* () {
 			const research = yield* (yield* Docs).page("p-research")
-			expect(research.linkedFrom).toContainEqual({ id: "p-spec", title: "Shared calendars spec", icon: "📝", excerpt: "Research lives in Customer research. Questions go to Theo Robinson.", block: "s17" })
+			expect(research.linkedFrom).toContainEqual({ id: "p-spec", title: "Shared calendars spec", icon: "📝", excerpt: "Research lives in Customer research. Questions go to Theo Lambert.", block: "s17" })
 		})))
 
 	it("counts views and keeps recent pages, newest first", () =>
@@ -111,7 +111,7 @@ describe("company brain: sample Docs service", () => {
 			const after = yield* docs.analytics("p-pto")
 			expect(after.days.reduce((a, b) => a + b, 0)).toBe(before + 2)
 			expect(after.days).toHaveLength(28)
-			expect(after.viewers[0]?.person).toBe("maya")
+			expect(after.viewers[0]?.person).toBe("freya")
 			expect((yield* docs.workspace).recent[0]).toBe("p-pto")
 		})))
 
@@ -137,19 +137,19 @@ describe("company brain: sample Docs service", () => {
 		run(Effect.gen(function* () {
 			const docs = yield* Docs
 			const inbox = yield* docs.inbox
-			// the sample has Maya's pages expiring and expired, and mentions of her
+			// the sample has Freya's pages expiring and expired, and mentions of her
 			expect(inbox.some((i) => i.kind === "expiring" && i.page === "p-expenses")).toBe(true)
 			expect(inbox.some((i) => i.kind === "expired" && i.page === "p-travel")).toBe(true)
 			expect(inbox.filter((i) => i.kind === "mention").length).toBeGreaterThanOrEqual(3)
 			yield* docs.verifyPage("p-travel", null)
-			expect((yield* docs.page("p-travel")).page.verification).toMatchObject({ by: "maya", until: null })
+			expect((yield* docs.page("p-travel")).page.verification).toMatchObject({ by: "freya", until: null })
 			expect((yield* docs.inbox).some((i) => i.page === "p-travel")).toBe(false)
 			yield* docs.verifyPage("p-travel", undefined)
 			expect((yield* docs.page("p-travel")).page.verification).toBeUndefined()
 			yield* docs.setOwner("p-travel", "jonas")
 			expect((yield* docs.workspace).info["p-travel"]?.owner).toBe("jonas")
 			yield* docs.setWiki("p-weekly", true)
-			expect((yield* docs.workspace).info["p-weekly"]).toMatchObject({ kind: "wiki", owner: "maya" })
+			expect((yield* docs.workspace).info["p-weekly"]).toMatchObject({ kind: "wiki", owner: "freya" })
 		})))
 
 	it("changes a teamspace's access and members", () =>
@@ -206,7 +206,7 @@ describe("company brain: search and answers", () => {
 			const changed = yield* docs.ask({ question: "What changed this week?", scope: { kind: "all", id: null } })
 			expect(changed.sources).toHaveLength(5)
 			const owner = yield* docs.ask({ question: "Who owns the expense policy?", scope: { kind: "all", id: null } })
-			expect(owner.answer).toContain("Maya Chen")
+			expect(owner.answer).toContain("Freya Lindgren")
 			const nothing = yield* docs.ask({ question: "What is the airspeed of a swallow?", scope: { kind: "teamspace", id: "t-sales" } })
 			expect(nothing).toMatchObject({ found: false, sources: [] })
 			const again = yield* docs.ask({ question: "How do I roll back a deploy?", scope: { kind: "all", id: null }, again: nothing.id })

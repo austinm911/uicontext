@@ -64,14 +64,14 @@ describe("scheduling: sample service", () => {
 		run(Effect.gen(function* () {
 			const s = yield* Scheduling
 			const type = (yield* s.types).find((t) => t.id === "intro")!
-			const availability = (yield* s.availability)["maya"]!
+			const availability = (yield* s.availability)["esther"]!
 			const events = yield* s.events
 			const now = new Date().toISOString()
-			const slots = computeSlots({ availability, duration: 30, busy: busyOf(events, "maya", now), now, from: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), to: new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10), zone: "Europe/Berlin" })
+			const slots = computeSlots({ availability, duration: 30, busy: busyOf(events, "esther", now), now, from: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), to: new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10), zone: "Europe/Berlin" })
 			const slot = slots[0]!
 			const details = { name: "Lena Fischer", email: "lena@fischer.example", notes: "", guests: [] }
 			const booking = yield* s.book({ type: type.id, start: slot.start, end: slot.end, timeZone: "Europe/Berlin", details })
-			expect(booking).toMatchObject({ status: "confirmed", host: "maya" })
+			expect(booking).toMatchObject({ status: "confirmed", host: "esther" })
 			expect((yield* s.events).find((e) => e.id === booking.event)?.title).toBe("Intro call with Lena Fischer")
 			expect(yield* Effect.flip(s.book({ type: type.id, start: slot.start, end: slot.end, timeZone: "Europe/Berlin", details }))).toMatchObject({ reason: "Someone just took that time. Pick another." })
 			// a length the page doesn't offer is refused too
@@ -100,9 +100,9 @@ describe("scheduling: sample service", () => {
 	it("refuses hours that overlap", () =>
 		run(Effect.gen(function* () {
 			const s = yield* Scheduling
-			const mine = (yield* s.availability)["maya"]!
+			const mine = (yield* s.availability)["esther"]!
 			const bad = { ...mine, weekly: mine.weekly.map((r, d) => (d === 1 ? [{ start: 540, end: 720 }, { start: 700, end: 800 }] : r)) }
-			expect(yield* Effect.flip(s.setAvailability("maya", bad))).toMatchObject({ reason: "Fix the hours first: These hours overlap." })
+			expect(yield* Effect.flip(s.setAvailability("esther", bad))).toMatchObject({ reason: "Fix the hours first: These hours overlap." })
 		})))
 
 	it("holds the worst case: thirty events today and one past midnight; and an empty team", async () => {
@@ -115,7 +115,7 @@ describe("scheduling: sample service", () => {
 })
 
 describe("scheduling: editor drafts, months and the agenda", () => {
-	const event = { id: "e", title: "Review", start: "2026-12-07T15:00:00.000Z", end: "2026-12-07T16:00:00.000Z", timeZone: NY, guests: [{ id: "maya", name: "Maya", email: "maya@x.example", organizer: true }] }
+	const event = { id: "e", title: "Review", start: "2026-12-07T15:00:00.000Z", end: "2026-12-07T16:00:00.000Z", timeZone: NY, guests: [{ id: "esther", name: "Esther", email: "esther@x.example", organizer: true }] }
 
 	it("round-trips an event through a draft, and says what's wrong with one", () => {
 		const draft = draftOf(event)
@@ -125,7 +125,7 @@ describe("scheduling: editor drafts, months and the agenda", () => {
 		const saved = eventFromDraft({ ...weekly, guests: ["sam@x.example"] }, event, [])
 		expect(saved).toMatchObject({ start: event.start, end: event.end, repeat: { freq: "weekly", interval: 2, byDay: [1, 3], count: 6 } })
 		// the organizer stays, and a new guest is waiting for an answer
-		expect(saved.guests?.map((g) => [g.email, g.response])).toEqual([["maya@x.example", undefined], ["sam@x.example", "pending"]])
+		expect(saved.guests?.map((g) => [g.email, g.response])).toEqual([["esther@x.example", undefined], ["sam@x.example", "pending"]])
 		expect(draftProblems({ ...draft, title: " ", end: draft.start, video: "meet.example.com" })).toEqual({ title: "Add a title.", end: "End after the start.", video: "Use a link that starts with https://." })
 	})
 
@@ -158,7 +158,7 @@ describe("scheduling: editor drafts, months and the agenda", () => {
 	})
 
 	it("parses every route it prints", () => {
-		for (const route of [SchedulingRoute.Calendar(), SchedulingRoute.FindTime(), SchedulingRoute.Book({ params: { host: "maya", type: "intro" } }), SchedulingRoute.Cancel({ params: { id: "b1" } })]) {
+		for (const route of [SchedulingRoute.Calendar(), SchedulingRoute.FindTime(), SchedulingRoute.Book({ params: { host: "esther", type: "intro" } }), SchedulingRoute.Cancel({ params: { id: "b1" } })]) {
 			expect(SchedulingRoute.parse(SchedulingRoute.print(route))._tag).toBe("Some")
 		}
 	})

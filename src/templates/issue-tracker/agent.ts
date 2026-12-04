@@ -9,7 +9,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	{
 		name: "issue_tracker_create_issue",
 		title: "Create an issue",
-		description: "Create an issue. Team is web, plat or mob; status backlog, todo, started, review or done; priority urgent, high, medium or low; assignee a person's id, such as maya or elliot.",
+		description: "Create an issue. Team is web, plat or mob; status backlog, todo, started, review or done; priority urgent, high, medium or low; assignee a person's id, such as kwame or elliot.",
 		target: { id: "issue-tracker", action: "RequestedCreateIssue" },
 		input: Schema.Struct({
 			title: Schema.String,
