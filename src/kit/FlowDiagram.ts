@@ -8,6 +8,7 @@ import { Button } from "../Button.ts"
 import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { Tone } from "../variants.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { Can } from "../domain/Permission.ts"
@@ -462,8 +463,8 @@ const styles = stylex.create({
 		overflow: "hidden",
 	},
 	zoomButton: {
-		minWidth: { default: `calc(${density.control} - 4px)`, [coarse]: 40 },
-		height: { default: `calc(${density.control} - 4px)`, [coarse]: 40 },
+		minWidth: { default: `calc(${density.control} - 4px)`, [coarse]: density.control },
+		height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -553,8 +554,8 @@ const styles = stylex.create({
 		display: { default: "inline-flex", [stacked]: "none" },
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: 28, [coarse]: 40 },
-		height: { default: 28, [coarse]: 40 },
+		width: { default: 28, [coarse]: density.control },
+		height: { default: 28, [coarse]: density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -610,7 +611,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a touch target of 40px around the 22px circle
-		"::before": { content: '""', position: "absolute", inset: -9 },
+		"::before": { content: '""', position: "absolute", inset: `min(-9px, ${touchArea.reach})` },
 	},
 	// paths: side by side under a bar that joins them, or stacked in a narrow pane
 	branches: {
@@ -664,7 +665,7 @@ const styles = stylex.create({
 		marginBottom: space.sm,
 		paddingBlock: space.xxs,
 		paddingInline: space.md,
-		minHeight: { default: 22, [coarse]: 40 },
+		minHeight: { default: 22, [coarse]: density.control },
 		justifyContent: "center",
 		borderRadius: corner.card,
 		borderWidth: stroke.hairline,
@@ -688,7 +689,7 @@ const styles = stylex.create({
 		alignSelf: { default: "flex-start", [stacked]: "center" },
 		marginTop: { default: 18, [stacked]: 0 },
 		marginInline: space.sm,
-		height: { default: `calc(${density.control} - 6px)`, [coarse]: 40 },
+		height: { default: `calc(${density.control} - 6px)`, [coarse]: density.control },
 		paddingInline: space.md,
 		borderRadius: corner.pill,
 		borderWidth: stroke.hairline,
@@ -708,7 +709,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: 26, [coarse]: 40 },
+		height: { default: 26, [coarse]: density.control },
 		paddingInline: space.md,
 		borderRadius: corner.pill,
 		borderWidth: stroke.hairline,

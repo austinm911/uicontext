@@ -8,6 +8,7 @@ import { field } from "../Controls.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { Empty, Skeleton } from "./States.ts"
 import { ConfirmDialog, formatDateTime, Notice, NoticeView, StatusBadge } from "./Status.ts"
@@ -312,6 +313,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: 32,
 		height: 18,
+		// a finger gets 44px around it
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		margin: 0,
 		borderRadius: corner.pill,
 		backgroundColor: { default: color.controlLine, ":checked": color.accent },

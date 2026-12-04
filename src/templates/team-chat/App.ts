@@ -13,7 +13,8 @@ import { Empty, Skeleton } from "../../kit/States.ts"
 import { type RailPlace, RailIconView, WorkspaceRail } from "../../kit/WorkspaceRail.ts"
 import { Popover } from "../../Popover.ts"
 import { sx } from "../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { touchArea } from "../../touch.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../../tokens.stylex.ts"
 import { clock, clockStart, timeZone } from "../shared/clock.ts"
 import { followLinks } from "../shared/links.ts"
 import { RecapPanel } from "./components/RecapPanel.ts"
@@ -142,7 +143,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		marginInline: space.md,
 		marginBlockStart: space.md,
-		minBlockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -157,7 +158,7 @@ const styles = stylex.create({
 	jumpKeys: { marginInlineStart: "auto", fontSize: font.xs, color: color.faint, display: { default: "inline", "@media (pointer: coarse)": "none" } },
 	places: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.sm, paddingBlockStart: space.md },
 	place: {
-		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 30, "@media (pointer: coarse)": 40 }, paddingInline: space.sm, borderRadius: corner.control,
+		display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 30, "@media (pointer: coarse)": density.control }, paddingInline: space.sm, borderRadius: corner.control,
 		color: color.fg, fontSize: font.sm, textDecoration: "none",
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -172,7 +173,9 @@ const styles = stylex.create({
 	callDock: { padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, flexShrink: 0 },
 	me: { position: "relative", display: "grid", padding: 0, borderWidth: 0, borderRadius: corner.pill, backgroundColor: "transparent", cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		// a finger gets 44px around the avatar
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach } },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },

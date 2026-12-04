@@ -5,7 +5,7 @@ import { CopyButton } from "../CopyButton.ts"
 import { formatCount } from "../domain/Format.ts"
 import { RunStatus } from "../domain/Run.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
 import { iconStroke } from "../IconStroke.ts"
 
@@ -186,7 +186,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		minHeight: { default: 28, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xs,
 		marginInlineStart: `calc(-1 * ${space.xs})`,
 		borderRadius: corner.tag,

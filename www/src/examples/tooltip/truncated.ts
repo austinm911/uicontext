@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { middleTruncate } from "../../../../src/domain/Format.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Tip, TipGroup } from "../../../../src/Tip.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, font, radius, space, density } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	list: {
@@ -23,7 +23,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		inlineSize: "100%",
-		minBlockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderRadius: radius.sm,
 		color: color.fg,

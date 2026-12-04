@@ -108,7 +108,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		flexShrink: 0,
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		blockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: { default: 0, [phone]: 1 },
 		borderStyle: "solid",
@@ -137,11 +137,11 @@ const styles = stylex.create({
 	ends: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.md },
 	months: { display: "flex", flexDirection: { default: "row", [phone]: "column" }, gap: { default: space.xl, [phone]: space.lg }, position: "relative" },
 	month: { display: "grid", gap: space.xs, alignContent: "start" },
-	monthHeader: { display: "flex", alignItems: "center", blockSize: { default: 32, "@media (pointer: coarse)": 40 } },
+	monthHeader: { display: "flex", alignItems: "center", blockSize: { default: 32, "@media (pointer: coarse)": density.control } },
 	monthTitle: { flexGrow: 1, margin: 0, fontSize: font.sm, fontWeight: 600, textAlign: "center" },
 	// keeps the title centred when only one side has an arrow
-	navSpacer: { inlineSize: { default: 32, "@media (pointer: coarse)": 40 }, flexShrink: 0 },
-	compare: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 28, "@media (pointer: coarse)": 40 }, color: color.fg, cursor: "pointer" },
+	navSpacer: { inlineSize: { default: 32, "@media (pointer: coarse)": density.control }, flexShrink: 0 },
+	compare: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 28, "@media (pointer: coarse)": density.control }, color: color.fg, cursor: "pointer" },
 	checkbox: { inlineSize: 16, blockSize: 16, margin: 0, accentColor: color.accent, cursor: "pointer" },
 	compareRange: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	footer: {
