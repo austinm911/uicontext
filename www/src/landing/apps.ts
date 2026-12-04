@@ -1,4 +1,5 @@
 import { starters, type TemplateManifest } from "../../../scripts/starters.ts"
+import { templateThemes } from "../../../tokens/source.ts"
 import { componentHref, componentOf } from "../components.ts"
 import { PreviewTheme, previewThemes } from "../Themes.ts"
 import type { AppIconName } from "./icons.ts"
@@ -83,11 +84,11 @@ export const previewProps = (template: TemplateManifest): Readonly<Record<string
 
 /**
  * The theme an app is shown in: its manifest's `theme` when it names one the site knows, otherwise the
- * default, which follows the page's appearance.
+ * design language the template starts in, otherwise the default, which follows the page's appearance.
  */
 export const themeOf = (template: TemplateManifest): PreviewTheme => {
 	const named = (template as { readonly theme?: unknown }).theme
-	return typeof named === "string" && Object.hasOwn(previewThemes, named) ? named as PreviewTheme : "default"
+	return typeof named === "string" && Object.hasOwn(previewThemes, named) ? named as PreviewTheme : templateThemes[template.slug] ?? "default"
 }
 export const themeStyles = (template: TemplateManifest) => previewThemes[themeOf(template)]
 
