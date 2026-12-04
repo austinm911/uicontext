@@ -1,6 +1,6 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Clock, Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Schema } from "effect"
 import { Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { frame } from "../../../shared/Frame.ts"
@@ -8,6 +8,7 @@ import { PageSection } from "../../../../kit/PageTree.ts"
 import { TreeTag } from "../../domain/Doc.ts"
 import { DocWorkspaceRoute } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
+import { sampleClock } from "../../../shared/clock.ts"
 
 // `/today`: the daily note. It asks for today's page (made the first time) and replaces itself with
 // it, so the link is the same every day and Back skips this stop.
@@ -22,7 +23,7 @@ export class OpenDailyNote extends Command.Service<OpenDailyNote>()("doc-workspa
 	invalidates: () => [TreeTag],
 }) {
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ section }) => Effect.gen(function* () {
-		const date = new Date(yield* Clock.currentTimeMillis)
+		const date = new Date(yield* sampleClock)
 		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 		const title = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(date)
 		return TodayMessage.FoundNote({ id: yield* docs.dailyNote({ day, title, section }) })

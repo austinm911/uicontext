@@ -18,12 +18,12 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { Conversation } from "../../components/Conversation.ts"
+import { Conversation, entryDomId } from "../../components/Conversation.ts"
 import { MemoryPanel } from "../../components/MemoryPanel.ts"
 import { ProfilePanel } from "../../components/Profile.ts"
 import { ReportBody } from "../../components/Report.ts"
 import { SkillsPanel } from "../../components/SkillsPanel.ts"
-import { Bot, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
+import { Bot, type Entry, mentionedIn, possessive, Report, Routine, timeZone } from "../../domain/Bot.ts"
 import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
@@ -292,6 +292,15 @@ const send = ($: Step, text: string, mentions: ReadonlyArray<string>, request?: 
 }
 const botRoute = (bot: string) => BotsRoute.Bot({ params: { bot } })
 
+/** Opens an unread conversation at what's new: its first unread report, or else what came in since the person last wrote. */
+const firstUnread = (unread: boolean, entries: ReadonlyArray<Entry>, reports: ReadonlyArray<Report>) => {
+	if (!unread) return {}
+	const fresh = new Set(reports.filter((r) => !r.read).map((r) => r.id))
+	const first = entries.find((e) => e._tag === "Reply" && e.report !== undefined && fresh.has(e.report))
+		?? entries[entries.findLastIndex((e) => e._tag === "Person") + 1]
+	return first === undefined ? {} : { unread: entryDomId(first.id), unreadLabel: "Jump to what's new" }
+}
+
 export const BotPageNoDeps = Html.component({
 	name: "BotPage",
 	props: BotPageProps,
@@ -307,7 +316,8 @@ export const BotPageNoDeps = Html.component({
 	subscriptions: ($) => [
 		PageAgent($),
 		// reading the conversation reads its news: when the bot reports while it's open, it's read
-		$.props.bot.unread && Subscription.make("bot-console-seen", $.props.bot.id, () => Stream.make(BotPageMessage.SawUnread())),
+		// once it shows, so the conversation opens on what's new first
+		$.props.bot.unread && AsyncResult.isSuccess($.queries.session) && Subscription.make("bot-console-seen", $.props.bot.id, () => Stream.make(BotPageMessage.SawUnread())),
 		$.props.report !== undefined && $.props.reports.some((r) => r.id === $.props.report && !r.read)
 		&& Subscription.make("bot-console-report-seen", $.props.report, (report) => Stream.make(BotPageMessage.SawReport({ report }))),
 	],
@@ -412,7 +422,7 @@ export const BotPageNoDeps = Html.component({
 			)
 			: ConversationViewport(h, {
 				key: bot.id,
-				props: { label: `Conversation with ${bot.name}`, latest: [...session.entries].reverse().find((e) => e._tag === "Person")?.id ?? "" },
+				props: { label: `Conversation with ${bot.name}`, latest: [...session.entries].reverse().find((e) => e._tag === "Person")?.id ?? "", ...firstUnread(bot.unread, session.entries, reports) },
 				slots: {
 					content: Conversation(h, {
 						label: `Conversation with ${bot.name}`, entries: session.entries, bots, reports, now, group: false,

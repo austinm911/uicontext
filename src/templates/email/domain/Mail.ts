@@ -13,7 +13,7 @@ export const Address = Schema.Struct({ name: Schema.String, email: Schema.String
 export type Address = typeof Address.Type
 
 /** Who is signed in. The sample service writes as this person. */
-export const me: Address = { name: "Maya Okafor", email: "maya@tidewater.studio" }
+export const me: Address = { name: "Chioma Okafor", email: "chioma@tidewater.studio" }
 export const isMe = (address: Address) => address.email.toLowerCase() === me.email
 
 /** What kind of sender a conversation is from: people land in Important, the rest in Other. */

@@ -16,12 +16,12 @@ export type Team = (typeof teams)[number]
 export const teamOf = (id: string): Team | undefined => teams.find((t) => t.id === id)
 
 export const people = [
-	{ id: "maya", name: "Maya Chen" },
+	{ id: "kwame", name: "Kwame Asare" },
 	{ id: "elliot", name: "Elliot James" },
 	{ id: "noor", name: "Noor Patel" },
 	{ id: "sam", name: "Sam Rivera" },
-	{ id: "priya", name: "Priya Nair" },
-	{ id: "jonas", name: "Jonas Weber" },
+	{ id: "priya", name: "Priya Das" },
+	{ id: "jonas", name: "Jonas Keller" },
 	{ id: "ada", name: "Ada Okoye" },
 	{ id: "leo", name: "Leo Martins" },
 ] as const
