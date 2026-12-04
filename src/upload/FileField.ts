@@ -7,6 +7,7 @@ import { acceptAttribute, checkFiles, describeAccept, formatBytes, uploadFractio
 import { FileName } from "../kit/FileList.ts"
 import { KeepFocus } from "../kit/KeepFocus.ts"
 import { sx } from "../Sx.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
@@ -71,7 +72,8 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		minWidth: 0,
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
+		// on a touch screen the input inside, which takes the press, is a whole target
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": `calc(${density.control} + ${stroke.control} * 2)` },
 		paddingBlock: space.xxs,
 		paddingInlineStart: space.xs,
 		paddingInlineEnd: space.xs,
@@ -144,6 +146,8 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: { default: 26, "@media (pointer: coarse)": 36 },
 		height: { default: 26, "@media (pointer: coarse)": 36 },
+		// and a finger gets 44px around them
+		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

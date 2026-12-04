@@ -1,0 +1,206 @@
+// Loads every component page and the landing page's flagship templates as a phone (a coarse pointer,
+// 390px wide) and fails on any visible button, link, field, tab, menu item, checkbox or switch whose
+// hit area is under 44×44px. The hit area is the element's box, grown by an absolutely positioned
+// ::before or ::after and by the label that wraps or names a field, then cut by any ancestor that
+// clips. It also fails where a grown hit area takes the tap meant for a neighbour.
+//
+// A link inside running text is exempt. Anything else small on purpose carries
+// `data-small-target="<why>"`; keep those rare.
+//
+//   bun scripts/verify-touch-targets.ts                 the built site in www/dist
+//   TOUCH_URL=http://localhost:5173 bun scripts/verify-touch-targets.ts   a running server instead
+//   bun scripts/verify-touch-targets.ts button chat     only the pages whose path contains one of these
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { chromium, type Page } from "playwright"
+import { preview } from "vite"
+import { allPaths } from "../www/src/pages.ts"
+
+const minimum = 44
+const filters = process.argv.slice(2)
+// the landing page's flagships, read from its list: the module itself needs StyleX's compiler
+const apps = readFileSync(new URL("../www/src/landing/apps.ts", import.meta.url), "utf8")
+const flagshipList = apps.slice(apps.indexOf("const flagshipList"), apps.indexOf("]\n\n", apps.indexOf("const flagshipList")))
+const templates = [...flagshipList.matchAll(/^\t\["([a-z-]+)",/gmu)].map(([, slug]) => `/blocks/${slug}/preview`)
+assert(templates.length >= 10, "Couldn't read the flagship templates from www/src/landing/apps.ts.")
+const paths = [...allPaths.filter((path) => /^\/docs\/components\/[^/]+$/u.test(path)), ...templates]
+	.filter((path) => filters.length === 0 || filters.some((f) => path.includes(f)))
+const lanes = Number(process.env["TOUCH_LANES"] ?? 4)
+
+type Small = { readonly what: string; readonly size: string }
+
+const external = process.env["TOUCH_URL"]
+const server = external === undefined
+	? await preview({ configFile: false, root: fileURLToPath(new URL("../www", import.meta.url)), preview: { host: "127.0.0.1", port: 0 } })
+	: undefined
+const origin = external ?? (() => {
+	const address = server!.httpServer.address()
+	assert(address && typeof address === "object")
+	return `http://127.0.0.1:${address.port}`
+})()
+
+const settle = async (page: Page) => {
+	await page.waitForFunction(() => document.querySelector("#preview[inert], .doc-example[inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 30_000 })
+	await page.waitForFunction(() => document.querySelector(".preview-wait") === null, null, { timeout: 30_000 })
+	await page.evaluate(() => document.fonts.ready.then(() => undefined))
+	await page.waitForTimeout(300)
+}
+
+/** Runs in the page: every target under the minimum in the given roots. */
+const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum: number }): Array<Small> => {
+	const { minimum } = args
+	type Box = { left: number; top: number; right: number; bottom: number }
+	const selector = [
+		"button", "a[href]", "input:not([type=hidden])", "select", "textarea", "summary", "[role=button]", "[role=link]", "[role=tab]",
+		"[role=menuitem]", "[role=menuitemcheckbox]", "[role=menuitemradio]", "[role=checkbox]", "[role=switch]", "[role=radio]", "[role=option]",
+	].join(",")
+	const roots = args.roots.flatMap((s) => [...document.querySelectorAll(s)])
+	const targets = [...new Set(roots.flatMap((root) => [...root.querySelectorAll<HTMLElement>(selector)]))]
+	const px = (v: string) => (v.endsWith("px") ? Number.parseFloat(v) : Number.NaN)
+	const union = (a: Box, b: Box): Box => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) })
+	const intersect = (a: Box, b: Box): Box => ({ left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) })
+	const width = (b: Box) => Math.max(0, b.right - b.left)
+	const height = (b: Box) => Math.max(0, b.bottom - b.top)
+	const boxOf = (el: Element): Box => {
+		const r = el.getBoundingClientRect()
+		return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+	}
+	/** an absolutely positioned pseudo-element's box, against its containing block's padding box: the
+	 * element's own, or the nearest positioned ancestor's for a link stretched over its card */
+	const pseudo = (el: Element, which: "::before" | "::after"): Box | undefined => {
+		const s = getComputedStyle(el, which)
+		if (s.content === "none" || s.content === "normal" || s.display === "none" || s.pointerEvents === "none") return undefined
+		if (s.position !== "absolute") return undefined
+		let block: Element | null = el
+		while (block !== null && getComputedStyle(block).position === "static") block = block.parentElement
+		if (block === null) return undefined
+		const own = getComputedStyle(block)
+		const r = block.getBoundingClientRect()
+		const pad = { left: r.left + px(own.borderLeftWidth), top: r.top + px(own.borderTopWidth), right: r.right - px(own.borderRightWidth), bottom: r.bottom - px(own.borderBottomWidth) }
+		const [l, t, ri, b, w, h] = [px(s.left), px(s.top), px(s.right), px(s.bottom), px(s.width), px(s.height)]
+		const left = !Number.isNaN(l) ? pad.left + l : !Number.isNaN(ri) && !Number.isNaN(w) ? pad.right - ri - w : Number.NaN
+		const right = !Number.isNaN(ri) ? pad.right - ri : !Number.isNaN(w) ? left + w : Number.NaN
+		const top = !Number.isNaN(t) ? pad.top + t : !Number.isNaN(b) && !Number.isNaN(h) ? pad.bottom - b - h : Number.NaN
+		const bottom = !Number.isNaN(b) ? pad.bottom - b : !Number.isNaN(h) ? top + h : Number.NaN
+		return [left, right, top, bottom].some(Number.isNaN) ? undefined : { left, top, right, bottom }
+	}
+	/** the label a tap on also reaches the control: one that wraps it or names it with `for` */
+	const labelOf = (el: HTMLElement): HTMLElement | undefined => {
+		const labels = "labels" in el ? (el.labels as NodeListOf<HTMLLabelElement> | null) : null
+		return labels?.[0] ?? undefined
+	}
+	/** a link that sits in a line of text */
+	const inProse = (el: HTMLElement) => {
+		if (el.tagName !== "A" || !getComputedStyle(el).display.startsWith("inline") || getComputedStyle(el).display === "inline-flex") return false
+		const block = el.parentElement
+		return block !== null && (block.textContent ?? "").trim().length > (el.textContent ?? "").trim().length + 1
+	}
+	const clipOf = (el: Element): Box => {
+		let clip: Box = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }
+		for (let a = el.parentElement; a !== null; a = a.parentElement) {
+			const s = getComputedStyle(a)
+			if (/hidden|clip/u.test(s.overflowX) || /hidden|clip/u.test(s.overflowY)) {
+				const r = boxOf(a)
+				clip = intersect(clip, {
+					left: /hidden|clip/u.test(s.overflowX) ? r.left : -Infinity, right: /hidden|clip/u.test(s.overflowX) ? r.right : Infinity,
+					top: /hidden|clip/u.test(s.overflowY) ? r.top : -Infinity, bottom: /hidden|clip/u.test(s.overflowY) ? r.bottom : Infinity,
+				})
+			}
+		}
+		return clip
+	}
+	const describe = (el: HTMLElement) => {
+		const role = el.getAttribute("role")
+		const name = (el.getAttribute("aria-label") ?? el.getAttribute("title") ?? (el instanceof HTMLInputElement ? el.placeholder || el.type : "") ?? "").trim()
+			|| (el.textContent ?? "").replace(/\s+/gu, " ").trim()
+		return `${el.tagName.toLowerCase()}${role ? `[role=${role}]` : ""} "${name.slice(0, 40)}"`
+	}
+
+	const measured: Array<{ el: HTMLElement; drawn: Box; hit: Box }> = []
+	const small: Array<Small> = []
+	for (const el of targets) {
+		if (el.closest("[data-small-target], [aria-hidden=true], [inert], [hidden]") !== null) continue
+		if (!el.checkVisibility({ opacityProperty: false, visibilityProperty: true })) continue
+		const drawn = boxOf(el)
+		const label = labelOf(el)
+		// a visually hidden field is drawn by its label
+		if ((width(drawn) <= 2 || height(drawn) <= 2) && label === undefined) continue
+		if (inProse(el)) continue
+		/** a box grown by its absolutely positioned pseudo-elements */
+		const grown = (part: HTMLElement) => {
+			let box = boxOf(part)
+			for (const which of ["::before", "::after"] as const) {
+				const extra = pseudo(part, which)
+				if (extra !== undefined) box = union(box, extra)
+			}
+			return box
+		}
+		const clip = clipOf(el)
+		const seen = intersect(drawn, clip)
+		// cut off by a clipping ancestor: scrolled away, or a slide not showing
+		if (width(seen) < width(drawn) - 1 || height(seen) < height(drawn) - 1) continue
+		const hit = intersect(grown(el), clip)
+		// a tap on the control or on its label: either can be the big one
+		const area = label === undefined ? hit : [hit, intersect(grown(label), clipOf(label))].sort((x, y) => Math.min(width(y), height(y)) - Math.min(width(x), height(x)))[0]!
+		measured.push({ el, drawn, hit })
+		if (width(area) < minimum - 0.5 || height(area) < minimum - 0.5) {
+			small.push({ what: describe(el), size: `${Math.round(width(area))}×${Math.round(height(area))}` })
+		}
+	}
+	// a hit area grown past the drawing must not take a tap meant for a neighbour: at the middle of
+	// each neighbour it reaches into, the neighbour has to be what a tap lands on
+	for (const a of measured) {
+		for (const b of measured) {
+			if (a === b || a.el.contains(b.el) || b.el.contains(a.el) || labelOf(a.el)?.contains(b.el) === true) continue
+			const o = intersect(a.hit, b.drawn)
+			if (width(o) < 1 || height(o) < 1) continue
+			b.el.scrollIntoView({ block: "center", inline: "center" })
+			const r = b.el.getBoundingClientRect()
+			const landed = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+			if (landed !== null && a.el.contains(landed) && !b.el.contains(landed)) {
+				small.push({ what: `${describe(a.el)} takes taps meant for ${describe(b.el)}`, size: `${Math.round(width(o))}×${Math.round(height(o))}` })
+			}
+		}
+	}
+	return small
+}
+
+const started = performance.now()
+const browser = await chromium.launch(process.env["CHROME_PATH"] ? { executablePath: process.env["CHROME_PATH"] } : {})
+const found = new Map<string, Array<Small>>()
+const failures: Array<string> = []
+try {
+	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" })
+	const queue = [...paths]
+	await Promise.all(Array.from({ length: lanes }, async () => {
+		const page = await context.newPage()
+		for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+			try {
+				await page.goto(`${origin}${path}`, { waitUntil: "load", timeout: 60_000 })
+				await settle(page)
+				assert(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "the page doesn't see a coarse pointer")
+				const roots = path.startsWith("/docs/") ? ["#preview .example-panel:not([hidden])", ".doc-example .example-panel:not([hidden])"] : [".block-standalone"]
+				const small = await page.evaluate(measure, { roots, minimum })
+				if (small.length > 0) found.set(path, small)
+			} catch (error) {
+				failures.push(`${path}: ${String(error).split("\n")[0]}`)
+			}
+		}
+		await page.close()
+	}))
+} finally {
+	await browser.close()
+	await server?.close()
+}
+
+const seconds = ((performance.now() - started) / 1000).toFixed(0)
+const count = [...found.values()].reduce((n, list) => n + list.length, 0)
+for (const [path, list] of found) {
+	console.error(`\n${path}`)
+	const counted = Map.groupBy(list, (s) => `${s.what} ${s.size}`)
+	for (const [line, same] of counted) console.error(`  ${line}${same.length > 1 ? ` (×${same.length})` : ""}`)
+}
+for (const failure of failures) console.error(`Couldn't check ${failure}`)
+assert.equal(count + failures.length, 0, `${count} touch targets under ${minimum}×${minimum}px or taking taps from a neighbour on ${found.size} of ${paths.length} pages, ${failures.length} pages unchecked (${seconds}s).`)
+console.log(`Every touch target on ${paths.length} pages is at least ${minimum}×${minimum}px at 390px with a coarse pointer (${seconds}s).`)

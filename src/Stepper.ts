@@ -1,6 +1,7 @@
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "./touch.stylex.ts"
 import { Schema } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
@@ -74,7 +75,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	headButton: { cursor: "pointer" },
+	// a finger gets 44px around a step it can go back to
+	headButton: { cursor: "pointer", position: { default: null, "@media (pointer: coarse)": "relative" }, "::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },
 	headH: { flexDirection: "column", paddingInlineEnd: space.lg },
 	marker: {
 		boxSizing: "border-box",

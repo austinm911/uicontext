@@ -7,6 +7,7 @@ import { Button } from "../Button.ts"
 import { field } from "../Controls.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
 import { personaColor } from "./persona.stylex.ts"
@@ -94,6 +95,9 @@ const styles = stylex.create({
 		boxShadow: { default: `inset 0 0 0 1px rgb(0 0 0 / 0.08)`, ":checked": `0 0 0 2px ${color.panel}, 0 0 0 4px ${color.fg}` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 5,
 		transitionProperty: "transform, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
+		// a finger gets 44px around the small dot
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	shape: {

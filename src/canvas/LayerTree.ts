@@ -239,7 +239,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": density.row },
 		paddingInlineEnd: space.xs,
 		marginInline: space.xs,
 		borderRadius: `calc(${corner.control} - 2px)`,

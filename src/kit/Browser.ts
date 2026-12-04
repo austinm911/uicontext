@@ -63,7 +63,7 @@ const styles = stylex.create({
 	},
 	tab: {
 		position: "relative", display: "flex", alignItems: "center", gap: space.sm, flexShrink: 1, minWidth: 72, maxWidth: 200, flexBasis: 200,
-		height: { default: density.control, [coarse]: 40 }, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
+		height: density.control, paddingInlineStart: space.md, paddingInlineEnd: space.xs,
 		borderStartStartRadius: corner.control, borderStartEndRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontSize: font.xs,
@@ -82,7 +82,7 @@ const styles = stylex.create({
 		animationName: spin, animationDuration: "0.8s", animationIterationCount: "infinite", animationTimingFunction: "linear" },
 	iconButton: {
 		position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, height: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, padding: 0,
+		width: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, padding: 0,
 		borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint }, cursor: { default: "pointer", ":disabled": "default" },
 		opacity: { default: 1, ":disabled": 0.45 },

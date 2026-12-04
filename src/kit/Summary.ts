@@ -8,7 +8,7 @@ import { formatTime, relativeTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
@@ -220,7 +220,7 @@ const styles = stylex.create({
 	staleReason: { margin: 0, fontSize: font.xs, color: color.muted },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	// a finger needs 40px
-	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	inert: { opacity: 0.5, cursor: "default" },
 })
 

@@ -17,7 +17,7 @@ import { toggleReaction } from "../../../../kit/Reactions.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { ThreadPane } from "../../../../kit/ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
 import { ChannelList } from "../../components/ChannelList.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
@@ -374,7 +374,7 @@ const styles = stylex.create({
 	note: { margin: 0, marginInline: { default: space.lg, "@container (max-width: 640px)": space.sm }, marginBlockEnd: space.xs, fontSize: font.xs, color: color.success },
 	threadTools: { display: "flex", justifyContent: "flex-end", paddingInline: space.md, paddingBlockStart: space.sm },
 	summarize: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.sm,
+		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": density.control }, paddingInline: space.sm,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,

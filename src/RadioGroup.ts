@@ -3,6 +3,7 @@ import { RadioGroup as KitRadioGroup } from "@effect/ui-kit"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
+import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
@@ -35,7 +36,7 @@ const styles = stylex.create({
 		columnGap: space.md,
 		rowGap: space.xxs,
 		alignItems: "center",
-		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingBlock: space.xxs,
 		color: color.fg,
 		fontSize: font.base,
@@ -61,6 +62,9 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: { default: color.panel, ":is([data-checked])": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
+		// a finger gets 44px around the small circle
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		opacity: { default: 1, ":disabled": 0.5 },
 		boxShadow: {
 			default: "none",

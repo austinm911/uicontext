@@ -1,5 +1,5 @@
 import type { ThemeValues } from "../../../src/themeValues.ts"
-import { type Pair, roleValues, semantic, typeRoles } from "../../../tokens/source.ts"
+import { type Pair, roleValues, semantic, touchRoles, touchTarget, typeRoles } from "../../../tokens/source.ts"
 import { chartDefaults, cssValues, flatTypography, roleGroupNames, type Tokens } from "./derive.ts"
 import { fonts, type ThemeSpec } from "./spec.ts"
 
@@ -37,6 +37,10 @@ export const changedGroups = (tokens: Tokens): ReadonlyArray<Group> => {
 export const themeFileName = "theme.stylex.ts"
 export const themeTarget = `~/src/ui/uicontext/components/${themeFileName}`
 
+/** Whether a role grows to the touch target on a coarse pointer. */
+const isTouchRole = (group: string, key: string) =>
+	(touchRoles as Readonly<Record<string, ReadonlyArray<string>>>)[group]?.includes(key) === true
+
 /** A StyleX file of `createTheme` calls, one per changed group, and the list to apply them all. */
 export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): string => {
 	const values = cssValues(tokens)
@@ -57,7 +61,8 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 		"",
 		...changed.flatMap((g) => [
 			`export const theme${capital(g)} = stylex.createTheme(${g}, {`,
-			...Object.entries(values[g]).map(([k, v]) => `\t${k}: ${lit(v)},`),
+			...Object.entries(values[g]).map(([k, v]) =>
+				isTouchRole(g, k) ? `\t${k}: { default: ${lit(v)}, "@media (pointer: coarse)": ${lit(`max(${v}, ${touchTarget})`)} },` : `\t${k}: ${lit(v)},`),
 			"})",
 			"",
 		]),
@@ -155,7 +160,13 @@ export const cssVariables = (values: ThemeValues, selector = ":root"): string =>
 	group("icon", values.icon)
 	group("tempo", values.tempo)
 	const scheme = values.scheme === "system" ? "light dark" : values.scheme
-	return [`/* ${values.label}: a UiContext design language. */`, `${selector} {`, `\tcolor-scheme: ${scheme};`, ...lines, "}", ""].join("\n")
+	// a finger needs a bigger target than a mouse
+	const touch = Object.entries(values.density).filter(([key]) => isTouchRole("density", key))
+		.map(([key, value]) => `\t\t--density-${kebab(key)}: max(${value}, ${touchTarget});`)
+	return [
+		`/* ${values.label}: a UiContext design language. */`, `${selector} {`, `\tcolor-scheme: ${scheme};`, ...lines, "}",
+		"@media (pointer: coarse) {", `\t${selector} {`, ...touch, "\t}", "}", "",
+	].join("\n")
 }
 
 /** A language's roles as JSON, each type role whole: for a design tool or a build step. */

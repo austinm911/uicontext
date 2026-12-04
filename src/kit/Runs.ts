@@ -6,7 +6,8 @@ import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
 import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
+import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Empty, Skeleton } from "./States.ts"
 import {
@@ -227,6 +228,10 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: `calc(${corner.control} - 2px)`,
+		// a whole line a finger can hit on a touch screen
+		display: { default: null, "@media (pointer: coarse)": "inline-flex" },
+		alignItems: "center",
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 	},
 	sub: { fontSize: font.xs, color: color.faint },
 	reason: { fontSize: font.xs, color: color.danger },
@@ -253,12 +258,22 @@ const styles = stylex.create({
 		color: color.muted,
 	},
 	check: { width: 16, height: 16, margin: 0, accentColor: color.accent },
+	// around a checkbox: nothing on a mouse; on a touch screen, 44px a finger can hit
+	checkHit: {
+		display: { default: "contents", "@media (pointer: coarse)": "inline-grid" },
+		placeItems: "center",
+		verticalAlign: "middle",
+		position: "relative",
+		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
 	filters: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	filter: {
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: 26, "@media (pointer: coarse)": 40 },
+		height: { default: 26, "@media (pointer: coarse)": density.control },
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
+		justifyContent: "center",
 		paddingInline: space.md,
 		borderRadius: corner.pill,
 		borderWidth: stroke.hairline,
@@ -603,10 +618,12 @@ export const RunHistory = Html.component({
 				.children(
 					selectable &&
 						h.td.key("select").attrs(sx(styles.td, styles.cellPhone, styles.selectArea)).children(
-							h.input
-								.attrs({ type: "checkbox", "aria-label": `Select ${name}`, ...sx(styles.check) })
-								.checked(model.checked.includes(run.id))
-								.on("change", ({ checked }) => RunHistoryMessage.ToggledRun({ id: run.id, checked })),
+							h.label.attrs(sx(styles.checkHit)).children(
+								h.input
+									.attrs({ type: "checkbox", "aria-label": `Select ${name}`, ...sx(styles.check) })
+									.checked(model.checked.includes(run.id))
+									.on("change", ({ checked }) => RunHistoryMessage.ToggledRun({ id: run.id, checked })),
+							),
 						),
 					h.td
 						.key("status")
@@ -705,10 +722,12 @@ export const RunHistory = Html.component({
 						h.tr.attrs(sx(styles.headRow)).children(
 							selectable &&
 								h.th.key("select").attrs({ scope: "col", ...sx(styles.th) }).children(
-									h.input
-										.attrs({ type: "checkbox", "aria-label": "Select all runs", ...sx(styles.check) })
-										.checked(allChecked)
-										.on("change", ({ checked }) => RunHistoryMessage.ToggledAll({ checked })),
+									h.label.attrs(sx(styles.checkHit)).children(
+										h.input
+											.attrs({ type: "checkbox", "aria-label": "Select all runs", ...sx(styles.check) })
+											.checked(allChecked)
+											.on("change", ({ checked }) => RunHistoryMessage.ToggledAll({ checked })),
+									),
 								),
 							h.th.key("status").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Status"),
 							h.th.key("run").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Run"),

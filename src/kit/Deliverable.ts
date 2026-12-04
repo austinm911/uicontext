@@ -490,7 +490,7 @@ const viewer = stylex.create({
 	tools: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	icon: {
 		display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: 32, [coarse]: 40 }, height: { default: 32, [coarse]: 40 },
+		width: { default: 32, [coarse]: density.control }, height: { default: 32, [coarse]: density.control },
 		padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },

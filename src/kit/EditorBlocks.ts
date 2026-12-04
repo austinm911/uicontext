@@ -1,6 +1,7 @@
 import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import {
@@ -97,6 +98,8 @@ export const blockStyles = stylex.create({
 		height: "1.5em",
 		userSelect: "none",
 	},
+	// a to-do's marker is the label of its check box: on a touch screen it takes taps 44px around
+	checkMarker: { cursor: "pointer", "::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },
 	check: {
 		width: "1.05em",
 		height: "1.05em",
@@ -128,6 +131,8 @@ export const blockStyles = stylex.create({
 	toggleGroup: { display: "block" },
 	toggleSummary: {
 		listStyleType: "none",
+		// a finger gets a whole row
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
 		cursor: "pointer",
 		borderRadius: `calc(${corner.control} - 2px)`,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -193,7 +198,7 @@ export const blockStyles = stylex.create({
 		marginInline: "-6px",
 		paddingBlock: "2px",
 		paddingInline: "6px",
-		minBlockSize: { default: 0, "@media (pointer: coarse)": 32 },
+		minBlockSize: { default: 0, "@media (pointer: coarse)": density.control },
 		borderWidth: 0,
 		borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
@@ -362,7 +367,7 @@ export const blockStyles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
-		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -641,8 +646,8 @@ export const BlocksView = <M>(
 			}
 			case "todo":
 				return h.div.attrs(attrs).children(
-					h.span
-						.attrs(sx(...markerStyle(block)))
+					h.label
+						.attrs(sx(...markerStyle(block), blockStyles.checkMarker))
 						.children(
 							h.input
 								.attrs({ type: "checkbox", "aria-label": "Done", ...sx(blockStyles.check) })

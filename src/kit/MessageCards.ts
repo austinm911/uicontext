@@ -108,6 +108,8 @@ const styles = stylex.create({
 		borderInlineStartWidth: 3,
 		borderInlineStartStyle: "solid",
 		borderInlineStartColor: color.lineStrong,
+		// on a touch screen the whole preview opens the link
+		position: { default: null, "@media (pointer: coarse)": "relative" },
 	},
 	linkText: { display: "grid", gap: space.xxs, minWidth: 0 },
 	site: { fontSize: font.xs, fontWeight: 600, color: color.muted },
@@ -119,6 +121,7 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: corner.tag,
+		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", inset: 0 },
 	},
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	thumb: { inlineSize: 72, blockSize: 72, borderRadius: `calc(${corner.card} - 4px)`, objectFit: "cover", backgroundColor: color.raised },
@@ -149,7 +152,7 @@ const styles = stylex.create({
 	fieldValue: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" },
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	action: {
-		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.lg,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

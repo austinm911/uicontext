@@ -299,7 +299,7 @@ const styles = stylex.create({
 	link: { color: color.muted, textUnderlineOffset: 2 },
 	earlier: {
 		alignSelf: "flex-start",
-		minHeight: { default: 24, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 24, "@media (pointer: coarse)": density.control },
 		marginInlineStart: 28,
 		marginBottom: space.xs,
 		padding: 0,
@@ -327,7 +327,7 @@ const styles = stylex.create({
 	},
 	more: {
 		alignSelf: "flex-start",
-		minHeight: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -339,7 +339,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	// a fingertip gets 40px to press without the entry's line growing to 40px
-	restore: { minHeight: { default: null, "@media (pointer: coarse)": 40 }, marginBlock: { default: null, "@media (pointer: coarse)": -9 } },
+	restore: { minHeight: { default: null, "@media (pointer: coarse)": density.control }, marginBlock: { default: null, "@media (pointer: coarse)": -9 } },
 })
 
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const

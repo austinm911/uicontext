@@ -148,8 +148,8 @@ export const midnightElevation = stylex.createTheme(elevation, {
 	opacity: "0.86",
 })
 export const midnightDensity = stylex.createTheme(density, {
-	row: "36px",
-	control: "30px",
+	row: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
+	control: { default: "30px", "@media (pointer: coarse)": "max(30px, 44px)" },
 	sidebar: "244px",
 	header: "48px",
 	content: "1080px",
@@ -295,8 +295,8 @@ export const inkElevation = stylex.createTheme(elevation, {
 	opacity: "1",
 })
 export const inkDensity = stylex.createTheme(density, {
-	row: "40px",
-	control: "32px",
+	row: { default: "40px", "@media (pointer: coarse)": "max(40px, 44px)" },
+	control: { default: "32px", "@media (pointer: coarse)": "max(32px, 44px)" },
 	sidebar: "240px",
 	header: "64px",
 	content: "1200px",
@@ -442,8 +442,8 @@ export const slateElevation = stylex.createTheme(elevation, {
 	opacity: "1",
 })
 export const slateDensity = stylex.createTheme(density, {
-	row: "40px",
-	control: "36px",
+	row: { default: "40px", "@media (pointer: coarse)": "max(40px, 44px)" },
+	control: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
 	sidebar: "232px",
 	header: "60px",
 	content: "1200px",
@@ -599,8 +599,8 @@ export const paperElevation = stylex.createTheme(elevation, {
 	opacity: "1",
 })
 export const paperDensity = stylex.createTheme(density, {
-	row: "30px",
-	control: "28px",
+	row: { default: "30px", "@media (pointer: coarse)": "max(30px, 44px)" },
+	control: { default: "28px", "@media (pointer: coarse)": "max(28px, 44px)" },
 	sidebar: "240px",
 	header: "44px",
 	content: "900px",
@@ -756,8 +756,8 @@ export const parchmentElevation = stylex.createTheme(elevation, {
 	opacity: "1",
 })
 export const parchmentDensity = stylex.createTheme(density, {
-	row: "36px",
-	control: "36px",
+	row: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
+	control: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
 	sidebar: "260px",
 	header: "52px",
 	content: "768px",
@@ -903,8 +903,8 @@ export const carbonElevation = stylex.createTheme(elevation, {
 	opacity: "1",
 })
 export const carbonDensity = stylex.createTheme(density, {
-	row: "34px",
-	control: "30px",
+	row: { default: "34px", "@media (pointer: coarse)": "max(34px, 44px)" },
+	control: { default: "30px", "@media (pointer: coarse)": "max(30px, 44px)" },
 	sidebar: "256px",
 	header: "48px",
 	content: "1280px",
@@ -1050,8 +1050,8 @@ export const glassElevation = stylex.createTheme(elevation, {
 	opacity: "0.74",
 })
 export const glassDensity = stylex.createTheme(density, {
-	row: "40px",
-	control: "32px",
+	row: { default: "40px", "@media (pointer: coarse)": "max(40px, 44px)" },
+	control: { default: "32px", "@media (pointer: coarse)": "max(32px, 44px)" },
 	sidebar: "220px",
 	header: "52px",
 	content: "960px",
@@ -1207,8 +1207,8 @@ export const sunburstElevation = stylex.createTheme(elevation, {
 	opacity: "1",
 })
 export const sunburstDensity = stylex.createTheme(density, {
-	row: "40px",
-	control: "36px",
+	row: { default: "40px", "@media (pointer: coarse)": "max(40px, 44px)" },
+	control: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
 	sidebar: "240px",
 	header: "56px",
 	content: "1120px",

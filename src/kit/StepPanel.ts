@@ -8,6 +8,7 @@ import { Button } from "../Button.ts"
 import { field as fieldStyles } from "../Controls.ts"
 import { Popover } from "../Popover.ts"
 import { sx } from "../Sx.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { AgentAvatar, AgentOption, AgentPicture } from "./AgentEditor.ts"
@@ -772,7 +773,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xxs,
 		minHeight: { default: 34, [coarse]: 44 },
-		paddingBlock: space.xs,
+		// on a touch screen each line of text is a whole target instead
+		paddingBlock: { default: space.xs, [coarse]: 0 },
 		paddingInline: space.md,
 		borderRadius: corner.control,
 		borderWidth: stroke.hairline,
@@ -791,7 +793,7 @@ const styles = stylex.create({
 		minWidth: 6,
 		maxWidth: "100%",
 		height: "auto",
-		minHeight: 22,
+		minHeight: { default: 22, [coarse]: density.control },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -849,6 +851,9 @@ const styles = stylex.create({
 		justifyContent: "center",
 		width: { default: `calc(${density.control} - 12px)`, [coarse]: 32 },
 		height: { default: `calc(${density.control} - 10px)`, [coarse]: 32 },
+		// a finger gets 44px around it
+		position: { default: null, [coarse]: "relative" },
+		"::after": { content: { default: null, [coarse]: '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -862,7 +867,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		height: { default: 26, [coarse]: 40 },
+		height: { default: 26, [coarse]: density.control },
 		paddingInline: space.sm,
 		borderRadius: corner.control,
 		borderWidth: stroke.hairline,
@@ -889,7 +894,7 @@ const styles = stylex.create({
 		textDecoration: { default: "underline", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
 		cursor: "pointer",
-		minHeight: { default: null, [coarse]: 40 },
+		minHeight: { default: null, [coarse]: density.control },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	tools: { display: "inline-flex", alignItems: "center", gap: space.sm },
@@ -1521,6 +1526,7 @@ export const StepPanel = Html.component({
 									rows: "1",
 									"aria-label": texts.length === 1 ? label : `${label}, text ${i + 1} of ${texts.length}`,
 									"aria-invalid": options.invalid ? "true" : undefined,
+									"data-small-target": !last && text === "" ? "a caret stop between two pills; the line's last run takes taps" : undefined,
 									placeholder: texts.length === 1 && last ? options.placeholder : undefined,
 									...sx(styles.segment, last && styles.segmentLast),
 								})

@@ -599,7 +599,7 @@ const styles = stylex.create({
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	navButton: {
 		display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box",
-		blockSize: { default: `calc(${density.control} - 2px)`, [COARSE]: 40 }, minInlineSize: { default: `calc(${density.control} - 2px)`, [COARSE]: 40 }, paddingInline: space.sm,
+		blockSize: { default: `calc(${density.control} - 2px)`, [COARSE]: density.control }, minInlineSize: { default: `calc(${density.control} - 2px)`, [COARSE]: density.control }, paddingInline: space.sm,
 		borderWidth: stroke.control, borderStyle: "solid", borderColor: "transparent", borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
 		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
@@ -616,7 +616,7 @@ const styles = stylex.create({
 		borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.danger} 9%, transparent)`, color: color.danger, fontSize: font.sm,
 	},
 	dismiss: {
-		marginInlineStart: "auto", minInlineSize: { default: 24, [COARSE]: 40 }, minBlockSize: { default: 24, [COARSE]: 40 },
+		marginInlineStart: "auto", minInlineSize: { default: 24, [COARSE]: density.control }, minBlockSize: { default: 24, [COARSE]: density.control },
 		borderWidth: 0, padding: 0, backgroundColor: "transparent", color: "inherit", cursor: "pointer", fontSize: font.base,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -647,7 +647,8 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":is(button:hover *)": color.hover } },
 	},
 	pickedNumber: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },
-	strip: { gridColumnStart: "1", gridColumnEnd: "-1", paddingBlock: space.xs, paddingInline: space.sm },
+	// on a touch screen the week runs edge to edge, so each day is a whole target
+	strip: { gridColumnStart: "1", gridColumnEnd: "-1", paddingBlock: space.xs, paddingInline: { default: space.sm, [COARSE]: 0 } },
 	stripDay: {
 		display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minBlockSize: 56, paddingBlock: space.xs, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", cursor: "pointer",
@@ -665,13 +666,13 @@ const styles = stylex.create({
 	},
 	allDayBorder: { borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	allDayCell: {
-		minBlockSize: { default: 26, [COARSE]: 36 }, borderWidth: 0, padding: 0, backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
+		minBlockSize: { default: 26, [COARSE]: density.control }, borderWidth: 0, padding: 0, backgroundColor: { default: "transparent", [HOVER]: { default: "transparent", ":hover": color.hover } },
 		borderInlineStartWidth: stroke.hairline, borderInlineStartStyle: "solid", borderInlineStartColor: color.line, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
 	allDayCellStatic: { cursor: "default" },
 	bar: {
-		position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, blockSize: { default: 22, [COARSE]: 30 },
+		position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: space.xs, minWidth: 0, blockSize: { default: 22, [COARSE]: density.control },
 		marginInline: 2, paddingInline: space.sm, borderWidth: 0, borderRadius: corner.tag, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500,
 		textAlign: "start", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
@@ -1161,6 +1162,8 @@ export const TimeGrid = Html.component({
 					tabindex: first && focusedShown && model.focused === o.id ? "0" : "-1",
 					"aria-hidden": first ? undefined : "true",
 					"data-tg-occurrence": o.id,
+					// as tall as its time: a short event can't grow without lying about when it is
+					"data-small-target": "sized by its duration",
 					"data-tg-movable": movable ? "true" : "false",
 					"aria-label": describe(props, o),
 					"aria-expanded": selected === o.id ? "true" : undefined,
@@ -1229,6 +1232,8 @@ export const TimeGrid = Html.component({
 					}),
 					cursorIndex !== -1 && (primary ? h.div.ref(Cursor) : h.div).attrs({
 						"data-tg-cursor": "",
+						// the keyboard's place in the grid; a finger presses the grid itself
+						"data-small-target": "the keyboard cursor, sized by its time span",
 						tabindex: focusedShown ? "-1" : "0",
 						role: "button",
 						"aria-label": `${dayName(props, cursorDay)}, ${rangeText(props, instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,

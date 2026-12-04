@@ -1,6 +1,7 @@
 import { Command, type Renderer, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Redacted, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"
@@ -524,8 +525,9 @@ const styles = stylex.create({
 		flexWrap: "wrap",
 		alignItems: "center",
 		gap: space.xs,
-		minHeight: { default: 32, "@media (pointer: coarse)": 40 },
-		paddingBlock: 3,
+		minHeight: { default: 32, "@media (pointer: coarse)": `calc(${density.control} + 2px)` },
+		// on a touch screen the typing line fills the box, so it's a whole target
+		paddingBlock: { default: 3, "@media (pointer: coarse)": 0 },
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -572,12 +574,15 @@ const styles = stylex.create({
 		lineHeight: 1,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		// a finger gets 44px around the small ×
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	query: {
 		flexGrow: 1,
 		flexBasis: 120,
 		minWidth: 0,
-		height: 24,
+		height: { default: 24, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -634,7 +639,7 @@ const styles = stylex.create({
 	detail: { margin: 0, color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	controls: { display: "flex", alignItems: "center", gap: space.xs, flexShrink: 0, marginInlineStart: "auto" },
 	roleSelect: {
-		height: `calc(${density.control} - 4px)`,
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
@@ -693,7 +698,7 @@ const styles = stylex.create({
 	confirmText: { margin: 0, flexGrow: 1, minWidth: 200, lineHeight: 1.45 },
 	general: { display: "flex", alignItems: "flex-start", gap: space.md },
 	generalText: { display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, minWidth: 0 },
-	generalSelect: { alignSelf: "flex-start", height: `calc(${density.control} - 4px)`, paddingInline: space.sm },
+	generalSelect: { alignSelf: "flex-start", height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.sm },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.45 },
 	note: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5 },
 	applying: { margin: 0, color: color.info, fontSize: font.sm },

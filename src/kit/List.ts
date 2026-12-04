@@ -721,7 +721,14 @@ const styles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		flexShrink: 0,
-		"::after": { content: '""', position: "absolute", inset: collectionTouch.checkInset },
+		// the cell clips at its 4px padding, so on a touch screen the area reaches toward the title instead
+		"::after": {
+			content: '""',
+			position: "absolute",
+			insetBlock: collectionTouch.checkInset,
+			insetInlineStart: { default: collectionTouch.checkInset, "@media (pointer: coarse)": "-4px" },
+			insetInlineEnd: { default: collectionTouch.checkInset, "@media (pointer: coarse)": "-27px" },
+		},
 	},
 	prefix: {
 		flexShrink: 0,
