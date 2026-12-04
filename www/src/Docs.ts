@@ -19,12 +19,13 @@ import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
+export const agentsHref = "/docs/agents"
 
-/** A one-line command with a copy button, for page headers. */
-export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
+/** A one-line command with a copy button, for page headers. A page that shows one command twice gives each its own `key`. */
+export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string, key = value): View.Content<M> =>
 	h.div.attr("class", "command-block").children(
 		h.code.attr("translate", "no").children(value),
-		CopyIcon(h, { key: value, props: { value, label: accessibleName } }),
+		CopyIcon(h, { key, props: { value, label: accessibleName } }),
 	)
 
 const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock.ts").then((m) => m.ExampleBlock))
@@ -37,6 +38,7 @@ export const docPages = [
 	{ href: "/docs/installation", label: "Installation" },
 	{ href: "/docs/updating", label: "Updating" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
+	{ href: agentsHref, label: "Coding agents" },
 	{ href: componentIndex, label: "Components" },
 ] as const
 

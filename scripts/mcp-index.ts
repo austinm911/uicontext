@@ -1,0 +1,173 @@
+// Builds the MCP server's index from the repository: every registry item with its install command,
+// API reference, smallest example, the pieces it builds on and the apps built with it; the catalog's
+// groups; the app templates; and the Installation guide. One JSON file, read at startup, so the
+// server needs no network to answer.
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { posix } from "node:path"
+import type { App, ApiField, ApiPart, Category, McpIndex, Piece } from "../packages/mcp/src/types.ts"
+import { exampleMetaOf } from "../www/examples.plugin.ts"
+import { displaySource } from "../www/src/exampleText.ts"
+import { flagshipSlugs } from "../www/src/landing/flagships.ts"
+import { setupSections, shadcn } from "../www/src/setupGuide.ts"
+import { piecesOf } from "../www/templates.plugin.ts"
+import { buildApi, type ApiRow } from "./api-reference.ts"
+import { blockCategories, blocks } from "./blocks.ts"
+import { catalog, renamed } from "./catalog.ts"
+import { starters } from "./starters.ts"
+
+const site = "https://uicontext.com"
+const registryName = "checkfu/uicontext"
+const examplesRoot = "www/src/examples"
+
+type RegistryItem = {
+	readonly name: string
+	readonly type: string
+	readonly title: string
+	readonly description: string
+	readonly dependencies?: ReadonlyArray<string>
+	readonly devDependencies?: ReadonlyArray<string>
+	readonly files: ReadonlyArray<{ readonly path: string; readonly target: string }>
+}
+
+const targetRoot = "src/ui/uicontext/components"
+const install = (name: string) => `npx ${shadcn} add ${registryName}/${name}`
+/** `@effect/ui@https://…` → `@effect/ui`, `vite@8.3.8` → `vite` */
+const packageName = (spec: string) => spec.replace(/^(@?[^@]+)@.*$/u, "$1")
+const field = (row: ApiRow): ApiField => [row.name, row.type, row.required, row.default, row.description]
+
+export const buildIndex = (): McpIndex => {
+	const registry = JSON.parse(readFileSync("registry.json", "utf8")) as { readonly items: ReadonlyArray<RegistryItem> }
+	const api = buildApi()
+	const groupOf = new Map<string, string>()
+	const rootsOf = new Map<string, ReadonlyArray<string>>()
+	for (const [group, entries] of Object.entries(catalog)) {
+		for (const [slug, [, , ...roots]] of Object.entries(entries)) {
+			groupOf.set(slug, group)
+			rootsOf.set(slug, roots)
+		}
+	}
+
+	// the apps each catalog piece appears in, from what each template's files import
+	const appPieces = new Map(Object.values(starters).map((t) => [t.slug, piecesOf(t.dir).pieces]))
+	const appsOf = (slug: string) => [...appPieces].filter(([, pieces]) => pieces.includes(slug)).map(([app]) => app)
+
+	const examplesOf = (slug: string) => {
+		const dir = `${examplesRoot}/${slug}`
+		if (!existsSync(dir)) return { example: null, examples: [] }
+		const files = readdirSync(dir).filter((name) => name.endsWith(".ts") && !name.endsWith(".still.ts")).sort()
+		const examples = files.flatMap((name) => {
+			const meta = exampleMetaOf(readFileSync(`${dir}/${name}`, "utf8"), `${dir}/${name}`).example
+			return meta === null ? [] : [{ order: meta.order ?? Number.MAX_SAFE_INTEGER, title: meta.title, description: meta.description ?? "" }]
+		}).sort((a, b) => a.order - b.order).map(({ title, description }) => ({ title, description }))
+		const usage = `${dir}/usage.ts`
+		const example = existsSync(usage) ? { file: usage, code: displaySource(readFileSync(usage, "utf8")) } : null
+		return { example, examples }
+	}
+
+	const apiOf = (slug: string): ReadonlyArray<ApiPart> =>
+		(api[slug]?.entries ?? []).map((entry) => ({
+			name: entry.name,
+			kind: entry.kind,
+			props: entry.props.map(field),
+			events: entry.events.map(field),
+			slots: entry.slots,
+			agent: entry.agent.map((action) => [action.name, action.description, action.consequential] as const),
+		}))
+
+	/** Other catalog pieces whose files this item installs: what it builds on. */
+	const usesOf = (item: RegistryItem) => {
+		const paths = new Set(item.files.map((file) => file.path))
+		const self = renamed[item.name] ?? item.name
+		const own = new Set(rootsOf.get(self) ?? [])
+		return [...rootsOf].filter(([slug, roots]) =>
+			slug !== self &&roots.length > 0 && roots.every((root) => paths.has(root)) && !roots.every((root) => own.has(root)),
+		).map(([slug]) => slug)
+	}
+
+	const blockEntries: Readonly<Record<string, (typeof blocks)[keyof typeof blocks]>> = blocks
+	const pieces = registry.items.map((item): Piece => {
+		const targets = item.files.filter((file) => file.path !== "LICENSE")
+		const block = Object.hasOwn(blockEntries, item.name) ? blockEntries[item.name] : undefined
+		const app = starters[item.name]
+		// its own files: a component's sources, a block's screen and helpers
+		const own = new Set(block !== undefined ? [block.source, ...block.files] : rootsOf.get(renamed[item.name] ?? item.name) ?? [])
+		const base = {
+			name: item.name,
+			title: item.title,
+			description: item.description,
+			install: install(item.name),
+			packages: [...(item.dependencies ?? []), ...(item.devDependencies ?? [])].map(packageName),
+			files: app !== undefined ? [`${targetRoot}/templates/${app.dir}/`] : targets.filter((file) => own.has(file.path)).map((file) => file.target.replace(/^~\//u, "")),
+			installs: targets.length,
+		}
+		if (app !== undefined) {
+			return { ...base, kind: "app", category: "App templates", url: `${site}/blocks/${item.name}`, uses: appPieces.get(item.name) ?? [], apps: [], api: [], example: null, examples: [] }
+		}
+		if (block !== undefined) {
+			return {
+				...base, kind: "block", category: `Blocks: ${blockCategories[block.category].title}`, url: `${site}/blocks/${item.name}`,
+				uses: block.uses, apps: [], api: [], example: null, examples: [], source: block.source,
+			}
+		}
+		const now = renamed[item.name]
+		const slug = now ?? item.name
+		const group = groupOf.get(slug)
+		if (group === undefined) {
+			// `domain` and `all`: bundles of every schema, or of everything
+			return { ...base, kind: "bundle", category: "Bundles", url: `${site}/docs/components`, uses: [], apps: [], api: [], example: null, examples: [] }
+		}
+		return {
+			...base,
+			kind: "component",
+			category: group,
+			url: `${site}/docs/components/${slug}`,
+			uses: usesOf(item),
+			apps: appsOf(slug),
+			api: apiOf(slug),
+			...examplesOf(slug),
+			...(now === undefined ? {} : { renamedTo: now }),
+		}
+	})
+
+	const flagships = new Set(flagshipSlugs)
+	const apps: Array<App> = Object.values(starters).map((template): App => {
+		const root = `${targetRoot}/templates/${template.dir}`
+		const folder = `src/templates/${template.dir}`
+		const files = readdirSync(folder, { recursive: true, withFileTypes: true })
+			.filter((file) => file.isFile() && file.name.endsWith(".ts") && !(file.parentPath === folder && file.name === "template.ts"))
+			.map((file) => posix.relative(folder, posix.join(file.parentPath, file.name)))
+			.sort()
+		return {
+			slug: template.slug,
+			title: template.title,
+			description: template.description,
+			flagship: flagships.has(template.slug),
+			url: `${site}/blocks/${template.slug}`,
+			preview: `${site}/blocks/${template.slug}/preview`,
+			install: install(template.slug),
+			entry: template.entry,
+			screens: template.screens,
+			backend: template.backend,
+			remove: template.remove,
+			pieces: appPieces.get(template.slug) ?? [],
+			root,
+			files,
+		}
+	})
+	// the flagships first, in the landing page's order, then the rest in the catalog's
+	const rank = (app: App) => (app.flagship ? flagshipSlugs.indexOf(app.slug) : flagshipSlugs.length)
+	apps.sort((a, b) => rank(a) - rank(b))
+
+	const categories: ReadonlyArray<Category> = [
+		...Object.entries(catalog).map(([name, entries]): Category => ({
+			name, kind: "components", description: "", pieces: Object.keys(entries),
+		})),
+		...Object.entries(blockCategories).map(([key, { title, intro }]): Category => ({
+			name: `Blocks: ${title}`, kind: "blocks", description: intro,
+			pieces: Object.entries(blocks).filter(([, block]) => block.category === key).map(([name]) => name),
+		})),
+		{ name: "App templates", kind: "apps", description: "Whole apps to install and adapt: routes, pages, typed services with sample data, and agent tools.", pieces: apps.map((app) => app.slug) },
+	]
+
+	return { site, registry: registryName, cli: shadcn, categories, pieces, apps, setup: setupSections }
+}

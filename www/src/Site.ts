@@ -5,12 +5,13 @@ import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
 import { blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"
+import { AgentSetup, agentSetupLinks } from "./AgentSetup.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
 import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } from "./BlockCatalog.ts"
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
-	ComponentDocument, DocsLayout, DocsNav, Intro, aiInterfacesHref, componentLinks, docPages, introLinks,
+	ComponentDocument, DocsLayout, DocsNav, Intro, agentsHref, aiInterfacesHref, componentLinks, docPages, introLinks,
 	preloadComponentDocument,
 } from "./Docs.ts"
 import { Installation, installationLinks, Updating, updatingLinks } from "./Installation.ts"
@@ -34,6 +35,7 @@ export const SiteRoute = Route.union({
 	Installation: Route.make("/docs/installation"),
 	Updating: Route.make("/docs/updating"),
 	AiInterfaces: Route.make(aiInterfacesHref),
+	Agents: Route.make(agentsHref),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
@@ -267,6 +269,7 @@ const SiteNoDeps = Html.component({
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
 				case "Updating": return DocsLayout(h, current, [Updating(h)], updatingLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
+				case "Agents": return DocsLayout(h, current, [AgentSetup(h)], agentSetupLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
 					break
@@ -302,7 +305,7 @@ const SiteNoDeps = Html.component({
 				),
 			)
 		}
-		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
+		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces" || route._tag === "Agents"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
 		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"

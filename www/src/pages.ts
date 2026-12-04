@@ -131,6 +131,15 @@ export const pageAt = (path: string): Page => {
 				kind: "doc",
 				index: true,
 			}
+		case "docs/agents":
+			return {
+				title: "Use with coding agents",
+				description: "Add UiContext's MCP server to your coding agent in one line, or connect to it remotely: it searches the components, reads their APIs and examples, and installs them.",
+				path: "/docs/agents",
+				crumbs: [docs, { name: "Coding agents", path: "/docs/agents" }],
+				kind: "doc",
+				index: true,
+			}
 		case "docs/components":
 			return {
 				title: "Effect UI components",
@@ -193,6 +202,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs/installation",
 	"/docs/updating",
 	"/docs/ai-interfaces",
+	"/docs/agents",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),
 	"/blocks",
@@ -232,12 +242,15 @@ export const llmsTxt = () => {
 		"",
 		`Every component and block is source you own: \`npx shadcn add checkfu/uicontext/<name>\` copies it into your app. Source: ${repository}`,
 		"",
+		`Coding agents can search the catalog and read each piece's API and example through the MCP server: \`npx -y uicontext-mcp\`, or ${siteUrl}/mcp.`,
+		"",
 		"## Docs",
 		"",
 		link("Introduction", "/docs", pageAt("/docs").description),
 		link("Installation", "/docs/installation", pageAt("/docs/installation").description),
 		link("Updating", "/docs/updating", pageAt("/docs/updating").description),
 		link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
+		link("Use with coding agents", "/docs/agents", pageAt("/docs/agents").description),
 		link("Components", "/docs/components", pageAt("/docs/components").description),
 		link("Blocks", "/blocks", pageAt("/blocks").description),
 		link("Themes", "/themes", pageAt("/themes").description),
