@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { NoAccess, StatusPage } from "../../../../src/blocks/saas/StatusPages.ts"
 import { accepted, Outcome, pending } from "../../../../src/domain/Outcome.ts"
+import { Select } from "../../../../src/FormControls.ts"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, space } from "../../../../src/tokens.stylex.ts"
@@ -23,9 +24,10 @@ const pages: ReadonlyArray<{ readonly value: Page; readonly label: string }> = [
 
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", minHeight: "100%", backgroundColor: color.panel },
-	// the five names stay whole: on a phone the row scrolls instead of cutting them short
-	segments: { minInlineSize: "max-content" },
-	picker: { display: "flex", justifyContent: "safe center", paddingBlock: space.lg, paddingInline: space.xl, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, overflowX: "auto" },
+	picker: { display: "flex", justifyContent: "center", paddingBlock: space.lg, paddingInline: space.xl, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	// the five names don't fit a phone's width: there a select stands in for the segments
+	wide: { display: { default: "flex", "@media (max-width: 479px)": "none" } },
+	narrow: { display: { default: "none", "@media (max-width: 479px)": "block" }, inlineSize: "100%" },
 })
 
 const Message = UiSchema.TaggedEnum({
@@ -55,7 +57,11 @@ export const ErrorPagesPreview = Html.component({
 	view: (h, { page, retrying, access }) =>
 		h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.picker)).children(
-				SegmentedControl(h, { label: "Error page", value: page, options: pages, size: "sm", style: styles.segments, onPick: (value) => Message.PickedPage({ page: value }) }),
+				SegmentedControl(h, { label: "Error page", value: page, options: pages, size: "sm", style: styles.wide, onPick: (value) => Message.PickedPage({ page: value }) }),
+				Select(h, { style: styles.narrow })
+					.attrs({ "aria-label": "Error page" })
+					.on("change", ({ value }) => Message.PickedPage({ page: value }))
+					.children(pages.map((option) => h.option.key(option.value).attrs({ value: option.value, selected: option.value === page ? "" : undefined }).children(option.label))),
 			),
 			page === "no-access"
 				? NoAccess(h, {

@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { BlockSource, templateFiles } from "./BlockSource.ts"
 import { Fixture, PreviewData, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
-import { BlockBack, BlockMode, BlockTabs, FloatingBack, FullBlockPreview } from "./BlockTabs.ts"
+import { BlockBack, BlockMode, BlockTabs, PreviewBack, FullBlockPreview } from "./BlockTabs.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
@@ -204,9 +204,9 @@ export const StandaloneStarter = Html.component({
 	update: ({ model }) => model,
 	view: (h) => {
 		const { slug, fixture } = h.props
-		return h.div.attr("class", "blocks-shell block-standalone").children(
+		return h.div.attr("class", "blocks-shell block-standalone block-standalone--app").children(
+			PreviewBack(h, blockHref(slug), appName(slug)),
 			h.div.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), insetFreeClass("starter-viewport")), "data-theme": templateTheme(slug) }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
-			FloatingBack(h, blockHref(slug), appName(slug)),
 		)
 	},
 })

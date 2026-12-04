@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { blocks } from "../../scripts/blocks.ts"
 import { BlockSlug, blockHref } from "./BlockCatalog.ts"
 import { BlockSource } from "./BlockSource.ts"
-import { BlockDetailHeader, BlockMode, BlockTabs, FloatingBack, FullBlockPreview } from "./BlockTabs.ts"
+import { BlockDetailHeader, BlockMode, BlockTabs, PreviewBack, FullBlockPreview } from "./BlockTabs.ts"
 import { componentHref, componentOf } from "./components.ts"
 import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
@@ -142,8 +142,8 @@ export const StandaloneBlock = Html.component({
 		const { slug } = h.props
 		const { title } = blocks[slug]
 		return h.div.attr("class", "blocks-shell block-standalone").children(
+			PreviewBack(h, blockHref(slug), title),
 			h.div.attrs({ class: insetFreeClass("block-example block-demo"), "aria-label": `${title} preview`, ...prerenderedPreviewAttrs }).children(BlockDemo(h, slug)),
-			FloatingBack(h, blockHref(slug), title),
 		)
 	},
 })

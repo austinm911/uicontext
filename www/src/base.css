@@ -1092,20 +1092,26 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 /* the block fills the window, so its own background runs to the bottom edge */
 .block-standalone .block-demo > * { flex: 1 0 auto; }
 .block-standalone .block-demo > section { border: 0; border-radius: 0; }
-.block-back--floating {
-	position: fixed; z-index: 10; inset-block-end: calc(.75rem + env(safe-area-inset-bottom, 0px)); inset-inline-start: .75rem;
+/* Above the block, in the page's flow: it scrolls away and never covers the block. */
+.preview-back-bar {
+	display: flex; padding-block: calc(.5rem + env(safe-area-inset-top, 0px)) .5rem;
+	padding-inline: calc(.75rem + env(safe-area-inset-left, 0px)) calc(.75rem + env(safe-area-inset-right, 0px));
+	border-block-end: 1px solid var(--line); background: var(--page);
+}
+.preview-back {
 	min-height: 2rem; padding-inline: .625rem .75rem; gap: .3rem;
-	border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); box-shadow: var(--shadow-lift);
+	border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted);
 	font-size: .75rem; font-weight: 500;
 }
-@media (pointer: coarse) { .block-back--floating { min-height: 2.75rem; padding-inline: .875rem 1rem; } }
+@media (pointer: coarse) { .preview-back { min-height: 2.75rem; padding-inline: .875rem 1rem; } }
 .starter-preview { background: var(--subtle); border-radius: 0 0 .875rem .875rem; overflow: clip; }
 .starter-preview[data-width="phone"] { padding: .75rem; }
 /* A template is a whole app: it fills the viewport's height, as it fills the window when it runs on its own. */
 .starter-viewport { width: 100%; min-width: 0; height: clamp(36rem, calc(100dvh - 11rem), 52rem); margin-inline: auto; background: var(--surface); overflow: clip; }
 .starter-preview[data-width="phone"] .starter-viewport { width: min(100%, 24.375rem); height: min(52rem, calc(100dvh - 9rem)); border: 1px solid var(--line); border-radius: .5rem; }
 .starter-viewport > .preview-wait { min-height: 34rem; }
-.block-standalone .starter-viewport { flex: 1; height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+.block-standalone--app { height: 100dvh; }
+.block-standalone .starter-viewport { flex: 1; height: auto; min-height: 0; border: 0; border-radius: 0; }
 .starter-mount { padding: .75rem 1rem; font-size: .8125rem; color: var(--muted); border-bottom: 1px solid var(--line); }
 .starter-mount code { color: var(--ink); }
 

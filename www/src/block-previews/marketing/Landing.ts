@@ -58,7 +58,7 @@ export const LandingPagePreview = Html.component({
 			},
 			tour: {
 				eyebrow: "A tour",
-				title: "The real screens, with sample data",
+				title: "See it with your team’s work",
 				value: model.tab,
 				onSelect: (value) => Message.SelectedTab({ value }),
 				tabs: [
