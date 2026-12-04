@@ -123,7 +123,9 @@ const styles = stylex.create({
 	stack: { display: "grid", gap: space.lg, minWidth: 0 },
 
 	// surfaces
-	swatches: { display: "grid", gap: space.md, gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))" },
+	// every swatch spans four shared rows (chip, name, badge, hex), so the labels line up across a row
+	swatches: { display: "grid", columnGap: space.md, rowGap: space.lg, gridTemplateColumns: "repeat(auto-fit, minmax(112px, 1fr))" },
+	swatchCell: { display: "grid", gridRow: "span 4", gridTemplateRows: "subgrid", rowGap: space.xs, minWidth: 0, alignItems: "start" },
 	swatch: { display: "grid", gap: space.xs, minWidth: 0 },
 	chip: {
 		display: "grid",
@@ -134,10 +136,10 @@ const styles = stylex.create({
 		fontWeight: 600,
 	},
 	chipFill: (fill: string, ink: string) => ({ backgroundColor: fill, color: ink }),
-	swatchName: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: space.xs, minWidth: 0 },
+	swatchName: { minWidth: 0 },
 	hex: { fontFamily: family.mono, color: surface.inkMuted, textTransform: "uppercase" },
 	badge: {
-		flexShrink: 0,
+		justifySelf: "start",
 		paddingInline: space.xs,
 		borderRadius: corner.tag,
 		fontVariantNumeric: "tabular-nums",
@@ -246,7 +248,8 @@ const styles = stylex.create({
 	dimensionValue: { fontVariantNumeric: "tabular-nums" },
 
 	// icons
-	icons: { display: "flex", flexWrap: "wrap", gap: space.lg, alignItems: "center", color: surface.ink },
+	icons: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(72px, 1fr))", gap: space.lg, color: surface.ink },
+	iconItem: { display: "grid", justifyItems: "center", gap: space.xs, textAlign: "center", minWidth: 0 },
 	iconCell: {
 		display: "grid",
 		placeItems: "center",
@@ -272,11 +275,11 @@ const styles = stylex.create({
 		overflow: "clip",
 		overflowClipMargin: "16px",
 	},
-	plotSvg: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", overflow: "visible" },
+	plotSvg: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", overflow: "hidden" },
 	curveGuide: { stroke: surface.hairline, strokeWidth: 1, fill: "none" },
 	curveLine: { stroke: surface.accent, strokeWidth: 2.5, fill: "none", strokeLinecap: "round" },
 	// the dot's box is the plot's unit square: x runs across it at a steady pace, y follows the curve
-	dotBox: { position: "absolute", insetInlineStart: "5%", insetBlockStart: "14.2857%", inlineSize: "90%", blockSize: "71.4286%", pointerEvents: "none" },
+	dotBox: { position: "absolute", insetInlineStart: "5%", insetBlockStart: "28.5714%", inlineSize: "90%", blockSize: "53.5714%", pointerEvents: "none" },
 	dotX: {
 		position: "absolute",
 		inset: 0,
@@ -322,8 +325,66 @@ export const specIcons = {
 	chart: "M3 20h18M6 16v-5M11 16V6M16 16v-8",
 	chat: "M4 5h16v11H9l-5 4z",
 	sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6",
+	// issues
+	backlog: "M12 3a9 9 0 0 1 6.4 2.6M21 12a9 9 0 0 1-2.6 6.4M12 21a9 9 0 0 1-6.4-2.6M3 12a9 9 0 0 1 2.6-6.4",
+	todo: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z",
+	progress: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 8v8a4 4 0 0 0 0-8z",
+	done: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM8.5 12l2.5 2.5 4.5-5",
+	urgent: "M5 5h14v14H5zM12 8.5v4.5M12 16v.01",
+	cycle: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
+	// deploys
+	deploy: "M12 4l8 15H4z",
+	branch: "M7 4v16M17 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 10c0 4-10 3-10 7",
+	commit: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM3 12h5M16 12h5",
+	domain: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+	logs: "M4 6h16M4 10h16M4 14h10M4 18h7",
+	rollback: "M9 6l-5 5 5 5M4 11h11a5 5 0 0 1 5 5v3",
+	// payments
+	card: "M3 6h18v12H3zM3 10h18M7 15h4",
+	payout: "M12 4v11M7 10l5 5 5-5M5 20h14",
+	invoice: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+	refund: "M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5",
+	customer: "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 20c1-4 4-6 8-6s7 2 8 6",
+	// documents
+	page: "M6 3h9l4 4v14H6zM15 3v4h4",
+	heading: "M6 5v14M18 5v14M6 12h12",
+	list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+	quote: "M5 6v12M9 8h10M9 12h10M9 16h6",
+	table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14",
+	image: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 8.5v.01",
+	// chat
+	attach: "M20 11l-8 8a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8",
+	spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
+	history: "M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5M12 8v4l3 2",
+	voice: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+	// data
+	database: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+	sql: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16",
+	auth: "M8 11a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM11 13l9-9M17 7l3 3",
+	storage: "M3 5h18v6H3zM3 13h18v6H3zM7 8h.01M7 16h.01",
+	// launcher and agents
+	app: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+	calculator: "M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01",
+	clipboard: "M9 3h6v3H9zM7 5H5v16h14V5h-2",
+	window: "M3 5h18v14H3zM3 9h18",
+	agent: "M5 8h14v11H5zM12 4v4M9 13h.01M15 13h.01M9 16h6",
+	lanes: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z",
+	run: "M7 4l13 8-13 8z",
+	shell: "M4 4h16v16H4zM7 9l3 3-3 3M12 15h5",
 } as const
 export type SpecIcon = keyof typeof specIcons
+
+/** The icons of each signature's domain, named as the product would name them. */
+export const domainIcons: Readonly<Record<ThemeValues["signature"], ReadonlyArray<readonly [SpecIcon, string]>>> = {
+	"command-menu": [["backlog", "Backlog"], ["todo", "Todo"], ["progress", "In progress"], ["done", "Done"], ["urgent", "Urgent"], ["cycle", "Cycle"]],
+	"status-row": [["deploy", "Deployment"], ["branch", "Branch"], ["commit", "Commit"], ["domain", "Domain"], ["logs", "Logs"], ["rollback", "Rollback"]],
+	"balance-card": [["card", "Card"], ["payout", "Payout"], ["invoice", "Invoice"], ["refund", "Refund"], ["customer", "Customer"], ["chart", "Revenue"]],
+	"slash-menu": [["page", "Page"], ["heading", "Heading"], ["list", "List"], ["quote", "Quote"], ["table", "Table"], ["image", "Image"]],
+	"chat-composer": [["chat", "Chat"], ["attach", "Attach"], ["spark", "Model"], ["folder", "Project"], ["history", "History"], ["voice", "Voice"]],
+	"query-panel": [["database", "Database"], ["table", "Table"], ["sql", "SQL"], ["auth", "Auth"], ["storage", "Storage"], ["logs", "Logs"]],
+	launcher: [["app", "Apps"], ["search", "Search"], ["calculator", "Calculator"], ["clipboard", "Clipboard"], ["window", "Windows"], ["sliders", "Settings"]],
+	"task-card": [["app", "App"], ["agent", "Agent"], ["chat", "Chat"], ["lanes", "Lanes"], ["run", "Run"], ["shell", "Shell"]],
+}
 
 /** An icon at the language's size and stroke. */
 export const SpecIcon = <M>(h: Html.H<M>, name: SpecIcon, label?: string) =>
@@ -390,9 +451,10 @@ const Surfaces = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 				const hex = values.surface[key][mode]
 				// ink and muted ink read on the canvas; every surface is read on by the ink
 				const [fg, bg] = ink === null ? [null, null] : key === "ink" || key === "inkMuted" ? [hex, values.surface.canvas[mode]] : [values.surface[ink][mode], hex]
-				return h.div.key(key).attrs({ role: "listitem", ...sx(styles.swatch) }).children(
+				return h.div.key(key).attrs({ role: "listitem", ...sx(styles.swatchCell) }).children(
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.chip, styles.chipFill(fills[key], ink === null ? surface.ink : key === "ink" || key === "inkMuted" ? surface.canvas : fills[ink]), text.cardTitle) }).children(ink === null ? null : "Aa"),
-					h.div.attrs(sx(styles.swatchName, text.control)).children(h.span.children(label), fg === null || bg === null ? null : ContrastBadge(h, fg, bg)),
+					h.span.attrs(sx(styles.swatchName, text.control)).children(label),
+					fg === null || bg === null ? h.span.attrs(sx(styles.muted, text.meta)).children("No text") : ContrastBadge(h, fg, bg),
 					h.span.attrs(sx(styles.hex, text.meta)).children(hex),
 				)
 			}),
@@ -509,16 +571,21 @@ const Geometry = <M>(h: Html.H<M>, values: ThemeValues) => {
 const Icons = <M>(h: Html.H<M>, values: ThemeValues) =>
 	[
 		h.div.attrs({ role: "list", "aria-label": "Icons", ...sx(styles.icons) }).children(
-			(Object.keys(specIcons) as ReadonlyArray<SpecIcon>).map((name) => h.span.key(name).attrs({ role: "listitem", ...sx(styles.iconCell) }).children(SpecIcon(h, name, name))),
+			domainIcons[values.signature].map(([name, label]) =>
+				h.span.key(name).attrs({ role: "listitem", ...sx(styles.iconItem) }).children(
+					h.span.attrs(sx(styles.iconCell)).children(SpecIcon(h, name)),
+					h.span.attrs(sx(styles.muted, text.meta)).children(label),
+				),
+			),
 		),
 		h.p.attrs(sx(styles.muted, text.meta)).children(`${px(values.icon.size)}px icons, ${px(values.icon.stroke)}px stroke`),
 	] as const
 
 const Motion = <M>(h: Html.H<M>, values: ThemeValues) => {
 	const [x1, y1, x2, y2] = bezierOf(values.tempo.curve)
-	// the unit square sits in a 200 × 140 box with room above and below for a curve that overshoots
+	// the plot shows y from -0.2 to 1.4, so a curve that overshoots, and its handles, stay in the box
 	const X = (x: number) => 10 + x * 180
-	const Y = (y: number) => 120 - y * 100
+	const Y = (y: number) => 10 + ((1.4 - Math.min(1.4, Math.max(-0.2, y))) / 1.6) * 120
 	const d = `M${X(0)} ${Y(0)} C${X(x1)} ${Y(y1)} ${X(x2)} ${Y(y2)} ${X(1)} ${Y(1)}`
 	const kinds = [["Hover", values.tempo.hover], ["Menu", values.tempo.menu], ["Modal", values.tempo.modal], ["Drawer", values.tempo.drawer]] as const
 	const longest = Math.max(...kinds.map(([, v]) => px(v)), 1)
