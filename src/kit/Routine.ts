@@ -370,7 +370,7 @@ const styles = stylex.create({
 	select: { height: 32 },
 	previewList: { margin: 0, paddingInlineStart: space.xl, fontSize: font.sm, color: color.muted },
 	previewError: { margin: 0, fontSize: font.sm, color: color.danger },
-	secret: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
+	secret: { fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	hint: { margin: 0, fontSize: font.sm, color: color.faint },
 })
 

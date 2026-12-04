@@ -127,7 +127,7 @@ const styles = stylex.create({
 	footer: { flexShrink: 0, containerType: "inline-size", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
 	summary: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: 36, paddingInline: space.xl, cursor: "pointer",
-		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": color.fg },
+		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},

@@ -68,7 +68,7 @@ export const productItem = (p: Product): Item => ({
 
 const styles = stylex.create({
 	tools: { display: "flex", flexWrap: "wrap", gap: space.sm, alignItems: "center", justifyContent: "space-between" },
-	grid: { blockSize: "min(70vh, 720px)", minBlockSize: 320, display: "flex", flexDirection: "column" },
+	grid: { blockSize: "min(70dvh, 720px)", minBlockSize: 320, display: "flex", flexDirection: "column" },
 })
 
 const ProductsModel = Schema.Struct({ status: Schema.String, q: Schema.String, view: Schema.NullOr(View), outcomes: Schema.Array(Outcome), edits: Schema.Number })

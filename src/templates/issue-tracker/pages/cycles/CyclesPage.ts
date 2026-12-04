@@ -36,7 +36,7 @@ const styles = stylex.create({
 	name: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		textDecorationLine: { default: "none", ":hover": "underline" }, textUnderlineOffset: 3,
+		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	dates: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },

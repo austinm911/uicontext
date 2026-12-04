@@ -25,7 +25,7 @@ const styles = stylex.create({
 	layer: { position: "absolute", inset: 0 },
 	// the second view fades in over the first on hover; touch never sees it
 	alt: {
-		opacity: { default: 0, [stylex.when.ancestor(":hover", cardMarker)]: 1, "@media (hover: none)": 0 },
+		opacity: { default: 0, [stylex.when.ancestor(":hover", cardMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, "@media (hover: none)": 0 },
 		transitionProperty: "opacity", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
 	badge: {
@@ -39,8 +39,8 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.sm, blockSize: { default: 40, [fine]: 36 }, minInlineSize: 40,
 		paddingInline: { default: 0, [fine]: space.lg }, borderWidth: 0, borderRadius: { default: radius.full, [fine]: radius.md },
 		backgroundColor: color.overlay, color: color.fg, boxShadow: shadow.md, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
-		opacity: { default: 0, [stylex.when.ancestor(":hover", cardMarker)]: 1, ":focus-visible": 1, "@media (hover: none)": 1 },
-		transform: { default: `translateY(${motion.shift})`, [stylex.when.ancestor(":hover", cardMarker)]: "none", ":focus-visible": "none", "@media (hover: none)": "none" },
+		opacity: { default: 0, [stylex.when.ancestor(":hover", cardMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, ":focus-visible": 1, "@media (hover: none)": 1 },
+		transform: { default: `translateY(${motion.shift})`, [stylex.when.ancestor(":hover", cardMarker)]: { default: null, "@media (hover: hover) and (pointer: fine)": "none" }, ":focus-visible": "none", "@media (hover: none)": "none" },
 		transitionProperty: "opacity, transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},

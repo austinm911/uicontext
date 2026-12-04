@@ -150,7 +150,7 @@ const styles = stylex.create({
 	search: { width: "14rem", maxWidth: "30vw", display: { default: "block", "@container (max-width: 860px)": "none" } },
 	bar: { paddingInline: { default: space.xl, [stacked]: space.lg }, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
-	scroll: { overflowY: "auto" },
+	scroll: { overflowY: "auto", overscrollBehavior: "contain" },
 	loading: { padding: space.xl },
 	form: { paddingBlock: space.xl, paddingInline: space.lg, backgroundColor: color.app },
 	formCard: { width: "100%", maxWidth: 620, boxSizing: "border-box", marginInline: "auto", borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line },

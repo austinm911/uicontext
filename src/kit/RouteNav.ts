@@ -48,11 +48,11 @@ const styles = stylex.create({
 	link: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 0, minHeight: { default: 32, "@media (pointer: coarse)": 40 }, paddingInline: space.md, whiteSpace: "nowrap",
 		borderRadius: radius.md, fontSize: font.sm, fontWeight: 500, textDecoration: "none",
-		color: { default: color.muted, ":hover": color.fg }, backgroundColor: { default: "transparent", ":hover": color.hover },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: 2,
 	},
-	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	current: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 })
 
 /** Scrolls the current page's link into view when the row is narrower than its links. */

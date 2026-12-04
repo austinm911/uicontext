@@ -21,6 +21,7 @@ const styles = stylex.create({
 		minBlockSize: "calc(5 * 41px)",
 		maxBlockSize: "calc(8 * 41px)",
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 	},
 	row: {
 		display: "flex",

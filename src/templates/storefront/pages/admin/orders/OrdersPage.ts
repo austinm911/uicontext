@@ -53,7 +53,7 @@ const styles = stylex.create({
 	tabs: { display: "flex", gap: space.xs, overflowX: "auto", scrollbarWidth: "none", borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	tab: {
 		display: "inline-flex", alignItems: "center", gap: space.sm, blockSize: 40, paddingInline: space.md, whiteSpace: "nowrap", textDecoration: "none", fontSize: font.sm, fontWeight: 500,
-		color: { default: color.muted, ":hover": color.fg }, borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},
 	tabOn: { color: color.fg, boxShadow: `inset 0 -2px 0 ${color.fg}` },

@@ -51,7 +51,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: font.mono,
-		fontSize: font.xs,
+		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
 		resize: "vertical",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

@@ -33,7 +33,7 @@ export const QuickViewEvents = UiSchema.TaggedEnum({
 const narrow = "@media (max-width: 640px)"
 const styles = stylex.create({
 	body: { position: "relative", padding: { default: space.xxl, [narrow]: space.xl }, display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) minmax(0, 1.1fr)", [narrow]: "minmax(0, 1fr)" }, gap: space.xxl },
-	media: { aspectRatio: "4 / 5", borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised, maxBlockSize: { default: null, [narrow]: "38vh" }, justifySelf: { default: "stretch", [narrow]: "center" } },
+	media: { aspectRatio: "4 / 5", borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.raised, maxBlockSize: { default: null, [narrow]: "38dvh" }, justifySelf: { default: "stretch", [narrow]: "center" } },
 	info: { display: "grid", gap: space.xl, alignContent: "start", minInlineSize: 0 },
 	head: { display: "grid", gap: space.sm },
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.25, overflowWrap: "anywhere", paddingInlineEnd: space.xxl },

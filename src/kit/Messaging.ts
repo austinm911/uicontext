@@ -54,7 +54,7 @@ const styles = stylex.create({
 	subject: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, fontWeight: 500,
 		textDecoration: "none", borderRadius: radius.sm, overflowWrap: "anywhere" },
 	subjectLink: { padding: 0, borderWidth: 0, backgroundColor: "transparent", fontFamily: "inherit", fontSize: "inherit", cursor: "pointer",
-		color: { default: color.muted, ":hover": color.fg }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	icon: { flexShrink: 0 },
 	divider: { display: "block", marginBlock: space.lg, color: color.faint, fontSize: font.xs, fontWeight: 500, textAlign: "center", fontVariantNumeric: "tabular-nums" },
 })

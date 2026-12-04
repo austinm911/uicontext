@@ -46,7 +46,7 @@ export class Unsave extends Command.Service<Unsave>()("team-chat/Unsave", {
 }
 
 const styles = stylex.create({
-	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", backgroundColor: color.panel },
+	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", backgroundColor: color.panel },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingInline: space.xl, paddingBlock: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
 	tabs: { display: "inline-flex", gap: space.xxs, padding: 3, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
@@ -63,7 +63,7 @@ const styles = stylex.create({
 	main: { display: "flex", flexDirection: "column", gap: space.xs, minWidth: 0 },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
 	author: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.fg, fontWeight: 600 },
-	where: { color: color.muted, textDecoration: { default: "none", ":hover": "underline" } },
+	where: { color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	reminder: { display: "inline-flex", alignItems: "center", paddingInline: space.sm, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	due: { backgroundColor: `color-mix(in srgb, ${color.danger} 14%, transparent)`, color: color.danger, fontWeight: 600 },
 	body: { fontSize: font.sm, overflowWrap: "anywhere" },

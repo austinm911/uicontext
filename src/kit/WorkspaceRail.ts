@@ -3,6 +3,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { safeArea } from "../safeArea.stylex.ts"
 
 // K-WORKSPACE-RAIL: the narrow strip at the far edge of a chat app: the workspaces you belong to, then
 // the app's top places (Home, DMs, Activity), each an icon with its name on hover. Only direct
@@ -81,7 +82,7 @@ const styles = stylex.create({
 		blockSize: { default: "100%", [phone]: "auto" },
 		flexShrink: 0,
 		paddingBlockStart: { default: space.md, [phone]: space.xxs },
-		paddingBlockEnd: { default: space.md, [phone]: `max(${space.xxs}, env(safe-area-inset-bottom))` },
+		paddingBlockEnd: { default: space.md, [phone]: `max(${space.xxs}, ${safeArea.bottom})` },
 		paddingInline: { default: 0, [phone]: space.xs },
 		backgroundColor: { default: color.raised, [phone]: color.panel },
 		borderInlineEndWidth: { default: 1, [phone]: 0 },
@@ -128,7 +129,7 @@ const styles = stylex.create({
 		minBlockSize: { default: 0, [phone]: 48 },
 		paddingBlock: { default: space.xs, [phone]: 0 },
 		borderRadius: radius.md,
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontSize: 10,
 		fontWeight: 500,
 		textDecoration: "none",
@@ -145,12 +146,12 @@ const styles = stylex.create({
 		inlineSize: 36,
 		blockSize: 36,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", [stylex.when.ancestor(":hover")]: color.hover },
+		backgroundColor: { default: "transparent", [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color",
 		transitionDuration: motion.fast,
 	},
 	placeCurrent: { color: color.fg },
-	placeIconCurrent: { backgroundColor: { default: color.selected, [stylex.when.ancestor(":hover")]: color.selected } },
+	placeIconCurrent: { backgroundColor: { default: color.selected, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	workspace: {
 		position: "relative",
 		display: "grid",
@@ -207,7 +208,7 @@ const styles = stylex.create({
 		gridAutoColumns: "1fr",
 		flexShrink: 0,
 		paddingBlockStart: space.xs,
-		paddingBlockEnd: `max(${space.xs}, env(safe-area-inset-bottom))`,
+		paddingBlockEnd: `max(${space.xs}, ${safeArea.bottom})`,
 		borderTopWidth: 1,
 		borderTopStyle: "solid",
 		borderTopColor: color.line,

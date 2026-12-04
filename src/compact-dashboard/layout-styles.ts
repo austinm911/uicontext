@@ -25,7 +25,7 @@ export const ui = stylex.create({
 		lineHeight: "1rem",
 		color: color.mutedText,
 	},
-	link: { textDecorationLine: { default: null, ":hover": "underline" } },
+	link: { textDecorationLine: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	underlined: { textDecorationLine: "underline" },
 	hint: { fontSize: font.sm, lineHeight: "1.25rem", color: color.mutedText },
 	controlHint: { fontSize: font.control, color: color.mutedText },

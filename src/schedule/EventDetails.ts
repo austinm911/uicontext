@@ -64,8 +64,9 @@ const pop = stylex.create({
 		insetInlineEnd: { default: "auto", [PHONE]: 0 },
 		marginInlineStart: { default: space.sm, [PHONE]: 0 },
 		inlineSize: { default: "min(92vw, 340px)", [PHONE]: "100%" },
-		maxBlockSize: { default: "min(80vh, 560px)", [PHONE]: "80dvh" },
+		maxBlockSize: { default: "min(80dvh, 560px)", [PHONE]: "80dvh" },
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		padding: 0,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -97,7 +98,7 @@ const pop = stylex.create({
 	muted: { color: color.muted },
 	wrap: { overflowWrap: "anywhere", minWidth: 0 },
 	link: { color: color.fg, textDecoration: "underline", textUnderlineOffset: 3, overflowWrap: "anywhere" },
-	notes: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxBlockSize: 160, overflowY: "auto" },
+	notes: { margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxBlockSize: 160, overflowY: "auto", overscrollBehavior: "contain" },
 	guests: { display: "grid", gap: space.xs },
 	actions: {
 		display: "flex", flexWrap: "wrap", gap: space.sm, justifyContent: "end", paddingBlock: space.md, paddingInline: space.lg,
@@ -402,7 +403,7 @@ export const EventEditorProps = Schema.Struct({
 })
 
 const ed = stylex.create({
-	form: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlockStart: space.md, paddingBlockEnd: space.lg, maxBlockSize: "min(70dvh, 640px)", overflowY: "auto" },
+	form: { display: "grid", gap: space.lg, paddingInline: space.xxl, paddingBlockStart: space.md, paddingBlockEnd: space.lg, maxBlockSize: "min(70dvh, 640px)", overflowY: "auto", overscrollBehavior: "contain" },
 	titleInput: { fontSize: font.lg, fontWeight: 600, blockSize: 40 },
 	when: { display: "grid", gap: space.md },
 	pair: { display: "grid", gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", "@container (max-width: 420px)": "minmax(0, 1fr)" }, gap: space.md },

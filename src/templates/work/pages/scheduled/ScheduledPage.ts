@@ -96,7 +96,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.md, flexShrink: 0, minHeight: 52, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.sm },
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { flexGrow: 1, margin: 0, fontSize: font.base, fontWeight: 600 },
-	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	list: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", gap: space.lg, boxSizing: "border-box", maxWidth: 1080,
 		margin: 0, marginInline: "auto", padding: { default: space.xxl, "@container (max-width: 640px)": space.lg }, listStyle: "none" },
 	intro: { margin: 0, maxWidth: 1080, marginInline: "auto", boxSizing: "border-box", paddingTop: space.xl, paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg },

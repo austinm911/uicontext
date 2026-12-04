@@ -212,10 +212,11 @@ const styles = stylex.create({
 		flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden", containerType: "inline-size", containerName: "editor",
 	},
 	// on a narrow page the diagram and the setup take turns
-	canvas: { display: "block", minWidth: 0, minHeight: 0, padding: { default: space.lg, [narrow]: space.sm }, overflow: "auto", backgroundColor: color.app },
+	canvas: { display: "block", minWidth: 0, minHeight: 0, padding: { default: space.lg, [narrow]: space.sm }, overflow: "auto", overscrollBehavior: "contain", backgroundColor: color.app },
 	canvasAway: { display: { default: "block", [split]: "none" } },
 	inspector: {
 		display: { default: "flex", [split]: "none" }, flexDirection: "column", gap: space.md, minWidth: 0, minHeight: 0, overflowY: "auto",
+		overscrollBehavior: "contain",
 		padding: { default: space.xl, [narrow]: space.lg }, containerType: "inline-size",
 		borderInlineStartWidth: { default: 1, [split]: 0 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 	},

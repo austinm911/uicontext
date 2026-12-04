@@ -41,11 +41,11 @@ const styles = stylex.create({
 	who: { color: color.fg, fontWeight: 500 },
 	when: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	subject: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, overflowWrap: "anywhere" },
-	subjectLink: { color: { default: color.fg, ":hover": color.accent }, textDecoration: "none", borderRadius: radius.sm,
+	subjectLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } }, textDecoration: "none", borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	text: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, whiteSpace: "pre-line", overflowWrap: "anywhere", maxWidth: "65ch",
 		display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden" },
-	deal: { fontSize: font.xs, color: { default: color.faint, ":hover": color.fg }, textDecoration: "none", overflowWrap: "anywhere" },
+	deal: { fontSize: font.xs, color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflowWrap: "anywhere" },
 	empty: { margin: 0, paddingBlock: space.xl, color: color.muted, fontSize: font.sm, textAlign: "center" },
 	more: { justifySelf: "start" },
 	// the log form

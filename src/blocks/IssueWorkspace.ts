@@ -30,11 +30,11 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md,
 		inlineSize: "100%", minHeight: 48, padding: `${space.sm} ${space.md}`,
 		borderWidth: 0, borderRadius: radius.md, textAlign: "start", color: color.fg, fontFamily: "inherit", fontSize: font.base,
-		cursor: "pointer", backgroundColor: { default: "transparent", ":hover": color.hover },
+		cursor: "pointer", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: -2,
 	},
-	selected: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	selected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	key: { color: color.faint, fontSize: font.xs, fontFamily: font.mono, fontVariantNumeric: "tabular-nums" },
 	name: { display: "grid", gap: space.px, minWidth: 0, overflowWrap: "anywhere" },
 })

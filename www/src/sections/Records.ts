@@ -27,6 +27,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		maxHeight: 640,
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		borderRadius: radius.lg,
 		borderWidth: 1,
 		borderStyle: "solid",

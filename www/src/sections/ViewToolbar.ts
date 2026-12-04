@@ -216,6 +216,7 @@ export const dealViews: ReadonlyArray<SavedView> = [
 const styles = stylex.create({
 	frame: {
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		maxHeight: 420,
 		borderRadius: radius.lg,
 		borderWidth: 1,

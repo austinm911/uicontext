@@ -46,7 +46,7 @@ const styles = stylex.create({
 	intro: { display: "grid", gap: space.xs },
 	tools: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	search: { flexGrow: 1, flexBasis: "16rem", minWidth: 0, height: 36 },
-	folder: { width: { default: "auto", [narrow]: "100%" }, height: 36, fontSize: font.sm },
+	folder: { width: { default: "auto", [narrow]: "100%" }, height: 36, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	cats: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 17rem), 1fr))", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
 	card: { display: "flex", flexDirection: "column", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.panel,

@@ -70,7 +70,7 @@ const styles = stylex.create({
 	barCell: { position: "relative", isolation: "isolate" },
 	bar: { position: "absolute", insetBlock: 4, insetInlineStart: 0, zIndex: -1, borderRadius: radius.sm, backgroundColor: `color-mix(in srgb, ${color.accent} 9%, transparent)` },
 	share: (size: string) => ({ inlineSize: size }),
-	rowButton: { display: "block", width: "100%", textAlign: "start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg, ":hover": color.accent },
+	rowButton: { display: "block", width: "100%", textAlign: "start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.accent } },
 		fontFamily: "inherit", fontSize: "inherit", cursor: "pointer", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },

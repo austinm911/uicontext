@@ -40,6 +40,7 @@ import { ListArticles } from "../../queries/ListArticles.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { articleHref, customerHref, HelpdeskRoute, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
+import { safeArea } from "../../../../safeArea.stylex.ts"
 
 // `/tickets/:id`: one ticket. The conversation runs down the middle, newest at the bottom, with the
 // drafted reply after the customer's last message; the reply box sits under it, as a public reply or
@@ -148,7 +149,7 @@ const styles = stylex.create({
 	head: { display: "grid", gap: space.sm },
 	subject: { margin: 0, fontSize: { default: font.xl, [narrow]: font.lg }, lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere", textWrap: "pretty" },
 	meta: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.xs, color: color.muted, fontSize: font.sm },
-	metaLink: { color: { default: color.fg, ":hover": color.fg }, fontWeight: 500, textDecoration: { default: "none", ":hover": "underline" }, textUnderlineOffset: 2 },
+	metaLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
 	dot: { color: color.faint },
 	banner: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md,
 		borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.raised, fontSize: font.sm },
@@ -165,12 +166,12 @@ const styles = stylex.create({
 	csatText: { margin: 0, color: color.muted, fontSize: font.sm },
 	quote: { margin: 0, fontSize: font.base, lineHeight: 1.5 },
 	suggestion: { display: "grid", gap: space.md },
-	draft: { padding: space.md, borderRadius: radius.md, backgroundColor: color.raised, maxHeight: 280, overflowY: "auto" },
+	draft: { padding: space.md, borderRadius: radius.md, backgroundColor: color.raised, maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain" },
 	sources: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, margin: 0, padding: 0, listStyle: "none", fontSize: font.xs, color: color.muted },
 	source: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: 24, paddingBlock: 2, paddingInline: space.sm, borderRadius: radius.md, minWidth: 0, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		color: { default: color.fg, ":hover": color.fg }, backgroundColor: { default: color.panel, ":hover": color.hover }, textDecoration: "none" },
+		color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, textDecoration: "none" },
 	reply: {
-		display: "grid", gap: space.sm, paddingTop: space.sm, paddingBottom: { default: space.md, [narrow]: `max(${space.sm}, env(safe-area-inset-bottom))` },
+		display: "grid", gap: space.sm, paddingTop: space.sm, paddingBottom: { default: space.md, [narrow]: `max(${space.sm}, ${safeArea.bottom})` },
 		paddingInline: { default: space.xl, [narrow]: space.sm }, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.panel,
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
@@ -183,12 +184,12 @@ const styles = stylex.create({
 	afterLabel: { display: "inline-flex", alignItems: "center", gap: space.xs, color: color.muted, fontSize: font.xs, whiteSpace: "nowrap" },
 	hideNarrow: { display: { default: "inline-flex", [narrow]: "none" } },
 	loading: { padding: space.xl },
-	mergeList: { display: "grid", gap: space.xxs, maxHeight: 280, overflowY: "auto", margin: 0, padding: 0, listStyle: "none" },
+	mergeList: { display: "grid", gap: space.xxs, maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", margin: 0, padding: 0, listStyle: "none" },
 	mergeOption: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", alignItems: "center", gap: space.md, width: "100%", minHeight: 44, paddingInline: space.md,
-		borderWidth: 1, borderStyle: "solid", borderColor: "transparent", borderRadius: radius.md, backgroundColor: { default: "transparent", ":hover": color.hover },
+		borderWidth: 1, borderStyle: "solid", borderColor: "transparent", borderRadius: radius.md, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer", textAlign: "start", fontFamily: "inherit", fontSize: font.sm, color: color.fg,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	mergeOn: { borderColor: color.accent, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	mergeOn: { borderColor: color.accent, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	mergeId: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	mergeText: { display: "grid", minWidth: 0 },
 	mergeSubject: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
