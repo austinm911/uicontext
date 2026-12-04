@@ -533,6 +533,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1094,6 +1099,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1144,6 +1154,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -2090,6 +2105,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -2369,6 +2389,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/safeArea.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
@@ -2621,6 +2646,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -2950,6 +2980,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -3000,6 +3035,16 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
         },
         {
           "path": "src/kit/CommandMenu.ts",
@@ -3208,6 +3253,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/kit/Nav.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Nav.ts"
@@ -3371,6 +3421,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/kit/AccountMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AccountMenu.ts"
@@ -3431,6 +3486,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -3773,6 +3833,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -3982,6 +4047,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -4164,6 +4234,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -4336,6 +4411,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -4493,6 +4573,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -4640,6 +4725,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -4777,6 +4867,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -4867,6 +4962,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -4969,6 +5069,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -5106,6 +5211,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -5255,6 +5365,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -5362,6 +5477,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -5464,6 +5584,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -5544,6 +5669,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -6000,6 +6130,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -6184,6 +6319,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -6311,6 +6451,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -6376,6 +6521,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Time.ts",
@@ -6453,6 +6603,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -6664,6 +6819,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -6806,11 +6966,6 @@
           "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -6836,6 +6991,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -6846,14 +7006,19 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -6864,11 +7029,6 @@
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -7067,6 +7227,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
@@ -7231,6 +7396,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -7323,6 +7493,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -7408,6 +7583,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -7515,6 +7695,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Record.ts",
@@ -7649,6 +7834,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -7717,6 +7907,11 @@
           "path": "src/kit/ConversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -7945,6 +8140,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -8543,6 +8743,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/kit/ChannelSidebar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
@@ -8630,6 +8835,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/kit/ChannelHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ChannelHeader.ts"
@@ -8697,6 +8907,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -8759,6 +8974,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -8767,6 +8987,11 @@
           "path": "src/kit/ChannelSidebar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ChannelSidebar.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -8829,6 +9054,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/kit/Call.ts",
@@ -9795,6 +10025,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -9905,6 +10140,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -10024,6 +10264,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
@@ -10032,6 +10277,11 @@
           "path": "src/kit/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Activity.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
         },
         {
           "path": "src/kit/Inbox.ts",
@@ -10899,6 +11149,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -11004,6 +11259,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -11710,6 +11970,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -11830,6 +12095,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -13011,6 +13281,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -13265,6 +13540,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -14336,6 +14616,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -15040,6 +15325,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -15720,6 +16010,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -15915,6 +16210,11 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        },
+        {
           "path": "src/kit/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
@@ -15923,6 +16223,11 @@
           "path": "src/kit/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Comments.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
         },
         {
           "path": "src/kit/Composer.ts",
@@ -15990,6 +16295,11 @@
           "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
         },
         {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
+        },
+        {
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
@@ -16028,6 +16338,11 @@
           "path": "src/kit/Gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Gate.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
         },
         {
           "path": "src/kit/Inbox.ts",
@@ -16517,6 +16832,310 @@
       ]
     },
     {
+      "name": "command-menu-core",
+      "type": "registry:item",
+      "title": "Command Menu core",
+      "description": "The command menu's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        }
+      ]
+    },
+    {
+      "name": "command-menu-tui",
+      "type": "registry:item",
+      "title": "Command Menu for the terminal",
+      "description": "The command menu on the terminal host: its core and a terminal view.",
+      "dependencies": [
+        "@effect/ui-opentui@4.2.0",
+        "@opentui/core@0.9.12",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        },
+        {
+          "path": "src/tui/CommandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/CommandMenu.ts"
+        },
+        {
+          "path": "src/tui/tone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/tone.ts"
+        }
+      ]
+    },
+    {
+      "name": "inbox-core",
+      "type": "registry:item",
+      "title": "Inbox core",
+      "description": "The inbox's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
+        }
+      ]
+    },
+    {
+      "name": "inbox-tui",
+      "type": "registry:item",
+      "title": "Inbox for the terminal",
+      "description": "The inbox on the terminal host: its core and a terminal view.",
+      "dependencies": [
+        "@effect/ui-opentui@4.2.0",
+        "@opentui/core@0.9.12",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
+        },
+        {
+          "path": "src/tui/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/Inbox.ts"
+        },
+        {
+          "path": "src/tui/tone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/tone.ts"
+        }
+      ]
+    },
+    {
+      "name": "inbox-native",
+      "type": "registry:item",
+      "title": "Inbox for the native",
+      "description": "The inbox on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
+        },
+        {
+          "path": "src/native/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Inbox.ts"
+        }
+      ]
+    },
+    {
+      "name": "composer-core",
+      "type": "registry:item",
+      "title": "Composer core",
+      "description": "The composer's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        }
+      ]
+    },
+    {
+      "name": "composer-tui",
+      "type": "registry:item",
+      "title": "Composer for the terminal",
+      "description": "The composer on the terminal host: its core and a terminal view.",
+      "dependencies": [
+        "@effect/ui-opentui@4.2.0",
+        "@opentui/core@0.9.12",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/tui/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/Composer.ts"
+        },
+        {
+          "path": "src/tui/Conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/Conversation.ts"
+        },
+        {
+          "path": "src/tui/tone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/tone.ts"
+        }
+      ]
+    },
+    {
       "name": "issue-workspace",
       "type": "registry:block",
       "title": "Issue workspace",
@@ -16595,6 +17214,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -16752,6 +17376,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -17013,6 +17642,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -17073,6 +17707,11 @@
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -17083,9 +17722,9 @@
           "target": "~/src/ui/uicontext/components/kit/Conversation.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -17101,11 +17740,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -17250,6 +17884,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -17305,6 +17944,11 @@
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -17325,9 +17969,9 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -17343,11 +17987,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -17482,6 +18121,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -17587,6 +18231,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -17696,6 +18345,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -17798,6 +18452,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -17893,6 +18552,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -18000,6 +18664,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -18114,6 +18783,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -18211,6 +18885,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -18296,6 +18975,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -18393,6 +19077,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -18708,6 +19397,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -18828,6 +19522,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -18967,6 +19666,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -19067,6 +19771,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -19171,6 +19880,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/kit/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Settings.ts"
@@ -19256,6 +19970,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -19410,6 +20129,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -19537,6 +20261,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -19639,6 +20368,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -19734,6 +20468,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -19833,6 +20572,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -19928,6 +20672,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -20027,6 +20776,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -20122,6 +20876,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -20529,6 +21288,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -20624,6 +21388,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -20723,6 +21492,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -20818,6 +21592,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -21180,6 +21959,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -21270,6 +22054,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -21364,6 +22153,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -21454,6 +22248,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -21645,6 +22444,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -21740,6 +22544,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -21839,6 +22648,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -21934,6 +22748,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -22033,6 +22852,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -22125,6 +22949,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -22215,6 +23044,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -22314,6 +23148,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -22409,6 +23248,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -22769,6 +23613,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/safeArea.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
@@ -23077,6 +23926,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -23564,6 +24418,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -23619,6 +24478,11 @@
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -23634,9 +24498,9 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -23652,11 +24516,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -24064,6 +24923,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -24119,6 +24983,11 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        },
+        {
           "path": "src/kit/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
@@ -24152,6 +25021,11 @@
           "path": "src/kit/Filter.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Filter.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
         },
         {
           "path": "src/kit/Inbox.ts",
@@ -24597,6 +25471,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -25199,6 +26078,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -25264,6 +26148,11 @@
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -25289,9 +26178,9 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -25312,11 +26201,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -25764,6 +26648,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -25844,6 +26733,11 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -25869,9 +26763,9 @@
           "target": "~/src/ui/uicontext/components/kit/Diff.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FieldEditor.ts",
@@ -25922,11 +26816,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RecordKeys.ts",
@@ -26372,6 +27261,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -27009,6 +27903,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -27442,6 +28341,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -27947,6 +28851,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -28472,6 +29381,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -29179,6 +30093,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -29259,9 +30178,19 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        },
+        {
           "path": "src/kit/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
         },
         {
           "path": "src/kit/Composer.ts",
@@ -29279,9 +30208,9 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -29327,11 +30256,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RecordKeys.ts",
@@ -29794,6 +30718,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -29849,6 +30778,11 @@
           "target": "~/src/ui/uicontext/components/kit/Checks.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -29874,9 +30808,9 @@
           "target": "~/src/ui/uicontext/components/kit/DiffStat.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -29897,11 +30831,6 @@
           "path": "src/kit/PullRequest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/PullRequest.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -30204,11 +31133,6 @@
           "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
           "path": "src/SegmentedControl.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
@@ -30279,6 +31203,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -30319,6 +31248,11 @@
           "target": "~/src/ui/uicontext/components/kit/Browser.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -30334,9 +31268,9 @@
           "target": "~/src/ui/uicontext/components/kit/Deliverable.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -30372,11 +31306,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -30729,6 +31658,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -30799,6 +31733,11 @@
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -30812,6 +31751,11 @@
           "path": "src/kit/ConversationViewport.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -31159,6 +32103,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -31244,9 +32193,19 @@
           "target": "~/src/ui/uicontext/components/kit/Cite.ts"
         },
         {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        },
+        {
           "path": "src/kit/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
         },
         {
           "path": "src/kit/Composer.ts",
@@ -31277,6 +32236,11 @@
           "path": "src/kit/EditorMount.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -31659,11 +32623,6 @@
           "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
-          "path": "src/Popover.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/Popover.ts"
-        },
-        {
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
@@ -31764,6 +32723,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
@@ -31804,6 +32768,11 @@
           "target": "~/src/ui/uicontext/components/kit/Approval.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -31824,9 +32793,9 @@
           "target": "~/src/ui/uicontext/components/kit/ConversationViewport.ts"
         },
         {
-          "path": "src/kit/Emoji.ts",
+          "path": "src/kit/Emoji.core.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/FileList.ts",
@@ -31857,11 +32826,6 @@
           "path": "src/kit/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Prose.ts"
-        },
-        {
-          "path": "src/kit/Reactions.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Reactions.ts"
         },
         {
           "path": "src/kit/RequestNonce.ts",
@@ -32354,6 +33318,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -32707,6 +33676,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Message.ts",
