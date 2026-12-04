@@ -183,6 +183,8 @@ const islandLayer = ({ id, slug, wake }: typeof Props.Type) =>
 				Effect.gen(function* () {
 					const parent = yield* Effect.service(HtmlSubscription.GlobalEvents)
 					yield* Effect.promise(() => (wake === "now" ? templateRoot(slug).preload().catch(() => undefined) : whenNear(id, slug)))
+					// a task of its own, apart from the page's hydration and the code that just loaded
+					yield* Effect.promise(breathe)
 					yield* Effect.sync(() => {
 						guardFocus()
 						wokeAt.set(id, performance.now())
