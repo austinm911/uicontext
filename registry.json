@@ -214,6 +214,32 @@
       ]
     },
     {
+      "name": "tailwind-theme",
+      "type": "registry:item",
+      "title": "Tailwind Theme",
+      "description": "The tokens as Tailwind theme variables, so bg-surface, rounded-control and shadow-menu follow the active theme.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/tailwind-theme.css",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/tailwind-theme.css"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "theme-spec",
       "type": "registry:item",
       "title": "Theme Spec",
