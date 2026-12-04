@@ -222,9 +222,9 @@
       "title": "Theme Spec",
       "description": "A design language on one sheet, drawn from its tokens: surfaces with contrast, type, a signature piece, elevation, geometry, icons and motion.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
-        "effect@4.1.7"
+        "effect@4.2.0"
       ],
       "files": [
         {
