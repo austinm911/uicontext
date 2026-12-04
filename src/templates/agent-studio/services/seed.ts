@@ -366,7 +366,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/web", "bun test src/invoices", "✓ sorts by due date\n✓ pages 25 invoices at a time\n✓ keeps the page after sorting\n\n3 passed · 0 failed")],
 		preview: previewOf("Invoices"),
-		pullRequest: { number: 512, title: "Paginate the invoices table", state: "open", checks: checks(true, true), autoFix: false, autoMerge: false },
+		pullRequest: { number: 512, title: "Paginate the invoices table", body: "## Summary\n\nThe invoices table shows 25 rows a page, with Previous and Next.\n", state: "open", checks: checks(true, true), autoFix: false, autoMerge: false },
 	},
 	{
 		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "rohan/webhook-retries", base: "main",
@@ -391,7 +391,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		files: [file("src/webhooks/send.ts", sendBefore, sendAfter), file("src/config.ts", configBefore, configWithRetry), file("src/webhooks/send.test.ts", null, sendTest)],
 		comments: [],
 		terminal: [term("t1", "~/fieldwork/api", "bun test src/webhooks", "✓ retries a 503, then delivers\n✓ gives up on a 404 at once\n\n2 passed · 0 failed")],
-		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
+		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
 	},
 	{
 		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "rohan/date-picker-zone", base: "main",
@@ -488,3 +488,63 @@ export const newChecks = (web: boolean): ReadonlyArray<CheckRun> => [
 
 /** A comment the person left, and the agent's answer once it acted on it. */
 export const replyTo = (comment: ReviewComment) => `Done: changed line ${comment.line} of ${comment.path.split("/").at(-1)} as you asked.`
+
+// ---------------------------------------------------------------------------
+// The rest of each repository: what "@" offers and the Files pane lists
+// ---------------------------------------------------------------------------
+
+/** Every path in each sample repository's base branch, beside the files the agents touch. */
+const trees: Readonly<Record<string, ReadonlyArray<string>>> = {
+	"fieldwork/web": [
+		"package.json", "README.md", "tsconfig.json", "vite.config.ts",
+		"src/app/App.tsx", "src/app/routes.tsx", "src/config.ts",
+		"src/dates/day.ts", "src/invoices/InvoicesPage.tsx", "src/invoices/InvoicesTable.tsx", "src/invoices/InvoicesTable.test.tsx",
+		"src/settings/SettingsPage.tsx", "src/settings/preferences.ts", "src/theme/tokens.css",
+		"src/ui/Button.tsx", "src/ui/Section.tsx", "src/ui/Toggle.tsx", "src/ui/index.ts",
+	],
+	"fieldwork/api": [
+		"package.json", "README.md", "tsconfig.json", "docker-compose.yml",
+		"migrations/0041_invoices_due.sql", "src/audit/list.ts", "src/config.ts", "src/routes/admin.ts", "src/routes/index.ts", "src/server.ts",
+		"src/webhooks/send.ts", "src/webhooks/queue.ts", "test/health.test.ts",
+	],
+}
+
+/** The worktree's paths: the base branch's, and every file the agent added. Sorted, each once. */
+export const treeOf = (w: Pick<Workspace, "repo" | "files">): ReadonlyArray<string> =>
+	[...new Set([...(trees[w.repo] ?? []), ...w.files.map((f) => f.path)])].sort((a, b) => a.localeCompare(b))
+
+/** A file's text in the worktree: the agent's version of a file it touched, or a short stand-in. */
+export const textOf = (w: Pick<Workspace, "repo" | "files">, path: string): string | null => {
+	const touched = w.files.find((f) => f.path === path)
+	if (touched !== undefined) return touched.after
+	if (!(trees[w.repo] ?? []).includes(path)) return null
+	if (path === "package.json") return `{\n  "name": "${w.repo.split("/")[1]}",\n  "private": true,\n  "scripts": { "dev": "vite", "test": "bun test", "typecheck": "tsc --noEmit" }\n}\n`
+	if (path.endsWith(".md")) return `# ${w.repo}\n\nRun \`bun install\`, then \`bun run dev\`.\n`
+	if (path.endsWith(".sql")) return `alter table invoices add column due_at timestamptz;\n`
+	if (path.endsWith(".css")) return `:root {\n  --accent: #3b5bdb;\n}\n`
+	const name = path.split("/").at(-1)!.replace(/\.(test\.)?[a-z]+$/u, "")
+	return `// ${path}\nexport function ${name.replace(/[^A-Za-z0-9]/gu, "")}() {\n  // …\n}\n`
+}
+
+/** The comments an AI review leaves on a change: one on each changed file's first added line that does something. */
+export const aiReviewOf = (w: Pick<Workspace, "files">): ReadonlyArray<{ readonly path: string; readonly line: number; readonly body: string }> =>
+	w.files.filter((f) => f.before !== f.after).slice(0, 3).flatMap((f) => {
+		const before = new Set((f.before ?? "").split("\n"))
+		const lines = f.after.split("\n")
+		const index = lines.findIndex((l) => l.trim().length > 8 && !before.has(l) && !/^\s*(\/\/|\/\*|\*|import |export \{)/u.test(l))
+		if (index < 0) return []
+		const line = lines[index]!
+		const body = /\.test\./u.test(f.path)
+			? "This test only checks the happy path. Add a case for the failure the change guards against."
+			: /catch|retry|retries/iu.test(line) ? "What happens when every retry fails? Make sure the error reaches the caller or the logs."
+				: /fetch|await/u.test(line) ? "This waits on the network with no timeout. Consider one, so a slow upstream can’t hang the request."
+					: "Nothing covers this line yet. Add a test, or say why it doesn’t need one."
+		return [{ path: f.path, line: index + 1, body }]
+	})
+
+/** A pull request's description from its workspace: what it does, and the files it changes. */
+export const pullRequestBody = (w: Pick<Workspace, "title" | "files" | "turns">) => {
+	const changed = w.files.filter((f) => f.before !== f.after)
+	const ask = w.turns[0]?.prompt.split("\n")[0] ?? w.title
+	return `## Summary\n\n${ask}\n\n## Changes\n\n${changed.map((f) => `- \`${f.path}\`${f.before === null ? " (new)" : ""}`).join("\n")}\n`
+}

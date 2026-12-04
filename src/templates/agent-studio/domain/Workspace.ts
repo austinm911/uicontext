@@ -52,12 +52,26 @@ export const TurnItem = Schema.Union([
 ])
 export type TurnItem = typeof TurnItem.Type
 
+/** A file the person attached to a message: a screenshot, a log, a spec. `url` is where it can be opened. */
+export const Attachment = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	type: Schema.String,
+	size: Schema.Number,
+	url: Schema.optional(Schema.String),
+})
+export type Attachment = typeof Attachment.Type
+
 /** One ask and what the agent did with it. */
 export const Turn = Schema.Struct({
 	id: Schema.String,
 	/** what the person wrote; a review lists its comments */
 	prompt: Schema.String,
 	mode: Mode,
+	/** the files the person attached to the prompt */
+	attachments: Schema.optional(Schema.Array(Attachment)),
+	/** the repository paths the prompt names with "@", which the agent reads first */
+	mentions: Schema.optional(Schema.Array(Schema.String)),
 	/** the review comments this turn answers */
 	comments: Schema.optional(Schema.Number),
 	items: Schema.Array(TurnItem),
@@ -83,6 +97,8 @@ export const PullRequest = Schema.Struct({
 	number: Schema.Number,
 	title: Schema.String,
 	state: Schema.Literals(["draft", "open", "merged", "closed"]),
+	/** the description, in Markdown */
+	body: Schema.optional(Schema.String),
 	checks: Schema.Array(CheckRun),
 	autoFix: Schema.Boolean,
 	autoMerge: Schema.Boolean,
@@ -96,6 +112,34 @@ export type SetupStep = typeof SetupStep.Type
 /** A page the workspace's dev server shows, for the browser pane. */
 export const Preview = Schema.Struct({ url: Schema.String, title: Schema.String, image: Schema.String })
 export type Preview = typeof Preview.Type
+
+/**
+ * Another conversation in the same worktree: a second agent on a side question or a separate part of
+ * the task. The workspace's own `turns` and `queued` are its first chat, `MAIN_CHAT`.
+ */
+export const Chat = Schema.Struct({
+	id: Schema.String,
+	title: Schema.String,
+	/** "ask" for a chat that only reads and answers; the tab says so, and its messages go as Ask */
+	mode: Schema.optional(Mode),
+	turns: Schema.Array(Turn),
+	queued: Schema.Array(Schema.String),
+})
+export type Chat = typeof Chat.Type
+
+/** The id of a workspace's first chat: its own `turns` and `queued`. */
+export const MAIN_CHAT = "main"
+
+/** An AI review of the change: its comments land in `comments` as drafts by `AI_REVIEWER`. */
+export const AiReview = Schema.Struct({
+	state: Schema.Literals(["running", "done", "failed"]),
+	/** what it found, in a sentence or two */
+	summary: Schema.optional(Schema.String),
+})
+export type AiReview = typeof AiReview.Type
+
+/** The author an AI review's comments carry. */
+export const AI_REVIEWER = "AI review"
 
 export const Workspace = Schema.Struct({
 	id: Schema.String,
@@ -120,6 +164,10 @@ export const Workspace = Schema.Struct({
 	conflicts: Schema.Array(Schema.String),
 	/** messages the person sent while the agent worked, in order: each starts a turn when the last ends */
 	queued: Schema.Array(Schema.String),
+	/** chats beside the first, each with its own turns and queue, in the order they were opened */
+	chats: Schema.optional(Schema.Array(Chat)),
+	/** the latest AI review of the change */
+	aiReview: Schema.optional(AiReview),
 	/** the agent did something the person hasn't seen */
 	unread: Schema.Boolean,
 	archived: Schema.Boolean,
@@ -142,13 +190,23 @@ export const fileStats = (w: Workspace) =>
 
 export const diffSize = (w: Workspace) => sumChanges(fileStats(w))
 
-export const running = (w: Workspace) => w.turns.at(-1)?.state === "running" || w.setup.some((s) => s.state === "running" || s.state === "queued")
+/** Every chat of the workspace, the first one first. */
+export const chatsOf = (w: Workspace): ReadonlyArray<Chat> => [{ id: MAIN_CHAT, title: "Chat", turns: w.turns, queued: w.queued }, ...(w.chats ?? [])]
+
+/** One chat, or the first when `id` names none. */
+export const chatOf = (w: Workspace, id: string | null | undefined): Chat => chatsOf(w).find((c) => c.id === id) ?? chatsOf(w)[0]!
+
+/** The chat's agent is in a turn. */
+export const chatRunning = (chat: Pick<Chat, "turns">) => chat.turns.at(-1)?.state === "running"
+
+/** Any of the workspace's agents is working, or its worktree is still being set up. */
+export const running = (w: Workspace) => chatsOf(w).some(chatRunning) || w.setup.some((s) => s.state === "running" || s.state === "queued")
 
 /** Where a workspace stands, for its row and its header. */
 export const statusOf = (w: Workspace): WorkspaceStatus => {
 	if (w.setup.some((s) => s.state === "running" || s.state === "queued")) return "setup"
 	if (w.gate !== null) return "waiting"
-	if (w.turns.at(-1)?.state === "running") return "running"
+	if (chatsOf(w).some(chatRunning)) return "running"
 	const pr = w.pullRequest
 	if (pr?.state === "merged") return "merged"
 	if (w.conflicts.length > 0) return "conflicts"
@@ -164,14 +222,19 @@ export const statusOf = (w: Workspace): WorkspaceStatus => {
 
 /** The tool call running right now, if any. */
 export const currentCall = (w: Workspace) => {
-	const turn = w.turns.at(-1)
-	if (turn?.state !== "running") return undefined
-	for (const item of [...turn.items].reverse()) if (item._tag === "Tools") return item.calls.find((c) => c.status === "running")
+	for (const chat of chatsOf(w)) {
+		const turn = chat.turns.at(-1)
+		if (turn?.state !== "running") continue
+		for (const item of [...turn.items].reverse()) if (item._tag === "Tools") {
+			const call = item.calls.find((c) => c.status === "running")
+			if (call !== undefined) return call
+		}
+	}
 	return undefined
 }
 
 /** Tokens and cost across every turn. */
-export const usageOf = (w: Workspace) => w.turns.reduce((sum, t) => ({ tokens: sum.tokens + t.tokens, cost: sum.cost + t.cost }), { tokens: 0, cost: 0 })
+export const usageOf = (w: Workspace) => chatsOf(w).flatMap((c) => c.turns).reduce((sum, t) => ({ tokens: sum.tokens + t.tokens, cost: sum.cost + t.cost }), { tokens: 0, cost: 0 })
 
 /** The person using the app. With sign-in, this comes from the session. */
 export const me = { id: "rohan", name: "Rohan Mehta", meta: "Fieldwork" } as const

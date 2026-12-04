@@ -4,7 +4,7 @@ import { blockHref } from "./BlockCatalog.ts"
 import { componentHref } from "./components.ts"
 import { aiInterfacesHref, DocHeader, docNeighbors } from "./Docs.ts"
 
-const patterns = [
+export const patterns = [
 	{
 		id: "conversation",
 		title: "Build a conversation",
@@ -68,6 +68,7 @@ export function AiInterfaces<M>(h: Html.H<M>): View.Content<M> {
 	const [previous, next] = docNeighbors(aiInterfacesHref)
 	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
 		DocHeader(h, {
+			path: aiInterfacesHref,
 			trail: [{ href: "/docs", label: "Docs" }, { label: "AI interfaces" }],
 			title: "AI interfaces",
 			description: "Which pieces to use, from the first message to the result someone reviews.",

@@ -3,6 +3,7 @@ import { Schema } from "effect"
 import { blockCategories, blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"
 import { Icon } from "./icons.ts"
+import { PageActions } from "./PageActions.ts"
 
 export const BlockSlug = Schema.Literals(Object.keys(blocks) as Array<keyof typeof blocks>)
 export type BlockSlug = typeof BlockSlug.Type
@@ -15,11 +16,11 @@ export type StarterSlug = typeof StarterSlug.Type
 export const starterOf = (slug: string) => Schema.is(StarterSlug)(slug) ? { slug, ...starters[slug] } : undefined
 
 /** A sample a template's preview can start from instead of its usual one. */
-export const Fixture = Schema.Literals(["worst", "empty"])
+export const Fixture = Schema.Literals(["worst", "empty", "no-repos"])
 export type Fixture = typeof Fixture.Type
 
 /** The data a preview shows: the usual sample, or one of the template's other fixtures. */
-export const PreviewData = Schema.Literals(["sample", "worst", "empty"])
+export const PreviewData = Schema.Literals(["sample", "worst", "empty", "no-repos"])
 export type PreviewData = typeof PreviewData.Type
 
 export type BlockEntry = { readonly title: string; readonly description: string; readonly screens?: ReadonlyArray<{ readonly path: string }> }
@@ -61,7 +62,7 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 	return h.div.attr("class", "blocks-shell blocks-catalog").children(
 		h.header.attr("class", "blocks-intro").children(
 			h.div.attr("class", "doc-heading").children(
-				h.h1.children("Blocks"),
+				h.div.attr("class", "doc-title-row").children(h.h1.children("Blocks"), PageActions(h, blocksHref)),
 				h.p.children("Start a product from a complete app, or drop a single screen into yours. Built with Effect UI and StyleX."),
 			),
 			h.div.attr("class", "inline-links").children(
