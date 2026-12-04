@@ -1,6 +1,6 @@
-import { Component, UiSchema } from "@effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { iconStroke } from "../../../IconStroke.ts"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
@@ -172,7 +172,7 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		inlineSize: "100%",
 		minWidth: 0,
-		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
@@ -219,8 +219,8 @@ const styles = stylex.create({
 		...pressable,
 		display: "inline-grid",
 		placeItems: "center",
-		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -252,7 +252,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.xs,
-		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.control,

@@ -1,6 +1,6 @@
-import { Component, Mount, type View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
-import { Tabs as HeadlessTabs } from "@effect/ui-kit"
+import { Component, Mount, type View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import { Tabs as HeadlessTabs } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { type Style, sx } from "../Sx.ts"
@@ -58,7 +58,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		// a 32px target, the kit's minimum for tabs; 40px for a finger
-		minHeight: { default: density.control, "@media (pointer: coarse)": 40 },
+		minHeight: density.control,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

@@ -1,5 +1,5 @@
-import { HtmlCommand } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { cssOf } from "../src/canvas/InspectPanel.ts"

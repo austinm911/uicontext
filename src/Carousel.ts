@@ -1,6 +1,6 @@
-import { Mount, UiSchema } from "@effect/ui"
-import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema } from "effect/ui"
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
@@ -216,8 +216,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		// the dot is small; the button around it is a full target, 24px at least (40 for a finger)
-		inlineSize: { default: 24, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 24, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: 24, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 24, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",

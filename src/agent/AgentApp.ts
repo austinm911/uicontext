@@ -1,5 +1,5 @@
-import type { Router } from "@effect/ui"
-import { BrowserRouter } from "@effect/ui/html"
+import type { Router } from "effect/ui"
+import { BrowserRouter } from "effect/ui/html"
 import { Layer } from "effect"
 import { FetchHttpClient } from "effect/http"
 import * as AgentConfirm from "./AgentConfirm.ts"

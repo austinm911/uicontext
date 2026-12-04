@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { CopyButton } from "../../../../src/CopyButton.ts"
 
 export const CopyInviteLink = <M>(h: Html.H<M>, link: string) =>

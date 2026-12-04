@@ -1,5 +1,5 @@
-import { Router } from "@effect/ui"
-import { BrowserHost } from "@effect/ui/html"
+import { Router } from "effect/ui"
+import { BrowserHost } from "effect/ui/html"
 import { Effect, Layer } from "effect"
 import * as AgentApp from "../../agent/AgentApp.ts"
 import { allow, tasks } from "./agent.ts"

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Heatmap } from "../../../../src/charts/Heatmap.ts"
 import { deployDays } from "../_shared/metrics.ts"
 

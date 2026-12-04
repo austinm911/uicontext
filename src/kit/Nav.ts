@@ -1,7 +1,8 @@
-import { Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
-import { Menu, Tooltip, TooltipProvider } from "@effect/ui-kit"
+import { Component, Mount, UiSchema, type View } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
+import { Menu, Tooltip, TooltipProvider } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Glyph, GlyphView } from "../Glyph.ts"
@@ -534,7 +535,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		width: "100%",
-		height: { default: 24, "@media (pointer: coarse)": 36 },
+		height: { default: 24, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -574,7 +575,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.md,
 		// a fingertip needs 40px; a mouse gets the denser row
-		height: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": density.row },
 		paddingInlineEnd: space.md,
 		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -670,7 +671,12 @@ const styles = stylex.create({
 		opacity: { default: 0, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": 1 }, [stylex.when.siblingBefore(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 	},
 	moreOpen: { opacity: 1 },
-	add: { opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } } },
+	add: {
+		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
+		// a finger gets 44px around the small "+"
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
 	loading: { height: 28, display: "flex", alignItems: "center", color: color.faint, fontSize: font.sm },
 	empty: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.sm },
 	menu: {

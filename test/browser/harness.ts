@@ -1,4 +1,4 @@
-import { BrowserHost } from "@effect/ui/html"
+import { BrowserHost } from "effect/ui/html"
 import { Effect, Fiber, Layer } from "effect"
 import { vi } from "vitest"
 

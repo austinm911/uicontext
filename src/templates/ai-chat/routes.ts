@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the chat app has a URL, so a chat or a project can be bookmarked and shared with

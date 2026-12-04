@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -156,7 +156,7 @@ const styles = stylex.create({
 	dot: { flexShrink: 0, width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.faint, transform: "translateY(-1px)" },
 	approved: { backgroundColor: color.success },
 	buttons: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: space.sm, marginInlineStart: "auto", width: { default: "auto", [narrow]: "100%" } },
-	choice: { gap: space.sm, flexGrow: { default: 0, [narrow]: 1 }, minBlockSize: { default: null, "@media (pointer: coarse)": 40 } },
+	choice: { gap: space.sm, flexGrow: { default: 0, [narrow]: 1 }, minBlockSize: { default: null, "@media (pointer: coarse)": density.control } },
 	// a keycap inside a button: quieter than the label, and gone where there's no keyboard
 	cap: { opacity: 0.75, display: { default: "inline-flex", "@media (hover: none)": "none" } },
 })

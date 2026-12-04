@@ -1,5 +1,5 @@
-import type { Renderer } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { Renderer } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "../../FormControls.ts"
 import { Input } from "../../FormControls.ts"

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { sx } from "../../../../Sx.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { CustomerCard } from "../../components/CustomerCard.ts"

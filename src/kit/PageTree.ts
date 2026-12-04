@@ -1,5 +1,5 @@
-import { Command, Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, Component, Mount, UiSchema, type View } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -483,7 +483,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.xs,
 		width: "100%",
-		height: { default: 26, "@media (pointer: coarse)": 36 },
+		height: { default: 26, "@media (pointer: coarse)": density.row },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -517,7 +517,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.sm,
-		height: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.row} - 6px)`, "@media (pointer: coarse)": density.row },
 		paddingInlineEnd: space.xs,
 		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -595,8 +595,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 32 },
-		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 32 },
+		width: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

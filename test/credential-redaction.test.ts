@@ -1,5 +1,5 @@
-import { MessageLog } from "@effect/ui"
-import { Locator, TestHost } from "@effect/ui/testing"
+import { MessageLog } from "effect/ui"
+import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Redacted } from "effect"
 import { afterEach, expect, it, vi } from "vitest"
 import { Members, MembersMessage } from "../src/kit/Members.ts"

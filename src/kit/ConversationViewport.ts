@@ -1,10 +1,10 @@
-import { Mount, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, elevation, font, motion, space } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 
 // A conversation's scrolling region, anchored to the bottom: it follows new messages until the reader
@@ -60,7 +60,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 30, "@media (pointer: coarse)": density.control },
 		paddingInline: space.lg,
 		borderWidth: 0,
 		borderRadius: corner.pill,

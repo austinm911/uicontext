@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import composerSource from "../../verification/registry-consumer/cases/composer/src/entry.ts?raw"
 import toolsSource from "../../verification/registry-consumer/cases/contracts/src/entry.ts?raw"

@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -165,8 +165,8 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		inlineSize: { default: density.control, "@media (pointer: coarse)": 40 },
-		blockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		inlineSize: density.control,
+		blockSize: density.control,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
@@ -208,7 +208,7 @@ const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm },
 	label: { fontSize: font.sm, color: color.muted },
 	select: {
-		blockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		blockSize: density.control,
 		paddingInline: space.sm,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
@@ -221,7 +221,7 @@ const styles = stylex.create({
 	},
 	buttons: { display: "flex", justifyContent: "flex-end", gap: space.sm },
 	button: {
-		minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 },
+		minBlockSize: density.control,
 		paddingInline: space.lg,
 		borderWidth: stroke.control,
 		borderStyle: "solid",
@@ -243,7 +243,7 @@ const styles = stylex.create({
 	sectionTitle: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted },
 	note: { margin: 0, fontSize: font.sm, color: color.muted },
 	chip: {
-		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

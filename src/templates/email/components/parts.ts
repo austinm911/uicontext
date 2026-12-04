@@ -1,10 +1,10 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "../../../Button.ts"
 import { type Style, sx } from "../../../Sx.ts"
 import { Tip } from "../../../Tip.ts"
-import { color, corner, font, motion, space } from "../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, density } from "../../../tokens.stylex.ts"
 import type { Label } from "../domain/Mail.ts"
 
 // The mail client's small parts: its icons, an icon button with a tooltip that names its shortcut,
@@ -58,7 +58,7 @@ export const styles = stylex.create({
 	icon: { flexShrink: 0, display: "block" },
 	// 40px on touch screens, where a fingertip needs the room
 	iconButton: { flexShrink: 0, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
-		minWidth: { default: null, "@media (pointer: coarse)": 40 }, minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+		minWidth: { default: null, "@media (pointer: coarse)": density.control }, minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	on: { color: color.caution },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: corner.tag,
 		fontSize: font.xs, fontWeight: 500, lineHeight: 1, color: color.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",

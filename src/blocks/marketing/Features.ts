@@ -1,6 +1,6 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
-import { Tabs } from "@effect/ui-kit"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import { Tabs } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
@@ -143,7 +143,7 @@ const styles = stylex.create({
 		flexShrink: 0,
 		flexGrow: { default: 1, "@container (min-width: 768px)": 0 },
 		gap: space.sm,
-		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": 40 },
+		blockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xl,
 		borderWidth: 0,
 		borderRadius: corner.pill,

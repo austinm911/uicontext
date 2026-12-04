@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { TabBar, WorkspaceRail } from "../../../../src/kit/WorkspaceRail.ts"
 
 const places = [

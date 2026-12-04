@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 
 // The shop's nouns. Money is whole cents everywhere, so totals never drift by a fraction. A product

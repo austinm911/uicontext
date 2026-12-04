@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatStamp, relativeTime } from "../../../domain/Time.ts"
 import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"
@@ -31,7 +31,7 @@ const styles = stylex.create({
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "currentColor" },
 	actions: { display: "flex", justifyContent: "center", flexWrap: "wrap", gap: space.sm, paddingTop: space.xs },
 	button: {
-		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, minHeight: { default: density.control, [coarse]: 40 }, paddingInline: space.lg,
+		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, minHeight: density.control, paddingInline: space.lg,
 		borderRadius: corner.pill, borderWidth: stroke.control, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
@@ -58,7 +58,7 @@ const styles = stylex.create({
 	chips: { display: "flex", flexWrap: "wrap", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: `calc(${density.control} - 6px)`, paddingInline: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontSize: font.xs, color: color.fg },
 	asks: { color: color.warning, fontWeight: 500 },
-	iconButton: { display: "grid", placeItems: "center", flexShrink: 0, width: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, height: { default: `calc(${density.control} - 4px)`, [coarse]: 40 }, padding: 0, borderWidth: 0, borderRadius: corner.control,
+	iconButton: { display: "grid", placeItems: "center", flexShrink: 0, width: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	status: { width: 8, height: 8, marginBlockStart: 6, flexShrink: 0, borderRadius: corner.pill },

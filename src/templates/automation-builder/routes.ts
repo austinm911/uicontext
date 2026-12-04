@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the workflow builder has a URL. Build links with `WorkflowRoute.print`, never by hand.

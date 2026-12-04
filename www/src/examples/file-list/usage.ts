@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { FileCard, FileList } from "../../../../src/kit/FileList.ts"
 
 // a file in a conversation, and a task's files with where each came from

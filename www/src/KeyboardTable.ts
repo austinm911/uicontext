@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { keysOf, spokenKeys } from "../../src/Kbd.ts"
 import { keyboardOf } from "./keymaps.ts"

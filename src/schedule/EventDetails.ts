@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Mount, UiSchema, type View } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { AvatarGroup } from "../Avatar.ts"
@@ -414,7 +414,7 @@ const ed = stylex.create({
 	small: { inlineSize: 72 },
 	days: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	day: {
-		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, "@media (pointer: coarse)": 40 }, blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		display: "inline-grid", placeItems: "center", inlineSize: { default: 32, "@media (pointer: coarse)": density.control }, blockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: font.xs, fontWeight: 600, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,

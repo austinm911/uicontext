@@ -1,11 +1,11 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
-import { Tooltip, TooltipProvider } from "@effect/ui-kit"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import { Tooltip, TooltipProvider } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space } from "./tokens.stylex.ts"
 
-// Tip: a styled `@effect/ui-kit` Tooltip for a short hint on a button or link. The kit owns the timing:
+// Tip: a styled Effect UI kit Tooltip for a short hint on a button or link. The kit owns the timing:
 // it opens after a short hover delay and at once on keyboard focus, and closes on leave, blur, Escape
 // or activation. The caller keeps whether it's open in its Model, as the kit asks, and draws the
 // trigger by applying `tooltip.trigger` to its own button:

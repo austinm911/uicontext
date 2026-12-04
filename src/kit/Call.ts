@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -119,6 +119,8 @@ const styles = stylex.create({
 		display: "grid",
 		minWidth: 0,
 		flexGrow: 1,
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
+		alignContent: "center",
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",

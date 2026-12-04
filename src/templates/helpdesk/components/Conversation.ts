@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Prose } from "../../../kit/Prose.ts"
 import { type ConversationMessage, ConversationViewWithBodies } from "../../../kit/Conversation.ts"

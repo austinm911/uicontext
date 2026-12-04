@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   update:
-    name: Update Effect and Effect UI
+    name: Update Effect
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -27,8 +27,6 @@ jobs:
       - name: Move the pins
         id: pins
         run: echo "versions=$(bun scripts/update-effect.ts)" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ github.token }}
       - run: bun install --ignore-scripts
       # PRs opened with the default token don't start CI, so a token from EFFECT_UPDATE_TOKEN is
       # used when the repository has one
@@ -37,6 +35,6 @@ jobs:
           token: ${{ secrets.EFFECT_UPDATE_TOKEN || github.token }}
           branch: update-effect
           delete-branch: true
-          title: Update Effect and Effect UI
-          commit-message: Update Effect and Effect UI
+          title: Update Effect
+          commit-message: Update Effect
           body: Moves every pin to ${{ steps.pins.outputs.versions }}.

@@ -1,4 +1,4 @@
-import { Story } from "@effect/ui/testing"
+import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { avatarLabel } from "../src/Avatar.ts"
 import { initials } from "../src/domain/Format.ts"

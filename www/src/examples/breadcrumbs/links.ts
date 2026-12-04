@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Breadcrumbs } from "../../../../src/kit/Breadcrumbs.ts"
 
 // Steps with `href` are real links: they open in a new tab, and the router handles a plain click.

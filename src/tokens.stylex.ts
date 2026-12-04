@@ -223,8 +223,8 @@ export const elevation = stylex.defineVars({
 })
 
 export const density = stylex.defineVars({
-	row: "36px",
-	control: "32px",
+	row: { default: "36px", "@media (pointer: coarse)": "max(36px, 44px)" },
+	control: { default: "32px", "@media (pointer: coarse)": "max(32px, 44px)" },
 	sidebar: "240px",
 	header: "52px",
 	content: "1120px",

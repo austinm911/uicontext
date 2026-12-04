@@ -1,5 +1,5 @@
-import { Component, Mount, Subscription, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, Mount, Subscription, UiSchema, type View } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -8,6 +8,7 @@ import { Menu } from "../Menu.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import {
 	boxToScreen, Camera, centerOn, fitBounds, fitWidth, gridSpacing, initialCamera, panBy, stepZoom, toScreen, toWorld, visibleBounds,
 	wheelZoom, zoomAt, zoomLabel,
@@ -1329,7 +1330,7 @@ const styles = stylex.create({
 		transformOrigin: "0 100%",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
-		"::before": { content: "''", position: "absolute", inset: -6 },
+		"::before": { content: "''", position: "absolute", inset: `min(-6px, ${touchArea.reach})` },
 	},
 	pinActive: { scale: 1.15 },
 	pinResolved: { opacity: 0.55 },
@@ -1378,8 +1379,8 @@ const styles = stylex.create({
 	zoomButton: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 36 },
-		height: `calc(${density.control} - 4px)`,
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

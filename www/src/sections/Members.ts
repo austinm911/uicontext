@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Effect, Redacted, Schema } from "effect"
 import { Member, Members } from "../../../src/kit/Members.ts"
 import { Section } from "../Section.ts"

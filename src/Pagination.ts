@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		whiteSpace: "nowrap",
 	},
-	select: { inlineSize: "auto", minBlockSize: { default: density.control, "@media (pointer: coarse)": 40 }, paddingBlock: 0 },
+	select: { inlineSize: "auto", minBlockSize: density.control, paddingBlock: 0 },
 	pages: { display: "flex", alignItems: "center", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	numbered: { display: { default: "flex", "@container (max-width: 420px)": "none" } },
 	compact: {
@@ -61,8 +61,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: space.xs,
-		minInlineSize: { default: 32, "@media (pointer: coarse)": 40 },
-		blockSize: { default: 32, "@media (pointer: coarse)": 40 },
+		minInlineSize: { default: 32, "@media (pointer: coarse)": density.control },
+		blockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

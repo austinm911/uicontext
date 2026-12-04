@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../Button.ts"
 import { CopyButton } from "../CopyButton.ts"
@@ -60,7 +60,7 @@ const styles = stylex.create({
 		alignItems: "flex-start",
 		lineHeight: "20px",
 		gap: space.md,
-		minHeight: 32,
+		minHeight: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		paddingBlock: space.sm,
 		boxSizing: "border-box",

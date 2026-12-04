@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { answerCanvas, type CanvasState } from "../../../../src/canvas/Editor.ts"
 import { CanvasViewport, CanvasViewportEvents } from "../../../../src/canvas/Viewport.ts"
 

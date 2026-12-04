@@ -1,5 +1,5 @@
-import { Command, Component, Mount, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html"
+import { Command, Component, Mount, UiSchema, type View } from "effect/ui"
+import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -290,7 +290,8 @@ const RegionKeys = Mount.makeStream("AppShell.RegionKeys", {}, (node: HTMLElemen
  */
 const Frame = Mount.makeStream(
 	"AppShell.Frame",
-	{ args: { sidebar: Schema.Number, themed: Schema.Boolean, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) } },
+	// before the commit, so the sidebar shows by the time focus moves to its button
+	{ args: { sidebar: Schema.Number, themed: Schema.Boolean, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) }, beforeCommit: true },
 	(node: HTMLElement, args, changes) => {
 		const write = (sidebar: number, panel: number, collapsed: boolean, themed = false) => {
 			// until someone sets a width, the theme's density says how wide the sidebar is
@@ -632,8 +633,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

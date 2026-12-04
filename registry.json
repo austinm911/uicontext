@@ -52,8 +52,6 @@
       "title": "App Bootstrap",
       "description": "Start an app from its routes: sign-in in front, the shell and pages behind it, ids, the server connection and agent tools.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -179,7 +177,6 @@
       "title": "Themes",
       "description": "Color, type and spacing tokens, status, priority and choice colors, and light, dark and app themes you can nest.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -222,7 +219,6 @@
       "title": "Theme Spec",
       "description": "A design language on one sheet, drawn from its tokens: surfaces with contrast, type, a signature piece, elevation, geometry, icons and motion.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -280,7 +276,6 @@
       "title": "Control Styles",
       "description": "Shared styles for native buttons and fields, to use on your own elements.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -313,7 +308,6 @@
       "title": "Layout",
       "description": "Page frames, breadcrumbs and empty states for simple screens.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -346,7 +340,6 @@
       "title": "Button",
       "description": "A button and a matching link in default, outline, ghost and destructive styles.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -374,7 +367,6 @@
       "title": "Toggle",
       "description": "Buttons in every tone and emphasis, and a toggle that stays pressed.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -417,7 +409,6 @@
       "title": "Input",
       "description": "Text inputs, selects and textareas in a labeled field with a hint and an error.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -455,8 +446,6 @@
       "title": "Status",
       "description": "Status badges, tags and inline notices for runs and records.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -514,7 +503,6 @@
       "title": "Glyphs",
       "description": "Small marks for status, priority, color and people.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -557,7 +545,6 @@
       "title": "Alert",
       "description": "A short message beside content: information, or something that went wrong.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -590,7 +577,6 @@
       "title": "Empty State",
       "description": "What a view shows while loading, when empty, after a failure, or when access is refused.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -643,7 +629,6 @@
       "title": "Copy Button",
       "description": "Copies a value and says whether it worked.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -691,8 +676,6 @@
       "title": "Checkbox",
       "description": "A checkbox with a mixed state, a label and form field wiring.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -726,6 +709,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -735,8 +723,6 @@
       "title": "Switch",
       "description": "An on and off toggle for settings that apply at once.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -770,6 +756,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -779,8 +770,6 @@
       "title": "Radio Group",
       "description": "One choice among a few visible options.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -814,6 +803,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -823,8 +817,6 @@
       "title": "Segmented Control",
       "description": "A compact row of exclusive choices with a sliding indicator.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -858,6 +850,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -867,7 +864,6 @@
       "title": "Kbd",
       "description": "Keyboard keys and shortcuts such as ⌘K.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -900,7 +896,6 @@
       "title": "Badge",
       "description": "A short label in neutral or toned soft, outline and solid styles.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -938,8 +933,6 @@
       "title": "Tag Input",
       "description": "Type, then Enter or a comma to add a tag; suggestions, checks for duplicates and emails, and pasting a list.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -978,6 +971,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -987,8 +985,6 @@
       "title": "Number Input",
       "description": "A number with − and + buttons, a range, the reader's currency, unit or percent format, and a label you drag to scrub.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1026,8 +1022,6 @@
       "title": "One-Time Code",
       "description": "Boxes for a verification code that take a pasted or autofilled code whole, with Backspace across boxes.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1060,8 +1054,6 @@
       "title": "Avatar",
       "description": "A person's picture or initials on their own color, an agent's mark, and a presence dot, in five sizes.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1114,8 +1106,6 @@
       "title": "Avatar Group",
       "description": "Overlapping faces with a +3 that opens everyone, for reviewers, editors and members.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1168,7 +1158,6 @@
       "title": "Skeleton",
       "description": "Placeholder shapes that match the layout they stand in for, with one sweep of light that respects reduced motion.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1201,8 +1190,6 @@
       "title": "Slider",
       "description": "Pick a number or a range by dragging, with steps, marks, the keyboard and the value over the thumb.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1231,6 +1218,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -1240,8 +1232,6 @@
       "title": "Accordion",
       "description": "Sections under headings that open and close, one at a time or several, and a single disclosure for extra options.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1279,8 +1269,6 @@
       "title": "Tooltip",
       "description": "A short hint on hover or focus: a shortcut or a cut-off name. The first waits; its neighbours show at once.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1313,8 +1301,6 @@
       "title": "Carousel",
       "description": "A row of slides you swipe, scroll or step through, with arrows, dots, the arrow keys and several in view.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1357,8 +1343,6 @@
       "title": "Progress",
       "description": "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1391,8 +1375,6 @@
       "title": "Form",
       "description": "A form from one Effect Schema: errors in plain words on blur and submit, an error summary, async checks, server errors on their fields, and focus on the first field to fix.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1460,8 +1442,6 @@
       "title": "Form Layout",
       "description": "Labels with hints and required or optional marks, sections that sit beside or above their fields, two-column rows, and a save bar that guards unsaved changes.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1529,7 +1509,6 @@
       "title": "Repeating Fields",
       "description": "Rows of fields to add, remove and reorder by drag or keyboard, with a minimum and a maximum: invites, line items.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1587,7 +1566,6 @@
       "title": "Form Wizard",
       "description": "A long form in steps: each step checks its own fields, optional steps can be skipped, a review at the end, and progress kept across reloads.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1638,6 +1616,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -1650,7 +1633,6 @@
       "title": "Date Field",
       "description": "A date typed part by part in the reader's order, with arrow keys, paste, min and max, and an error that says what's wrong.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1703,8 +1685,6 @@
       "title": "Date Picker",
       "description": "A date field with a calendar: keyboard navigation, month and year jumps, typed words like “next fri”, and a sheet on phones.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1777,8 +1757,6 @@
       "title": "Date Range Picker",
       "description": "Pick a start and an end on two months, or a preset such as Last 7 days, with an optional comparison period.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1851,8 +1829,6 @@
       "title": "Time Picker",
       "description": "A time typed part by part or as “930p”, on the reader's 12 or 24-hour clock, with a list of times at a step.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -1915,8 +1891,6 @@
       "title": "Date and Time Picker",
       "description": "A day, a time and a time zone together, with daylight-saving changes handled and the time in the reader's own zone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2009,8 +1983,6 @@
       "title": "Time Zone Picker",
       "description": "Find a time zone by city, name, abbreviation or offset, with the reader's own zone first.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2063,8 +2035,6 @@
       "title": "Time Grid",
       "description": "A day, three days or a week of hours: overlapping events side by side, drag to add, move and resize, the keyboard, time zones and working hours.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2163,6 +2133,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -2172,8 +2147,6 @@
       "title": "Agenda",
       "description": "What's coming, grouped by day: times, places, repeats and stays over several days.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2257,6 +2230,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -2266,8 +2244,6 @@
       "title": "Event Details",
       "description": "An event's details beside it, and the form that writes one: times and zone, repeat, guests, place, video link, color and notes.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2413,6 +2389,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -2425,8 +2406,6 @@
       "title": "Availability Editor",
       "description": "Weekly hours with several ranges a day, date overrides, buffers, minimum notice and how far ahead people can book.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2542,6 +2521,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -2554,8 +2538,6 @@
       "title": "Booking Page",
       "description": "The page people book a time on: open days in their zone, the times, a short form, Add to calendar, and reschedule and cancel.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2676,6 +2658,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -2688,8 +2675,6 @@
       "title": "Dialog",
       "description": "A modal window with a title, a description and actions.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2727,8 +2712,6 @@
       "title": "Menu",
       "description": "A dropdown menu of actions, checkbox and radio items, shortcuts and submenus.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2786,8 +2769,6 @@
       "title": "Sheet",
       "description": "A panel that slides over the page from a side or the bottom.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2840,8 +2821,6 @@
       "title": "Toast",
       "description": "Short notifications with an optional action like Undo.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2894,7 +2873,6 @@
       "title": "Popover",
       "description": "Content that opens beside its trigger and closes when you click away.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2927,8 +2905,6 @@
       "title": "Combobox",
       "description": "Pick one option from a list you can filter by typing.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -2986,8 +2962,6 @@
       "title": "Command Menu",
       "description": "Search pages and run commands from the keyboard with ⌘K.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3050,8 +3024,6 @@
       "title": "App Shell",
       "description": "The frame of an app: a rail, a sidebar, tabs, the page, a side panel and a status bar, each optional, on any screen size.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3114,8 +3086,6 @@
       "title": "Tab Strip",
       "description": "Document tabs over the page: open, close, drag to reorder, and every tab one press away when they overflow.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3176,6 +3146,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -3188,8 +3163,6 @@
       "title": "Sidebar",
       "description": "A navigation tree of workspaces, teams and pages.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3243,6 +3216,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -3252,7 +3230,6 @@
       "title": "Page Header",
       "description": "A page's title, description, breadcrumb and actions.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3285,8 +3262,6 @@
       "title": "Tabs",
       "description": "Switch between panels, or between views of the same data.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3319,7 +3294,6 @@
       "title": "Route Tabs",
       "description": "A row of links between the pages of one section.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3352,8 +3326,6 @@
       "title": "Account Menu",
       "description": "Switch accounts and workspaces, and reach settings and sign-out.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3416,7 +3388,6 @@
       "title": "Search",
       "description": "A search field with results and recent searches.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3514,8 +3485,6 @@
       "title": "Pagination",
       "description": "Move through a long list a page at a time: where you are, nearby pages, previous and next, and rows per page.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3568,7 +3537,6 @@
       "title": "Stepper",
       "description": "Where someone is in a wizard or a setup checklist, with complete, current, error and optional steps.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3597,6 +3565,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -3606,8 +3579,6 @@
       "title": "Resizable Panels",
       "description": "Panels with handles you drag or move with the keys, limits, folding on double-click, and sizes kept between visits.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3645,8 +3616,6 @@
       "title": "Breadcrumbs",
       "description": "Where a page sits in its tree, with each step a link and a long trail folded.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3709,8 +3678,6 @@
       "title": "Data Grid",
       "description": "A spreadsheet-like grid for editing records, with typed columns, sorting and grouping.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3871,6 +3838,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -3883,7 +3855,6 @@
       "title": "Table",
       "description": "A simple read-only table with a caption, row headers and an empty state.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -3916,8 +3887,6 @@
       "title": "List",
       "description": "Rows of records, grouped and sorted, that you edit in place.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -4088,6 +4057,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -4100,8 +4074,6 @@
       "title": "Board",
       "description": "Records as cards in columns that you drag between.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -4262,6 +4234,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -4274,8 +4251,6 @@
       "title": "Calendar",
       "description": "Records with dates, laid out on a month.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -4421,6 +4396,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -4433,8 +4413,6 @@
       "title": "Gallery",
       "description": "Records as cards with a cover image.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -4560,6 +4538,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -4572,8 +4555,6 @@
       "title": "Timeline",
       "description": "Records with start and end dates, as bars on a schedule.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -4719,6 +4700,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -4731,8 +4717,6 @@
       "title": "Record Detail",
       "description": "One record's title, fields and actions, edited in place.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -4855,7 +4839,6 @@
       "title": "Fields",
       "description": "Each field kind's value as records show it: pills, people, stars, money, dates, files and links.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -4913,8 +4896,6 @@
       "title": "View Toolbar",
       "description": "Filter, sort and group the records a view shows.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5025,6 +5006,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -5037,8 +5023,6 @@
       "title": "Form View",
       "description": "A public form made from a collection's fields, with validation and a thank-you state.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5164,6 +5148,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -5176,8 +5165,6 @@
       "title": "Field Editor",
       "description": "Create or change a field: its name, kind, choices and colors, number format, link or formula.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5308,6 +5295,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -5320,8 +5312,6 @@
       "title": "Peek",
       "description": "A record's preview beside the list, board or grid it came from, opened with Space.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5414,8 +5404,6 @@
       "title": "Editor",
       "description": "A block editor with a slash menu for headings, lists, to-dos and more.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5511,6 +5499,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -5523,7 +5516,6 @@
       "title": "Document Blocks",
       "description": "Read-only rendering of a document's blocks.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5576,7 +5568,6 @@
       "title": "Markdown",
       "description": "Renders Markdown with readable type.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5609,7 +5600,6 @@
       "title": "Diff",
       "description": "Added and removed lines in a change, side by side or inline.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5660,6 +5650,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -5672,7 +5667,6 @@
       "title": "Diff Stat",
       "description": "A change's size as lines added and removed, \"+297 −2\", in green and red.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5728,6 +5722,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -5740,7 +5739,6 @@
       "title": "Code Review",
       "description": "Review a change's files, leave comments on lines, and send them to an agent as one review.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5806,6 +5804,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -5818,7 +5821,6 @@
       "title": "Citations",
       "description": "Numbered references in text, with the source on hover, and a list of every source for a panel.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5861,8 +5863,6 @@
       "title": "Page Tree",
       "description": "Nested pages in favorites, workspace and private sections that you open, drag, rename and add to.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -5960,8 +5960,6 @@
       "title": "Page Title",
       "description": "A document's big title, icon, cover and properties.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6039,8 +6037,6 @@
       "title": "Inline Database",
       "description": "A view of records inside a document, with its title and a switcher between its views.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6123,8 +6119,6 @@
       "title": "Comments",
       "description": "Threaded comments on a record or a document.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6245,6 +6239,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -6257,8 +6256,6 @@
       "title": "Activity Feed",
       "description": "What happened to a record, who did it and when.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6329,6 +6326,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -6341,7 +6343,6 @@
       "title": "Attribution",
       "description": "Shows who wrote something: a person, an agent, or an agent for a person.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6399,8 +6400,6 @@
       "title": "Sharing",
       "description": "Invite people and set who can view or edit.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6481,6 +6480,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -6493,8 +6497,6 @@
       "title": "Pull Request",
       "description": "A pull request's status, checks and reviewers.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6565,6 +6567,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -6577,8 +6584,6 @@
       "title": "Conversation",
       "description": "What a person and an assistant say to each other: each message with its actions, versions, tool calls, sources and artifacts.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6744,6 +6749,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -6756,8 +6766,6 @@
       "title": "Composer",
       "description": "Write and send a message, with attachments and modes.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6873,6 +6881,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -6890,7 +6903,6 @@
       "title": "Conversation Viewport",
       "description": "Keeps the newest message in view, and lets you scroll back without losing your place.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -6943,7 +6955,6 @@
       "title": "Streaming Text",
       "description": "A reply that appears as it's written, with a stop button.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7011,7 +7022,6 @@
       "title": "Steps",
       "description": "What an agent did and plans to do, step by step, with each step's input and result.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7084,7 +7094,6 @@
       "title": "Tool Call",
       "description": "What an assistant's tools did, one past-tense row each (\"Searched the web · 8 sources\"), opening to what they read; several fold under one line.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7167,7 +7176,6 @@
       "title": "Approval",
       "description": "Asks a person to allow an action before an agent takes it.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7260,7 +7268,6 @@
       "title": "Question",
       "description": "Asks a person for the answer an agent needs to continue.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7348,7 +7355,6 @@
       "title": "Suggestions",
       "description": "Proposed edits you can review, accept or reject.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7441,8 +7447,6 @@
       "title": "Artifact",
       "description": "A document, page, chart or code an agent made: a card in the reply, and a panel beside the chat with Preview, Code, versions, Copy and Download.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7548,6 +7552,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -7560,8 +7569,6 @@
       "title": "Channel",
       "description": "A team's timeline of people and agents, with days, threads, reactions and private replies.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7762,6 +7769,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -7774,8 +7786,6 @@
       "title": "Thread Pane",
       "description": "Opens a reply thread beside a channel, or as a sheet on a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7843,7 +7853,6 @@
       "title": "Reactions",
       "description": "Emoji reactions under a message, with a picker to add one.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7881,7 +7890,6 @@
       "title": "Messaging",
       "description": "Chat bubbles, time dividers and quiet event lines for a conversation with an agent.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7905,6 +7913,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -7914,7 +7927,6 @@
       "title": "Emoji Picker",
       "description": "Find an emoji by name or browse by category, for reactions, statuses and messages.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -7957,8 +7969,6 @@
       "title": "Model Picker",
       "description": "Pick the model that answers: grouped, searchable, with what each is good at, its context size and a cost hint.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8011,8 +8021,6 @@
       "title": "Conversation List",
       "description": "Chats by Today, Yesterday and earlier, with search, pinning, projects, rename in place, share and delete.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8075,7 +8083,6 @@
       "title": "Voice Input",
       "description": "Talk instead of typing: tap or hold the mic, a live level meter and transcript, then send or cancel.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8113,7 +8120,6 @@
       "title": "Context Meter",
       "description": "How full a chat's context window is, where the tokens go, and a new chat with a summary near the limit.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8176,7 +8182,6 @@
       "title": "Prompt Suggestions",
       "description": "Prompts to start an empty chat from, as cards or as chips that each run a demo.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8214,8 +8219,6 @@
       "title": "Composer Controls",
       "description": "Research and effort controls that sit in a chat composer beside the model.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8263,7 +8266,6 @@
       "title": "Project Knowledge",
       "description": "The files and custom instructions an assistant reads in every chat of a project, with Add and a drop zone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8356,8 +8358,6 @@
       "title": "Share Conversation",
       "description": "A read-only link to a chat as it is now, to copy, update or delete.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8433,6 +8433,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -8466,7 +8471,6 @@
       "title": "Workspace Rail",
       "description": "The narrow strip of workspaces and places at a chat app's edge, and the same places as a phone's tab bar.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8504,7 +8508,6 @@
       "title": "Channel Sidebar",
       "description": "Channels and DMs in sections you fold and reorder, with unread, mention, muted and presence states.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8557,8 +8560,6 @@
       "title": "Channel Header",
       "description": "A conversation's name, topic, members, call button, notification settings and tabs.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8656,7 +8657,6 @@
       "title": "Activity Inbox",
       "description": "Mentions, thread replies and reactions aimed at you, with filters and mark read.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8719,7 +8719,6 @@
       "title": "Status and Presence",
       "description": "Set a status that clears itself, go away, pause notifications, and a person's card with their local time.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8797,7 +8796,6 @@
       "title": "Call",
       "description": "A quick call as a bar that docks under the sidebar, or a stage with a tile per person.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8855,8 +8853,6 @@
       "title": "Agent Tools",
       "description": "Lets agents in the browser read the page and act through the same controls people use.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -8937,8 +8933,6 @@
       "title": "Tool Confirmation",
       "description": "Asks a person to confirm before an agent's action changes anything.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9014,8 +9008,6 @@
       "title": "Agent Settings",
       "description": "Edit an agent's name, instructions, tools and model.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9103,8 +9095,6 @@
       "title": "Computer",
       "description": "A live view of the computer an agent is using, full size or as a thumbnail with Take over.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9177,7 +9167,6 @@
       "title": "Persona Avatar",
       "description": "An agent's face: a shape and a color with eyes that move with what it's doing.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9215,7 +9204,6 @@
       "title": "Agent List",
       "description": "Agents as conversations, each with its face, when it spoke and its status in two lines, plus pinned faces for a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9258,7 +9246,6 @@
       "title": "Task Tree",
       "description": "Assistants with the tasks each one owns, starred first, as a sidebar.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9292,6 +9279,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -9301,7 +9293,6 @@
       "title": "New Agent",
       "description": "Make an agent: pick its face, name it, or start from a suggested job.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9362,6 +9353,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -9374,7 +9370,6 @@
       "title": "Browser Panel",
       "description": "The browser an agent works in: tabs, navigation, the address and the page.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9407,7 +9402,6 @@
       "title": "Files",
       "description": "Files an agent made or fetched, as cards in a conversation or a task's list.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9455,8 +9449,6 @@
       "title": "Terminal and Files",
       "description": "The panes of a coding agent's workspace: files, a terminal and an editor.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9549,8 +9541,6 @@
       "title": "Memory",
       "description": "What an agent remembers, to review and edit.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9626,6 +9616,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -9638,8 +9633,6 @@
       "title": "Skills",
       "description": "Turn an agent's skills on and off.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9742,8 +9735,6 @@
       "title": "Inline AI",
       "description": "Ask AI to rewrite, shorten or explain a selection, in place.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9844,6 +9835,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -9856,7 +9852,6 @@
       "title": "AI Summary",
       "description": "A short summary of a long thread or record, with its sources.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -9969,8 +9964,6 @@
       "title": "Inbox",
       "description": "Everything waiting on you: approvals, questions and reviews.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10051,6 +10044,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -10063,7 +10061,6 @@
       "title": "Agent Permissions",
       "description": "Rules for what an agent may do alone and what needs approval.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10146,7 +10143,6 @@
       "title": "Workspace List",
       "description": "Parallel agents' workspaces grouped by repository, each with its status, branch and change size.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10222,6 +10218,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -10234,7 +10235,6 @@
       "title": "Tool Call Group",
       "description": "An agent's tool calls folded into one line, \"Read 4 files, ran 2 commands\", that opens into each call.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10300,6 +10300,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -10312,7 +10317,6 @@
       "title": "Changed Files Summary",
       "description": "The files an agent's turn changed, as a card with each file's stat and Review.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10373,6 +10377,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -10385,7 +10394,6 @@
       "title": "Turn Footer",
       "description": "The line under an agent's turn: time taken, tokens, cost, Copy and the files it changed.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10461,6 +10469,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -10473,8 +10486,6 @@
       "title": "CI Checks",
       "description": "A branch's checks with counts, failures and Re-run, plus Auto-fix and Auto-merge switches.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10580,6 +10591,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -10592,8 +10608,6 @@
       "title": "Branch Strip",
       "description": "Where a branch merges, its size, conflicts, checks and the next step: Create PR or Merge.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10709,6 +10723,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -10721,7 +10740,6 @@
       "title": "Run Summary",
       "description": "An agent's run folded into \"Worked for 2m 30s\", opening to past-tense receipts and the actions it took in each page.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10759,8 +10777,6 @@
       "title": "Deliverable Viewer",
       "description": "The file an agent hands back: a card in the conversation, and a viewer with page thumbnails, zoom, sheets, download and expand.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10838,7 +10854,6 @@
       "title": "Work Rail",
       "description": "The rail beside an agent's task: Progress as a checklist, the Outputs it made, and the Context it reaches.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -10936,8 +10951,6 @@
       "title": "Permission Sheet",
       "description": "What an agent may do in each app (always, ask first or never), and the moment it asks to use one.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11038,6 +11051,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -11050,8 +11068,6 @@
       "title": "Scheduled Tasks",
       "description": "Recurring agent work in plain sentences: a card with its last and next run, and the form that makes one.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11112,6 +11128,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -11124,8 +11145,6 @@
       "title": "Plugin Menu",
       "description": "The composer's + menu of connectors and plugin commands, and the commands as cards on an empty screen.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11193,8 +11212,6 @@
       "title": "Mode Picker",
       "description": "How an agent takes what you write: each mode with a line on what it's for, the current one ticked.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11257,8 +11274,6 @@
       "title": "Flow Diagram",
       "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11374,6 +11389,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -11386,8 +11406,6 @@
       "title": "Step Panel",
       "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11498,6 +11516,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -11510,8 +11533,6 @@
       "title": "Step Picker",
       "description": "Choose what a workflow step does from a searchable catalog of apps and events.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11614,8 +11635,6 @@
       "title": "Run History",
       "description": "Every run of an automation, its status, and each step's result.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11731,6 +11750,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -11743,8 +11767,6 @@
       "title": "Routines",
       "description": "Schedules and triggers that start an agent or an automation, and one routine's detail.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11865,6 +11887,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -11877,8 +11904,6 @@
       "title": "Canvas",
       "description": "An infinite canvas: pan and zoom, shapes, selection with resize and rotate handles, smart guides, drawing tools, cursors and comment pins.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -11989,6 +12014,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -12047,8 +12077,6 @@
       "title": "Toolbar",
       "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12174,6 +12202,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -12186,8 +12219,6 @@
       "title": "Layer Tree",
       "description": "A canvas's layers by stacking order: type icons, hide and lock, rename, and drag to reorder or nest.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12236,6 +12267,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -12245,7 +12281,6 @@
       "title": "Number Scrubber",
       "description": "A number field you drag by its label, step with the arrow keys, or type maths into, with a Mixed state.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12283,7 +12318,6 @@
       "title": "Color Picker",
       "description": "Pick a color from a square and sliders, as hex, RGB or HSL, with the eyedropper, swatches and tokens.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12317,6 +12351,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -12326,8 +12365,6 @@
       "title": "Inspector Controls",
       "description": "The properties panel's controls: align and distribute, alignment grid, padding, sizing, fills, strokes, effects and type.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12401,6 +12438,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -12410,8 +12452,6 @@
       "title": "Style Panel",
       "description": "A whiteboard's quick styles: color, fill, line, size, connector route and note color.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12532,6 +12572,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -12544,8 +12589,6 @@
       "title": "Inspect Panel",
       "description": "A layer's specs and its code as CSS or a component, with copy, for handoff.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12616,6 +12659,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -12628,7 +12676,6 @@
       "title": "Version History",
       "description": "A file's named versions and autosaves, to preview and restore.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12664,6 +12711,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -12676,7 +12728,6 @@
       "title": "Sign-in",
       "description": "Sign in, accept an invitation and manage sessions.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12739,7 +12790,6 @@
       "title": "Settings",
       "description": "A settings page with sections, fields and a save bar.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12792,7 +12842,6 @@
       "title": "Setting List",
       "description": "Settings as rows, each with its control.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12831,6 +12880,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -12840,7 +12894,6 @@
       "title": "Inherited Settings",
       "description": "Settings that a workspace sets and a team or project can override.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12889,6 +12942,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -12898,7 +12956,6 @@
       "title": "Members",
       "description": "Workspace members, their roles and pending invitations.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -12991,8 +13048,6 @@
       "title": "Connections",
       "description": "Connect outside services, and see each connection's status.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13075,7 +13130,6 @@
       "title": "Secrets",
       "description": "Store API keys and tokens, shown once and masked after.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13153,8 +13207,6 @@
       "title": "Audit Log",
       "description": "Who did what in a workspace, and when.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13262,7 +13314,6 @@
       "title": "Usage",
       "description": "How much of a plan's limits a workspace has used.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13330,7 +13381,6 @@
       "title": "Upgrade Prompt",
       "description": "Explains a plan limit and offers what to do next.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13383,7 +13433,6 @@
       "title": "Chart Foundations",
       "description": "Scales, ticks, number and date formats, the palette, legend, tooltip, table view and states every chart shares.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13441,7 +13490,6 @@
       "title": "Line Chart",
       "description": "Values over time for one or many series, with dashed comparisons and forecasts, markers and 10,000-point runs.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13504,7 +13552,6 @@
       "title": "Area Chart",
       "description": "Totals over time and what makes them up, stacked or as shares of 100%.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13567,7 +13614,6 @@
       "title": "Bar Chart",
       "description": "Compare categories: grouped, stacked or sideways bars, with negative values below the line.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13630,7 +13676,6 @@
       "title": "Combo Chart",
       "description": "Bars and a line on one time axis, each read against its own scale.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13693,7 +13738,6 @@
       "title": "Donut Chart",
       "description": "Shares of one total, with the total in the middle.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13756,7 +13800,6 @@
       "title": "Progress Ring",
       "description": "Progress toward a goal as a ring, alone or several nested.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13819,7 +13862,6 @@
       "title": "Sparkline",
       "description": "A word-sized trend line with its latest, lowest and highest points.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13882,7 +13924,6 @@
       "title": "Activity Heatmap",
       "description": "Daily activity across a year as a calendar of shaded days.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13940,7 +13981,6 @@
       "title": "Funnel",
       "description": "How many make it through each step, and where they drop off.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -13998,7 +14038,6 @@
       "title": "Stat",
       "description": "A key number with its change, the period it's compared with and an optional trend.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14066,7 +14105,6 @@
       "title": "Dropzone",
       "description": "Drop, paste or choose files, checked against types, size and count, with the reason for each file turned away.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14134,7 +14172,6 @@
       "title": "Upload Queue",
       "description": "Files on their way: progress, time left, pause, cancel, retry and remove, with a transfer service that does the sending.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14212,7 +14249,6 @@
       "title": "Image Crop",
       "description": "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14255,8 +14291,6 @@
       "title": "Avatar Upload",
       "description": "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14354,7 +14388,6 @@
       "title": "File Field",
       "description": "A file input that fits a form: one file held in the field, or several listed under it.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14405,6 +14438,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/FileField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/FileField.ts"
@@ -14427,7 +14465,6 @@
       "title": "Compact Dashboard",
       "description": "Dense controls, lists and styles for admin screens.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14506,6 +14543,11 @@
           "path": "src/compact-dashboard/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/compact-dashboard/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -14515,7 +14557,6 @@
       "title": "Compact Page Header",
       "description": "A dense page heading with a breadcrumb, a description and actions.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14558,8 +14599,6 @@
       "title": "Toolbar",
       "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch. Renamed to toolbar.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14685,6 +14724,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -14697,8 +14741,6 @@
       "title": "Flow Diagram",
       "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps. Renamed to flow-diagram.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14814,6 +14856,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -14826,8 +14873,6 @@
       "title": "Step Panel",
       "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from. Renamed to step-panel.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -14938,6 +14983,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -14950,7 +15000,6 @@
       "title": "Domain",
       "description": "The shared schemas every piece speaks: actors, records, messages, run status, outcomes, permissions and time.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -15038,8 +15087,6 @@
       "title": "Full UI Kit",
       "description": "Every UiContext component, theme, and helper.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -15296,6 +15343,11 @@
           "path": "src/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.ts"
+        },
+        {
+          "path": "src/Touch.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Touch.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -16408,6 +16460,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/AvatarUpload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/AvatarUpload.ts"
@@ -16465,8 +16522,6 @@
       "title": "Issue workspace",
       "description": "Search and triage issues, then edit a record beside the list.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -16609,8 +16664,6 @@
       "title": "Automation runs",
       "description": "Find failed runs, inspect step outputs, and replay an execution.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -16741,6 +16794,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -16753,8 +16811,6 @@
       "title": "Dashboard",
       "description": "Key numbers, recurring revenue, customers by plan and support load, scoped by one range control.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -16843,6 +16899,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -16852,8 +16913,6 @@
       "title": "Agent workspace",
       "description": "Send instructions and review an agent’s proposed action in the same workspace.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17074,6 +17133,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -17091,8 +17155,6 @@
       "title": "Assistant panel",
       "description": "Ask an assistant beside your work, and accept or undo the changes it proposes.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17318,6 +17380,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -17335,8 +17402,6 @@
       "title": "Sign in",
       "description": "Email and password, a passkey or single sign-on, or a one-time link by email.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17425,6 +17490,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         },
         {
           "path": "src/variants.ts",
@@ -17439,8 +17509,6 @@
       "title": "Sign in, split",
       "description": "The sign-in form beside a customer’s words, folding to one column on a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17531,6 +17599,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -17543,8 +17616,6 @@
       "title": "Sign up",
       "description": "Name, work email and a new password with a strength meter, and the terms to agree to.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17635,6 +17706,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -17647,8 +17723,6 @@
       "title": "Forgot password",
       "description": "Ask for a reset link, then check your email, with a countdown before sending again.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17746,8 +17820,6 @@
       "title": "Reset password",
       "description": "Choose a new password from the emailed link, or ask for a new link when it expired.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17845,8 +17917,6 @@
       "title": "Two-step setup",
       "description": "Connect an authenticator app by QR code or key, then copy or download recovery codes.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -17940,6 +18010,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         },
         {
           "path": "src/variants.ts",
@@ -17954,8 +18029,6 @@
       "title": "Two-step challenge",
       "description": "A one-time code after the password, checked as soon as it’s typed, or a recovery code.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18051,6 +18124,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -18063,8 +18141,6 @@
       "title": "Verify email",
       "description": "Enter the emailed code, or send a new one once the countdown ends.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18157,8 +18233,6 @@
       "title": "Accept invitation",
       "description": "Who invited you, to which workspace and role, with Accept or Decline and a wrong-account check.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18246,8 +18320,6 @@
       "title": "Workspace setup",
       "description": "Name and address, what it’s for, and who to invite, in three short steps.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18333,6 +18405,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -18345,8 +18422,6 @@
       "title": "Welcome checklist",
       "description": "The first screen of an empty workspace: the steps that make it useful, and how far along it is.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18409,8 +18484,6 @@
       "title": "Product tour",
       "description": "One hint at a time beside the control it explains, docked to the bottom on a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18468,8 +18541,6 @@
       "title": "Pricing",
       "description": "Three plans with a monthly or yearly switch, a feature comparison and common questions.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18545,6 +18616,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -18557,8 +18633,6 @@
       "title": "Checkout",
       "description": "Plan, seats, promo code, tax and total beside billing details, ready for your payment provider’s card fields.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18644,6 +18718,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -18656,8 +18735,6 @@
       "title": "Billing page",
       "description": "Current plan, usage meters, payment method, invoices to download, and a cancel flow that says what happens.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18783,6 +18860,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -18795,8 +18877,6 @@
       "title": "Profile",
       "description": "Photo, name, title and time zone with a save bar, and an email change confirmed by link.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -18914,8 +18994,6 @@
       "title": "Account security",
       "description": "Password, two-step verification, passkeys, and every signed-in device with sign-out.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19023,8 +19101,6 @@
       "title": "Notification preferences",
       "description": "What you hear about and where, as a matrix with whole-column switches, and an email digest.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19105,6 +19181,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -19117,7 +19198,6 @@
       "title": "Team members",
       "description": "Seats against the plan, then members to search, invite, change roles and remove.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19230,8 +19310,6 @@
       "title": "API keys",
       "description": "Create a key with access and expiry, see it once with Copy, and revoke it after a check.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19367,6 +19445,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -19379,8 +19462,6 @@
       "title": "Danger zone",
       "description": "Export data, transfer ownership, and delete the workspace after typing its name.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19488,8 +19569,6 @@
       "title": "Notification center",
       "description": "A bell with the unread count, opening a panel grouped by day, with tabs, mark all read and empty states.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19565,6 +19644,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -19577,8 +19661,6 @@
       "title": "Page not found",
       "description": "A 404 that offers a search and a way home.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19676,8 +19758,6 @@
       "title": "Server error",
       "description": "A 500 that says whose problem it is, retries, and gives a reference for support.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19775,8 +19855,6 @@
       "title": "Maintenance",
       "description": "Down for maintenance: why, until when, and that work is saved.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19874,8 +19952,6 @@
       "title": "Offline",
       "description": "No connection: what still works, and a way to try again.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -19973,8 +20049,6 @@
       "title": "No access",
       "description": "Who you’re signed in as, whose it is, and a request for access with a note.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20072,8 +20146,6 @@
       "title": "Empty states",
       "description": "First run, no results, filtered out and all done, each with its next step.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20131,8 +20203,6 @@
       "title": "Header",
       "description": "The mark, the main links with the current page marked, Sign in and the main action, folding into a menu on a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20215,8 +20285,6 @@
       "title": "Header with panels",
       "description": "Links that open panels of links with a line about each and a card at the end, by hover, click or arrow keys.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20299,8 +20367,6 @@
       "title": "Phone menu",
       "description": "The header on a phone: a Menu button opening a sheet with every link, grouped, and the actions in thumb reach.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20383,8 +20449,6 @@
       "title": "Hero, centered",
       "description": "The headline, a line on who it’s for, two actions and the product underneath, scaled from the real screen.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20482,8 +20546,6 @@
       "title": "Hero with screenshot",
       "description": "The words beside the product from 1024px, the product under them below, running past the column on wide screens.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20581,8 +20643,6 @@
       "title": "Hero with email",
       "description": "An email field in place of the buttons, checked as you fix it, with what happens next once it’s sent.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20680,8 +20740,6 @@
       "title": "Hero with logos",
       "description": "The headline and actions over a row of customers’ logos, sized so nothing moves as they load.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20779,8 +20837,6 @@
       "title": "Feature grid",
       "description": "Six short claims with an icon each, three to a row on a wide screen, one on a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20848,8 +20904,6 @@
       "title": "Features beside screens",
       "description": "One feature a row, its words and checks beside a real screen, the sides alternating on a wide screen.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20917,8 +20971,6 @@
       "title": "Feature cards",
       "description": "Cards of different sizes, the large ones holding a screen cropped at the card’s edge.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -20986,8 +21038,6 @@
       "title": "Feature tour",
       "description": "A row of tabs over one screen at a time, by click or arrow keys, with the feature’s words beside it.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21055,8 +21105,6 @@
       "title": "Logo cloud",
       "description": "Customers’ logos in a ruled grid, two to a row on a phone and six on a wide screen.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21149,8 +21197,6 @@
       "title": "Testimonials",
       "description": "Customers’ words in cards that pack into one, two or three columns, with name, role and company.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21243,8 +21289,6 @@
       "title": "Quote",
       "description": "One customer’s words, large, with who said it.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21337,8 +21381,6 @@
       "title": "Stats",
       "description": "Four numbers that back the claims, each with what it counts and where it comes from.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21431,8 +21473,6 @@
       "title": "Pricing section",
       "description": "The pricing block as one section of a page: plans side by side, monthly or yearly, the usual pick marked.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21508,6 +21548,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -21520,8 +21565,6 @@
       "title": "Questions",
       "description": "The questions people ask before they buy, beside the header on a wide screen, with a way to ask more.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21619,8 +21662,6 @@
       "title": "Call to action",
       "description": "The page’s last push: a headline, a line and two actions, in ink or on the panel.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21718,8 +21759,6 @@
       "title": "Newsletter",
       "description": "What arrives and how often, beside an email field that says when it worked.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21817,8 +21856,6 @@
       "title": "Comparison",
       "description": "Your product against the other ways to do the job, your column tinted, scrolling sideways on a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -21916,8 +21953,6 @@
       "title": "Integrations",
       "description": "What it connects to, each card a link to its setup, and a card to ask for one.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22015,8 +22050,6 @@
       "title": "Changelog",
       "description": "What shipped, newest first: the day and version beside a headline, a screen, and each change by kind.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22109,8 +22142,6 @@
       "title": "Blog index",
       "description": "The newest post across the top, the rest in a grid, each card one link with author, date and reading time.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22203,8 +22234,6 @@
       "title": "Blog post",
       "description": "An article at reading width with its sections listed beside it, marking the one you’re reading.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22302,8 +22331,6 @@
       "title": "Team",
       "description": "The people, two to a row on a phone and four on a wide screen, with a link to open roles.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22401,8 +22428,6 @@
       "title": "Contact form",
       "description": "A short form beside the other ways to reach you, checked on send, with a thank-you that says when to expect a reply.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22490,8 +22515,6 @@
       "title": "Footer",
       "description": "One row: the mark, a few links and the small print, wrapping on a phone.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22559,8 +22582,6 @@
       "title": "Footer with columns",
       "description": "A line on the product, a newsletter field, four columns of links and the legal links.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22628,8 +22649,6 @@
       "title": "Landing page",
       "description": "A whole page from the sections: header, hero, a tour of the real screens, features, numbers, customers, pricing, questions and footer.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -22772,8 +22791,6 @@
       "title": "SaaS dashboard",
       "description": "Run a SaaS business from one frame: revenue and accounts at a glance, every customer a click away in the side panel or a tab of their own, billing, and a status bar that says when it last synced.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -23322,6 +23339,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -23334,8 +23356,6 @@
       "title": "Chat",
       "description": "An assistant people talk to all day: answers that stream, cite their sources and open what they make beside the chat, projects with their own files, and a link to share.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -23819,6 +23839,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -23836,8 +23861,6 @@
       "title": "Task manager",
       "description": "Track a product team's work by keyboard: an inbox, a triage queue, cycles with a burn-up, projects with health updates, and saved views as a list, board or timeline.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -24401,6 +24424,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -24413,8 +24441,6 @@
       "title": "Company brain",
       "description": "A team’s pages in teamspaces, with blocks, databases and a wiki whose pages are verified by their owners, and AI that answers from it all with links to the sources.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -24983,6 +25009,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -24995,8 +25026,6 @@
       "title": "Workflow builder",
       "description": "Connect apps into workflows that run on their own: set up each step through Setup, Configure and Test, branch with rule-based paths, publish versions, and watch, filter and replay every run.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -25535,6 +25564,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -25552,8 +25586,6 @@
       "title": "Database",
       "description": "Linked tables in a typed grid with every field kind, saved views as a table, board, list, calendar or form, and records on their own pages.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -26067,6 +26099,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -26084,8 +26121,6 @@
       "title": "CRM",
       "description": "Work a sales pipeline: deals by stage with totals and a weighted forecast, companies and people tied together, every touch on a timeline, and reports.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -26654,6 +26689,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Dropzone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Dropzone.ts"
@@ -26681,8 +26721,6 @@
       "title": "Analytics dashboard",
       "description": "See how a product is doing and why: key numbers against the period before, charts you can click into, funnels, retention, users and events, all narrowed to one segment.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -27181,6 +27219,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -27193,8 +27236,6 @@
       "title": "Inkwell",
       "description": "Get to inbox zero calmly: a split inbox, triage from the keyboard, snooze, labels and search, compose windows that never lose a draft, and Undo for everything, sending included.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -27668,6 +27709,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -27685,8 +27731,6 @@
       "title": "Scheduling",
       "description": "A team calendar and public booking pages: a week of everyone's events to drag and resize, a time that works across time zones, and links people book you on.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -28165,6 +28209,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -28177,8 +28226,6 @@
       "title": "Storefront",
       "description": "A shop and its admin: browse, filter and buy with a bag that answers at once, a checkout that ships anywhere, and the orders, products and discounts behind it.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -28832,6 +28879,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Dropzone.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Dropzone.ts"
@@ -28859,8 +28911,6 @@
       "title": "Helpdesk",
       "description": "Answer customers from one queue: every ticket against its SLA, replies and internal notes, macros and a drafted reply from the knowledge base, and reports on how fast and how well.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -29579,6 +29629,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -29596,8 +29651,6 @@
       "title": "Agent development environment",
       "description": "Run several coding agents at once, each on its own branch: watch them work, review their changes with comments on lines, and ship each through checks to a merge.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -30041,6 +30094,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -30058,8 +30116,6 @@
       "title": "Work",
       "description": "Hand an agent an outcome: it plans, works in your files, browser and apps, asks before anything goes out, and hands back a file you open, page through and download.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -30483,6 +30539,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -30500,8 +30561,6 @@
       "title": "Team assistant",
       "description": "Channels and threads where a team mentions its agent, watches it reply, approves its changes, and tunes its settings.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -30915,6 +30974,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -30932,8 +30996,6 @@
       "title": "Team chat",
       "description": "Channels, DMs, threads, huddles and agents for a company that talks all day: canvases and lists beside the talk, messages sent later, and summaries when you fall behind.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -31482,6 +31544,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -31499,8 +31566,6 @@
       "title": "Bots",
       "description": "Bots you make from a sentence and message like coworkers: each with a role, a schedule and tools, reporting back with charts you can follow up on.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -32039,6 +32104,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/upload/Receive.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/Receive.ts"
@@ -32056,8 +32126,6 @@
       "title": "Design",
       "description": "Design screens with people and agents on an infinite canvas: edit layers in the inspector, reuse components and variants, ask an agent for a screen and watch it draw, prototype, comment, and hand off in inspect mode.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -32431,6 +32499,11 @@
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         },
         {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        },
+        {
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
@@ -32443,8 +32516,6 @@
       "title": "Whiteboard",
       "description": "Think together on an infinite board: hand-drawn shapes and arrows that stay attached, sticky notes, frames that present as slides, live cursors to follow, and an assistant that drafts diagrams.",
       "dependencies": [
-        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
@@ -32831,6 +32902,11 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         },
         {
           "path": "src/variants.ts",

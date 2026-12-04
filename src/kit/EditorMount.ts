@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { color, corner } from "../tokens.stylex.ts"
@@ -361,7 +361,9 @@ const drawBlock = (block: Block, first: boolean, number: number | undefined, hid
 			return node
 		}
 		case "todo": {
-			const box = marker(block)
+			// a label, so a press anywhere on the marker checks the box
+			const box = el("label", classOf(...markerStyle(block), blockStyles.checkMarker))
+			box.contentEditable = "false"
 			const input = el("input", classOf(blockStyles.check))
 			input.type = "checkbox"
 			input.checked = block.checked === true

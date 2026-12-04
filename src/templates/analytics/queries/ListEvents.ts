@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { EventSummary, ReportArgs, ReportsTag } from "../domain/Analytics.ts"
 import { Analytics } from "../services/Analytics.ts"

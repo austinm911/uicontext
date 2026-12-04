@@ -1,5 +1,5 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Can } from "../domain/Permission.ts"
@@ -120,7 +120,7 @@ const styles = stylex.create({
 		gap: space.sm,
 		minWidth: 0,
 		maxWidth: "100%",
-		height: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -166,7 +166,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		flexShrink: 0,
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -190,8 +190,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: space.xs,
-		height: { default: 28, "@media (pointer: coarse)": 40 },
-		minWidth: { default: 28, "@media (pointer: coarse)": 40 },
+		height: { default: 28, "@media (pointer: coarse)": density.control },
+		minWidth: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.tag,
