@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut } from "../../kit/AppShell.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
+import { formatCount, formatNumber } from "../../domain/Format.ts"
 
 // The frame every template shares: the app shell (rail, a resizable sidebar that turns into a drawer
 // on narrow frames, tabs, the page, a side panel and a status bar; every region but the page is
@@ -33,7 +34,8 @@ export const frame = stylex.create({
 		minHeight: 52, paddingBlock: space.sm, paddingInline: { default: space.xl, [narrow]: space.lg },
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
 	},
-	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
+	// the trail keeps room for the current page's name; the actions give way first
+	trail: { display: "flex", alignItems: "center", gap: space.sm, minWidth: "min(7rem, 40%)", color: color.muted, fontSize: font.sm, whiteSpace: "nowrap", overflow: "hidden" },
 	trailLink: { color: { default: color.muted, ":hover": color.fg }, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
 	// one crumb and its separator, on one line; only the current page's label shrinks
@@ -42,7 +44,7 @@ export const frame = stylex.create({
 	trailHide: { display: { default: "flex", [narrow]: "none" } },
 	trailCurrent: { color: color.fg, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
 	trailSep: { color: color.faint },
-	actions: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minWidth: 0 },
+	actions: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.sm, flexShrink: 1, minWidth: 0 },
 	heading: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md,
 		paddingTop: space.xl, paddingBottom: space.md, paddingInline: { default: space.xl, [narrow]: space.lg } },
 	title: { fontSize: font.xl, lineHeight: 1.2, fontWeight: 600, letterSpacing: "-0.01em", margin: 0 },
@@ -243,7 +245,7 @@ export const TemplateFrame = <
 			? h.span.attrs({ "aria-hidden": "true", class: sx(side.dot).class, style: `background-color:${item.dot}` })
 			: item.icon !== undefined && TemplateIcon(h, item.icon),
 		h.span.attrs(sx(side.linkLabel)).children(item.label),
-		item.count !== undefined && h.span.attrs({ "aria-label": `${item.count} ${item.count === 1 ? "item" : "items"}`, ...sx(side.count) }).children(String(item.count)),
+		item.count !== undefined && h.span.attrs({ "aria-label": `${formatCount(item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
 	)
 	return AppShell(h, {
 		props: {
@@ -298,9 +300,11 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(h: Ht
 		h.nav.attrs({ "aria-label": "Breadcrumb", ...sx(frame.trail) }).children(
 			options.trail.map((crumb, index) => {
 				const last = index === options.trail.length - 1
-				const early = index < options.trail.length - 2
-				// on narrow frames the early crumbs hide, and so does the separator that led to them
-				const leads = early === false && index === options.trail.length - 2 && index > 0
+				// on narrow frames the early crumbs hide, and so does a section name that links nowhere, so
+				// the current page's name has the room; each separator hides with what it follows
+				const hides = (at: number) => at < options.trail.length - 2 || (at < options.trail.length - 1 && options.trail[at]!.href === undefined)
+				const early = hides(index)
+				const leads = index > 0 && !early && hides(index - 1)
 				return h.span.key(`${index}`).attrs(sx(frame.crumb, last && frame.crumbLast, early && frame.trailHide)).children(
 					index > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(frame.trailSep, leads && frame.trailHide) }).children("/"),
 					last || crumb.href === undefined

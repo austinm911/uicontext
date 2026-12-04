@@ -9,7 +9,7 @@ import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
-import { personaColor, personaMotion } from "./persona.stylex.ts"
+import { personaColor } from "./persona.stylex.ts"
 
 // K-AGENT-CREATE: make a new agent the way you'd add a contact. Its face first, big, changing as you
 // pick a color and a shape; then a name, and Get started. Below, suggestions for common jobs: one
@@ -85,7 +85,7 @@ const styles = stylex.create({
 		paddingBlock: { default: 48, "@container (max-width: 520px)": space.xl }, boxSizing: "border-box" },
 	form: { display: "flex", flexDirection: "column", alignItems: "center", gap: space.xl, width: "min(100%, 26rem)" },
 	stage: { display: "grid", placeItems: "center", width: 136, height: 136, borderRadius: 36, backgroundColor: color.raised },
-	face: { transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: personaMotion.easeOut },
+	face: { transitionProperty: "transform", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut },
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minWidth: 0 },
 	legend: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	swatch: {
@@ -94,7 +94,7 @@ const styles = stylex.create({
 		boxShadow: { default: `inset 0 0 0 1px rgb(0 0 0 / 0.08)`, ":checked": `0 0 0 2px ${color.panel}, 0 0 0 4px ${color.fg}` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 5,
 		transitionProperty: "transform, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.9)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	shape: {
 		position: "relative", display: "grid", placeItems: "center", width: { default: 40, "@media (pointer: coarse)": 44 },
@@ -102,7 +102,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover": color.hover },
 		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.92)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	shapeOn: { boxShadow: `inset 0 0 0 2px ${color.fg}`, backgroundColor: { default: color.raised, ":hover": color.raised } },
 	radio: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
@@ -120,7 +120,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "border-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.98)" },
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},
 	cardOn: { borderColor: { default: color.fg, ":hover": color.fg } },
 	cardText: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 },

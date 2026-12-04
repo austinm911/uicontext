@@ -3,33 +3,41 @@ import * as stylex from "@stylexjs/stylex"
 import type { Outcome } from "../../../domain/Outcome.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { Approval } from "../../../kit/Approval.ts"
-import { FileCard } from "../../../kit/FileList.ts"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../kit/Messaging.ts"
 import { PersonaAvatar } from "../../../kit/Persona.ts"
 import { Prose } from "../../../kit/Prose.ts"
 import { Thinking } from "../../../kit/Stream.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { type Agent, type Entry, timeZone } from "../domain/Agent.ts"
-import { agentHref, routineHref } from "../routes.ts"
+import { TemplateIcon } from "../../shared/Frame.ts"
+import { type Bot, type Entry, type Report, timeZone } from "../domain/Bot.ts"
+import { botHref, reportHref, routineHref } from "../routes.ts"
+import { ReportCard } from "./Report.ts"
+import { tint } from "./tint.ts"
 
-// One agent's conversation, as a messaging app draws it: your messages in ink on the end side, the
-// agent's in gray on the start side, files as cards, what happened as quiet lines, and cards that
-// wait on you. A divider marks each time the conversation picks up after an hour. While the agent
-// works, its face moves and one shimmering line says what it's on; the steps themselves stay off
-// the page.
+// A conversation with one bot or several, drawn like messaging a coworker: your messages in ink on
+// the end side, each bot's in a wash of its own color on the start side, under its face and name
+// when more than one bot talks. Reports arrive as cards you can open or follow up on, and a
+// follow-up shows the report it answers. Quiet lines say what happened ("Handed to Wren"), and cards
+// with outside impact wait on you. While a bot works, its face moves and one line says what it's on.
 
 const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", gap: space.lg, margin: 0, padding: 0, listStyle: "none",
-		width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
+		width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
 		paddingTop: space.xl, paddingBottom: space.lg, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
 	item: { display: "flex", flexDirection: "column", minWidth: 0 },
+	speaker: { display: "flex", alignItems: "center", gap: space.sm, marginBottom: space.xs, color: color.muted, fontSize: font.xs, fontWeight: 600, textDecoration: "none" },
+	speakerName: { color: color.fg },
 	// stretched, so a bubble's 75% is of the thread, not of a box that shrank to the bubble
-	files: { display: "flex", flexDirection: "column", alignItems: "flex-start", alignSelf: "stretch", gap: 3 },
+	stack: { display: "flex", flexDirection: "column", alignItems: "flex-start", alignSelf: "stretch", gap: space.sm },
 	working: { display: "flex", alignItems: "center", gap: space.md, minHeight: 32 },
 	stopped: { margin: 0, color: color.faint, fontSize: font.sm },
 	card: { width: "min(100%, 30rem)" },
 	prose: { fontSize: 15, lineHeight: 1.45, overflowWrap: "break-word" },
+	quote: { display: "flex", alignItems: "center", gap: space.xs, alignSelf: "flex-end", maxWidth: "75%", marginBottom: space.xs, color: color.muted, fontSize: font.xs,
+		textDecoration: { default: "none", ":hover": "underline" }, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
+	quoteText: { overflow: "hidden", textOverflow: "ellipsis" },
+	mineStack: { display: "flex", flexDirection: "column", alignSelf: "stretch", alignItems: "flex-end" },
 })
 
 const hour = 60 * 60 * 1000
@@ -44,14 +52,15 @@ export const dividerLabel = (at: string, now: string) => {
 	return `${when}, ${time}`
 }
 
+type Reply = Extract<Entry, { _tag: "Reply" }>
 type Block =
 	| { readonly _tag: "Divider"; readonly key: string; readonly at: string }
 	| { readonly _tag: "Mine"; readonly key: string; readonly entries: ReadonlyArray<Extract<Entry, { _tag: "Person" }>> }
-	| { readonly _tag: "Theirs"; readonly key: string; readonly entries: ReadonlyArray<Extract<Entry, { _tag: "Reply" }>> }
+	| { readonly _tag: "Theirs"; readonly key: string; readonly from: string; readonly entries: ReadonlyArray<Reply> }
 	| { readonly _tag: "Event"; readonly key: string; readonly entry: Extract<Entry, { _tag: "Event" }> }
 	| { readonly _tag: "Action"; readonly key: string; readonly entry: Extract<Entry, { _tag: "Action" }> }
 
-/** Entries as blocks: runs from one side become one group, with a divider after an hour's quiet. */
+/** Entries as blocks: a run from one speaker becomes one group, with a divider after an hour's quiet. */
 export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> => {
 	const blocks: Array<Block> = []
 	let last: number | undefined
@@ -61,11 +70,11 @@ export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> =>
 		last = at
 		const prev = blocks.at(-1)
 		if (entry._tag === "Person") {
-			if (prev?._tag === "Mine") blocks[blocks.length - 1] = { ...prev, entries: [...prev.entries, entry] }
+			if (prev?._tag === "Mine" && entry.about === undefined) blocks[blocks.length - 1] = { ...prev, entries: [...prev.entries, entry] }
 			else blocks.push({ _tag: "Mine", key: entry.id, entries: [entry] })
 		} else if (entry._tag === "Reply") {
-			if (prev?._tag === "Theirs") blocks[blocks.length - 1] = { ...prev, entries: [...prev.entries, entry] }
-			else blocks.push({ _tag: "Theirs", key: entry.id, entries: [entry] })
+			if (prev?._tag === "Theirs" && prev.from === entry.from) blocks[blocks.length - 1] = { ...prev, entries: [...prev.entries, entry] }
+			else blocks.push({ _tag: "Theirs", key: entry.id, from: entry.from, entries: [entry] })
 		} else if (entry._tag === "Event") blocks.push({ _tag: "Event", key: entry.id, entry })
 		else blocks.push({ _tag: "Action", key: entry.id, entry })
 	}
@@ -73,48 +82,73 @@ export const blocksOf = (entries: ReadonlyArray<Entry>): ReadonlyArray<Block> =>
 }
 
 export const Conversation = <M>(h: Html.H<M>, options: {
-	readonly agent: Agent
+	readonly label: string
 	readonly entries: ReadonlyArray<Entry>
+	readonly bots: ReadonlyArray<Bot>
+	readonly reports: ReadonlyArray<Report>
 	readonly now: string
-	/** every agent's name, to pick out @mentions */
-	readonly names: ReadonlyArray<string>
-	readonly answer: (entry: string, choice: string) => M
+	/** several bots talk here: show each one's face and name */
+	readonly group: boolean
+	readonly answer?: (entry: string, choice: string) => M
+	readonly followUp?: (report: string) => M
 	/** the answer in flight or refused, by card */
 	readonly outcomes: Readonly<Record<string, Outcome>>
 }) => {
-	const { agent } = options
-	const actor = { id: agent.id, name: agent.name, kind: "agent" as const }
-	return h.ol.attrs({ "aria-label": `Conversation with ${agent.name}`, ...sx(styles.list) }).children(blocksOf(options.entries).map((block) => {
+	const botOf = (id: string) => options.bots.find((b) => b.id === id)
+	const reportOf = (id: string | undefined) => (id === undefined ? undefined : options.reports.find((r) => r.id === id))
+	const names = options.bots.map((b) => b.name)
+	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(blocksOf(options.entries).map((block) => {
 		switch (block._tag) {
 			case "Divider":
 				return h.li.key(block.key).attrs(sx(styles.item)).children(TimeDivider(h, dividerLabel(block.at, options.now), block.at))
-			case "Mine":
-				return h.li.key(block.key).attrs(sx(styles.item)).children(BubbleGroup(h, {
-					mine: true,
-					children: block.entries.map((entry) => Bubble(h, { mine: true, text: entry.text, mentions: options.names }).key(entry.id)),
-				}))
-			case "Theirs":
-				return h.li.key(block.key).attrs(sx(styles.item)).children(BubbleGroup(h, {
-					children: block.entries.map((entry) => h.div.key(entry.id).attrs(sx(styles.files)).children(
-						entry.text !== ""
-							? Bubble(h, { children: [Prose(h, entry.text, { style: styles.prose })] })
-							: entry.status === "working"
-								? h.div.attrs({ "aria-live": "polite", ...sx(styles.working) }).children(
-									PersonaAvatar(h, { persona: agent.persona, size: "sm", state: "working" }),
-									Thinking(h, `${entry.doing ?? "Thinking"}…`),
-								)
-								: entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
-						entry.text !== "" && entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
-						entry.files.map((file) => FileCard(h, {
-							file: { id: file.id, name: file.name, size: file.size, ...(file.detail === undefined ? {} : { detail: file.detail }), href: `data:text/plain,${encodeURIComponent(file.name)}` },
-							locale: "en-US",
-						})
-							.key(file.id)),
-					)),
-				}))
+			case "Mine": {
+				const about = reportOf(block.entries[0]?.about)
+				return h.li.key(block.key).attrs(sx(styles.item, styles.mineStack)).children(
+					about !== undefined && h.a.attrs({ href: reportHref(about.bot, about.id), ...sx(styles.quote) }).children(
+						TemplateIcon(h, "back", 12),
+						h.span.attrs(sx(styles.quoteText)).children(`Re: ${about.title}`),
+					),
+					BubbleGroup(h, {
+						mine: true,
+						children: block.entries.map((entry) => Bubble(h, { mine: true, text: entry.text, mentions: names }).key(entry.id)),
+					}),
+				)
+			}
+			case "Theirs": {
+				const bot = botOf(block.from)
+				const bubble = bot === undefined ? undefined : tint[bot.persona.color]
+				return h.li.key(block.key).attrs(sx(styles.item)).children(
+					options.group && bot !== undefined && h.a.attrs({ href: botHref(bot.id), ...sx(styles.speaker) }).children(
+						PersonaAvatar(h, { persona: bot.persona, size: "xs" }),
+						h.span.attrs(sx(styles.speakerName)).children(bot.name),
+						bot.role,
+					),
+					BubbleGroup(h, {
+						children: block.entries.map((entry) => {
+							const report = reportOf(entry.report)
+							return h.div.key(entry.id).attrs(sx(styles.stack)).children(
+								entry.text !== ""
+									? Bubble(h, { style: bubble, children: [Prose(h, entry.text, { style: styles.prose })] })
+									: entry.status === "working"
+									? h.div.attrs({ "aria-live": "polite", ...sx(styles.working) }).children(
+										bot !== undefined && PersonaAvatar(h, { persona: bot.persona, size: "sm", state: "working" }),
+										Thinking(h, `${bot?.name ?? "Bot"} · ${entry.doing ?? "Thinking"}…`),
+									)
+									: entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
+								entry.text !== "" && entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
+								report !== undefined && bot !== undefined && ReportCard(h, { report, bot: botOf(report.bot) ?? bot, now: options.now, ...(options.followUp === undefined ? {} : { onFollowUp: options.followUp(report.id) }) }),
+							)
+						}),
+					}),
+				)
+			}
 			case "Event": {
 				const { entry } = block
-				const href = entry.routine !== undefined ? routineHref(agent.id, entry.routine) : entry.agent !== undefined ? agentHref(entry.agent) : undefined
+				// a routine opens in its bot's panel: the bot this conversation is with
+				const routineBot = entry.routine === undefined ? undefined : entry.bot ?? firstBot(options.entries)
+				const href = entry.routine !== undefined && routineBot !== undefined
+					? routineHref(routineBot, entry.routine)
+					: entry.bot !== undefined ? botHref(entry.bot) : undefined
 				return h.li.key(block.key).attrs(sx(styles.item)).children(ThreadEvent(h, {
 					text: entry.text, icon: entry.icon,
 					...(entry.subject === undefined ? {} : { subject: entry.subject }),
@@ -123,16 +157,21 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 			}
 			case "Action": {
 				const { entry } = block
+				const bot = botOf(entry.from)
 				return h.li.key(block.key).attrs(sx(styles.item, styles.card)).children(Approval(h, {
 					key: entry.id,
 					props: {
-						id: entry.id, title: entry.title, fields: entry.fields, digest: entry.id, actor, choices: entry.choices,
+						id: entry.id, title: entry.title, fields: entry.fields, digest: entry.id, choices: entry.choices,
+						actor: { id: entry.from, name: bot?.name ?? "Bot", kind: "agent" },
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
-						can: ["answer"], state: entry.state, timeZone, locale: "en-US", outcome: options.outcomes[entry.id] ?? null,
+						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
-					onEmit: { Chose: ({ choice }) => options.answer(entry.id, choice) },
+					onEmit: { Chose: ({ choice }) => options.answer?.(entry.id, choice) },
 				}))
 			}
 		}
 	}))
 }
+
+/** The bot a direct conversation is with: whoever replied first. */
+const firstBot = (entries: ReadonlyArray<Entry>) => entries.find((e): e is Reply => e._tag === "Reply")?.from

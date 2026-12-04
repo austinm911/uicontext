@@ -11,6 +11,7 @@ import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
 import { Actor } from "../domain/Actor.ts"
 import { formatTime } from "../domain/Time.ts"
+import { formatNumber } from "../domain/Format.ts"
 
 // K-INBOX: the things that changed or wait on the person, each linking to its object. Rows are
 // links (so opening one is a real navigation, middle-click included) in a list with one Tab stop:
@@ -583,7 +584,7 @@ export const Inbox = Html.component({
 					...sx(styles.tab, model.view === view && styles.tabOn),
 				})
 				.on("click", InboxMessage.ChoseView({ view }))
-				.children(label, count > 0 && h.span.attrs(sx(styles.count)).children(String(count)))
+				.children(label, count > 0 && h.span.attrs(sx(styles.count)).children(formatNumber(count)))
 
 		const rowView = (item: InboxItem) => {
 			const popoverId = h.id("snooze", item.id)

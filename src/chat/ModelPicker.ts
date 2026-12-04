@@ -107,6 +107,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	disabled: { opacity: 0.5, cursor: "not-allowed" },
+	// the name keeps its width; a crowded toolbar wraps instead, and only a name wider than the row ends in an ellipsis
+	wrap: { display: "flex", flexShrink: 0, maxWidth: "100%" },
 	triggerName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	chevron: { flexShrink: 0, width: 12, height: 12, color: color.muted },
 	positioner: { margin: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent", outline: "none" },
@@ -277,7 +279,7 @@ export const ModelPicker = Html.component({
 				Settled: () => undefined,
 			},
 			view: (menu) =>
-				h.div.children(
+				h.div.attrs(sx(styles.wrap)).children(
 					menu
 						.trigger({ element: h.button })
 						.attrs({

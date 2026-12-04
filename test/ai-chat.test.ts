@@ -7,7 +7,7 @@ import { promptOf } from "../src/chat/PromptSuggestions.ts"
 import { speakable } from "../src/chat/ReadAloud.ts"
 import { contextShare, costTier, estimateTokens, formatTokens, priceText } from "../src/domain/Chat.ts"
 import { pathOf, siblingOf, titleFrom, type ChatNode } from "../src/templates/ai-chat/domain/Chat.ts"
-import { Chats } from "../src/templates/ai-chat/services/Chats.ts"
+import { Chats, ChatsFixture } from "../src/templates/ai-chat/services/Chats.ts"
 import { answerTo, kindOf } from "../src/templates/ai-chat/services/answers.ts"
 import { chunksFor, models, suggestions } from "../src/templates/ai-chat/services/seed.ts"
 import { SampleLatency } from "../src/templates/shared/sample.ts"
@@ -222,6 +222,20 @@ describe("sample Chats service", () => {
 			yield* chats.unshare("webhook-retries")
 			expect((yield* chats.conversation("webhook-retries")).link).toBeNull()
 		})))
+
+	it("starts from the stress case or an empty account", async () => {
+		const listOf = (fixture: "worst" | "empty") => Effect.runPromise(Effect.gen(function* () {
+			const chats = yield* Chats
+			return { list: yield* chats.list, project: fixture === "worst" ? yield* chats.project("board") : undefined }
+		}).pipe(Effect.provide(Chats.sample), Effect.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(ChatsFixture, fixture)))))
+		const worst = await listOf("worst")
+		expect(worst.list.conversations.length).toBeGreaterThan(200)
+		expect(worst.list.conversations.map((c) => c.title)).toContain("J")
+		expect(worst.list.projects.map((p) => p.name)).toContain("مشروع إطلاق التطبيق في الرياض")
+		expect(worst.project?.files).toHaveLength(14)
+		const empty = await listOf("empty")
+		expect(empty.list).toEqual({ conversations: [], projects: [] })
+	})
 })
 
 describe("answers that make things, research and fit the question", () => {

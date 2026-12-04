@@ -1,4 +1,4 @@
-import type { Screen } from "./Agent.ts"
+import type { Screen } from "./Bot.ts"
 
 // The sample computer's screen, drawn as an image: a browser window on the agent's own wallpaper,
 // open on the page it's reading, with that line highlighted and its cursor beside it. A real backend

@@ -154,6 +154,7 @@ export const PieChart = Html.component({
 			if (key === "Escape") return $.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(PieChartEvents.Highlighted({ id: null }))
 			if (key === "Enter" || key === " ") return $.model.active === null ? $.model : $.emit(PieChartEvents.Selected({ id: $.model.active }))
 			const at = shown.findIndex((d) => d.id === $.model.active)
+			// physical arrows: slices run clockwise in every direction, and Right turns the way they are drawn
 			const step = stepFor(key === "ArrowDown" ? "ArrowRight" : key === "ArrowUp" ? "ArrowLeft" : key, at < 0 ? null : at, shown.length)
 			const next = step === undefined ? undefined : shown[step]
 			return next === undefined ? $.model : $.evolve({ active: next.id, keyboard: true }).emit(PieChartEvents.Highlighted({ id: next.id }))

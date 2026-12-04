@@ -45,6 +45,7 @@ import {
 	trashSeed,
 	versionsSeed,
 } from "./seed.ts"
+import { worstCollections, worstPages, worstSharing, worstTeamspaces, worstThreads, worstTrash } from "./worst.ts"
 
 // Every read and write the company brain makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Docs` (over HTTP, a
@@ -59,6 +60,11 @@ export interface TeamspaceChange {
 	readonly remove?: string
 	readonly add?: string
 }
+
+/** Which sample the in-memory service starts from; tests provide `Layer.succeed(DocsFixture, "worst")`. */
+export const DocsFixture: Context.Reference<"sample" | "worst"> = Context.Reference<"sample" | "worst">("doc-workspace/DocsFixture", {
+	defaultValue: () => "sample",
+})
 
 export class Docs extends Context.Service<Docs, {
 	/** the sidebar's tree, the teamspaces and each page's facts */
@@ -120,7 +126,10 @@ export class Docs extends Context.Service<Docs, {
 	// teamspaces
 	readonly editTeamspace: (id: string, change: TeamspaceChange) => Effect.Effect<void>
 }>()("doc-workspace/Docs") {
-	/** An in-memory workspace with sample pages, and a short delay on every call. */
+	/**
+	 * An in-memory workspace with sample pages, and a short delay on every call. `DocsFixture`, or in
+	 * development `?fixture=worst` in the page's URL, starts from the stress case instead.
+	 */
 	static readonly sample = Layer.effect(Docs, Effect.gen(function* () {
 		interface State {
 			readonly pages: ReadonlyArray<Page>
@@ -143,18 +152,19 @@ export class Docs extends Context.Service<Docs, {
 			readonly next: number
 		}
 		const time = yield* sampleTime
+		const worst = wantsWorstCase() || (yield* Effect.service(DocsFixture)) === "worst"
 		const started = new Date(yield* Clock.currentTimeMillis).toISOString()
 		const state = yield* Ref.make<State>({
-			pages: pagesSeed(time),
-			favorites: favoritesSeed,
-			trash: trashSeed(time),
-			collections: collectionsSeed(time),
-			threads: threadsSeed(time).map((thread) => ({ page: commentedPage, thread })),
+			pages: worst ? worstPages(time) : pagesSeed(time),
+			favorites: worst ? [...favoritesSeed, "p-deep-12", "p-w-links"] : favoritesSeed,
+			trash: worst ? worstTrash(time) : trashSeed(time),
+			collections: worst ? worstCollections(time) : collectionsSeed(time),
+			threads: (worst ? worstThreads(time) : threadsSeed(time)).map((thread) => ({ page: commentedPage, thread })),
 			anchors: anchorsSeed.map((comment) => ({ page: commentedPage, comment })),
-			sharing: sharingSeed,
+			sharing: worst ? worstSharing : sharingSeed,
 			edited: editedSeed(time),
 			daily: {},
-			teamspaces: teamspacesSeed,
+			teamspaces: worst ? worstTeamspaces : teamspacesSeed,
 			recent: recentSeed,
 			chat: [],
 			versions: {},
@@ -470,6 +480,9 @@ export class Docs extends Context.Service<Docs, {
 
 /** The block mentions `page`. */
 const linksTo = (block: Block, page: string) => block.content.some((inline) => inline.mention?.kind === "page" && inline.mention.id === page)
+
+const wantsWorstCase = () =>
+	import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("fixture") === "worst"
 
 /** The implementation the app runs. Swap in your backend's Layer here. */
 export const DocsLive = Docs.sample

@@ -9,6 +9,7 @@ import { Popover } from "../../../Popover.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
 import { me, nameOf, people, Verification } from "../domain/Doc.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // A wiki page's trust: who owns it, and whether someone verified it is still right, and until when.
 // The badge opens "Verify page": for 90 days, for 30 days, with no end, or until a picked date. A
@@ -161,7 +162,7 @@ export const VerifiedBadge = Html.component({
 			mine && (state === "expired" || state === "expiring") && h.div.attrs({ role: "note", ...sx(styles.reminder) }).children(
 				h.p.attrs(sx(styles.reminderText)).children(state === "expired"
 					? "Your verification of this page has run out. Check it’s still right, then verify it again."
-					: `Your verification of this page runs out in ${left} ${left === 1 ? "day" : "days"}. Check it’s still right, then verify it again.`),
+					: `Your verification of this page runs out in ${formatCount(left, "day")}. Check it’s still right, then verify it again.`),
 				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", VerifiedBadgeMessage.ClickedVerifyFor({ days: 90 })).children("Verify for 90 days"),
 			),
 			h.div.attrs(sx(styles.row)).children(

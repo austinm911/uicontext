@@ -145,7 +145,7 @@ const styles = stylex.create({
 		borderWidth: 0, borderRadius: radius.md, backgroundColor: { default: "transparent", [hover]: { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
-		transform: { default: "none", ":active": "scale(0.99)" },
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut },
 	rowCurrent: { backgroundColor: { default: color.selected, [hover]: { default: color.selected, ":hover": color.selected } } },
 	rowText: { display: "grid", minWidth: 0, flexGrow: 1, lineHeight: 1.3 },
@@ -153,7 +153,7 @@ const styles = stylex.create({
 	rowMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	risk: { flexShrink: 0, width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.danger },
 	account: { display: "grid", placeItems: "center", borderRadius: radius.full, textDecoration: "none", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
-		transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform", transitionDuration: motion.fast },
+		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast },
 	statusBits: { display: "flex", alignItems: "center", gap: space.md },
 })
 
@@ -162,7 +162,7 @@ export const DashboardNoDeps = Html.component({
 	props: Schema.Struct({
 		route: Schema.optional(DashboardRoute),
 		/** the sample to start from, for a preview: the stress case; read where the service is built */
-		fixture: Schema.optional(Schema.Literals(["sample", "worst"])),
+		fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
 	}),
 	model: DashboardModel,
 	message: DashboardMessage,
@@ -345,7 +345,7 @@ export const DashboardNoDeps = Html.component({
 export const DashboardApp = DashboardNoDeps.pipe(Component.provide(Layer.mergeAll(ListCustomers.layer, ListNotices.layer, SyncNow.layer).pipe(Layer.provideMerge(DashboardLive))))
 
 /** The whole app on its own in-memory Router, starting at `route` (the overview by default). */
-export const DashboardTemplate = DashboardApp.pipe(Component.provide((props: { readonly route?: DashboardRoute | undefined; readonly fixture?: "sample" | "worst" | undefined }) =>
+export const DashboardTemplate = DashboardApp.pipe(Component.provide((props: { readonly route?: DashboardRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
 	props.fixture === undefined
 		? Router.memory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) })
 		: Layer.mergeAll(Router.memory({ routes: DashboardRoute, url: DashboardRoute.print(props.route ?? DashboardRoute.Overview()) }), Layer.succeed(DashboardFixture, props.fixture))))

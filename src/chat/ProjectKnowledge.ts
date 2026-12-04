@@ -5,7 +5,9 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { KnowledgeFile } from "../domain/Chat.ts"
-import { formatCount, middleTruncate } from "../domain/Format.ts"
+import { formatCount } from "../domain/Format.ts"
+import { formatBytes } from "../domain/Upload.ts"
+import { FileName } from "../kit/FileList.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
@@ -94,8 +96,8 @@ export const fileKind = (name: string, type?: string) =>
 	(/\.([a-z0-9]{1,5})$/iu.exec(name)?.[1] ?? type?.split("/")[1] ?? "file").slice(0, 4).toUpperCase()
 
 /** "1.2 MB" */
-export const fileSize = (bytes: number) =>
-	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+/** A file's size as people read it: "46 MB", "1.2 GB". */
+export const fileSize = (bytes: number) => formatBytes(bytes)
 
 const styles = stylex.create({
 	card: {
@@ -364,11 +366,11 @@ export const ProjectKnowledge = Html.component({
 					: h.ul.key("files").attrs({ "aria-label": "Files", ...sx(styles.files) }).children(
 						...p.files.map((f) => {
 							const kind = fileKind(f.name, f.type)
-							const short = middleTruncate(f.name, 34)
 							return h.li.key(f.id).attrs(sx(styles.row)).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge, kind === "PDF" && styles.pdf, (kind === "DOC" || kind === "DOCX") && styles.doc, (kind === "CSV" || kind === "XLSX") && styles.sheet) }).children(kind),
 								h.span.attrs(sx(styles.fileText)).children(
-									h.span.attrs({ title: short === f.name ? undefined : f.name, ...sx(styles.fileName) }).children(short),
+									// cut in the middle at whatever width the card has, so the version and extension stay
+									FileName(h, f.name, styles.fileName),
 									h.span.attrs(sx(styles.fileMeta)).children(`${fileSize(f.size)} · Added ${relativeTime(f.addedAt, p.now)}`),
 								),
 								h.button

@@ -80,6 +80,7 @@ const styles = stylex.create({
 		fontWeight: 600,
 		letterSpacing: "-0.02em",
 		lineHeight: 1.1,
+		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 		minWidth: 0,
 		overflow: "hidden",
@@ -98,7 +99,9 @@ const styles = stylex.create({
 	placeholder: {
 		display: "block",
 		inlineSize: "60%",
-		blockSize: 28,
+		// the value's own line box, so the card keeps its height when the number replaces it
+		fontSize: { default: font.xxl, "@container (max-width: 180px)": font.xl },
+		blockSize: "1.1em",
 		borderRadius: radius.sm,
 		backgroundColor: color.hover,
 		transitionProperty: "opacity",
@@ -129,7 +132,8 @@ export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
 			: `${direction === "up" ? "Up" : "Down"} ${formatShort(Math.abs(change.value), changeFormat, locale)} ${change.period}${verdict}`
 	const label = options.href === undefined ? options.label : h.a.attrs({ href: options.href, ...sx(styles.link) }).children(options.label)
 	return h.div.attrs(sx(styles.root, options.style)).children(
-		h.p.attrs(sx(styles.label)).children(label),
+		// clamped to two lines in a narrow card; the title holds the whole label
+		h.p.attrs({ title: options.label, ...sx(styles.label) }).children(label),
 		h.div.attrs(sx(styles.row)).children(
 			options.loading === true
 				? h.span.attrs({ role: "status", "aria-label": `Loading ${options.label}`, ...sx(styles.placeholder) })

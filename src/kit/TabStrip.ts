@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Menu } from "../Menu.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
@@ -270,7 +271,7 @@ const styles = stylex.create({
 		// shown on the open tab, on a hovered one, and always for a finger
 		opacity: { default: 0, "@media (pointer: coarse)": 1, [stylex.when.ancestor(":hover")]: 1, ":focus-visible": 1 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "opacity, background-color, transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
@@ -301,7 +302,7 @@ const styles = stylex.create({
 		color: color.muted,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
@@ -316,6 +317,7 @@ export const TabStrip = Html.component({
 	model: TabStripModel,
 	message: TabStripMessage,
 	events: TabStripEvents,
+	reads: { direction },
 }).make({
 	init: () => ({ drag: null }),
 	subscriptions: ($) => [TabStripAgent($)],
@@ -329,8 +331,8 @@ export const TabStrip = Html.component({
 			const tabs = $.props.tabs
 			const at = tabs.findIndex((tab) => tab.id === id)
 			if (at === -1) return $.model
-			const forward = key === "ArrowRight"
-			const backward = key === "ArrowLeft"
+			const forward = inlineKey(key, $.reads.direction) === "ArrowRight"
+			const backward = inlineKey(key, $.reads.direction) === "ArrowLeft"
 			if (alt && shift && (forward || backward)) {
 				const index = at + (forward ? 1 : -1)
 				if (index < 0 || index >= tabs.length) return $.model

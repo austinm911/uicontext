@@ -10,12 +10,17 @@ import {
 	type Project, ProjectNotFound, type ReplyChunk, ROOT, titleFrom,
 } from "../domain/Chat.ts"
 import { answerTo } from "./answers.ts"
-import { chunksFor, defaultSettings, models, seedConversations, seedProjects, transcriptAt } from "./seed.ts"
+import { chunksFor, defaultSettings, models, seedConversations, seedProjects, transcriptAt, worstConversations, worstProjects } from "./seed.ts"
 
 // Every read and write the chat app makes goes through this service: the chats and their messages,
 // the answers as they stream, sharing, ratings and settings. Queries and Commands capture it; no page
 // names it. To use your backend, implement `Chats` (your API for storage, your model provider for
 // `ask`, your speech-to-text for `transcribe`) and point `ChatsLive` at your Layer.
+
+/** Which sample the in-memory service starts from; tests provide `Layer.succeed(ChatsFixture, "worst")`. */
+export const ChatsFixture: Context.Reference<"sample" | "worst" | "empty"> = Context.Reference<"sample" | "worst" | "empty">("ai-chat/ChatsFixture", {
+	defaultValue: () => "sample",
+})
 
 /** One question and the answer to write: a new message from the person, or another answer to one. */
 export interface AskRequest {
@@ -77,15 +82,19 @@ export class Chats extends Context.Service<Chats, {
 }>()("ai-chat/Chats") {
 	/**
 	 * An in-memory account with sample chats, a short delay on every call, and answers streamed a few
-	 * words at a time. `conversations` replaces the sample chats (the tests' worst case uses it).
+	 * words at a time. `conversations` replaces the sample chats. Without it, `ChatsFixture`, or in
+	 * development `?fixture=worst` or `?fixture=empty` in the page's URL, starts from the stress case
+	 * or an empty account instead.
 	 */
-	static readonly sampleWith = (conversations: (now: number) => ReadonlyArray<Conversation> = seedConversations) =>
+	static readonly sampleWith = (conversations?: (now: number) => ReadonlyArray<Conversation>) =>
 		Layer.effect(Chats, Effect.gen(function* () {
 			const started = yield* Clock.currentTimeMillis
-			const chats = yield* Ref.make<ReadonlyArray<Conversation>>(conversations(started))
+			const fixture = conversations === undefined ? wantsFixture() ?? (yield* Effect.service(ChatsFixture)) : "sample"
+			const startWith = conversations ?? (fixture === "worst" ? worstConversations : fixture === "empty" ? () => [] : seedConversations)
+			const chats = yield* Ref.make<ReadonlyArray<Conversation>>(startWith(started))
 			const deleted = yield* Ref.make<ReadonlyArray<Conversation>>([])
 			const settings = yield* Ref.make(defaultSettings)
-			const projects = yield* Ref.make<ReadonlyArray<Project>>(seedProjects(started))
+			const projects = yield* Ref.make<ReadonlyArray<Project>>(fixture === "worst" ? worstProjects(started) : fixture === "empty" ? [] : seedProjects(started))
 			const findProject = (id: string) => Effect.flatMap(Ref.get(projects), (all) => {
 				const found = all.find((p) => p.id === id)
 				return found === undefined ? Effect.fail(new ProjectNotFound({ id })) : Effect.succeed(found)
@@ -295,6 +304,12 @@ export class Chats extends Context.Service<Chats, {
 		}))
 
 	static readonly sample = Chats.sampleWith()
+}
+
+const wantsFixture = (): "worst" | "empty" | undefined => {
+	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
+	const fixture = new URLSearchParams(location.search).get("fixture")
+	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

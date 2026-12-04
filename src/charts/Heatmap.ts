@@ -180,6 +180,7 @@ export const Heatmap = Html.component({
 			if (key === "Enter" || key === " ") return $.model.active === null ? $.model : $.emit(HeatmapEvents.Selected({ date: $.model.active }))
 			const last = grid.count - 1
 			const from = at ?? last
+			// physical arrows: weeks run left to right along the chart's time axis in every direction
 			const next = key === "ArrowRight" ? from + 7
 				: key === "ArrowLeft" ? from - 7
 				: key === "ArrowDown" ? from + 1

@@ -15,5 +15,5 @@ export const template = {
 	],
 	backend: { file: "services/Mail.ts", service: "Mail", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, and Mail.sample in services/Mail.ts"],
-	preview: { fixtures: true },
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

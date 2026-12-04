@@ -49,6 +49,7 @@ import {
 } from "./Blocks.ts"
 import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
 import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFile, Trigger } from "./EditorMount.ts"
+import { formatCount } from "../domain/Format.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -1557,7 +1558,7 @@ export const Editor = Html.component({
 									.attrs({
 										type: "button",
 										"data-comment-bubble": c.id,
-										"aria-label": `${count} ${count === 1 ? "comment" : "comments"} on “${excerpt(textIn(p.blocks, c.range), 60)}”`,
+										"aria-label": `${formatCount(count, "comment")} on “${excerpt(textIn(p.blocks, c.range), 60)}”`,
 										"aria-pressed": active ? "true" : "false",
 										...sx(styles.bubble, active && styles.bubbleActive),
 									})

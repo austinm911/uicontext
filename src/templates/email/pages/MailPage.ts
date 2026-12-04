@@ -50,6 +50,7 @@ import { ListOutbox } from "../queries/ListOutbox.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
 import { href, listRoute, MailRoute, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -772,7 +773,7 @@ const MailView = MailPageDef.view((h, model) => {
 			h.span.attrs({ hidden: "" }).children("Search mail"),
 			h.input.attrs({
 				id: "mail-search", type: "search", name: "q", placeholder: "Search mail", autocomplete: "off", spellcheck: "false", "aria-keyshortcuts": "/",
-				role: "combobox", "aria-expanded": `${options.length > 0}`, "aria-controls": "mail-search-options", "aria-autocomplete": "list",
+				role: "combobox", "aria-expanded": String(options.length > 0), "aria-controls": "mail-search-options", "aria-autocomplete": "list",
 				"aria-activedescendant": model.suggestion >= 0 && options.length > 0 ? `mail-search-option-${model.suggestion}` : undefined, ...sx(styles.searchInput),
 			}).value(model.search)
 				.on("input", ({ value }) => MailPageMessage.TypedSearch({ text: value }))
@@ -782,7 +783,7 @@ const MailView = MailPageDef.view((h, model) => {
 			(model.search !== "" || query !== null) && h.button.attrs({ type: "button", "aria-label": "Clear search", ...sx(styles.clear) }).on("click", MailPageMessage.ClickedClearSearch()).children(MailIcon(h, "close", 14)),
 		),
 		h.ul.attrs({ id: "mail-search-options", role: "listbox", "aria-label": "Search suggestions", ...sx(styles.suggestions, options.length === 0 && styles.gone) }).children(
-			options.map((o, i) => h.li.key(o.token).attrs({ id: `mail-search-option-${i}`, role: "option", "aria-selected": `${i === model.suggestion}`, ...sx(styles.suggestion, i === model.suggestion && styles.suggestionOn) })
+			options.map((o, i) => h.li.key(o.token).attrs({ id: `mail-search-option-${i}`, role: "option", "aria-selected": String(i === model.suggestion), ...sx(styles.suggestion, i === model.suggestion && styles.suggestionOn) })
 				.on("mousedown", MailPageMessage.PickedSuggestion({ token: o.token }), { preventDefault: true })
 				.children(h.span.attrs(sx(styles.token)).children(o.token), h.span.attrs(sx(styles.tokenHint)).children(o.hint))),
 		),
@@ -791,7 +792,7 @@ const MailView = MailPageDef.view((h, model) => {
 	const unread = (important: boolean) => inboxRows.filter((t) => t.unread && isImportant(t) === important).length
 	const splitTab = (split: Split, label: string, n: number) => h.button.key(split).attrs({
 		type: "button", role: "tab", "aria-selected": `${model.split === split}`, ...sx(styles.tab, model.split === split && styles.tabOn),
-	}).on("click", MailPageMessage.PickedSplit({ split })).children(label, n > 0 && h.span.attrs({ "aria-label": `${n} unread`, ...sx(styles.tabCount, model.split !== split && styles.tabCountQuiet) }).children(String(n)))
+	}).on("click", MailPageMessage.PickedSplit({ split })).children(label, n > 0 && h.span.attrs({ "aria-label": `${n} unread`, ...sx(styles.tabCount, model.split !== split && styles.tabCountQuiet) }).children(formatNumber(n)))
 	const parsed = query === null ? null : parseSearch(query)
 	const selecting = model.selected.length > 0
 	const heading = selecting

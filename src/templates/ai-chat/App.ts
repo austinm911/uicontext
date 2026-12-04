@@ -20,7 +20,7 @@ import { ChatsTag } from "./domain/Chat.ts"
 import { ChatPage } from "./pages/chats/ChatPage.ts"
 import { GetSettings } from "./queries/GetSettings.ts"
 import { AiChatRoute, homeHref } from "./routes.ts"
-import { Chats, ChatsLive } from "./services/Chats.ts"
+import { Chats, ChatsFixture, ChatsLive } from "./services/Chats.ts"
 import { me } from "./services/seed.ts"
 
 // The chat app's root: the sidebar of chats and projects beside the open chat, the settings sheet, and the toasts
@@ -55,6 +55,8 @@ const AiChatProps = Schema.Struct({
 	route: Schema.optional(AiChatRoute),
 	/** who is signed in; the sample person when left out */
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	/** the sample to start from, for a preview: the stress case or an empty account; read where the service is built */
+	fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
 })
 const AiChatModel = Schema.Struct({
 	route: AiChatRoute,
@@ -204,6 +206,8 @@ export const AiChatApp = AiChatNoDeps.pipe(
 	Component.provide(Layer.mergeAll(GetSettings.layer, RestoreChat.layer).pipe(Layer.provideMerge(ChatsLive))),
 )
 
-/** The whole app on its own in-memory Router, starting at `route` (a new chat by default). */
-export const AiChat = AiChatApp.pipe(Component.provide((props: { readonly route?: AiChatRoute | undefined }) =>
-	Router.memory({ routes: AiChatRoute, url: AiChatRoute.print(props.route ?? AiChatRoute.Home()) })))
+/** The whole app on its own in-memory Router, starting at `route` (a new chat by default), from the `fixture` sample. */
+export const AiChat = AiChatApp.pipe(Component.provide((props: { readonly route?: AiChatRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
+	props.fixture === undefined
+		? Router.memory({ routes: AiChatRoute, url: AiChatRoute.print(props.route ?? AiChatRoute.Home()) })
+		: Layer.mergeAll(Router.memory({ routes: AiChatRoute, url: AiChatRoute.print(props.route ?? AiChatRoute.Home()) }), Layer.succeed(ChatsFixture, props.fixture))))

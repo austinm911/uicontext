@@ -1,0 +1,148 @@
+import type { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { field } from "../../../Controls.ts"
+import { formatStamp } from "../../../domain/Time.ts"
+import { AgentGroup, AgentList, AgentRow } from "../../../kit/AgentList.ts"
+import { PersonaAvatar } from "../../../kit/Persona.ts"
+import { sx } from "../../../Sx.ts"
+import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
+import { TemplateIcon } from "../../shared/Frame.ts"
+import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
+import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, scheduleHref, todayHref } from "../routes.ts"
+
+// The sidebar: Today, All bots and Routines at the top, then your bots grouped by how often they work
+// on their own (Daily, Every week, On request), with paused ones last, then group conversations.
+// Each bot shows its face, role, latest line and a dot for news. Connections and you at the bottom.
+
+const fine = "@media (hover: hover) and (pointer: fine)"
+const coarse = "@media (pointer: coarse)"
+
+const styles = stylex.create({
+	body: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, paddingBlock: space.md },
+	nav: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md },
+	link: {
+		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: { default: 32, [coarse]: 40 }, paddingInline: space.md, borderRadius: radius.md,
+		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
+		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
+		fontSize: font.sm, fontWeight: 500, textDecoration: "none",
+		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+	},
+	current: { color: color.fg, backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } } },
+	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	count: { flexShrink: 0, minWidth: 18, paddingInline: 5, borderRadius: radius.full, backgroundColor: color.info, color: "white", fontSize: 11, fontWeight: 600, lineHeight: "18px", textAlign: "center", fontVariantNumeric: "tabular-nums", boxSizing: "border-box" },
+	search: { position: "relative", display: "flex", alignItems: "center", marginInline: space.md, color: color.faint },
+	searchIcon: { position: "absolute", insetInlineStart: 10, display: "flex", pointerEvents: "none" },
+	input: { width: "100%", minWidth: 0, paddingInlineStart: 32, borderColor: { default: "transparent", ":focus-visible": color.fg },
+		backgroundColor: { default: color.selected, ":focus-visible": color.panel } },
+	scroll: { display: "flex", flexDirection: "column", gap: space.md, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm },
+	empty: { margin: 0, paddingBlock: space.xl, paddingInline: space.lg, color: color.muted, fontSize: font.sm, textAlign: "center", lineHeight: 1.5, overflowWrap: "anywhere" },
+	heading: { display: "flex", alignItems: "center", justifyContent: "space-between", margin: 0, paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.xs, fontWeight: 500 },
+	groups: { display: "flex", flexDirection: "column", gap: 1, margin: 0, padding: 0, listStyle: "none" },
+	group: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md, color: color.fg, textDecoration: "none",
+		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
+	faces: { display: "flex", flexShrink: 0, width: 40 },
+	face: { marginInlineStart: -10, ":first-child": { marginInlineStart: 0 } },
+	groupText: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
+	groupName: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	groupPreview: { color: color.muted, fontSize: font.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	dot: { flexShrink: 0, width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.info },
+	plus: { display: "grid", placeItems: "center", width: { default: 24, [coarse]: 36 }, height: { default: 24, [coarse]: 36 }, borderRadius: radius.sm, color: color.muted, textDecoration: "none",
+		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
+	foot: { display: "flex", flexDirection: "column", gap: 1, paddingInline: space.md, paddingTop: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
+	me: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontSize: 10, fontWeight: 600 },
+})
+
+const initials = (name: string) => name.split(/\s+/u).filter((w) => w !== "").map((w) => w[0]!).join("").slice(0, 2).toUpperCase()
+
+export type SidebarPage = "today" | "directory" | "schedule" | "new" | "connections" | "other"
+
+export const Sidebar = <M>(h: Html.H<M>, options: {
+	readonly bots: ReadonlyArray<Bot>
+	readonly groups: ReadonlyArray<Group>
+	readonly routines: ReadonlyArray<Routine>
+	readonly loading: boolean
+	readonly page: SidebarPage
+	readonly bot: string | undefined
+	readonly group: string | undefined
+	readonly now: string
+	readonly query: string
+	/** what's waiting on you, for Today's badge */
+	readonly waiting: number
+	readonly onQuery: (query: string) => M
+}) => {
+	const query = options.query.trim().toLowerCase()
+	const shown = query === ""
+		? options.bots
+		: options.bots.filter((b) => [b.name, b.role, b.status].some((t) => t.toLowerCase().includes(query)))
+	const nav = (href: string, page: SidebarPage, icon: Parameters<typeof TemplateIcon>[1], label: string, count?: number) =>
+		h.a.attrs({ href, "aria-current": options.page === page ? "page" : undefined, ...sx(styles.link, options.page === page && styles.current) }).children(
+			TemplateIcon(h, icon, 16),
+			h.span.attrs(sx(styles.label)).children(label),
+			count !== undefined && count > 0 && h.span.attrs({ "aria-label": `${count} waiting on you`, ...sx(styles.count) }).children(String(count)),
+		)
+	const stamp = (iso: string) => formatStamp(iso, options.now, { timeZone, locale: "en-US" })
+	const groups = options.groups.filter((g) => query === "" || g.name.toLowerCase().includes(query))
+	return h.div.attrs(sx(styles.body)).children(
+		h.nav.attrs({ "aria-label": "Bots", ...sx(styles.nav) }).children(
+			nav(todayHref, "today", "sun", "Today", options.waiting),
+			nav(directoryHref, "directory", "bot", "All bots"),
+			nav(scheduleHref, "schedule", "clock", "Routines"),
+			nav(newHref, "new", "plus", "New bot"),
+		),
+		h.label.attrs(sx(styles.search)).children(
+			h.span.attrs(sx(styles.searchIcon)).children(TemplateIcon(h, "search", 15)),
+			h.input.attrs({ type: "search", placeholder: "Search", "aria-label": "Search bots and groups", autocomplete: "off", ...sx(field.input, styles.input) })
+				.value(options.query)
+				.on("input", ({ value }) => options.onQuery(value)),
+		),
+		h.div.attrs(sx(styles.scroll)).children(
+			!options.loading && shown.length === 0 && groups.length === 0
+				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(query === "" ? "No bots yet. Make one from a sentence." : `Nothing matches “${options.query.trim()}”.`)
+				: AgentList(h, {
+					label: "Your bots",
+					children: cadences.map((cadence) => {
+						const members = shown.filter((b) => cadenceOf(b, options.routines) === cadence)
+						return members.length > 0 && AgentGroup(h, {
+							key: cadence, label: cadence,
+							children: members.map((b) => AgentRow(h, {
+								key: b.id, href: botHref(b.id), name: b.name, persona: b.persona, role: b.role,
+								state: b.paused ? "idle" : b.state, ...(b.activity === undefined ? {} : { activity: b.activity }),
+								stamp: stamp(b.at), preview: b.status, lines: 1, unread: b.unread, current: b.id === options.bot, starred: b.primary,
+							})),
+						})
+					}),
+				}),
+			groups.length > 0 && h.section.attrs({ "aria-labelledby": "bots-groups" }).children(
+				h.h2.attrs({ id: "bots-groups", ...sx(styles.heading) }).children(
+					"Groups",
+					h.a.attrs({ href: newGroupHref, "aria-label": "New group", title: "New group", ...sx(styles.plus) }).children(TemplateIcon(h, "plus", 14)),
+				),
+				h.ul.attrs(sx(styles.groups)).children(groups.map((g) => {
+					const faces = options.bots.filter((b) => g.members.includes(b.id)).slice(0, 3)
+					const on = g.id === options.group
+					return h.li.key(g.id).children(h.a.attrs({
+						href: groupHref(g.id), "aria-current": on ? "page" : undefined, "aria-label": `${g.name}${g.unread ? ", unread" : ""}`,
+						...sx(styles.group, on && styles.current),
+					}).children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(faces.map((b) => h.span.key(b.id).attrs(sx(styles.face)).children(PersonaAvatar(h, { persona: b.persona, size: "sm" })))),
+						h.span.attrs(sx(styles.groupText)).children(
+							h.span.attrs(sx(styles.groupName)).children(g.name),
+							h.span.attrs(sx(styles.groupPreview)).children(g.status),
+						),
+						g.unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
+					))
+				})),
+			),
+		),
+		h.nav.attrs({ "aria-label": "Account", ...sx(styles.foot) }).children(
+			nav(connectionsHref, "connections", "plug", "Connections"),
+			h.div.attrs(sx(styles.link)).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.me) }).children(initials(me.name)),
+				h.span.attrs(sx(styles.label)).children(me.name),
+			),
+		),
+	)
+}

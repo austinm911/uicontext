@@ -577,7 +577,7 @@ const rise = stylex.keyframes({
 })
 const appear = stylex.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } })
 const pop = stylex.keyframes({
-	"0%": { opacity: 0, transform: "scale(0.85)" },
+	"0%": { opacity: 0, transform: "scale(0.9)" },
 	"70%": { opacity: 1, transform: "scale(1.04)" },
 	"100%": { opacity: 1, transform: "scale(1)" },
 })
@@ -969,7 +969,7 @@ const styles = stylex.create({
 		borderInlineEndColor: "transparent",
 		borderRadius: radius.full,
 		animationName: stylex.keyframes({ to: { transform: "rotate(360deg)" } }),
-		animationDuration: { default: "700ms", "@media (prefers-reduced-motion: reduce)": "2s" },
+		animationDuration: { default: "0.7s", "@media (prefers-reduced-motion: reduce)": "2s" },
 		animationIterationCount: "infinite",
 		animationTimingFunction: "linear",
 	},
@@ -993,7 +993,7 @@ const styles = stylex.create({
 		borderRadius: radius.full,
 		backgroundColor: `color-mix(in srgb, ${color.success} 12%, ${color.panel})`,
 		color: color.success,
-		animationName: pop,
+		animationName: { default: pop, "@media (prefers-reduced-motion: reduce)": appear },
 		animationDuration: motion.slow,
 		animationTimingFunction: motion.easeOut,
 	},

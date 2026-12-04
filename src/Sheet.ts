@@ -50,15 +50,16 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 		// the drawer curve in, a quicker way out; while a finger drags it, it follows with no lag, and
-		// with reduced motion it's simply there while the backdrop fades
-		transitionProperty: "transform",
+		// with reduced motion it doesn't travel: it fades in place with the backdrop
+		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": { default: 1, "@media (prefers-reduced-motion: reduce)": 0 } },
+		transitionProperty: { default: "transform", "@media (prefers-reduced-motion: reduce)": "opacity" },
 		transitionDuration: {
 			default: motion.drawer,
-			":is([data-ending-style])": { default: motion.slow, "@media (prefers-reduced-motion: reduce)": "0s" },
+			":is([data-ending-style])": { default: motion.slow, "@media (prefers-reduced-motion: reduce)": motion.exit },
 			":is([data-swiping])": "0s",
-			"@media (prefers-reduced-motion: reduce)": "0s",
+			"@media (prefers-reduced-motion: reduce)": motion.enter,
 		},
-		transitionTimingFunction: motion.easeDrawer,
+		transitionTimingFunction: { default: motion.easeDrawer, "@media (prefers-reduced-motion: reduce)": motion.easeOut },
 	},
 	// sides follow the reading direction: the end is the right in English and the left in Arabic
 	end: {

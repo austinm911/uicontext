@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { contract } from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { formatCount } from "../domain/Format.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { type Style, sx } from "../Sx.ts"
 import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
@@ -575,6 +576,7 @@ export const DeliverableViewer = Html.component({
 	model: DeliverableViewerModel,
 	message: DeliverableViewerMessage,
 	events: DeliverableViewerEvents,
+	reads: { direction },
 }).make({
 	init: ($) => ({ page: clampPage($.props.initialPage ?? 0, $.props.content), zoom: "fit", thumbnails: true, sheet: 0 }),
 	subscriptions: ($) => [DeliverableViewerAgent($)],
@@ -585,7 +587,8 @@ export const DeliverableViewer = Html.component({
 		ChangedZoom: ($, { zoom }) => $.evolve({ zoom }),
 		ClickedThumbnails: ($) => $.evolve({ thumbnails: (on) => !on }),
 		PickedSheet: ($, { sheet }) => ($.props.content._tag === "Sheet" && sheet >= 0 && sheet < $.props.content.sheets.length ? $.evolve({ sheet }) : $.model),
-		PressedPageKey: ($, { key }) => {
+		PressedPageKey: ($, { key: pressed }) => {
+			const key = inlineKey(pressed, $.reads.direction)
 			const last = pageCount($.props.content) - 1
 			const page = key === "ArrowLeft" || key === "ArrowUp" || key === "PageUp" ? $.model.page - 1
 				: key === "ArrowRight" || key === "ArrowDown" || key === "PageDown" || key === " " ? $.model.page + 1

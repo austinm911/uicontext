@@ -13,7 +13,7 @@ import type { Actor } from "../../../../src/domain/Actor.ts"
 // The worst realistic data: the longest names and emails people really have, one-letter names,
 // emoji and non-Latin names, missing optional fields, and counts of 0, 1 and 1,284. The browser
 // tests render the record, people and conversation components with it at their real width, at
-// 320px and at 200% zoom. Test data only: no page of the site shows it.
+// 320px and at 200% zoom, and the Worst case switch on their demos shows it.
 
 const person = (id: string, name: string): Actor => ({ id, name, kind: "person" })
 

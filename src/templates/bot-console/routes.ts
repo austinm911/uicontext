@@ -1,41 +1,55 @@
 import { Route } from "@effect/ui"
 import { Schema } from "effect"
 
-// Every screen of the bot console has a URL. Build links with these helpers, never by hand. What the
-// side panel shows is part of the URL, so a routine or an agent's memory can be linked to.
-export const BotConsoleRoute = Route.union({
-	/** the agent list; on a wide screen, the most recent conversation beside it */
-	Home: Route.make("/"),
-	Agent: Route.make("/agents/:agent", { params: { agent: Schema.String } }),
-	Routine: Route.make("/agents/:agent/routines/:routine", { params: { agent: Schema.String, routine: Schema.String } }),
-	Memory: Route.make("/agents/:agent/memory", { params: { agent: Schema.String } }),
-	Skills: Route.make("/agents/:agent/skills", { params: { agent: Schema.String } }),
+// Every screen of Bots has a URL. Build links with these helpers, never by hand. What a bot's side
+// panel shows is part of the URL, so a routine, a report or a bot's memory can be linked to.
+export const BotsRoute = Route.union({
+	/** what needs you: reports to read, cards to answer, and what runs next */
+	Today: Route.make("/"),
+	Directory: Route.make("/bots"),
+	Bot: Route.make("/bots/:bot", { params: { bot: Schema.String } }),
+	Report: Route.make("/bots/:bot/reports/:report", { params: { bot: Schema.String, report: Schema.String } }),
+	Routine: Route.make("/bots/:bot/routines/:routine", { params: { bot: Schema.String, routine: Schema.String } }),
+	Memory: Route.make("/bots/:bot/memory", { params: { bot: Schema.String } }),
+	Skills: Route.make("/bots/:bot/skills", { params: { bot: Schema.String } }),
+	Group: Route.make("/groups/:group", { params: { group: Schema.String } }),
+	Schedule: Route.make("/routines"),
 	New: Route.make("/new"),
-	Plugins: Route.make("/plugins"),
+	NewGroup: Route.make("/new/group"),
+	Connections: Route.make("/connections"),
 	NotFound: Route.make("/*"),
 })
-export const pluginsHref = BotConsoleRoute.print(BotConsoleRoute.Plugins())
-export type BotConsoleRoute = typeof BotConsoleRoute.Type
+export type BotsRoute = typeof BotsRoute.Type
 
-export const homeHref = BotConsoleRoute.print(BotConsoleRoute.Home())
-export const newHref = BotConsoleRoute.print(BotConsoleRoute.New())
-export const agentHref = (agent: string) => BotConsoleRoute.print(BotConsoleRoute.Agent({ params: { agent } }))
-export const routineHref = (agent: string, routine: string) => BotConsoleRoute.print(BotConsoleRoute.Routine({ params: { agent, routine } }))
-export const memoryHref = (agent: string) => BotConsoleRoute.print(BotConsoleRoute.Memory({ params: { agent } }))
-export const skillsHref = (agent: string) => BotConsoleRoute.print(BotConsoleRoute.Skills({ params: { agent } }))
+export const todayHref = BotsRoute.print(BotsRoute.Today())
+export const directoryHref = BotsRoute.print(BotsRoute.Directory())
+export const scheduleHref = BotsRoute.print(BotsRoute.Schedule())
+export const newHref = BotsRoute.print(BotsRoute.New())
+export const newGroupHref = BotsRoute.print(BotsRoute.NewGroup())
+export const connectionsHref = BotsRoute.print(BotsRoute.Connections())
+export const botHref = (bot: string) => BotsRoute.print(BotsRoute.Bot({ params: { bot } }))
+export const reportHref = (bot: string, report: string) => BotsRoute.print(BotsRoute.Report({ params: { bot, report } }))
+export const routineHref = (bot: string, routine: string) => BotsRoute.print(BotsRoute.Routine({ params: { bot, routine } }))
+export const memoryHref = (bot: string) => BotsRoute.print(BotsRoute.Memory({ params: { bot } }))
+export const skillsHref = (bot: string) => BotsRoute.print(BotsRoute.Skills({ params: { bot } }))
+export const groupHref = (group: string) => BotsRoute.print(BotsRoute.Group({ params: { group } }))
 
-/** What the side panel shows. */
+/** What a bot's side panel shows. */
 export const Panel = Schema.Union([
-	Schema.TaggedStruct("Overview", {}),
+	Schema.TaggedStruct("Profile", {}),
 	Schema.TaggedStruct("Routine", { routine: Schema.String }),
 	Schema.TaggedStruct("Memory", {}),
 	Schema.TaggedStruct("Skills", {}),
 ])
 export type Panel = typeof Panel.Type
 
-/** The panel a route opens, for an agent's routes. */
-export const panelOf = (route: BotConsoleRoute): Panel =>
+/** The panel a route opens, for a bot's routes. */
+export const panelOf = (route: BotsRoute): Panel =>
 	route._tag === "Routine" ? { _tag: "Routine", routine: route.params.routine }
 		: route._tag === "Memory" ? { _tag: "Memory" }
 		: route._tag === "Skills" ? { _tag: "Skills" }
-		: { _tag: "Overview" }
+		: { _tag: "Profile" }
+
+/** The bot a route is about, if any. */
+export const botOf = (route: BotsRoute) =>
+	route._tag === "Bot" || route._tag === "Report" || route._tag === "Routine" || route._tag === "Memory" || route._tag === "Skills" ? route.params.bot : undefined

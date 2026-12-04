@@ -1103,6 +1103,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			}
 			if (k.startsWith("Arrow") && ids.length > 0) {
 				const step = message.shift ? 10 : 1
+				// physical arrows: they nudge shapes in canvas coordinates, which run left to right in every direction
 				const dx = k === "ArrowLeft" ? -step : k === "ArrowRight" ? step : 0
 				const dy = k === "ArrowUp" ? -step : k === "ArrowDown" ? step : 0
 				return { model: m, events: [change([moveChanges(props.shapes, ids, dx, dy)], "nudge")] }
@@ -1213,6 +1214,7 @@ const styles = stylex.create({
 	labelHit: { pointerEvents: "all" },
 	labelText: { pointerEvents: "all", userSelect: "none" },
 	// a followed view glides between the positions it's told, as the person's cursor does
+	// eslint-disable-next-line no-restricted-syntax -- a steady glide timed to how often positions arrive, not a UI duration
 	following: { transitionProperty: { default: "transform", "@media (prefers-reduced-motion: reduce)": "none" }, transitionDuration: "420ms", transitionTimingFunction: "linear" },
 	editorLabel: { textAlign: "center", backgroundColor: canvasColor.stage, borderRadius: 4 },
 	componentSet: { outlineWidth: 1, outlineStyle: "dashed", outlineColor: canvasColor.component, outlineOffset: 0, borderRadius: 4 },

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, font, radius, space } from "./tokens.stylex.ts"
+import { color, font, motion, radius, space } from "./tokens.stylex.ts"
 
 const pulse = stylex.keyframes({
 	"50%": { opacity: 0.35 },
@@ -27,7 +27,7 @@ export const chipStyles = stylex.create({
 		opacity: 0.7,
 		animationName: { default: null, "@media (prefers-reduced-motion: no-preference)": pulse },
 		animationDuration: "1.6s",
-		animationTimingFunction: "ease-in-out",
+		animationTimingFunction: motion.easeInOut,
 		animationIterationCount: "infinite",
 	},
 	green: { backgroundColor: color.greenSurface, color: color.green },
