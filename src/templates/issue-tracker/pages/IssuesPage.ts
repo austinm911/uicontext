@@ -142,16 +142,18 @@ const styles = stylex.create({
 const listColumns = [
 	{ key: "priority", at: "start", compact: true },
 	{ key: "status", at: "start", compact: true },
-	{ key: "labels" },
-	{ key: "project" },
-	{ key: "milestone" },
-	{ key: "cycle" },
-	{ key: "estimate" },
-	{ key: "team" },
-	{ key: "due" },
-	{ key: "start" },
-	{ key: "created" },
-	{ key: "creator", compact: true },
+	// the chips a compact list leaves out are also wide-only, so a phone's first paint already has
+	// the compact rows' height instead of shrinking once ObserveLayout reports
+	{ key: "labels", wide: true },
+	{ key: "project", wide: true },
+	{ key: "milestone", wide: true },
+	{ key: "cycle", wide: true },
+	{ key: "estimate", wide: true },
+	{ key: "team", wide: true },
+	{ key: "due", wide: true },
+	{ key: "start", wide: true },
+	{ key: "created", wide: true },
+	{ key: "creator", compact: true, wide: true },
 	{ key: "assignee", compact: true },
 ] as const
 const compactHidden: ReadonlyArray<string> = ["labels", "project", "milestone", "cycle", "estimate", "due", "start", "created", "creator", "team"]

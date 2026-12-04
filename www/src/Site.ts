@@ -236,8 +236,9 @@ export const Site = Html.component({
 			}),
 	},
 	head: ({ model: { route } }) => pageHead(route),
-	view: (h, { route, menu }): View.Content<typeof Message.Type> => {
+	view: (h, { route, next, menu }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
+		const loading = SiteRoute.print(next) !== SiteRoute.print(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
 		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
 		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
@@ -349,7 +350,9 @@ export const Site = Html.component({
 					),
 				),
 			),
-			h.main.attrs({ id: "main", tabindex: "-1" }).children(content()),
+			// the next page's code is on its way: a bar over the top edge, shown only if the wait is noticeable
+			loading && h.div.attrs({ class: "route-progress", "aria-hidden": "true" }),
+			h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined }).children(content()),
 			h.footer.attr("class", "site-footer").children(
 				h.div.attr("class", "site-footer-inner").children(
 					h.div.attr("class", "site-footer-brand").children(

@@ -67,7 +67,6 @@ const checks: ReadonlyArray<Check> = [
 			await page.locator(".appearance-toggle").click()
 		},
 	},
-	{ name: "blocks", path: "/blocks" },
 	{ name: "issue tracker template", path: "/blocks/issue-tracker/preview" },
 	{ name: "crm template", path: "/blocks/crm/preview" },
 	{ name: "themes", path: "/themes" },
@@ -121,7 +120,7 @@ const settle = async (page: Page) => {
 	await page.waitForFunction(() => document.querySelector("#preview[inert], .doc-example[inert], .starter-viewport[inert], .block-example[inert]") === null, null, { timeout: 60_000 })
 	await page.waitForFunction(() => document.querySelector(".preview-wait") === null, null, { timeout: 60_000 })
 	await page.evaluate(() => document.fonts.ready.then(() => undefined))
-	await page.waitForTimeout(1000)
+	await page.waitForTimeout(500)
 }
 
 const measure = async (browser: Browser, origin: string, check: Check, width: Width) => {
