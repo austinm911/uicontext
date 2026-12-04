@@ -493,7 +493,7 @@ describe("List on the server", () => {
 		expect(html).not.toContain("Task 500<")
 		expect(html).toContain('href="/t/1"')
 		expect(html.match(/tabindex="0"/gu)?.length ?? 0).toBeLessThanOrEqual(2)
-		expect(html).toContain('aria-label="Status: Todo"')
+		expect(html).toContain(">Status: Todo</span>")
 		expect(html).toContain('aria-readonly="true"')
 	})
 
@@ -511,7 +511,7 @@ describe("List on the server", () => {
 		expect(html).toContain("calc(11 * .85ch + 28px)")
 		expect(html).toContain("calc(17 * .85ch + 28px)")
 		// no record has a milestone: its slot keeps a target to set one, and no more
-		expect(html).toMatch(/aria-label="Milestone: empty"/u)
+		expect(html).toContain(">Milestone: empty</span>")
 		expect(html).not.toContain("calc(0 * .85ch")
 	})
 

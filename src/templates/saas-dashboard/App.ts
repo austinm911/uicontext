@@ -5,6 +5,7 @@ import { Clock, Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar } from "../../Avatar.ts"
+import { Spoken } from "../../Spoken.ts"
 import { addDays, DateRange } from "../../dates/DateMath.ts"
 import { HelpButton, StatusAction, StatusBar, StatusItem } from "../../kit/AppShell.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
@@ -296,8 +297,8 @@ export const DashboardNoDeps = Html.component({
 						place("docs", "Docs", DashboardRoute.Docs(), "docs"),
 						place("settings", "Settings", DashboardRoute.Settings(), "settings"),
 					],
-					footer: h.a.attrs({ href: settingsHref("profile"), "aria-label": `Your account, ${me.name}`, title: me.name, ...sx(styles.account) })
-						.children(Avatar(h, { id: me.id, name: me.name, size: "md", decorative: true, presence: "active" })),
+					footer: h.a.attrs({ href: settingsHref("profile"), title: me.name, ...sx(styles.account) })
+						.children(...Spoken(h, `Your account, ${me.name}`, Avatar(h, { id: me.id, name: me.name, size: "md", decorative: true, presence: "active" }))),
 				}),
 				sidebarHeader: h.div.attrs(sx(styles.switcher)).children(Menu(h, {
 					key: "list",

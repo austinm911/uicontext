@@ -11,6 +11,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
 import { formatCount } from "../domain/Format.ts"
+import { Spoken } from "../Spoken.ts"
 
 // K-CHANNEL-HEADER: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every
@@ -290,14 +291,14 @@ export const ChannelHeader = Html.component({
 						),
 					h.button.attrs({
 						type: "button",
-						"aria-label": props.call === null ? `Start a ${callWord}` : props.call.joined ? `In the ${callWord}` : `Join the ${callWord}, ${props.call.people} in it`,
 						title: props.call === null ? `Start a ${callWord}` : undefined,
 						...sx(styles.pill, props.call !== null && styles.callLive),
-					}).on("click", ChannelHeaderMessage.ClickedCall()).children(
+					}).on("click", ChannelHeaderMessage.ClickedCall()).children(...Spoken(h,
+						props.call === null ? `Start a ${callWord}` : props.call.joined ? `In the ${callWord}` : `Join the ${callWord}, ${props.call.people} in it`,
 						Icon(h, callIcon),
-						props.call !== null && h.span.attrs({ "aria-hidden": "true" }).children(props.call.joined ? `In ${callWord}` : `Join · ${props.call.people}`),
-						props.call === null && h.span.attrs({ "aria-hidden": "true", ...sx(styles.callLabel) }).children(callNoun),
-					),
+						props.call !== null && h.span.children(props.call.joined ? `In ${callWord}` : `Join · ${props.call.people}`),
+						props.call === null && h.span.attrs(sx(styles.callLabel)).children(callNoun),
+					)),
 					Menu(h, {
 						props: {
 							label: "Conversation options",

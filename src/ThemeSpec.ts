@@ -86,6 +86,9 @@ export const typeStyle = (role: TypeRoleName): Style => text[role]
 const styles = stylex.create({
 	sheet: {
 		display: "grid",
+		// a size container has no width of its own: in a row or a centering parent it would collapse
+		inlineSize: "100%",
+		boxSizing: "border-box",
 		gap: space.xl,
 		padding: { default: space.xxl, "@media (max-width: 640px)": space.lg },
 		containerType: "inline-size",

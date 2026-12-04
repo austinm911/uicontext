@@ -70,6 +70,7 @@ import {
 } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "../Direction.ts"
+import { Spoken } from "../Spoken.ts"
 
 // K-LIST: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -1643,7 +1644,8 @@ export const List = Html.component({
 							.attrs({
 								role: "gridcell",
 								tabindex: isFocus ? "0" : "-1",
-								"aria-label": compact || trailing ? name : undefined,
+								// a chip or a compact cell shows less than it means ("+1"): it says the whole value
+								"aria-label": (compact || trailing) && editing ? name : undefined,
 								"aria-readonly": locked === undefined ? undefined : "true",
 								"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 								"aria-haspopup": locked === undefined && editor === "menu" ? "listbox" : undefined,
@@ -1663,7 +1665,7 @@ export const List = Html.component({
 							})
 							.on("focusin", ListMessage.FocusedCell({ item: item.id, key }))
 							.on("click", ListMessage.ClickedCell({ item: item.id, key }))
-							.children(content, hint !== undefined && note !== undefined && CellHint(h, hint, note))
+							.children(...((compact || trailing) && !editing ? Spoken(h, name, content) : [content]), hint !== undefined && note !== undefined && CellHint(h, hint, note))
 						return trailing
 							? h.div
 									.key(key)

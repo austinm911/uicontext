@@ -82,7 +82,7 @@ describe("time grid", () => {
 		await commands.dragBy('[data-tg-occurrence="review"]', 0, 96)
 		await until(() => said(root).startsWith("changed"), "the move is asked for")
 		expect(said(root)).toBe("changed review 12:00 PM–1:00 PM")
-		await until(() => (root.querySelector('[data-tg-occurrence="review"]')?.getAttribute("aria-label") ?? "").includes("12:00 – 1:00 PM"), "the event shows its new time")
+		await until(() => (root.querySelector('[data-tg-occurrence="review"]')?.textContent ?? "").includes("12:00 – 1:00 PM"), "the event shows its new time")
 		await commands.dragBy('[data-tg-occurrence="review"] [data-tg-handle="end"]', 0, 24)
 		await until(() => said(root) === "changed review 12:00 PM–1:30 PM", "the end moves half an hour")
 	})

@@ -431,6 +431,9 @@ export const TabStrip = Html.component({
 										.attrs({
 											type: "button",
 											tabindex: "-1",
+											// a tab list holds only tabs: the tab announces Delete to close, so the
+											// pointer's button stays out of the accessibility tree
+											"aria-hidden": "true",
 											"aria-label": `Close ${tab.label}`,
 											title: `Close ${tab.label}`,
 											...sx(styles.close, (shown || tab.dirty === true) && styles.closeShown),

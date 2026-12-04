@@ -8,6 +8,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
+import { Spoken } from "../Spoken.ts"
 import { iconStroke } from "../IconStroke.ts"
 
 // K-WORKSPACE-LIST: the sidebar of an app that runs many agents at once, each in its own workspace
@@ -358,7 +359,7 @@ export const WorkspaceList = Html.component({
 							const words = row.activity ?? statusWords[row.status]
 							const hasStat = row.additions !== undefined || row.deletions !== undefined
 							return h.li.key(row.id).attrs(sx(styles.item, stylex.defaultMarker())).children(
-								h.a.attrs({ href: row.href, "aria-label": spoken(row), "aria-current": current ? "page" : undefined, ...sx(styles.row, current && styles.rowCurrent) }).children(
+								h.a.attrs({ href: row.href, "aria-current": current ? "page" : undefined, ...sx(styles.row, current && styles.rowCurrent) }).children(...Spoken(h, spoken(row),
 									h.span.attrs(sx(styles.glyph)).children(WorkspaceGlyph(h, row.status)),
 									h.span.attrs(sx(styles.title, row.unread === true && styles.titleUnread)).children(row.title),
 									h.span.attrs(sx(styles.stat)).children(
@@ -371,7 +372,7 @@ export const WorkspaceList = Html.component({
 											: h.span.attrs(sx(styles.branch)).children(row.branch),
 									),
 									row.age !== undefined && h.span.attrs(sx(styles.age)).children(row.age),
-								),
+								)),
 								props.archivable === true && h.button.attrs({ type: "button", "aria-label": `Archive ${row.title}`, title: "Archive", ...sx(styles.archive) })
 									.on("click", WorkspaceListMessage.ClickedArchive({ workspace: row.id }))
 									.children(Glyph(h, paths.archive)),

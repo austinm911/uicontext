@@ -4,6 +4,7 @@ import { field } from "../../../Controls.ts"
 import { formatStamp } from "../../../domain/Time.ts"
 import { AgentGroup, AgentList, AgentRow } from "../../../kit/AgentList.ts"
 import { PersonaAvatar } from "../../../kit/Persona.ts"
+import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
@@ -124,16 +125,16 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 					const faces = options.bots.filter((b) => g.members.includes(b.id)).slice(0, 3)
 					const on = g.id === options.group
 					return h.li.key(g.id).children(h.a.attrs({
-						href: groupHref(g.id), "aria-current": on ? "page" : undefined, "aria-label": `${g.name}${g.unread ? ", unread" : ""}`,
+						href: groupHref(g.id), "aria-current": on ? "page" : undefined,
 						...sx(styles.group, on && styles.current),
-					}).children(
+					}).children(...Spoken(h, `${g.name}${g.unread ? ", unread" : ""}`,
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(faces.map((b) => h.span.key(b.id).attrs(sx(styles.face)).children(PersonaAvatar(h, { persona: b.persona, size: "sm" })))),
 						h.span.attrs(sx(styles.groupText)).children(
 							h.span.attrs(sx(styles.groupName)).children(g.name),
 							h.span.attrs(sx(styles.groupPreview)).children(g.status),
 						),
 						g.unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-					))
+					)))
 				})),
 			),
 		),
