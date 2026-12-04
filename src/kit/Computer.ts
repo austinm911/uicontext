@@ -709,7 +709,7 @@ const previewStyles = stylex.create({
 		borderWidth: 0, borderRadius: radius.lg, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}`,
 		cursor: "zoom-in", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		transitionProperty: "transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.99)" },
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},
 	still: { cursor: "default" },
 	image: { display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "top left" },

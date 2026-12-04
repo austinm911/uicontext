@@ -8,7 +8,8 @@ import {
 	changedFiles, type Effort, type Gate, me, type Mode, type Model, models, type Repo, running, type Turn, type Workspace,
 	WorkspaceNotFound, WorkspaceRefused,
 } from "../domain/Workspace.ts"
-import { answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, replyTo, repos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, titleFor } from "./seed.ts"
+import { answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, titleFor } from "./seed.ts"
+import { worstRepos, worstWorkspaces } from "./worst.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -53,15 +54,24 @@ export interface WorkspacesShape {
 	readonly markRead: (id: string) => Effect.Effect<void>
 }
 
+/** Which sample the in-memory runner starts from; tests provide `Layer.succeed(WorkspacesFixture, "worst")`. */
+export const WorkspacesFixture: Context.Reference<"sample" | "worst" | "empty"> = Context.Reference<"sample" | "worst" | "empty">("agent-studio/WorkspacesFixture", {
+	defaultValue: () => "sample",
+})
+
 export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("agent-studio/Workspaces") {
 	/**
 	 * An in-memory runner with six sample workspaces across two repositories. It pretends to work:
 	 * each tool call takes a moment, edits land in the worktree, the terminal fills, and checks run
 	 * one after another. Its pace follows the sample latency, so tests with none finish at once.
+	 * `WorkspacesFixture`, or in development `?fixture=worst` or `?fixture=empty` in the page's URL,
+	 * starts from the stress case or an empty studio instead.
 	 */
 	static readonly sample = Layer.effect(Workspaces, Effect.gen(function* () {
 		const t = yield* sampleTime
-		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>(seedWorkspaces(t))
+		const fixture = wantsFixture() ?? (yield* Effect.service(WorkspacesFixture))
+		const repos = fixture === "worst" ? worstRepos : sampleRepos
+		const ref = yield* SubscriptionRef.make<ReadonlyArray<Workspace>>(fixture === "worst" ? worstWorkspaces(t) : fixture === "empty" ? [] : seedWorkspaces(t))
 		const scope = yield* Effect.scope
 		const latency = yield* Effect.service(SampleLatency)
 		const counter = { workspace: 1, pr: 513, item: 1 }
@@ -504,6 +514,12 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		}
 		return Workspaces.of(service)
 	}))
+}
+
+const wantsFixture = (): "worst" | "empty" | undefined => {
+	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
+	const fixture = new URLSearchParams(location.search).get("fixture")
+	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your runner's Layer here. */

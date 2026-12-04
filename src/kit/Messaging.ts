@@ -2,8 +2,7 @@ import type { View } from "@effect/ui"
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
-import { color, font, radius, space } from "../tokens.stylex.ts"
-import { personaMotion } from "./persona.stylex.ts"
+import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 
 // K-MESSAGING: the pieces of a one-to-one conversation with an agent, as a messaging app draws it.
 //
@@ -37,8 +36,8 @@ const styles = stylex.create({
 		overflowWrap: "break-word",
 		minWidth: 0,
 		animationName: { default: enter, "@media (prefers-reduced-motion: reduce)": fade },
-		animationDuration: "220ms",
-		animationTimingFunction: personaMotion.easeOut,
+		animationDuration: motion.enter,
+		animationTimingFunction: motion.easeOut,
 	},
 	wide: { maxWidth: "100%", width: "min(100%, 34rem)" },
 	text: { whiteSpace: "pre-wrap" },
@@ -50,7 +49,7 @@ const styles = stylex.create({
 	event: {
 		display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: space.sm, rowGap: 2,
 		marginBlock: space.sm, paddingInline: space.xl, color: color.faint, fontSize: font.sm, textAlign: "center",
-		animationName: fade, animationDuration: "200ms", animationTimingFunction: personaMotion.easeOut,
+		animationName: fade, animationDuration: motion.enter, animationTimingFunction: motion.easeOut,
 	},
 	subject: { display: "inline-flex", alignItems: "center", gap: space.xs, minWidth: 0, color: color.muted, fontWeight: 500,
 		textDecoration: "none", borderRadius: radius.sm, overflowWrap: "anywhere" },

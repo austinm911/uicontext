@@ -168,7 +168,7 @@ export const pageAt = (path: string): Page => {
 				index: true,
 			}
 	}
-	const [first, second, third, fourth] = segments
+	const [first, second, third, fourth, fifth] = segments
 	if (first === "docs" && second === "components" && third !== undefined && fourth === undefined) return componentPage(third) ?? notFound
 	if (first === "blocks" && second !== undefined && third === undefined) return blockPage(second) ?? notFound
 	if (first === "themes" && second !== undefined && third === undefined) return themePage(second) ?? notFound
@@ -176,6 +176,12 @@ export const pageAt = (path: string): Page => {
 		const block = blockPage(second)
 		// A full-window preview: crawlable for links, but the block's own page is the one to index.
 		return block === undefined ? notFound : { ...block, title: `${block.title} preview`, kind: "preview", index: false }
+	}
+	if (first === "blocks" && second !== undefined && third === "preview" && fourth !== undefined && fifth === undefined) {
+		const block = blockPage(second)
+		const offered = starters[second]?.preview?.fixtures?.some((fixture) => fixture === fourth) === true
+		const label = fourth === "worst" ? "worst case" : "empty"
+		return block === undefined || !offered ? notFound : { ...block, title: `${block.title} preview, ${label}`, kind: "preview", index: false }
 	}
 	return notFound
 }
@@ -194,6 +200,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/themes/editor",
 	...themeNames.map((name) => `/themes/${name}`),
 	...[...Object.keys(starters), ...Object.keys(blocks)].flatMap((slug) => [`/blocks/${slug}`, `/blocks/${slug}/preview`]),
+	...Object.entries(starters).flatMap(([slug, starter]) => (starter.preview?.fixtures ?? []).map((fixture) => `/blocks/${slug}/preview/${fixture}`)),
 ]
 
 /** The pages to list in the sitemap: the indexable ones, at their canonical paths. */

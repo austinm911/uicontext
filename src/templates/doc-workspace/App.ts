@@ -23,7 +23,7 @@ import { TrashPage } from "./pages/trash/TrashPage.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, inboxHref, todayHref, trashHref } from "./routes.ts"
-import { DocsLive } from "./services/Docs.ts"
+import { DocsFixture, DocsLive } from "./services/Docs.ts"
 
 // The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
 // Home and Inbox, then the teamspaces' page tree, then Today and the trash) and picks the page. It
@@ -54,6 +54,8 @@ const DocWorkspaceProps = Schema.Struct({
 	route: Schema.optional(DocWorkspaceRoute),
 	/** who is signed in, for the sidebar; the sample person when left out */
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	/** the sample to start from, for a preview: the stress case; read where the service is built */
+	fixture: Schema.optional(Schema.Literals(["sample", "worst"])),
 })
 const DocWorkspaceModel = Schema.Struct({
 	route: DocWorkspaceRoute,
@@ -212,6 +214,8 @@ export const DocWorkspaceApp = DocWorkspaceNoDeps.pipe(
 	Component.provide(Layer.mergeAll(GetWorkspace.layer, GetInbox.layer).pipe(Layer.provideMerge(DocsLive))),
 )
 
-/** The whole app on its own in-memory Router, starting at `route` (the wiki by default). */
-export const DocWorkspace = DocWorkspaceApp.pipe(Component.provide((props: { readonly route?: DocWorkspaceRoute | undefined }) =>
-	Router.memory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) })))
+/** The whole app on its own in-memory Router, starting at `route` (the wiki by default), from the `fixture` sample. */
+export const DocWorkspace = DocWorkspaceApp.pipe(Component.provide((props: { readonly route?: DocWorkspaceRoute | undefined; readonly fixture?: "sample" | "worst" | undefined }) =>
+	props.fixture === undefined
+		? Router.memory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) })
+		: Layer.mergeAll(Router.memory({ routes: DocWorkspaceRoute, url: DocWorkspaceRoute.print(props.route ?? DocWorkspaceRoute.Home()) }), Layer.succeed(DocsFixture, props.fixture))))

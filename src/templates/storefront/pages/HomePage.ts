@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Carousel } from "../../../Carousel.ts"
 import { Empty } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
-import { color, font, radius, space } from "../../../tokens.stylex.ts"
+import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
 import { ProductArt } from "../components/ProductArt.ts"
 import { ProductCard } from "../components/ProductCard.ts"
 import { GridItem, GridSkeleton, ProductGrid, Section } from "../components/Grid.ts"
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	collectionArt: { aspectRatio: "1 / 1", overflow: "hidden", borderRadius: radius.lg, backgroundColor: color.raised },
 	collectionArtInner: {
 		inlineSize: "100%", blockSize: "100%",
-		transitionProperty: "transform", transitionDuration: "400ms", transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
+		transitionProperty: "transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 		transform: { default: null, "@media (hover: hover) and (pointer: fine)": { default: null, ":hover": "scale(1.03)" } },
 	},
 	collectionTitle: { fontWeight: 600, fontSize: font.base },

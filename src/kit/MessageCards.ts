@@ -1,6 +1,7 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { formatBytes } from "../domain/Upload.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
@@ -160,7 +161,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: 500,
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -175,8 +176,8 @@ const styles = stylex.create({
 })
 
 /** "1.4 MB", "820 KB", "12 B". */
-export const fileSize = (bytes: number) =>
-	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+/** A file's size as people read it: "46 MB", "1.2 GB". */
+export const fileSize = (bytes: number) => formatBytes(bytes)
 
 const extension = (name: string) => {
 	const dot = name.lastIndexOf(".")

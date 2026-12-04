@@ -61,6 +61,23 @@ export const DirectionToggle = <M>(h: Html.H<M>, current: PreviewDirection, choo
 		),
 	)
 
+const dataLabels = { sample: "Sample", worst: "Worst case", empty: "Empty" } as const
+
+/**
+ * Which data a preview shows: its sample, the worst realistic case (long, short, missing, huge,
+ * non-Latin, right-to-left), or nothing at all. Flip it to see a layout hold before real data arrives.
+ */
+export const DataToggle = <M, D extends keyof typeof dataLabels>(
+	h: Html.H<M>,
+	options: { readonly current: D; readonly options: ReadonlyArray<D>; readonly choose: (data: D) => M; readonly hidden?: boolean },
+) =>
+	h.div.attrs({ class: "direction-toggle data-toggle", role: "group", "aria-label": "Preview data", "data-copy-skip": "", hidden: options.hidden === true ? "" : undefined }).children(
+		options.options.map((option) =>
+			h.button.key(option).attrs({ type: "button", "aria-pressed": String(option === options.current) })
+				.on("click", options.choose(option)).children(dataLabels[option]),
+		),
+	)
+
 /**
  * A preview's content in a reading direction: the kit's provider, so components that handle the arrow
  * keys follow it, and `dir` on the element the caller passes, so the layout does.

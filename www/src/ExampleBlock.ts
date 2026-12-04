@@ -6,14 +6,16 @@ import { sx } from "../../src/Sx.ts"
 import { examplesOf, previewOf, tabName } from "./examples/index.ts"
 import { fileSource } from "./ExampleSource.ts"
 import { TrackIndicator } from "./Motion.ts"
-import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
+import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
 // One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
 // any of the registry's themes, and the example's source with the sample data it imports. The
 // preview and the code come from the same file, so what you see is what you copy.
 
 const Tab = Schema.Literals(["preview", "code"])
+const Data = Schema.Literals(["sample", "worst"])
 const Message = UiSchema.TaggedEnum({
+	ClickedData: { data: Data },
 	ClickedTab: { tab: Tab },
 	ClickedFile: { file: Schema.String },
 	ClickedTheme: { theme: PreviewTheme },
@@ -27,22 +29,26 @@ export const ExampleBlock = Html.component({
 		/** the example's file name without `.ts`: "demo", "sizes" */
 		name: Schema.String,
 	}),
-	model: Schema.Struct({ tab: Tab, file: Schema.String, theme: PreviewTheme, direction: PreviewDirection }),
+	model: Schema.Struct({ tab: Tab, file: Schema.String, theme: PreviewTheme, direction: PreviewDirection, data: Data }),
 	message: Message,
 	restore: false,
 }).make({
-	init: () => ({ tab: "preview", file: "", theme: "default", direction: "ltr" }),
+	init: () => ({ tab: "preview", file: "", theme: "default", direction: "ltr", data: "sample" }),
 	update: {
+		ClickedData: ($, { data }) => $.evolve({ data, file: "" }),
 		ClickedTab: ($, { tab }) => $.evolve({ tab }),
 		ClickedFile: ($, { file }) => $.evolve({ file }),
 		ClickedTheme: ($, { theme }) => $.evolve({ theme }),
 		ClickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
-	view: (h, { tab, file, theme, direction }): View.Content<typeof Message.Type> => {
+	view: (h, { tab, file, theme, direction, data }): View.Content<typeof Message.Type> => {
 		const { slug, name } = h.props
 		const item = examplesOf(slug)
-		const example = [item?.demo, ...(item?.examples ?? [])].find((e) => e?.name === name)
-		if (example === undefined) return h.p.attr("class", "preview-wait").children("This example is missing.")
+		const listed = [item?.demo, ...(item?.examples ?? [])].find((e) => e?.name === name)
+		if (listed === undefined) return h.p.attr("class", "preview-wait").children("This example is missing.")
+		// the demo can show its component under the worst realistic data instead
+		const worst = listed === item?.demo ? item.worst : undefined
+		const example = worst !== undefined && data === "worst" ? worst : listed
 		const shownFile = example.files.includes(file) ? file : example.file
 		const tabId = (id: string) => h.id("tab", id)
 		const panelId = (id: string) => h.id("panel", id)
@@ -70,6 +76,7 @@ export const ExampleBlock = Html.component({
 					),
 				),
 				h.div.attr("class", "example-tools").children(
+					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }) }),
 					DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab !== "preview"),
 					ThemeDots(h, theme, (option) => Message.ClickedTheme({ theme: option }), tab !== "preview"),
 				),

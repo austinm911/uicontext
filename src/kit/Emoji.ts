@@ -221,7 +221,7 @@ const styles = stylex.create({
 		transitionProperty: "transform, background-color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.92)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	chosen: { backgroundColor: color.selected },

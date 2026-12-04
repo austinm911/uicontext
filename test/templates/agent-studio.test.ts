@@ -7,14 +7,14 @@ import { rowOf } from "../../src/templates/agent-studio/App.ts"
 import { turnFiles } from "../../src/templates/agent-studio/components/Conversation.ts"
 import { diffSize, statusOf, type Workspace } from "../../src/templates/agent-studio/domain/Workspace.ts"
 import { branchFor } from "../../src/templates/agent-studio/services/seed.ts"
-import { Workspaces } from "../../src/templates/agent-studio/services/Workspaces.ts"
+import { Workspaces, WorkspacesFixture } from "../../src/templates/agent-studio/services/Workspaces.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 
 // The agent studio's sample runner: what a backend must do for the template to work. With no
 // latency the runner's background work settles at once, so each check waits for the state it needs.
 
-const run = <A, E>(effect: Effect.Effect<A, E, Workspaces>, latency = 0) =>
-	Effect.runPromise(Effect.scoped(effect.pipe(Effect.provide(Workspaces.sample.pipe(Layer.provide(Layer.succeed(SampleLatency, latency)))))))
+const run = <A, E>(effect: Effect.Effect<A, E, Workspaces>, latency = 0, fixture: "sample" | "worst" | "empty" = "sample") =>
+	Effect.runPromise(Effect.scoped(effect.pipe(Effect.provide(Workspaces.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, latency), Layer.succeed(WorkspacesFixture, fixture))))))))
 
 const until = (id: string, done: (w: Workspace) => boolean) => Effect.gen(function* () {
 	const ws = yield* Workspaces
@@ -25,6 +25,21 @@ const reasonOf = (error: { readonly _tag: string }) => ("reason" in error ? erro
 const idle = (w: Workspace) => w.turns.at(-1)?.state !== "running" && w.setup.every((s) => s.state === "done")
 
 describe("agent studio: sample Workspaces service", () => {
+	it("starts the stress case with sixty workspaces, a long repository and huge counts, and an empty studio with none", async () => {
+		await run(Effect.gen(function* () {
+			const ws = yield* Workspaces
+			const all = yield* Stream.runHead(ws.list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			expect(all.length).toBe(60)
+			expect(all[0]!.title.length).toBeGreaterThan(120)
+			expect(all.map((w) => w.title)).toEqual(expect.arrayContaining(["x", "Untitled"]))
+			expect((yield* ws.repos).some((r) => r.name.length > 50)).toBe(true)
+		}), 0, "worst")
+		await run(Effect.gen(function* () {
+			const all = yield* Stream.runHead((yield* Workspaces).list).pipe(Effect.map((o) => (o._tag === "Some" ? o.value : [])))
+			expect(all).toEqual([])
+		}), 0, "empty")
+	})
+
 	it("starts with six workspaces across two repositories, each in a believable state", () =>
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces

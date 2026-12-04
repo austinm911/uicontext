@@ -10,7 +10,7 @@ import { ThemeSignature } from "../../src/ThemeSignature.ts"
 import { ThemeSpec, typeStyle } from "../../src/ThemeSpec.ts"
 import * as themeStyles from "../../src/themes.stylex.ts"
 import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
-import { color, corner, elevation, font, radius, signal, space, surface } from "../../src/tokens.stylex.ts"
+import { color, corner, elevation, font, motion, radius, signal, space, surface } from "../../src/tokens.stylex.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { blockHref } from "./BlockCatalog.ts"
 import { CodeBlock } from "./CodeBlock.ts"
@@ -66,7 +66,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: 500,
 		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
-		transform: { default: null, ":active": "scale(0.97)" },
+		transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: "2px",
 	},
@@ -85,9 +85,9 @@ const styles = stylex.create({
 		boxShadow: elevation.card,
 		textDecoration: "none",
 		transitionProperty: "transform",
-		transitionDuration: "150ms",
-		transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
-		transform: { default: null, "@media (hover: hover)": { default: null, ":hover": "translateY(-2px)" }, ":active": "scale(0.99)" },
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+		transform: { default: null, "@media (hover: hover)": { default: null, ":hover": "translateY(-2px)" }, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${surface.focus}` },
 		outlineOffset: "3px",
 	},

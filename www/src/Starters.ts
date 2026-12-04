@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { BlockSource, templateFiles } from "./BlockSource.ts"
-import { Fixture, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
+import { Fixture, PreviewData, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
 import { BlockBack, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
@@ -11,7 +11,7 @@ import { Icon } from "./icons.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { sx } from "../../src/Sx.ts"
 import { templateThemes } from "../../tokens/source.ts"
-import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
+import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
 /** The design language a template starts in: its own, or the default. */
 export const templateTheme = (slug: string): PreviewTheme => templateThemes[slug] ?? "default"
@@ -46,8 +46,8 @@ const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture
 		result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 	)
 	const { preview, template } = starterOf(slug)
-	// a template with a stress case and an empty workspace starts from the one asked for
-	const props = { ...preview?.props, ...(fixture !== undefined && preview?.fixtures === true ? { fixture } : {}) }
+	// a template with a stress case or an empty workspace starts from the one asked for
+	const props = { ...preview?.props, ...(fixture !== undefined && preview?.fixtures?.includes(fixture) === true ? { fixture } : {}) }
 	return template(h, { key, props, fallback })
 }
 
@@ -58,7 +58,7 @@ const themedAttrs = (theme: PreviewTheme, className: string) => {
 }
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
-	Resized: { compact: Schema.Boolean }, Reset: {}, ChoseDirection: { direction: PreviewDirection }, ChoseTheme: { theme: PreviewTheme } })
+	Resized: { compact: Schema.Boolean }, Reset: {}, ChoseDirection: { direction: PreviewDirection }, ChoseData: { data: PreviewData }, ChoseTheme: { theme: PreviewTheme } })
 
 /** A template's files and the shared ones it installs: its root files first, then its folders, then the shared folder. */
 const treeOf = (dir: string) => {
@@ -109,22 +109,25 @@ const FileTree = <M>(h: Html.H<M>, options: { readonly dir: string; readonly fil
 export const StarterDetail = Html.component({
 	name: "StarterDetail",
 	props: Schema.Struct({ slug: StarterSlug }),
-	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection, theme: PreviewTheme }),
+	model: Schema.Struct({ mode: BlockMode, file: Schema.String, compact: Schema.Boolean, reset: Schema.Number, direction: PreviewDirection, data: PreviewData, theme: PreviewTheme }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr", theme: templateTheme(props.slug) }),
+	init: ({ props }) => ({ mode: "Preview", file: "App.ts", compact: false, reset: 0, direction: "ltr", data: "sample", theme: templateTheme(props.slug) }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
 		SelectedFile: ($, { file }) => $.evolve({ file, mode: "Code" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		Reset: ($) => $.evolve({ reset: (reset) => reset + 1 }),
 		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
+		ChoseData: ($, { data }) => $.evolve({ data }),
 		ChoseTheme: ($, { theme }) => $.evolve({ theme }),
 	},
-	view: (h, { mode, file, compact, reset, direction, theme }) => {
+	view: (h, { mode, file, compact, reset, direction, data, theme }) => {
 		const { slug } = h.props
-		const { title, description, dir, entry, screens, backend, remove } = starterOf(slug)
+		const { title, description, dir, entry, screens, backend, remove, preview } = starterOf(slug)
+		const fixtures = preview?.fixtures ?? []
+		const fixture = data === "sample" || !fixtures.includes(data) ? undefined : data
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean) =>
 			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : String(pressed) })
 				.on("click", message).children(Icon(h, icon, 16))
@@ -146,6 +149,7 @@ export const StarterDetail = Html.component({
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attr("class", "block-actions").children(
+					mode === "Preview" && fixtures.length > 0 && DataToggle(h, { current: fixture ?? "sample", options: ["sample", ...fixtures], choose: (data) => Message.ChoseData({ data }) }),
 					mode === "Preview" && ThemeDots(h, theme, (theme) => Message.ChoseTheme({ theme })),
 					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
 					mode === "Preview" && h.div.attrs({ class: "block-buttons starter-devices", role: "group", "aria-label": "Preview controls" }).children(
@@ -153,12 +157,12 @@ export const StarterDetail = Html.component({
 						tool("Phone preview", "mobile", Message.Resized({ compact: true }), compact),
 						tool("Reset preview", "refresh", Message.Reset()),
 					),
-					FullBlockPreview(h, slug),
+					FullBlockPreview(h, slug, fixture),
 				),
 				preview: h.div.attrs({
 					class: "starter-preview",
 					"data-width": compact ? "phone" : "full",
-				}).children(h.div.attrs({ ...themedAttrs(theme, "starter-viewport"), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${reset}`)))),
+				}).children(h.div.attrs({ ...themedAttrs(theme, "starter-viewport"), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
 				source: () => h.div.attr("class", "block-code-pane template-code").children(
 					FileTree(h, { dir, files, current: file, select: open }),
 					h.div.attr("class", "template-code-file").children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file) } })),
@@ -201,8 +205,8 @@ export const StarterDetail = Html.component({
 	},
 })
 
-// A full preview can start a template from its stress case or an empty workspace, in development:
-// `/blocks/crm/preview?fixture=worst`. The server renders it too, so hydration keeps it.
+// A full preview can start a template from its stress case or an empty workspace:
+// `/blocks/crm/preview/worst`. Each is its own prerendered page, so hydration keeps it.
 
 export const StandaloneStarter = Html.component({
 	name: "StandaloneStarter",

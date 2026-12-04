@@ -88,7 +88,7 @@ const styles = stylex.create({
 		opacity: { default: 1, ":disabled": 0.45 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active:not(:disabled)": "scale(0.92)" },
+		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 	},
 	close: { width: { default: 20, [coarse]: 32 }, height: { default: 20, [coarse]: 32 } },
 	bar: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, paddingInline: space.sm, paddingBlock: space.xs,

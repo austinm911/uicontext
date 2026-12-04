@@ -117,7 +117,7 @@
 	--ease-out: cubic-bezier(.23, 1, .32, 1);
 	--ease-in-out: cubic-bezier(.77, 0, .175, 1);
 	--ease-drawer: cubic-bezier(.32, .72, 0, 1);
-	--fast: 120ms;
+	--fast: 100ms;
 	/* on-screen movement and the press scale: both drop out for reduced motion */
 	--move: 200ms;
 	--press: .97;
@@ -595,11 +595,14 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	left: -1px;
 	top: 0;
 	width: 1px;
-	height: var(--rail-height, 0);
+	height: 1px;
+	transform-origin: top;
 	translate: 0 var(--rail-y, 0);
+	/* a one-pixel line stretched to the section's height: it moves and grows on the GPU */
+	scale: 1 var(--rail-scale, 0);
 	background: var(--ink);
 	opacity: 0;
-	transition: translate var(--move) var(--ease-in-out), height var(--move) var(--ease-in-out), opacity 200ms var(--ease);
+	transition: translate var(--move) var(--ease-in-out), scale var(--move) var(--ease-in-out), opacity 200ms var(--ease);
 }
 .toc[data-rail]::before { opacity: 1; }
 
@@ -646,7 +649,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .toc a.toc-sub { padding-inline-start: .75rem; font-size: .78125rem; }
 ::view-transition-old(example-stage), ::view-transition-new(example-stage) { animation-duration: 200ms; animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-.example-tools { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; min-width: 0; max-width: 100%; }
+.example-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .5rem; min-width: 0; max-width: 100%; }
 .example-tools > .seg-tabs { overflow-x: auto; scrollbar-width: none; }
 .theme-dots { display: flex; flex-wrap: wrap; gap: .5rem; padding: .25rem; }
 .theme-dot {
@@ -667,11 +670,12 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .direction-toggle button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
 .direction-toggle button:active { scale: var(--press); }
 @media (pointer: coarse) { .direction-toggle button { min-height: 2.5rem; min-width: 2.75rem; } }
+.data-toggle button { white-space: nowrap; letter-spacing: 0; font-size: .75rem; }
 .theme-dot { background: linear-gradient(135deg, var(--dot-canvas) 50%, var(--dot-accent) 50%); }
 .theme-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink); }
 .preview-wait { display: grid; min-height: 12rem; place-items: center; text-align: center; color: var(--muted); font-size: .875rem; }
 /* A quick load shows nothing: the message only appears if the wait passes half a second. */
-.preview-wait { animation: preview-wait-in 150ms ease-out 500ms backwards; }
+.preview-wait { animation: preview-wait-in 150ms var(--ease-out) 500ms backwards; }
 @keyframes preview-wait-in { from { opacity: 0; } }
 
 /* Code blocks: highlighted, numbered, folded behind "View code" when long. */
@@ -982,7 +986,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .block-full-preview, .block-back { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.875rem; color: var(--muted); font-size: .8125rem; text-decoration: none; white-space: nowrap; transition: color var(--fast) var(--ease); }
 .block-full-preview:hover, .block-back:hover { color: var(--ink); }
 .block-actions, .block-buttons { display: flex; align-items: center; gap: .25rem; }
-.block-actions { margin-inline-start: auto; gap: .55rem; }
+.block-actions { flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; gap: .55rem; }
 .block-buttons { flex-wrap: wrap; }
 .block-buttons button { min-height: 1.875rem; padding-inline: .55rem; border: 1px solid transparent; border-radius: .4375rem; background: transparent; color: var(--muted); font-size: .8125rem; font-weight: 500; cursor: pointer; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
 .block-buttons button:hover, .block-buttons button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
@@ -1153,7 +1157,10 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 @media (prefers-reduced-motion: reduce) {
 	:root { --move: 0ms; --press: 1; }
 	*, *::before, *::after { scroll-behavior: auto !important; }
-	.site-menu { transition: none; }
+	/* the menu fades in place instead of sliding */
+	.site-menu { translate: 0 0; opacity: 0; transition: opacity 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete; }
+	.site-menu:popover-open { opacity: 1; }
+	@starting-style { .site-menu:popover-open { translate: 0 0; opacity: 0; } }
 	/* a still bar, faded in, instead of the sweep */
 	.route-progress::before { width: 100%; opacity: .35; animation: none; }
 	.template-card:hover, .blocks-card:hover, .blocks-card:hover .blocks-card-body svg { translate: none; }

@@ -2,8 +2,8 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { type Style, sx } from "../Sx.ts"
-import { color } from "../tokens.stylex.ts"
-import { personaColor, personaMotion } from "./persona.stylex.ts"
+import { color, motion } from "../tokens.stylex.ts"
+import { personaColor } from "./persona.stylex.ts"
 
 // K-PERSONA: an agent's face. A flat shape in a saturated color with two white eyes: simple enough
 // to read at 16px, varied enough that a list of a dozen agents is scannable by face alone. Variety
@@ -76,14 +76,14 @@ const styles = stylex.create({
 		animationName: { default: glance, [still]: "none" },
 		animationDuration: "2.4s",
 		animationIterationCount: "infinite",
-		animationTimingFunction: personaMotion.easeInOut,
+		animationTimingFunction: motion.easeInOut,
 	},
 	working: {
 		animationName: { default: bob, [still]: "none" },
 		animationDuration: "0.6s",
 		animationDirection: "alternate",
 		animationIterationCount: "infinite",
-		animationTimingFunction: personaMotion.easeInOut,
+		animationTimingFunction: motion.easeInOut,
 	},
 	dot: { stroke: color.panel, strokeWidth: 3 },
 	waiting: {
@@ -91,7 +91,7 @@ const styles = stylex.create({
 		animationName: breathe,
 		animationDuration: "2s",
 		animationIterationCount: "infinite",
-		animationTimingFunction: personaMotion.easeInOut,
+		animationTimingFunction: motion.easeInOut,
 	},
 	blocked: { fill: color.danger },
 	brown: { color: personaColor.brown },

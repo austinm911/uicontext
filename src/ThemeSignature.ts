@@ -7,7 +7,7 @@ import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
-import { corner, density, elevation, family, signal, space, stroke, surface, tempo } from "./tokens.stylex.ts"
+import { corner, density, elevation, family, motion, signal, space, stroke, surface, tempo } from "./tokens.stylex.ts"
 
 // ThemeSignature: the one piece of UI that shows a design language's personality, small but working,
 // drawn only with the language's role tokens. Eight of them, one per language:
@@ -208,7 +208,7 @@ const styles = stylex.create({
 		transitionDuration: tempo.hover,
 		transitionTimingFunction: tempo.curve,
 		filter: { default: null, "@media (hover: hover)": { default: null, ":hover": "brightness(1.06)" } },
-		transform: { default: null, ":active": "scale(0.97)" },
+		transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${surface.focus}` },
 		outlineOffset: "2px",
 		":disabled": { opacity: 0.5, cursor: "not-allowed", transform: "none" },

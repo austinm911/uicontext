@@ -10,7 +10,7 @@ import { field } from "../Controls.ts"
 import { Avatar } from "../Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx } from "../Sx.ts"
-import { formatCount } from "../domain/Format.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 import { color, font, radius, shadow, space } from "../tokens.stylex.ts"
 import { Empty, Skeleton } from "./States.ts"
 
@@ -575,7 +575,7 @@ export const Members = Html.component({
 					.attrs(sx(styles.sectionHead))
 					.children(
 						h.h3.attrs({ id: `${searchId}-pending`, ...sx(styles.sectionTitle) }).children("Pending invitations"),
-						h.p.attrs(sx(styles.count)).children(String(invitations.length)),
+						h.p.attrs(sx(styles.count)).children(formatNumber(invitations.length)),
 					),
 				h.ul.attrs({ "aria-labelledby": `${searchId}-pending`, ...sx(styles.card) }).onMount(KeepFocus({})).children(
 					...invitations.map((inv) => {
