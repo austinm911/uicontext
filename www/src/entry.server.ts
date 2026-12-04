@@ -39,7 +39,7 @@ const Home = HttpRouter.use(Effect.fnUntraced(function* (router) {
 
 /** The stills the home page loads once it has loaded: the app's HTML, for the card's shadow root. */
 const Stills = HttpRouter.use((router) =>
-	router.add("GET", `${stillPath("")}:slug`, (request) => {
+	router.add("GET", "/stills/:slug", (request) => {
 		const slug = new URL(request.url, "http://localhost").pathname.split("/").at(-1) ?? ""
 		return Effect.promise(() => (deferredStill(slug) ? stillFile(slug) : Promise.resolve(""))).pipe(
 			Effect.map((html) => html === "" ? HttpServerResponse.text("Not found", { status: 404 }) : HttpServerResponse.text(html, { contentType: "text/html" })),
