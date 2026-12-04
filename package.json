@@ -9,6 +9,7 @@
     "build": "bun run api:generate && bun run registry:build && vite build www",
     "dev": "bun run api:generate && vite www",
     "preview": "vite preview www",
+    "previews": "bun scripts/previews.ts",
     "registry:build": "bun run registry:generate && shadcn build --output www/public/r",
     "registry:check": "bun scripts/registry.ts --check",
     "registry:generate": "bun scripts/registry.ts",
