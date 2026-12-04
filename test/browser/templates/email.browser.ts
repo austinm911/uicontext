@@ -90,6 +90,13 @@ describe("email template", () => {
 		await userEvent.keyboard("{Enter}{Tab}")
 		const subject = await find<HTMLInputElement>(root, "[data-compose] input[placeholder=Subject]")
 		expect(document.activeElement, "Tab skips Cc and Bcc").toBe(subject)
+		// they're a Shift+Tab back, at the end of the To row
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
+		expect(document.activeElement?.getAttribute("aria-label")).toBe("Add Bcc recipients")
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
+		expect(document.activeElement?.getAttribute("aria-label")).toBe("Add Cc recipients")
+		await userEvent.keyboard("{Tab}{Tab}")
+		expect(document.activeElement).toBe(subject)
 		// c would open another draft, a would reply, e would archive: here they're only letters
 		await userEvent.keyboard("Invoice 2049 cancelled{Tab}")
 		expect(document.activeElement?.getAttribute("contenteditable")).toBe("true")

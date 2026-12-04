@@ -636,22 +636,22 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 		stroke: { hairline: "2px", control: "2px" },
 		corner: { tag: "4px", control: "8px", card: "10px", popover: "12px", modal: "12px", pill: "9999px" },
 		elevation: {
-			control: { light: "2px 2px 0 0 rgb(20 20 20 / 1)", dark: "2px 2px 0 0 rgb(245 236 208 / 1)" },
+			control: { light: "2px 2px 0 0 rgb(20 20 20 / 1)", dark: "2px 2px 0 0 rgb(255 210 31 / 1)" },
 			card: {
 				light: "0 0 0 2px rgb(20 20 20 / 1), 2px 2px 0 2px rgb(20 20 20 / 1)",
-				dark: "0 0 0 2px rgb(245 236 208 / 1), 2px 2px 0 2px rgb(245 236 208 / 1)",
+				dark: "0 0 0 2px rgb(245 236 208 / 1), 2px 2px 0 2px rgb(255 210 31 / 1)",
 			},
 			raised: {
 				light: "0 0 0 2px rgb(20 20 20 / 1), 3px 3px 0 2px rgb(20 20 20 / 1)",
-				dark: "0 0 0 2px rgb(245 236 208 / 1), 3px 3px 0 2px rgb(245 236 208 / 1)",
+				dark: "0 0 0 2px rgb(245 236 208 / 1), 3px 3px 0 2px rgb(255 210 31 / 1)",
 			},
 			menu: {
 				light: "0 0 0 2px rgb(20 20 20 / 1), 4px 4px 0 2px rgb(20 20 20 / 1)",
-				dark: "0 0 0 2px rgb(245 236 208 / 1), 4px 4px 0 2px rgb(245 236 208 / 1)",
+				dark: "0 0 0 2px rgb(245 236 208 / 1), 4px 4px 0 2px rgb(255 210 31 / 1)",
 			},
 			modal: {
 				light: "0 0 0 2px rgb(20 20 20 / 1), 6px 6px 0 2px rgb(20 20 20 / 1)",
-				dark: "0 0 0 2px rgb(245 236 208 / 1), 6px 6px 0 2px rgb(245 236 208 / 1)",
+				dark: "0 0 0 2px rgb(245 236 208 / 1), 6px 6px 0 2px rgb(255 210 31 / 1)",
 			},
 			blur: "0px",
 			opacity: "1",

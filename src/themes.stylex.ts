@@ -1198,11 +1198,11 @@ export const sunburstCorner = stylex.createTheme(corner, {
 	pill: "9999px",
 })
 export const sunburstElevation = stylex.createTheme(elevation, {
-	control: "2px 2px 0 light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1))",
-	card: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 2px 2px 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1))",
-	raised: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 3px 3px 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1))",
-	menu: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 4px 4px 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1))",
-	modal: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 6px 6px 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1))",
+	control: "2px 2px 0 light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
+	card: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 2px 2px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
+	raised: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 3px 3px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
+	menu: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 4px 4px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
+	modal: "0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1)), 6px 6px 0 2px light-dark(rgb(20 20 20 / 1), rgb(255 210 31 / 1))",
 	blur: "0px",
 	opacity: "1",
 })

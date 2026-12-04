@@ -767,11 +767,11 @@ export const themes = {
 		corner: corner(4, 8, 10, 12, 12),
 		// hard ink offsets; in the dark, cream strokes and a yellow offset
 		elevation: {
-			control: pair("2px 2px 0 0 rgb(20 20 20 / 1)", "2px 2px 0 0 rgb(245 236 208 / 1)"),
-			card: pair("0 0 0 2px rgb(20 20 20 / 1), 2px 2px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 2px 2px 0 2px rgb(245 236 208 / 1)"),
-			raised: pair("0 0 0 2px rgb(20 20 20 / 1), 3px 3px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 3px 3px 0 2px rgb(245 236 208 / 1)"),
-			menu: pair("0 0 0 2px rgb(20 20 20 / 1), 4px 4px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 4px 4px 0 2px rgb(245 236 208 / 1)"),
-			modal: pair("0 0 0 2px rgb(20 20 20 / 1), 6px 6px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 6px 6px 0 2px rgb(245 236 208 / 1)"),
+			control: pair("2px 2px 0 0 rgb(20 20 20 / 1)", "2px 2px 0 0 rgb(255 210 31 / 1)"),
+			card: pair("0 0 0 2px rgb(20 20 20 / 1), 2px 2px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 2px 2px 0 2px rgb(255 210 31 / 1)"),
+			raised: pair("0 0 0 2px rgb(20 20 20 / 1), 3px 3px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 3px 3px 0 2px rgb(255 210 31 / 1)"),
+			menu: pair("0 0 0 2px rgb(20 20 20 / 1), 4px 4px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 4px 4px 0 2px rgb(255 210 31 / 1)"),
+			modal: pair("0 0 0 2px rgb(20 20 20 / 1), 6px 6px 0 2px rgb(20 20 20 / 1)", "0 0 0 2px rgb(245 236 208 / 1), 6px 6px 0 2px rgb(255 210 31 / 1)"),
 			blur: "0px",
 			opacity: "1",
 		},
