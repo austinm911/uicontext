@@ -3,12 +3,17 @@ import type { ScheduleDraft, ScheduledTask } from "../../../kit/ScheduledTasks.t
 import { scheduleSentence } from "../../../kit/ScheduledTasks.ts"
 import { roundTrip, SampleLatency } from "../../shared/sample.ts"
 import { type AppAccess, type Deliverable, type Download, type Entry, type Overview, type Receipt, type Task, type TaskDetail, TaskNotFound, type WorkMode, WorkRefused } from "../domain/Work.ts"
-import { exportOf, liveTask, type Script, scriptFor, seed, seedScripts, type State, titleFor } from "./seed.ts"
+import { emptyState, exportOf, liveTask, type Script, scriptFor, seed, seedScripts, type State, titleFor, worstState } from "./seed.ts"
 
 // Every read and write Work makes goes through this service. Queries and Commands capture it; no
 // page names it. To run a real agent, implement `Work` over your agent runtime and point `WorkLive`
 // at it. `overview` and `task` are streams: push each receipt, plan tick, page and file as it happens,
 // and the sidebar, conversation, rail and browser follow.
+
+/** Which sample the in-memory service starts from; tests provide `Layer.succeed(WorkFixture, "worst")`. */
+export const WorkFixture: Context.Reference<"sample" | "worst" | "empty"> = Context.Reference<"sample" | "worst" | "empty">("work/WorkFixture", {
+	defaultValue: () => "sample",
+})
 
 export interface StartOptions {
 	readonly mode: WorkMode
@@ -44,11 +49,13 @@ export class Work extends Context.Service<Work, {
 	 * An in-memory workspace with a short delay on every call. A task runs its script: the plan ticks
 	 * step by step while receipts land, the browser moves between pages and the file is made, then the
 	 * reply and an approval for anything with outside impact. An app set to Ask first stops the run to
-	 * ask; Never skips the steps that need it.
+	 * ask; Never skips the steps that need it. `WorkFixture`, or in development `?fixture=worst` or
+	 * `?fixture=empty` in the page's URL, starts from the stress case or an empty workspace instead.
 	 */
 	static readonly sample = Layer.effect(Work, Effect.gen(function* () {
 		const start = yield* Clock.currentTimeMillis
-		const state = yield* SubscriptionRef.make<State>(seed(start))
+		const fixture = wantsFixture() ?? (yield* Effect.service(WorkFixture))
+		const state = yield* SubscriptionRef.make<State>(fixture === "worst" ? worstState(start) : fixture === "empty" ? emptyState() : seed(start))
 		const scripts = new Map<string, Script>(Object.entries(seedScripts))
 		/** per task: apps allowed or denied for this session */
 		const grants = new Map<string, { readonly allowed: Set<string>; readonly denied: Set<string>; readonly without: Set<string> }>()
@@ -342,6 +349,12 @@ export class Work extends Context.Service<Work, {
 			})),
 		})
 	}))
+}
+
+const wantsFixture = (): "worst" | "empty" | undefined => {
+	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
+	const fixture = new URLSearchParams(location.search).get("fixture")
+	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The implementation the app runs. Swap in your backend's Layer here. */

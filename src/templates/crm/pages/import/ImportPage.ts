@@ -19,6 +19,7 @@ import { CrmTag, type ImportRow } from "../../domain/Crm.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { CrmRoute } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 
 // `/import`: bring contacts in from a spreadsheet. Drop a CSV; each column is matched to a
 // person's field by its header, and every match can be changed; the review says which rows can't
@@ -266,9 +267,9 @@ export const ImportPageNoDeps = Html.component({
 				)
 				case "review": return h.div.attrs(sx(styles.panel)).children(
 					h.div.attrs({ "aria-live": "polite", ...sx(styles.counts) }).children(
-						h.span.children(h.span.attrs(sx(styles.strong)).children(String(ready.length)), " ready"),
-						bad.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(String(bad.length)), bad.length === 1 ? " can’t be imported" : " can’t be imported"),
-						skipped.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(String(skipped.length)), " skipped"),
+						h.span.children(h.span.attrs(sx(styles.strong)).children(formatNumber(ready.length)), " ready"),
+						bad.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(formatNumber(bad.length)), bad.length === 1 ? " can’t be imported" : " can’t be imported"),
+						skipped.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(formatNumber(skipped.length)), " skipped"),
 					),
 					bad.length > 0 && Callout(h, "info", "Fix the marked rows in the file and import it again. The rest can come in now."),
 					h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(

@@ -21,5 +21,5 @@ export const template = {
 	],
 	backend: { file: "services/Store.ts", service: "Store", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, and Store.sample in services/Store.ts", "components/ProductArt.ts once your products have photos: ProductImage shows them"],
-	preview: { fixtures: true },
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

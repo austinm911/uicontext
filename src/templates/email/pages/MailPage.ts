@@ -50,6 +50,7 @@ import { ListOutbox } from "../queries/ListOutbox.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
 import { href, listRoute, MailRoute, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -791,7 +792,7 @@ const MailView = MailPageDef.view((h, model) => {
 	const unread = (important: boolean) => inboxRows.filter((t) => t.unread && isImportant(t) === important).length
 	const splitTab = (split: Split, label: string, n: number) => h.button.key(split).attrs({
 		type: "button", role: "tab", "aria-selected": String(model.split === split), ...sx(styles.tab, model.split === split && styles.tabOn),
-	}).on("click", MailPageMessage.PickedSplit({ split })).children(label, n > 0 && h.span.attrs({ "aria-label": `${n} unread`, ...sx(styles.tabCount, model.split !== split && styles.tabCountQuiet) }).children(String(n)))
+	}).on("click", MailPageMessage.PickedSplit({ split })).children(label, n > 0 && h.span.attrs({ "aria-label": `${n} unread`, ...sx(styles.tabCount, model.split !== split && styles.tabCountQuiet) }).children(formatNumber(n)))
 	const parsed = query === null ? null : parseSearch(query)
 	const selecting = model.selected.length > 0
 	const heading = selecting

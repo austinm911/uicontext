@@ -347,7 +347,8 @@ const styles = stylex.create({
 	frameBox: { display: "block", width: "100%", height: "min(60dvh, 480px)", borderWidth: 0, borderRadius: radius.md, backgroundColor: "white" },
 	loading: { padding: space.xl },
 	// the model, effort and voice sit at the end, beside Send
-	toolsEnd: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.xxs, flexGrow: 1000, minWidth: 0 },
+	// on a phone the controls that don't fit wrap under the others, rather than squeezing the model's name
+	toolsEnd: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: space.xxs, flexGrow: 1000, minWidth: 0 },
 	// on a phone the context meter steps aside: the model and the mic need the room
 	meter: { display: { default: "contents", [narrow]: "none" } },
 	// the panel beside the chat; on a narrow frame, over it

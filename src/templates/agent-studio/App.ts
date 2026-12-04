@@ -22,7 +22,7 @@ import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
-import { Workspaces, WorkspacesLive } from "./services/Workspaces.ts"
+import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
 // agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
@@ -92,6 +92,8 @@ export class AgentRequest extends Command.Service<AgentRequest>()("agent-studio/
 const AgentStudioProps = Schema.Struct({
 	route: Schema.optional(StudioRoute),
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	/** the sample to start from, for a preview: the stress case or an empty studio; read where the service is built */
+	fixture: Schema.optional(Schema.Literals(["sample", "worst", "empty"])),
 })
 const AgentStudioModel = Schema.Struct({
 	route: StudioRoute,
@@ -368,7 +370,9 @@ export const AgentStudioApp = AgentStudioNoDeps.pipe(
 	Component.provide(Layer.mergeAll(ListWorkspaces.layer, ListRepos.layer, ArchiveWorkspace.layer, AgentRequest.layer).pipe(Layer.provideMerge(WorkspacesLive))),
 )
 
-/** The whole app on its own in-memory Router, starting at `route` (Home by default). */
-export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined }) =>
-	Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) })))
+/** The whole app on its own in-memory Router, starting at `route` (Home by default), from the `fixture` sample. */
+export const AgentStudio = AgentStudioApp.pipe(Component.provide((props: { readonly route?: StudioRoute | undefined; readonly fixture?: "sample" | "worst" | "empty" | undefined }) =>
+	props.fixture === undefined
+		? Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) })
+		: Layer.mergeAll(Router.memory({ routes: StudioRoute, url: StudioRoute.print(props.route ?? StudioRoute.Home()) }), Layer.succeed(WorkspacesFixture, props.fixture))))
 

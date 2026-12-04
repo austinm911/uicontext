@@ -13,6 +13,7 @@ import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
 import { DocWorkspaceRoute, homeHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -102,7 +103,7 @@ export const TrashPageNoDeps = Html.component({
 							h.span.attrs(sx(styles.text)).children(
 								h.span.attrs(sx(styles.title)).children(page.title || "Untitled"),
 								h.span.attrs(sx(styles.when)).children(
-									`Deleted ${day.format(Date.parse(deletedAt))}${children.length > 0 ? `, with ${children.length} ${children.length === 1 ? "subpage" : "subpages"}` : ""}`,
+									`Deleted ${day.format(Date.parse(deletedAt))}${children.length > 0 ? `, with ${formatCount(children.length, "subpage")}` : ""}`,
 								),
 							),
 							Button(h, { size: "sm" }).on("click", TrashPageMessage.RequestedRestore({ page: page.id })).children("Restore"),

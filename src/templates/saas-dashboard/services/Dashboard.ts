@@ -16,14 +16,14 @@ import {
 	type Settings,
 } from "../domain/Dashboard.ts"
 import type { DateRange } from "../../../dates/DateMath.ts"
-import { activityOf, overviewOf, sampleCustomers, sampleNotices, worstCustomers } from "./seed.ts"
+import { activityOf, overviewOf, sampleCustomers, sampleNotices, worstCustomers, worstNotices } from "./seed.ts"
 
 // Every read and write the dashboard makes goes through this service. Queries and Commands capture
 // it; no page names it. To use your backend, implement `Dashboard` over your API and point
 // `DashboardLive` at your Layer.
 
 /** Which sample the in-memory service starts from; tests provide `Layer.succeed(DashboardFixture, "worst")`. */
-export const DashboardFixture: Context.Reference<"sample" | "worst"> = Context.Reference<"sample" | "worst">("dashboard/DashboardFixture", {
+export const DashboardFixture: Context.Reference<"sample" | "worst" | "empty"> = Context.Reference<"sample" | "worst" | "empty">("dashboard/DashboardFixture", {
 	defaultValue: () => "sample",
 })
 
@@ -51,15 +51,19 @@ export class Dashboard extends Context.Service<Dashboard, {
 	readonly removeMember: (person: string) => Effect.Effect<void, DashboardRefused>
 	readonly revokeInvitation: (id: string) => Effect.Effect<void>
 }>()("dashboard/Dashboard") {
-	/** The sample company, answering after a short wait so loading states show. */
+	/**
+	 * The sample company, answering after a short wait so loading states show. `DashboardFixture`, or in
+	 * development `?fixture=worst` or `?fixture=empty` in the page's URL, starts from the stress case or
+	 * a company with no customers yet instead.
+	 */
 	static readonly sample = Layer.effect(Dashboard, Effect.gen(function* () {
 		const time = yield* sampleTime
-		const fixture = yield* Effect.service(DashboardFixture)
+		const fixture = wantsFixture() ?? (yield* Effect.service(DashboardFixture))
 		const moved = (c: Customer): Customer => ({
 			...c, signedUp: time.instant(c.signedUp), lastActive: time.instant(c.lastActive),
 			...(c.trialEnds === undefined ? {} : { trialEnds: time.instant(c.trialEnds) }),
 		})
-		const customers = yield* Ref.make<ReadonlyArray<Customer>>((fixture === "worst" ? worstCustomers : sampleCustomers).map(moved))
+		const customers = yield* Ref.make<ReadonlyArray<Customer>>((fixture === "worst" ? worstCustomers : fixture === "empty" ? [] : sampleCustomers).map(moved))
 		const notes = yield* Ref.make<Readonly<Record<string, ReadonlyArray<Note>>>>({
 			"bluefin-analytics": [{ id: "seed-1", at: time.instant("2026-11-27T16:00:00.000Z"), author: "Marcus Chen", body: "Their data team moved to a homegrown tool. Champion is still with us; offer a usage review." }],
 			"harbor-logistics": [{ id: "seed-2", at: time.instant("2026-11-30T09:40:00.000Z"), author: "Priya Raman", body: "Renewal signed for two years at the new seat count." }],
@@ -68,7 +72,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 		const initialFailed = (yield* Ref.get(customers)).filter((c) => c.status === "past_due")
 			.map((c, i): FailedPayment => ({ id: `pay-${c.id}`, customer: c.id, name: c.name, amount: c.mrr, number: `INV-2026-${String(1180 + i).padStart(4, "0")}` }))
 		const failed = yield* Ref.make<ReadonlyArray<FailedPayment>>(initialFailed)
-		const notices = yield* Ref.make<ReadonlyArray<Notice>>(sampleNotices.map((n) => ({ ...n, at: time.instant(n.at) })))
+		const notices = yield* Ref.make<ReadonlyArray<Notice>>((fixture === "worst" ? worstNotices : fixture === "empty" ? [] : sampleNotices).map((n) => ({ ...n, at: time.instant(n.at) })))
 		const settings = yield* Ref.make<Settings>({
 			profile: { id: me.id, name: me.name, title: me.title, email: me.email, zone: timeZone },
 			notify: ["payment:email", "payment:app", "risk:app", "risk:email", "mention:app", "mention:email", "signup:app"],
@@ -78,8 +82,13 @@ export class Dashboard extends Context.Service<Dashboard, {
 				{ id: "marcus", name: "Marcus Chen", kind: "person", email: "marcus@tallyhawk.example", role: "admin" },
 				{ id: "priya", name: "Priya Raman", kind: "person", email: "priya@tallyhawk.example", role: "member" },
 				{ id: "lena", name: "Lena Fischer", kind: "person", email: "lena@tallyhawk.example", role: "member" },
+				...(fixture === "worst" ? [
+					{ id: "aleksandra", name: "Aleksandra Wiśniewska-Kowalczyk", kind: "person" as const, email: "bartholomew.fitzgerald@northwind-industries-holdings.example.com", role: "admin" },
+					{ id: "j", name: "J", kind: "person" as const, email: "a@b.test", role: "member" },
+					{ id: "noor", name: "نور الهدى عبد الرحمن", kind: "person" as const, email: "noor@tallyhawk.example", role: "member" },
+				] : []),
 			],
-			invitations: [{ id: "inv-1", email: "sam@tallyhawk.example", role: "member", sent: "Sent Nov 27 by Ada" }],
+			invitations: [{ id: "inv-1", email: "sam@tallyhawk.example", role: "member", sent: "Sent Nov 27 by Ada" }, ...(fixture === "worst" ? [{ id: "inv-2", email: "first.last+billing-notifications@example.com", role: "admin", sent: "Sent Nov 2 by Christopher Alexander Montgomery III · expired 12 days ago" }] : [])],
 		})
 		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
 		const today = Effect.map(Clock.currentTimeMillis, (ms) =>
@@ -180,6 +189,12 @@ export class Dashboard extends Context.Service<Dashboard, {
 			revokeInvitation: (id) => roundTrip(Ref.update(settings, (s) => ({ ...s, invitations: s.invitations.filter((i) => i.id !== id) }))),
 		})
 	}))
+}
+
+const wantsFixture = (): "worst" | "empty" | undefined => {
+	if (!import.meta.env.DEV || typeof location === "undefined") return undefined
+	const fixture = new URLSearchParams(location.search).get("fixture")
+	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
 /** The Layer every query and Command uses. Point it at your own implementation. */

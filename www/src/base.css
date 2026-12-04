@@ -599,7 +599,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .toc a.toc-sub { padding-inline-start: .75rem; font-size: .78125rem; }
 ::view-transition-old(example-stage), ::view-transition-new(example-stage) { animation-duration: 200ms; animation-timing-function: var(--ease); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-.example-tools { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; min-width: 0; max-width: 100%; }
+.example-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .5rem; min-width: 0; max-width: 100%; }
 .example-tools > .seg-tabs { overflow-x: auto; scrollbar-width: none; }
 .theme-dots { display: flex; gap: .625rem; padding: .25rem; }
 .theme-dot {
@@ -620,6 +620,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .direction-toggle button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
 .direction-toggle button:active { scale: var(--press); }
 @media (pointer: coarse) { .direction-toggle button { min-height: 2.5rem; min-width: 2.75rem; } }
+.data-toggle button { white-space: nowrap; letter-spacing: 0; font-size: .75rem; }
 .theme-dot--default { background: linear-gradient(135deg, #fafafa 50%, #18181b 50%); }
 .theme-dot--workspace { background: #1868b7; }
 .theme-dot--tracker { background: #b9e65f; }
@@ -938,7 +939,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 .block-full-preview, .block-back { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.875rem; color: var(--muted); font-size: .8125rem; text-decoration: none; white-space: nowrap; transition: color var(--fast) var(--ease); }
 .block-full-preview:hover, .block-back:hover { color: var(--ink); }
 .block-actions, .block-buttons { display: flex; align-items: center; gap: .25rem; }
-.block-actions { margin-inline-start: auto; gap: .55rem; }
+.block-actions { flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; gap: .55rem; }
 .block-buttons { flex-wrap: wrap; }
 .block-buttons button { min-height: 1.875rem; padding-inline: .55rem; border: 1px solid transparent; border-radius: .4375rem; background: transparent; color: var(--muted); font-size: .8125rem; font-weight: 500; cursor: pointer; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
 .block-buttons button:hover, .block-buttons button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }

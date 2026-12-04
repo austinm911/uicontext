@@ -21,8 +21,11 @@ export interface TemplateEntry {
 	readonly backend: { readonly file: string; readonly service: string; readonly sample: string }
 	/** what to delete once your own data flows */
 	readonly remove: ReadonlyArray<string>
-	/** how the site's preview starts it: props for its root, and whether `?fixture=` picks a sample */
-	readonly preview?: { readonly props?: Readonly<Record<string, unknown>>; readonly fixtures?: boolean }
+	/**
+	 * how the site's preview starts it: props for its root, and the samples besides the usual one that
+	 * its root's `fixture` prop takes. The preview's data switch offers each, and each has a full preview at `/blocks/<slug>/preview/<fixture>`.
+	 */
+	readonly preview?: { readonly props?: Readonly<Record<string, unknown>>; readonly fixtures?: ReadonlyArray<"worst" | "empty"> }
 }
 
 /** What `src/templates/<dir>/template.ts` exports as `template`. */
