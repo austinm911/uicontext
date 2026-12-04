@@ -17,6 +17,7 @@ const IssueSchema = Schema.Struct({
 	id: Schema.String,
 	key: Schema.String,
 	title: Schema.String,
+	description: Schema.String,
 	status: Schema.Literals(["todo", "progress", "review", "done"]),
 	assignee: Schema.NullOr(Schema.String),
 	minutesAgo: Schema.Number,

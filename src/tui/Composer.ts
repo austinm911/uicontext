@@ -10,7 +10,7 @@ import { hints, tone } from "./tone.ts"
 // `autoFocus` says whether the field has the keyboard. The app moves it, so a list beside the
 // composer can keep its own single-key shortcuts while the field isn't focused.
 
-const HEADINGS: Record<Typeahead["kind"], string> = { command: "Commands", mention: "Mention", channel: "Channels", emoji: "Emoji" }
+const HEADINGS: Record<Typeahead["kind"], string> = { command: "Commands", mention: "Mention", path: "Files", channel: "Channels", emoji: "Emoji" }
 
 const key = (name: string, message: ComposerMessage) => ({ key: name, message, whileTyping: true })
 
