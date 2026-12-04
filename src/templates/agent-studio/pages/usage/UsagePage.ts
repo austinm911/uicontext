@@ -8,7 +8,7 @@ import { formatCost, formatTokenCount } from "../../../../kit/TurnFooter.ts"
 import { UsageMeter } from "../../../../kit/Usage.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { chatsOf, models, usageOf, Workspace } from "../../domain/Workspace.ts"
+import { chatsOf, models, Repo, usageOf, Workspace } from "../../domain/Workspace.ts"
 import { GetBudget } from "../../queries/GetBudget.ts"
 import { WorkspacesLive } from "../../services/Workspaces.ts"
 import { workspaceHref } from "../../routes.ts"
@@ -16,7 +16,11 @@ import { workspaceHref } from "../../routes.ts"
 // `/usage`: what the agents cost. Spend against the runner's budget (when it sets one), tokens and
 // spend by model and by repository, and the workspaces that cost the most, sorted by cost or tokens.
 
-const UsagePageProps = Schema.Struct({ workspaces: Schema.Array(Workspace) })
+const UsagePageProps = Schema.Struct({
+	workspaces: Schema.Array(Workspace),
+	/** the repositories, to show each by its name rather than its id */
+	repos: Schema.optional(Schema.Array(Repo)),
+})
 const UsagePageMessage = UiSchema.TaggedEnum({ ClickedSort: { by: Schema.Literals(["cost", "tokens"]) } })
 
 const styles = stylex.create({
@@ -77,6 +81,7 @@ export const UsagePageNoDeps = Html.component({
 	update: { ClickedSort: ($, { by }) => $.evolve({ by }) },
 	view: (h, model) => {
 		const all = h.props.workspaces
+		const repoName = (id: string) => h.props.repos?.find((r) => r.id === id)?.name ?? id
 		const rows = all.map((w) => ({ w, ...usageOf(w) })).filter(spent).sort((a, b) => (model.by === "cost" ? b.cost - a.cost : b.tokens - a.tokens))
 		const total = rows.reduce((s, r) => ({ tokens: s.tokens + r.tokens, cost: s.cost + r.cost }), { tokens: 0, cost: 0 })
 		const top = Math.max(...rows.map((r) => (model.by === "cost" ? r.cost : r.tokens)), 1)
@@ -87,7 +92,7 @@ export const UsagePageNoDeps = Html.component({
 		})
 		const byRepo: ReadonlyArray<Share> = [...new Set(rows.map((r) => r.w.repo))].map((repo) => {
 			const of = rows.filter((r) => r.w.repo === repo)
-			return { name: repo, tokens: of.reduce((s, r) => s + r.tokens, 0), cost: of.reduce((s, r) => s + r.cost, 0) }
+			return { name: repoName(repo), tokens: of.reduce((s, r) => s + r.tokens, 0), cost: of.reduce((s, r) => s + r.cost, 0) }
 		}).sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
 		const budget = AsyncResult.isSuccess(h.queries.budget) ? h.queries.budget.value : null
 		const shares = (id: string, title: string, label: string, list: ReadonlyArray<Share>) =>
@@ -132,7 +137,7 @@ export const UsagePageNoDeps = Html.component({
 						const value = model.by === "cost" ? r.cost : r.tokens
 						return h.li.key(r.w.id).attrs(sx(styles.row, i === 0 && styles.first)).children(
 							h.a.attrs({ href: workspaceHref(r.w.id), ...sx(styles.name, r.w.archived && styles.archived) }).children(r.w.title),
-							h.span.attrs(sx(styles.muted)).children(r.w.repo),
+							h.span.attrs(sx(styles.muted)).children(repoName(r.w.repo)),
 							h.span.attrs({ title: formatCount(r.tokens, "token"), ...sx(styles.num, styles.numWide) }).children(formatTokenCount(r.tokens)),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).children(h.span.attrs({ ...sx(styles.fill), style: `inline-size:${Math.max(2, Math.round((value / top) * 100))}%;display:block` })),
 							h.span.attrs(sx(styles.num)).children(formatCost(r.cost)),

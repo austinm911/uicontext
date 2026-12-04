@@ -296,6 +296,15 @@ describe("agent studio template: inside an app", () => {
 		expect(page.querySelector('button[aria-label="Rename workspace"]')).toBeNull()
 	})
 
+	it("names repositories on the usage page as the backend names them, not by id", async () => {
+		const named = Layer.effect(Workspaces, Effect.map(Effect.service(Workspaces), (ws) => Workspaces.of({ ...ws, repos: Effect.map(ws.repos, (rs) => rs.map((r) => ({ ...r, name: `Acme ${r.id.split("/")[1]}` }))) }))).pipe(Layer.provide(Workspaces.sample))
+		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesBackend, named))
+		await until(() => text(root).includes("Acme web"), "the repositories load")
+		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.firstElementChild?.textContent)
+		expect(repos.sort()).toEqual(["Acme api", "Acme web"])
+		expect(text(root)).not.toContain("fieldwork/")
+	})
+
 	it("runs on the backend the app provides, with the models it lists", async () => {
 		const sample = [...models]
 		setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
