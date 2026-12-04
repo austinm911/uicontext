@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Effect, Schema, SubscriptionRef } from "effect"
 import { CheckRun, checksSummary } from "../../../kit/Checks.ts"
 import { DiffSide } from "../../../kit/Diff.ts"
 import { ReviewComment } from "../../../kit/DiffReview.ts"
@@ -13,7 +13,8 @@ import type { WorkspaceStatus } from "../../../kit/WorkspaceList.ts"
 // opened with that pull request's checks.
 
 /** A model an agent can run on, and its price per million tokens in and out. */
-export interface ModelInfo { readonly id: string; readonly name: string; readonly price: { readonly input: number; readonly output: number } }
+export const ModelInfo = Schema.Struct({ id: Schema.String, name: Schema.String, price: Schema.Struct({ input: Schema.Number, output: Schema.Number }) })
+export type ModelInfo = typeof ModelInfo.Type
 
 /**
  * The models an agent can run on, first the default. These are the sample's; with a provider
@@ -26,9 +27,14 @@ export const models: Array<ModelInfo> = [
 	{ id: "ember-pro", name: "Ember Pro", price: { input: 2.5, output: 10 } },
 ]
 
-/** Replaces the model list with the provider's, in place, so everything that reads `models` sees it. An empty list is ignored. */
+/** The model list as it changes: pages that show models read it through `ListModels`, so they redraw when `setModels` runs. */
+export const modelsRef: SubscriptionRef.SubscriptionRef<ReadonlyArray<ModelInfo>> = Effect.runSync(SubscriptionRef.make<ReadonlyArray<ModelInfo>>([...models]))
+
+/** Replaces the model list with the provider's, in place, so everything that reads `models` sees it, and every page showing models redraws. An empty list is ignored. */
 export const setModels = (next: ReadonlyArray<ModelInfo>) => {
-	if (next.length > 0) models.splice(0, models.length, ...next)
+	if (next.length === 0) return
+	models.splice(0, models.length, ...next)
+	Effect.runSync(SubscriptionRef.set(modelsRef, [...next]))
 }
 
 /** A model's id, as the provider names it: "quill-4", "openrouter/anthropic/claude-sonnet-4.5". */
@@ -77,6 +83,13 @@ export const Attachment = Schema.Struct({
 export type Attachment = typeof Attachment.Type
 
 /** One ask and what the agent did with it. */
+/** One item of the agent's own plan for a turn (its TodoWrite or update_plan): to do, under way, or done. */
+export const Todo = Schema.Struct({
+	text: Schema.String,
+	status: Schema.Literals(["pending", "active", "done"]),
+})
+export type Todo = typeof Todo.Type
+
 export const Turn = Schema.Struct({
 	id: Schema.String,
 	/** what the person wrote; a review lists its comments */
@@ -89,6 +102,8 @@ export const Turn = Schema.Struct({
 	/** the review comments this turn answers */
 	comments: Schema.optional(Schema.Number),
 	items: Schema.Array(TurnItem),
+	/** the agent's latest plan for the turn, as it last wrote it */
+	todos: Schema.optional(Schema.Array(Todo)),
 	state: Schema.Literals(["running", "done", "stopped", "failed"]),
 	startedAt: Schema.String,
 	endedAt: Schema.NullOr(Schema.String),
@@ -253,5 +268,17 @@ export const usageOf = (w: Workspace) => chatsOf(w).flatMap((c) => c.turns).redu
 /** The person using the app. With sign-in, this comes from the session. */
 export const me = { id: "rohan", name: "Rohan Mehta", meta: "Fieldwork" } as const
 
-/** A plan's monthly budget, for the usage page. */
-export const budget = { dollars: 400, resets: "2026-12-31" } as const
+/** What the agents may spend in a period, for the usage page's meter. */
+export const Budget = Schema.Struct({
+	dollars: Schema.Number,
+	/** "this month", "this week" */
+	period: Schema.String,
+	/** when it starts over, as the person reads it: "Resets Jan 1" */
+	resets: Schema.optional(Schema.String),
+	/** what happens at the budget: "New turns wait until it resets." */
+	atLimit: Schema.optional(Schema.String),
+})
+export type Budget = typeof Budget.Type
+
+/** The sample plan's monthly budget. */
+export const sampleBudget: Budget = { dollars: 400, period: "this month", resets: "Resets Jan 1", atLimit: "At the budget, new turns wait until it resets. Running turns finish." }
