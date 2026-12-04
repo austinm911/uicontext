@@ -549,7 +549,8 @@ const TrackNarrow = Mount.makeStream("TimeGrid.TrackNarrow", {}, (node: HTMLElem
 					last = narrow
 					Queue.offerUnsafe(queue, TimeGridMessage.MeasuredWidth({ narrow }))
 				}
-				check(node.getBoundingClientRect().width)
+				// its layout width: a scaled-down preview of the grid is still the grid's full width
+				check(node.offsetWidth)
 				const observer = new ResizeObserver((entries) => {
 					for (const entry of entries) check(entry.contentRect.width)
 				})
