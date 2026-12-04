@@ -11,11 +11,10 @@ import { iconStroke } from "../IconStroke.ts"
 // scrolls back, then offers "Jump to latest". Older messages loading above keep the reader's place
 // (the row they were reading stays where it was), and reaching the top reports `ReachedStart` so the
 // app can load more. Given the id of the unread line (`unread`), it opens with that line at the top,
-// so the first new message reads whole; while the line is above the view a pill leads back to it.
-// When everything is read it opens at the bottom, and a message cut by the top edge is moved out of
-// view by a little room below the last one, so the view never opens mid-message.
+// below any sticky header, so the first new message reads whole; while the line is above the view a
+// pill leads back to it. When everything is read it opens flush at the bottom.
 //
-// Rows carry `data-anchor`: they hold the reader's place, and the view opens on their edges.
+// Rows that should hold the reader's place carry `data-anchor`.
 
 const styles = stylex.create({
 	root: {
@@ -190,10 +189,11 @@ interface Options {
 	readonly report: (message: typeof Message.Type) => void
 }
 
-/** the most room left below the last message to open on a whole one, as a share of the view */
-const restLimit = 1 / 3
-/** the room above the row a conversation opens on, so it doesn't touch the top edge */
-const openRoom = 12
+/**
+ * The room above the unread line, so it doesn't touch the top edge. A sticky header's fade gives that
+ * room already, and hides the message before the line.
+ */
+const roomAbove = (inset: number) => (inset > 0 ? inset : 12)
 
 function observeViewport(viewport: HTMLElement, options: Options) {
 	let following = true
@@ -270,25 +270,16 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		sync()
 	}
 
-	const content = viewport.firstElementChild instanceof HTMLElement ? viewport.firstElementChild : null
-	// room below the last row, so the view can open on a row's edge at the bottom
-	let rest = 0
-	const setRest = (px: number) => {
-		if (content === null || px === rest) return
-		rest = px
-		content.style.paddingBlockEnd = px > 0 ? `${px}px` : ""
-	}
 	// until the reader moves the view, it keeps opening where it opened, as images and fonts settle
 	let settled = true
 	const offsetOf = (node: Element) => node.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop
 
 	const open = () => {
 		if (viewport.clientHeight === 0) return
-		setRest(0)
 		const bottom = () => viewport.scrollHeight - viewport.clientHeight
 		// where it opened stays put once the line is read and goes
 		const start = options.unread === undefined ? null : viewport.ownerDocument.getElementById(options.unread)
-		const target = start === null ? Infinity : Math.max(0, offsetOf(start) - options.inset - openRoom)
+		const target = start === null ? Infinity : Math.max(0, offsetOf(start) - roomAbove(options.inset))
 		if (target < bottom() - bottomTolerance) {
 			viewport.scrollTop = target
 			previousTop = viewport.scrollTop
@@ -296,19 +287,6 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 			return
 		}
 		viewport.scrollTop = bottom()
-		const edge = viewport.scrollTop + options.inset
-		const rows = [...viewport.querySelectorAll("[data-anchor]")].map((node) => {
-			const top = offsetOf(node)
-			return { top, end: top + node.getBoundingClientRect().height }
-		})
-		const cut = rows.find((row) => row.top < edge - 1 && row.end > edge + 1)
-		const next = cut === undefined ? undefined : rows.find((row) => row.top >= cut.end - 1)
-		// scroll the cut row out of view, and keep some room above the next
-		const room = cut === undefined ? 0 : Math.max(cut.end, (next?.top ?? cut.end) - openRoom) - edge
-		if (room > 0 && room <= viewport.clientHeight * restLimit) {
-			setRest(Math.ceil(room))
-			viewport.scrollTop = bottom()
-		}
 		previousTop = viewport.scrollTop
 		follow(true)
 	}
@@ -327,7 +305,6 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 	return {
 		jump: (focus: boolean) => {
 			settled = false
-			setRest(0)
 			// the Jump button disappears once following, so focus moves to the region it scrolled; a send
 			// leaves focus in the composer
 			jumpToBottom(viewport, focus)
@@ -337,7 +314,7 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 			const node = unreadNode()
 			if (node === null) return
 			settled = false
-			viewport.scrollTop = offsetOf(node) - options.inset - openRoom
+			viewport.scrollTop = offsetOf(node) - roomAbove(options.inset)
 			previousTop = viewport.scrollTop
 			follow(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= bottomTolerance)
 			viewport.focus({ preventScroll: true })
