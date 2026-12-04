@@ -50,7 +50,7 @@ export interface PieceQuality {
 	readonly title: string
 	readonly kind: "component" | "block" | "template"
 	readonly href: string
-	/** the piece and every file it installs, built as an app would; absent when the build failed */
+	/** the piece and every file it installs, built as an app would; null for build configuration (App Setup) */
 	readonly size: Size | null
 	/** the CI checks that load the piece's page or install it */
 	readonly checks: ReadonlyArray<CheckId>
@@ -183,9 +183,11 @@ const sizeOf = async (piece: Piece): Promise<Size | null> => {
 const started = performance.now()
 const lanes = Number(process.env["QUALITY_LANES"] ?? Math.max(1, availableParallelism() - 1))
 const sizes = new Map<string, Size | null>()
-const queue = [...pieces]
+// App Setup is build configuration, not code that ships to the browser: it has no size
+const shipped = (piece: Piece) => !piece.roots.every((path) => path.startsWith("registry/app-setup/"))
+const queue = pieces.filter(shipped)
 let done = 0
-await Promise.all(Array.from({ length: Math.min(lanes, queue.length) }, async () => {
+await Promise.all(Array.from({ length: Math.max(0, Math.min(lanes, queue.length)) }, async () => {
 	for (let piece = queue.shift(); piece !== undefined; piece = queue.shift()) {
 		sizes.set(piece.slug, await sizeOf(piece))
 		if (++done % 25 === 0) console.log(`Built ${done} of ${pieces.length}…`)
@@ -230,7 +232,7 @@ const report: QualityReport = {
 
 mkdirSync(dirname(output), { recursive: true })
 writeFileSync(output, JSON.stringify(report, null, "\t") + "\n")
-const failed = report.pieces.filter((piece) => piece.size === null)
+const failed = report.pieces.filter((piece) => piece.size === null && pieces.some((p) => p.slug === piece.slug && shipped(p)))
 console.log(`Measured ${pieces.length} pieces in ${((performance.now() - started) / 1000).toFixed(0)}s; wrote ${relative(root, output)}.`)
 if (failed.length > 0) {
 	console.error(`Couldn't build ${failed.map((piece) => piece.slug).join(", ")}.`)
