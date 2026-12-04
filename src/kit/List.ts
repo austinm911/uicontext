@@ -45,6 +45,8 @@ import {
 	invalidValue,
 	isEmpty,
 	ItemAction,
+	listOf,
+	optionOf,
 	parseInput,
 	picksMany,
 	prunePending,
@@ -666,6 +668,8 @@ const styles = stylex.create({
 	w28: { width: 28, flexShrink: 0 },
 	// a slot sized for its values: a CSS length, auto on a phone like the others
 	sized: (width: string) => ({ width: { default: width, [NARROW]: "auto" }, flexShrink: 0 }),
+	// a label's slot sized to its longest value, giving way before the title does
+	fits: (width: string) => ({ width: { default: width, [NARROW]: "auto" }, flexShrink: 1, minWidth: 44 }),
 	w48: { width: { default: 48, [NARROW]: "auto" }, flexShrink: 0 },
 	w72: { width: { default: 72, [NARROW]: "auto" }, flexShrink: 0 },
 	w96: { width: { default: 96, [NARROW]: "auto" } },
@@ -688,13 +692,14 @@ const styles = stylex.create({
 	},
 	chipOpen: { borderColor: color.line, backgroundColor: color.panel },
 	chipLocked: { borderColor: { default: "transparent", ":hover": "transparent" }, backgroundColor: "transparent" },
-	// the title takes what the chips leave, but never less than a third of the row; every row
-	// shares one flex basis, so a long title never pushes its chips out of line
+	// the title takes what the chips leave, but never less than 40% of the row: past that the label
+	// chips give way first. Every row shares one flex basis, so a long title never pushes its chips
+	// out of line
 	title: {
 		flexGrow: 1,
 		flexShrink: 0,
 		flexBasis: { default: 0, [NARROW]: "calc(100% - 64px)" },
-		minWidth: { default: "32%", [NARROW]: 0 },
+		minWidth: { default: "40%", [NARROW]: 0 },
 		// on a phone the title takes two lines rather than ending after a few words
 		height: { default: 28, [NARROW]: "auto" },
 		minHeight: 28,
@@ -921,6 +926,48 @@ const numericWidth = (column: ListColumn, property: Property, records: ReadonlyA
 	const chars = widestValue(records, property, locale)
 	const least = property.kind === "number" ? 48 : 96
 	return styles.sized(`clamp(${least}px, calc(${chars}ch + 16px), 200px)`)
+}
+
+/** Kinds whose chip is a label of any length: their slot fits the longest one the records hold. */
+const LABELLED = new Set<PropertyKind>(["select", "person", "multiSelect", "relation", "text", "url", "email", "phone"])
+
+/** How many characters a chip shows for `value`: a list shows its first label, then "+N". */
+const chipChars = (property: Property, value: Item["values"][string] | undefined, locale: string | undefined) => {
+	if (isEmpty(value)) return 0
+	if (property.kind !== "multiSelect" && property.kind !== "relation") return formatValue(property, value, locale).length
+	const values = listOf(value)
+	const first = values[0] === undefined ? "" : (optionOf(property, values[0])?.label ?? values[0])
+	return first.length + (values.length > 1 ? 4 : 0)
+}
+
+/** The widest chip a field shows among `records`, in characters; 0 when every record leaves it empty. */
+const widestChip = (records: ReadonlyArray<Item>, property: Property, locale: string | undefined) => {
+	let byField = measured.get(records)
+	if (byField === undefined) {
+		byField = new Map()
+		measured.set(records, byField)
+	}
+	const key = `chip\u0000${property.key}\u0000${locale ?? ""}`
+	const known = byField.get(key)
+	if (known !== undefined) return known
+	let widest = 0
+	for (const item of records) widest = Math.max(widest, chipChars(property, item.values[property.key], locale))
+	byField.set(key, widest)
+	return widest
+}
+
+/**
+ * A chip's slot sized to what the records put in it, so the title takes the rest of the row: a field
+ * every record leaves empty keeps a 28px target to set it, and a label fits its longest value, up to
+ * the kind's usual width or 200px for a label.
+ */
+const contentWidth = (column: ListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
+	if (column.compact === true || property.kind === "checkbox") return null
+	const chars = LABELLED.has(property.kind) ? widestChip(records, property, locale) : records.some((item) => !isEmpty(item.values[property.key])) ? -1 : 0
+	if (chars === 0) return styles.sized("28px")
+	if (chars < 0) return null
+	// a proportional letter is about .85 of a digit; then the chip's padding, border, and a tone's dot
+	return styles.fits(`clamp(48px, calc(${chars} * .85ch + 28px), 200px)`)
 }
 
 /** A chip's width by its field's kind, so a list's columns line up from row to row. */
@@ -1607,7 +1654,9 @@ export const List = Html.component({
 											styles.slot,
 											editing && editor === "input"
 												? null
-												: (numericWidth(column, property, props.records, props.locale) ?? chipWidth(property.kind, compact)),
+												: (numericWidth(column, property, props.records, props.locale) ??
+													contentWidth(column, property, props.records, props.locale) ??
+													chipWidth(property.kind, compact)),
 											column.wide === true && styles.wideOnly,
 										),
 									)

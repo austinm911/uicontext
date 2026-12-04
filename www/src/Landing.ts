@@ -35,6 +35,22 @@ type Message = typeof Message.Type
 const FocusElement = Command.make("Landing.FocusElement", { args: { selector: Schema.String } }, ({ selector }) =>
 	Effect.sync(() => document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })))
 
+/**
+ * Scrolls the tab row, and only it, so the active tab is in full view: a row too wide for the screen
+ * keeps the selection visible as arrows or clicks move it. No smooth scroll; the keys repeat.
+ */
+const RevealTab = Command.make("Landing.RevealTab", { args: { id: Schema.String } }, ({ id }) =>
+	Effect.sync(() => {
+		const tab = document.getElementById(id)
+		const row = tab?.parentElement
+		if (tab === null || row === null || row === undefined) return
+		const pad = parseFloat(getComputedStyle(row).scrollPaddingInlineStart) || 0
+		const box = row.getBoundingClientRect()
+		const at = tab.getBoundingClientRect()
+		if (at.left < box.left + pad) row.scrollLeft -= box.left + pad - at.left
+		else if (at.right > box.right - pad) row.scrollLeft += at.right - (box.right - pad)
+	}))
+
 const PreloadApp = Command.make("Landing.PreloadApp", { args: { slug: Schema.String } }, ({ slug }) =>
 	Effect.promise(() => templateRoot(slug).preload().catch(() => undefined)))
 
@@ -91,7 +107,8 @@ export const Landing = Html.component({
 	init: () => ({ active: first.slug, visited: [first.slug], pieces: false }),
 	update: {
 		ClickedTab: ($, { slug }) =>
-			$.evolve({ active: slug, pieces: false, visited: (visited) => (visited.includes(slug) ? visited : [...visited, slug]) }),
+			$.evolve({ active: slug, pieces: false, visited: (visited) => (visited.includes(slug) ? visited : [...visited, slug]) })
+				.run(RevealTab.make({ id: tabId(slug) }).pipe(Command.asNoop)),
 		PressedTabKey: ($, { key }) => {
 			if (key === "Enter" || key === " ") return $.run(FocusElement.make({ selector: `[data-app-island="${heroId($.model.active)}"]` }).pipe(Command.asNoop))
 			const index = flagships.findIndex(({ slug }) => slug === $.model.active)
@@ -99,6 +116,7 @@ export const Landing = Html.component({
 			const slug = flagships[next]!.slug
 			return $.evolve({ active: slug, pieces: false, visited: (visited) => (visited.includes(slug) ? visited : [...visited, slug]) })
 				.run(FocusElement.make({ selector: `#${tabId(slug)}` }).pipe(Command.asNoop))
+				.run(RevealTab.make({ id: tabId(slug) }).pipe(Command.asNoop))
 		},
 		PointedAtTab: ($, { slug }) => $.run(PreloadApp.make({ slug }).pipe(Command.asNoop)),
 		ToggledPieces: ($, { open }) => $.evolve({ pieces: open }),
@@ -110,11 +128,9 @@ export const Landing = Html.component({
 		const parts = piecesOf(app.template)
 		return h.div.attr("class", "landing").children(
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
-				h.div.attr("class", "hero-copy").children(
-					h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
-					h.p.attr("class", "hero-sub").children(
-						"Components and complete apps for Effect UI and StyleX, built from one set of pieces. Every app below is live, and the source is yours.",
-					),
+				h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
+				h.p.attr("class", "hero-sub").children(
+					"Components and complete apps for Effect UI and StyleX, built from one set of pieces. Every app below is live, and the source is yours.",
 				),
 				h.div.attr("class", "hero-actions").children(
 					h.div.attr("class", "hero-install").children(
@@ -150,7 +166,7 @@ export const Landing = Html.component({
 					h.div.attr("class", "stage-bar").children(
 						h.div.attr("class", "stage-title").children(
 							h.strong.children(app.name),
-							h.span.children(app.template.description),
+							h.span.attr("title", app.template.description).children(app.tagline),
 						),
 						h.div.attr("class", "stage-actions").children(
 							PopoverTrigger(h, { target: "app-pieces" })

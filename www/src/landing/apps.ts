@@ -4,20 +4,20 @@ import { PreviewTheme, previewThemes } from "../Themes.ts"
 import type { AppIconName } from "./icons.ts"
 
 // The apps the landing page shows: the flagships in the hero's tabs, in this order and under these
-// short names, then every other template in the grid.
+// short names, each with a line that fits the stage's title bar, then every other template in the grid.
 
-const flagshipList: ReadonlyArray<readonly [slug: string, name: string, icon: AppIconName]> = [
-	["issue-tracker", "Task manager", "tasks"],
-	["team-chat", "Team chat", "chat"],
-	["doc-workspace", "Company brain", "brain"],
-	["automation-builder", "Workflow builder", "flow"],
-	["ai-chat", "Chat", "sparkle"],
-	["work", "Work", "work"],
-	["agent-studio", "Agent studio", "code"],
-	["bot-console", "Bots", "bot"],
-	["design-tool", "Design", "pen"],
-	["whiteboard", "Whiteboard", "shapes"],
-	["saas-dashboard", "SaaS dashboard", "dashboard"],
+const flagshipList: ReadonlyArray<readonly [slug: string, name: string, icon: AppIconName, tagline: string]> = [
+	["issue-tracker", "Task manager", "tasks", "Issues, cycles and projects, run by keyboard"],
+	["team-chat", "Team chat", "chat", "Channels, threads and huddles for the whole company"],
+	["doc-workspace", "Company brain", "brain", "Pages, databases and a wiki AI answers from"],
+	["automation-builder", "Workflow builder", "flow", "Workflows that connect apps and run on their own"],
+	["ai-chat", "Chat", "sparkle", "An assistant that streams, cites and builds beside you"],
+	["work", "Work", "work", "Hand an agent an outcome, get back a file"],
+	["agent-studio", "Agent studio", "code", "Coding agents at work, each on its own branch"],
+	["bot-console", "Bots", "bot", "Bots with a role and a schedule that report back"],
+	["design-tool", "Design", "pen", "Screens drawn by people and agents on one canvas"],
+	["whiteboard", "Whiteboard", "shapes", "An infinite board to think on together"],
+	["saas-dashboard", "SaaS dashboard", "dashboard", "Revenue, customers and billing in one frame"],
 ]
 
 const icons: Readonly<Record<string, AppIconName>> = {
@@ -35,16 +35,18 @@ export interface LandingApp {
 	readonly slug: string
 	readonly name: string
 	readonly icon: AppIconName
+	/** one line about the app, short enough for the stage's title bar */
+	readonly tagline: string
 	readonly template: TemplateManifest
 }
 
-const appOf = (slug: string, name: string, icon: AppIconName): LandingApp => {
+const appOf = (slug: string, name: string, icon: AppIconName, tagline?: string): LandingApp => {
 	const template = starters[slug]
 	if (template === undefined) throw new Error(`The landing page names a template that doesn't exist: ${slug}.`)
-	return { slug, name, icon, template }
+	return { slug, name, icon, tagline: tagline ?? template.description, template }
 }
 
-export const flagships: ReadonlyArray<LandingApp> = flagshipList.map(([slug, name, icon]) => appOf(slug, name, icon))
+export const flagships: ReadonlyArray<LandingApp> = flagshipList.map(([slug, name, icon, tagline]) => appOf(slug, name, icon, tagline))
 
 /** Every other template, in the catalog's order. */
 /**
