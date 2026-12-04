@@ -1,5 +1,5 @@
-import { HtmlCommand } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
 import { ChannelList, ChannelListEvents, ChannelListMessage } from "../../src/templates/team-chat/components/ChannelList.ts"
 import { type ChannelListDoc, groupByStatus, isOverdue, type ListItem } from "../../src/templates/team-chat/domain/ChannelTools.ts"

@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the agent studio has a URL. Build links with `StudioRoute.print`, never by hand:

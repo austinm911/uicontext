@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html, HtmlHydrate, HtmlServer } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html"
 import { Effect, Fiber, Layer, Schema } from "effect"
 import { expect, it } from "vitest"
 import * as Agent from "../../src/agent/Agent.ts"

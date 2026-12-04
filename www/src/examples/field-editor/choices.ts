@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Property } from "../../../../src/domain/Record.ts"

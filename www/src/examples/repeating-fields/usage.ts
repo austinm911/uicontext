@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { RepeatingFields } from "../../../../src/forms/RepeatingFields.ts"
 
 // Each row has an `id`, so its errors and focus follow it when it moves. The rows live in the form:

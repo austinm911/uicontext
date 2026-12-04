@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand, HtmlFiles } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "../touch.stylex.ts"
 import { Effect, Schema } from "effect"

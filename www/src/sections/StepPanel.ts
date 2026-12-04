@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { StepPanel } from "../../../src/kit/StepPanel.ts"
 import { sx } from "../../../src/Sx.ts"

@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the analytics app has a URL. Build links with `AnalyticsRoute.print`, never by

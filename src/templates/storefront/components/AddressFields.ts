@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { FormField, Input, Select } from "../../../FormControls.ts"
 import { FieldGrid, fullRow } from "../../../forms/FormLayout.ts"
 import { type AddressField, countries, countryOf } from "../domain/Shop.ts"

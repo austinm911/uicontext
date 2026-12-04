@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { ProgressRing } from "../../../../src/charts/Radial.ts"
 
 export const SeatsRing = <M>(h: Html.H<M>, used: number, seats: number) =>

@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type Feature, FeatureBento, FeatureGrid, FeatureRows, FeatureTabs } from "../../../../src/blocks/marketing/Features.ts"
 import { ProductShot } from "../../../../src/blocks/marketing/Section.ts"

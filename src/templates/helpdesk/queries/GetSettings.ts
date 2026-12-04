@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Settings, HelpdeskTag } from "../domain/Helpdesk.ts"
 import { Helpdesk } from "../services/Helpdesk.ts"
 

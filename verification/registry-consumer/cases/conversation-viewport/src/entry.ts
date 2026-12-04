@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { BrowserHost, Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { ConversationViewport } from "./ui/uicontext/components/kit/ConversationViewport.ts"
 import "./base.css"

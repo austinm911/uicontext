@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { TreeTag, Workspace } from "../domain/Doc.ts"
 import { Docs } from "../services/Docs.ts"
 

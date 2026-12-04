@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { Actor } from "../../../domain/Actor.ts"

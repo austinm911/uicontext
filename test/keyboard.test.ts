@@ -12,7 +12,7 @@ const registry = JSON.parse(readFileSync(new URL("../registry.json", import.meta
 	readonly items: ReadonlyArray<{ readonly name: string; readonly files: ReadonlyArray<{ readonly path: string }> }>
 }
 
-const kitDir = new URL("../node_modules/@effect/ui-kit/src/", import.meta.url)
+const kitDir = new URL("../node_modules/effect/src/ui/kit/", import.meta.url)
 const kitFiles = readdirSync(kitDir).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(new URL(f, kitDir), "utf8"))
 /** The kit file that exports `name`: ToastProvider lives in Toast.ts. */
 const kitSource = (name: string) => kitFiles.find((text) => text.includes(`export const ${name} =`)) ?? ""
@@ -21,7 +21,7 @@ const kitSource = (name: string) => kitFiles.find((text) => text.includes(`expor
 const sourceOf = (slug: string) => {
 	const item = registry.items.find((i) => i.name === slug)
 	const files = (item?.files ?? []).filter((f) => f.path.endsWith(".ts")).map((f) => readFileSync(new URL(`../${f.path}`, import.meta.url), "utf8"))
-	const kit = files.flatMap((text) => [...text.matchAll(/import \{([^}]+)\} from "@effect\/ui-kit"/gu)].flatMap((m) => m[1]!.split(",").map((n) => n.replace(/^type /u, "").split(" as ")[0]!.trim())))
+	const kit = files.flatMap((text) => [...text.matchAll(/import \{([^}]+)\} from "effect\/ui\/kit"/gu)].flatMap((m) => m[1]!.split(",").map((n) => n.replace(/^type /u, "").split(" as ")[0]!.trim())))
 	return [...files, ...new Set(kit)].map((part) => (part.includes("\n") ? part : kitSource(part))).join("\n")
 }
 

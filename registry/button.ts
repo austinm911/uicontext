@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { StyleXStyles } from "@stylexjs/stylex"
 import { color, motion, radius } from "./tokens.stylex.ts"

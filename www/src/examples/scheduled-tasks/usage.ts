@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { ScheduleDraft, type ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../src/kit/ScheduledTasks.ts"
 

@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type CommandItem, CommandMenu } from "../../../src/kit/CommandMenu.ts"
 import { sx } from "../../../src/Sx.ts"

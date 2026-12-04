@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type SavedView, View, viewOf } from "../../../../src/domain/Record.ts"
 import { filterItems, ViewToolbar } from "../../../../src/kit/Filter.ts"

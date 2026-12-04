@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { RecordDetail, RecordNotFound, RecordsTag, TableName } from "../domain/Base.ts"
 import { Base } from "../services/Base.ts"

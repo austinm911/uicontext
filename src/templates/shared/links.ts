@@ -1,4 +1,4 @@
-import { Mount } from "@effect/ui"
+import { Mount } from "effect/ui"
 import { Effect, Option, Queue, Stream } from "effect"
 
 // Templates link with plain anchors and printed routes. Under the browser's Router that is all it

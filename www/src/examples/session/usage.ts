@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { AuthScreen, arrivalOf } from "../../../../src/kit/Session.ts"
 
 // The screen calls your auth routes itself (see the routes in Session.ts); provide an HttpClient.

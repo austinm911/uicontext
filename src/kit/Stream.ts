@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html, type Markdown } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html, type Markdown } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option, Schema } from "effect"
 import { buttonStyle } from "../Button.ts"

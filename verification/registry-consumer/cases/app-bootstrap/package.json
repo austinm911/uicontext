@@ -8,7 +8,6 @@
     "typescript": "7.0.2"
   },
   "overrides": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
     "effect": "4.2.0"
   }
 }
