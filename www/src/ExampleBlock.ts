@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { examplesOf, previewOf, tabName } from "./examples/index.ts"
 import { fileSource } from "./ExampleSource.ts"
+import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
 import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
@@ -69,7 +70,7 @@ export const ExampleBlock = Html.component({
 							type: "button",
 							role: "tab",
 							id: tabId(option),
-							"aria-selected": String(option === tab),
+							"aria-selected": `${option === tab}`,
 							"aria-controls": panelId(option),
 							tabindex: option === tab ? "0" : "-1",
 						}).on("click", Message.ClickedTab({ tab: option })).children(option === "preview" ? "Preview" : "Code"),
@@ -84,7 +85,8 @@ export const ExampleBlock = Html.component({
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), class: "example-panel", hidden: tab === "preview" ? undefined : "" }).children(
 				h.div.attrs({
 					...themed,
-					class: `example-stage ${themed.class ?? ""}`,
+					// an app frame drawn in the page, away from the screen's edges, leaves no room for a notch
+					class: slug === "app-shell" ? insetFreeClass(`example-stage ${themed.class ?? ""}`) : `example-stage ${themed.class ?? ""}`,
 					"data-copy-skip": "",
 					"data-example": slug,
 					"data-stage": example.stage ?? "center",
@@ -107,7 +109,7 @@ export const ExampleBlock = Html.component({
 				example.files.length === 1 ? null : h.div.attr("class", "code-head").children(
 					h.div.attrs({ class: "file-tabs", role: "group", "aria-label": "Files" }).children(
 						example.files.map((path) =>
-							h.button.key(path).attrs({ type: "button", "aria-pressed": String(path === shownFile), "data-copy-skip": "" })
+							h.button.key(path).attrs({ type: "button", "aria-pressed": `${path === shownFile}`, "data-copy-skip": "" })
 								.on("click", Message.ClickedFile({ file: path })).children(tabName(path)),
 						),
 					),

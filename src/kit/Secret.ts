@@ -139,7 +139,7 @@ const styles = stylex.create({
 	lockSaved: { color: color.success },
 	form: { display: "flex", flexDirection: "column", gap: space.md, minWidth: 0 },
 	inputRow: { display: "flex", alignItems: "stretch", gap: space.sm, minWidth: 0 },
-	input: { flexGrow: 1, minWidth: 0, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: font.sm },
+	input: { flexGrow: 1, minWidth: 0, fontFamily: font.mono, fontVariantLigatures: "none", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" } },
 	textarea: {
 		height: "auto",
 		minHeight: 96,
@@ -147,7 +147,7 @@ const styles = stylex.create({
 		resize: "vertical",
 		lineHeight: 1.45,
 	},
-	plain: { flexGrow: 1, minWidth: 0, fontFamily: "inherit", fontSize: font.base },
+	plain: { flexGrow: 1, minWidth: 0, fontFamily: "inherit", fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" } },
 	reveal: { height: "auto", fontFamily: "inherit" },
 	readonly: { backgroundColor: color.hover, color: color.muted },
 	note: {
@@ -336,7 +336,7 @@ const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 					autocapitalize: "off",
 					"aria-describedby": describedBy,
 					"aria-invalid": options.problem !== null && secret ? "true" : undefined,
-				}
+				} satisfies Html.Attributes
 				const control =
 					secret && input.multiline === true
 						? h.textarea

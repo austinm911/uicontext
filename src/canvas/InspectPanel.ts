@@ -89,6 +89,7 @@ const styles = stylex.create({
 		padding: space.md,
 		maxHeight: 260,
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		borderRadius: radius.md,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,

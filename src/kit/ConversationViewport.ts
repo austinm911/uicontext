@@ -26,6 +26,7 @@ const styles = stylex.create({
 		minWidth: 0,
 		minHeight: 0,
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		// the observer keeps the place itself; the browser's own anchoring would move it twice
 		overflowAnchor: "none",
 		scrollBehavior: "auto",
@@ -47,7 +48,7 @@ const styles = stylex.create({
 	jump: {
 		pointerEvents: "auto",
 		borderRadius: radius.full,
-		backgroundColor: { default: color.overlay, ":hover": color.raised },
+		backgroundColor: { default: color.overlay, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.raised } },
 		boxShadow: shadow.md,
 		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px) scale(0.97)" } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
 		animationDuration: motion.base,

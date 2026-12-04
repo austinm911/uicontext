@@ -259,7 +259,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", overflowWrap: "anywhere" },
 	link: {
 		color: "inherit",
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		textUnderlineOffset: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: radius.sm,
@@ -286,7 +286,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		cursor: "pointer",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: radius.sm,
 		transitionProperty: "color",
@@ -324,7 +324,7 @@ const styles = stylex.create({
 	checkStatus: { gridArea: "status", flexShrink: 0, minInlineSize: 76 },
 	checkLink: {
 		color: color.fg,
-		textDecorationLine: { default: "none", ":hover": "underline" },
+		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: radius.sm,
 	},
@@ -379,7 +379,7 @@ const styles = stylex.create({
 	ownerLink: {
 		color: color.muted,
 		textDecorationLine: "underline",
-		textDecorationColor: { default: color.lineStrong, ":hover": color.muted },
+		textDecorationColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.muted } },
 		textUnderlineOffset: 3,
 	},
 	stateOpen: { color: color.success },

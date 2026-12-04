@@ -44,7 +44,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderRadius: radius.sm,
 		fontSize: font.sm,
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

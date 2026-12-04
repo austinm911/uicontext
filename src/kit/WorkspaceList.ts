@@ -155,7 +155,7 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -182,13 +182,13 @@ const styles = stylex.create({
 		paddingBlock: { default: space.sm, "@media (pointer: coarse)": space.md },
 		borderRadius: radius.md,
 		color: color.muted,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		textDecoration: "none",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 		WebkitTapHighlightColor: "transparent",
 	},
-	rowCurrent: { backgroundColor: { default: color.selected, "@media (hover: hover)": { default: color.selected, ":hover": color.selected } } },
+	rowCurrent: { backgroundColor: { default: color.selected, "@media (hover: hover) and (pointer: fine)": { default: color.selected, ":hover": color.selected } } },
 	glyph: { display: "grid", placeItems: "center", gridRow: "1", color: color.faint },
 	title: { gridRow: "1", gridColumn: "2", minWidth: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	titleUnread: { fontWeight: 650 },
@@ -213,17 +213,17 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: color.selected, ":hover": color.lineStrong },
-		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		cursor: "pointer",
 		opacity: {
 			default: 0,
-			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 			[stylex.when.ancestor(":focus-within")]: 1,
 			":focus-visible": 1,
 			"@media (hover: none)": 0,
 		},
-		pointerEvents: { default: "none", [stylex.when.ancestor(":hover")]: "auto", [stylex.when.ancestor(":focus-within")]: "auto" },
+		pointerEvents: { default: "none", [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": "auto" }, [stylex.when.ancestor(":focus-within")]: "auto" },
 		transitionProperty: "opacity",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -237,8 +237,8 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
-		color: { default: color.muted, ":hover": color.fg },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		textAlign: "start",
@@ -342,7 +342,7 @@ export const WorkspaceList = Html.component({
 				return h.section.key(group.id).attrs(sx(styles.group)).children(
 					h.div.attrs(sx(styles.groupHead)).children(
 						h.h3.attrs(sx(styles.heading)).children(
-							h.button.attrs({ type: "button", "aria-expanded": String(!collapsed), "aria-controls": listId, ...sx(styles.groupButton) })
+							h.button.attrs({ type: "button", "aria-expanded": `${!collapsed}`, "aria-controls": listId, ...sx(styles.groupButton) })
 								.on("click", WorkspaceListMessage.ClickedGroup({ group: group.id }))
 								.children(
 									Glyph(h, paths.chevron, styles.chevron, collapsed && styles.chevronClosed),

@@ -83,8 +83,8 @@ const styles = stylex.create({
 	iconButton: {
 		position: "relative", zIndex: 1, display: "grid", placeItems: "center", flexShrink: 0,
 		width: { default: 28, [coarse]: 40 }, height: { default: 28, [coarse]: 40 }, padding: 0,
-		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": color.hover },
-		color: { default: color.muted, ":hover": color.fg, ":disabled": color.faint }, cursor: { default: "pointer", ":disabled": "default" },
+		borderWidth: 0, borderRadius: radius.sm, backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint }, cursor: { default: "pointer", ":disabled": "default" },
 		opacity: { default: 1, ":disabled": 0.45 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,

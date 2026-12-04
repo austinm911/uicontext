@@ -25,10 +25,10 @@ const styles = stylex.create({
 	list: { backgroundColor: "var(--raised)", borderRadius: ".45rem", padding: ".125rem", gap: ".25rem" },
 	tab: {
 		minHeight: "1.875rem", paddingInline: ".55rem", fontSize: ".8125rem", fontWeight: 500, borderRadius: ".375rem",
-		color: { default: "var(--muted)", ":hover": "var(--ink)" },
-		backgroundColor: { default: "transparent", ":hover": "var(--hover)" },
+		color: { default: "var(--muted)", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "var(--ink)" } },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "var(--hover)" } },
 	},
-	current: { backgroundColor: { default: "var(--surface)", ":hover": "var(--surface)" }, borderColor: "var(--line)", color: "var(--ink)" },
+	current: { backgroundColor: { default: "var(--surface)", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "var(--surface)" } }, borderColor: "var(--line)", color: "var(--ink)" },
 })
 
 export const BlockTabs = <M>(

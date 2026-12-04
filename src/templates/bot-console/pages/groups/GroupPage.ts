@@ -58,7 +58,7 @@ const styles = stylex.create({
 	names: { display: "flex", flexDirection: "column", minWidth: 0, flexGrow: 1 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	members: { display: "flex", gap: space.xs, flexWrap: "wrap", color: color.muted, fontSize: font.xs },
-	member: { color: color.muted, textDecoration: { default: "none", ":hover": "underline" } },
+	member: { color: color.muted, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	thread: { display: "grid", flexGrow: 1, minHeight: 0 },
 	working: { display: "flex", flexDirection: "column", gap: space.sm, width: "100%", maxWidth: 760, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xl, [phone]: space.lg }, paddingBottom: space.md },

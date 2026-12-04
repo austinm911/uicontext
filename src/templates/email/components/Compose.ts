@@ -185,12 +185,12 @@ const styles = stylex.create({
 	row: { display: "flex", alignItems: "start", gap: space.sm, minHeight: 40, paddingInline: space.lg, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	rowLabel: { flexShrink: 0, width: 32, paddingTop: 11, fontSize: font.sm, color: color.muted },
 	toggles: { display: "flex", gap: space.xxs, paddingTop: space.xs, flexShrink: 0 },
-	toggle: { height: 32, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.sm, backgroundColor: "transparent", color: { default: color.muted, ":hover": color.fg },
+	toggle: { height: 32, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.sm, backgroundColor: "transparent", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
-	subject: { flexGrow: 1, minWidth: 0, height: 40, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, outline: "none" },
-	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", paddingBlock: space.md, paddingInline: space.lg, display: "grid", alignContent: "start", gap: space.md },
+	subject: { flexGrow: 1, minWidth: 0, height: 40, padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontWeight: 500, outline: "none" },
+	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", paddingBlock: space.md, paddingInline: space.lg, display: "grid", alignContent: "start", gap: space.md },
 	quoteToggle: { justifySelf: "start", display: "inline-grid", placeItems: "center", width: 32, height: 20, padding: 0, borderWidth: 0, borderRadius: radius.sm,
-		backgroundColor: { default: color.raised, ":hover": color.hover }, boxShadow: `inset 0 0 0 1px ${color.line}`, color: color.muted, cursor: "pointer",
+		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, boxShadow: `inset 0 0 0 1px ${color.line}`, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	quote: { margin: 0, paddingInlineStart: space.lg, borderInlineStartWidth: 2, borderInlineStartStyle: "solid", borderInlineStartColor: color.lineStrong,
 		color: color.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: font.sm },
@@ -359,7 +359,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 		const minimized = props.mode === "minimized"
 		// a minimized window's bar, and an open one's footer, keep toasts above them
 		const bar = h.div.attrs({ "data-toast-avoid": minimized ? "" : undefined, ...sx(styles.bar) }).children(
-			h.button.attrs({ type: "button", "aria-expanded": String(!minimized), ...sx(styles.title) }).on("click", ComposeWindowMessage.ClickedTitle()).children(title),
+			h.button.attrs({ type: "button", "aria-expanded": `${!minimized}`, ...sx(styles.title) }).on("click", ComposeWindowMessage.ClickedTitle()).children(title),
 			minimized ? tip("restore", "up", "Open", ComposeWindowMessage.ClickedTitle()) : tip("minimize", "minimize", "Minimize", ComposeWindowMessage.ClickedMinimize(), "Esc"),
 			tip("expand", props.mode === "expanded" ? "shrink" : "expand", props.mode === "expanded" ? "Exit full screen" : "Full screen", ComposeWindowMessage.ClickedExpand()),
 			tip("close", "close", "Save and close", ComposeWindowMessage.ClickedClose()),
@@ -398,7 +398,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 				}),
 				signature !== undefined && h.p.attrs({ "aria-label": "Signature", ...sx(styles.signature) }).children(`--\n${signature.body}`),
 				model.quoted !== null && [
-					h.button.attrs({ type: "button", "aria-expanded": String(model.showQuoted), "aria-label": model.showQuoted ? "Hide quoted text" : "Show quoted text", ...sx(styles.quoteToggle) })
+					h.button.attrs({ type: "button", "aria-expanded": `${model.showQuoted}`, "aria-label": model.showQuoted ? "Hide quoted text" : "Show quoted text", ...sx(styles.quoteToggle) })
 						.on("click", ComposeWindowMessage.ClickedQuoted()).children(MailIcon(h, "more", 16)),
 					model.showQuoted && h.blockquote.attrs(sx(styles.quote)).children(model.quoted),
 				],

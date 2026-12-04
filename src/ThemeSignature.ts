@@ -207,7 +207,7 @@ const styles = stylex.create({
 		transitionProperty: "transform, filter, box-shadow",
 		transitionDuration: tempo.hover,
 		transitionTimingFunction: tempo.curve,
-		filter: { default: null, "@media (hover: hover)": { default: null, ":hover": "brightness(1.06)" } },
+		filter: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "brightness(1.06)" } },
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		outline: { default: "none", ":focus-visible": `2px solid ${surface.focus}` },
 		outlineOffset: "2px",
@@ -217,8 +217,8 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: surface.ink,
 		borderColor: surface.hairline,
-		filter: { default: null, "@media (hover: hover)": { default: null, ":hover": "none" } },
-		backgroundImage: { default: null, "@media (hover: hover)": { default: null, ":hover": `linear-gradient(${surface.subtle}, ${surface.subtle})` } },
+		filter: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "none" } },
+		backgroundImage: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `linear-gradient(${surface.subtle}, ${surface.subtle})` } },
 	},
 	// a hard-offset button sinks into its shadow as it's pressed
 	brutal: {
@@ -250,7 +250,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: space.md,
-		opacity: { default: 1, "@media (hover: hover)": { default: 0.6, [stylex.when.ancestor(":hover", signatureRow)]: 1, [stylex.when.ancestor(":focus-within", signatureRow)]: 1 } },
+		opacity: { default: 1, "@media (hover: hover) and (pointer: fine)": { default: 0.6, [stylex.when.ancestor(":hover", signatureRow)]: 1, [stylex.when.ancestor(":focus-within", signatureRow)]: 1 } },
 		transitionProperty: "opacity",
 		transitionDuration: tempo.hover,
 	},

@@ -18,13 +18,13 @@ export const serverHtml = (view: (h: Html.H<never>) => any) => {
 }
 
 /** The server-rendered HTML of a component. */
-export const renderHtml = (component: any, props: unknown) =>
+export const renderHtml = (component: any, props: any) =>
 	Effect.runPromise(HtmlServer.renderToHtml(component, props) as Effect.Effect<{ readonly html: string }>).then(
 		(r) => r.html,
 	)
 
 /** Mounts a page on TestHost with a live agent registry and every action allowed. */
-export const agentPage = (page: any, props: unknown, actions: ReadonlyArray<string>) =>
+export const agentPage = (page: any, props: any, actions: ReadonlyArray<string>) =>
 	Effect.gen(function* () {
 		const registry = Agent.makeRegistry()
 		const activity: Array<unknown> = []

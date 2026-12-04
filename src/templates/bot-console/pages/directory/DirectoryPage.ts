@@ -22,7 +22,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
-	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: space.lg, margin: 0, padding: { default: space.xxl, [phone]: space.lg }, listStyle: "none" },
 	card: {
 		position: "relative", display: "flex", flexDirection: "column", gap: space.md, height: "100%", boxSizing: "border-box", padding: space.xl, borderRadius: radius.xl,

@@ -71,7 +71,7 @@ const styles = stylex.create({
 		fontWeight: 500,
 		textDecoration: "none",
 	},
-	nameLink: { textDecoration: { default: "none", ":hover": "underline" } },
+	nameLink: { textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 	agent: { color: color.agent },
 	dot: { color: color.faint },
 	link: {

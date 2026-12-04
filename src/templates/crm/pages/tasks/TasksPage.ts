@@ -80,7 +80,7 @@ const styles = stylex.create({
 	taskTitle: { fontSize: font.sm, overflowWrap: "anywhere" },
 	struck: { textDecorationLine: "line-through", color: color.muted },
 	links: { display: "flex", flexWrap: "wrap", columnGap: space.md, rowGap: 2, fontSize: font.xs, color: color.muted },
-	link: { color: { default: color.muted, ":hover": color.fg }, textDecoration: "none", overflowWrap: "anywhere" },
+	link: { color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", overflowWrap: "anywhere" },
 	when: { flexShrink: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	whenLate: { color: color.danger, fontWeight: 500 },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },

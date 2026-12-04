@@ -192,7 +192,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: radius.full,
 		fontFamily: "inherit",
-		fontSize: font.xs,
+		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		fontWeight: 600,
 		whiteSpace: "nowrap",
 		textAlign: "center",
@@ -209,7 +209,7 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.sm,
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		fontVariantNumeric: "tabular-nums",
 		transform: "none",
 	},
@@ -480,7 +480,7 @@ export const ChannelList = Html.component({
 					),
 					h.div.attrs({ role: "group", "aria-label": "View", ...sx(styles.segmented) }).children(
 						...(["table", "board"] as const).map((v) =>
-							h.button.key(v).attrs({ type: "button", "aria-pressed": String(v === view), ...sx(styles.segment, v === view && styles.segmentOn) })
+							h.button.key(v).attrs({ type: "button", "aria-pressed": `${v === view}`, ...sx(styles.segment, v === view && styles.segmentOn) })
 								.on("click", ChannelListMessage.ClickedView({ view: v }))
 								.children(v === "table" ? "Table" : "Board")),
 					),

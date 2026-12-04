@@ -36,7 +36,7 @@ const styles = stylex.create({
 	age: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 	unread: { flexShrink: 0, width: 7, height: 7, borderRadius: radius.full, backgroundColor: color.info },
 	unreadText: { fontWeight: 600, color: color.fg },
-	scroll: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, overflowY: "auto", marginInline: `calc(-1 * ${space.md})`, paddingInline: space.md },
+	scroll: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", marginInline: `calc(-1 * ${space.md})`, paddingInline: space.md },
 	empty: { margin: 0, paddingInline: space.md, color: color.faint, fontSize: font.sm, lineHeight: 1.5 },
 	footer: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.md, paddingBlock: space.sm, color: color.muted, fontSize: font.sm },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.full, backgroundColor: color.selected, color: color.fg, fontSize: font.xs, fontWeight: 600 },

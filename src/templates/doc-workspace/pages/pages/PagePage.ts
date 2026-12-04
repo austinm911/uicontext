@@ -441,7 +441,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: 30, minWidth: 30, paddingInline: space.sm,
 		borderWidth: 0, borderRadius: radius.md,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -463,7 +463,7 @@ const styles = stylex.create({
 	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	tocLink: {
-		display: "block", paddingBlock: space.xxs, borderRadius: radius.sm, color: { default: color.muted, ":hover": color.fg }, fontSize: font.sm, lineHeight: 1.4,
+		display: "block", paddingBlock: space.xxs, borderRadius: radius.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
 		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -671,7 +671,7 @@ export const PagePageNoDeps = Html.component({
 		const wiki = loaded?.page.kind === "wiki"
 		const panelButton = (panel: "comments" | "history" | "analytics", label: string, icon: "comment" | "clock" | "chart", extra: string | false = false, hideNarrow = false) =>
 			h.button.attrs({
-				type: "button", "aria-pressed": String(model.panel === panel), "aria-label": label, title: label,
+				type: "button", "aria-pressed": `${model.panel === panel}`, "aria-label": label, title: label,
 				...sx(styles.iconButton, model.panel === panel && styles.iconButtonOn, hideNarrow && styles.hideNarrow),
 			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : TemplateIcon(h, icon, 16), extra)
 		const bar = h.header.attrs(sx(styles.bar)).children(
@@ -689,7 +689,7 @@ export const PagePageNoDeps = Html.component({
 				panelButton("comments", `Comments, ${open.length} open`, "comment", open.length > 0 && String(open.length)),
 				panelButton("history", "Page history", "clock", false, true),
 				panelButton("analytics", "Page analytics", "chart", false, true),
-				h.button.attrs({ type: "button", "aria-pressed": String(favorite), "aria-label": favorite ? "Remove from favorites" : "Add to favorites", title: favorite ? "Remove from favorites" : "Add to favorites",
+				h.button.attrs({ type: "button", "aria-pressed": `${favorite}`, "aria-label": favorite ? "Remove from favorites" : "Add to favorites", title: favorite ? "Remove from favorites" : "Add to favorites",
 					...sx(styles.iconButton, favorite && styles.starOn, styles.hideNarrow) })
 					.on("click", PagePageMessage.ClickedFavorite())
 					.children(h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: favorite ? "currentColor" : "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linejoin": "round", "aria-hidden": "true" })

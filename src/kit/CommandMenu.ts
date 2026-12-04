@@ -442,16 +442,16 @@ const sweep = stylex.keyframes({ from: { backgroundPosition: "-40% 0" }, to: { b
 const styles = stylex.create({
 	dialog: {
 		// near the top on a phone, so its keyboard doesn't cover the results
-		marginTop: { default: "12vh", "@media (max-width: 640px)": 8 },
+		marginTop: { default: "12svh", "@media (max-width: 640px)": 8 },
 		// a phone shows other dialogs as a sheet from the bottom; this one stays a card at the top
 		marginInline: { default: null, "@media (max-width: 640px)": 8 },
 		width: { default: "min(92vw, 640px)", "@media (max-width: 640px)": "auto" },
 		borderRadius: radius.lg,
 		marginBottom: "auto",
-		maxHeight: "min(70vh, 560px)",
+		maxHeight: "min(70dvh, 560px)",
 		overflow: "hidden",
 	},
-	frame: { display: "flex", flexDirection: "column", maxHeight: "min(70vh, 560px)" },
+	frame: { display: "flex", flexDirection: "column", maxHeight: "min(70dvh, 560px)" },
 	top: {
 		display: "flex",
 		flexDirection: "column",
@@ -483,9 +483,9 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontWeight: 500,
 		fontFamily: "inherit",
 		fontSize: font.xs,
@@ -501,11 +501,11 @@ const styles = stylex.create({
 		backgroundColor: "transparent",
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.base,
+		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
-	list: { flexGrow: 1, minHeight: 0, overflowY: "auto", padding: space.xs, scrollPaddingBlock: space.md },
+	list: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs, scrollPaddingBlock: space.md },
 	groupLabel: {
 		paddingInline: space.md,
 		paddingTop: space.md,
@@ -599,9 +599,9 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: color.line,
 		borderRadius: radius.md,
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		boxShadow: shadow.sm,
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		textAlign: "start",
@@ -852,7 +852,7 @@ export const CommandMenu = Html.component({
 														.attrs({
 															id: optionId(command.id),
 															role: "option",
-															"aria-selected": String(active),
+															"aria-selected": `${active}`,
 															"aria-disabled": command.disabled === undefined ? undefined : "true",
 															"aria-haspopup": opens ? "listbox" : undefined,
 															...sx(

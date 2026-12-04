@@ -211,7 +211,7 @@ export const SearchModalNoDeps = Html.component({
 		const preview = AsyncResult.isSuccess(h.queries.preview) && isQuestion(model.query) && h.queries.preview.value.question === query ? h.queries.preview.value : null
 		const previewText = preview?.found === true ? (preview.answer.split("\n")[0] ?? "").replaceAll(/\s*\[\d+\]/gu, "").replaceAll("**", "") : null
 		const rowAttrs = (i: number) => ({
-			id: optionId(i), role: "option", "aria-selected": String(i === active), ...sx(styles.row, i === active && styles.rowActive),
+			id: optionId(i), role: "option" as const, "aria-selected": `${i === active}` as const, ...sx(styles.row, i === active && styles.rowActive),
 		})
 		const pageRow = (i: number, page: string, block: string | null, title: string, icon: string | undefined, path: string, snippet: string | null, meta: string | null) =>
 			h.li.key(`${page}`).children(
@@ -247,7 +247,7 @@ export const SearchModalNoDeps = Html.component({
 				),
 				h.div.attrs({ role: "group", "aria-label": "Filters", ...sx(styles.filters) }).children(
 					chip(`Sort: ${sortLabels[filters.sort]}`, "sort", filters.sort, [{ value: "best", label: "Best match" }, { value: "edited", label: "Last edited" }, { value: "created", label: "Created" }], filters.sort !== "best"),
-					h.button.attrs({ type: "button", "aria-pressed": String(filters.titleOnly), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), filters.titleOnly && styles.chipOn) })
+					h.button.attrs({ type: "button", "aria-pressed": `${filters.titleOnly}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), filters.titleOnly && styles.chipOn) })
 						.on("click", SearchModalMessage.ToggledTitleOnly()).children("Title only"),
 					chip(filters.author === null ? "Created by" : `By ${nameOf(filters.author)}`, "author", filters.author ?? "any",
 						[{ value: "any", label: "Anyone" }, ...people.filter((p) => p.kind === "person").map((p) => ({ value: p.id, label: p.name }))], filters.author !== null),

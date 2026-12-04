@@ -191,7 +191,7 @@ const styles = stylex.create({
 	shareTitle: { margin: 0, fontSize: font.sm, fontWeight: 600 },
 	shareNote: { margin: 0, color: color.faint, fontSize: font.xs },
 	shareRow: { display: "flex", alignItems: "center", gap: space.sm },
-	url: { flexGrow: 1, minInlineSize: 0, fontFamily: font.mono, fontSize: font.sm, color: color.muted },
+	url: { flexGrow: 1, minInlineSize: 0, fontFamily: font.mono, fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, color: color.muted },
 })
 
 export const FormViewSection = Html.component({

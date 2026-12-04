@@ -107,7 +107,7 @@ describe("SkillLibrary", () => {
 				}
 				const root = yield* TestHost.mount(SkillLibrary, plugin)
 				const row = Locator.attr("aria-label", "Remove Notes")
-				const dialog = Locator.tag("dialog")
+				const dialog = Locator.attr("role", "dialog")
 				expect(Locator.textOf(root.get(row))).toBe("Remove")
 				Locator.fire(root.get(row), "click", {})
 				yield* TestHost.settle

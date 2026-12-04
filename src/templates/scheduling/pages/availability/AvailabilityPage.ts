@@ -59,7 +59,7 @@ const AvailabilityAgent = Agent.contract({
 
 const narrow = "@container (max-width: 900px)"
 const styles = stylex.create({
-	body: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 280px", [narrow]: "minmax(0, 1fr)" }, gap: space.xxl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.md }, paddingBlock: space.xl, overflowY: "auto", minBlockSize: 0, alignItems: "start" },
+	body: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 280px", [narrow]: "minmax(0, 1fr)" }, gap: space.xxl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, alignItems: "start" },
 	status: { fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	failed: { color: color.danger },
 	preview: { display: "grid", gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, position: { default: "sticky", [narrow]: "static" }, insetBlockStart: 0 },

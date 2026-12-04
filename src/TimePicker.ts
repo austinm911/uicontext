@@ -43,7 +43,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":hover:not(:focus-within)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`,
+			":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-within": color.fg,
 		},
 		borderRadius: radius.md,
@@ -53,8 +53,8 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	groupInvalid: { borderColor: { default: color.danger, ":hover:not(:focus-within)": color.danger, ":focus-within": color.danger } },
-	groupQuiet: { backgroundColor: color.raised, borderColor: { default: color.lineStrong, ":hover:not(:focus-within)": color.lineStrong, ":focus-within": color.fg } },
+	groupInvalid: { borderColor: { default: color.danger, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-within": color.danger } },
+	groupQuiet: { backgroundColor: color.raised, borderColor: { default: color.lineStrong, ":hover:not(:focus-within)": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong }, ":focus-within": color.fg } },
 	icon: { flexShrink: 0, color: color.muted, display: "grid" },
 	input: {
 		flexGrow: 1,

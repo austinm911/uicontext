@@ -279,7 +279,7 @@ const TrackKeys = Mount.makeStream("BoardPage.TrackKeys", {}, (node: HTMLElement
 			Effect.sync(() => {
 				const keydown = (e: KeyboardEvent) => {
 					if (editable(e.target) || e.isComposing) return
-					if ((e.target as Element | null)?.closest?.("dialog, [role=menu]") != null) return
+					if ((e.target as Element | null)?.closest?.("[role=dialog], [role=menu]") != null) return
 					if (!node.contains(document.activeElement) && document.activeElement !== document.body) return
 					// while presenting or following, the slide keys and Escape are the board's, whatever the canvas did with them
 					const steering = node.hasAttribute("data-presenting") || node.hasAttribute("data-following")
@@ -393,7 +393,7 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.sm,
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		fontWeight: 500,
 		overflow: "hidden",
 		textOverflow: "ellipsis",
@@ -430,7 +430,7 @@ const styles = stylex.create({
 	slideName: { minWidth: 0, maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingInline: space.xs },
 	notice: { paddingInline: space.md, paddingBlock: space.xs, borderRadius: radius.full, backgroundColor: color.fg, color: color.panel, fontSize: font.sm, boxShadow: shadow.md },
 	comments: { display: "grid", gridTemplateRows: "auto auto minmax(0, 1fr)", gap: space.sm, minHeight: 0 },
-	threadList: { display: "grid", alignContent: "start", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", overflowY: "auto" },
+	threadList: { display: "grid", alignContent: "start", gap: space.xxs, margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain" },
 	threadRow: {
 		display: "grid",
 		gap: 2,
@@ -445,7 +445,7 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
-	threadOn: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	threadOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	threadWho: { fontSize: font.xs, fontWeight: 600 },
 	threadBody: { fontSize: font.sm, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	threadMeta: { fontSize: font.xs, color: color.faint },

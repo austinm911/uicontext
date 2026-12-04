@@ -29,7 +29,7 @@ const styles = stylex.create({
 	refusal: { gridColumnStart: "2", margin: 0, color: color.danger, fontSize: font.xs },
 	take: {
 		justifySelf: "start", marginInlineStart: "6.5rem", paddingInline: 0, borderWidth: 0, backgroundColor: "transparent", cursor: "pointer",
-		color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.xs, textDecoration: "underline", textUnderlineOffset: 2,
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.xs, textDecoration: "underline", textUnderlineOffset: 2,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm,
 	},
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
@@ -42,8 +42,8 @@ const styles = stylex.create({
 	fact: { display: "grid", gap: 2, minWidth: 0 },
 	factLabel: { margin: 0, color: color.faint, fontSize: font.xs },
 	factValue: { margin: 0, fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	orgLink: { color: { default: color.fg, ":hover": color.fg }, textDecoration: { default: "none", ":hover": "underline" }, textUnderlineOffset: 2 },
-	more: { fontSize: font.sm, color: { default: color.muted, ":hover": color.fg }, textDecoration: "none", paddingInline: space.sm,
+	orgLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 2 },
+	more: { fontSize: font.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none", paddingInline: space.sm,
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	notes: { margin: 0, color: color.muted, fontSize: font.sm, lineHeight: 1.5, maxWidth: "65ch" },
 })

@@ -8,7 +8,7 @@ import { BlockBack, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.t
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
-import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
+import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { sx } from "../../src/Sx.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { templateRoots } from "./templateRoots.ts"
@@ -114,7 +114,7 @@ export const StarterDetail = Html.component({
 		const fixtures = preview?.fixtures ?? []
 		const fixture = data === "sample" || !fixtures.includes(data) ? undefined : data
 		const tool = (name: string, icon: "desktop" | "mobile" | "refresh", message: typeof Message.Type, pressed?: boolean) =>
-			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : String(pressed) })
+			h.button.attrs({ type: "button", "aria-label": name, title: name, "aria-pressed": pressed === undefined ? undefined : `${pressed}` })
 				.on("click", message).children(Icon(h, icon, 16))
 		const files = treeOf(dir)
 		const open = (path: string) => Message.SelectedFile({ file: path })
@@ -147,7 +147,7 @@ export const StarterDetail = Html.component({
 				preview: h.div.attrs({
 					class: "starter-preview",
 					"data-width": compact ? "phone" : "full",
-				}).children(h.div.attrs({ ...themedAttrs(theme, "starter-viewport"), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
+				}).children(h.div.attrs({ ...themedAttrs(theme, insetFreeClass("starter-viewport")), dir: direction, "data-theme": theme }).children(Directed(h, direction, () => Demo(h, slug, `${slug}:${fixture ?? "sample"}:${reset}`, fixture)))),
 				source: () => h.div.attr("class", "block-code-pane template-code").children(
 					FileTree(h, { dir, files, current: file, select: open }),
 					h.div.attr("class", "template-code-file").children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file) } })),
@@ -205,7 +205,7 @@ export const StandaloneStarter = Html.component({
 		const { slug, fixture } = h.props
 		return h.div.attr("class", "blocks-shell block-standalone").children(
 			BlockBack(h, blockHref(slug), `Back to ${starterOf(slug).title}`),
-			h.div.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), "starter-viewport"), "data-theme": templateTheme(slug) }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
+			h.div.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), insetFreeClass("starter-viewport")), "data-theme": templateTheme(slug) }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
 		)
 	},
 })

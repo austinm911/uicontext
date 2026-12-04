@@ -244,7 +244,7 @@ const styles = stylex.create({
 	clockOn: { backgroundColor: color.panel, color: color.fg, boxShadow: shadow.sm },
 	slotList: {
 		margin: 0, padding: 0, listStyle: "none", display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [NARROW]: "repeat(auto-fill, minmax(96px, 1fr))" }, gap: space.sm,
-		maxBlockSize: { default: 420, [NARROW]: "none" }, overflowY: "auto", paddingInlineEnd: space.xxs,
+		maxBlockSize: { default: 420, [NARROW]: "none" }, overflowY: "auto", overscrollBehavior: "contain", paddingInlineEnd: space.xxs,
 	},
 	slot: {
 		inlineSize: "100%", minBlockSize: { default: 40, [COARSE]: 44 }, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid",

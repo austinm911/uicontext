@@ -7,10 +7,123 @@ import stylex from "@stylexjs/eslint-plugin"
 // `valid-styles` stays off: it lags the compiler on newer CSS this kit relies on (`@starting-style`,
 // `:popover-open`, `transitionBehavior`, `positionTryFallbacks`, vendor meter parts) and on
 // computed keys nested in conditions, so it reports many false positives.
+
+const FINE_HOVER = "@media \\(hover: hover\\) and \\(pointer: fine\\)"
+
+const gridPlacement = {
+	// StyleX types grid placement as strings; `gridColumn: 2` compiles, then fails the typecheck
+	selector: "Property[key.name=/^grid(Column|Row|Area)(Start|End)?$/] > :matches(Literal[raw=/^\\d/], UnaryExpression[operator='-'])",
+	message: "Write grid placement as a string, such as \"2\" or \"-1\".",
+}
+
 // Interface motion starts fast and settles: an ease-in start makes a response feel late.
 const EASE_IN = {
 	selector: "Property[key.name=/^(transition|transitionTimingFunction|animation|animationTimingFunction)$/] Literal[value=/(^|[^-])ease-in($|[^-])/]",
 	message: "Use an ease-out curve (or ease-in-out for movement on screen); ease-in makes the interface feel slow to respond.",
+}
+
+// What makes a page feel like a website on a phone, where it can be caught from the source.
+const mobile = [{
+	// a tap applies :hover and leaves it stuck until the next tap elsewhere (a gate kept in a const is
+	// recognized by its name: HOVER, hover or fine)
+	selector: `Property:matches([key.value=/:hover/], [key.type='CallExpression'][key.arguments.0.value=/:hover/]):not(Property[key.value=/^${FINE_HOVER}$/] *, Property[computed=true][key.name=/^(HOVER|hover|fine)$/] *):not(:has(Property[key.value=/^${FINE_HOVER}$/]))`,
+	message: "Gate hover to fine pointers, or a tap leaves it stuck on touch screens: \":hover\": { default: null, \"@media (hover: hover) and (pointer: fine)\": value }.",
+}, {
+	// only "@media (hover: hover) and (pointer: fine)" rules out touch screens that report hover
+	selector: "Property[key.value=/^@media \\(hover: hover\\)$/]",
+	message: "Write \"@media (hover: hover) and (pointer: fine)\": some touch screens report hover with a coarse pointer.",
+}, {
+	// on a phone 100vh is the height with the browser's bars hidden, so it runs under them
+	selector: ":matches(Literal[value=/(^|[^\\w.-])\\d*\\.?\\d+vh\\b/], TemplateElement[value.raw=/(^|[^\\w.-])\\d*\\.?\\d+vh\\b/])",
+	message: "Use dvh for app frames and popups, which track the visible height, or svh for spacing that shouldn't shift as the browser's bars move.",
+}, {
+	// a pane that scrolls on its own hands the rest of a swipe to the page, which bounces or refreshes
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^overflow(Y|Block)?$/]:has(Literal[value=/^(auto|scroll)$/]):not(ObjectExpression:has(Property[key.name=/^overscrollBehavior/]) > Property)",
+	message: "Give a scrolling pane overscrollBehavior: \"contain\", so a swipe past its end doesn't move or refresh the page behind it.",
+}, {
+	// disabling zoom fails people who need it; the zoom it hides comes from inputs under 16px
+	selector: "Literal[value=/user-scalable\\s*=\\s*no|maximum-scale/]",
+	message: "Don't disable zoom. Give inputs 16px text on touch screens instead, which stops the zoom on focus.",
+}, {
+	// a non-passive touch listener holds every scroll for script; CSS says the same without the cost
+	selector: "CallExpression[callee.property.name=/^(addEventListener|on)$/][arguments.0.value=/^touch(start|move)$/]",
+	message: "Use touch-action or overscroll-behavior to keep the browser from scrolling, not a touch listener that calls preventDefault.",
+}, {
+	// a laptop with a touch screen has both; ask the media query what the pointer can do
+	selector: ":matches(BinaryExpression[operator='in'][left.value='ontouchstart'], MemberExpression[property.name='maxTouchPoints'])",
+	message: "Gate by capability with matchMedia(\"(hover: hover) and (pointer: fine)\") or \"(pointer: coarse)\", not by touch support.",
+}]
+
+const isTouchSafeSize = (node) => {
+	if (node === null || node === undefined) return false
+	if (node.type === "Literal") {
+		if (typeof node.value === "number") return node.value === 0 || node.value >= 16
+		const m = /^(\d*\.?\d+)(px|rem|em)$/u.exec(String(node.value))
+		return m !== null && (m[2] === "px" ? Number(m[1]) >= 16 : Number(m[1]) >= 1)
+	}
+	return node.type === "MemberExpression" && node.object.name === "font" && /^(lg|xl|xxl)$/u.test(node.property.name)
+}
+
+// iOS zooms the page into any focused field whose text is under 16px, and doesn't zoom back out.
+// Checks the styles of this file that a field applies (`h.input`, `h.textarea`, `h.select`, or the
+// Input, Select and Textarea view functions): a smaller fontSize needs a "@media (pointer: coarse)"
+// value of 16px or more. A field with no fontSize of its own gets 16px from the base stylesheet's
+// reset. A rule of its own: a field and its styles sit far apart, which a selector can't follow.
+const inputFontSize = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const styles = new Map()
+		const fields = []
+		// string consts used as condition keys, such as `const coarse = "@media (pointer: coarse)"`
+		const strings = new Map()
+		const keyOf = (p) => (p.computed ? strings.get(p.key.name) : p.key.value) ?? ""
+		return {
+			VariableDeclarator(node) {
+				const init = node.init
+				if (node.id.type === "Identifier" && init?.type === "Literal" && typeof init.value === "string") strings.set(node.id.name, init.value)
+				if (node.id.type === "Identifier" && init?.type === "CallExpression" && init.callee.type === "MemberExpression"
+					&& init.callee.object.name === "stylex" && init.callee.property.name === "create" && init.arguments[0]?.type === "ObjectExpression") {
+					styles.set(node.id.name, new Map(init.arguments[0].properties.filter((p) => p.type === "Property").map((p) => [p.key.name ?? p.key.value, p.value])))
+				}
+			},
+			"MemberExpression[object.name='h'][property.name=/^(input|textarea|select)$/], CallExpression[callee.name=/^(Input|Select|Textarea)$/]"(node) {
+				let chain = node
+				while ((chain.parent.type === "MemberExpression" && chain.parent.object === chain) || (chain.parent.type === "CallExpression" && chain.parent.callee === chain)) chain = chain.parent
+				fields.push(chain)
+			},
+			"Program:exit"() {
+				const seen = new Set()
+				for (const chain of fields) {
+					const refs = []
+					let unchecked = false
+					const walk = (n) => {
+						if (n === null || typeof n !== "object" || typeof n.type !== "string") return
+						if (n.type === "Property" && n.key?.name === "type" && n.value.type === "Literal" && /^(checkbox|radio|range|hidden|file|color|submit|button|reset|image)$/u.test(n.value.value)) unchecked = true
+						if (n.type === "MemberExpression" && n.object.type === "Identifier" && styles.has(n.object.name) && n.property.type === "Identifier") refs.push(styles.get(n.object.name).get(n.property.name))
+						for (const key of Object.keys(n)) {
+							if (key === "parent" || key === "loc" || key === "range") continue
+							const c = n[key]
+							if (Array.isArray(c)) c.forEach(walk)
+							else walk(c)
+						}
+					}
+					walk(chain)
+					if (unchecked) continue
+					for (const style of refs) {
+						const size = style?.type === "ObjectExpression" ? style.properties.find((p) => p.type === "Property" && p.key.name === "fontSize") : undefined
+						if (size === undefined || seen.has(size)) continue
+						seen.add(size)
+						const value = size.value
+						const conditions = value.type === "ObjectExpression" ? value.properties.filter((p) => p.type === "Property") : []
+						const ok = isTouchSafeSize(value) || (value.type === "Literal" && value.value === "inherit")
+							|| conditions.some((p) => keyOf(p) === "@media (pointer: coarse)" && isTouchSafeSize(p.value))
+							|| (conditions.length > 0 && conditions.every((p) => isTouchSafeSize(p.value) || /\(pointer: fine\)/u.test(keyOf(p))))
+						if (!ok) context.report({ node: size, message: "A field's text under 16px makes iOS zoom in on focus. Add \"@media (pointer: coarse)\": \"1rem\" to its fontSize." })
+					}
+				}
+			},
+		}
+	},
 }
 
 // Motion rules: the values live in `motion` tokens (tokens/source.ts), so curves, timing and the
@@ -42,24 +155,21 @@ const MOTION = [{
 }]
 
 export default [
-	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/**", "verification/**", ".claude/**"] },
+	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
-		files: ["src/**/*.ts", "www/src/**/*.ts"],
+		files: ["src/**/*.ts", "www/src/**/*.ts", "registry/*.ts"],
 		languageOptions: {
 			// a syntax-only parser: these rules don't need types
 			parser: babelParser,
 			parserOptions: { requireConfigFile: false, babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript"] } } },
 		},
-		plugins: { "@stylexjs": stylex },
+		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } } },
 		rules: {
 			"@stylexjs/valid-shorthands": "error",
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",
-			// StyleX types grid placement as strings; `gridColumn: 2` compiles, then fails the typecheck
-			"no-restricted-syntax": ["error", {
-				selector: "Property[key.name=/^grid(Column|Row|Area)(Start|End)?$/] > :matches(Literal[raw=/^\\d/], UnaryExpression[operator='-'])",
-				message: "Write grid placement as a string, such as \"2\" or \"-1\".",
-			}, EASE_IN, ...MOTION],
+			"mobile/input-font-size": "error",
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile],
 		},
 	},
 	{
@@ -68,16 +178,13 @@ export default [
 		// rule on that line and say why.
 		files: ["src/**/*.ts"],
 		rules: {
-			"no-restricted-syntax": ["error", {
-				selector: "Property[key.name=/^grid(Column|Row|Area)(Start|End)?$/] > :matches(Literal[raw=/^\\d/], UnaryExpression[operator='-'])",
-				message: "Write grid placement as a string, such as \"2\" or \"-1\".",
-			}, {
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, {
 				selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
 				message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
 			}, {
 				selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^(textAlign|float|clear)$/] :matches(Literal[value=/^(left|right)$/])",
 				message: "Use \"start\" or \"end\" (\"inline-start\"/\"inline-end\" for float), so the style holds in right-to-left text.",
-			}, EASE_IN, ...MOTION],
+			}],
 		},
 	},
 	{

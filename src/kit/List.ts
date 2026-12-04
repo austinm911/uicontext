@@ -568,6 +568,7 @@ const styles = stylex.create({
 		flexGrow: 1,
 		minHeight: 0,
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		position: "relative",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
@@ -587,15 +588,15 @@ const styles = stylex.create({
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		// no fade: the highlight keeps up with the arrow keys
 	},
-	rowSelected: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	rowSelected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	// a row the app just added: tinted, then fading back as `fresh` lets go of it
-	rowFresh: { backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":hover": color.hover }, transitionDuration: "0ms" },
+	rowFresh: { backgroundColor: { default: `color-mix(in srgb, ${color.accent} 12%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionDuration: "0ms" },
 	rowAttention: {
-		backgroundColor: { default: `color-mix(in srgb, ${color.warning} 4%, transparent)`, ":hover": color.hover },
+		backgroundColor: { default: `color-mix(in srgb, ${color.warning} 4%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	rowDragging: { opacity: 0.5 },
 	group: {
@@ -631,7 +632,7 @@ const styles = stylex.create({
 		opacity: {
 			default: 0,
 			":focus-visible": 1,
-			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 			[stylex.when.ancestor(":focus-within")]: 1,
 			"@media (hover: none)": 1,
 		},
@@ -650,7 +651,7 @@ const styles = stylex.create({
 		outlineOffset: -1,
 		cursor: "default",
 	},
-	cellEditable: { backgroundColor: { default: "transparent", ":hover": color.hover } },
+	cellEditable: { backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	cellPending: { opacity: 0.7 },
 	cellRefused: { boxShadow: `inset 0 0 0 1px ${color.danger}` },
 	cellCompact: { justifyContent: "center", width: 28, paddingInline: 0 },
@@ -677,8 +678,8 @@ const styles = stylex.create({
 		paddingInline: 6,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: "transparent", ":hover": color.line, ":focus-visible": "transparent" },
-		backgroundColor: { default: "transparent", ":hover": color.panel },
+		borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.line }, ":focus-visible": "transparent" },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.panel } },
 		color: color.muted,
 		fontSize: font.sm,
 		overflow: "hidden",
@@ -687,7 +688,7 @@ const styles = stylex.create({
 		transitionDuration: { default: motion.fast, "@media (prefers-reduced-motion: reduce)": "0s" },
 	},
 	chipOpen: { borderColor: color.line, backgroundColor: color.panel },
-	chipLocked: { borderColor: { default: "transparent", ":hover": "transparent" }, backgroundColor: "transparent" },
+	chipLocked: { borderColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } }, backgroundColor: "transparent" },
 	// the title takes what the chips leave, but never less than a third of the row; every row
 	// shares one flex basis, so a long title never pushes its chips out of line
 	title: {
@@ -737,7 +738,7 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 		fontWeight: 500,
 		color: "inherit",
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 	},
 	// the note gives way first, so the title keeps its words
 	note: {
@@ -756,7 +757,7 @@ const styles = stylex.create({
 		opacity: {
 			default: 0,
 			":focus-visible": 1,
-			[stylex.when.ancestor(":hover")]: 1,
+			[stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 },
 			"@media (hover: none)": 0,
 		},
 		transitionProperty: "opacity",
@@ -814,7 +815,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.sm,
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	form: { display: "contents" },
@@ -858,7 +859,7 @@ const styles = stylex.create({
 		fontSize: font.base,
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
-	menuList: { maxHeight: 280, overflowY: "auto", padding: space.xs },
+	menuList: { maxHeight: 280, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs },
 	menuItem: {
 		display: "flex",
 		alignItems: "center",
@@ -1691,7 +1692,7 @@ export const List = Html.component({
 						const row = element
 							.attrs({
 								role: "row",
-								"aria-selected": selectable ? String(isSelected) : undefined,
+								"aria-selected": selectable ? `${isSelected}` : undefined,
 								"aria-level": layout.grouped === undefined ? undefined : String((layout.subGrouped === undefined ? 2 : 3) + (item.depth ?? 0)),
 								"aria-disabled": item.locked === undefined ? undefined : "true",
 								...sx(
@@ -1727,7 +1728,7 @@ export const List = Html.component({
 						const id = groupKey(entry.group.value)
 						const isFocus = focusItem?.item === id
 						return element
-							.attrs({ role: "row", "aria-level": String(entry.depth), "aria-expanded": String(!entry.collapsed) })
+							.attrs({ role: "row", "aria-level": `${entry.depth}`, "aria-expanded": `${!entry.collapsed}` })
 							.children(
 								h.div
 									.ref(cellRef(id, TITLE))

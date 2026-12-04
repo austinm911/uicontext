@@ -98,7 +98,7 @@ const styles = stylex.create({
 		borderBottomColor: color.line,
 		color: color.fg,
 		textDecoration: "none",
-		backgroundColor: { default: "transparent", "@media (hover: hover)": { default: "transparent", ":hover": color.hover } },
+		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 		borderRadius: radius.sm,

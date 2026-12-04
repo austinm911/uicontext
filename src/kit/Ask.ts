@@ -266,9 +266,9 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: color.line, ":hover": color.lineStrong },
+		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		borderRadius: radius.md,
-		backgroundColor: { default: color.panel, ":hover": color.hover },
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -300,10 +300,10 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		fontFamily: "inherit",
 		fontSize: font.sm,
-		textDecoration: { default: "none", ":hover": "underline" },
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
 		cursor: "pointer",
 		minBlockSize: { default: null, "@media (pointer: coarse)": 40 },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -374,7 +374,7 @@ export const Ask = Html.component({
 				"aria-describedby": problem !== undefined ? errorId : undefined,
 				placeholder: props.input?.placeholder ?? (kind === "date" ? undefined : "Your answer"),
 				readonly: busy ? "" : undefined,
-			}
+			} satisfies Html.Attributes
 			return kind === "long"
 				? h.textarea
 						.ref(LongField)

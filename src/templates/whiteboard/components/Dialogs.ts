@@ -28,7 +28,7 @@ const styles = stylex.create({
 		backgroundColor: color.hover,
 		color: color.fg,
 		fontFamily: font.mono,
-		fontSize: font.xs,
+		fontSize: { default: font.xs, "@media (pointer: coarse)": "1rem" },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	label: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg },

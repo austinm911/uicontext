@@ -75,7 +75,7 @@ const styles = stylex.create({
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1fr) 380px" }, gridTemplateRows: { default: "auto minmax(0, 1fr)", [wide]: "minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },
 	list: { display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, order: { default: 2, [wide]: 1 } },
 	side: {
-		display: "grid", alignContent: "start", gap: space.lg, minWidth: 0, overflowY: "auto", padding: space.lg, order: { default: 1, [wide]: 2 },
+		display: "grid", alignContent: "start", gap: space.lg, minWidth: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, order: { default: 1, [wide]: 2 },
 		borderInlineStartWidth: { default: 0, [wide]: 1 }, borderInlineStartStyle: "solid", borderInlineStartColor: color.line,
 		borderBottomWidth: { default: 1, [wide]: 0 }, borderBottomStyle: "solid", borderBottomColor: color.line,
 		maxHeight: { default: "45dvh", [wide]: "none" },

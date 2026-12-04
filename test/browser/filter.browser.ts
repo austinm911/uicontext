@@ -267,7 +267,7 @@ const EditorHost = Html.component({
 it("creates a field: checks the name, is busy while pending, shows a refusal, closes when accepted", async () => {
 	const mounted = mount(EditorHost, {})
 	dispose = mounted.dispose
-	const dialog = await find<HTMLDialogElement>(mounted.root, "dialog")
+	const dialog = await find<HTMLElement>(mounted.root, "[data-dialog-portal]")
 	await until(() => dialog.matches(":popover-open"), "the editor is open")
 	const name = await find<HTMLInputElement>(dialog, 'input[placeholder="Field name"]')
 	const submit = await find<HTMLButtonElement>(dialog, 'button[type="submit"]')

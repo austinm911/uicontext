@@ -366,7 +366,7 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 		),
 		options.generating !== true && h.div.attrs(sx(card.actions)).children(
 			h.button.attrs({
-				type: "button", "aria-pressed": String(open), "aria-label": `Open ${options.name}`,
+				type: "button", "aria-pressed": `${open}`, "aria-label": `Open ${options.name}`,
 				...sx(...buttonStyle({ size: "sm", emphasis: "outline", ...(options.onDownload === undefined ? {} : { style: card.split }) })),
 			}).on("click", options.onOpen).children(open ? "Opened" : "Open"),
 			options.onDownload !== undefined && h.button.attrs({
@@ -502,7 +502,7 @@ const viewer = stylex.create({
 	iconOn: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } }, color: color.fg },
 	zoom: {
 		height: 30, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.md, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontVariantNumeric: "tabular-nums", cursor: "pointer",
+		color: color.muted, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	hideNarrow: { display: { default: "grid", "@container (max-width: 520px)": "none" } },
@@ -610,7 +610,7 @@ export const DeliverableViewer = Html.component({
 		const iconButton = (label: string, icon: keyof typeof icons, message: typeof DeliverableViewerMessage.Type, options: { readonly disabled?: boolean; readonly pressed?: boolean; readonly style?: Style } = {}) =>
 			h.button.attrs({
 				type: "button", "aria-label": label, title: label,
-				"aria-pressed": options.pressed === undefined ? undefined : String(options.pressed),
+				"aria-pressed": options.pressed === undefined ? undefined : `${options.pressed}`,
 				...sx(viewer.icon, options.pressed === true && viewer.iconOn, options.style),
 			}).disabled(options.disabled === true).on("click", message).children(Icon(h, icon))
 		const head = h.header.attrs(sx(viewer.head)).children(
@@ -645,7 +645,7 @@ export const DeliverableViewer = Html.component({
 						? h.p.attrs(sx(viewer.empty)).children("This spreadsheet is empty.")
 						: SheetGrid(h, sheet, { scale: model.zoom === "fit" ? 1 : Number(model.zoom) / 100 }),
 					c.sheets.length > 1 && h.div.attrs({ role: "tablist", "aria-label": "Sheets", ...sx(viewer.tabs) }).children(c.sheets.map((s, i) =>
-						h.button.key(`s${i}`).attrs({ type: "button", role: "tab", "aria-selected": String(i === model.sheet), ...sx(viewer.tab, i === model.sheet && viewer.tabOn) })
+						h.button.key(`s${i}`).attrs({ type: "button", role: "tab", "aria-selected": `${i === model.sheet}`, ...sx(viewer.tab, i === model.sheet && viewer.tabOn) })
 							.on("click", DeliverableViewerMessage.PickedSheet({ sheet: i })).children(s.name))),
 				),
 			)

@@ -36,7 +36,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":hover:not(:disabled)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`,
+			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-visible": color.fg,
 		},
 		borderRadius: radius.md,

@@ -30,11 +30,11 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: space.md,
 		inlineSize: "100%", minHeight: 48, padding: `${space.sm} ${space.md}`,
 		borderWidth: 0, borderRadius: radius.md, textAlign: "start", color: color.fg, fontFamily: "inherit", fontSize: font.base,
-		cursor: "pointer", backgroundColor: { default: "transparent", ":hover": color.hover },
+		cursor: "pointer", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outlineWidth: { default: 0, ":focus-visible": 2 }, outlineStyle: "solid", outlineColor: color.focusRing, outlineOffset: -2,
 	},
-	selected: { backgroundColor: { default: color.selected, ":hover": color.selected } },
+	selected: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	key: { color: color.faint, fontSize: font.xs, fontFamily: font.mono, fontVariantNumeric: "tabular-nums" },
 	name: { display: "grid", gap: space.px, minWidth: 0, overflowWrap: "anywhere" },
 })
@@ -92,7 +92,7 @@ export const IssueWorkspace = Html.component({
 				visible.length === 0 ? h.p.attrs(sx(workspace.muted)).children("No issues match these filters.") :
 					h.ul.attrs({ "aria-label": "Issues", ...sx(styles.list) }).children(visible.map((item) =>
 						h.li.key(item.id).attrs(sx(styles.item)).children(
-							h.button.attrs({ type: "button", "aria-pressed": String(selected?.id === item.id), ...sx(styles.row, selected?.id === item.id && styles.selected) })
+							h.button.attrs({ type: "button", "aria-pressed": `${selected?.id === item.id}`, ...sx(styles.row, selected?.id === item.id && styles.selected) })
 								.on("click", Message.Opened({ id: item.id })).children(
 									h.span.attrs(sx(styles.name)).children(item.prefix && h.span.attrs(sx(styles.key)).children(item.prefix), item.title),
 									status !== undefined && ValueView(h, { property: status, value: item.values[statusKey] ?? null }),

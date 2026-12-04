@@ -38,7 +38,7 @@ export const ThemeDots = <M>(h: Html.H<M>, current: PreviewTheme, choose: (theme
 				type: "button",
 				class: "theme-dot",
 				style: `--dot-canvas: light-dark(${surface.canvas.light}, ${surface.canvas.dark}); --dot-accent: light-dark(${surface.accent.light}, ${surface.accent.dark})`,
-				"aria-pressed": String(option === current),
+				"aria-pressed": `${option === current}`,
 				"aria-label": themeLabels[option],
 				title: themeLabels[option],
 			}).on("click", choose(option))
@@ -55,7 +55,7 @@ export const DirectionToggle = <M>(h: Html.H<M>, current: PreviewDirection, choo
 		PreviewDirection.literals.map((option) =>
 			h.button.key(option).attrs({
 				type: "button",
-				"aria-pressed": String(option === current),
+				"aria-pressed": `${option === current}`,
 				title: option === "ltr" ? "Left to right" : "Right to left",
 			}).on("click", choose(option)).children(option.toUpperCase()),
 		),
@@ -73,7 +73,7 @@ export const DataToggle = <M, D extends keyof typeof dataLabels>(
 ) =>
 	h.div.attrs({ class: "direction-toggle data-toggle", role: "group", "aria-label": "Preview data", "data-copy-skip": "", hidden: options.hidden === true ? "" : undefined }).children(
 		options.options.map((option) =>
-			h.button.key(option).attrs({ type: "button", "aria-pressed": String(option === options.current) })
+			h.button.key(option).attrs({ type: "button", "aria-pressed": `${option === options.current}` })
 				.on("click", options.choose(option)).children(dataLabels[option]),
 		),
 	)

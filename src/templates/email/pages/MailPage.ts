@@ -685,13 +685,13 @@ const styles = stylex.create({
 	searchForm: { position: "relative" },
 	searchField: { display: "flex", alignItems: "center", gap: space.sm, height: 36, paddingInline: space.md, borderRadius: radius.md, color: color.muted,
 		backgroundColor: color.raised, boxShadow: { default: `inset 0 0 0 1px ${color.line}`, ":focus-within": `inset 0 0 0 1px ${color.focusRing}` } },
-	searchInput: { flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, outline: "none",
+	searchInput: { flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none",
 		"::-webkit-search-cancel-button": { display: "none" } },
 	clear: { display: "grid", placeItems: "center", width: 24, height: 24, padding: 0, borderWidth: 0, borderRadius: radius.sm, backgroundColor: "transparent", color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	gone: { display: "none" },
 	suggestions: { position: "absolute", insetInline: 0, top: "calc(100% + 4px)", zIndex: 10, display: "grid", margin: 0, padding: space.xs, listStyle: "none",
-		borderRadius: radius.md, backgroundColor: color.overlay, boxShadow: shadow.lg, maxHeight: "20rem", overflowY: "auto" },
+		borderRadius: radius.md, backgroundColor: color.overlay, boxShadow: shadow.lg, maxHeight: "20rem", overflowY: "auto", overscrollBehavior: "contain" },
 	suggestion: { display: "flex", alignItems: "baseline", gap: space.md, minHeight: 36, paddingInline: space.md, paddingBlock: space.sm, borderRadius: radius.sm, cursor: "pointer", fontSize: font.sm, boxSizing: "border-box" },
 	suggestionOn: { backgroundColor: color.hover },
 	token: { fontFamily: font.mono, fontSize: font.xs, color: color.fg, overflowWrap: "anywhere" },
@@ -701,9 +701,9 @@ const styles = stylex.create({
 	titleCount: { fontSize: font.xs, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	tabs: { display: "flex", gap: space.xs },
 	tab: { position: "relative", display: "inline-flex", alignItems: "center", gap: space.sm, height: 32, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transitionProperty: "background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
-	tabOn: { color: color.fg, backgroundColor: { default: color.selected, ":hover": color.selected } },
+	tabOn: { color: color.fg, backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
 	tabCount: { minWidth: 18, height: 18, paddingInline: 5, borderRadius: radius.full, display: "inline-grid", placeItems: "center", fontSize: font.xs, fontVariantNumeric: "tabular-nums",
 		backgroundColor: color.fg, color: color.panel, boxSizing: "border-box" },
 	tabCountQuiet: { backgroundColor: color.hover, color: color.muted },
@@ -735,14 +735,14 @@ const styles = stylex.create({
 	rowTime: { fontSize: font.xs, color: color.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	presets: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	preset: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: space.lg, width: "100%", minHeight: 44, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover, ":focus-visible": color.hover }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	presetWhen: { color: color.muted, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
 	form: { display: "grid", gap: space.lg },
 	filter: { width: "100%", height: 36, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md, backgroundColor: color.raised, boxShadow: { default: `inset 0 0 0 1px ${color.line}`, ":focus": `inset 0 0 0 1px ${color.focusRing}` },
-		color: color.fg, fontFamily: "inherit", fontSize: font.sm, outline: "none", boxSizing: "border-box" },
-	labelList: { display: "grid", gap: space.xxs, marginBlock: space.md, marginInline: 0, padding: 0, listStyle: "none", maxHeight: "18rem", overflowY: "auto" },
+		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none", boxSizing: "border-box" },
+	labelList: { display: "grid", gap: space.xxs, marginBlock: space.md, marginInline: 0, padding: 0, listStyle: "none", maxHeight: "18rem", overflowY: "auto", overscrollBehavior: "contain" },
 	labelRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, minHeight: 36, paddingInline: space.sm },
 	swatch: { width: 10, height: 10, borderRadius: radius.full, flexShrink: 0 },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
@@ -773,7 +773,7 @@ const MailView = MailPageDef.view((h, model) => {
 			h.span.attrs({ hidden: "" }).children("Search mail"),
 			h.input.attrs({
 				id: "mail-search", type: "search", name: "q", placeholder: "Search mail", autocomplete: "off", spellcheck: "false", "aria-keyshortcuts": "/",
-				role: "combobox", "aria-expanded": String(options.length > 0), "aria-controls": "mail-search-options", "aria-autocomplete": "list",
+				role: "combobox", "aria-expanded": `${options.length > 0}`, "aria-controls": "mail-search-options", "aria-autocomplete": "list",
 				"aria-activedescendant": model.suggestion >= 0 && options.length > 0 ? `mail-search-option-${model.suggestion}` : undefined, ...sx(styles.searchInput),
 			}).value(model.search)
 				.on("input", ({ value }) => MailPageMessage.TypedSearch({ text: value }))
@@ -783,7 +783,7 @@ const MailView = MailPageDef.view((h, model) => {
 			(model.search !== "" || query !== null) && h.button.attrs({ type: "button", "aria-label": "Clear search", ...sx(styles.clear) }).on("click", MailPageMessage.ClickedClearSearch()).children(MailIcon(h, "close", 14)),
 		),
 		h.ul.attrs({ id: "mail-search-options", role: "listbox", "aria-label": "Search suggestions", ...sx(styles.suggestions, options.length === 0 && styles.gone) }).children(
-			options.map((o, i) => h.li.key(o.token).attrs({ id: `mail-search-option-${i}`, role: "option", "aria-selected": String(i === model.suggestion), ...sx(styles.suggestion, i === model.suggestion && styles.suggestionOn) })
+			options.map((o, i) => h.li.key(o.token).attrs({ id: `mail-search-option-${i}`, role: "option", "aria-selected": `${i === model.suggestion}`, ...sx(styles.suggestion, i === model.suggestion && styles.suggestionOn) })
 				.on("mousedown", MailPageMessage.PickedSuggestion({ token: o.token }), { preventDefault: true })
 				.children(h.span.attrs(sx(styles.token)).children(o.token), h.span.attrs(sx(styles.tokenHint)).children(o.hint))),
 		),
@@ -791,7 +791,7 @@ const MailView = MailPageDef.view((h, model) => {
 	const inboxRows = all.filter((t) => inBox(t, "inbox", now))
 	const unread = (important: boolean) => inboxRows.filter((t) => t.unread && isImportant(t) === important).length
 	const splitTab = (split: Split, label: string, n: number) => h.button.key(split).attrs({
-		type: "button", role: "tab", "aria-selected": String(model.split === split), ...sx(styles.tab, model.split === split && styles.tabOn),
+		type: "button", role: "tab", "aria-selected": `${model.split === split}`, ...sx(styles.tab, model.split === split && styles.tabOn),
 	}).on("click", MailPageMessage.PickedSplit({ split })).children(label, n > 0 && h.span.attrs({ "aria-label": `${n} unread`, ...sx(styles.tabCount, model.split !== split && styles.tabCountQuiet) }).children(formatNumber(n)))
 	const parsed = query === null ? null : parseSearch(query)
 	const selecting = model.selected.length > 0

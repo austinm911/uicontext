@@ -12,8 +12,8 @@ import { starters } from "../../scripts/starters.ts"
 import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"
 import { allow } from "./agent.config.ts"
-import { stillSlugs } from "./landing/apps.ts"
-import { fillStills, renderStill } from "./landing/still.server.ts"
+import { deferredStill, stillPath, stillSlugs } from "./landing/apps.ts"
+import { fillStills, renderStill, stillFile } from "./landing/still.server.ts"
 import { allPaths } from "./pages.ts"
 import { Site, SiteRoute } from "./Site.ts"
 import { templateRoot } from "./templateRoots.ts"
@@ -37,7 +37,16 @@ const Home = HttpRouter.use(Effect.fnUntraced(function* (router) {
 		))
 }))
 
-export default Layer.mergeAll(Home, layerHttp(Site, { routes: SiteRoute, document, budget: "5 seconds" })).pipe(
+/** The stills the home page loads once it has loaded: the app's HTML, for the card's shadow root. */
+const Stills = HttpRouter.use((router) =>
+	router.add("GET", "/stills/:slug", (request) => {
+		const slug = new URL(request.url, "http://localhost").pathname.split("/").at(-1) ?? ""
+		return Effect.promise(() => (deferredStill(slug) ? stillFile(slug) : Promise.resolve(""))).pipe(
+			Effect.map((html) => html === "" ? HttpServerResponse.text("Not found", { status: 404 }) : HttpServerResponse.text(html, { contentType: "text/html" })),
+		)
+	}))
+
+export default Layer.mergeAll(Home, Stills, layerHttp(Site, { routes: SiteRoute, document, budget: "5 seconds" })).pipe(
 	Layer.provide(AgentPage.layer({ allow })),
 	Layer.provide(AgentConfirm.layer()),
 )
@@ -46,4 +55,4 @@ export default Layer.mergeAll(Home, layerHttp(Site, { routes: SiteRoute, documen
 // page's render waits on neither while every other page renders beside it.
 export const prerender = Effect.promise(() =>
 	Promise.all([...stillSlugs().map(renderStill), ...Object.keys(starters).map((slug) => templateRoot(slug).preload())])
-).pipe(Effect.as([...allPaths, "/404"]))
+).pipe(Effect.as([...allPaths, ...stillSlugs().filter(deferredStill).map(stillPath), "/404"]))

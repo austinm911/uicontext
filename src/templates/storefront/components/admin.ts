@@ -22,7 +22,7 @@ export const admin = stylex.create({
 	},
 	td: { paddingBlock: space.md, paddingInline: space.lg, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, verticalAlign: "middle" },
 	end: { textAlign: "end" },
-	row: { backgroundColor: { default: "transparent", ":hover": color.hover }, transitionProperty: "background-color", transitionDuration: motion.fast },
+	row: { backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, transitionProperty: "background-color", transitionDuration: motion.fast },
 	rowLink: {
 		color: color.fg, fontWeight: 500, textDecoration: "none", borderRadius: radius.sm,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

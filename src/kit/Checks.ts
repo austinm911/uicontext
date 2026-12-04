@@ -140,7 +140,7 @@ const styles = stylex.create({
 	icon: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 16 },
 	text: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0 },
 	name: { fontSize: font.sm, fontWeight: 500, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	nameLink: { color: { default: color.fg, ":hover": color.fg }, textDecoration: { default: "none", ":hover": "underline" }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
+	nameLink: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
 	required: { marginInlineStart: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 400 },
 	description: { fontSize: font.xs, color: color.muted, overflowWrap: "anywhere" },
 	descriptionFailed: { color: color.danger },

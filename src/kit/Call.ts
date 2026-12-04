@@ -162,7 +162,7 @@ const styles = stylex.create({
 		blockSize: { default: 36, "@media (pointer: coarse)": 44 },
 		borderWidth: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: color.raised, ":hover": color.hover },
+		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -171,9 +171,9 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 	},
-	controlOff: { backgroundColor: { default: `color-mix(in srgb, ${color.danger} 14%, ${color.panel})`, ":hover": `color-mix(in srgb, ${color.danger} 20%, ${color.panel})` }, color: color.danger },
-	controlOn: { backgroundColor: { default: color.fg, ":hover": color.fg }, color: color.panel },
-	leave: { marginInlineStart: "auto", backgroundColor: { default: color.danger, ":hover": color.danger }, color: color.panel, inlineSize: { default: 52, "@media (pointer: coarse)": 56 } },
+	controlOff: { backgroundColor: { default: `color-mix(in srgb, ${color.danger} 14%, ${color.panel})`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.danger} 20%, ${color.panel})` } }, color: color.danger },
+	controlOn: { backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, color: color.panel },
+	leave: { marginInlineStart: "auto", backgroundColor: { default: color.danger, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger } }, color: color.panel, inlineSize: { default: 52, "@media (pointer: coarse)": 56 } },
 	// the stage: tiles on a dark ground, the controls below
 	stage: {
 		containerType: "inline-size",
@@ -197,6 +197,7 @@ const styles = stylex.create({
 		gap: space.md,
 		minBlockSize: 0,
 		overflowY: "auto",
+		overscrollBehavior: "contain",
 		margin: 0,
 		padding: 0,
 		listStyle: "none",
@@ -277,11 +278,11 @@ export const Call = Html.component({
 		const length = callLength(props.startedAt, props.now)
 		const speaking = people.filter((p) => p.speaking === true && p.muted !== true)
 		const controls = [
-			h.button.key("mute").attrs({ type: "button", "aria-label": props.muted ? "Unmute" : "Mute", "aria-pressed": String(props.muted), title: props.muted ? "Unmute" : "Mute",
+			h.button.key("mute").attrs({ type: "button", "aria-label": props.muted ? "Unmute" : "Mute", "aria-pressed": `${props.muted}`, title: props.muted ? "Unmute" : "Mute",
 				...sx(styles.control, props.muted && styles.controlOff) }).on("click", CallMessage.ClickedMute()).children(Icon(h, props.muted ? icons.micOff : icons.mic)),
-			h.button.key("video").attrs({ type: "button", "aria-label": props.video ? "Turn off camera" : "Turn on camera", "aria-pressed": String(props.video), title: "Camera",
+			h.button.key("video").attrs({ type: "button", "aria-label": props.video ? "Turn off camera" : "Turn on camera", "aria-pressed": `${props.video}`, title: "Camera",
 				...sx(styles.control, props.video && styles.controlOn) }).on("click", CallMessage.ClickedVideo()).children(Icon(h, props.video ? icons.video : icons.videoOff)),
-			h.button.key("share").attrs({ type: "button", "aria-label": props.sharing ? "Stop sharing" : "Share your screen", "aria-pressed": String(props.sharing), title: "Share screen",
+			h.button.key("share").attrs({ type: "button", "aria-label": props.sharing ? "Stop sharing" : "Share your screen", "aria-pressed": `${props.sharing}`, title: "Share screen",
 				...sx(styles.control, props.sharing && styles.controlOn) }).on("click", CallMessage.ClickedShare()).children(Icon(h, icons.share)),
 			h.button.key("layout").attrs({ type: "button", "aria-label": props.layout === "bar" ? `Open the ${nounOf(props)}` : `Dock the ${nounOf(props)}`, title: props.layout === "bar" ? "Open" : "Dock",
 				...sx(styles.control) }).on("click", CallMessage.ClickedLayout()).children(Icon(h, props.layout === "bar" ? icons.expand : icons.collapse)),

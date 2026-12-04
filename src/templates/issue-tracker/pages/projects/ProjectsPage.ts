@@ -41,7 +41,7 @@ const styles = stylex.create({
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 2.2fr) 110px 150px 110px minmax(120px, 1fr)", [narrow]: "minmax(0, 1fr) auto" },
 		alignItems: "center", gap: { default: space.lg, [narrow]: space.sm }, paddingInline: space.md, paddingBlock: space.md,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		transitionProperty: "background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 	},
 	name: { display: "grid", gap: space.xxs, minWidth: 0 },
@@ -103,7 +103,7 @@ export const ProjectsPageNoDeps = Html.component({
 			values: { start: p.start, target: p.target, lead: p.lead },
 		}))
 		const segment = (layout: "list" | "timeline", label: string) =>
-			h.button.key(layout).attrs({ type: "button", "aria-pressed": String(model.layout === layout), ...sx(frame.segment, model.layout === layout && frame.segmentOn) })
+			h.button.key(layout).attrs({ type: "button", "aria-pressed": `${model.layout === layout}`, ...sx(frame.segment, model.layout === layout && frame.segmentOn) })
 				.on("click", ProjectsPageMessage.PickedLayout({ layout })).children(label)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: "Projects" }], actions: [h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(frame.segmented) }).children(segment("list", "List"), segment("timeline", "Timeline"))] }),

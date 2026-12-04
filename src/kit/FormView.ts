@@ -700,11 +700,11 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: color.lineStrong, ":hover": color.controlLine, ':is([aria-checked="true"])': color.fg },
+		borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.controlLine }, ':is([aria-checked="true"])': color.fg },
 		borderRadius: radius.md,
 		backgroundColor: {
 			default: color.panel,
-			":hover": color.hover,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
 			':is([aria-checked="true"])': `color-mix(in srgb, ${color.fg} 4%, ${color.panel})`,
 		},
 		boxShadow: { default: "none", ':is([aria-checked="true"])': `inset 0 0 0 1px ${color.fg}` },
@@ -754,11 +754,11 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: color.lineStrong, ":hover": color.controlLine, ':is([aria-checked="true"])': color.fg },
+		borderColor: { default: color.lineStrong, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.controlLine }, ':is([aria-checked="true"])': color.fg },
 		borderRadius: radius.full,
 		backgroundColor: {
 			default: color.panel,
-			":hover": color.hover,
+			":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover },
 			':is([aria-checked="true"])': color.fg,
 		},
 		color: { default: color.fg, ':is([aria-checked="true"])': color.panel },
@@ -785,7 +785,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.controlLine,
 		cursor: "pointer",
 		transitionProperty: "background-color, color, transform",
@@ -829,7 +829,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
 		fontSize: font.base,
@@ -860,7 +860,7 @@ const styles = stylex.create({
 		outlineOffset: -2,
 		"::placeholder": { color: color.faint },
 	},
-	options: { maxBlockSize: 220, overflowY: "auto", margin: 0, padding: space.xs, listStyle: "none" },
+	options: { maxBlockSize: 220, overflowY: "auto", overscrollBehavior: "contain", margin: 0, padding: space.xs, listStyle: "none" },
 	option: {
 		display: "flex",
 		alignItems: "center",
@@ -870,7 +870,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
@@ -1077,7 +1077,7 @@ const Control = (
 		readonly: locked ? "" : undefined,
 	}
 	const change = (value: Value) => FormViewMessage.ChangedField({ field: asked.key, value })
-	const group = (role: string) => ({
+	const group = (role: Html.AriaRole) => ({
 		role,
 		id: ids.id,
 		"aria-labelledby": ids.labelId,

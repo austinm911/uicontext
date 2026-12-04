@@ -29,7 +29,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
-		fontSize: font.sm,
+		fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" },
 		resize: "vertical",
 	},
 	row: { display: "flex", gap: space.sm, justifyContent: "flex-end" },

@@ -8,6 +8,7 @@ import { DateField } from "./DateField.ts"
 import { sx } from "./Sx.ts"
 import { color, font, motion, radius, space } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
+import { safeArea } from "./safeArea.stylex.ts"
 import {
 	addMonths,
 	boundsOf,
@@ -58,7 +59,7 @@ const styles = stylex.create({
 		borderStyle: "solid",
 		borderColor: {
 			default: color.controlLine,
-			":hover:not(:disabled)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`,
+			":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})` },
 			":focus-visible": color.fg,
 		},
 		borderRadius: radius.md,
@@ -76,7 +77,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 	},
-	buttonInvalid: { borderColor: { default: color.danger, ":hover:not(:disabled)": color.danger, ":focus-visible": color.danger } },
+	buttonInvalid: { borderColor: { default: color.danger, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger }, ":focus-visible": color.danger } },
 	icon: { flexShrink: 0, color: color.muted },
 	summary: { display: "grid", minInlineSize: 0 },
 	primaryText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 },
@@ -157,7 +158,7 @@ const styles = stylex.create({
 		bottom: 0,
 		marginInline: { default: 0, [phone]: `calc(-1 * ${space.xl})` },
 		paddingInline: { default: 0, [phone]: space.xl },
-		paddingBottom: { default: 0, [phone]: `max(${space.md}, env(safe-area-inset-bottom))` },
+		paddingBottom: { default: 0, [phone]: `max(${space.md}, ${safeArea.bottom})` },
 		backgroundColor: color.overlay,
 	},
 	footerText: { display: "grid", gap: space.xxs, fontSize: font.sm, minInlineSize: 0 },

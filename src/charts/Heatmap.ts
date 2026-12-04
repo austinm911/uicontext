@@ -209,7 +209,7 @@ export const Heatmap = Html.component({
 		const read = (v: number) => `${formatValue(v, props.format, locale)}${noun(v)}`
 		const state = ChartState(h, { status, height: grid.height, empty: false, emptyText: "", error: props.error, retry: HeatmapMessage.ClickedRetry() })
 		const toggle = props.tableToggle !== false && state === undefined && h.button
-			.attrs({ type: "button", "aria-pressed": String(model.table), ...sx(frameStyles.tableToggle) })
+			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", HeatmapMessage.ClickedTableToggle())
 			.children(model.table ? "View as chart" : "View as table")
 		const range = `${formatTime(grid.first, "day", locale)} – ${formatTime(grid.first + (grid.count - 1) * day, "day", locale)}`
@@ -260,7 +260,7 @@ export const Heatmap = Html.component({
 			const label = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 10, 30 + row)))
 			return h.svgText.key(`d${row}`).attrs({ x: "0", y: String(top + row * (grid.cell + gap) + grid.cell - 2), ...sx(frameStyles.tick) }).children(label)
 		})
-		return h.figure.attrs({ "aria-label": props.label, "aria-busy": String(status === "refreshing"), ...sx(frameStyles.root) }).children(
+		return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "refreshing"}`, ...sx(frameStyles.root) }).children(
 			h.div.attrs(sx(frameStyles.top)).children(h.span, toggle),
 			measure.children(
 				h.div
@@ -272,7 +272,7 @@ export const Heatmap = Html.component({
 						...sx(styles.grid, status === "refreshing" && frameStyles.busy),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && active !== null) ? HeatmapMessage.PressedKey({ key }) : undefined), { preventDefault: true })
-					.on("mouseleave", HeatmapMessage.LeftGrid())
+					.on("pointerleave", HeatmapMessage.LeftGrid())
 					.on("blur", HeatmapMessage.BlurredGrid())
 					.children(
 						h.svg.attrs({ width: String(grid.width), height: String(grid.height), viewBox: `0 0 ${grid.width} ${grid.height}`, "aria-hidden": "true", ...sx(styles.svg, frameStyles.enterFade) }).children(

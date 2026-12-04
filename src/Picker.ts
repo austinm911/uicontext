@@ -72,7 +72,7 @@ const styles = stylex.create({
 		paddingInline: space.md,
 		borderRadius: radius.md,
 		borderWidth: 0,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.base,
@@ -83,7 +83,7 @@ const styles = stylex.create({
 	},
 	compact: { height: { default: 28, "@media (pointer: coarse)": 40 }, width: "auto", paddingInline: space.sm },
 	label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	disabled: { opacity: 0.5, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": "transparent" } },
+	disabled: { opacity: 0.5, cursor: "not-allowed", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } } },
 	content: {
 		width: 240,
 		margin: 0,
@@ -113,7 +113,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 		"::placeholder": { color: color.faint },
 	},
-	list: { maxHeight: 288, overflowY: "auto", padding: space.xs, margin: 0 },
+	list: { maxHeight: 288, overflowY: "auto", overscrollBehavior: "contain", padding: space.xs, margin: 0 },
 	item: {
 		display: "flex",
 		alignItems: "center",
