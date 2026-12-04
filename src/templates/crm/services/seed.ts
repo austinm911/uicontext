@@ -87,7 +87,8 @@ export const seedState = (time: SampleTime): CrmState => {
 
 	const people: Array<Person> = Array.from({ length: 80 }, (_, i) => {
 		const company = companies[i % companies.length]!
-		const first = firstNames[i % firstNames.length]!
+		// the second pass through the names steps one along, so no company has two people of one first name
+		const first = firstNames[(i + Math.floor(i / firstNames.length)) % firstNames.length]!
 		const last = lastNames[(i * 7 + Math.floor(i / lastNames.length) * 3) % lastNames.length]!
 		return {
 			id: `p${i + 1}`,

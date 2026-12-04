@@ -38,7 +38,7 @@ const specBlocks: ReadonlyArray<Block> = [
 
 /** The spec isn't in `seedPages`: its comments sit on exact offsets of its text. */
 const specSeed: SeedPage = {
-	id: "p-spec", title: "Shared calendars spec", icon: "📝", parent: "p-product", author: "maya", created: "2026-11-10T09:00:00.000Z",
+	id: "p-spec", title: "Shared calendars spec", icon: "📝", parent: "p-product", author: "freya", created: "2026-11-10T09:00:00.000Z",
 	edited: "2026-11-30T13:20:00.000Z", cover: "gradient:dusk", body: "",
 	questions: ["What problem do shared calendars solve?", "What's out of scope for shared calendars?"],
 }
@@ -84,7 +84,7 @@ export const pagesSeed = (time: SampleTime): ReadonlyArray<Page> => all.map((see
 	...(seed.verified === undefined ? {} : { verification: { by: seed.verified.by, at: time.instant(seed.verified.at), until: seed.verified.until === null ? null : time.instant(seed.verified.until) } }),
 	author: seed.author,
 	createdAt: time.instant(seed.created),
-	...(seed.id === "p-spec" ? { record: { id: "p-spec", title: seed.title, values: { status: "review", owner: "maya", target: time.day("2027-01-14"), team: ["editor", "platform"] } } } : {}),
+	...(seed.id === "p-spec" ? { record: { id: "p-spec", title: seed.title, values: { status: "review", owner: "freya", target: time.day("2027-01-14"), team: ["editor", "platform"] } } } : {}),
 }))
 
 /** When each sample page was last edited. */
@@ -99,15 +99,15 @@ const members = (owners: ReadonlyArray<string>, rest: ReadonlyArray<string>): Te
 
 export const teamspacesSeed: ReadonlyArray<Teamspace> = [
 	{ id: "t-company", name: "Company", icon: "🏠", page: "p-company", access: "open", pageAccess: "comment",
-		description: "The wiki, the handbook and how the company runs.", members: members(["ana", "maya"], people.filter((a) => a.kind === "person" && a.id !== "ana" && a.id !== "maya").map((a) => a.id)) },
+		description: "The wiki, the handbook and how the company runs.", members: members(["ana", "freya"], people.filter((a) => a.kind === "person" && a.id !== "ana" && a.id !== "freya").map((a) => a.id)) },
 	{ id: "t-eng", name: "Engineering", icon: "⚙️", page: "p-eng", access: "open", pageAccess: "edit",
-		description: "How we build, ship and keep it running.", members: members(["theo"], ["priya", "kofi", "maya", "iris"]) },
+		description: "How we build, ship and keep it running.", members: members(["theo"], ["priya", "kofi", "freya", "iris"]) },
 	{ id: "t-product", name: "Product", icon: "💡", page: "p-product", access: "open", pageAccess: "edit",
-		description: "Specs, research and the roadmap.", members: members(["maya"], ["iris", "theo", "sam"]) },
+		description: "Specs, research and the roadmap.", members: members(["freya"], ["iris", "theo", "sam"]) },
 	{ id: "t-people", name: "People", icon: "🌱", page: "p-people", access: "closed", pageAccess: "comment",
-		description: "Hiring, onboarding, pay and growth.", members: members(["ana"], ["grace", "jonas", "maya"]) },
+		description: "Hiring, onboarding, pay and growth.", members: members(["ana"], ["grace", "jonas", "freya"]) },
 	{ id: "t-sales", name: "Sales", icon: "📈", page: "p-sales", access: "closed", pageAccess: "edit",
-		description: "Accounts, the playbook and pricing approvals.", members: members(["sam"], ["lena", "jonas", "maya"]) },
+		description: "Accounts, the playbook and pricing approvals.", members: members(["sam"], ["lena", "jonas", "freya"]) },
 ]
 
 export const trashSeed = (time: SampleTime): ReadonlyArray<{ readonly page: Page; readonly children: ReadonlyArray<Page>; readonly deletedAt: string }> => [
@@ -117,7 +117,7 @@ export const trashSeed = (time: SampleTime): ReadonlyArray<{ readonly page: Page
 
 export const favoritesSeed: ReadonlyArray<string> = ["p-roadmap", "p-spec", "p-handbook"]
 
-/** The pages Maya opened lately, newest first. */
+/** The pages Freya opened lately, newest first. */
 export const recentSeed: ReadonlyArray<string> = ["p-spec", "p-roadmap", "p-oncall", "p-expenses", "p-accounts", "p-pto"]
 
 const tasksSeed = (time: SampleTime): ReadonlyArray<Item> => [
@@ -125,11 +125,11 @@ const tasksSeed = (time: SampleTime): ReadonlyArray<Item> => [
 	["Conflict detection on drag", "doing", "kofi", "2026-12-09"],
 	["Front desk permissions", "doing", "ana", "2026-12-11"],
 	["Shared calendar onboarding", "todo", "iris", "2026-12-16"],
-	["Pilot with two clinics", "todo", "maya", "2026-12-18"],
+	["Pilot with two clinics", "todo", "freya", "2026-12-18"],
 ].map(([title, status, owner, due], i) => ({ id: `task-${i + 1}`, title: title!, values: { status: status!, owner: owner!, due: time.day(due!) } }))
 
 const roadmapSeed = (time: SampleTime): ReadonlyArray<Item> => [
-	["Shared calendars", "building", "maya", "q1", "2027-02-15"],
+	["Shared calendars", "building", "freya", "q1", "2027-02-15"],
 	["Waitlist and auto-fill", "planned", "iris", "q1", "2027-03-20"],
 	["Patient reminders by text", "beta", "kofi", "q4", "2026-12-15"],
 	["Insurance checks at booking", "planned", "theo", "q2", "2027-05-30"],
@@ -176,7 +176,7 @@ export const anchorsSeed: ReadonlyArray<EditorComment> = [
 
 export const sharingSeed: Sharing = {
 	entries: [
-		{ id: "maya", name: "Maya Chen", detail: "maya@oakline.example", kind: "person", role: "full", you: true, lockedReason: "Owner" },
+		{ id: "freya", name: "Freya Lindgren", detail: "freya@oakline.example", kind: "person", role: "full", you: true, lockedReason: "Owner" },
 		{ id: "ana", name: "Ana Ruiz", detail: "ana@oakline.example", kind: "person", role: "edit" },
 		{ id: "product", name: "Product teamspace", detail: "4 members", kind: "group", role: "edit", source: "From Product" },
 	],

@@ -10,7 +10,7 @@ import { me, type Preview, type Repo, type Turn, type Workspace, type WorkspaceF
 // agent writes. Delete this file once your runner reports real workspaces.
 
 export const repos: ReadonlyArray<Repo> = [
-	{ id: "fieldwork/web", name: "fieldwork/web", base: "main", branches: ["main", "release/2026-12", "maya/onboarding-copy"], setup: ["git worktree add", "bun install", "cp .env.example .env.local", "bun run dev --port 5173"] },
+	{ id: "fieldwork/web", name: "fieldwork/web", base: "main", branches: ["main", "release/2026-12", "rohan/onboarding-copy"], setup: ["git worktree add", "bun install", "cp .env.example .env.local", "bun run dev --port 5173"] },
 	{ id: "fieldwork/api", name: "fieldwork/api", base: "main", branches: ["main", "staging"], setup: ["git worktree add", "bun install", "docker compose up -d db", "bun run db:migrate"] },
 ]
 
@@ -304,7 +304,7 @@ const file = (path: string, before: string | null, after: string): WorkspaceFile
 
 export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 	{
-		id: "dark-mode", repo: "fieldwork/web", title: "Dark mode for settings", branch: "maya/settings-dark-mode", base: "main",
+		id: "dark-mode", repo: "fieldwork/web", title: "Dark mode for settings", branch: "rohan/settings-dark-mode", base: "main",
 		createdAt: t.instant("2026-11-30T13:38:00.000Z"), updatedAt: t.instant("2026-11-30T13:44:30.000Z"), model: "quill-4", effort: "medium",
 		setup: [], gate: null, comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false,
 		turns: [turn(t, "t1", "Add a theme switch to Settings: System, Light and Dark. The colors should come from the tokens, not the components.", "2026-11-30T13:38:00.000Z", 0, [
@@ -323,7 +323,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		preview: previewOf("Settings"),
 	},
 	{
-		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "maya/audit-export", base: "main",
+		id: "audit-export", repo: "fieldwork/api", title: "Export the audit log as CSV", branch: "rohan/audit-export", base: "main",
 		createdAt: t.instant("2026-11-30T13:20:00.000Z"), updatedAt: t.instant("2026-11-30T13:31:00.000Z"), model: "quill-4", effort: "high",
 		setup: [], comments: [], pullRequest: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null,
 		gate: { id: "migrate", title: "Run a database migration", command: "bun run db:migrate --to 0042_audit_export_index", reason: "Adds an index on audit_events in this worktree’s database, so a year of events exports in seconds." },
@@ -348,7 +348,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		terminal: [term("setup", "~/fieldwork/api", "bun run db:migrate", "Already up to date: 0041_members_role")],
 	},
 	{
-		id: "invoices-paging", repo: "fieldwork/web", title: "Paginate the invoices table", branch: "maya/invoices-paging", base: "main",
+		id: "invoices-paging", repo: "fieldwork/web", title: "Paginate the invoices table", branch: "rohan/invoices-paging", base: "main",
 		createdAt: t.instant("2026-11-30T11:02:00.000Z"), updatedAt: t.instant("2026-11-30T12:54:00.000Z"), model: "quill-4", effort: "medium",
 		setup: [], gate: null, behind: 2, conflicts: [], queued: [], unread: false, archived: false,
 		turns: [turn(t, "t1", "The invoices table gets slow past a few hundred rows. Page it, 25 at a time, and keep sorting working.", "2026-11-30T11:02:00.000Z", 6, [
@@ -358,7 +358,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 				call("e1", "edit", "src/invoices/InvoicesTable.tsx", 3200, changeCount(tableBefore, tableAfter)),
 				call("e2", "edit", "src/invoices/InvoicesTable.test.tsx", 1800, changeCount(tableTestBefore, tableTestAfter)),
 				call("x1", "run", "bun test src/invoices", 4100),
-				call("p1", "run", "git push -u origin maya/invoices-paging", 1300),
+				call("p1", "run", "git push -u origin rohan/invoices-paging", 1300),
 			] },
 			{ _tag: "Text", id: "a2", body: "Pages hold 25 invoices and sorting resets to page 1. The tests pass locally; I opened #512." },
 		], { tokens: 52_300, cost: 0.58 })],
@@ -369,7 +369,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		pullRequest: { number: 512, title: "Paginate the invoices table", body: "## Summary\n\nThe invoices table shows 25 rows a page, with Previous and Next.\n", state: "open", checks: checks(true, true), autoFix: false, autoMerge: false },
 	},
 	{
-		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "maya/webhook-retries", base: "main",
+		id: "webhook-retries", repo: "fieldwork/api", title: "Retry webhook deliveries", branch: "rohan/webhook-retries", base: "main",
 		createdAt: t.instant("2026-11-30T09:40:00.000Z"), updatedAt: t.instant("2026-11-30T12:12:00.000Z"), model: "quill-4-deep", effort: "high",
 		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
 		turns: [
@@ -384,7 +384,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 				{ _tag: "Text", id: "a1", body: "A 5xx or a network error now retries up to `webhookAttempts` times, waiting 1s, 2s, 4s between tries. A 4xx fails at once. Both cases have tests." },
 			], { tokens: 31_700, cost: 1.12 }, { model: "quill-4-deep" }),
 			turn(t, "t2", "Open a pull request.", "2026-11-30T11:58:00.000Z", 1, [
-				{ _tag: "Tools", id: "c1", calls: [call("p1", "run", "git push -u origin maya/webhook-retries", 1400), call("p2", "fetch", "Open pull request #509", 900)] },
+				{ _tag: "Tools", id: "c1", calls: [call("p1", "run", "git push -u origin rohan/webhook-retries", 1400), call("p2", "fetch", "Open pull request #509", 900)] },
 				{ _tag: "Text", id: "a1", body: "Opened #509. Every check passed; it’s ready to merge." },
 			], { tokens: 4_100, cost: 0.14 }, { model: "quill-4-deep" }),
 		],
@@ -394,7 +394,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		pullRequest: { number: 509, title: "Retry webhook deliveries with backoff", body: "## Summary\n\nA 5xx or a network error no longer drops a delivery: it tries again after 1s, 2s and 4s, up to `config.webhookAttempts`.\n\n## Changes\n\n- `src/webhooks/send.ts`\n- `src/config.ts`\n- `src/webhooks/send.test.ts` (new)\n", state: "open", checks: checks(false, false), autoFix: true, autoMerge: false },
 	},
 	{
-		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "maya/date-picker-zone", base: "main",
+		id: "date-picker-zone", repo: "fieldwork/web", title: "Fix the date picker’s time zone", branch: "rohan/date-picker-zone", base: "main",
 		createdAt: t.instant("2026-11-29T15:10:00.000Z"), updatedAt: t.instant("2026-11-29T16:40:00.000Z"), model: "quill-4", effort: "low",
 		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: false, archived: false, preview: null,
 		turns: [turn(t, "t1", "In Tokyo the date picker shows yesterday. Fix it.", "2026-11-29T15:10:00.000Z", 3, [
@@ -407,7 +407,7 @@ export const seedWorkspaces = (t: SampleTime): ReadonlyArray<Workspace> => [
 		pullRequest: { number: 505, title: "Read the picked day in the reader’s time zone", state: "merged", checks: checks(false, true), autoFix: false, autoMerge: true, mergedAt: t.instant("2026-11-29T16:40:00.000Z") },
 	},
 	{
-		id: "reminders-twice", repo: "fieldwork/api", title: "Why do reminders send twice?", branch: "maya/reminders-question", base: "main",
+		id: "reminders-twice", repo: "fieldwork/api", title: "Why do reminders send twice?", branch: "rohan/reminders-question", base: "main",
 		createdAt: t.instant("2026-11-30T13:05:00.000Z"), updatedAt: t.instant("2026-11-30T13:07:00.000Z"), model: "quill-4", effort: "medium",
 		setup: [], gate: null, behind: 0, conflicts: [], queued: [], unread: true, archived: false, preview: null, files: [], comments: [], terminal: [], pullRequest: null,
 		turns: [turn(t, "t1", "Why do some customers get the same reminder twice?", "2026-11-30T13:05:00.000Z", 2, [

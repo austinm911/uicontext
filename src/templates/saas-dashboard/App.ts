@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlSubscription } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Clock, Effect, Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar } from "../../Avatar.ts"
@@ -15,7 +15,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
-import { clock, clockStart, since } from "../shared/clock.ts"
+import { clock, clockStart, sampleClock, since } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CustomerCard, NoCustomer } from "./components/CustomerCard.ts"
@@ -33,6 +33,7 @@ import { ListCustomers } from "./queries/ListCustomers.ts"
 import { ListNotices } from "./queries/ListNotices.ts"
 import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
+import { pageKeys } from "../../kit/PageKeys.ts"
 
 // The dashboard's root, and the frame's every region at work: the rail of places with the account,
 // the sidebar of accounts with its switcher, a tab per open screen or account, the page, the picked
@@ -93,7 +94,7 @@ export class SyncNow extends Command.Service<SyncNow>()("dashboard/SyncNow", {
 	invalidates: () => [CustomersTag, NoticesTag],
 }) {
 	static readonly layer = this.toLayer(Dashboard.useSync(() => () =>
-		Effect.map(Clock.currentTimeMillis, (ms) => DashboardMessage.CompletedSync({ at: new Date(ms).toISOString() }))))
+		Effect.map(sampleClock, (ms) => DashboardMessage.CompletedSync({ at: new Date(ms).toISOString() }))))
 }
 
 const screens = {
@@ -186,7 +187,7 @@ export const DashboardNoDeps = Html.component({
 		Router.subscription(DashboardRoute, $.model.route, (route) => DashboardMessage.ChangedRoute({ route })),
 		clock((now) => DashboardMessage.Ticked({ now })),
 		DashboardAgent($),
-		HtmlSubscription.keySequences([
+		pageKeys("Dashboard", [
 			{ keys: ["g", "o"], message: DashboardMessage.RequestedOpenScreen({ screen: "overview" }) },
 			{ keys: ["g", "c"], message: DashboardMessage.RequestedOpenScreen({ screen: "customers" }) },
 			{ keys: ["g", "b"], message: DashboardMessage.RequestedOpenScreen({ screen: "billing" }) },

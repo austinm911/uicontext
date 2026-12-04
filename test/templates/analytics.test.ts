@@ -65,8 +65,8 @@ describe("analytics: sample service", () => {
 			const germany = yield* analytics.users({ query: "", page: 1, pageSize: 100, segment: [{ dimension: "country", values: ["Germany"] }], sort: "revenue" })
 			expect(germany.rows.every((u) => u.country === "Germany")).toBe(true)
 			expect(germany.rows.map((u) => u.revenue)).toEqual([...germany.rows.map((u) => u.revenue)].sort((a, b) => b - a))
-			const search = yield* analytics.users({ query: "ADA OKAFOR", page: 1, pageSize: 25, segment: [], sort: "lastSeen" })
-			expect(search.rows.every((u) => u.name === "Ada Okafor")).toBe(true)
+			const search = yield* analytics.users({ query: "ADAEZE OKAFOR", page: 1, pageSize: 25, segment: [], sort: "lastSeen" })
+			expect(search.rows.every((u) => u.name === "Adaeze Okafor")).toBe(true)
 			const detail = yield* analytics.user(first.rows[0]!.id)
 			expect(detail.activity.length).toBe(28)
 			expect((yield* Effect.flip(analytics.user("nobody")))._tag).toBe("AnalyticsNotFound")
@@ -91,7 +91,7 @@ describe("analytics: sample service", () => {
 	it("enforces seats and owners in the workspace, and shows a new key once", () =>
 		run(Effect.gen(function* () {
 			const analytics = yield* Analytics
-			expect((yield* Effect.flip(analytics.removeMember("ada"))).reason).toContain("can’t remove yourself")
+			expect((yield* Effect.flip(analytics.removeMember("sienna"))).reason).toContain("can’t remove yourself")
 			expect((yield* Effect.flip(analytics.invite("marcus@larkspur.studio", "member"))).reason).toContain("already in the workspace")
 			const secret = yield* analytics.createKey("Warehouse sync", "read", "90")
 			expect(secret.startsWith("lk_live_")).toBe(true)
