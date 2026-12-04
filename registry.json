@@ -190,6 +190,11 @@
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
         },
         {
+          "path": "src/themeValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themeValues.ts"
+        },
+        {
           "path": "src/themes.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/themes.stylex.ts"
@@ -198,6 +203,64 @@
           "path": "src/tokenValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokenValues.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "theme-spec",
+      "type": "registry:item",
+      "title": "Theme Spec",
+      "description": "A design language on one sheet, drawn from its tokens: surfaces with contrast, type, a signature piece, elevation, geometry, icons and motion.",
+      "dependencies": [
+        "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.1.7"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/ThemeSignature.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ThemeSignature.ts"
+        },
+        {
+          "path": "src/ThemeSpec.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ThemeSpec.ts"
+        },
+        {
+          "path": "src/themeSpec.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themeSpec.stylex.ts"
+        },
+        {
+          "path": "src/themeValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themeValues.ts"
+        },
+        {
+          "path": "src/themes.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themes.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -14156,6 +14219,16 @@
           "target": "~/src/ui/uicontext/components/TagInput.ts"
         },
         {
+          "path": "src/ThemeSignature.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ThemeSignature.ts"
+        },
+        {
+          "path": "src/ThemeSpec.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ThemeSpec.ts"
+        },
+        {
           "path": "src/TimePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TimePicker.ts"
@@ -15249,6 +15322,16 @@
           "path": "src/schedule/TimeGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/TimeGrid.ts"
+        },
+        {
+          "path": "src/themeSpec.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themeSpec.stylex.ts"
+        },
+        {
+          "path": "src/themeValues.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/themeValues.ts"
         },
         {
           "path": "src/themes.stylex.ts",
