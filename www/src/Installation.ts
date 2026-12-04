@@ -111,6 +111,42 @@ export default defineConfig({
   ],
 })`
 
+const tailwindVite = `import stylex from "@stylexjs/unplugin"
+import tailwindcss from "@tailwindcss/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({
+  plugins: [
+    stylex.vite({
+      devMode: "full",
+      // UiContext's styles in one layer, between Tailwind's base and its utilities
+      useCSSLayers: {
+        before: ["theme", "base"],
+        prefix: "uicontext",
+        after: ["components", "utilities"],
+      },
+      lightningcssOptions: { targets: {} },
+    }),
+    tailwindcss(),
+  ],
+})`
+
+const tailwindCss = `@layer theme, base, uicontext, components, utilities;
+
+@import "tailwindcss";
+@import "./base.css" layer(base);
+@import "./ui/uicontext/tailwind-theme.css";`
+
+const tailwindUse = `import { buttonStyle } from "./ui/uicontext/components/Button.ts"
+import { sx } from "./ui/uicontext/components/Sx.ts"
+
+// your classes follow the theme
+h.div.attr("class", "bg-surface text-muted rounded-card shadow-card p-4")
+
+// and beat a component's own styles, with no !important
+const save = sx(...buttonStyle({ tone: "primary" }))
+h.button.attrs({ ...save, class: \`\${save.class} px-6\` }).children("Save")`
+
 const ownRoot = `import { Me, SignOut, authPathsLayer } from "./ui/uicontext/components/kit/Session.ts"
 import { AuthGate } from "./ui/uicontext/components/app/AuthGate.ts"
 
@@ -228,7 +264,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 		]),
 		Section(h, "existing-app", "Add to an existing app", [
 			Words(h, "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:"),
-			CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", "Copy the app setup command"),
+			CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", "Copy the app setup command for an existing app"),
 			h.ol.attr("class", "doc-steps").children(
 				Step(h, "Vite", [
 					Words(h, "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written."),
@@ -246,6 +282,27 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 				Step(h, "Your own root", [
 					Words(h, "Keep your root component and add the gate where the app starts. Your session routes go in `authPathsLayer`, or in `createApp`'s `auth.paths`."),
 					Code(h, ownRoot, "a root with the auth gate"),
+				]),
+			),
+		]),
+		Section(h, "tailwind", "Using Tailwind", [
+			Words(h, "UiContext runs beside Tailwind v4 in one Vite app. Your Tailwind classes take the active theme's colors, corners, shadows, heights and timing, and beat a component's own styles."),
+			h.ol.attr("class", "doc-steps").children(
+				Step(h, "Add the theme", [
+					Words(h, "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable: `bg-surface`, `text-muted`, `rounded-control`, `shadow-menu`, `h-control`, `duration-base`."),
+					CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/tailwind-theme", "Copy the Tailwind theme command"),
+				]),
+				Step(h, "Vite", [
+					Words(h, "Run both plugins. StyleX puts its rules in a `uicontext` layer under Tailwind's utilities, so a utility on a component wins."),
+					Code(h, tailwindVite, "vite.config.ts"),
+				]),
+				Step(h, "Stylesheet", [
+					Words(h, "Import this from your entry in place of `base.css`. The first line fixes the layer order, whichever stylesheet loads first."),
+					Code(h, tailwindCss, "src/app.css", "css"),
+				]),
+				Step(h, "Use it", [
+					Code(h, tailwindUse, "Tailwind classes on UiContext"),
+					h.a.attr("href", "/docs/tailwind").children("Every theme variable", Icon(h, "arrow", 13)),
 				]),
 			),
 		]),
@@ -282,6 +339,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 export const installationLinks = [
 	["new-app", "Start a new app"],
 	["existing-app", "Add to an existing app"],
+	["tailwind", "Using Tailwind"],
 	["monorepo", "Install into a monorepo"],
 	["pin-a-revision", "Pin a revision"],
 	["full-registry", "Install everything"],

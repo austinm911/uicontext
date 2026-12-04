@@ -34,6 +34,8 @@ type Case = {
 	overwrite?: boolean
 	/** record the installed items in uicontext.lock.json and check that every file matches */
 	lock?: boolean
+	/** the case's `after/` folder: files the app's author edits after the install, copied over it */
+	after?: boolean
 }
 type RegistryItem = { dependencies?: string[]; devDependencies?: string[]; files: Array<{ path: string; target: string }> }
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
@@ -66,6 +68,8 @@ const builtIn: ReadonlyArray<Case> = [
 		lock: true,
 	},
 	{ name: "issue-tracker-template", items: ["issue-tracker"], platform: webMcp },
+	// a Vite and Tailwind app: the theme's classes follow UiContext's themes, and a utility beats a component
+	{ name: "tailwind", items: ["app-setup", "tailwind-theme", "themes", "button-family", "badge", "switch"], overwrite: true, after: true },
 ]
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
 const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])
@@ -181,6 +185,7 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 		else {
 			await copyTemplate(join(fixtures, "common"), app)
 			await copyTemplate(join(fixtures, "cases", test.name), app)
+			await rm(join(app, "after"), { recursive: true, force: true })
 		}
 		const manifest = await json<Manifest>(join(app, "package.json"))
 		for (const name of ["@effect/ui", "@effect/ui-kit", "effect", "@stylexjs/stylex"]) {
@@ -200,6 +205,7 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 			}
 			await install(pkg, path, test.overwrite)
 		}
+		if (test.after) await copyTemplate(join(fixtures, "cases", test.name, "after"), pkg)
 		await verifyLinks(app)
 		// a workspace package may have its own bins (isolated installs) or share the root's
 		const bin = (name: string) => [pkg, app].map((dir) => join(dir, "node_modules/.bin", name)).find((path) => existsSync(path)) ?? join(app, "node_modules/.bin", name)

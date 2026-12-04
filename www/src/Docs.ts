@@ -24,7 +24,7 @@ export const aiInterfacesHref = "/docs/ai-interfaces"
 export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
 	h.div.attr("class", "command-block").children(
 		h.code.attr("translate", "no").children(value),
-		CopyIcon(h, { key: value, props: { value, label: accessibleName } }),
+		CopyIcon(h, { key: `${accessibleName}:${value}`, props: { value, label: accessibleName } }),
 	)
 
 const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock.ts").then((m) => m.ExampleBlock))
@@ -36,6 +36,7 @@ export const docPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
 	{ href: "/docs/updating", label: "Updating" },
+	{ href: "/docs/tailwind", label: "Tailwind" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: componentIndex, label: "Components" },
 ] as const
