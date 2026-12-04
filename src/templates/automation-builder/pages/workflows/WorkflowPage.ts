@@ -9,8 +9,8 @@ import { Button, Toggle } from "../../../../Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
-import { type CanvasPath, type CanvasStep, ROOT, WorkflowCanvas } from "../../../../kit/Canvas.ts"
-import { type MapperData, type MapperField, StepConfigurator, type StepConfiguratorProps } from "../../../../kit/Mapper.ts"
+import { type FlowPath, type FlowStep, ROOT, FlowDiagram } from "../../../../kit/FlowDiagram.ts"
+import { type MapperData, type MapperField, StepPanel, type StepPanelProps } from "../../../../kit/StepPanel.ts"
 import { Empty, Skeleton } from "../../../../kit/States.ts"
 import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "../../../../kit/Status.ts"
 import type { StepPickerApp } from "../../../../kit/StepPicker.ts"
@@ -24,7 +24,7 @@ import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
 import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, pickerApps } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
-	emptyConditions, emptyStep, findPath, findStep, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, problemsOf, RunsTag, Step,
+	emptyConditions, emptyStep, findPath, findStep, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, problemsOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
@@ -34,12 +34,12 @@ import { ListVersions } from "../../queries/ListVersions.ts"
 import { runRoute, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 
-// `/workflows/:id`: the editor. The canvas holds the trigger and its steps, with paths and loops;
+// `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup
 // sits beside it (app and event, account, fields mapped from earlier steps, a test with sample
 // data), or the assistant, whose proposals change the steps when accepted. Every change saves to the
 // draft as it's made; Publish makes the draft the live version, and the switch turns it on and off.
-// On a phone the canvas and the setup take turns: opening a step shows its setup, Back returns.
+// On a phone the diagram and the setup take turns: opening a step shows its setup, Back returns.
 
 const Problem = Schema.Struct({ step: Schema.String, text: Schema.String })
 
@@ -61,6 +61,8 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	Renamed: { id: Schema.String, title: Schema.String },
 	ClickedDeletePath: { path: Schema.String },
 	TestedStep: { id: Schema.String },
+	/** the step panel's Continue on its last stage: open the next step */
+	ContinuedStep: { id: Schema.String },
 	ClickedTestWorkflow: {},
 	ClickedPublish: {},
 	UpdatedPublishNote: { note: Schema.String },
@@ -205,11 +207,11 @@ const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	split: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr) minmax(20rem, 28rem)", [stacked]: "minmax(0, 1fr)" },
+		gridTemplateColumns: { default: "minmax(0, 1fr) minmax(22rem, 34rem)", [stacked]: "minmax(0, 1fr)" },
 		gridTemplateRows: "minmax(0, 1fr)",
 		flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden", containerType: "inline-size", containerName: "editor",
 	},
-	// on a narrow page the canvas and the setup take turns
+	// on a narrow page the diagram and the setup take turns
 	canvas: { display: "block", minWidth: 0, minHeight: 0, padding: { default: space.lg, [narrow]: space.sm }, overflow: "auto", backgroundColor: color.app },
 	canvasAway: { display: { default: "block", [split]: "none" } },
 	inspector: {
@@ -256,7 +258,7 @@ type WorkflowPageProps = typeof WorkflowPageProps.Type
 const WorkflowPageModel = Schema.Struct({
 	/** the step or path whose setup is open */
 	selected: Schema.NullOr(Schema.String),
-	/** on a narrow page, the setup shows instead of the canvas */
+	/** on a narrow page, the setup shows instead of the diagram */
 	detail: Schema.Boolean,
 	/** the steps as edited here, saved as they change; null shows the stored steps */
 	draft: Schema.NullOr(Schema.Array(Step)),
@@ -329,17 +331,19 @@ const canvasTitle = (s: Step, all: ReadonlyArray<Step>) => {
 	return rule === undefined ? titleOf(s) : `Only continue if ${rule}`
 }
 
-/** The canvas's view of the steps: numbers, names, and what needs setup. */
-const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>): ReadonlyArray<CanvasStep> =>
+/** The flow diagram's view of the steps: numbers, names, and what needs setup. */
+const toCanvas = (steps: ReadonlyArray<Step>, all: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>): ReadonlyArray<FlowStep> =>
 	steps.map((s) => {
-		const problem = problemOf(s, all, connections)
+		const setup = problemOf(s, all, connections)
+		const problem = setup ?? testProblemOf(s)
 		const app = appOf(s.app)
 		return {
 			id: s.id, kind: s.kind, number: numbers.get(s.id), title: canvasTitle(s, all), app: app?.name, disabled: s.disabled,
-						status: problem === undefined ? "ready" as const : problem === "Reconnect the account" || problem === "App not allowed" ? "error" as const : "attention" as const,
+						status: problem === undefined ? "ready" as const : setup === "Reconnect the account" || setup === "App not allowed" || problem === "Its last test failed" ? "error" as const : "attention" as const,
 			...(problem === undefined ? {} : { statusText: problem }),
+			...(setup === undefined && problem !== undefined ? { statusLabel: problem === "Its last test failed" ? "Test failed" : "Not tested" } : {}),
 			...(s.paths.length === 0 ? {} : {
-				paths: s.paths.map((p, i): CanvasPath => {
+				paths: s.paths.map((p, i): FlowPath => {
 					const condition = describeConditions(p.conditions, earlierSteps(all, p.id) ?? [])
 					return {
 						id: p.id, label: s.kind === "loop" ? "For each item" : p.label, steps: toCanvas(p.steps, all, numbers, connections),
@@ -367,7 +371,7 @@ const dataFor = (steps: ReadonlyArray<Step>, id: string, numbers: ReadonlyMap<st
 	})
 
 /** The step setup's props for one step. */
-const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>, model: WorkflowPageModel, workflowId: string): StepConfiguratorProps => {
+const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, connections: ReadonlyArray<Connection>, model: WorkflowPageModel, workflowId: string): StepPanelProps => {
 	const app = appOf(step.app)
 	const event = eventOf(step.app, step.event)
 	const accounts = connections.filter((c) => c.app === step.app)
@@ -417,6 +421,10 @@ const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<st
 				...(isTrigger && event.samples !== undefined
 					? { samples: { value: step.sample, options: step.test === null ? [] : event.samples.map((r) => ({ id: r.id, label: r.label, detail: r.detail })) } }
 					: {}),
+				// the chosen record, as data later steps map from
+				...(isTrigger && step.test?.status === "succeeded" && event.outputs.length > 0
+					? { fields: event.outputs.map((o) => ({ label: o.label, value: outputOf(step)[o.path] ?? o.sample })) }
+					: {}),
 				...(!isTrigger && step.test?.status === "succeeded"
 					? {
 							fields: event.outputs.map((o) => ({ label: o.label, value: step.test?.output[o.path] ?? o.sample })),
@@ -433,7 +441,7 @@ const setupOf = (step: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<st
 }
 
 /** The setup of a path: its name and its rules. */
-const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, workflowId: string): StepConfiguratorProps => {
+const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>, numbers: ReadonlyMap<string, string>, workflowId: string): StepPanelProps => {
 	const last = owner.paths.at(-1)?.id === path.id
 	return {
 		id: path.id,
@@ -443,7 +451,7 @@ const pathSetupOf = (path: Path, owner: Step, steps: ReadonlyArray<Step>, number
 		event: { value: "rule", options: [] },
 		catalog: { apps: [pathApp], for: "action" },
 		fields: [{
-			id: "conditions", label: "Runs when", kind: "conditions", value: path.conditions, operators,
+			id: "conditions", label: "Run this path if", kind: "conditions", value: path.conditions, operators,
 			...(last ? { hint: "The last path is the fallback: with no rules, it runs when no other path matches." } : { required: true }),
 		}],
 		data: dataFor(steps, path.id, numbers),
@@ -590,6 +598,20 @@ export const WorkflowPageNoDeps = Html.component({
 				return step === undefined || m.testing.includes(step.id) ? m
 					: $.evolve({ testing: (t) => [...t, step.id] }).run(TestStep.make({ id, step: step.id, steps, at: $.props.now }))
 			}
+			case "ContinuedStep": {
+				// the next step or path in the order the editor lists them; after the last, publishing
+				const order: ReadonlyArray<string> = steps.flatMap(function walk(s): ReadonlyArray<string> {
+					return [s.id, ...s.paths.flatMap((p) => [...(s.kind === "paths" ? [p.id] : []), ...p.steps.flatMap(walk)])]
+				})
+				const next = order[order.indexOf(message.id) + 1]
+				if (next !== undefined) return $.evolve({ selected: next, detail: true })
+				// a trigger on its own: Continue adds the first action and opens the catalog for it
+				if (steps.length === 1) {
+					const step = emptyStep(fresh("step", m.nextId))
+					return edit([...steps, step], { selected: step.id, detail: true, nextId: m.nextId + 1 })
+				}
+				return workflow === undefined ? m : $.evolve({ publish: { state: "open", note: "", problems: publishProblemsOf(steps, connections) } })
+			}
 			case "SucceededTestStep": {
 				const event = (() => {
 					const s = findStep(steps, message.step)
@@ -609,7 +631,7 @@ export const WorkflowPageNoDeps = Html.component({
 			case "SucceededTestWorkflow":
 				return $.evolve({ testingWorkflow: false }).run(Router.push(WorkflowRoute, runRoute(id, message.run)).pipe(Command.asNoop))
 			case "ClickedPublish":
-				return workflow === undefined ? m : $.evolve({ publish: { state: "open", note: "", problems: problemsOf(steps, connections) } })
+				return workflow === undefined ? m : $.evolve({ publish: { state: "open", note: "", problems: publishProblemsOf(steps, connections) } })
 			case "UpdatedPublishNote":
 				return $.evolve({ publish: (p) => ({ ...p, note: message.note }) })
 			case "SubmittedPublish":
@@ -679,7 +701,7 @@ export const WorkflowPageNoDeps = Html.component({
 		const home = WorkflowRoute.print(WorkflowRoute.Workflows())
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { trail: [{ label: "Automations", href: home }, { label: "Not found" }] }),
+				PageBar(h, { trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
 				Empty(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: home }).children("All workflows")] }),
 			)
@@ -705,7 +727,7 @@ export const WorkflowPageNoDeps = Html.component({
 
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, {
-				trail: [{ label: "Automations", href: home }, { label: workflow?.title ?? "Workflow" }],
+				trail: [{ label: "Workflows", href: home }, { label: workflow?.title ?? "Workflow" }],
 				actions: [
 					h.span.attrs({ role: "status", ...sx(frame.pill, styles.saved) }).children(savedText),
 					Toggle(h, { pressed: panel.open, size: "sm" }).attrs({ "aria-label": "Assistant" }).on("click", WorkflowPageMessage.ToggledAssistant())
@@ -735,7 +757,7 @@ export const WorkflowPageNoDeps = Html.component({
 					}),
 					model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(NoticeView(h, { tone: "neutral", text: model.notice })),
 					h.div.attrs(sx(styles.split)).children(
-						h.div.attrs(sx(styles.canvas, model.detail && styles.canvasAway)).children(WorkflowCanvas(h, { key: "canvas", props: {
+						h.div.attrs(sx(styles.canvas, model.detail && styles.canvasAway)).children(FlowDiagram(h, { key: "canvas", props: {
 							id: workflow.id, agentId: `canvas:${workflow.id}`, label: "Workflow steps", selected: model.detail || model.selected !== null ? selected : null,
 							can: ["add", "move", "remove", "duplicate", "disable"], maxSteps: 60,
 							steps: toCanvas(steps, steps, numbers, connections),
@@ -774,7 +796,7 @@ export const WorkflowPageNoDeps = Html.component({
 							: h.aside.key("setup").attrs({ "aria-label": "Step setup", ...sx(styles.inspector, model.detail && styles.inspectorHere) }).children(
 								backButton,
 								step !== undefined
-									? StepConfigurator(h, {
+									? StepPanel(h, {
 										key: step.id,
 										props: setupOf(step, steps, numbers, connections, model, workflow.id),
 										onEmit: {
@@ -788,11 +810,12 @@ export const WorkflowPageNoDeps = Html.component({
 											RequestedSample: ({ id, sample }) => WorkflowPageMessage.ChoseSample({ id, sample }),
 											RequestedRename: ({ id, title }) => WorkflowPageMessage.Renamed({ id, title }),
 											RequestedTest: ({ id }) => WorkflowPageMessage.TestedStep({ id }),
+											RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
 										},
 									})
 									: path !== undefined && pathOwner !== undefined
 										? [
-											StepConfigurator(h, {
+											StepPanel(h, {
 												key: path.id,
 												props: pathSetupOf(path, pathOwner, steps, numbers, workflow.id),
 												onEmit: {
@@ -806,13 +829,14 @@ export const WorkflowPageNoDeps = Html.component({
 													RequestedSample: () => undefined,
 													RequestedRename: ({ id, title }) => WorkflowPageMessage.Renamed({ id, title }),
 													RequestedTest: () => undefined,
+													RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
 												},
 											}),
 											pathOwner.paths.length > 2 &&
 												Button(h, { size: "sm", tone: "danger", emphasis: "ghost" }).attrs(sx(styles.deletePath))
 													.on("click", WorkflowPageMessage.ClickedDeletePath({ path: path.id })).children(`Delete ${path.label}`),
 										]
-										: h.p.attrs(sx(styles.hint)).children("Choose a step on the canvas to set it up."),
+										: h.p.attrs(sx(styles.hint)).children("Choose a step to set it up."),
 							),
 					),
 				],
@@ -820,10 +844,10 @@ export const WorkflowPageNoDeps = Html.component({
 				key: "publish", open: publishing.state !== "closed", label: "Publish", size: "sm", onClose: WorkflowPageMessage.ClosedPublish(),
 				children: [
 					h.form.attrs(sx(frame.modal)).on("submit", WorkflowPageMessage.SubmittedPublish()).children(
-						DialogHeader(h, { title: publishing.problems.length > 0 ? "Finish setup to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}` }),
+						DialogHeader(h, { title: publishing.problems.length > 0 ? "Finish these steps to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}` }),
 						publishing.problems.length > 0
 							? [
-								h.div.attrs(sx(styles.stack, styles.dialogBody)).children(h.p.attrs(sx(styles.hint)).children(`${publishing.problems.length} ${publishing.problems.length === 1 ? "step needs" : "steps need"} setup before this workflow can run.`),
+								h.div.attrs(sx(styles.stack, styles.dialogBody)).children(h.p.attrs(sx(styles.hint)).children(`${publishing.problems.length} ${publishing.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready. Every step is set up and tested before it can run for real.`),
 								h.ul.attrs({ "aria-label": "Steps to finish", ...sx(styles.problems) }).children(
 									...publishing.problems.map((p) => {
 										const s = findStep(steps, p.step)

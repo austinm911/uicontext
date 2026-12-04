@@ -82,7 +82,7 @@ export const MenuProps = Schema.Struct({
 	entries: Schema.Array(MenuEntry),
 	/** show only an icon on the button (the label still names it): "⋯" by default */
 	iconOnly: Schema.optional(Schema.Boolean),
-	/** the icon the button shows instead of its label, by name */
+	/** the icon the button shows instead of its label, by name; "chevron" draws a down chevron */
 	icon: Schema.optional(Schema.String),
 	/** outline (the default) or ghost, as Button's */
 	emphasis: Schema.optional(Schema.Literals(["outline", "ghost"])),
@@ -179,6 +179,8 @@ export const eventOf = (
 
 const styles = stylex.create({
 	chevron: { width: 12, height: 12, flexShrink: 0, marginInlineEnd: -2, color: color.faint },
+	// an icon-only trigger that opens more of what the button beside it does: Send ▾
+	chevronIcon: { width: 14, height: 14, flexShrink: 0 },
 	triggerOpen: { backgroundColor: color.hover },
 	// a menu button with words is a full touch target on a phone
 	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
@@ -448,7 +450,9 @@ export const Menu = Html.component({
 						})
 						.children(
 							...(props.iconOnly === true
-								? [h.span.attrs({ "aria-hidden": "true" }).children(props.icon ?? "⋯")]
+								? [props.icon === "chevron"
+									? h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevronIcon) }).children(h.path.attrs({ d: "M3 4.75l3 3 3-3", ...sx(styles.stroke) }))
+									: h.span.attrs({ "aria-hidden": "true" }).children(props.icon ?? "⋯")]
 								: [props.label, h.svg.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.chevron) }).children(h.path.attrs({ d: "M3 4.75l3 3 3-3", ...sx(styles.stroke) }))]),
 						),
 					menu

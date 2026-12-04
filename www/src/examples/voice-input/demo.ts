@@ -42,7 +42,7 @@ export const VoiceDemo = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Composer(h, {
 				props: { label: "Message the assistant", placeholder: "Ask anything", hints: false },
-				onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
 				slots: {
 					tools: VoiceInput(h, {
 						props: { transcript: model.heard },

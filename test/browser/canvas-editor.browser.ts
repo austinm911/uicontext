@@ -87,4 +87,36 @@ describe("whiteboard", () => {
 		await userEvent.keyboard("{Escape}")
 		await until(() => [...root.querySelectorAll("[data-canvas] p")].some((p) => p.textContent === "Ship the streak widget"), "the note keeps its text")
 	})
+
+	it("drafts a diagram from text, adds it on Accept, and undoes it", async () => {
+		const mounted = mount(Whiteboard, {}, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const button = (name: string) => [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.getAttribute("aria-label") === name || b.textContent?.trim() === name)
+		const press = async (name: string) => {
+			await until(() => button(name) !== undefined, `the ${name} button`)
+			await userEvent.click(button(name)!)
+		}
+		await find(root, "[data-canvas]")
+		await press("Assistant")
+		await press("Draw diagram")
+		await press("Accept")
+		await until(() => (root.textContent ?? "").includes("Added the flowchart"), "the flowchart is added")
+		await until(() => [...root.querySelectorAll("[data-canvas] [data-shape]")].some((s) => s.textContent?.includes("Verify email")), "its steps are on the board")
+		await userEvent.click(button("Undo")!)
+		await until(() => ![...root.querySelectorAll("[data-canvas] [data-shape]")].some((s) => s.textContent?.includes("Verify email")), "undo removes it")
+	})
+
+	it("presents frames as slides and steps through them with the arrow keys", async () => {
+		const mounted = mount(Whiteboard, {}, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+		dispose = mounted.dispose
+		const root = mounted.root
+		await find(root, "[data-canvas]")
+		await userEvent.click(await find(root, "button[aria-label='Present frames']"))
+		await until(() => (root.textContent ?? "").includes("1 of 4 · Went well"), "the first slide shows")
+		await userEvent.keyboard("{ArrowRight}")
+		await until(() => (root.textContent ?? "").includes("2 of 4 · To improve"), "the next slide shows")
+		await userEvent.keyboard("{Escape}")
+		await until(() => root.querySelector("[role=toolbar][aria-label=Slides]") === null, "Escape stops presenting")
+	})
 })
