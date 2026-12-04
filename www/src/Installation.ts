@@ -193,12 +193,12 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 				]),
 				Step(h, "Add the app setup", [
 					Words(h, "This installs `vite.config.ts` with StyleX, `src/base.css`, `tsconfig.uicontext.json`, the WebMCP polyfill for development and the lock script."),
-					CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", "Copy the app setup command"),
+					CommandBlock(h, "npx shadcn@latest add checkfu/uicontext/app-setup", "Copy the app setup command"),
 					Words(h, "Then point `tsconfig.json` at the shared settings:"),
 					Code(h, tsconfig, "tsconfig.json", "json"),
 				]),
 				Step(h, "Add the bootstrap and the shell", [
-					CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell", "Copy the bootstrap command"),
+					CommandBlock(h, "npx shadcn@latest add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell", "Copy the bootstrap command"),
 				]),
 				Step(h, "Write the routes, the app and the entry", [
 					Words(h, "`src/routes.ts` lists the pages. `Claim` and `Join` open the owner's claim link and invitations."),
@@ -222,7 +222,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 		]),
 		Section(h, "existing-app", "Add to an existing app", [
 			Words(h, "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:"),
-			CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-setup", "Copy the setup command for an existing app"),
+			CommandBlock(h, "npx shadcn@latest add checkfu/uicontext/app-setup", "Copy the setup command for an existing app"),
 			h.ol.attr("class", "doc-steps").children(
 				Step(h, "Vite", [
 					Words(h, "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written."),
@@ -257,7 +257,7 @@ export function Installation<M>(h: Html.H<M>): View.Content<M> {
 					Code(h, componentsJson, "apps/web/components.json", "json"),
 				]),
 				Step(h, "Install into the package", [
-					CommandBlock(h, "npx shadcn@4.23.1 add --cwd apps/web checkfu/uicontext/app-setup checkfu/uicontext/app-bootstrap", "Copy the workspace install command"),
+					CommandBlock(h, "npx shadcn@latest add --cwd apps/web checkfu/uicontext/app-setup checkfu/uicontext/app-bootstrap", "Copy the workspace install command"),
 				]),
 			),
 		]),
@@ -325,7 +325,7 @@ export function Updating<M>(h: Html.H<M>): View.Content<M> {
 				]),
 				Step(h, "Install the newer commit", [
 					Words(h, "`--overwrite` replaces the item's files, and the files it imports, with that commit's."),
-					CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/app-shell#<sha> --overwrite", "Copy the update command"),
+					CommandBlock(h, "npx shadcn@latest add checkfu/uicontext/app-shell#<sha> --overwrite", "Copy the update command"),
 				]),
 				Step(h, "Read the diff", [
 					Words(h, "Review the changes, put back your own edits, and run your typecheck and tests."),
