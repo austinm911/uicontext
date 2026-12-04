@@ -80,6 +80,7 @@ const styles = stylex.create({
 		fontWeight: 600,
 		letterSpacing: "-0.02em",
 		lineHeight: 1.1,
+		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 		minWidth: 0,
 		overflow: "hidden",
@@ -98,7 +99,9 @@ const styles = stylex.create({
 	placeholder: {
 		display: "block",
 		inlineSize: "60%",
-		blockSize: 28,
+		// the value's own line box, so the card keeps its height when the number replaces it
+		fontSize: { default: font.xxl, "@container (max-width: 180px)": font.xl },
+		blockSize: "1.1em",
 		borderRadius: radius.sm,
 		backgroundColor: color.hover,
 		transitionProperty: "opacity",

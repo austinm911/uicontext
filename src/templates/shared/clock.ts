@@ -37,3 +37,10 @@ export const clock = <M>(ticked: (now: string) => M) =>
 	Subscription.make("template-clock", null, () =>
 		Stream.tick("15 seconds").pipe(Stream.mapEffect(() => Effect.sync(() => ticked(new Date().toISOString())))),
 	)
+
+/**
+ * Ticks that move collaborators' cursors, every `every`. Someone who asks for less motion sees the
+ * cursors stay where they are.
+ */
+export const presenceTicks = (every: Parameters<typeof Stream.tick>[0]): Stream.Stream<void> =>
+	Stream.suspend(() => (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true ? Stream.empty : Stream.tick(every)))

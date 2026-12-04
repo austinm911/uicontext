@@ -1,0 +1,661 @@
+import { Clock, Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
+import type { ApprovalField } from "../../../kit/Approval.ts"
+import type { Schedule } from "../../../kit/ScheduledTasks.ts"
+import {
+	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type MemoryEntry, parseSchedule, type Report, type Routine,
+	routineName, type Screen, type Session, type Skill, slugOf,
+} from "../domain/Bot.ts"
+import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
+import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
+import { roundTrip, SampleLatency } from "../../shared/sample.ts"
+
+// Every read and write Bots makes goes through this service. Queries and Commands capture it; no
+// page names it. To run real bots, implement `Bots` over your agent runtime (HTTP, a socket, a queue)
+// and point `BotsLive` at your Layer. The streams are the live parts: push each status, message,
+// report and frame as it happens, and the directory, the conversations and the schedule follow.
+
+export type MemoryChange =
+	| { readonly _tag: "Correct"; readonly entry: string; readonly text: string }
+	| { readonly _tag: "Forget"; readonly entry: string }
+	| { readonly _tag: "Approve"; readonly entry: string }
+	| { readonly _tag: "Reset" }
+export type SkillChange =
+	| { readonly _tag: "Enable"; readonly skill: string; readonly on: boolean }
+	| { readonly _tag: "Accept"; readonly skill: string }
+	| { readonly _tag: "Delete"; readonly skill: string }
+
+export interface RoutineFields {
+	readonly name: string
+	readonly instruction: string
+	/** each in plain words: "Every weekday at 9:00 AM" */
+	readonly schedules: ReadonlyArray<string>
+}
+
+/** What happens after the person picks a card's choice. */
+interface FollowUp {
+	readonly doing?: ReadonlyArray<string>
+	readonly reply: string
+	readonly status: string
+}
+interface Card {
+	readonly title: string
+	readonly tool: string
+	readonly fields: ReadonlyArray<typeof ApprovalField.Type>
+	readonly choices: ReadonlyArray<{ readonly id: string; readonly label: string; readonly primary?: boolean; readonly dismiss?: boolean }>
+	readonly then: Readonly<Record<string, FollowUp>>
+}
+
+/** What each seeded card does next, by choice. */
+const seeded: Readonly<Record<string, Card["then"]>> = {
+	"pip-teaser": {
+		approve: { doing: ["Scheduling the post"], reply: "Scheduled for Friday at 9:00 AM. I'll tell you how it does.", status: "Teaser scheduled for Friday." },
+		later: { reply: "Okay, it stays in drafts. Tell me what to change.", status: "Teaser in drafts." },
+	},
+	"otto-reorder": {
+		approve: { doing: ["Placing the order with Halden"], reply: "Ordered. 10 bags of Guji arrive in 5 days, before the blend's second roast.", status: "Guji ordered. Arrives in 5 days." },
+		later: { reply: "Held. I'll ask again tomorrow; after Thursday it won't arrive in time.", status: "Guji reorder held. Asking tomorrow." },
+	},
+	"mae-refund": {
+		send: { doing: ["Refunding $19.50", "Sending the reply"], reply: "Refunded and sent. A fresh bag ships tomorrow.", status: "Dana refunded. Queue clear." },
+		discard: { reply: "Discarded. The ticket stays open for you.", status: "Ticket #4127 open for you." },
+	},
+}
+
+const postCard: Card = {
+	title: "Publish: behind the roaster", tool: "social.publish",
+	fields: [
+		{ label: "Account", value: "@northfieldcoffee" },
+		{ label: "When", value: "Tomorrow, 9:00 AM" },
+		{ label: "Caption", value: "6:40 AM at the roastery. First crack on the Huila sounds like popcorn in the next room. This batch goes out to subscribers Thursday.", kind: "long" },
+	],
+	choices: [{ id: "approve", label: "Approve & schedule", primary: true }, { id: "later", label: "Not now", dismiss: true }],
+	then: seeded["pip-teaser"]!,
+}
+const replyCard: Card = {
+	title: "Reply to Sam Ortiz", tool: "helpdesk.reply",
+	fields: [
+		{ label: "Ticket", value: "#4131 · Order arrived late" },
+		{ label: "Reply", value: "Hi Sam, sorry your order was late. The carrier lost a day at the hub. I've added a free bag to your next delivery.\n\nMae, for Northfield Coffee", kind: "long" },
+	],
+	choices: [{ id: "send", label: "Send", primary: true }, { id: "discard", label: "Discard", dismiss: true }],
+	then: {
+		send: { doing: ["Sending the reply"], reply: "Sent.", status: "Sam answered. Queue clear." },
+		discard: { reply: "Discarded. The ticket is yours.", status: "Ticket #4131 open for you." },
+	},
+}
+const orderCard: Card = {
+	title: "Order 10 bags of Ethiopia Guji", tool: "supplier.order",
+	fields: [
+		{ label: "Supplier", value: "Halden Imports" },
+		{ label: "Quantity", value: "10 bags · 60 kg" },
+		{ label: "Total", value: "$6,534.00" },
+	],
+	choices: [{ id: "approve", label: "Approve order", primary: true }, { id: "later", label: "Not now", dismiss: true }],
+	then: seeded["otto-reorder"]!,
+}
+
+/** A card waiting on the person, for Today. */
+export interface Waiting {
+	readonly bot: string
+	readonly entry: string
+	readonly title: string
+	readonly at: string
+}
+
+const firstSentence = (text: string) => (/^[^.!?]*[.!?]/u.exec(text)?.[0] ?? text).trim()
+
+export class Bots extends Context.Service<Bots, {
+	/** every bot, newest activity first, live */
+	readonly bots: Stream.Stream<ReadonlyArray<Bot>>
+	readonly groups: Stream.Stream<ReadonlyArray<Group>>
+	/** one bot's conversation and computer, live */
+	readonly session: (bot: string) => Stream.Stream<Session, BotNotFound>
+	readonly groupSession: (group: string) => Stream.Stream<GroupSession, BotNotFound>
+	/** every routine of every bot, live */
+	readonly routines: Stream.Stream<ReadonlyArray<Routine>>
+	/** every report, newest first, live */
+	readonly reports: Stream.Stream<ReadonlyArray<Report>>
+	/** every card waiting on the person, in every bot's conversation, live */
+	readonly waiting: Stream.Stream<ReadonlyArray<Waiting>>
+	readonly markReportRead: (report: string) => Effect.Effect<void>
+	/** sends a message; `mentions` are the ids of other bots it names; `about` is the report it follows up on */
+	readonly send: (bot: string, text: string, mentions: ReadonlyArray<string>, about?: string) => Effect.Effect<void, BotRefused | BotNotFound>
+	/** sends to a group: a mentioned bot answers, and one not in the group joins it */
+	readonly sendGroup: (group: string, text: string, mentions: ReadonlyArray<string>) => Effect.Effect<void, BotRefused>
+	readonly createGroup: (name: string, members: ReadonlyArray<string>) => Effect.Effect<Group, BotRefused>
+	readonly stop: (bot: string) => Effect.Effect<void>
+	readonly control: (bot: string, who: "person" | "agent") => Effect.Effect<void, BotNotFound>
+	/** answers a card waiting on the person */
+	readonly answer: (bot: string, entry: string, choice: string) => Effect.Effect<void, BotRefused>
+	readonly markRead: (bot: string) => Effect.Effect<void>
+	readonly markGroupRead: (group: string) => Effect.Effect<void>
+	readonly create: (draft: BotDraft) => Effect.Effect<Bot, BotRefused>
+	readonly setPaused: (bot: string, paused: boolean) => Effect.Effect<void, BotRefused>
+	readonly remove: (bot: string) => Effect.Effect<void>
+	readonly createRoutine: (bot: string) => Effect.Effect<string>
+	readonly saveRoutine: (routine: string, fields: RoutineFields) => Effect.Effect<void, BotRefused>
+	readonly setRoutineActive: (routine: string, active: boolean) => Effect.Effect<void, BotRefused>
+	/** runs a routine now, outside its schedule: it reports in the bot's conversation */
+	readonly runRoutine: (routine: string) => Effect.Effect<void, BotRefused>
+	readonly deleteRoutine: (routine: string) => Effect.Effect<void>
+	readonly memory: (bot: string) => Effect.Effect<ReadonlyArray<MemoryEntry>>
+	readonly changeMemory: (bot: string, change: MemoryChange) => Effect.Effect<void, BotRefused>
+	readonly skills: (bot: string) => Effect.Effect<ReadonlyArray<Skill>>
+	readonly changeSkill: (bot: string, change: SkillChange) => Effect.Effect<void>
+}>()("bot-console/Bots") {
+	/**
+	 * An in-memory company of six bots with a short delay on every call. A message runs a script: the
+	 * bot works on its computer step by step, then answers, reports, or asks with a card; the primary
+	 * bot hands work to the bot whose job it is; and Otto hands you its screen to sign in.
+	 */
+	static readonly sample = Layer.effect(Bots, Effect.gen(function* () {
+		const start = yield* Clock.currentTimeMillis
+		const state = yield* SubscriptionRef.make<State>(seed(start))
+		const runs = new Map<string, Fiber.Fiber<void, unknown>>()
+		const busyGroups = new Set<string>()
+		/** bots whose screen a person has taken since it asked */
+		const tookOver = new Set<string>()
+		const follow = new Map<string, Card["then"]>(Object.entries(seeded))
+		let ids = 100
+		const nextId = (prefix: string) => `${prefix}${++ids}`
+		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const pause = (factor: number) => Effect.flatMap(Effect.service(SampleLatency), (ms) => (ms > 0 ? Effect.sleep(Duration.millis(ms * factor)) : Effect.void))
+
+		const update = (f: (s: State) => State) => SubscriptionRef.update(state, f)
+		const read = SubscriptionRef.get(state)
+		const find = (bot: string) => Effect.flatMap(read, (s) => {
+			const found = s.bots.find((b) => b.id === bot)
+			return found === undefined ? Effect.fail(new BotNotFound({ bot })) : Effect.succeed(found)
+		})
+		const patchBot = (bot: string, f: (b: Bot) => Bot) => update((s) => ({ ...s, bots: s.bots.map((b) => (b.id === bot ? f(b) : b)) }))
+		const patchSession = (bot: string, f: (session: Session) => Session) =>
+			update((s) => (s.sessions[bot] === undefined ? s : { ...s, sessions: { ...s.sessions, [bot]: f(s.sessions[bot]) } }))
+		const append = (bot: string, entry: Entry) => patchSession(bot, (s) => ({ ...s, entries: [...s.entries, entry] }))
+		const patchEntry = (bot: string, id: string, f: (entry: Entry) => Entry) =>
+			patchSession(bot, (s) => ({ ...s, entries: s.entries.map((e) => (e.id === id ? f(e) : e)) }))
+		const setScreen = (bot: string, screen: Partial<Screen>) => patchSession(bot, (s) => ({ ...s, screen: { ...s.screen, ...screen } }))
+		const patchRoutine = (routine: string, f: (r: Routine) => Routine) => update((s) => ({ ...s, routines: s.routines.map((r) => (r.id === routine ? f(r) : r)) }))
+		const findRoutine = (routine: string) => Effect.map(read, (s) => s.routines.find((r) => r.id === routine))
+		const patchGroup = (group: string, f: (g: Group) => Group) => update((s) => ({ ...s, groups: s.groups.map((g) => (g.id === group ? f(g) : g)) }))
+		const patchGroupSession = (group: string, f: (g: GroupSession) => GroupSession) =>
+			update((s) => (s.groupSessions[group] === undefined ? s : { ...s, groupSessions: { ...s.groupSessions, [group]: f(s.groupSessions[group]) } }))
+
+		/** the bot's latest line: its status in the directory, unread until the person reads it */
+		const said = (bot: string, status: string, state: Bot["state"] = "done") => Effect.flatMap(now, (at) =>
+			patchBot(bot, (b) => ({ ...b, status, at, state, activity: undefined, unread: true })))
+		const addReport = (bot: string, report: Omit<Report, "id" | "bot" | "at" | "read">) => Effect.gen(function* () {
+			const id = nextId("report-")
+			const at = yield* now
+			yield* update((s) => ({ ...s, reports: [{ ...report, id, bot, at, read: false }, ...s.reports] }))
+			return id
+		})
+
+		/** A reply that shows the bot working through `doing`, then says `text`. */
+		const work = (bot: string, reply: string, doing: ReadonlyArray<string>) => Effect.forEach(doing, (step) =>
+			Effect.gen(function* () {
+				yield* patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, doing: step } : e))
+				yield* patchBot(bot, (b) => ({ ...b, state: "working", activity: step }))
+				yield* pause(6)
+			}), { discard: true })
+		const say = (bot: string, reply: string, text: string, report?: string) => Effect.flatMap(now, (at) =>
+			patchEntry(bot, reply, (e) => (e._tag === "Reply" ? { ...e, at, text, status: "done", doing: undefined, ...(report === undefined ? {} : { report }) } : e)))
+		const startReply = (bot: string) => Effect.gen(function* () {
+			const id = nextId("reply-")
+			yield* append(bot, { _tag: "Reply", id, from: bot, text: "", at: yield* now, status: "working" })
+			return id
+		})
+		const finish = (bot: string) => patchSession(bot, (s) => ({ ...s, running: false, screen: { ...s.screen, state: "idle" } }))
+		const card = (bot: string, spec: Card) => Effect.gen(function* () {
+			const id = nextId("card-")
+			follow.set(id, spec.then)
+			yield* append(bot, { _tag: "Action", id, from: bot, at: yield* now, state: { _tag: "Pending" }, title: spec.title, tool: spec.tool, fields: spec.fields, choices: spec.choices })
+		})
+		const event = (bot: string, icon: Extract<Entry, { _tag: "Event" }>["icon"], text: string, subject: string, link: { readonly bot?: string; readonly routine?: string } = {}) =>
+			Effect.flatMap(now, (at) => append(bot, { _tag: "Event", id: nextId("event-"), at, icon, text, subject, ...link }))
+
+		/** The bot whose job a request is, other than `from`. */
+		const ownerOf = (text: string, from: string, among: ReadonlyArray<Bot>) =>
+			among.find((b) => b.id !== from && !b.paused && jobs[b.id]?.topics.test(text) === true)
+
+		/**
+		 * What a bot does with a request in its own conversation, after any handoff: works, then
+		 * answers, reports or asks with a card. Returns the report it wrote, for whoever asked.
+		 */
+		const handle = (bot: Bot, text: string, about: string | undefined) => Effect.gen(function* () {
+			const job = jobs[bot.id]
+			yield* setScreen(bot.id, { state: "live" })
+			yield* pause(3)
+			const reply = yield* startReply(bot.id)
+
+			// a schedule in the words: make a routine
+			const schedule = parseSchedule(text)
+			if (schedule !== undefined && /\b(?:every|each|daily|weekdays?|weekly|mornings|evenings)\b/iu.test(text)) {
+				yield* work(bot.id, reply, ["Setting up the routine"])
+				const name = routineName(text)
+				const id = nextId("routine-")
+				yield* update((s) => ({ ...s, routines: [...s.routines, { id, bot: bot.id, name, instruction: text.trim(), schedules: [schedule], active: true, runs: [] }] }))
+				yield* say(bot.id, reply, "Done.")
+				yield* event(bot.id, "routine", "Created routine", name, { routine: id })
+				const after = yield* startReply(bot.id)
+				const words = (yield* read).routines.find((r) => r.id === id)
+				yield* say(bot.id, after, `I'll do this ${words === undefined ? "on schedule" : routineWords(words.schedules[0]!)}. Change it any time from my profile.`)
+				yield* said(bot.id, `New routine: ${name}.`)
+				return { text: `Set up “${name}”.`, report: undefined }
+			}
+
+			// a follow-up on a report: answer about it
+			if (about !== undefined) {
+				const report = (yield* read).reports.find((r) => r.id === about)
+				yield* work(bot.id, reply, ["Rereading the report"])
+				const answer = job?.followUp ?? `On “${report?.title ?? "that report"}”: I'll look again and add what you asked to the next one.`
+				yield* say(bot.id, reply, answer)
+				yield* said(bot.id, firstSentence(answer))
+				return { text: answer, report: undefined }
+			}
+
+			if (job === undefined) {
+				// a bot made from the new-bot page: work on it, and report
+				const doing = ["Reading the request", "Working on it"]
+				yield* work(bot.id, reply, doing)
+				const report = yield* addReport(bot.id, reportFor(bot, routineName(text), text.trim(), yield* now))
+				yield* say(bot.id, reply, "Done. Here's what I did.", report)
+				yield* said(bot.id, "Report ready.")
+				return { text: "Done.", report }
+			}
+
+			const errand = job.topics.test(text) && !/\?\s*$/u.test(text)
+			if (bot.id === "otto" && errand && /\b(?:re)?order\b/iu.test(text)) {
+				// the importer's site wants a code from the person's phone: hand over the screen, and wait
+				yield* work(bot.id, reply, ["Opening Halden's order page"])
+				yield* setScreen(bot.id, {
+					control: "offered", url: "https://halden.example/account/sign-in", note: "Halden wants the code sent to your phone. Take over to enter it; I'll wait.",
+					page: { title: "Halden Imports · Sign in", lines: ["Enter the 6-digit code we sent to ••• 0417", "Code: ______"], highlight: 1 },
+				})
+				yield* say(bot.id, reply, "Halden wants the code sent to your phone. Take over my screen to enter it, then hand it back.")
+				yield* patchBot(bot.id, (b) => ({ ...b, state: "waiting", activity: "Waiting for you to sign in" }))
+				yield* said(bot.id, "Needs you to sign in to Halden.", "waiting")
+				yield* SubscriptionRef.changes(state).pipe(
+					Stream.filter((s) => tookOver.has(bot.id) && s.sessions[bot.id]?.screen.control === "agent"),
+					Stream.runHead,
+				)
+				tookOver.delete(bot.id)
+				yield* setScreen(bot.id, { note: undefined, url: "https://halden.example/offers/guji-g1", page: { title: "Guji natural G1", lines: ["$4.95/lb · 20 bags left", "Ships in 5 days"], highlight: 0 }, state: "live" })
+				const next = yield* startReply(bot.id)
+				yield* work(bot.id, next, ["Filling in the order"])
+				yield* say(bot.id, next, "Signed in. The order is ready; it goes when you approve.")
+				yield* card(bot.id, orderCard)
+				yield* said(bot.id, "A Guji order is waiting for your OK.", "waiting")
+				return { text: "The order is waiting for Ada's OK.", report: undefined }
+			}
+			if (bot.id === "pip" && errand && /\b(?:post|caption|draft|teaser)\b/iu.test(text)) {
+				yield* work(bot.id, reply, job.doing)
+				yield* say(bot.id, reply, job.answer)
+				yield* card(bot.id, postCard)
+				yield* said(bot.id, job.status, "waiting")
+				return { text: "A draft is waiting for Ada's OK.", report: undefined }
+			}
+			if (bot.id === "mae" && errand && /\b(?:reply|refund|answer|late)\b/iu.test(text)) {
+				yield* work(bot.id, reply, job.doing)
+				yield* say(bot.id, reply, "Drafted a reply to the late order. Send it?")
+				yield* card(bot.id, replyCard)
+				yield* said(bot.id, "A reply is waiting for your OK.", "waiting")
+				return { text: "A reply is waiting for Ada's OK.", report: undefined }
+			}
+			if (bot.id === "wren") {
+				yield* setScreen(bot.id, { state: "live" })
+				yield* work(bot.id, reply, job.doing)
+				const report = yield* addReport(bot.id, researchReport(text))
+				yield* say(bot.id, reply, job.answer, report)
+				const summary = (yield* read).reports.find((r) => r.id === report)?.summary ?? job.status
+				yield* said(bot.id, firstSentence(summary))
+				return { text: firstSentence(summary), report }
+			}
+			// a request for another bot: say whose it is
+			const owner = ownerOf(text, bot.id, (yield* read).bots)
+			if (!job.topics.test(text) && owner !== undefined) {
+				const answer = `That's ${owner.name}'s job, not mine. Ask ${owner.name}, or ask Juno to hand it over.`
+				yield* say(bot.id, reply, answer)
+				yield* said(bot.id, firstSentence(answer))
+				return { text: answer, report: undefined }
+			}
+			yield* work(bot.id, reply, job.doing)
+			yield* say(bot.id, reply, job.answer)
+			yield* said(bot.id, job.status)
+			return { text: job.answer, report: undefined }
+		})
+
+		/** What a bot does with a message: hand it off if it's the primary bot, or handle it. */
+		const run = (bot: Bot, text: string, mentions: ReadonlyArray<string>, about: string | undefined) => Effect.gen(function* () {
+			const s = yield* read
+			const named = s.bots.find((b) => mentions.includes(b.id) && b.id !== bot.id)
+			const owner = named ?? (bot.primary && about === undefined && parseSchedule(text) === undefined ? ownerOf(text, bot.id, s.bots) : undefined)
+			if (owner === undefined || (named === undefined && jobs[bot.id]?.topics.test(text) === true && !(jobs[owner.id]?.topics.test(text) ?? false))) {
+				yield* handle(bot, text, about)
+				return
+			}
+			// hand it to the bot whose job it is, and pass on what it says
+			const reply = yield* startReply(bot.id)
+			yield* pause(3)
+			yield* say(bot.id, reply, owner.paused ? `That's ${owner.name}'s, but ${owner.name} is paused. Resume it and I'll hand this over.` : `That's ${owner.name}'s. Handing it over.`)
+			if (owner.paused) {
+				yield* said(bot.id, `${owner.name} is paused.`)
+				return
+			}
+			yield* event(bot.id, "handoff", "Handed to", owner.name, { bot: owner.id })
+			yield* patchBot(bot.id, (b) => ({ ...b, state: "waiting", activity: `Waiting on ${owner.name}` }))
+			yield* event(owner.id, "message", "Asked by", bot.name, { bot: bot.id })
+			const asked = text.replace(new RegExp(`@${owner.name}\\b`, "giu"), owner.name).trim()
+			yield* append(owner.id, { _tag: "Person", id: nextId("msg-"), at: yield* now, text: asked, mentions: [] })
+			yield* patchSession(owner.id, (x) => ({ ...x, running: true }))
+			const result = yield* handle(owner, asked, undefined).pipe(Effect.ensuring(finish(owner.id)))
+			const relay = yield* startReply(bot.id)
+			yield* say(bot.id, relay, `${owner.name}'s done: ${result.text}`, result.report)
+			yield* said(bot.id, `${owner.name} finished: ${firstSentence(result.text)}`)
+		}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot.id)), finish(bot.id))))
+
+		/** What happens after the person answers a card. */
+		const followUp = (bot: string, entry: string, choice: string) => Effect.gen(function* () {
+			const next = follow.get(entry)?.[choice]
+			const reply = yield* startReply(bot)
+			if (next === undefined) {
+				yield* say(bot, reply, "Done.")
+				yield* said(bot, "Done.")
+				return
+			}
+			if (next.doing !== undefined) yield* work(bot, reply, next.doing)
+			yield* say(bot, reply, next.reply)
+			yield* said(bot, next.status)
+		}).pipe(Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot)), finish(bot))))
+
+		/** One bot's turn in a group: it types for a moment, then says its line. A paused bot says nothing. */
+		const groupTurn = (group: string, bot: Bot, line: string, typing: number): Effect.Effect<void> => Effect.gen(function* () {
+			if (bot.paused) {
+				const at = yield* now
+				yield* patchGroupSession(group, (g) => ({ ...g, entries: [...g.entries, { _tag: "Event", id: nextId("event-"), at, icon: "pause", text: `${bot.name} is paused`, subject: "Resume it to hear from it", bot: bot.id }] }))
+				return
+			}
+			yield* patchGroupSession(group, (g) => ({ ...g, working: [...g.working, bot.id] }))
+			yield* patchBot(bot.id, (b) => ({ ...b, state: "working", activity: "Replying in a group" }))
+			yield* pause(typing)
+			const at = yield* now
+			yield* patchGroupSession(group, (g) => ({
+				...g, working: g.working.filter((w) => w !== bot.id),
+				entries: [...g.entries, { _tag: "Reply", id: nextId("reply-"), from: bot.id, at, text: line, status: "done" }],
+			}))
+			yield* patchBot(bot.id, (b) => ({ ...b, state: "done", activity: undefined }))
+			yield* patchGroup(group, (g) => ({ ...g, status: `${bot.name}: ${firstSentence(line)}`, at, unread: true }))
+		})
+
+		/**
+		 * A group's answer to one message: each bot named answers from its line of work, then the bot
+		 * whose job the question is, named or not, then the primary bot decides who does what.
+		 */
+		const groupRound = (group: string, text: string, members: ReadonlyArray<Bot>, mentions: ReadonlyArray<string>) => Effect.gen(function* () {
+			const named = members.filter((b) => mentions.includes(b.id))
+			const lead = members.find((b) => b.primary && !b.paused)
+			const fit = bestFit(text, members.filter((b) => !mentions.includes(b.id)))
+			const speakers = [...named.filter((b) => !b.primary), ...(fit === undefined ? [] : [fit])]
+			let typing = 4
+			for (const bot of speakers) {
+				yield* groupTurn(group, bot, groupLine(bot, text), typing)
+				typing += 1
+			}
+			if (lead === undefined) return
+			const answered = speakers.filter((b) => !b.paused)
+			const owner = fit ?? answered[0] ?? ownerOf(text, lead.id, members)
+			yield* groupTurn(group, lead, wrapLine(owner, answered, text), typing)
+			if (owner !== undefined) {
+				const at = yield* now
+				yield* patchGroupSession(group, (g) => ({ ...g, entries: [...g.entries, { _tag: "Event", id: nextId("event-"), at, icon: "handoff", text: "Handed to", subject: owner.name, bot: owner.id }] }))
+				// the owner hadn't spoken: it says it's on it
+				if (!answered.includes(owner)) yield* groupTurn(group, owner, groupLine(owner, text), typing + 1)
+			}
+		})
+
+		return Bots.of({
+			bots: SubscriptionRef.changes(state).pipe(
+				Stream.map((s) => s.bots),
+				Stream.changes,
+				Stream.map((all) => [...all].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))),
+			),
+			groups: SubscriptionRef.changes(state).pipe(Stream.map((s) => s.groups), Stream.changes),
+			session: (bot) => Stream.unwrap(Effect.map(find(bot), () =>
+				SubscriptionRef.changes(state).pipe(
+					Stream.takeWhile((s) => s.sessions[bot] !== undefined),
+					Stream.map((s) => s.sessions[bot]!),
+					Stream.changes,
+				))),
+			groupSession: (group) => Stream.unwrap(Effect.flatMap(read, (s) =>
+				s.groupSessions[group] === undefined
+					? Effect.fail(new BotNotFound({ bot: group }))
+					: Effect.succeed(SubscriptionRef.changes(state).pipe(Stream.map((x) => x.groupSessions[group]!), Stream.changes)))),
+			routines: SubscriptionRef.changes(state).pipe(Stream.map((s) => s.routines), Stream.changes),
+			reports: SubscriptionRef.changes(state).pipe(Stream.map((s) => s.reports), Stream.changes, Stream.map((all) => [...all].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)))),
+			waiting: SubscriptionRef.changes(state).pipe(
+				Stream.map((s) => s.bots.flatMap((b) => (s.sessions[b.id]?.entries ?? []).flatMap((e): ReadonlyArray<Waiting> =>
+					e._tag === "Action" && e.state._tag === "Pending" ? [{ bot: b.id, entry: e.id, title: e.title, at: e.at }] : []))),
+				Stream.changesWith((a, b) => a.length === b.length && a.every((x, i) => x.entry === b[i]?.entry)),
+			),
+			markReportRead: (report) => update((s) => (s.reports.some((r) => r.id === report && !r.read) ? { ...s, reports: s.reports.map((r) => (r.id === report ? { ...r, read: true } : r)) } : s)),
+			send: (bot, text, mentions, about) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(bot)
+				if (found.paused) return yield* new BotRefused({ reason: `${found.name} is paused. Resume it to send messages.` })
+				if (runs.has(bot)) return yield* new BotRefused({ reason: `${found.name} is still working. Stop it or wait for the reply.` })
+				const at = yield* now
+				yield* append(bot, { _tag: "Person", id: nextId("msg-"), text, at, mentions: [...mentions], ...(about === undefined ? {} : { about }) })
+				yield* patchSession(bot, (s) => ({ ...s, running: true }))
+				yield* patchBot(bot, (b) => ({ ...b, at, state: "thinking", unread: false }))
+				runs.set(bot, yield* Effect.forkDetach(run(found, text, mentions, about)))
+			})),
+			sendGroup: (group, text, mentions) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				const found = s.groups.find((g) => g.id === group)
+				if (found === undefined) return yield* new BotRefused({ reason: "This group is gone." })
+				if (busyGroups.has(group)) return yield* new BotRefused({ reason: "Wait for the replies to finish." })
+				const at = yield* now
+				const joining = s.bots.filter((b) => mentions.includes(b.id) && !found.members.includes(b.id))
+				const members = [...found.members, ...joining.map((b) => b.id)]
+				yield* patchGroup(group, (g) => ({ ...g, members, at, unread: false, status: `You: ${text}` }))
+				yield* patchGroupSession(group, (g) => ({
+					...g,
+					entries: [
+						...g.entries,
+						{ _tag: "Person", id: nextId("msg-"), text, at, mentions: [...mentions] },
+						...joining.map((b): Entry => ({ _tag: "Event", id: nextId("event-"), at, icon: "check", text: "Added", subject: b.name, bot: b.id })),
+					],
+				}))
+				const bots = s.bots.filter((b) => members.includes(b.id))
+				busyGroups.add(group)
+				yield* Effect.forkDetach(groupRound(group, text, bots, mentions).pipe(
+					Effect.ensuring(Effect.sync(() => busyGroups.delete(group))),
+				))
+			})),
+			createGroup: (name, members) => roundTrip(Effect.gen(function* () {
+				if (members.length < 2) return yield* new BotRefused({ reason: "Pick at least two bots." })
+				const s = yield* read
+				const at = yield* now
+				const names = s.bots.filter((b) => members.includes(b.id)).map((b) => b.name)
+				const title = name.trim() === "" ? names.join(", ") : name.trim()
+				const id = `${slugOf(title)}-${++ids}`
+				const group: Group = { id, name: title, members: [...members], status: "New group", at, unread: false }
+				yield* update((x) => ({
+					...x,
+					groups: [group, ...x.groups],
+					groupSessions: { ...x.groupSessions, [id]: { group: id, working: [], entries: [{ _tag: "Event", id: nextId("event-"), at, icon: "check", text: "You started a group with", subject: names.join(", ") }] } },
+				}))
+				return group
+			})),
+			stop: (bot) => roundTrip(Effect.gen(function* () {
+				const fiber = runs.get(bot)
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				yield* patchSession(bot, (s) => ({
+					...s, running: false,
+					screen: { ...s.screen, state: "idle", control: s.screen.control === "offered" ? "agent" : s.screen.control, note: undefined },
+					entries: s.entries.map((e) => (e._tag === "Reply" && e.status === "working" ? { ...e, status: "stopped", doing: undefined } : e)),
+				}))
+				yield* patchBot(bot, (b) => ({ ...b, state: "done", activity: undefined }))
+			})),
+			control: (bot, who) => roundTrip(Effect.gen(function* () {
+				const found = yield* find(bot)
+				if (who === "person") tookOver.add(bot)
+				yield* setScreen(bot, { control: who, state: "live" })
+				yield* patchBot(bot, (b) => ({
+					...b, state: who === "person" ? "waiting" : runs.has(bot) ? "working" : b.state,
+					activity: who === "person" ? `You have ${found.name}'s screen` : undefined,
+				}))
+			})),
+			answer: (bot, entry, choice) => roundTrip(Effect.gen(function* () {
+				const s = yield* read
+				const target = s.sessions[bot]?.entries.find((e) => e.id === entry)
+				if (target === undefined || target._tag !== "Action") return yield* new BotRefused({ reason: "This card is gone. It may have been answered elsewhere." })
+				if (target.state._tag !== "Pending") return yield* new BotRefused({ reason: "This was already answered." })
+				if (runs.has(bot)) return yield* new BotRefused({ reason: "Wait for the current reply to finish." })
+				const at = yield* now
+				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "ada", name: "Ada Okafor", kind: "person" } } } : e))
+				// running before the work starts, so a watcher never sees the card answered and the bot idle
+				yield* patchSession(bot, (x) => ({ ...x, running: true }))
+				runs.set(bot, yield* Effect.forkDetach(followUp(bot, entry, choice)))
+			})),
+			markRead: (bot) => patchBot(bot, (b) => (b.unread ? { ...b, unread: false } : b)),
+			markGroupRead: (group) => patchGroup(group, (g) => (g.unread ? { ...g, unread: false } : g)),
+			create: (draft) => roundTrip(Effect.gen(function* () {
+				const name = draft.name.trim()
+				if (name === "") return yield* new BotRefused({ reason: "Give your bot a name." })
+				if (draft.instructions.trim() === "") return yield* new BotRefused({ reason: "Say what your bot should do." })
+				const s = yield* read
+				if (s.bots.some((b) => b.name.toLowerCase() === name.toLowerCase())) return yield* new BotRefused({ reason: `You already have a bot called ${name}.` })
+				const id = `${slugOf(name)}-${++ids}`
+				const at = yield* now
+				const bot: Bot = {
+					id, name, persona: draft.persona, role: draft.role.trim() === "" ? "Assistant" : draft.role.trim(), instructions: draft.instructions.trim(),
+					tools: [...draft.tools], connections: [...draft.connections], where: [...draft.where],
+					status: draft.schedule === null ? "Ready when you message it." : "Ready. First run on schedule.", at, unread: true, state: "idle", paused: false, primary: false,
+				}
+				const routine: Routine | undefined = draft.schedule === null ? undefined : {
+					id: nextId("routine-"), bot: id, name: routineName(draft.instructions), instruction: draft.instructions.trim(), schedules: [draft.schedule], active: true, runs: [],
+				}
+				yield* update((x) => ({
+					...x,
+					bots: [...x.bots, bot],
+					routines: routine === undefined ? x.routines : [...x.routines, routine],
+					sessions: {
+						...x.sessions,
+						[id]: {
+							bot: id, running: false, screen: { state: "idle", control: "agent", page: { title: "New tab", lines: [] } },
+							entries: [
+								{ _tag: "Reply", id: nextId("reply-"), from: id, at, status: "done", text: `Hi, I'm ${name}. My job: ${draft.instructions.trim().charAt(0).toLowerCase()}${draft.instructions.trim().slice(1)} ${routine === undefined ? "Message me when you need me." : `I'll start ${routineWords(routine.schedules[0]!)}, or run me now from my profile.`}` },
+								...(routine === undefined ? [] : [{ _tag: "Event", id: nextId("event-"), at, icon: "routine", text: "Created routine", subject: routine.name, routine: routine.id } as const]),
+							],
+						},
+					},
+				}))
+				return bot
+			})),
+			setPaused: (bot, paused) => roundTrip(Effect.gen(function* () {
+				const found = yield* Effect.mapError(find(bot), () => new BotRefused({ reason: "This bot is gone." }))
+				if (paused && runs.has(bot)) {
+					const fiber = runs.get(bot)
+					if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				}
+				yield* patchBot(bot, (b) => ({ ...b, paused, state: paused ? "idle" : "done", activity: undefined, status: paused ? "Paused. Routines won't run." : "Back to work." }))
+				yield* event(bot, "pause", paused ? "Paused" : "Resumed", found.name)
+			})),
+			remove: (bot) => roundTrip(Effect.gen(function* () {
+				const fiber = runs.get(bot)
+				if (fiber !== undefined) yield* Fiber.interrupt(fiber)
+				yield* update((s) => {
+					const { [bot]: _gone, ...sessions } = s.sessions
+					return {
+						...s, sessions,
+						bots: s.bots.filter((b) => b.id !== bot),
+						routines: s.routines.filter((r) => r.bot !== bot),
+						groups: s.groups.map((g) => ({ ...g, members: g.members.filter((m) => m !== bot) })),
+					}
+				})
+			})),
+			createRoutine: (bot) => roundTrip(Effect.gen(function* () {
+				const id = nextId("routine-")
+				yield* update((s) => ({ ...s, routines: [...s.routines, { id, bot, name: "New routine", instruction: "", schedules: [{ repeat: "daily", time: "09:00" }], active: false, runs: [] }] }))
+				return id
+			})),
+			saveRoutine: (routine, fields) => roundTrip(Effect.gen(function* () {
+				if (fields.name.trim() === "") return yield* new BotRefused({ reason: "Give the routine a name." })
+				const schedules: Array<Schedule> = []
+				for (const words of fields.schedules) {
+					const parsed = parseSchedule(words)
+					if (parsed === undefined) return yield* new BotRefused({ reason: `“${words}” needs a time, like “Every weekday at 9:00 AM”.` })
+					schedules.push(parsed)
+				}
+				yield* patchRoutine(routine, (r) => ({ ...r, name: fields.name.trim(), instruction: fields.instruction, schedules }))
+			})),
+			setRoutineActive: (routine, active) => roundTrip(Effect.gen(function* () {
+				const r = yield* findRoutine(routine)
+				if (active && r !== undefined && r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction before you turn it on." })
+				yield* patchRoutine(routine, (x) => ({ ...x, active }))
+			})),
+			runRoutine: (routine) => roundTrip(Effect.gen(function* () {
+				const r = yield* findRoutine(routine)
+				if (r === undefined) return yield* new BotRefused({ reason: "This routine is gone." })
+				if (r.instruction.trim() === "") return yield* new BotRefused({ reason: "Write an instruction first." })
+				const bot = (yield* read).bots.find((b) => b.id === r.bot)
+				if (bot === undefined) return yield* new BotRefused({ reason: "This routine's bot is gone." })
+				if (bot.paused) return yield* new BotRefused({ reason: `${bot.name} is paused. Resume it to run this.` })
+				if (runs.has(bot.id) || r.runs[0]?.status === "running") return yield* new BotRefused({ reason: `${bot.name} is busy. Try again when it's done.` })
+				const id = nextId("run-")
+				const at = yield* now
+				yield* patchRoutine(routine, (x) => ({ ...x, runs: [{ id, at, status: "running" }, ...x.runs] }))
+				yield* patchSession(bot.id, (s) => ({ ...s, running: true }))
+				yield* event(bot.id, "routine", "Running now", r.name, { routine })
+				runs.set(bot.id, yield* Effect.forkDetach(Effect.gen(function* () {
+					const reply = yield* startReply(bot.id)
+					yield* setScreen(bot.id, { state: "live" })
+					yield* work(bot.id, reply, jobs[bot.id]?.doing ?? ["Reading the instruction", "Working on it"])
+					const sample = runNow(routine, yield* now)
+					const report = yield* addReport(bot.id, { ...(sample?.report ?? reportFor(bot, r.name, r.instruction, yield* now)), routine })
+					yield* say(bot.id, reply, sample?.say ?? "Done. Here's the report.", report)
+					yield* patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "succeeded" as const, report } : one)) }))
+					const summary = (yield* read).reports.find((x) => x.id === report)?.summary ?? "Report ready."
+					yield* said(bot.id, firstSentence(summary))
+				}).pipe(
+					Effect.onInterrupt(() => patchRoutine(routine, (x) => ({ ...x, runs: x.runs.map((one) => (one.id === id ? { ...one, status: "stopped" as const } : one)) }))),
+					Effect.ensuring(Effect.andThen(Effect.sync(() => runs.delete(bot.id)), finish(bot.id))),
+				)))
+			})),
+			deleteRoutine: (routine) => roundTrip(update((s) => ({ ...s, routines: s.routines.filter((r) => r.id !== routine) }))),
+			memory: (bot) => roundTrip(Effect.map(read, (s) => s.memory[bot] ?? [])),
+			changeMemory: (bot, change) => roundTrip(Effect.gen(function* () {
+				if (change._tag === "Correct" && change.text.trim() === "") return yield* new BotRefused({ reason: "A memory can't be empty. Forget it instead." })
+				yield* update((s) => {
+					const all = s.memory[bot] ?? []
+					const next = change._tag === "Reset" ? []
+						: change._tag === "Forget" ? all.filter((e) => e.id !== change.entry)
+						: all.map((e) => (e.id !== change.entry ? e : change._tag === "Approve" ? { ...e, state: "remembered" as const } : { ...e, text: change.text.trim() }))
+					return { ...s, memory: { ...s.memory, [bot]: next } }
+				})
+			})),
+			skills: (bot) => roundTrip(Effect.map(read, (s) => s.skills[bot] ?? [])),
+			changeSkill: (bot, change) => roundTrip(update((s) => {
+				const all = s.skills[bot] ?? []
+				const next = change._tag === "Delete" ? all.filter((k) => k.id !== change.skill)
+					: all.map((k) => (k.id !== change.skill ? k : change._tag === "Accept" ? { ...k, draft: false, enabled: true } : { ...k, enabled: change.on }))
+				return { ...s, skills: { ...s.skills, [bot]: next } }
+			})),
+		})
+	}))
+}
+
+/** "every day at 7:00 AM": a schedule inside a sentence. */
+export const routineWords = (schedule: Schedule) => {
+	const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(`2000-01-01T${schedule.time}:00Z`))
+	const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+	switch (schedule.repeat) {
+		case "daily": return `every day at ${time}`
+		case "weekdays": return `every weekday at ${time}`
+		case "weekly": return `every ${days[schedule.day ?? 1]} at ${time}`
+		case "monthly": return `on day ${schedule.day ?? 1} of each month at ${time}`
+		case "once": return `once, at ${time}`
+	}
+}
+
+/** The implementation the app runs. Swap in your backend's Layer here. */
+export const BotsLive = Bots.sample

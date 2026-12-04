@@ -72,8 +72,8 @@ export const defaultTheme: ThemeValues = {
 		info: { light: "#1d4ed8", dark: "#60a5fa" },
 	},
 	family: {
-		sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-		mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+		sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+		mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 		serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 	},
 	typography: {
@@ -138,8 +138,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			info: { light: "#1d4ed8", dark: "#60a5fa" },
 		},
 		family: {
-			sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+			sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 			serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 		},
 		typography: {
@@ -202,8 +202,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			info: { light: "#1d4ed8", dark: "#60a5fa" },
 		},
 		family: {
-			sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+			sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 			serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 		},
 		typography: {
@@ -263,8 +263,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			info: { light: "#1d4ed8", dark: "#60a5fa" },
 		},
 		family: {
-			sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+			sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 			serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 		},
 		typography: {
@@ -327,8 +327,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			info: { light: "#1d4ed8", dark: "#60a5fa" },
 		},
 		family: {
-			sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+			sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 			serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 		},
 		typography: {
@@ -391,8 +391,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			info: { light: "#1d4ed8", dark: "#60a5fa" },
 		},
 		family: {
-			sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+			sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 			serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 		},
 		typography: {
@@ -455,8 +455,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			info: { light: "#1d4ed8", dark: "#60a5fa" },
 		},
 		family: {
-			sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+			sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 			serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 		},
 		typography: {
@@ -516,8 +516,8 @@ export const themeValues: Readonly<Record<ThemeName, ThemeValues>> = {
 			info: { light: "#1d4ed8", dark: "#60a5fa" },
 		},
 		family: {
-			sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+			sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+			mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 			serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 		},
 		typography: {

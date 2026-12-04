@@ -1,144 +1,179 @@
-import { Command, Component, Mount, Router, UiSchema } from "@effect/ui"
+import { Command, Component, Router, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AgentConfirm } from "../../agent/AgentConfirm.ts"
+import { AppShell } from "../../kit/AppShell.ts"
 import { Empty, Skeleton } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
-import { color } from "../../tokens.stylex.ts"
-import { clock, sampleNow } from "../shared/clock.ts"
-import { frame } from "../shared/Frame.ts"
+import { color, font, radius, space } from "../../tokens.stylex.ts"
+import { clock, clockStart } from "../shared/clock.ts"
+import { frame, TemplateIcon } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
-import { TrackWidth } from "../shared/width.ts"
-import { AgentSidebar } from "./components/AgentSidebar.ts"
-import { AgentPage } from "./pages/agents/AgentPage.ts"
-import { NewAgentPage } from "./pages/new/NewAgentPage.ts"
-import { PluginsPage } from "./pages/plugins/PluginsPage.ts"
-import { WatchAgents } from "./queries/WatchAgents.ts"
-import { BotConsoleRoute, homeHref, panelOf } from "./routes.ts"
-import { AgentsLive } from "./services/Agents.ts"
+import { Sidebar, type SidebarPage } from "./components/Sidebar.ts"
+import { BotPage } from "./pages/bots/BotPage.ts"
+import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
+import { DirectoryPage } from "./pages/directory/DirectoryPage.ts"
+import { GroupPage } from "./pages/groups/GroupPage.ts"
+import { NewGroupPage } from "./pages/groups/NewGroupPage.ts"
+import { NewBotPage } from "./pages/new/NewBotPage.ts"
+import { SchedulePage } from "./pages/schedule/SchedulePage.ts"
+import { TodayPage } from "./pages/today/TodayPage.ts"
+import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "./queries/WatchBots.ts"
+import { botOf, BotsRoute, directoryHref, panelOf, todayHref } from "./routes.ts"
+import { BotsLive } from "./services/Bots.ts"
 
-// The bot console's root: a messaging app where every contact is an agent with a job. It holds the
-// route, the clock and the search, draws the agent list beside the open conversation, and picks the
-// page. It owns the `Agents` service's lifetime, so every page shares one console. On a phone the
-// list is the home screen and a conversation is a page of its own.
+// Bots' root: the sidebar of bots and groups beside the page. It holds the route, the clock and the
+// sidebar's search, reads the live lists every page shares, and owns the `Bots` service's lifetime.
+// On a narrow frame the sidebar is a drawer over the page.
 //
-// `BotConsoleApp` reads the route from the Router you provide (main.ts provides the browser's);
-// `BotConsole` brings its own in-memory Router, for mounting inside another app or a docs page.
+// `BotsApp` reads the route from the Router you provide (main.ts provides the browser's);
+// `BotsTemplate` brings its own in-memory Router, for a docs page or another app.
 
-export const BotConsoleMessage = UiSchema.TaggedEnum({
-	ChangedRoute: { route: BotConsoleRoute },
+export const BotsAppMessage = UiSchema.TaggedEnum({
+	ChangedRoute: { route: BotsRoute },
 	FollowedLink: { href: Schema.String },
 	Ticked: { now: Schema.String },
 	UpdatedSearch: { query: Schema.String },
-	ChangedWidth: { phone: Schema.Boolean },
-	/** an agent opens a conversation, and what its panel shows */
-	RequestedOpenAgent: { agent: Schema.String, panel: Schema.optional(Schema.Literals(["Overview", "Memory", "Skills"])) },
-	RequestedNewAgent: {},
+	/** an agent opens a bot, with its panel on its profile, memory or skills */
+	RequestedOpenBot: { bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills"])) },
+	RequestedOpenGroup: { group: Schema.String },
+	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections"]) },
 })
 
-const BotConsoleProps = Schema.Struct({ route: Schema.optional(BotConsoleRoute) })
-const BotConsoleModel = Schema.Struct({ route: BotConsoleRoute, now: Schema.String, query: Schema.String, phone: Schema.Boolean })
-type BotConsoleModel = typeof BotConsoleModel.Type
+const BotsAppProps = Schema.Struct({ route: Schema.optional(BotsRoute) })
+const BotsAppModel = Schema.Struct({ route: BotsRoute, now: Schema.String, query: Schema.String })
+type BotsAppModel = typeof BotsAppModel.Type
 
-const FollowLinks = followLinks("BotConsole/FollowLinks", BotConsoleRoute, (href) => BotConsoleMessage.FollowedLink({ href }))
+const SIDEBAR = "bots-sidebar"
 
-const BotConsoleAgent = Agent.contract({
-	component: "BotConsole",
-	message: BotConsoleMessage,
+const FollowLinks = followLinks("Bots/FollowLinks", BotsRoute, (href) => BotsAppMessage.FollowedLink({ href }))
+const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.asNoop)
+
+const BotsAgent = Agent.contract({
+	component: "Bots",
+	message: BotsAppMessage,
 	id: () => "bot-console",
-	label: () => "Bot console",
+	label: () => "Bots",
 	snapshot: {
 		schema: Schema.Struct({ page: Schema.String, path: Schema.String }),
-		from: (model: BotConsoleModel) => ({ page: model.route._tag, path: BotConsoleRoute.print(model.route) }),
+		from: (model: BotsAppModel) => ({ page: model.route._tag, path: BotsRoute.print(model.route) }),
 	},
 	actions: {
-		RequestedOpenAgent: { description: "Open an agent's conversation by its id, with its panel on its overview, memory or skills" },
-		RequestedNewAgent: { description: "Open the new-agent pane" },
-		UpdatedSearch: { description: "Filter the agent list by name or status" },
+		RequestedOpenBot: { description: "Open a bot's conversation by its id, with its panel on its profile, memory or skills" },
+		RequestedOpenGroup: { description: "Open a group conversation by its id" },
+		RequestedOpenPage: { description: "Open Today, all bots, the routines, a new bot, a new group or the connections" },
+		UpdatedSearch: { description: "Filter the sidebar's bots by name, role or status" },
 	},
 })
 
-const push = (route: BotConsoleRoute) => Router.push(BotConsoleRoute, route).pipe(Command.asNoop)
-const agentOf = (route: BotConsoleRoute) =>
-	route._tag === "Agent" || route._tag === "Routine" || route._tag === "Memory" || route._tag === "Skills" ? route.params.agent : undefined
+const pages = {
+	today: BotsRoute.Today(), bots: BotsRoute.Directory(), routines: BotsRoute.Schedule(), new: BotsRoute.New(), "new-group": BotsRoute.NewGroup(), connections: BotsRoute.Connections(),
+} as const
 
-const phoneQuery = "@container console (max-width: 639px)"
+const sidebarPage = (route: BotsRoute): SidebarPage =>
+	route._tag === "Today" ? "today" : route._tag === "Directory" ? "directory" : route._tag === "Schedule" ? "schedule"
+		: route._tag === "New" || route._tag === "NewGroup" ? "new" : route._tag === "Connections" ? "connections" : "other"
+
 const styles = stylex.create({
-	frame: { containerName: "console", containerType: "inline-size" },
-	root: { display: "grid", gridTemplateColumns: { default: "minmax(260px, 320px) minmax(0, 1fr)", [phoneQuery]: "minmax(0, 1fr)" },
-		height: "100%", minHeight: 0, backgroundColor: color.panel },
-	side: { minHeight: 0, minWidth: 0, borderInlineEndWidth: { default: 1, [phoneQuery]: 0 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
-	main: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 },
-	// a phone shows one: the list at home, the page anywhere else
-	hideOnPhone: { display: { default: "flex", [phoneQuery]: "none" } },
-	sideHideOnPhone: { display: { default: "block", [phoneQuery]: "none" } },
+	shell: { height: "100%", minHeight: 0 },
+	brand: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.xs, color: color.fg, fontSize: font.base, fontWeight: 600, textDecoration: "none", borderRadius: radius.md },
+	mark: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, borderRadius: radius.sm, color: color.panel, backgroundColor: color.fg },
+	page: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, height: "100%", backgroundColor: color.panel },
 })
 
-export const BotConsoleNoDeps = Html.component({
-	name: "BotConsole",
-	props: BotConsoleProps,
-	model: BotConsoleModel,
-	message: BotConsoleMessage,
-	queries: { agents: { query: WatchAgents, args: () => ({}) } },
+export const BotsAppNoDeps = Html.component({
+	name: "Bots",
+	props: BotsAppProps,
+	model: BotsAppModel,
+	message: BotsAppMessage,
+	queries: {
+		bots: { query: WatchBots, args: () => ({}) },
+		groups: { query: WatchGroups, args: () => ({}) },
+		routines: { query: WatchRoutines, args: () => ({}) },
+		reports: { query: WatchReports, args: () => ({}) },
+		waiting: { query: WatchWaiting, args: () => ({}) },
+	},
 }).make({
-	init: ($) => ({ route: $.props.route ?? BotConsoleRoute.Home(), now: sampleNow, query: "", phone: false }),
+	init: ($) => ({ route: $.props.route ?? BotsRoute.Today(), now: clockStart, query: "" }),
 	subscriptions: ($) => [
-		Router.subscription(BotConsoleRoute, $.model.route, (route) => BotConsoleMessage.ChangedRoute({ route })),
-		clock((now) => BotConsoleMessage.Ticked({ now })),
-		BotConsoleAgent($),
+		Router.subscription(BotsRoute, $.model.route, (route) => BotsAppMessage.ChangedRoute({ route })),
+		clock((now) => BotsAppMessage.Ticked({ now })),
+		BotsAgent($),
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route }),
-		FollowedLink: ($, { href }) => Option.match(BotConsoleRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
+		FollowedLink: ($, { href }) => Option.match(BotsRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		Ticked: ($, { now }) => $.evolve({ now }),
 		UpdatedSearch: ($, { query }) => $.evolve({ query }),
-		ChangedWidth: ($, { phone }) => $.evolve({ phone }),
-		RequestedOpenAgent: ($, { agent, panel }) => $.run(push(
-			panel === "Memory" ? BotConsoleRoute.Memory({ params: { agent } })
-				: panel === "Skills" ? BotConsoleRoute.Skills({ params: { agent } })
-				: BotConsoleRoute.Agent({ params: { agent } }),
+		RequestedOpenBot: ($, { bot, panel }) => $.run(push(
+			panel === "Memory" ? BotsRoute.Memory({ params: { bot } }) : panel === "Skills" ? BotsRoute.Skills({ params: { bot } }) : BotsRoute.Bot({ params: { bot } }),
 		)),
-		RequestedNewAgent: ($) => $.run(push(BotConsoleRoute.New())),
+		RequestedOpenGroup: ($, { group }) => $.run(push(BotsRoute.Group({ params: { group } }))),
+		RequestedOpenPage: ($, { page }) => $.run(push(pages[page])),
 	},
-	view: (h, { route, now, query, phone }) => {
-		const result = h.queries.agents
-		const agents = AsyncResult.getOrElse(result, () => [])
-		const open = agentOf(route) ?? (route._tag === "Home" && !phone ? agents[0]?.id : undefined)
-		const agent = agents.find((a) => a.id === open)
-		const home = route._tag === "Home"
-		const notFound = (title: string, hint: string) => Empty(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href: homeHref }).children("See all agents")] })
+	view: (h, { route, now, query }) => {
+		const list = <A>(result: AsyncResult.AsyncResult<ReadonlyArray<A>, unknown>) => AsyncResult.getOrElse(result, (): ReadonlyArray<A> => [])
+		const ready = AsyncResult.isSuccess(h.queries.bots) && AsyncResult.isSuccess(h.queries.routines) && AsyncResult.isSuccess(h.queries.reports)
+		const bots = list(h.queries.bots)
+		const groups = list(h.queries.groups)
+		const routines = list(h.queries.routines)
+		const reports = list(h.queries.reports)
+		const waiting = list(h.queries.waiting)
+		const botId = botOf(route)
+		const bot = bots.find((b) => b.id === botId)
+		const group = route._tag === "Group" ? groups.find((g) => g.id === route.params.group) : undefined
+		const empty = (title: string, hint: string, href = directoryHref, action = "See all bots") =>
+			h.div.attrs(sx(styles.page)).children(Empty(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href }).children(action)] }))
 		const main = () => {
-			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading", shape: "rows", count: 6 })
+			if (!ready) return h.div.attrs(sx(styles.page)).children(Skeleton(h, { label: "Loading", shape: "rows", count: 6 }))
 			switch (route._tag) {
-				case "New": return NewAgentPage(h, { key: "new" })
-				case "Plugins": return PluginsPage(h, { key: "plugins" })
-				case "NotFound": return notFound("Page not found", "This link doesn't match any page in the console.")
-				default:
-					if (agent === undefined) return home ? notFound("No agents yet", "Make one to get started.") : notFound("This agent doesn't exist", "It may have been deleted, or the link is mistyped.")
-					return AgentPage(h, { key: agent.id, props: { agent, agents, now, panel: panelOf(route) } })
+				case "Today": return TodayPage(h, { bots, reports, routines, waiting, now, sidebarId: SIDEBAR })
+				case "Directory": return DirectoryPage(h, { bots, routines, reports, now, sidebarId: SIDEBAR })
+				case "Schedule": return SchedulePage(h, { key: "schedule", props: { bots, routines, now, sidebarId: SIDEBAR } })
+				case "New": return NewBotPage(h, { key: "new", props: { sidebarId: SIDEBAR } })
+				case "NewGroup": return NewGroupPage(h, { key: "new-group", props: { bots, sidebarId: SIDEBAR } })
+				case "Connections": return ConnectionsPage(h, { key: "connections", props: { bots, sidebarId: SIDEBAR } })
+				case "Group": return group === undefined
+					? empty("This group doesn't exist", "It may have been deleted, or the link is mistyped.")
+					: GroupPage(h, { key: group.id, props: { group, bots, reports, now, sidebarId: SIDEBAR } })
+				case "NotFound": return empty("Page not found", "This link doesn't match any page.", todayHref, "Go to Today")
+				default: return bot === undefined
+					? empty("This bot doesn't exist", "It may have been deleted, or the link is mistyped.")
+					: BotPage(h, {
+						key: bot.id,
+						props: { bot, bots, routines, reports, now, panel: panelOf(route), sidebarId: SIDEBAR, ...(route._tag === "Report" ? { report: route.params.report } : {}) },
+					})
 			}
 		}
-		return h.div.attrs(sx(frame.root, styles.frame)).onMount(FollowLinks()).children(
-			h.div.attrs(sx(styles.root)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => BotConsoleMessage.ChangedWidth({ phone: !wide })))).children(
-				h.div.attrs(sx(styles.side, !home && styles.sideHideOnPhone)).children(
-					AgentSidebar(h, {
-						agents, loading: !AsyncResult.isSuccess(result), current: agent?.id, now, query,
-						onQuery: (q) => BotConsoleMessage.UpdatedSearch({ query: q }), plugins: route._tag === "Plugins",
+		return h.div.attrs(sx(frame.root, styles.shell)).onMount(FollowLinks()).children(
+			AppShell(h, {
+				props: { label: "Bots", agentId: "bot-console-shell", sidebarWidth: 280, headerToggle: true, sidebarId: SIDEBAR },
+				onEmit: () => undefined,
+				slots: {
+					sidebarHeader: h.a.attrs({ href: todayHref, ...sx(styles.brand) }).children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(TemplateIcon(h, "bot", 15)),
+						"Bots",
+					),
+					sidebar: Sidebar(h, {
+						bots, groups, routines, loading: !ready, page: sidebarPage(route), bot: bot?.id, group: group?.id, now, query, waiting: waiting.length,
+						onQuery: (q) => BotsAppMessage.UpdatedSearch({ query: q }),
 					}),
-				),
-				h.div.attrs(sx(styles.main, home && styles.hideOnPhone)).children(main()),
-			),
+					main: main(),
+				},
+			}),
 			AgentConfirm(h, {}),
 		)
 	},
 })
 
 /** The root for a browser entry: the route comes from the Router the entry provides. */
-export const BotConsoleApp = BotConsoleNoDeps.pipe(Component.provide(WatchAgents.layer.pipe(Layer.provideMerge(AgentsLive))))
+export const BotsApp = BotsAppNoDeps.pipe(Component.provide(
+	Layer.mergeAll(WatchBots.layer, WatchGroups.layer, WatchRoutines.layer, WatchReports.layer, WatchWaiting.layer).pipe(Layer.provideMerge(BotsLive)),
+))
 
-/** The whole app on its own in-memory Router, starting at `route` (the agent list by default). */
-export const BotConsole = BotConsoleApp.pipe(Component.provide((props: { readonly route?: BotConsoleRoute | undefined }) =>
-	Router.memory({ routes: BotConsoleRoute, url: BotConsoleRoute.print(props.route ?? BotConsoleRoute.Home()) })))
+/** The whole app on its own in-memory Router, starting at `route` (Today by default). */
+export const BotsTemplate = BotsApp.pipe(Component.provide((props: { readonly route?: BotsRoute | undefined }) =>
+	Router.memory({ routes: BotsRoute, url: BotsRoute.print(props.route ?? BotsRoute.Today()) })))
