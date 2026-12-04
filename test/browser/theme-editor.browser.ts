@@ -58,7 +58,7 @@ it("applies a preset, saves it in the address, and undoes it", async () => {
 	const warm = button(m.root, "Warm")!
 	await userEvent.click(warm)
 	await until(() => warm.getAttribute("aria-pressed") === "true", "Warm to be picked")
-	await until(() => new URLSearchParams(location.search).get("theme")?.startsWith("1-sand-b4492a") === true, "the link to carry Warm")
+	await until(() => new URLSearchParams(location.search).get("theme")?.startsWith("2-sand-b4492a") === true, "the link to carry Warm")
 	expect(m.root.textContent).toContain("Warm applied. Undo to go back.")
 	await userEvent.click(button(m.root, "Undo")!)
 	await until(() => button(m.root, "Neutral")!.getAttribute("aria-pressed") === "true", "Neutral to come back")

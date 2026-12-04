@@ -445,8 +445,9 @@ const styles = stylex.create({
 	// the bar above the board, on one line at every width: what needs setup, and zoom
 	bar: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 32 },
 	barText: { flexGrow: 1, minWidth: 0, fontSize: font.sm, color: color.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-	// a narrow pane drops the step count, so what needs setup keeps its room
-	barCount: { display: { default: "inline", [stacked]: "none" } },
+	// a narrow pane shows the short summary, without the step count, so what needs setup keeps its room
+	barFull: { display: { default: "inline", [stacked]: "none" } },
+	barShort: { display: { default: "none", [stacked]: "inline" } },
 	barWarn: { color: color.fg },
 	noShrink: { flexShrink: 0 },
 	zoom: {
@@ -1159,7 +1160,10 @@ export const FlowDiagram = Html.component({
 					h.p.attrs({ role: "status", ...sx(styles.barText, toFix.length > 0 && styles.barWarn) }).children(
 						toFix.length === 0
 							? `${formatCount(total, "step")}, all set up`
-							: [h.span.attrs(sx(styles.barCount)).children(`${formatCount(total, "step")} · `), `${formatCount(toFix.length, "needs", "need")} setup`],
+							: [
+								h.span.attrs(sx(styles.barFull)).children(`${formatCount(total, "step")} · ${formatCount(toFix.length, "needs", "need")} setup`),
+								h.span.attrs(sx(styles.barShort)).children(`${formatCount(toFix.length, "needs", "need")} setup`),
+							],
 					),
 					toFix.length > 0 &&
 						Button(h, { size: "sm", style: styles.noShrink }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
