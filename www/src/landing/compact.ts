@@ -26,7 +26,9 @@ const hidden = (node: Node) => {
 	const { tag, open } = node
 	if (tag === "template" || tag === "script" || tag === "noscript") return true
 	if (tag === "dialog" && attributeOf(open, "open") === null) return true
-	if (attributeOf(open, "popover") !== null || attributeOf(open, "hidden") !== null) return true
+	if (attributeOf(open, "hidden") !== null) return true
+	// a closed popup; a sidebar is a popover too, a drawer on a phone, that CSS shows on a wide screen
+	if (attributeOf(open, "popover") !== null) return tag !== "aside" && tag !== "nav" && attributeOf(open, "data-shell-region") === null
 	if (attributeOf(open, "role")?.[1] === "tooltip") return true
 	// a hint read as a description, shown only on focus or hover
 	if (attributeOf(open, "aria-hidden")?.[1] === "true" && attributeOf(open, "id") !== null && tag === "span") return true

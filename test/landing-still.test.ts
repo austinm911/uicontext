@@ -11,6 +11,7 @@ describe("an app's still", () => {
 			`<div class="shell" id="main" aria-label="Issues" tabindex="-1" style="width:1px">`,
 			`<button class="b" aria-pressed="true" aria-describedby="h1">Save<span id="h1" aria-hidden="true" class="hint">Locked</span></button>`,
 			`<div popover="manual" class="menu"><button>Delete</button></div>`,
+			`<aside popover="auto" class="side">Inbox</aside>`,
 			`<template><p>later</p></template>`,
 			`<svg width="16" viewBox="0 0 16 16"><use href="#icon"></use></svg>`,
 			`<input type="checkbox" checked><br>`,
@@ -23,6 +24,7 @@ describe("an app's still", () => {
 		expect(still).not.toContain("Locked")
 		expect(still).not.toContain("Delete")
 		expect(still).not.toContain("later")
+		expect(still).toContain(`<aside popover="auto" class="side">Inbox</aside>`)
 		expect(still).toContain(`<use href="#icon"></use>`)
 		expect(still).toContain(`<input type="checkbox" checked><br>`)
 		expect(still).toContain("Row 13<")
