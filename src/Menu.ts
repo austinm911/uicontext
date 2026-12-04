@@ -271,7 +271,7 @@ const ignoreRestingPointer = (view: Window) => {
 	let y = Number.NaN
 	view.addEventListener("keydown", () => (keyed = true), { capture: true, passive: true })
 	view.addEventListener(
-		"mousemove",
+		"pointermove",
 		(event) => {
 			if (event.clientX !== x || event.clientY !== y) keyed = false
 			x = event.clientX
@@ -287,8 +287,7 @@ const ignoreRestingPointer = (view: Window) => {
 		else event.stopPropagation()
 	}
 	// the window hears the capture phase before the document, where the host hands items their handlers
-	view.addEventListener("mouseenter", drop, { capture: true })
-	view.addEventListener("mouseleave", drop, { capture: true })
+	for (const type of ["pointerenter", "pointerleave", "mouseenter", "mouseleave"] as const) view.addEventListener(type, drop, { capture: true })
 }
 if (typeof window !== "undefined") ignoreRestingPointer(window)
 
