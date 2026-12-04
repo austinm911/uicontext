@@ -329,7 +329,7 @@ writeFileSync(join(root, "src/themes.stylex.ts"), themeFile)
 
 /** Each Tailwind theme variable and the public token it reads, a group at a time. */
 const tailwindSections = (): ReadonlyArray<readonly [title: string, entries: ReadonlyArray<readonly [string, string]>]> => {
-	const keys = <G extends object>(group: G) => Object.keys(group) as ReadonlyArray<keyof G & string>
+	const keys = <G extends object>(group: G) => Object.keys(group).filter((k): k is keyof G & string => k in group)
 	const pub = (group: string, key: string) => `var(${publicName(group, key)})`
 	const prefixed = (group: keyof typeof roles | "status" | "priority" | "choice", values: object) =>
 		keys(values).map((k) => [`--color-${kebab(group)}-${kebab(k)}`, pub(group, k)] as const)

@@ -78,7 +78,8 @@ const Sample = <M>(h: Html.H<M>, { name, token }: Variable): View.Content<M> => 
 		const role = token.replace(/-size$/u, "")
 		return h.span.attrs({ ...sx(styles.text), style: `font: var(${role}-weight) ${v} / var(${role}-line-height) var(${role}-family); letter-spacing: var(${role}-tracking)` }).children("Aa")
 	}
-	return null
+	// durations, eases, blur and opacity have nothing to draw
+	return h.span.attrs(sx(styles.text))
 }
 
 const Message = UiSchema.TaggedEnum({ PickedTheme: { theme: PreviewTheme } })
