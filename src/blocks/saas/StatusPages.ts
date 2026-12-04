@@ -62,7 +62,7 @@ const styles = stylex.create({
 const Badge = <M>(h: Html.H<M>, icon: IconName) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(Icon(h, icon, 26))
 
 /** The frame every page here shares: the product's mark at the top, the page's words in the middle. */
-const Frame = <M>(h: Html.H<M>, brand: Brand | undefined, column: View.Children<M>) =>
+const Frame = <M>(h: Html.H<M>, brand: Brand | undefined, column: View.Children<M, never>) =>
 	h.main.attrs(sx(styles.screen)).children(
 		h.div.attrs(sx(styles.top)).children(brand !== undefined && BrandMark(h, brand)),
 		h.div.attrs(sx(styles.column)).children(column),
