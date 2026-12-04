@@ -47,6 +47,8 @@ export const ComposeWindowMessage = UiSchema.TaggedEnum({
 	ChangedBcc: { addresses: Schema.Array(Address) },
 	ClickedShowCc: {},
 	ClickedShowBcc: {},
+	PressedShowCcKey: {},
+	PressedShowBccKey: {},
 	TypedSubject: { subject: Schema.String },
 	EditedBody: { blocks: Schema.Array(Block) },
 	ClickedQuoted: {},
@@ -126,6 +128,12 @@ const ComposeKeys = Mount.makeStream("email/ComposeKeys", {}, (node: HTMLElement
 					if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 						event.preventDefault()
 						Queue.offerUnsafe(queue, ComposeWindowMessage.PressedSendKey({ blocks: latest() }))
+						return
+					}
+					// Mod+Shift+C and Mod+Shift+B add Cc and Bcc: their buttons stay out of the Tab order
+					if ((event.metaKey || event.ctrlKey) && event.shiftKey && !event.altKey && /^[cb]$/iu.test(event.key)) {
+						event.preventDefault()
+						Queue.offerUnsafe(queue, event.key.toLowerCase() === "c" ? ComposeWindowMessage.PressedShowCcKey() : ComposeWindowMessage.PressedShowBccKey())
 						return
 					}
 					if (event.key !== "Escape" || event.defaultPrevented) return
@@ -305,6 +313,8 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 		ChangedBcc: ($, { addresses }) => $.evolve({ bcc: addresses, problem: null, ...edited($.model) }).run(WaitToSave.make({ revision: $.model.revision + 1 })),
 		ClickedShowCc: ($) => $.evolve({ showCc: true }),
 		ClickedShowBcc: ($) => $.evolve({ showBcc: true }),
+		PressedShowCcKey: ($) => $.evolve({ showCc: true }),
+		PressedShowBccKey: ($) => $.evolve({ showBcc: true }),
 		TypedSubject: ($, { subject }) => $.evolve({ subject, ...edited($.model) }).run(WaitToSave.make({ revision: $.model.revision + 1 })),
 		EditedBody: ($, { blocks }) => $.evolve({ body: blocks, ...edited($.model) }).run(WaitToSave.make({ revision: $.model.revision + 1 })),
 		ClickedQuoted: ($) => $.evolve({ showQuoted: (q) => !q }),
@@ -369,8 +379,8 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.rowLabel) }).children(label),
 				RecipientField(h, { key, props: { id: `${id}-${key}`, label, addresses: list, contacts: props.contacts }, onEmit: { RequestedAddresses: ({ addresses }) => toMessage(addresses) } }),
 				key === "to" && h.div.attrs(sx(styles.toggles)).children(
-					!model.showCc && h.button.attrs({ type: "button", "aria-label": "Add Cc recipients", ...sx(styles.toggle) }).on("click", ComposeWindowMessage.ClickedShowCc()).children("Cc"),
-					!model.showBcc && h.button.attrs({ type: "button", "aria-label": "Add Bcc recipients", ...sx(styles.toggle) }).on("click", ComposeWindowMessage.ClickedShowBcc()).children("Bcc"),
+					!model.showCc && h.button.attrs({ type: "button", tabindex: "-1", "aria-label": "Add Cc recipients", "aria-keyshortcuts": "Control+Shift+C Meta+Shift+C", ...sx(styles.toggle) }).on("click", ComposeWindowMessage.ClickedShowCc()).children("Cc"),
+					!model.showBcc && h.button.attrs({ type: "button", tabindex: "-1", "aria-label": "Add Bcc recipients", "aria-keyshortcuts": "Control+Shift+B Meta+Shift+B", ...sx(styles.toggle) }).on("click", ComposeWindowMessage.ClickedShowBcc()).children("Bcc"),
 				),
 			)
 		const form = h.div.attrs(sx(styles.form)).onMount(ComposeKeys()).children(

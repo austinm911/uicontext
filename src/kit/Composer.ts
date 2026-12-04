@@ -19,6 +19,7 @@ import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsI
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { ownKeys } from "./PageKeys.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
 // line. Typing "@" offers the people and agents in `mentionables`; the picked name shows as a chip in
@@ -1063,7 +1064,7 @@ export const Composer = ComposerDef.make({
 				...sx(styles.option, i === active && styles.optionActive),
 			})
 		const form = h.form
-			.attrs({ "aria-label": h.props.label, ...sx(styles.composer, model.dropping === true && styles.dropping) })
+			.attrs({ "aria-label": h.props.label, ...ownKeys, ...sx(styles.composer, model.dropping === true && styles.dropping) })
 			.on("submit", ComposerMessage.SubmittedDraft())
 		// files come in three ways: the picker, a paste, and a drop on the composer
 		const receiving = accepts

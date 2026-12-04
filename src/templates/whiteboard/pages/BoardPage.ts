@@ -34,6 +34,7 @@ import { Board, type BoardSummary, BoardThread, LinkAccess } from "../domain/Boa
 import { Boards, BoardsLive } from "../services/Boards.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { isTypingTarget } from "../../../kit/PageKeys.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a
@@ -268,9 +269,6 @@ const ReadImage = Mount.makeStream("BoardPage.ReadImage", {}, (node: HTMLInputEl
 			(cleanup) => Effect.sync(cleanup),
 		)))
 
-const editable = (target: EventTarget | null) =>
-	target instanceof HTMLElement && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")
-
 /**
  * The board's own keys, beside the canvas's: tool digits, D for the diamond, Q for the tool lock,
  * copy, cut and paste, export, help, and the slide keys while presenting. Fields keep their keys.
@@ -280,7 +278,7 @@ const TrackKeys = Mount.makeStream("BoardPage.TrackKeys", {}, (node: HTMLElement
 		Effect.acquireRelease(
 			Effect.sync(() => {
 				const keydown = (e: KeyboardEvent) => {
-					if (editable(e.target) || e.isComposing) return
+					if (isTypingTarget(e.target) || e.isComposing) return
 					if ((e.target as Element | null)?.closest?.("[role=dialog], [role=menu]") != null) return
 					if (!node.contains(document.activeElement) && document.activeElement !== document.body) return
 					// while presenting or following, the slide keys and Escape are the board's, whatever the canvas did with them
