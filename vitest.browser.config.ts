@@ -2,6 +2,7 @@ import stylex from "@stylexjs/unplugin"
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
 import { exampleMeta } from "./www/examples.plugin.ts"
+import { templatePieces } from "./www/templates.plugin.ts"
 import type { BrowserCommand } from "vitest/node"
 
 const chrome = process.env["CHROME_PATH"]
@@ -60,7 +61,7 @@ const throttleCpu: BrowserCommand<[rate: number]> = async (context, rate) => {
 }
 
 export default defineConfig({
-	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta()],
+	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta(), templatePieces()],
 	test: {
 		include: ["test/browser/**/*.browser.ts"],
 		// browser tests share a CI runner's CPU; give each room before it counts as hung

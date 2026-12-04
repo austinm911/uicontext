@@ -1,7 +1,7 @@
 import { UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
-import { designTools, ToolPalette } from "../../../../src/canvas/ToolPalette.ts"
+import { designTools, Toolbar } from "../../../../src/canvas/Toolbar.ts"
 import { CanvasMode, CanvasTool } from "../../../../src/canvas/Viewport.ts"
 
 const Message = UiSchema.TaggedEnum({ PickedTool: { tool: CanvasTool }, PickedMode: { mode: CanvasMode } })
@@ -21,7 +21,7 @@ export const EditorTools = Html.component({
 		PickedMode: ($, { mode }) => $.evolve({ mode }),
 	},
 	view: (h, m) =>
-		ToolPalette(h, {
+		Toolbar(h, {
 			tool: m.tool,
 			groups: designTools,
 			shown: m.shown,

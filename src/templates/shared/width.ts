@@ -17,7 +17,8 @@ export const TrackWidth = Mount.makeStream("TrackWidth", { args: { at: Schema.Nu
 					last = wide
 					Queue.offerUnsafe(queue, wide)
 				}
-				check(node.getBoundingClientRect().width)
+				// its layout width, as the observer reports it: a scaled-down preview is still the page's full width
+				check(node.offsetWidth)
 				const observer = new ResizeObserver((entries) => {
 					for (const entry of entries) check(entry.contentRect.width)
 				})
