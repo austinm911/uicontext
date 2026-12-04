@@ -22,6 +22,7 @@ export interface Issue {
 	readonly id: string
 	readonly key: string
 	readonly title: string
+	readonly description: string
 	readonly status: Status
 	readonly assignee: string | null
 	readonly minutesAgo: number
@@ -30,25 +31,26 @@ export interface Issue {
 }
 
 export const issues: ReadonlyArray<Issue> = [
-	{ id: "eng-12", key: "ENG-12", title: "Sign-in fails after a password reset", status: "progress", assignee: "ada", minutesAgo: 4, read: false, needsYou: true },
-	{ id: "eng-15", key: "ENG-15", title: "Export to CSV drops the last row", status: "todo", assignee: null, minutesAgo: 22, read: false },
-	{ id: "eng-9", key: "ENG-9", title: "Search ignores accented letters", status: "review", assignee: "scout", minutesAgo: 75, read: true },
-	{ id: "eng-21", key: "ENG-21", title: "Billing page shows the wrong currency in Canada", status: "todo", assignee: "ben", minutesAgo: 130, read: false },
-	{ id: "eng-7", key: "ENG-7", title: "Dark mode flashes white on load", status: "progress", assignee: "ada", minutesAgo: 300, read: true },
-	{ id: "eng-30", key: "ENG-30", title: "Invite email lands in spam for some domains", status: "todo", assignee: null, minutesAgo: 1440, read: true },
-	{ id: "eng-4", key: "ENG-4", title: "Upload stalls at 99% on slow connections", status: "done", assignee: "ben", minutesAgo: 2880, read: true },
+	{ id: "eng-12", description: "After a password reset, the next sign-in says the link expired. Clearing cookies fixes it, so the old session outlives the reset.", key: "ENG-12", title: "Sign-in fails after a password reset", status: "progress", assignee: "ada", minutesAgo: 4, read: false, needsYou: true },
+	{ id: "eng-15", description: "Exports of more than 500 rows lose the final row. Smaller exports are complete.", key: "ENG-15", title: "Export to CSV drops the last row", status: "todo", assignee: null, minutesAgo: 22, read: false },
+	{ id: "eng-9", description: "Searching for resume doesn't find résumé. Scout has a fix up that folds accents before matching.", key: "ENG-9", title: "Search ignores accented letters", status: "review", assignee: "scout", minutesAgo: 75, read: true },
+	{ id: "eng-21", description: "Customers in Canada see prices in US dollars on the billing page, though their invoices are right.", key: "ENG-21", title: "Billing page shows the wrong currency in Canada", status: "todo", assignee: "ben", minutesAgo: 130, read: false },
+	{ id: "eng-7", description: "With dark mode on, a full reload shows a white page for a moment before the theme applies.", key: "ENG-7", title: "Dark mode flashes white on load", status: "progress", assignee: "ada", minutesAgo: 300, read: true },
+	{ id: "eng-30", description: "Invites to a few company domains are flagged as spam. The sending domain may be missing a record.", key: "ENG-30", title: "Invite email lands in spam for some domains", status: "todo", assignee: null, minutesAgo: 1440, read: true },
+	{ id: "eng-4", description: "Uploads on throttled connections sat at 99% until the request timed out. Fixed by streaming the last chunk.", key: "ENG-4", title: "Upload stalls at 99% on slow connections", status: "done", assignee: "ben", minutesAgo: 2880, read: true },
 ]
 
 const nameOf = (id: string | null) => (id === null ? "Unassigned" : (people.find((p) => p.id === id)?.name ?? id))
 
 const minutesBefore = (iso: string, minutes: number) => new Date(Date.parse(iso) - minutes * 60_000).toISOString()
 
-/** An issue as the list shows it: its status and owner on the second line. */
+/** An issue as the list shows it, with its status, owner and description for the details under it. */
 export const toItem = (issue: Issue): InboxItem => ({
 	id: issue.id,
 	prefix: issue.key,
 	title: issue.title,
 	summary: `${STATUSES[issue.status]} · ${nameOf(issue.assignee)}`,
+	detail: issue.description,
 	href: `/issues/${issue.key}`,
 	at: minutesBefore(NOW, issue.minutesAgo),
 	read: issue.read,

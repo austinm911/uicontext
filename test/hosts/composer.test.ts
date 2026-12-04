@@ -1,6 +1,6 @@
 import { OpenTui } from "@effect/ui-opentui"
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
-import { Locator, Story, TestHost } from "@effect/ui/testing"
+import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"

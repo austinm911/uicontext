@@ -1,5 +1,5 @@
 import { OpenTui, OpenTuiCommand, OpenTuiSubscription } from "@effect/ui-opentui"
-import { Command, UiSchema } from "@effect/ui"
+import { Command, UiSchema } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { Message } from "../../src/domain/Message.ts"
 import { CommandMenu } from "../../src/tui/CommandMenu.ts"
@@ -258,9 +258,7 @@ export const App = OpenTui.component({
 								.key("about")
 								.style({ fg: tone.muted })
 								.children(
-									issue === null
-										? "No issue open"
-										: `${issue.key} ${issue.title} · ${STATUSES[issue.status]}`,
+									issue === null ? "No issue open" : `${issue.title} · ${STATUSES[issue.status]}`,
 								),
 							h.box.key("lines").style({ flexDirection: "column", flexGrow: 1, marginTop: 1 }).children(
 								Conversation(h, { messages: model.lines, me: me.id, locale: "en-US", timeZone: "UTC" }),

@@ -1,4 +1,4 @@
-import { Component, Subscription, UiSchema } from "@effect/ui"
+import { Component, Subscription, UiSchema } from "effect/ui"
 import { Schema, Stream } from "effect"
 import { Actor } from "../domain/Actor.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"

@@ -13,7 +13,7 @@ const cores = readdirSync(join(root, "src"), { recursive: true, encoding: "utf8"
 	.map((file) => join(root, "src", file))
 	.sort()
 
-const HOSTS = [/^@effect\/ui\/html/u, /^effect\/ui\/html/u, /^@effect\/ui-opentui/u, /^@effect\/ui-native/u, /^@opentui\//u, /^@stylexjs\//u, /^react-native/u]
+const HOSTS = [/^effect\/ui\/html/u, /^@effect\/ui-opentui/u, /^@effect\/ui-native/u, /^@opentui\//u, /^@stylexjs\//u, /^react-native/u]
 // the browser's globals, read at load or in update; a comment may name them
 const DOM = /\b(?:document|window|navigator|localStorage|sessionStorage|getComputedStyle|requestAnimationFrame|HTMLElement|Element|DOMRect)\b/u
 
@@ -69,6 +69,6 @@ describe("host-free cores", () => {
 	})
 
 	it("catches a core that reaches the browser through another file", () => {
-		expect(reach(join(root, "src/kit/CommandMenu.ts")).some((p) => p.includes("@effect/ui/html"))).toBe(true)
+		expect(reach(join(root, "src/kit/CommandMenu.ts")).some((p) => p.includes("effect/ui/html"))).toBe(true)
 	})
 })

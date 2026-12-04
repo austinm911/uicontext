@@ -1,5 +1,5 @@
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
-import { Locator, Play, Story, TestHost } from "@effect/ui/testing"
+import { Locator, Play, Story, TestHost } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import { InboxCoreMessage, InboxEvents, type InboxItem, InboxLogic, type InboxProps } from "../../src/kit/Inbox.core.ts"

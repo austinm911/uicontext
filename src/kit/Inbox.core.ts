@@ -1,4 +1,4 @@
-import { Component, UiSchema } from "@effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Actor } from "../domain/Actor.ts"
 import { Glyph } from "../domain/Glyph.ts"
@@ -24,6 +24,8 @@ export const InboxItem = Schema.Struct({
 	title: Schema.String,
 	/** what happened: "Ada mentioned you", "Scout needs a decision" */
 	summary: Schema.String,
+	/** a few sentences more, where a host has room to show the highlighted row in full */
+	detail: Schema.optional(Schema.String),
 	/** "ENG-12" */
 	prefix: Schema.optional(Schema.String),
 	/** who did it, shown before the row */

@@ -15,7 +15,7 @@ const wait = (millis: number) => () => Effect.promise(() => new Promise<void>((r
 
 const steps: ReadonlyArray<Step> = [
 	["start: the issue list has the keyboard", () => Effect.void],
-	["j moves down; the highlighted row shows its status and owner", press("j")],
+	["j moves down; the details under the list follow", press("j")],
 	["Enter opens ENG-15: the chat and the palette now act on it", (app) => app.pressEnter],
 	["Ctrl+K opens the command palette, about the open issue", press("k", { ctrl: true })],
 	["typing filters", type("assign")],

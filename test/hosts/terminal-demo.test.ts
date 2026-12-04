@@ -1,5 +1,5 @@
 import { OpenTuiPlay } from "@effect/ui-opentui/testing"
-import { Locator, TestHost } from "@effect/ui/testing"
+import { Locator, TestHost } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
 import { App } from "../../examples/terminal/App.ts"
@@ -11,7 +11,7 @@ describe("UiContext in the terminal", () => {
 			const play = yield* OpenTuiPlay.make(App, {})
 			yield* play.pressKey("j")
 			yield* play.pressKey("return")
-			expect(play.root.text()).toContain("ENG-15 Export to CSV drops the last row · Todo")
+			expect(play.root.text()).toContain("Export to CSV drops the last row · Todo")
 			// Ctrl+K: the palette acts on the open issue
 			yield* play.pressKey("k", { ctrl: true })
 			yield* play.type("assign")
