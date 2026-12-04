@@ -1,0 +1,244 @@
+import { UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { starters } from "../../scripts/starters.ts"
+import { Tabs } from "../../src/kit/Tabs.ts"
+import { SegmentedControl } from "../../src/SegmentedControl.ts"
+import { sx } from "../../src/Sx.ts"
+import { ThemeSignature } from "../../src/ThemeSignature.ts"
+import { ThemeSpec, typeStyle } from "../../src/ThemeSpec.ts"
+import * as themeStyles from "../../src/themes.stylex.ts"
+import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
+import { color, corner, elevation, font, motion, radius, signal, space, surface } from "../../src/tokens.stylex.ts"
+import { templateThemes } from "../../tokens/source.ts"
+import { blockHref } from "./BlockCatalog.ts"
+import { CodeBlock } from "./CodeBlock.ts"
+import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
+import { languagePresets } from "./theme-editor/languages.ts"
+import { encodeSpec } from "./theme-editor/spec.ts"
+import { previewThemes } from "./Themes.ts"
+
+// The design languages on the site: a gallery of the eight, and one page per language with its full
+// spec sheet, its signature piece working, and its tokens to copy.
+
+export const ThemeSlug = Schema.Literals(themeNames as unknown as readonly [ThemeName, ...Array<ThemeName>])
+export const themeHref = (name: ThemeName) => `/themes/${name}`
+export const editorHref = "/themes/editor"
+
+/** The templates a language is the default of, by title. */
+const templatesOf = (name: ThemeName) =>
+	Object.entries(templateThemes).flatMap(([slug, theme]) => (theme === name && starters[slug] !== undefined ? [{ slug, title: starters[slug]!.title }] : []))
+
+const signatureLabels: Readonly<Record<string, string>> = {
+	"command-menu": "Command menu",
+	"status-row": "Deployment rows",
+	"balance-card": "Balance card",
+	"slash-menu": "Slash menu",
+	"chat-composer": "Chat composer",
+	"query-panel": "Query panel",
+	launcher: "Launcher",
+	"task-card": "Agent task card",
+}
+
+const schemeOf = (name: ThemeName) => {
+	const value = themeValues[name].scheme
+	return value === "dark" ? themeStyles.scheme.dark : value === "light" ? themeStyles.scheme.light : themeStyles.scheme.system
+}
+
+const styles = stylex.create({
+	page: { display: "grid", gap: space.xxl, maxInlineSize: "1200px", marginInline: "auto", paddingInline: { default: space.xxl, "@media (max-width: 640px)": space.lg }, paddingBlock: space.xxl, minWidth: 0 },
+	intro: { display: "grid", gap: space.md, maxInlineSize: "62ch" },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: 650, letterSpacing: "-0.02em", color: color.fg },
+	lede: { margin: 0, color: color.muted, fontSize: font.lg, lineHeight: 1.5 },
+	links: { display: "flex", flexWrap: "wrap", gap: space.md, alignItems: "center" },
+	link: {
+		display: "inline-flex",
+		alignItems: "center",
+		minBlockSize: "32px",
+		paddingInline: space.lg,
+		borderRadius: radius.full,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.lineStrong,
+		color: color.fg,
+		textDecoration: "none",
+		fontSize: font.sm,
+		fontWeight: 500,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		transform: { default: null, ":active": `scale(${motion.press})` },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: "2px",
+	},
+	grid: { display: "grid", gap: space.xl, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))" },
+	item: { display: "grid", minWidth: 0 },
+	// a card is the language itself: its canvas, its type, its corners and its lift
+	card: {
+		display: "grid",
+		gap: space.lg,
+		alignContent: "start",
+		padding: space.xl,
+		minWidth: 0,
+		borderRadius: corner.modal,
+		backgroundColor: surface.canvas,
+		color: surface.ink,
+		boxShadow: elevation.card,
+		textDecoration: "none",
+		transitionProperty: "transform",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.easeOut,
+		transform: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "translateY(-2px)" }, ":active": `scale(${motion.press})` },
+		outline: { default: "none", ":focus-visible": `2px solid ${surface.focus}` },
+		outlineOffset: "3px",
+	},
+	cardHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, minWidth: 0 },
+	cardName: { margin: 0 },
+	cardSummary: { margin: 0, color: surface.inkMuted },
+	meta: { color: surface.inkMuted, whiteSpace: "nowrap" },
+	strip: { display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr)) repeat(4, 12px)", gap: space.xs, alignItems: "stretch", blockSize: "40px" },
+	chip: { borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${surface.ink} 14%, transparent)` },
+	fill: (value: string) => ({ backgroundColor: value }),
+	signal: { borderRadius: corner.pill },
+	specimen: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minWidth: 0 },
+	sample: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+	tags: { display: "flex", flexWrap: "wrap", gap: space.xs },
+	tag: { paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: surface.subtle, color: surface.ink },
+
+	detailBar: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.lg },
+	sheet: { borderRadius: radius.xl, overflow: "hidden", boxShadow: `0 0 0 1px ${color.line}` },
+	use: { display: "grid", gap: space.lg, minWidth: 0 },
+	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, color: color.fg },
+	paragraph: { margin: 0, color: color.muted, maxInlineSize: "62ch" },
+	panel: { display: "grid", gap: space.md, paddingBlockStart: space.md, minWidth: 0 },
+	others: { display: "flex", flexWrap: "wrap", gap: space.sm },
+	dot: { inlineSize: "10px", blockSize: "10px", borderRadius: "50%", flexShrink: 0 },
+	other: { gap: space.sm },
+})
+
+const Swatches = <M>(h: Html.H<M>) =>
+	h.div.attrs({ "aria-hidden": "true", ...sx(styles.strip) }).children(
+		[surface.canvas, surface.sidebar, surface.card, surface.accent, surface.ink].map((value, i) => h.span.key(String(i)).attrs(sx(styles.chip, styles.fill(value)))),
+		[signal.success, signal.warning, signal.danger, signal.info].map((value, i) => h.span.key(`s${i}`).attrs(sx(styles.chip, styles.signal, styles.fill(value)))),
+	)
+
+const Card = <M>(h: Html.H<M>, name: ThemeName) => {
+	const values = themeValues[name]
+	const templates = templatesOf(name)
+	return h.a.key(name).attrs({ href: themeHref(name), "data-theme-card": name, ...sx(...previewThemes[name], schemeOf(name), styles.card) }).children(
+		h.div.attrs(sx(styles.cardHead)).children(
+			h.h2.attrs(sx(styles.cardName, typeStyle("pageTitle"))).children(values.label),
+			h.span.attrs(sx(styles.meta, typeStyle("meta"))).children(values.scheme === "dark" ? "Dark first" : values.scheme === "light" ? "Light first" : "Light and dark"),
+		),
+		h.p.attrs(sx(styles.cardSummary, typeStyle("body"))).children(values.summary),
+		Swatches(h),
+		h.div.attrs(sx(styles.specimen)).children(
+			h.span.attrs(sx(styles.sample, typeStyle("figure"))).children("$48,210"),
+			h.span.attrs(sx(styles.meta, typeStyle("meta"))).children(signatureLabels[values.signature] ?? values.signature),
+		),
+		templates.length === 0 ? h.span.attrs(sx(styles.meta, typeStyle("meta"))).children("For command surfaces") : h.div.attrs(sx(styles.tags)).children(
+			templates.map((t) => h.span.key(t.slug).attrs(sx(styles.tag, typeStyle("meta"))).children(t.title)),
+		),
+	)
+}
+
+/** The eight design languages, each card drawn in its own language. */
+export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Schema.Struct({}), message: Schema.Never }).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) =>
+		h.div.attrs(sx(styles.page)).children(
+			h.div.attrs(sx(styles.intro)).children(
+				h.h1.attrs(sx(styles.title)).children("Themes"),
+				h.p.attrs(sx(styles.lede)).children(
+					"Eight design languages, each a whole personality: surfaces and ink, type, corners, lift, density, icons and motion. Every template starts in one, and every component follows whichever you pick.",
+				),
+				h.div.attrs(sx(styles.links)).children(h.a.attrs({ href: editorHref, ...sx(styles.link) }).children("Make your own in the editor")),
+			),
+			h.div.attrs({ role: "list", "aria-label": "Design languages", ...sx(styles.grid) }).children(
+				themeNames.map((name) => h.div.key(name).attrs({ role: "listitem", ...sx(styles.item) }).children(Card(h, name))),
+			),
+		),
+})
+
+const Mode = Schema.Literals(["light", "dark"])
+const ExportTab = Schema.Literals(["stylex", "css", "json"])
+
+const ThemePageMessage = UiSchema.TaggedEnum({ PickedMode: { mode: Mode }, PickedTab: { tab: ExportTab } })
+
+/** One design language: its sheet in light or dark, its signature working, and its tokens to copy. */
+export const ThemePage = Html.component({
+	name: "ThemePage",
+	props: Schema.Struct({ name: ThemeSlug }),
+	model: Schema.Struct({ mode: Mode, tab: ExportTab }),
+	message: ThemePageMessage,
+}).make({
+	init: ({ props }) => ({ mode: themeValues[props.name].scheme === "dark" ? "dark" : "light", tab: "stylex" }),
+	update: {
+		PickedMode: ($, { mode }) => $.evolve({ mode }),
+		PickedTab: ($, { tab }) => $.evolve({ tab }),
+	},
+	view: (h, model) => {
+		const { name } = h.props
+		const values = themeValues[name]
+		const templates = templatesOf(name)
+		const preset = languagePresets.find((p) => p.id === name)
+		const note = templates.length === 0 ? "No template starts in it: it’s made for command surfaces." : `The ${templates.map((t) => t.title).join(" and ")} ${templates.length === 1 ? "template starts" : "templates start"} in it.`
+		return h.div.attrs(sx(styles.page)).children(
+			h.div.attrs(sx(styles.detailBar)).children(
+				h.div.attrs(sx(styles.links)).children(
+					h.a.attrs({ href: "/themes", ...sx(styles.link) }).children("← All themes"),
+					preset === undefined ? null : h.a.attrs({ href: `${editorHref}?theme=${encodeSpec(preset.spec)}`, ...sx(styles.link) }).children("Edit a copy"),
+					...templates.map((t) => h.a.key(t.slug).attrs({ href: blockHref(t.slug), ...sx(styles.link) }).children(`See it in ${t.title}`)),
+				),
+				SegmentedControl(h, {
+					key: "mode",
+					label: "Scheme",
+					size: "sm",
+					value: model.mode,
+					options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
+					onPick: (value) => ThemePageMessage.PickedMode({ mode: value === "dark" ? "dark" : "light" }),
+				}),
+			),
+			h.div.attrs(sx(styles.sheet)).children(
+				ThemeSpec(h, {
+					values,
+					mode: model.mode,
+					theme: previewThemes[name],
+					note,
+					headingLevel: 1,
+					signature: ThemeSignature(h, { key: name, props: { signature: values.signature } }),
+				}),
+			),
+			h.section.attrs({ "aria-labelledby": "use-theme", ...sx(styles.use) }).children(
+				h.h2.attrs({ id: "use-theme", ...sx(styles.sectionTitle) }).children(`Use ${values.label}`),
+				h.p.attrs(sx(styles.paragraph)).children("Apply the StyleX themes to your app’s root, or copy the roles as CSS variables or JSON for anything else."),
+				Tabs(h, {
+					label: "Export as",
+					value: model.tab,
+					items: [
+						{ value: "stylex", label: "StyleX" },
+						{ value: "css", label: "CSS variables" },
+						{ value: "json", label: "Tokens (JSON)" },
+					],
+					onSelect: (tab) => ThemePageMessage.PickedTab({ tab }),
+					panel: (tab) =>
+						h.div.attrs(sx(styles.panel)).children(
+							tab === "stylex"
+								? CodeBlock(h, { key: `stylex-${name}`, props: { source: styleXUsage(name), label: `${values.label} StyleX usage`, fold: 0 } })
+								: tab === "css"
+								? CodeBlock(h, { key: `css-${name}`, props: { source: cssVariables(values), label: `${values.label} CSS variables`, lang: "css", fold: 24 } })
+								: CodeBlock(h, { key: `json-${name}`, props: { source: tokensJson(values), label: `${values.label} tokens`, lang: "json", fold: 24 } }),
+						),
+				}),
+			),
+			h.nav.attrs({ "aria-label": "Other themes", ...sx(styles.others) }).children(
+				themeNames.filter((other) => other !== name).map((other) =>
+					h.a.key(other).attrs({ href: themeHref(other), ...sx(styles.link, styles.other) }).children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles.fill(themeValues[other].surface.accent.light)) }),
+						themeValues[other].label,
+					),
+				),
+			),
+		)
+	},
+})

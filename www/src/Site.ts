@@ -17,6 +17,7 @@ import { Installation, installationLinks, Updating, updatingLinks } from "./Inst
 import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl } from "./pages.ts"
+import { themeNames, themeValues } from "../../src/themeValues.ts"
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
@@ -24,6 +25,8 @@ const StandaloneBlock = Component.lazy("StandaloneBlock", () => import("./Blocks
 const StandaloneStarter = Component.lazy("StandaloneStarter", () => import("./Starters.ts").then((module) => module.StandaloneStarter))
 const Landing = Component.lazy("Landing", () => import("./Landing.ts").then((module) => module.Landing))
 const ThemeEditor = Component.lazy("ThemeEditor", () => import("./theme-editor/ThemeEditor.ts").then((module) => module.ThemeEditor))
+const ThemesGallery = Component.lazy("ThemesGallery", () => import("./ThemePages.ts").then((module) => module.ThemesGallery))
+const ThemePage = Component.lazy("ThemePage", () => import("./ThemePages.ts").then((module) => module.ThemePage))
 
 export const SiteRoute = Route.union({
 	Home: Route.make("/"),
@@ -38,7 +41,10 @@ export const SiteRoute = Route.union({
 	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
 	/** a template's full preview on its stress case or an empty workspace: `/blocks/crm/preview/worst` */
 	BlockPreviewFixture: Route.make("/blocks/:slug/preview/:fixture", { params: { slug: Schema.String, fixture: Fixture } }),
-	Themes: Route.make("/themes"),
+	/** `?theme=` is a theme editor link from before the gallery, and opens the editor */
+	Themes: Route.make("/themes", { search: { theme: Schema.optional(Schema.String) } }),
+	ThemeEditor: Route.make("/themes/editor"),
+	Theme: Route.make("/themes/:name", { params: { name: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 
@@ -49,7 +55,9 @@ export const SiteRoute = Route.union({
  */
 export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> => {
 	if (route._tag === "Home") return Landing.preload()
-	if (route._tag === "Themes") return ThemeEditor.preload()
+	if (route._tag === "ThemeEditor" || (route._tag === "Themes" && route.search.theme !== undefined)) return ThemeEditor.preload()
+	if (route._tag === "Themes") return ThemesGallery.preload()
+	if (route._tag === "Theme") return ThemePage.preload()
 	if (route._tag === "Component") {
 		const item = componentOf(route.params.slug)
 		if (item !== undefined) await preloadComponentDocument(item.slug)
@@ -133,7 +141,9 @@ const searchCommands: ReadonlyArray<CommandItem> = [
 		keywords: [slug, ...words(description)],
 	}))),
 	{ id: blocksHref, label: "All blocks and templates", group: "Blocks" },
-	{ id: "/themes", label: "Theme editor", group: "Docs", keywords: ["theme", "brand", "colors", "tokens", "dark"] },
+	{ id: "/themes", label: "Themes", group: "Docs", keywords: ["theme", "design", "language", "colors", "tokens", "dark"] },
+	{ id: "/themes/editor", label: "Theme editor", group: "Docs", keywords: ["theme", "brand", "colors", "tokens", "dark"] },
+	...themeNames.map((name) => ({ id: `/themes/${name}`, label: `${themeValues[name].label} theme`, group: "Docs", keywords: ["theme", "design", "language", ...words(themeValues[name].summary)] })),
 	...Object.entries({ ...starters, ...blocks }).map(([slug, { title, description }]) => ({
 		id: blockHref(slug),
 		label: title,
@@ -261,7 +271,13 @@ const SiteNoDeps = Html.component({
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
 					break
 				case "Blocks": return BlocksCatalog(h)
-				case "Themes": return ThemeEditor(h, { fallback })
+				case "Themes": return route.search.theme === undefined ? ThemesGallery(h, { fallback }) : ThemeEditor(h, { fallback })
+				case "ThemeEditor": return ThemeEditor(h, { fallback })
+				case "Theme": {
+					const name = themeNames.find((n) => n === route.params.name)
+					if (name !== undefined) return ThemePage(h, { key: name, props: { name }, fallback })
+					break
+				}
 				case "Block":
 					if (starter !== undefined) return StarterDetail(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
@@ -289,7 +305,7 @@ const SiteNoDeps = Html.component({
 		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
-		const themesActive = route._tag === "Themes"
+		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"
 		const mainLinks = () => [
 			h.a.key("docs").attrs({ href: "/docs", "aria-current": docsActive ? "page" : undefined }).children("Docs"),
 			h.a.key("components").attrs({ href: componentIndex, "aria-current": componentsActive ? "page" : undefined }).children("Components"),

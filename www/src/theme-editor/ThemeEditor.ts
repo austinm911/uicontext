@@ -19,12 +19,15 @@ import { color, font, motion, radius, shadow, space } from "../../../src/tokens.
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
-import { accentScale, type CheckResult, contrastReport, customProperties, deriveTokens, type Tokens } from "./derive.ts"
-import { installCommand, registryFileName, registryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
+import { accentScale, type CheckResult, contrastReport, customProperties, deriveTokens, themeValuesOf, type Tokens } from "./derive.ts"
+import { cssVariables, installCommand, registryFileName, registryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
+import { languageOf, languagePresets } from "./languages.ts"
+import { ThemeSignature } from "../../../src/ThemeSignature.ts"
+import { ThemeSpec as SpecSheet } from "../../../src/ThemeSpec.ts"
 import { ThemeGallery } from "./Gallery.ts"
 import {
-	ColorToken, decodeSpec, defaultSpec, encodeSpec, FontChoice, fonts, GrayFamily, grays, Mode, PresetId, presetOf, presets,
-	sameSpec, StatusKey, statusLabels, ThemeSpec, withOverride,
+	ColorToken, CurveChoice, curves, decodeSpec, defaultSpec, ElevationStyle, elevationLabels, encodeSpec, FontChoice, fonts, GrayFamily, grays,
+	Language, Mode, PresetId, presetOf, presets, sameSpec, SerifChoice, serifLabels, StatusKey, statusLabels, ThemeSpec, withOverride,
 } from "./spec.ts"
 
 // The theme editor: choices on one side, real screens in light and dark on the other. The screens
@@ -39,7 +42,7 @@ const NARROW = "(max-width: 900px)"
 
 // ---- schemas ---------------------------------------------------------------------------------------
 
-const NumberField = Schema.Literals(["baseSize", "scale", "density", "radius", "shadow", "border"])
+const NumberField = Schema.Literals(["baseSize", "scale", "density", "radius", "shadow", "border", "row", "sidebar", "content", "hairline", "iconStroke", "speed"])
 type NumberField = typeof NumberField.Type
 const ranges: Readonly<Record<NumberField, { readonly min: number; readonly max: number; readonly step: number }>> = {
 	baseSize: { min: 12, max: 18, step: 1 },
@@ -48,6 +51,12 @@ const ranges: Readonly<Record<NumberField, { readonly min: number; readonly max:
 	radius: { min: 0, max: 24, step: 1 },
 	shadow: { min: 0, max: 200, step: 10 },
 	border: { min: 40, max: 250, step: 10 },
+	row: { min: 28, max: 48, step: 1 },
+	sidebar: { min: 200, max: 300, step: 4 },
+	content: { min: 600, max: 1440, step: 20 },
+	hairline: { min: 5, max: 20, step: 5 },
+	iconStroke: { min: 100, max: 300, step: 25 },
+	speed: { min: 50, max: 150, step: 5 },
 }
 const clampField = (field: NumberField, value: number) => Math.min(ranges[field].max, Math.max(ranges[field].min, Math.round(value)))
 
@@ -64,7 +73,11 @@ const targetId = (t: ColorTarget) =>
 const sameTarget = (a: ColorTarget | null, b: ColorTarget) => a !== null && targetId(a) === targetId(b)
 
 const PreviewView = Schema.Literals(["both", "light", "dark"])
-const ExportTab = Schema.Literals(["stylex", "source", "install"])
+/** What the stages show: real screens, or the spec sheet the design language makes. */
+const StageShow = Schema.Literals(["screens", "sheet"])
+type StageShow = typeof StageShow.Type
+const ChoiceField = Schema.Literals(["serif", "elevation", "curve"])
+const ExportTab = Schema.Literals(["stylex", "css", "source", "install"])
 type ExportTab = typeof ExportTab.Type
 
 const Notice = Schema.Struct({ id: Schema.Number, text: Schema.String })
@@ -77,6 +90,7 @@ const ThemeEditorModel = Schema.Struct({
 	redo: Schema.Array(ThemeSpec),
 	editing: Schema.NullOr(ColorTarget),
 	view: PreviewView,
+	show: StageShow,
 	narrow: Schema.Boolean,
 	sheet: Schema.Boolean,
 	exporting: Schema.Boolean,
@@ -89,6 +103,9 @@ type ThemeEditorModel = typeof ThemeEditorModel.Type
 
 const ThemeEditorMessage = UiSchema.TaggedEnum({
 	PickedPreset: { preset: PresetId },
+	PickedLanguage: { language: Language },
+	PickedChoice: { field: ChoiceField, value: Schema.String },
+	PickedShow: { show: StageShow },
 	PickedGray: { gray: GrayFamily },
 	PickedFont: { font: Schema.String },
 	ClickedColor: { target: ColorTarget },
@@ -199,7 +216,7 @@ const SaveTheme = Command.make("ThemeEditor.SaveTheme", { args: { code: Schema.N
 
 const CopyLink = Command.make("ThemeEditor.CopyLink", { args: { code: Schema.String }, mode: "switch" }, ({ code }) =>
 	Effect.tryPromise({
-		try: () => navigator.clipboard.writeText(`${location.origin}/themes?theme=${code}`),
+		try: () => navigator.clipboard.writeText(`${location.origin}/themes/editor?theme=${code}`),
 		catch: () => "ClipboardUnavailable" as const,
 	}).pipe(
 		Effect.match({
@@ -283,6 +300,7 @@ const initialModel: ThemeEditorModel = {
 	redo: [],
 	editing: null,
 	view: "both",
+	show: "screens",
 	narrow: false,
 	sheet: false,
 	exporting: false,
@@ -657,7 +675,33 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 		})
 	const percent = (n: number) => `${n}%`
 
+	const language = languageOf(spec)
+	const choice = <V extends string>(id: string, label: string, field: typeof ChoiceField.Type, value: V, options: ReadonlyArray<V>, labelOf: (v: V) => string) =>
+		h.div.attrs(sx(styles.group)).children(
+			h.label.attrs({ for: id, ...sx(styles.groupLabel) }).children(label),
+			Select(h).attrs({ id, value }).on("change", ({ value: picked }) => M.PickedChoice({ field, value: picked })).children(
+				options.map((option) => h.option.key(option).attrs({ value: option, selected: option === value ? "" : undefined }).children(labelOf(option))),
+			),
+		)
+	const px = (n: number) => `${n}px`
+
 	return h.div.attrs(sx(styles.controls, inSheet && styles.controlsInSheet)).children(
+		Section(h, "Design language", h.div.attrs({ role: "group", "aria-label": "Design language", ...sx(styles.presets) }).children(
+			languagePresets.map((p) => {
+				const t = deriveTokens(p.spec)
+				return h.button.key(p.id)
+					.attrs({ type: "button", "aria-pressed": language === p.id ? "true" : "false", ...sx(styles.preset, language === p.id && styles.presetOn) })
+					.on("click", M.PickedLanguage({ language: p.id }))
+					.children(
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.presetDots) }).children(
+							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.surface.canvas.light))),
+							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.surface.accent.light))),
+							h.span.attrs(sx(styles.dot, styles.fill(t.surface.canvas.dark))),
+						),
+						h.span.attrs(sx(styles.presetName)).children(p.label),
+					)
+			}),
+		)),
 		Section(h, "Presets", h.div.attrs({ role: "group", "aria-label": "Presets", ...sx(styles.presets) }).children(
 			presets.map((p) => {
 				const t = deriveTokens(p.spec)
@@ -806,6 +850,23 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 				h.span.attrs(sx(styles.small)).children(`Headings ${tokens.font.xl} and ${tokens.font.xxl}`),
 			),
 			slider("scale", "Size contrast", percent, [{ value: 100 }]),
+			choice("theme-serif", "Serif", "serif", spec.serif, SerifChoice.literals, (v) => serifLabels[v]),
+		]),
+
+		Section(h, "Layout", [
+			slider("row", "Row height", px, [{ value: 30, label: "Dense" }, { value: 36 }, { value: 44, label: "Roomy" }]),
+			slider("sidebar", "Sidebar", px, [{ value: 240 }]),
+			slider("content", "Content width", px, [{ value: 708, label: "Page" }, { value: 1200, label: "Wide" }]),
+			slider("hairline", "Hairline", (n) => `${n / 10}px`, [{ value: 5 }, { value: 10 }, { value: 15 }, { value: 20 }]),
+		]),
+
+		Section(h, "Elevation", choice("theme-elevation", "Style", "elevation", spec.elevation, ElevationStyle.literals, (v) => elevationLabels[v])),
+
+		Section(h, "Icons", slider("iconStroke", "Stroke", (n) => `${n / 100}px`, [{ value: 150 }, { value: 250, label: "Bold" }])),
+
+		Section(h, "Motion", [
+			choice("theme-curve", "Curve", "curve", spec.curve, CurveChoice.literals, (v) => (v === "auto" ? `Language’s own · ${tokens.tempo.curve}` : curves[v].label)),
+			slider("speed", "Durations", (n) => `${n}% · menu ${tokens.tempo.menu}`, [{ value: 100 }]),
 		]),
 
 		Section(h, "Density", slider("density", "Spacing", percent, [{ value: 85, label: "Compact" }, { value: 100 }, { value: 115, label: "Roomy" }])),
@@ -844,7 +905,7 @@ const ExportButtons = (h: H) => [
 
 const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 	const code = encodeSpec(model.spec)
-	const link = `https://uicontext.com/themes?theme=${code}`
+	const link = `https://uicontext.com/themes/editor?theme=${code}`
 	const file = styleXFile(model.spec, tokens, link)
 	const item = registryItem(file)
 	const download = (name: string, text: string, kind: string, label: string) =>
@@ -867,6 +928,7 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 				value: model.exportTab,
 				items: [
 					{ value: "stylex", label: "StyleX theme" },
+					{ value: "css", label: "CSS variables" },
 					{ value: "source", label: "Token source" },
 					{ value: "install", label: "Install" },
 				],
@@ -882,6 +944,11 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 									download(themeFileName, file, "text/typescript", "Download"),
 								),
 								CodeBlock(h, { key: "stylex", props: { source: file, label: themeFileName, numbered: true, fold: 0 } }),
+							]
+							: tab === "css"
+							? [
+								h.p.attrs(sx(styles.exportLead)).children("Every role as a plain custom property, for a stylesheet or another framework."),
+								CodeBlock(h, { key: "css", props: { source: cssVariables(themeValuesOf(tokens, model.spec)), label: "CSS variables", lang: "css", fold: 0 } }),
 							]
 							: tab === "source"
 							? [
@@ -942,6 +1009,20 @@ export const ThemeEditor = ThemeEditorDef.make({
 				const { model: next, id } = noticed({ ...result.model, editing: null }, `${found.label} applied. Undo to go back.`)
 				return $.set(next).run(save(found.spec)).run(WaitBeforeClearNotice.make({ id }))
 			}
+			case "PickedLanguage": {
+				const found = languagePresets.find((p) => p.id === message.language)
+				if (found === undefined || sameSpec(found.spec, model.spec)) return model
+				const result = committed(model, found.spec)
+				const { model: next, id } = noticed({ ...result.model, editing: null }, `${found.label} applied. Undo to go back.`)
+				return $.set(next).run(save(found.spec)).run(WaitBeforeClearNotice.make({ id }))
+			}
+			case "PickedChoice": {
+				const decoded = message.field === "serif" ? Schema.decodeUnknownOption(SerifChoice)(message.value)
+					: message.field === "elevation" ? Schema.decodeUnknownOption(ElevationStyle)(message.value)
+					: Schema.decodeUnknownOption(CurveChoice)(message.value)
+				return Option.match(decoded, { onNone: () => model, onSome: (value) => commit({ ...model.spec, [message.field]: value }) })
+			}
+			case "PickedShow": return { ...model, show: message.show }
 			case "PickedGray": return commit({ ...model.spec, gray: message.gray })
 			case "PickedFont":
 				return Option.match(Schema.decodeUnknownOption(FontChoice)(message.font), {
@@ -997,6 +1078,8 @@ export const ThemeEditor = ThemeEditorDef.make({
 		const tokens = deriveTokens(model.spec)
 		const report = contrastReport(tokens)
 		const vars = customProperties(tokens)
+		const language = languagePresets.find((p) => p.id === languageOf(model.spec))
+		const sheetValues = themeValuesOf(tokens, model.spec, language === undefined || language.id === "default" ? "Your theme" : language.label)
 		const href = fonts[model.spec.font].href
 		const notice = h.p.attrs({ role: "status", "aria-live": "polite", ...sx(styles.notice) }).children(model.notice?.text ?? "")
 		const stage = (mode: "light" | "dark") =>
@@ -1005,7 +1088,15 @@ export const ThemeEditor = ThemeEditorDef.make({
 				h.div
 					.attrs({ "data-theme-stage": mode, ...sx(scheme[mode], styles.stage) })
 					.onMount(ApplyTheme({ vars, href }))
-					.children(ThemeGallery(h, { key: mode, props: { scheme: mode } })),
+					.children(
+						model.show === "sheet"
+							? SpecSheet(h, {
+								values: sheetValues,
+								mode,
+								signature: ThemeSignature(h, { key: `${mode}:${sheetValues.signature}`, props: { signature: sheetValues.signature } }),
+							})
+							: ThemeGallery(h, { key: mode, props: { scheme: mode } }),
+					),
 			)
 		return h.div.attrs(sx(styles.page)).onMount(WatchLayout({})).children(
 			model.narrow
@@ -1019,8 +1110,19 @@ export const ThemeEditor = ThemeEditorDef.make({
 				h.div.attrs(sx(styles.intro)).children(
 					h.div.onMount(ReadSavedTheme({})).children(
 						h.h1.attrs(sx(styles.title)).children("Themes"),
-						h.p.attrs(sx(styles.lede)).children("Pick a preset, then set your brand’s colors, type and shape. Every screen below follows, in light and dark. Export a StyleX theme when it looks right."),
+						h.p.attrs(sx(styles.lede)).children("Start from a design language, then set your brand’s colors, type, shape, density and motion. Every screen and the spec sheet follow, in light and dark. Export a StyleX theme when it looks right."),
 					),
+					SegmentedControl(h, {
+						key: "show",
+						label: "Show",
+						size: "sm",
+						value: model.show,
+						options: [
+							{ value: "screens", label: "Screens" },
+							{ value: "sheet", label: "Spec sheet" },
+						],
+						onPick: (value) => M.PickedShow({ show: value === "sheet" ? "sheet" : "screens" }),
+					}),
 					SegmentedControl(h, {
 						key: "view",
 						label: "Preview",
@@ -1035,7 +1137,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 					}),
 				),
 				h.div.attrs(sx(styles.stagesFrame)).children(
-					h.div.attrs(sx(styles.stages, model.view === "both" ? styles.stagesBoth : styles.stagesOne)).children(stage("light"), stage("dark")),
+					h.div.attrs(sx(styles.stages, model.view === "both" && model.show === "screens" ? styles.stagesBoth : styles.stagesOne)).children(stage("light"), stage("dark")),
 				),
 			),
 			h.div.attrs(sx(styles.bar)).children(
