@@ -8,6 +8,7 @@ import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { Actor } from "../domain/Actor.ts"
 import { formatTime, relativeTime } from "../domain/Time.ts"
 import { mirrorInRtl } from "../Direction.ts"
@@ -296,7 +297,13 @@ const styles = stylex.create({
 		lineHeight: 1.5,
 		overflowWrap: "anywhere",
 	},
-	link: { color: color.muted, textUnderlineOffset: 2 },
+	link: {
+		color: color.muted,
+		textUnderlineOffset: 2,
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
 	earlier: {
 		alignSelf: "flex-start",
 		minHeight: { default: 24, "@media (pointer: coarse)": density.control },

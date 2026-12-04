@@ -356,6 +356,7 @@ const styles = stylex.create({
 	notSent: { color: color.danger, fontWeight: 500 },
 	inlineButton: {
 		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control },
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

@@ -119,6 +119,8 @@ const styles = stylex.create({
 		display: "grid",
 		minWidth: 0,
 		flexGrow: 1,
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
+		alignContent: "center",
 		padding: 0,
 		borderWidth: 0,
 		backgroundColor: "transparent",

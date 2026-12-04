@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
 import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, isContainer, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
 import { direction, inlineKey } from "../Direction.ts"
@@ -266,6 +267,9 @@ const styles = stylex.create({
 		borderWidth: 0,
 		backgroundColor: "transparent",
 		color: color.faint,
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		cursor: "pointer",
 		// a closed chevron points toward the end of the line
 		rotate: { default: "0deg", ":dir(rtl)": "180deg" },
@@ -298,6 +302,9 @@ const styles = stylex.create({
 		flexShrink: 0,
 		width: { default: 22, "@media (pointer: coarse)": 32 },
 		height: 22,
+		// a finger gets 44px around it
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.tag} - 2px)`,

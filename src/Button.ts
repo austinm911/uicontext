@@ -19,6 +19,8 @@ const styles = stylex.create({
 		justifyContent: "center",
 		gap: space.sm,
 		flexShrink: 0,
+		// on a touch screen a short label or a lone icon still gets a whole target
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: "transparent",

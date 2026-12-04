@@ -781,7 +781,11 @@ const place = stylex.create({
 	top: (top: string) => ({ insetBlockStart: top }),
 	cells: (columns: string) => ({ gridTemplateColumns: columns }),
 	area: (column: string, row: string) => ({ gridColumn: column, gridRow: row }),
+	// on a touch screen the all-day row ends in a lane of its own for a new event, below the bars, so
+	// a tap meant for a bar never starts an event and a tap there always does
+	allDayLanes: (rows: number) => ({ gridTemplateRows: { default: null, [COARSE]: `repeat(${rows}, auto) ${density.control}` } }),
 })
+const touchLane = stylex.create({ cell: { gridRow: { default: null, [COARSE]: "-2 / -1" } } })
 
 /** Each choice color as an event's tint, its edge and its text. */
 const tints = stylex.create({
@@ -1115,11 +1119,12 @@ export const TimeGrid = Html.component({
 			)
 
 			const hiddenByDay = days.map((_, i) => bars.filter((b) => b.lane >= shownLanes && b.from <= i && i <= b.to).length)
-			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate) }).children(
+			const allDayRows = shownLanes + (hiddenByDay.some((n) => n > 0) ? 1 : 0)
+			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(allDayRows)) }).children(
 				days.map((day, i) => (editable
-					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.area(`${i + 1}`, "1 / -1")) })
+					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.area(`${i + 1}`, "1 / -1"), touchLane.cell) })
 						.on("click", TimeGridMessage.ClickedAllDay({ date: day }))
-					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.area(`${i + 1}`, "1 / -1"))))),
+					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.area(`${i + 1}`, "1 / -1"), touchLane.cell)))),
 				bars.filter((b) => b.lane < shownLanes).map((b) => {
 					const o = b.occurrence
 					return (primary ? h.button.key(`bar-${o.id}`).ref(EventButton.at(o.id)) : h.button.key(`bar-${o.id}`)).attrs({

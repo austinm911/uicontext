@@ -154,6 +154,7 @@ const styles = stylex.create({
 	actions: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	action: {
 		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
+		minInlineSize: { default: null, "@media (pointer: coarse)": density.control },
 		paddingInline: space.lg,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",

@@ -286,6 +286,9 @@ export const blockStyles = stylex.create({
 	},
 	mention: {
 		paddingInline: "0.15em",
+	// a page linked on its own line is a whole target to a finger
+	position: { default: null, "@media (pointer: coarse)": "relative" },
+	"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		borderRadius: corner.tag,
 		color: color.fg,
 		fontWeight: 500,

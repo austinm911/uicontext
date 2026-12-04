@@ -213,7 +213,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sources: { display: "flex", flexDirection: "column", gap: space.sm },
-	summary: { fontSize: font.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer", width: "fit-content" },
+	summary: { display: { default: null, "@media (pointer: coarse)": "flex" }, alignItems: "center", minBlockSize: { default: null, "@media (pointer: coarse)": density.control }, fontSize: font.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer", width: "fit-content" },
 	notice: { margin: 0, fontSize: font.sm, color: color.danger },
 	refused: { color: color.muted },
 	idle: { margin: 0, fontSize: font.sm, color: color.muted },

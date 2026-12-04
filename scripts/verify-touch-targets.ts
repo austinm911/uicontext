@@ -68,7 +68,7 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 	}
 	/** an absolutely positioned pseudo-element's box, against its containing block's padding box: the
 	 * element's own, or the nearest positioned ancestor's for a link stretched over its card */
-	const pseudo = (el: Element, which: "::before" | "::after"): Box | undefined => {
+	const pseudo = (el: Element, which: "::before" | "::after"): { box: Box; block: Element } | undefined => {
 		const s = getComputedStyle(el, which)
 		if (s.content === "none" || s.content === "normal" || s.display === "none" || s.pointerEvents === "none") return undefined
 		if (s.position !== "absolute") return undefined
@@ -83,7 +83,7 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 		const right = !Number.isNaN(ri) ? pad.right - ri : !Number.isNaN(w) ? left + w : Number.NaN
 		const top = !Number.isNaN(t) ? pad.top + t : !Number.isNaN(b) && !Number.isNaN(h) ? pad.bottom - b - h : Number.NaN
 		const bottom = !Number.isNaN(b) ? pad.bottom - b : !Number.isNaN(h) ? top + h : Number.NaN
-		return [left, right, top, bottom].some(Number.isNaN) ? undefined : { left, top, right, bottom }
+		return [left, right, top, bottom].some(Number.isNaN) ? undefined : { box: { left, top, right, bottom }, block }
 	}
 	/** the label a tap on also reaches the control: one that wraps it or names it with `for` */
 	const labelOf = (el: HTMLElement): HTMLElement | undefined => {
@@ -91,15 +91,27 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 		return labels?.[0] ?? undefined
 	}
 	/** a link that sits in a line of text */
+	/** a link in running text: it flows inline among words of its own block, not as an item in a row */
 	const inProse = (el: HTMLElement) => {
-		if (el.tagName !== "A" || !getComputedStyle(el).display.startsWith("inline") || getComputedStyle(el).display === "inline-flex") return false
-		const block = el.parentElement
-		return block !== null && (block.textContent ?? "").trim().length > (el.textContent ?? "").trim().length + 1
+		if (el.tagName !== "A" || !getComputedStyle(el).display.startsWith("inline")) return false
+		// the line it sits in, past any inline wrappers (a <strong>, a <span>)
+		let block = el.parentElement
+		while (block !== null && getComputedStyle(block).display === "inline") block = block.parentElement
+		if (block === null || !/^(block|list-item|inline-block|table-cell)$/u.test(getComputedStyle(block).display)) return false
+		const words = [...block.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && /\p{L}{2}/u.test(n.textContent ?? ""))
+		return words.length > 0 || [...block.querySelectorAll(":scope > :not(a)")].some((n) => getComputedStyle(n).display === "inline" && /\p{L}{2}/u.test(n.textContent ?? ""))
 	}
-	const clipOf = (el: Element): Box => {
+	/** what the ancestors that clip leave of a box: from the parent, or from the element itself */
+	// A hit area may run past the edge of a canvas (`data-canvas`) and the frame that rounds it: the
+	// reader pans to bring a pin at the edge into reach, so only what's drawn there has to show.
+	const clipOf = (el: Element, self = false, hit = false): Box => {
 		let clip: Box = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity }
-		for (let a = el.parentElement; a !== null; a = a.parentElement) {
+		let canvas: Box | undefined
+		const same = (x: Box, y: Box) => Math.abs(x.left - y.left) < 1 && Math.abs(x.right - y.right) < 1 && Math.abs(x.top - y.top) < 1 && Math.abs(x.bottom - y.bottom) < 1
+		for (let a = self ? el : el.parentElement; a !== null; a = a.parentElement) {
 			const s = getComputedStyle(a)
+			if (hit && a.hasAttribute("data-canvas")) canvas = boxOf(a)
+			if (canvas !== undefined && same(canvas, boxOf(a))) continue
 			if (/hidden|clip/u.test(s.overflowX) || /hidden|clip/u.test(s.overflowY)) {
 				const r = boxOf(a)
 				clip = intersect(clip, {
@@ -122,17 +134,21 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 	for (const el of targets) {
 		if (el.closest("[data-small-target], [aria-hidden=true], [inert], [hidden]") !== null) continue
 		if (!el.checkVisibility({ opacityProperty: false, visibilityProperty: true })) continue
+		// a press passes through it: not a target here
+		if (getComputedStyle(el).pointerEvents === "none") continue
 		const drawn = boxOf(el)
 		const label = labelOf(el)
 		// a visually hidden field is drawn by its label
 		if ((width(drawn) <= 2 || height(drawn) <= 2) && label === undefined) continue
 		if (inProse(el)) continue
 		/** a box grown by its absolutely positioned pseudo-elements */
+		// an absolutely positioned pseudo-element is clipped from its containing block outward, not by
+		// a clipping box between (a line-clamped label doesn't cut a card-wide link)
 		const grown = (part: HTMLElement) => {
-			let box = boxOf(part)
+			let box = intersect(boxOf(part), clipOf(part, false, true))
 			for (const which of ["::before", "::after"] as const) {
 				const extra = pseudo(part, which)
-				if (extra !== undefined) box = union(box, extra)
+				if (extra !== undefined) box = union(box, intersect(extra.box, clipOf(extra.block, true, true)))
 			}
 			return box
 		}
@@ -140,9 +156,12 @@ const measure = (args: { readonly roots: ReadonlyArray<string>; readonly minimum
 		const seen = intersect(drawn, clip)
 		// cut off by a clipping ancestor: scrolled away, or a slide not showing
 		if (width(seen) < width(drawn) - 1 || height(seen) < height(drawn) - 1) continue
-		const hit = intersect(grown(el), clip)
+		// a visually hidden control (a slider's range input) takes presses on what draws it: its parent
+		const s = getComputedStyle(el)
+		const hidden = /rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/u.test(s.clip) || /inset\(50%\)/u.test(s.clipPath)
+		const hit = hidden && el.parentElement !== null ? grown(el.parentElement) : grown(el)
 		// a tap on the control or on its label: either can be the big one
-		const area = label === undefined ? hit : [hit, intersect(grown(label), clipOf(label))].sort((x, y) => Math.min(width(y), height(y)) - Math.min(width(x), height(x)))[0]!
+		const area = label === undefined ? hit : [hit, grown(label)].sort((x, y) => Math.min(width(y), height(y)) - Math.min(width(x), height(x)))[0]!
 		measured.push({ el, drawn, hit })
 		if (width(area) < minimum - 0.5 || height(area) < minimum - 0.5) {
 			small.push({ what: describe(el), size: `${Math.round(width(area))}×${Math.round(height(area))}` })

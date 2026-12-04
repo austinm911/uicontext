@@ -203,6 +203,7 @@ const styles = stylex.create({
 		// side by side, so a finger gets each a whole target rather than a reach that would overlap
 		width: { default: 22, "@media (pointer: coarse)": density.control },
 		height: { default: 22, "@media (pointer: coarse)": density.control },
+		flexShrink: { default: null, "@media (pointer: coarse)": 0 },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

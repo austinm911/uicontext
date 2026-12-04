@@ -756,6 +756,8 @@ const styles = stylex.create({
 		fontWeight: 500,
 		color: "inherit",
 		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
+		// the title is a whole target to a finger: one line as tall as a row
+		lineHeight: { default: null, "@media (pointer: coarse)": density.control },
 	},
 	// the note gives way first, so the title keeps its words
 	note: {

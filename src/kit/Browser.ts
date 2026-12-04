@@ -90,7 +90,7 @@ const styles = stylex.create({
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		transform: { default: "none", ":active:not(:disabled)": `scale(${motion.press})` },
 	},
-	close: { width: { default: `calc(${density.control} - 12px)`, [coarse]: 32 }, height: { default: `calc(${density.control} - 12px)`, [coarse]: 32 } },
+	close: { width: { default: `calc(${density.control} - 12px)`, [coarse]: density.control }, height: { default: `calc(${density.control} - 12px)`, [coarse]: density.control } },
 	bar: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, paddingInline: space.sm, paddingBlock: space.xs,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
 	address: {

@@ -8,6 +8,7 @@ import { Button } from "../Button.ts"
 import { Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { Tone } from "../variants.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { Can } from "../domain/Permission.ts"
@@ -610,7 +611,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a touch target of 40px around the 22px circle
-		"::before": { content: '""', position: "absolute", inset: -9 },
+		"::before": { content: '""', position: "absolute", inset: `min(-9px, ${touchArea.reach})` },
 	},
 	// paths: side by side under a bar that joins them, or stacked in a narrow pane
 	branches: {
