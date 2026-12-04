@@ -1256,7 +1256,7 @@ const styles = stylex.create({
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.6s",
 		animationIterationCount: "infinite",
-		animationTimingFunction: "ease-in-out",
+		animationTimingFunction: motion.easeInOut,
 	},
 	pill: {
 		position: "absolute",

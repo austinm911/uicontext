@@ -1626,9 +1626,9 @@ const slideIn = stylex.keyframes({ from: { transform: "translateX(24%)", opacity
 const settleIn = stylex.keyframes({ from: { transform: "scale(0.97)", opacity: 0 }, to: { transform: "none", opacity: 1 } })
 
 const enter = stylex.create({
-	dissolve: { animationName: fadeIn, animationDuration: "240ms", animationTimingFunction: motion.easeOut },
-	slide: { animationName: { default: slideIn, "@media (prefers-reduced-motion: reduce)": fadeIn }, animationDuration: "280ms", animationTimingFunction: motion.easeOut },
-	smart: { animationName: { default: settleIn, "@media (prefers-reduced-motion: reduce)": fadeIn }, animationDuration: "260ms", animationTimingFunction: motion.easeOut },
+	dissolve: { animationName: fadeIn, animationDuration: motion.enter, animationTimingFunction: motion.easeOut },
+	slide: { animationName: { default: slideIn, "@media (prefers-reduced-motion: reduce)": fadeIn }, animationDuration: motion.slow, animationTimingFunction: motion.easeOut },
+	smart: { animationName: { default: settleIn, "@media (prefers-reduced-motion: reduce)": fadeIn }, animationDuration: motion.slow, animationTimingFunction: motion.easeOut },
 })
 
 const UndoIcon = (h: Html.H<FilePageMessage>, redo: boolean) =>
