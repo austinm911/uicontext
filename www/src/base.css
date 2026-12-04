@@ -15,6 +15,26 @@
 	font-display: swap;
 }
 
+/* Local fonts reshaped to the web fonts' metrics, so text keeps its size and line breaks while the
+   web fonts load and nothing moves when they swap in. Measured from the font files: Inter against
+   Arial (Liberation Sans has Arial's metrics), JetBrains Mono against Menlo and Courier New. */
+@font-face {
+	font-family: "Inter Fallback";
+	src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+	size-adjust: 107.35%;
+	ascent-override: 90.25%;
+	descent-override: 22.47%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "JetBrains Mono Fallback";
+	src: local("Menlo"), local("Menlo-Regular"), local("Courier New"), local("Liberation Mono");
+	size-adjust: 99.65%;
+	ascent-override: 102.36%;
+	descent-override: 30.1%;
+	line-gap-override: 0%;
+}
+
 /* Zinc neutrals, matched to the component tokens so a preview sits on the page instead of in a
    gray box. */
 :root {
@@ -54,8 +74,8 @@
 	/* on-screen movement and the press scale: both drop out for reduced motion */
 	--move: 200ms;
 	--press: .97;
-	--sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-	--mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+	--sans: "Inter Variable", "Inter", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--mono: "JetBrains Mono Variable", "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root[data-appearance="dark"] {
@@ -217,6 +237,10 @@ body {
 	font: 500 .6875rem/1.25rem var(--sans);
 	box-shadow: none;
 }
+/* index.html marks Apple platforms on <html> before the first paint, so the button shows ⌘K from the
+   start instead of swapping it in for Ctrl K when the page hydrates. */
+:root[data-apple] .site-search button[aria-haspopup="dialog"] kbd:first-child { display: none; }
+:root[data-apple] .site-search button[aria-haspopup="dialog"] kbd:last-child { display: inline-flex; }
 
 /* ---- Phone menu sheet -------------------------------------------------------------------------- */
 
@@ -562,7 +586,7 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 /* `example.stage: "fill"`: grids, boards and other wide views span the stage. */
 .example-stage[data-stage="fill"] { padding: 1.25rem; place-items: stretch; }
 .example-stage[data-stage="fill"] .example-stage-inner > * { width: 100%; }
-.example-tools > [hidden] { display: none; }
+.example-tools > [hidden] { display: flex; visibility: hidden; }
 /* An example under the Examples heading: its title, a sentence, then Preview and Code. */
 .doc-example { display: grid; gap: .5rem; min-width: 0; scroll-margin-top: calc(var(--header-height) + 1rem); }
 .doc-example + .doc-example { margin-top: 2rem; }
@@ -589,7 +613,8 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	transition: box-shadow var(--fast) var(--ease), scale var(--fast) var(--ease);
 }
 .direction-toggle { display: flex; padding: .125rem; border: 1px solid var(--line); border-radius: .4375rem; }
-.direction-toggle[hidden] { display: none; }
+/* The Code tab hides the preview's tools but keeps their room, so the tabs don't move under the pointer. */
+.direction-toggle[hidden] { display: flex; visibility: hidden; }
 .direction-toggle button { min-width: 2.25rem; min-height: 1.5rem; padding-inline: .375rem; border: 1px solid transparent; border-radius: .3125rem; background: transparent; color: var(--muted); font: 500 .6875rem/1 var(--sans, inherit); letter-spacing: .04em; cursor: pointer; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
 .direction-toggle button:hover { color: var(--ink); }
 .direction-toggle button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
@@ -1054,6 +1079,31 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	.site-icon-action { width: 2.5rem; height: 2.5rem; }
 }
 
+/* While the next page's code loads, a thin bar over the top edge says the click registered. It is
+   fixed, so it moves nothing, and stays invisible for the first 150ms, so a quick navigation shows none. */
+.route-progress {
+	position: fixed;
+	inset-inline: 0;
+	top: 0;
+	z-index: 1000;
+	height: 2px;
+	overflow: hidden;
+	pointer-events: none;
+	animation: route-progress-in 150ms var(--ease-out) 150ms backwards;
+}
+.route-progress::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	width: 40%;
+	background: var(--ink);
+	animation: route-progress-sweep 1.1s var(--ease-in-out) infinite;
+}
+.route-progress:dir(rtl) { scale: -1 1; }
+@keyframes route-progress-in { from { opacity: 0; } }
+@keyframes route-progress-sweep { from { translate: -100% 0; } to { translate: 250% 0; } }
+
 /* ---- Motion preferences ------------------------------------------------------------------------ */
 
 /* Reduced motion keeps fades and color changes, which say what changed, and drops what travels or grows. */
@@ -1061,6 +1111,8 @@ a.icon-button:hover { background: var(--hover); color: var(--ink); border-color:
 	:root { --move: 0ms; --press: 1; }
 	*, *::before, *::after { scroll-behavior: auto !important; }
 	.site-menu { transition: none; }
+	/* a still bar, faded in, instead of the sweep */
+	.route-progress::before { width: 100%; opacity: .35; animation: none; }
 	.template-card:hover, .blocks-card:hover, .blocks-card:hover .blocks-card-body svg { translate: none; }
 	.blocks-card:hover .blocks-card-image img { scale: none; }
 	::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

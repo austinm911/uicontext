@@ -17,7 +17,7 @@ import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
-import { count, due, localDate } from "../components/format.ts"
+import { due, localDate } from "../components/format.ts"
 import { NewDealDialog } from "../components/NewDeal.ts"
 import { CrmTag, type Deal, dealFields, dealItem, isOpen, me, NewDeal, Stage, stageLabel, team, weighted } from "../domain/Crm.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
@@ -196,7 +196,9 @@ export const PipelinePageNoDeps = Html.component({
 		const dealsResult = h.queries.deals
 		const deals = AsyncResult.getOrElse(dealsResult, () => [])
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
-		const loading = !AsyncResult.isSuccess(dealsResult)
+		// the cards name each deal's company, so they wait for the companies too rather than change
+		// when the names land; companies that fail to load leave the cards without them
+		const loading = !AsyncResult.isSuccess(dealsResult) || AsyncResult.isInitial(h.queries.companies)
 		const mine = model.owner === "all" ? deals : deals.filter((d) => d.owner === model.owner)
 		// where each deal is now, counting moves still on their way
 		const live = mine.map((d) => (model.moving[d.id] === undefined ? d : { ...d, stage: model.moving[d.id]! }))
@@ -243,7 +245,9 @@ export const PipelinePageNoDeps = Html.component({
 				})
 				: h.div.attrs(sx(frame.page)).children(
 					h.div.attrs({ role: "group", "aria-label": "Pipeline summary", ...sx(styles.stats) }).children(
-						Stat(h, { label: loading ? "Open pipeline" : `Open pipeline · ${count(open.length, "deal")}`, value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
+						// one label loading or loaded: a count added on arrival wrapped it to a second line on a
+						// phone and pushed the board down; the sidebar's Deals link counts the open deals
+						Stat(h, { label: "Open pipeline", value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
 						Stat(h, { label: "Weighted forecast", value: loading ? null : Math.round(sum(open, weighted)), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
 						Stat(h, { label: "Closing this month", value: loading ? null : sum(closingThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
 						Stat(h, { label: "Won this month", value: loading ? null : sum(wonThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),

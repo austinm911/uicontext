@@ -7,6 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { addDays, addMonths, endOfMonth, epochDay, firstDayOfWeek, IsoDate, startOfMonth, startOfWeek, wallTime, zoneCity, zoneName } from "../dates/DateMath.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../FormControls.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
@@ -330,6 +331,7 @@ export const BookingPage = Html.component({
 	model: BookingPageModel,
 	message: BookingPageMessage,
 	events: BookingPageEvents,
+	reads: { direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), request: null }),
 }).make({
 	init: ($) => {
@@ -372,7 +374,7 @@ export const BookingPage = Html.component({
 			// the times come next: on a phone they sit below the month, so the picked day takes the reader there
 			ClickedDay: ({ day }) => (slots().has(day) ? $.evolve({ day, focusDay: day }).run(HtmlCommand.focus(SlotsHeading, () => Component.noop)) : $.model),
 			PressedDayKey: ({ day, key }) => {
-				const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[key]
+				const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[inlineKey(key, $.reads.direction)]
 				if (by === undefined) return key === "Enter" || key === " " ? (slots().has(day) ? $.evolve({ day, focusDay: day }) : $.model) : $.model
 				const next = addDays(day, by)
 				if (next < today) return $.model

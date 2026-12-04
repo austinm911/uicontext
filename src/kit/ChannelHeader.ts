@@ -6,6 +6,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Avatar } from "../Glyph.ts"
 import { Menu } from "../Menu.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
@@ -231,12 +232,14 @@ export const ChannelHeader = Html.component({
 	model: Schema.Null,
 	message: ChannelHeaderMessage,
 	events: ChannelHeaderEvents,
+	reads: { direction },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [HeaderAgent($)],
 	update: {
 		ClickedTab: ($, { tab }) => (tab === $.props.tab ? $.model : $.emit(ChannelHeaderEvents.RequestedTab({ tab }))),
-		PressedTabKey: ($, { key }) => {
+		PressedTabKey: ($, { key: pressed }) => {
+			const key = inlineKey(pressed, $.reads.direction)
 			const tabs = tabsOf($.props)
 			const at = Math.max(0, tabs.indexOf($.props.tab))
 			const index = key === "Home" ? 0 : key === "End" ? tabs.length - 1

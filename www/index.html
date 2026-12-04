@@ -6,6 +6,8 @@
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="manifest" href="/site.webmanifest" />
+		<!-- the text font, fetched with the page instead of after the CSS, so it is usually in before the first paint -->
+		<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
 		<script>
 			// Apply the saved or system appearance before the prerendered page paints. The only owner of
 			// data-appearance until the toggle changes it; the page markup is the same in both.
@@ -14,6 +16,9 @@
 				document.documentElement.dataset.appearance = saved === "dark" || saved === "light" ? saved
 					: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 			} catch {}
+			// Apple platforms show ⌘K in the search button from the first paint, not after hydration.
+			const platform = navigator.userAgentData?.platform ?? navigator.platform
+			if (/mac|iphone|ipad|ipod|ios/iu.test(platform)) document.documentElement.dataset.apple = ""
 		</script>
 	</head>
 	<body>

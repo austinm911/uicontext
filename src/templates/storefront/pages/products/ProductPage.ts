@@ -7,6 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { Carousel } from "../../../../Carousel.ts"
 import { Dialog } from "../../../../Dialog.ts"
+import { direction, inlineKey } from "../../../../Direction.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -215,6 +216,7 @@ export const ProductPageNoDeps = Html.component({
 	message: ProductPageMessage,
 	events: ShopPageEvents,
 	queries: { detail: { query: GetProduct, args: ({ props }) => ({ handle: props.handle }) } },
+	reads: { direction },
 	restore: (model) => ({ ...model, lightbox: false, addVisible: true, tried: false }),
 }).make({
 	init: () => ({ size: null, color: null, quantity: 1, tried: false, image: 0, lightbox: false, addVisible: true, stars: null, reviews: REVIEWS }),
@@ -252,7 +254,7 @@ export const ProductPageNoDeps = Html.component({
 			ClickedOpenLightbox: () => $.evolve({ lightbox: true }),
 			ClickedSlide: ({ index }) => $.evolve({ image: index, lightbox: true }),
 			RequestedCloseLightbox: () => $.evolve({ lightbox: false }),
-			PressedLightboxKey: ({ key }) => key === "ArrowRight" ? $.evolve({ image: (i) => (i + 1) % images }) : key === "ArrowLeft" ? $.evolve({ image: (i) => (i - 1 + images) % images }) : $.model,
+			PressedLightboxKey: ({ key }) => inlineKey(key, $.reads.direction) === "ArrowRight" ? $.evolve({ image: (i) => (i + 1) % images }) : inlineKey(key, $.reads.direction) === "ArrowLeft" ? $.evolve({ image: (i) => (i - 1 + images) % images }) : $.model,
 			ClickedLightboxStep: ({ by }) => $.evolve({ image: (i) => (i + by + images) % images }),
 			ChangedAddVisible: ({ visible }) => $.evolve({ addVisible: visible }),
 			ClickedStarFilter: ({ stars }) => $.evolve({ stars: (s) => (s === stars ? null : stars), reviews: REVIEWS }),
