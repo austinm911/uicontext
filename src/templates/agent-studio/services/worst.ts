@@ -28,7 +28,7 @@ const now = Date.parse("2026-11-30T14:00:00.000Z")
 const failingChecks: ReadonlyArray<CheckRun> = [
 	{ name: "Typecheck", status: "passed", required: true, duration: 41_000 },
 	{ name: "Benachrichtigungseinstellungen-Integrationstests", status: "failed", required: true, duration: 4_620_000, description: `NotificationPreferencesSynchronizationService › keeps per-tenant overrides: expected 1,284, received 1,283. ${longUrl}`, href: "#ci" },
-	{ name: "Lint", status: "running", required: true },
+	{ name: "Lint", status: "pending", required: true },
 	{ name: "End-to-end", status: "skipped", description: "Runs on release branches only" },
 ]
 

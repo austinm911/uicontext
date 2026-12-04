@@ -211,7 +211,7 @@ const admit = (props: TagInputProps, tags: ReadonlyArray<string>, candidates: Re
 		}
 		next.push(tag)
 	}
-	const error = full ? `Up to ${formatCount(props.max, "tag")}.` : refused.length === 1 ? refused[0]! : refused.length > 1 ? `${refused.length} weren't added: ${refused[0]!}` : null
+	const error = full ? `Up to ${formatCount(props.max ?? 0, "tag")}.` : refused.length === 1 ? refused[0]! : refused.length > 1 ? `${refused.length} weren't added: ${refused[0]!}` : null
 	return { tags: next, error }
 }
 

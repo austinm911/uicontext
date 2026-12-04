@@ -52,8 +52,8 @@ const styles = stylex.create({
 	nav: { minWidth: 0 },
 	list: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },
 	// a step above keeps its icon and a few letters before it folds into an ellipsis; on a phone it
-	// gives up more, so a long trail never runs off the screen
-	item: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 4, minWidth: "min(64px, 12vw)" },
+	// gives up more (a fifth of the trail at most), so a long trail never runs off the screen
+	item: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 4, minWidth: "min(64px, 20%)" },
 	// the page itself keeps the room: the steps above shrink four times as fast. Shrink factors stay
 	// whole (a factor under 1 left alone shrinks only part of the way), and the cap sits on the step
 	// inside, since a max-width on the item would hold it at the cap in a narrow row
@@ -96,7 +96,7 @@ const styles = stylex.create({
 		textOverflow: { default: "ellipsis", [narrow]: "clip" },
 		whiteSpace: "nowrap",
 	},
-	itemIcon: { minWidth: { default: "min(64px, 12vw)", [narrow]: "auto" } },
+	itemIcon: { minWidth: { default: "min(64px, 20%)", [narrow]: "auto" } },
 	sep: { flexShrink: 0, color: color.faint, opacity: 0.7, fontSize: font.sm, userSelect: "none" },
 })
 
