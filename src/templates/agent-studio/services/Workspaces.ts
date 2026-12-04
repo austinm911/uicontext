@@ -14,7 +14,7 @@ import { worstRepos, worstWorkspaces } from "./worst.ts"
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
 // Workspaces are live: `list` and `watch` stream every change, so rows, turns and panes move as the
-// agents work. To use your backend, implement `Workspaces` and point `WorkspacesLive` at your Layer.
+// agents work. To use your backend, implement `Workspaces` and provide its Layer as `WorkspacesBackend`.
 
 export interface NewWorkspace {
 	readonly repo: string
@@ -682,5 +682,14 @@ const wantsFixture = (): "worst" | "empty" | undefined => {
 	return fixture === "worst" || fixture === "empty" ? fixture : undefined
 }
 
-/** The implementation the app runs. Swap in your runner's Layer here. */
-export const WorkspacesLive = Workspaces.sample
+/**
+ * Your runner, for the studio to build `Workspaces` from: provide it once at the app's root,
+ * `Layer.succeed(WorkspacesBackend, Layer.effect(Workspaces, makeMyRunner))`, and every page uses
+ * it, with no edit to this file. The sample runs until one is provided.
+ */
+export const WorkspacesBackend: Context.Reference<Layer.Layer<Workspaces>> = Context.Reference<Layer.Layer<Workspaces>>("agent-studio/WorkspacesBackend", {
+	defaultValue: () => Workspaces.sample,
+})
+
+/** The implementation the app runs: the `WorkspacesBackend` provided at the root, or the sample. */
+export const WorkspacesLive: Layer.Layer<Workspaces> = Layer.unwrap(Effect.map(Effect.service(WorkspacesBackend), (backend) => backend))
