@@ -70,7 +70,10 @@ import { app } from "./app.ts"
 
 app.run()`
 
-const html = `<div id="app"></div>
+const html = `<!-- in <head>: the app paints to a phone's edges and keeps clear of its notch -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+
+<div id="app"></div>
 <script type="module" src="/src/entry.ts"></script>`
 
 const newAppTree = `my-app/

@@ -57,7 +57,7 @@ export const MailIcon = <M>(h: Html.H<M>, name: MailIconName, size = 16, filled 
 export const styles = stylex.create({
 	icon: { flexShrink: 0, display: "block" },
 	// 40px on touch screens, where a fingertip needs the room
-	iconButton: { flexShrink: 0, color: { default: color.muted, ":hover": color.fg },
+	iconButton: { flexShrink: 0, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		minWidth: { default: null, "@media (pointer: coarse)": 40 }, minHeight: { default: null, "@media (pointer: coarse)": 40 } },
 	on: { color: color.caution },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: radius.sm,
@@ -66,7 +66,7 @@ export const styles = stylex.create({
 	chipText: { overflow: "hidden", textOverflow: "ellipsis" },
 	chipDot: { width: 6, height: 6, borderRadius: radius.full, flexShrink: 0, backgroundColor: "var(--label)" },
 	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: -4, padding: 0, borderWidth: 0, borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.muted, cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	kbd: { fontFamily: font.sans, fontSize: font.xs, color: color.faint },
 	press: { transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,

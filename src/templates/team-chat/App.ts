@@ -174,7 +174,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
-	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", padding: space.lg, backgroundColor: color.panel },
+	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },
 	pageTitle: { margin: 0, marginBlockEnd: space.md, fontSize: font.lg, fontWeight: 650, letterSpacing: "-0.01em" },
 	main: { display: "flex", flexDirection: "column", blockSize: "100%", minBlockSize: 0, minWidth: 0 },
 	stage: { flexGrow: 1, minBlockSize: 0 },

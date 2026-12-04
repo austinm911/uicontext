@@ -23,7 +23,7 @@ const styles = stylex.create({
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.md },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) auto", "@container (max-width: 560px)": "minmax(0, 1fr)" }, gap: space.lg, alignItems: "center",
-		padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, ":hover": color.lineStrong },
+		padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.panel, color: color.fg, textDecoration: "none", transitionProperty: "border-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},

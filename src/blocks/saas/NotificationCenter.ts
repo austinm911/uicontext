@@ -109,7 +109,7 @@ const styles = stylex.create({
 		// null here would drop the placement's own anchor(right), as later styles win
 		insetInlineEnd: { default: "anchor(self-end)", "@media (max-width: 520px)": 8 },
 		maxWidth: "calc(100vw - 16px)",
-		maxHeight: "min(72vh, 560px)",
+		maxHeight: "min(72dvh, 560px)",
 		padding: 0,
 		display: "flex",
 		flexDirection: "column",
@@ -146,7 +146,7 @@ const styles = stylex.create({
 		// the whole row is the link's target
 		"::after": { content: '""', position: "absolute", inset: 0 },
 	},
-	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: -2, backgroundColor: { default: null, ":hover": color.hover } },
+	itemFocus: { outline: { default: "none", ":has(a:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: -2, backgroundColor: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } } },
 	sentence: { overflowWrap: "anywhere" },
 	name: { fontWeight: 600 },
 	target: { fontWeight: 500 },
@@ -161,7 +161,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

@@ -93,7 +93,7 @@ const styles = stylex.create({
 	item: {
 		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, minHeight: { default: 32, "@media (pointer: coarse)": 40 },
 		paddingInline: space.md, borderWidth: 0, borderRadius: radius.md, boxSizing: "border-box",
-		color: { default: color.muted, ":hover": color.fg },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, textAlign: "start", textDecoration: "none", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color, color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
@@ -104,7 +104,7 @@ const styles = stylex.create({
 	kbd: { flexShrink: 0, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
 	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: radius.full, textAlign: "center",
 		color: color.accentFg, backgroundColor: color.danger, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
-	ask: { color: { default: color.agent, ":hover": color.agent } },
+	ask: { color: { default: color.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.agent } } },
 })
 
 export const DocWorkspaceNoDeps = Html.component({

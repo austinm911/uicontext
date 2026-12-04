@@ -174,7 +174,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.full,
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.muted,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

@@ -139,7 +139,7 @@ const chartSource = (title: string, style: "bar" | "line", goal: boolean) => {
   .grid { stroke: #ececef; }
   .axis { fill: #66666f; font-size: 12px; font-variant-numeric: tabular-nums; }
   .mark { fill: #4f46e5; }
-  .mark:hover, .dot:hover { fill: #3730a3; }
+  @media (hover: hover) and (pointer: fine) { .mark:hover, .dot:hover { fill: #3730a3; } }
   .line { fill: none; stroke: #4f46e5; stroke-width: 2.5; stroke-linejoin: round; }
   .dot { fill: #4f46e5; stroke: #fff; stroke-width: 2; }
   .goal { stroke: #c4302b; stroke-dasharray: 4 4; }

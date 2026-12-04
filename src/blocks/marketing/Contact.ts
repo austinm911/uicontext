@@ -99,7 +99,7 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 	},
 	channelLabel: { fontSize: font.sm, color: color.muted },
-	channelValue: { fontSize: font.base, fontWeight: 550, color: color.fg, overflowWrap: "anywhere", textDecoration: { default: "none", ":hover": "underline" }, textUnderlineOffset: 3 },
+	channelValue: { fontSize: font.base, fontWeight: 550, color: color.fg, overflowWrap: "anywhere", textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, textUnderlineOffset: 3 },
 	channelDetail: { fontSize: font.sm, color: color.muted },
 	card: {
 		display: "grid",

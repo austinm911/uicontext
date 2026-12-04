@@ -99,7 +99,7 @@ const styles = stylex.create({
 	health: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	healthOption: {
 		display: "inline-flex", alignItems: "center", gap: space.xs, height: 28, paddingInline: space.md, borderRadius: radius.full, borderWidth: 1, borderStyle: "solid", borderColor: color.line,
-		backgroundColor: { default: "transparent", ":hover": color.hover }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},

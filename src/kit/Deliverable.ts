@@ -502,7 +502,7 @@ const viewer = stylex.create({
 	iconOn: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } }, color: color.fg },
 	zoom: {
 		height: 30, paddingInline: space.sm, borderWidth: 0, borderRadius: radius.md, backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
-		color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontVariantNumeric: "tabular-nums", cursor: "pointer",
+		color: color.muted, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	hideNarrow: { display: { default: "grid", "@container (max-width: 520px)": "none" } },

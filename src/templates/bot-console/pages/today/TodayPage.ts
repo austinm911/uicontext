@@ -21,7 +21,7 @@ const phone = "@container today (max-width: 639px)"
 const styles = stylex.create({
 	root: { containerName: "today", containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
 	bar: { display: { default: "none", [phone]: "flex" }, alignItems: "center", minHeight: 48, paddingInline: space.sm },
-	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	page: { display: "flex", flexDirection: "column", gap: space.xxl, width: "100%", maxWidth: 720, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
 	hello: { display: "flex", flexDirection: "column", gap: space.xs },

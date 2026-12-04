@@ -69,7 +69,7 @@ export class SaveSettings extends Command.Service<SaveSettings>()("email/SaveSet
 const styles = stylex.create({
 	tabs: { display: "flex", gap: space.xs, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md,
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, overflowX: "auto" },
-	tab: { display: "inline-flex", alignItems: "center", height: 36, paddingInline: space.md, color: { default: color.muted, ":hover": color.fg }, fontSize: font.sm, fontWeight: 500,
+	tab: { display: "inline-flex", alignItems: "center", height: 36, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, fontWeight: 500,
 		textDecoration: "none", whiteSpace: "nowrap", borderBottomWidth: 2, borderBottomStyle: "solid", borderBottomColor: "transparent", marginBottom: -1,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2 },
 	tabOn: { color: color.fg, borderBottomColor: color.fg },

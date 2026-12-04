@@ -73,7 +73,7 @@ const EventTypesAgent = Agent.contract({
 
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
-	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", minBlockSize: 0, alignContent: "start" },
+	body: { display: "grid", gap: space.xl, paddingInline: { default: space.xl, [narrow]: space.md }, paddingBlock: space.xl, overflowY: "auto", overscrollBehavior: "contain", minBlockSize: 0, alignContent: "start" },
 	heading: { margin: 0, fontSize: font.base, fontWeight: 600 },
 	list: { margin: 0, padding: 0, listStyle: "none", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: space.md },
 	card: {

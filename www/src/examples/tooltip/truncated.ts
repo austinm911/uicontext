@@ -30,7 +30,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
-		backgroundColor: { default: "transparent", ":hover": color.hover },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 })

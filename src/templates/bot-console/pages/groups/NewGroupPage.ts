@@ -43,7 +43,7 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 56, paddingInline: { default: space.xxl, [phone]: space.sm },
 		borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	title: { margin: 0, flexGrow: 1, fontSize: font.base, fontWeight: 600 },
-	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto" },
+	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	form: { display: "flex", flexDirection: "column", gap: space.xl, width: "100%", maxWidth: 560, marginInline: "auto", boxSizing: "border-box",
 		paddingInline: { default: space.xxl, [phone]: space.lg }, paddingBlock: { default: 40, [phone]: space.lg } },
 	h2: { margin: 0, fontSize: { default: font.xxl, [phone]: font.xl }, fontWeight: 650, letterSpacing: "-0.02em" },

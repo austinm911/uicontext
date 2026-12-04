@@ -12,7 +12,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 // Use SettingList for rows of switches and choices.
 
 export const settingsStyles = stylex.create({
-	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", containerType: "inline-size" },
+	body: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", containerType: "inline-size" },
 	column: {
 		display: "flex",
 		flexDirection: "column",

@@ -441,7 +441,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", justifyContent: "center", gap: space.xs, height: 30, minWidth: 30, paddingInline: space.sm,
 		borderWidth: 0, borderRadius: radius.md,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		color: { default: color.muted, ":hover": color.fg }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, fontVariantNumeric: "tabular-nums", cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
@@ -463,7 +463,7 @@ const styles = stylex.create({
 	tocTitle: { margin: 0, marginBottom: space.sm, color: color.faint, fontSize: font.xs, fontWeight: 500 },
 	tocList: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	tocLink: {
-		display: "block", paddingBlock: space.xxs, borderRadius: radius.sm, color: { default: color.muted, ":hover": color.fg }, fontSize: font.sm, lineHeight: 1.4,
+		display: "block", paddingBlock: space.xxs, borderRadius: radius.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontSize: font.sm, lineHeight: 1.4,
 		textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},

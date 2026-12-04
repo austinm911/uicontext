@@ -402,6 +402,7 @@ const styles = stylex.create({
 		flexGrow: 1,
 		minHeight: 0,
 		overflow: "auto",
+		overscrollBehavior: "contain",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: -2,
 	},
@@ -483,7 +484,7 @@ const styles = stylex.create({
 	titleText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	titleLink: {
 		color: "inherit",
-		textDecorationLine: { default: "none", ":hover": "underline", ":focus-visible": "underline" },
+		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" }, ":focus-visible": "underline" },
 		textUnderlineOffset: 2,
 	},
 	prefix: {
@@ -511,7 +512,7 @@ const styles = stylex.create({
 		borderRadius: radius.sm,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: { default: color.line, ":hover": color.lineStrong },
+		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		backgroundColor: color.overlay,
 		boxShadow: shadow.sm,
 		fontWeight: 500,
@@ -540,13 +541,13 @@ const styles = stylex.create({
 		width: { default: 8, "@media (pointer: coarse)": 16 },
 		cursor: "ew-resize",
 		touchAction: "none",
-		backgroundColor: { default: "transparent", ":hover": color.selected },
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 	},
 	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 	edgeStart: { left: 0 },
 	// eslint-disable-next-line no-restricted-syntax -- the time axis runs left to right, as on a chart
 	edgeEnd: { right: 0 },
-	undatedOpen: { cursor: "pointer", color: { default: color.faint, ":hover": color.fg } },
+	undatedOpen: { cursor: "pointer", color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } } },
 	schedule: { textDecorationLine: "underline", textUnderlineOffset: 2 },
 	toolbar: {
 		display: "flex",
@@ -572,8 +573,8 @@ const styles = stylex.create({
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: radius.sm,
-		backgroundColor: { default: "transparent", ":hover:not(:disabled)": color.hover },
-		color: { default: color.muted, ":hover": color.fg, ":disabled": color.faint },
+		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":disabled": color.faint },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,
@@ -582,7 +583,7 @@ const styles = stylex.create({
 	},
 	toolToday: { boxShadow: `inset 0 0 0 1px ${color.line}`, color: color.fg, paddingInline: space.md },
 	segment: { height: { default: 24, "@media (pointer: coarse)": 36 } },
-	segmentOn: { backgroundColor: { default: color.overlay, ":hover:not(:disabled)": color.overlay }, color: color.fg, boxShadow: shadow.sm },
+	segmentOn: { backgroundColor: { default: color.overlay, ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.overlay } }, color: color.fg, boxShadow: shadow.sm },
 	undated: {
 		position: "absolute",
 		top: 0,

@@ -18,7 +18,7 @@ const styles = stylex.create({
 	email: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
 	tabs: { display: "flex", gap: space.xs, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line, overflowX: "auto", scrollbarWidth: "none" },
 	tab: {
-		position: "relative", display: "inline-flex", alignItems: "center", blockSize: 44, paddingInline: space.md, color: { default: color.muted, ":hover": color.fg }, textDecoration: "none",
+		position: "relative", display: "inline-flex", alignItems: "center", blockSize: 44, paddingInline: space.md, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, textDecoration: "none",
 		fontSize: font.sm, fontWeight: 500, whiteSpace: "nowrap", outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2, borderRadius: radius.sm,
 		transitionProperty: "color", transitionDuration: motion.fast,
 	},

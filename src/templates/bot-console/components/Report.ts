@@ -60,7 +60,7 @@ const styles = stylex.create({
 	sectionTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	prose: { fontSize: 15 },
 	links: { display: "flex", flexDirection: "column", gap: space.xs, margin: 0, padding: 0, listStyle: "none" },
-	link: { display: "inline-flex", alignItems: "center", gap: space.sm, color: color.info, fontSize: font.sm, textDecoration: { default: "none", ":hover": "underline" }, overflowWrap: "anywhere",
+	link: { display: "inline-flex", alignItems: "center", gap: space.sm, color: color.info, fontSize: font.sm, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } }, overflowWrap: "anywhere",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },
 	// a bar chart: one column per point, its value above and its label below
 	chart: { display: "flex", flexDirection: "column", gap: space.md, margin: 0 },

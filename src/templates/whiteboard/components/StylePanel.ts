@@ -51,7 +51,7 @@ const styles = stylex.create({
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: radius.md,
-		backgroundColor: { default: color.hover, ":hover": color.selected },
+		backgroundColor: { default: color.hover, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } },
 		color: color.fg,
 		fontFamily: "inherit",
 		fontSize: font.sm,
@@ -59,7 +59,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		scale: { default: 1, ":active": 0.97 },
 	},
-	optionOn: { backgroundColor: { default: color.selected, ":hover": color.selected }, color: color.accent, boxShadow: `inset 0 0 0 1px ${color.accent}` },
+	optionOn: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } }, color: color.accent, boxShadow: `inset 0 0 0 1px ${color.accent}` },
 	word: { width: "auto", paddingInline: space.sm },
 })
 

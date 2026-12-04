@@ -74,7 +74,7 @@ const styles = stylex.create({
 		borderWidth: 0,
 		borderRadius: radius.sm,
 		backgroundColor: "transparent",
-		color: { default: color.muted, ":hover:not(:disabled, [data-readonly])": color.fg, ":is([data-checked])": color.fg },
+		color: { default: color.muted, ":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":is([data-checked])": color.fg },
 		fontFamily: "inherit",
 		fontSize: font.sm,
 		fontWeight: 500,

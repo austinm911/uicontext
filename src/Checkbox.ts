@@ -68,7 +68,7 @@ const styles = stylex.create({
 	hover: {
 		boxShadow: {
 			default: "none",
-			":hover:not(:disabled, [data-readonly])": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+			":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)` },
 		},
 	},
 	indicator: { display: "contents" },

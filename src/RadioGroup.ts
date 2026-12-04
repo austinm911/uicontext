@@ -64,7 +64,7 @@ const styles = stylex.create({
 		opacity: { default: 1, ":disabled": 0.5 },
 		boxShadow: {
 			default: "none",
-			":hover:not(:disabled, [data-readonly])": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)`,
+			":hover:not(:disabled, [data-readonly])": { default: null, "@media (hover: hover) and (pointer: fine)": `0 0 0 3px color-mix(in srgb, ${color.fg} 6%, transparent)` },
 		},
 		transitionProperty: "background-color, border-color, box-shadow",
 		transitionDuration: motion.fast,
