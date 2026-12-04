@@ -175,7 +175,7 @@ const styles = stylex.create({
 		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 		// a finger gets 44px around the avatar
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach } },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach } },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },
 	page: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", padding: space.lg, backgroundColor: color.panel },

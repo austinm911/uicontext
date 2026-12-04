@@ -64,7 +64,7 @@ const styles = stylex.create({
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
 		// a finger gets 44px around the small circle
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		opacity: { default: 1, ":disabled": 0.5 },
 		boxShadow: {
 			default: "none",

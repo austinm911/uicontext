@@ -1106,7 +1106,7 @@ const styles = stylex.create({
 		width: { default: 20, "@media (pointer: coarse)": 28 },
 		height: 20,
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,

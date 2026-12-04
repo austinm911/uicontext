@@ -76,7 +76,7 @@ const styles = stylex.create({
 		outlineOffset: 2,
 	},
 	// a finger gets 44px around a step it can go back to
-	headButton: { cursor: "pointer", position: { default: null, "@media (pointer: coarse)": "relative" }, "::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },
+	headButton: { cursor: "pointer", position: { default: null, "@media (pointer: coarse)": "relative" }, "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },
 	headH: { flexDirection: "column", paddingInlineEnd: space.lg },
 	marker: {
 		boxSizing: "border-box",

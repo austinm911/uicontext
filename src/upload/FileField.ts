@@ -147,7 +147,7 @@ const styles = stylex.create({
 		width: { default: 26, "@media (pointer: coarse)": 36 },
 		height: { default: 26, "@media (pointer: coarse)": 36 },
 		// and a finger gets 44px around them
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

@@ -99,7 +99,7 @@ export const blockStyles = stylex.create({
 		userSelect: "none",
 	},
 	// a to-do's marker is the label of its check box: on a touch screen it takes taps 44px around
-	checkMarker: { cursor: "pointer", "::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },
+	checkMarker: { cursor: "pointer", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },
 	check: {
 		width: "1.05em",
 		height: "1.05em",

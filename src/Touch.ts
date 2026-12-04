@@ -10,7 +10,7 @@ export const touch = stylex.create({
 	target: {
 		position: { default: null, "@media (pointer: coarse)": "relative" },
 		"::after": {
-			content: { default: null, "@media (pointer: coarse)": '""' },
+			content: touchArea.content,
 			position: "absolute",
 			insetInline: touchArea.reach,
 			insetBlock: touchArea.reach,

@@ -675,7 +675,7 @@ const styles = stylex.create({
 		opacity: { default: 0, ":focus-visible": 1, [stylex.when.ancestor(":hover")]: { default: null, "@media (hover: hover) and (pointer: fine)": 1 } },
 		// a finger gets 44px around the small "+"
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	loading: { height: 28, display: "flex", alignItems: "center", color: color.faint, fontSize: font.sm },
 	empty: { paddingInline: space.md, paddingBlock: space.xs, color: color.faint, fontSize: font.sm },

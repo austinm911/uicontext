@@ -194,7 +194,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		// a finger gets 44px around it
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.muted,
 		cursor: "pointer",

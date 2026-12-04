@@ -1,6 +1,7 @@
 import { Command, Component, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand, HtmlFiles } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Schema } from "effect"
 import { Avatar } from "../Avatar.ts"
 import { buttonStyle } from "../Button.ts"
@@ -233,7 +234,7 @@ const styles = stylex.create({
 		fontWeight: 600, transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 		// a tap anywhere in the day's cell picks it
-		"::after": { content: { default: null, [COARSE]: '""' }, position: "absolute", inset: -2 },
+		"::after": { content: touchArea.content, position: "absolute", inset: -2 },
 	},
 	dayNone: { backgroundColor: { default: "transparent", [HOVER]: "transparent" }, color: color.faint, fontWeight: 400, cursor: "default", transform: "none" },
 	dayOn: { backgroundColor: { default: color.fg, [HOVER]: color.fg }, color: color.panel },

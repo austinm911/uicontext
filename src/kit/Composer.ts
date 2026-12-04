@@ -339,7 +339,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		// a finger gets 44px around the small round button
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	attachDisabled: { opacity: 0.5, cursor: "not-allowed", pointerEvents: "none" },
 	file: { position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden", clipPath: "inset(50%)" },

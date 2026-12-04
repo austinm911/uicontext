@@ -853,7 +853,7 @@ const styles = stylex.create({
 		height: { default: `calc(${density.control} - 10px)`, [coarse]: 32 },
 		// a finger gets 44px around it
 		position: { default: null, [coarse]: "relative" },
-		"::after": { content: { default: null, [coarse]: '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,

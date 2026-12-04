@@ -264,7 +264,7 @@ const styles = stylex.create({
 		placeItems: "center",
 		verticalAlign: "middle",
 		position: "relative",
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	filters: { display: "flex", flexWrap: "wrap", gap: space.xs },
 	filter: {

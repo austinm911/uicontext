@@ -456,7 +456,7 @@ const styles = stylex.create({
 		borderRadius: corner.tag,
 		// a finger gets 44px around the small word
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	status: {
 		display: "flex",

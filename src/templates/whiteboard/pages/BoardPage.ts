@@ -415,7 +415,7 @@ const styles = stylex.create({
 		// on a touch screen the faces sit a finger apart, each with 44px to tap
 		marginInlineStart: { default: -6, ":first-child": 0, "@media (pointer: coarse)": { default: 12, ":first-child": 0 } },
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 2,
 		borderStyle: "solid",

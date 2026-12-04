@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { color, font, motion, radius, screen, space } from "./tokens.stylex.ts"
 
 export const controlStyles = stylex.create({
@@ -60,7 +61,7 @@ export const controlStyles = stylex.create({
 		height: 24,
 		width: 24,
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", inset: -11 },
+		"::after": { content: touchArea.content, position: "absolute", inset: -11 },
 	},
 	input: {
 		width: "100%",

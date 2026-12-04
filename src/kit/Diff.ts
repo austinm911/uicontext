@@ -505,7 +505,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		// a finger gets 44px around the small pill
 		position: { default: null, [coarse]: "relative" },
-		"::after": { content: { default: null, [coarse]: '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	markerOpen: { borderColor: color.info, color: color.info },
 	markerResolved: { opacity: 0.6 },

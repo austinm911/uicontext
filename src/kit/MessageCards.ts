@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Schema } from "effect"
 import { formatBytes } from "../domain/Upload.ts"
 import { sx } from "../Sx.ts"
@@ -121,7 +122,7 @@ const styles = stylex.create({
 		overflowWrap: "anywhere",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		borderRadius: corner.tag,
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", inset: 0 },
+		"::after": { content: touchArea.content, position: "absolute", inset: 0 },
 	},
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.45, color: color.muted, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
 	thumb: { inlineSize: 72, blockSize: 72, borderRadius: `calc(${corner.card} - 4px)`, objectFit: "cover", backgroundColor: color.raised },

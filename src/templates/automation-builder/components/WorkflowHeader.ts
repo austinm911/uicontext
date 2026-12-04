@@ -23,7 +23,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2, overflowWrap: "anywhere",
 		// a finger gets 44px of height on the one-line name
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: 0, insetBlock: touchArea.reach } },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: 0, insetBlock: touchArea.reach } },
 	right: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", columnGap: space.lg, rowGap: space.xs },
 	aside: { display: "flex", alignItems: "center", gap: space.sm, paddingBottom: space.sm },
 	tabs: { display: "flex", gap: space.lg, alignSelf: "end" },

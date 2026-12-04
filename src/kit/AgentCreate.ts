@@ -97,7 +97,7 @@ const styles = stylex.create({
 		transitionProperty: "transform, box-shadow", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		// a finger gets 44px around the small dot
 		position: { default: null, "@media (pointer: coarse)": "relative" },
-		"::after": { content: { default: null, "@media (pointer: coarse)": '""' }, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		transform: { default: "none", ":active": `scale(${motion.press})` },
 	},
 	shape: {
