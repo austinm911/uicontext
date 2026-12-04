@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AuditLog, type AuditEntry } from "../../../../src/kit/Audit.ts"
 import { ana, ben } from "../_shared/workspace.ts"

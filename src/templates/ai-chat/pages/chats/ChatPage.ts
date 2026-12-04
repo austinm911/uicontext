@@ -1,5 +1,5 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, Router, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Duration, Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -386,8 +386,8 @@ const styles = stylex.create({
 	close: {
 		display: "grid",
 		placeItems: "center",
-		width: { default: density.control, "@media (pointer: coarse)": 40 },
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		width: density.control,
+		height: density.control,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

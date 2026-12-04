@@ -1,6 +1,6 @@
-import { Command, Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
-import { Menu, VirtualList, VirtualListScrollTo } from "@effect/ui-kit"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
+import { Menu, VirtualList, VirtualListScrollTo } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -27,7 +27,8 @@ import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { showToast, ToastProvider } from "../Toast.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "../tokens.stylex.ts"
-import { collectionTouch } from "./collection.stylex.ts"
+import { collectionTouch, tableLead } from "./collection.stylex.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { RestoreCollectionFocus } from "./CollectionFocus.ts"
 import { filterItems } from "./Filter.ts"
 import { Peek } from "./Peek.ts"
@@ -293,7 +294,8 @@ const NONE = ":none"
 const COLUMN_DRAG = "application/x-uicontext-column"
 /** the header row's id, for focus */
 const HEADER = ":header"
-const LEAD = 76
+/** the lead column's width: wider on a touch screen, where its checkbox and tools are finger-sized */
+const leadOf = (props: { readonly openable?: boolean | undefined }) => (props.openable === true ? tableLead.openable : tableLead.width)
 const MIN_WIDTH = 72
 const ADD_WIDTH = 44
 const GROUP_HEIGHT = 36
@@ -370,7 +372,7 @@ const layoutOf = (props: TableProps, collapsed: ReadonlyArray<string>): Layout =
 		key: TITLE,
 		property: titlePropertyOf(props),
 		width: widths[TITLE] ?? props.title?.width ?? 280,
-		left: `${LEAD}px`,
+		left: leadOf(props),
 	}
 	const shown = visibleFields(props.fields, view)
 	const frozen = Math.max(0, Math.min(shown.length, Math.floor(view.frozen ?? 0)))
@@ -379,7 +381,7 @@ const layoutOf = (props: TableProps, collapsed: ReadonlyArray<string>): Layout =
 		title,
 		...shown.map((property, n) => {
 			const width = widths[property.key] ?? kindWidth[property.kind]
-			const left = n < frozen ? `calc(${LEAD + edge}px + ${titleWidth(title.width)})` : undefined
+			const left = n < frozen ? `calc(${leadOf(props)} + ${edge}px + ${titleWidth(title.width)})` : undefined
 			if (n < frozen) edge += width
 			return { key: property.key, property, width, left }
 		}),
@@ -421,7 +423,7 @@ const layoutOf = (props: TableProps, collapsed: ReadonlyArray<string>): Layout =
 		cells: columns.map((c) => c.key),
 		row: new Map(entries.flatMap((e) => (e._tag === "Row" ? [e.item.id] : [])).map((id, n) => [id, n])),
 		frozen,
-		frozenEdge: `calc(${LEAD + edge}px + ${titleWidth(title.width)})`,
+		frozenEdge: `calc(${leadOf(props)} + ${edge}px + ${titleWidth(title.width)})`,
 	}
 	layouts.set(props.records, { key: cacheKey, fields: props.fields, layout })
 	return layout
@@ -1006,7 +1008,8 @@ const styles = stylex.create({
 		top: 0,
 		zIndex: 2,
 		boxSizing: "border-box",
-		height: 32,
+		// its bottom border sits outside the 44px a finger gets
+		height: { default: 32, "@media (pointer: coarse)": `calc(${density.control} + 1px)` },
 		paddingInline: space.md,
 		textAlign: "start",
 		fontWeight: 500,
@@ -1063,7 +1066,7 @@ const styles = stylex.create({
 	tdInRange: { backgroundColor: `color-mix(in srgb, ${color.info} 14%, ${color.panel})` },
 	stretching: { userSelect: "none" },
 	/** keeps a focused cell clear of the sticky header and frozen columns as it scrolls into view */
-	scrollPad: (edge: string) => ({ scrollPaddingInlineStart: edge, scrollPaddingBlockStart: 32 }),
+	scrollPad: (edge: string) => ({ scrollPaddingInlineStart: edge, scrollPaddingBlockStart: { default: 32, "@media (pointer: coarse)": density.control } }),
 	footerTools: { display: "flex", gap: space.xs, marginInlineStart: "auto" },
 	footerButton: {
 		height: `calc(${density.control} - 8px)`,
@@ -1079,11 +1082,12 @@ const styles = stylex.create({
 	},
 	frozenTitle: {
 		position: "sticky",
-		insetInlineStart: LEAD,
+		insetInlineStart: tableLead.width,
 		zIndex: 1,
 		// fixed shape: a line and a soft shadow, so what scrolls beneath reads as beneath
 		boxShadow: `1px 0 0 ${color.line}, 6px 0 8px -6px color-mix(in srgb, ${color.fg} 22%, transparent)`,
 	},
+	frozenTitleOpenable: { insetInlineStart: tableLead.openable },
 	thFrozen: { zIndex: 3 },
 	resizer: {
 		position: "absolute",
@@ -1098,8 +1102,11 @@ const styles = stylex.create({
 	},
 	headerMenu: {
 		flexShrink: 0,
-		width: 20,
+		// a touch screen has no hover to show it, so there it's an unseen 28px target with 44px around it
+		width: { default: 20, "@media (pointer: coarse)": 28 },
 		height: 20,
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -1192,7 +1199,9 @@ const styles = stylex.create({
 	// The default height on a touch screen from the first paint. The server can't know the pointer, and
 	// the list sizes each row from MeasurePointer's answer, so a cell taller than the row stretches it
 	// before that answer comes and the rows don't grow under the reader.
-	tdCoarse: { height: { default: 32, "@media (pointer: coarse)": 40 } },
+	tdCoarse: { height: { default: 32, "@media (pointer: coarse)": density.control } },
+	// a row a finger can hit, whatever height the table asks for
+	tdTouch: { height: { default: null, "@media (pointer: coarse)": density.control } },
 	rowSelected: { backgroundColor: color.selected },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowTools: { display: "flex", alignItems: "center", gap: space.xxs },
@@ -1263,15 +1272,29 @@ const styles = stylex.create({
 	inputNumber: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 	lead: {
 		boxSizing: "border-box",
-		width: LEAD,
-		paddingInline: space.sm,
+		width: tableLead.width,
+		// on a touch screen the checkbox and each tool fill a 44px column of their own
+		paddingInline: { default: space.sm, "@media (pointer: coarse)": 0 },
 		color: color.faint,
 		fontSize: font.xs,
 		textAlign: "start",
 	},
+	leadOpenable: { width: tableLead.openable },
 	leadInner: { display: "flex", alignItems: "center", justifyContent: "space-between", height: "100%" },
 	// the row number and the checkbox share one slot: the checkbox shows on hover, focus or selection
-	slot: { display: "grid", placeItems: "center", width: 22 },
+	slot: { display: "grid", placeItems: "center", width: { default: 22, "@media (pointer: coarse)": density.control }, height: { default: null, "@media (pointer: coarse)": "100%" } },
+	// the header's checkbox: a fingertip reaches it like a row's
+	headHit: {
+		display: "inline-flex",
+		verticalAlign: { default: null, "@media (pointer: coarse)": "middle" },
+		position: "relative",
+		// on a touch screen it fills the lead's first 44px column, as a row's checkbox does
+		alignItems: "center",
+		justifyContent: "center",
+		width: { default: null, "@media (pointer: coarse)": density.control },
+		height: { default: null, "@media (pointer: coarse)": density.control },
+		"::after": { content: '""', position: "absolute", inset: collectionTouch.slotInset },
+	},
 	// a fingertip reaches the row's checkbox anywhere within 40px of it, not only on the 13px box
 	hit: {
 		position: "relative",
@@ -1300,8 +1323,9 @@ const styles = stylex.create({
 	check: { margin: 0, accentColor: color.accent, flexShrink: 0 },
 	open: {
 		flexShrink: 0,
-		width: 18,
-		height: 18,
+		// on a touch screen the glyph sits in a whole target; the button draws nothing more there
+		width: { default: 18, "@media (pointer: coarse)": density.control },
+		height: { default: 18, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -1370,7 +1394,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		width: "max-content",
-		height: `calc(${density.row} - 4px)`,
+		height: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": density.row },
 		paddingInline: space.lg,
 		borderWidth: 0,
 		backgroundColor: "transparent",
@@ -2351,15 +2375,17 @@ export const Table = Html.component({
 			...menuOptions.map((o) => ({ value: o.value, label: o.label, checked: isChosen(o.value) })),
 		]
 		const targetCount = model.shortcut?.targets.length ?? 1 + model.targets.length
+		// the lead column's width is the theme's (wider on a touch screen); 0 here stands in for it
 		const widths = [
-			LEAD,
+			0,
 			...layout.columns.map((c) => widthOf(model, c)),
 			...(props.addColumn === undefined ? [] : [ADD_WIDTH]),
 		]
 		// the title column narrows on a phone, so the table's width is the rest plus the title's
 		const titlePixels = widthOf(model, layout.columns[0]!)
-		const tableWidth = `calc(${widths.reduce((total, width) => total + width, 0) - titlePixels}px + ${titleWidth(titlePixels)})`
-		const rowHeight = props.rowHeight ?? (model.coarse ? 40 : 32)
+		const tableWidth = `calc(${leadOf(props)} + ${widths.reduce((total, width) => total + width, 0) - titlePixels}px + ${titleWidth(titlePixels)})`
+		// a finger needs 44px, whatever height the table asks for (tdTouch draws it before this is known)
+		const rowHeight = Math.max(props.rowHeight ?? 32, model.coarse ? 44 : 0)
 		const allSelected = selectable && layout.order.length > 0 && selected.size === layout.order.length
 		const peekRecord = model.peek === null ? undefined : layout.byId.get(model.peek)
 
@@ -2429,19 +2455,21 @@ export const Table = Html.component({
 				.attrs({
 					role: "columnheader",
 					"aria-label": "Row",
-					...sx(styles.th, styles.lead, styles.frozenLead, styles.thFrozen),
+					...sx(styles.th, styles.lead, props.openable === true && styles.leadOpenable, styles.frozenLead, styles.thFrozen),
 				})
 				.children(
 					selectable &&
-						h.input
-							.attrs({
-								type: "checkbox",
-								tabindex: "-1",
-								"aria-label": "Select all rows",
-								...sx(styles.check),
-							})
-							.checked(allSelected)
-							.on("click", TableMessage.ClickedSelectAll()),
+						h.label.attrs(sx(styles.headHit)).children(
+							h.input
+								.attrs({
+									type: "checkbox",
+									tabindex: "-1",
+									"aria-label": "Select all rows",
+									...sx(styles.check),
+								})
+								.checked(allSelected)
+								.on("click", TableMessage.ClickedSelectAll()),
+						),
 				),
 			...layout.columns.map((column, i) => {
 				const at = sorts.findIndex((s) => s.key === column.key)
@@ -2463,6 +2491,7 @@ export const Table = Html.component({
 						...sx(
 							styles.th,
 							i === 0 && styles.frozenTitle,
+							i === 0 && props.openable === true && styles.frozenTitleOpenable,
 							i === 0 && styles.thFrozen,
 							i > 0 && column.left !== undefined && styles.frozenField,
 							i > 0 && column.left !== undefined && styles.stickAt(column.left),
@@ -2612,7 +2641,7 @@ export const Table = Html.component({
 		)
 
 		const colgroup = h.colgroup.children(
-			...widths.map((width, i) => h.col.key(String(i)).attrs(sx(styles.width(i === 1 ? titleWidth(width) : `${width}px`)))),
+			...widths.map((width, i) => h.col.key(String(i)).attrs(sx(styles.width(i === 0 ? leadOf(props) : i === 1 ? titleWidth(width) : `${width}px`)))),
 		)
 
 		if (props.loading === true) {
@@ -2760,6 +2789,7 @@ export const Table = Html.component({
 						isFocus && lockNote !== undefined && styles.anchor(lockAnchor),
 						styles.td,
 						isTitle && styles.frozenTitle,
+						isTitle && props.openable === true && styles.frozenTitleOpenable,
 						!isTitle && column.left !== undefined && styles.frozenField,
 						!isTitle && column.left !== undefined && styles.stickAt(column.left),
 						!isTitle && index === layout.frozen && styles.frozenEdge,
@@ -2888,6 +2918,7 @@ export const Table = Html.component({
 										styles.td,
 										styles.tdEditing,
 										column.key === TITLE && styles.frozenTitle,
+										column.key === TITLE && props.openable === true && styles.frozenTitleOpenable,
 										column.key !== TITLE && column.left !== undefined && styles.frozenField,
 										column.key !== TITLE && column.left !== undefined && styles.stickAt(column.left),
 									),
@@ -2926,7 +2957,7 @@ export const Table = Html.component({
 							.children(
 								h.td
 									.key(":lead")
-									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, styles.frozenLead, props.rowHeight === undefined && styles.tdCoarse) })
+									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, props.openable === true && styles.leadOpenable, styles.frozenLead, props.rowHeight === undefined ? styles.tdCoarse : styles.tdTouch) })
 									// the row number puts focus on the row's first cell; its checkbox selects
 									.on("click", TableMessage.ClickedRowNumber({ item: item.id }))
 									.children(

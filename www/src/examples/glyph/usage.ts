@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { GlyphView } from "../../../../src/Glyph.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 

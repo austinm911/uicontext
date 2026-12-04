@@ -1,4 +1,4 @@
-import { Command, Mount } from "@effect/ui"
+import { Command, Mount } from "effect/ui"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 
 // Saved progress: a long form or a wizard keeps what was typed in the browser, so a reload, a closed

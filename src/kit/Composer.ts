@@ -1,6 +1,7 @@
-import { Component, Mount, Subscription, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, Mount, Subscription, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
@@ -279,7 +280,7 @@ const styles = stylex.create({
 	optionKind: { color: color.faint, fontSize: font.xs },
 	optionPath: { fontFamily: font.mono, fontSize: font.sm, fontWeight: 400 },
 	optionGlyph: { display: "grid", placeItems: "center", flexShrink: 0, width: 22, height: 22, color: color.muted, fontSize: 16, lineHeight: 1 },
-	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+	broadcast: { display: "inline-flex", alignItems: "center", gap: space.sm, minWidth: 0, minBlockSize: { default: 28, "@media (pointer: coarse)": density.control },
 		color: color.muted, fontSize: font.sm, cursor: "pointer" },
 	broadcastBox: { flexShrink: 0, width: 15, height: 15, margin: 0, accentColor: color.accent, cursor: "pointer" },
 	broadcastLabel: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -312,7 +313,7 @@ const styles = stylex.create({
 	refusal: { margin: 0, fontSize: font.sm, color: color.danger },
 	select: {
 		appearance: "none",
-		height: `calc(${density.control} - 4px)`,
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInlineStart: space.sm,
 		paddingInlineEnd: 24,
 		backgroundImage: `linear-gradient(45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px)), linear-gradient(-45deg, transparent calc(50% - .75px), ${color.muted} calc(50% - .75px), ${color.muted} calc(50% + .75px), transparent calc(50% + .75px))`,
@@ -341,6 +342,8 @@ const styles = stylex.create({
 		cursor: "pointer",
 		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
+		// a finger gets 44px around the small round button
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	attachDisabled: { opacity: 0.5, cursor: "not-allowed", pointerEvents: "none" },
 	file: { position: "absolute", width: 1, height: 1, opacity: 0, overflow: "hidden", clipPath: "inset(50%)" },
@@ -417,8 +420,8 @@ const styles = stylex.create({
 		display: "inline-grid",
 		placeItems: "center",
 		flexShrink: 0,
-		minInlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		minInlineSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: corner.control,

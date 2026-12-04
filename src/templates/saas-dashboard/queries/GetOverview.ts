@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { CustomersTag, Overview, OverviewArgs } from "../domain/Dashboard.ts"
 import { Dashboard } from "../services/Dashboard.ts"
 

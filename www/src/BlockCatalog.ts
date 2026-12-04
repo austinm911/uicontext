@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { blockCategories, blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"

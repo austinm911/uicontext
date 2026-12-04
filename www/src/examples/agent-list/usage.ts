@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { AgentList, AgentRow } from "../../../../src/kit/AgentList.ts"
 import { formatStamp } from "../../../../src/domain/Time.ts"
 import type { Persona } from "../../../../src/kit/Persona.ts"

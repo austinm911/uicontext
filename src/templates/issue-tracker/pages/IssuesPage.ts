@@ -1,5 +1,5 @@
-import { Command, Component, Mount, Router, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
+import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
+import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -18,7 +18,7 @@ import { Empty, Skeleton } from "../../../kit/States.ts"
 import { Timeline } from "../../../kit/Timeline.ts"
 import { sx } from "../../../Sx.ts"
 import { Toaster } from "../../../Toast.ts"
-import { color, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { color, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
 import { commandOf, navigationCommands } from "../commands.ts"
 import { PageEvents, scopeIssues } from "../components/scope.ts"
@@ -127,7 +127,7 @@ const styles = stylex.create({
 	// a container, so the hints hide on a narrow page from the first paint, before ObserveLayout reports
 	footer: { flexShrink: 0, containerType: "inline-size", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
 	summary: {
-		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: 36, paddingInline: space.xl, cursor: "pointer",
+		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: { default: 36, "@media (pointer: coarse)": density.row }, paddingInline: space.xl, cursor: "pointer",
 		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,

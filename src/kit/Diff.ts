@@ -1,11 +1,12 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { contract } from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
+import { touchArea } from "../touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 
@@ -320,8 +321,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		flexShrink: 0,
-		width: { default: 24, [coarse]: 40 },
-		height: { default: 24, [coarse]: 40 },
+		width: { default: 24, [coarse]: density.control },
+		height: { default: 24, [coarse]: density.control },
 		marginInlineStart: { default: -4, [coarse]: -12 },
 		padding: 0,
 		borderWidth: 0,
@@ -442,7 +443,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.xs,
-		minHeight: { default: `calc(${density.control} - 4px)`, [coarse]: 40 },
+		minHeight: { default: `calc(${density.control} - 4px)`, [coarse]: density.control },
 		paddingInline: space.xs,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -502,6 +503,9 @@ const styles = stylex.create({
 		cursor: "pointer",
 		verticalAlign: "top",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		// a finger gets 44px around the small pill
+		position: { default: null, [coarse]: "relative" },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	markerOpen: { borderColor: color.info, color: color.info },
 	markerResolved: { opacity: 0.6 },
@@ -1077,6 +1081,7 @@ export const Diff = Html.component({
 					tabindex: current ? "0" : "-1",
 					"aria-label": `Comment on line ${ref.line}${ref.side === "before" ? " of the old version" : ""}`,
 					title: "Comment on this line",
+					"data-small-target": "one on every code line, and lines sit 21px apart",
 					...sx(styles.addComment, addVisible.on),
 				})
 				.on("click", DiffMessage.ClickedAddComment(ref))
@@ -1464,7 +1469,7 @@ const fileStyles = stylex.create({
 		alignItems: "center",
 		gap: space.sm,
 		width: "100%",
-		minHeight: { default: 30, "@media (pointer: coarse)": 40 },
+		minHeight: { default: 30, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		borderWidth: 0,
 		borderRadius: corner.tag,
@@ -1508,7 +1513,7 @@ const fileStyles = stylex.create({
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	segment: {
-		minHeight: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
+		minHeight: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

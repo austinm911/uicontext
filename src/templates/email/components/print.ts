@@ -1,4 +1,4 @@
-import { Command, Component } from "@effect/ui"
+import { Command, Component } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { displayName, type Thread } from "../domain/Mail.ts"
 import { fullTime } from "./format.ts"

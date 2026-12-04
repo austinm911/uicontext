@@ -1,7 +1,7 @@
-import { UiSchema } from "@effect/ui"
-import type { View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Avatar as KitAvatar } from "@effect/ui-kit"
+import { UiSchema } from "effect/ui"
+import type { View } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Avatar as KitAvatar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatCount, formatNumber, initials } from "./domain/Format.ts"
@@ -212,7 +212,7 @@ const groupStyles = stylex.create({
 	boxXl: { minInlineSize: 64, blockSize: 64, fontSize: font.lg },
 	list: { margin: 0, padding: space.xs, listStyle: "none", minInlineSize: 220, maxBlockSize: 320, overflowY: "auto", overscrollBehavior: "contain" },
 	heading: { margin: 0, paddingInline: space.md, paddingBlock: space.sm, fontSize: font.xs, fontWeight: 600, color: color.muted },
-	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: `calc(${corner.control} - 2px)` },
+	row: { display: "flex", alignItems: "center", gap: space.md, minBlockSize: { default: `calc(${density.row} - 4px)`, "@media (pointer: coarse)": density.row }, paddingInline: space.md, borderRadius: `calc(${corner.control} - 2px)` },
 	name: { minInlineSize: 0, flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: font.base, color: color.fg },
 	status: { flexShrink: 0, fontSize: font.sm, color: color.muted },
 	rest: { paddingInline: space.md, paddingBlock: space.sm, fontSize: font.sm, color: color.muted },

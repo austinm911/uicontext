@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 
 // Every screen of the CRM has a URL. Build links with `CrmRoute.print`, never by hand: under a base

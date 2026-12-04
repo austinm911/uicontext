@@ -1,15 +1,15 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Badge } from "../../../../src/Badge.ts"
 import { Button } from "../../../../src/Button.ts"
 import { PageHeader } from "../../../../src/PageHeader.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { color, density, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 44rem)" },
 	crumbs: { display: "flex", gap: space.xs, fontSize: font.sm, color: color.muted },
-	link: { color: "inherit" },
+	link: { color: "inherit", display: { default: null, "@media (pointer: coarse)": "inline-flex" }, alignItems: "center", minBlockSize: { default: null, "@media (pointer: coarse)": density.control } },
 	facts: { margin: 0, display: "flex", flexWrap: "wrap", columnGap: space.lg, rowGap: space.xxs, fontSize: font.sm, color: color.muted },
 })
 

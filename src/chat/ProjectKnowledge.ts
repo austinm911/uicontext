@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -225,8 +225,8 @@ const styles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
-		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 40 },
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

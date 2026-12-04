@@ -1,5 +1,5 @@
-import { HtmlCommand } from "@effect/ui/html"
-import { Story } from "@effect/ui/testing"
+import { HtmlCommand } from "effect/ui/html"
+import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, it } from "vitest"
 import { encodeConditions, StepPanel, StepPanelEvents, type StepPanelProps } from "../src/kit/StepPanel.ts"

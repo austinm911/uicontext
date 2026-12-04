@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Menu as KitMenu, type MenuItem as KitMenuItem } from "@effect/ui-kit"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Menu as KitMenu, type MenuItem as KitMenuItem } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "./Button.ts"
@@ -183,9 +183,9 @@ const styles = stylex.create({
 	chevronIcon: { width: 14, height: 14, flexShrink: 0 },
 	triggerOpen: { backgroundColor: color.hover },
 	// a menu button with words is a full touch target on a phone
-	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	touchTarget: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	// 24px by pointer, 40px by touch
-	xs: { height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 }, minWidth: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 40 }, paddingInline: 0, borderRadius: `calc(${corner.control} - 2px)`, fontSize: font.sm, color: color.faint },
+	xs: { height: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control }, minWidth: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": density.control }, paddingInline: 0, borderRadius: `calc(${corner.control} - 2px)`, fontSize: font.sm, color: color.faint },
 	// the browser's popover box, reset: the popup inside carries the look
 	positioner: {
 		margin: 0,
@@ -228,7 +228,7 @@ const styles = stylex.create({
 		gap: space.md,
 		width: "100%",
 		// rows a finger can hit on a touch screen
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		height: density.control,
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
@@ -246,7 +246,7 @@ const styles = stylex.create({
 	gutter: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, flexShrink: 0, color: color.fg },
 	entryLabel: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// a row with a description grows to two lines
-	entryTall: { height: "auto", minHeight: { default: density.control, "@media (pointer: coarse)": 40 }, alignItems: "flex-start", paddingBlock: space.sm },
+	entryTall: { height: "auto", minHeight: density.control, alignItems: "flex-start", paddingBlock: space.sm },
 	entryText: { display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minWidth: 0 },
 	description: { color: color.muted, fontSize: font.sm, lineHeight: 1.35, whiteSpace: "normal" },
 	shortcut: { flexShrink: 0, color: color.faint, fontFamily: "inherit", fontSize: font.xs, letterSpacing: "0.04em" },

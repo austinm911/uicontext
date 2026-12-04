@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { AgentConfirmPreview } from "../../../../src/agent/AgentConfirm.ts"
 
 // The first of the three steps this example asks for, drawn at rest under its trigger.

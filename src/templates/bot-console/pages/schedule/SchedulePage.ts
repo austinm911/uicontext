@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, Component, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import * as Agent_ from "../../../../agent/Agent.ts"
@@ -9,7 +9,7 @@ import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { nextRun } from "../../../../kit/ScheduledTasks.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { fill } from "../../components/tint.ts"
 import { Bot, nextRunOf, Routine, routineLine, type Run, timeZone } from "../../domain/Bot.ts"
@@ -89,7 +89,7 @@ const styles = stylex.create({
 	nextAt: { display: { default: "block", [phone]: "none" }, minWidth: 96, color: color.muted, fontSize: font.xs, fontVariantNumeric: "tabular-nums", textAlign: "end" },
 	controls: { display: "flex", alignItems: "center", gap: space.md, justifySelf: "end" },
 	run: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 30, "@media (pointer: coarse)": 40 }, paddingInline: space.md, borderRadius: corner.pill,
+		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 30, "@media (pointer: coarse)": density.control }, paddingInline: space.md, borderRadius: corner.pill,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: { default: color.panel, [fine]: { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, opacity: { default: 1, ":disabled": 0.5 },

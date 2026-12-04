@@ -1,4 +1,4 @@
-import { Locator, TestHost } from "@effect/ui/testing"
+import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
 import { addDays } from "../../src/dates/DateMath.ts"

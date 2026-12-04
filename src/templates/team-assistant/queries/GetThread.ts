@@ -1,4 +1,4 @@
-import { Query } from "@effect/ui"
+import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { ChannelNotFound, MessagesTag, ThreadDetail } from "../domain/Team.ts"
 import { Team } from "../services/Team.ts"

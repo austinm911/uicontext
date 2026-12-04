@@ -1,5 +1,5 @@
-import { Html } from "@effect/ui/html"
-import { DirectionProvider } from "@effect/ui-kit"
+import { Html } from "effect/ui/html"
+import { DirectionProvider } from "effect/ui/kit"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"

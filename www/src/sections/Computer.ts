@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { ComputerView, type ComputerViewProps } from "../../../src/kit/Computer.ts"
 import { PaneSwitcher } from "../../../src/kit/Shell.ts"

@@ -1,5 +1,5 @@
-import { Component, UiSchema, Validation } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, UiSchema, Validation } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Option, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -751,7 +751,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		minBlockSize: { default: `calc(${density.control} + 2px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.control} + 2px)`, "@media (pointer: coarse)": density.control },
 		paddingInline: space.lg,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
@@ -825,8 +825,8 @@ const styles = stylex.create({
 	remove: {
 		display: "inline-grid",
 		placeItems: "center",
-		inlineSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
-		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 40 },
+		inlineSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
+		blockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.pill,

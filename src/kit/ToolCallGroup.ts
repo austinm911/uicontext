@@ -1,12 +1,12 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { formatNumber, middleTruncate } from "../domain/Format.ts"
 import { RunStatus } from "../domain/Run.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "../IconStroke.ts"
 
@@ -130,7 +130,7 @@ const styles = stylex.create({
 		alignSelf: "flex-start",
 		paddingBlock: space.xs,
 		maxInlineSize: "100%",
-		minBlockSize: { default: 28, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: 28, "@media (pointer: coarse)": density.control },
 		paddingInline: space.sm,
 		marginInlineStart: `calc(-1 * ${space.sm})`,
 		borderWidth: 0,

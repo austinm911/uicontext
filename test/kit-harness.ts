@@ -1,5 +1,5 @@
-import { Html, HtmlServer } from "@effect/ui/html"
-import { TestHost } from "@effect/ui/testing"
+import { Html, HtmlServer } from "effect/ui/html"
+import { TestHost } from "effect/ui/testing"
 import { Effect, Layer, type Scope } from "effect"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"

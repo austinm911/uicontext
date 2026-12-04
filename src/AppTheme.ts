@@ -1,4 +1,4 @@
-import { Command } from "@effect/ui"
+import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { type ColorPair, colorValues } from "./tokenValues.ts"
 import { choice, color, font, priority, status } from "./tokens.stylex.ts"

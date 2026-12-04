@@ -1,8 +1,9 @@
-import type { Html } from "@effect/ui/html"
-import { Switch as KitSwitch } from "@effect/ui-kit"
+import type { Html } from "effect/ui/html"
+import { Switch as KitSwitch } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import type { FieldControlAttrs } from "./FormControls.ts"
 import { type Style, sx } from "./Sx.ts"
+import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // Switch: turns a setting on or off at once, with no Save to press (use a Checkbox for a choice a form
@@ -19,7 +20,7 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.md,
-		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": 40 },
+		minBlockSize: { default: `calc(${density.row} - 8px)`, "@media (pointer: coarse)": density.row },
 		color: color.fg,
 		fontSize: font.base,
 		lineHeight: 1.4,
@@ -47,7 +48,7 @@ const styles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: { default: color.selected, ":is([data-checked])": color.accent },
 		cursor: { default: "pointer", ":disabled": "not-allowed", ":is([data-readonly])": "default" },
-		"::after": { content: '""', position: "absolute", inset: "-8px -4px" },
+		"::after": { content: '""', position: "absolute", insetBlock: `min(-8px, ${touchArea.reach})`, insetInline: `min(-4px, ${touchArea.reach})` },
 		opacity: { default: 1, ":disabled": 0.5 },
 		transitionProperty: "background-color, border-color, transform",
 		transitionDuration: motion.base,

@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type FlowPath, FlowStep, ROOT, FlowDiagram } from "../../../src/kit/FlowDiagram.ts"
 import { Section } from "../Section.ts"

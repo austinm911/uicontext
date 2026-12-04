@@ -1,4 +1,4 @@
-import { Route } from "@effect/ui"
+import { Route } from "effect/ui"
 import { Schema } from "effect"
 import { createAppTheme } from "./ui/uicontext/components/AppTheme.ts"
 import { createApp } from "./ui/uicontext/components/app/createApp.ts"

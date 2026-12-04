@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import type { ComputerControl } from "../../../../src/kit/Computer.ts"
 import { ComputerView } from "../../../../src/kit/Computer.ts"
 

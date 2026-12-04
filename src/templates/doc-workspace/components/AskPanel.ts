@@ -1,5 +1,5 @@
-import { Command, Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Command, Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -162,7 +162,7 @@ const styles = stylex.create({
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs },
 	followUps: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	followUp: {
-		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 28, "@media (pointer: coarse)": 40 }, maxWidth: "100%",
+		display: "inline-flex", alignItems: "center", gap: space.xs, minHeight: { default: 28, "@media (pointer: coarse)": density.control }, maxWidth: "100%",
 		paddingInline: space.md, borderWidth: 0, borderRadius: corner.pill, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.lineStrong}`,
 		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer",

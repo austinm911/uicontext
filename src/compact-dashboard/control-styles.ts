@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "../touch.stylex.ts"
 import { color, font, motion, radius, screen, space } from "./tokens.stylex.ts"
 
 export const controlStyles = stylex.create({
@@ -50,11 +51,18 @@ export const controlStyles = stylex.create({
 		},
 		color: color.danger,
 	},
-	md: { height: 32, paddingInline: space.control },
-	sm: { height: 28, paddingInline: space.control, fontSize: font.control },
-	icon: { height: 32, width: 32 },
-	iconSm: { height: 28, width: 28 },
-	iconXs: { height: 24, width: 24 },
+	// a finger needs 44px: on a touch screen every size is at least that, and the smallest icon
+	// button keeps its drawing and reaches past it instead
+	md: { height: { default: 32, "@media (pointer: coarse)": 44 }, paddingInline: space.control },
+	sm: { height: { default: 28, "@media (pointer: coarse)": 44 }, paddingInline: space.control, fontSize: font.control },
+	icon: { height: { default: 32, "@media (pointer: coarse)": 44 }, width: { default: 32, "@media (pointer: coarse)": 44 } },
+	iconSm: { height: { default: 28, "@media (pointer: coarse)": 44 }, width: { default: 28, "@media (pointer: coarse)": 44 } },
+	iconXs: {
+		height: 24,
+		width: 24,
+		position: { default: null, "@media (pointer: coarse)": "relative" },
+		"::after": { content: touchArea.content, position: "absolute", inset: -11 },
+	},
 	input: {
 		width: "100%",
 		minWidth: 0,
@@ -81,7 +89,7 @@ export const controlStyles = stylex.create({
 		outlineWidth: 3,
 		outlineColor: `color-mix(in oklab, ${color.danger} 20%, transparent)`,
 	},
-	line: { height: 32, paddingBlock: space.xs },
+	line: { height: { default: 32, "@media (pointer: coarse)": 44 }, paddingBlock: space.xs },
 	multiline: { fieldSizing: "content", minHeight: 64, paddingBlock: space.md },
 	field: { display: "grid", gap: space.sm },
 	callout: {

@@ -1,5 +1,5 @@
-import { Component, Query, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Component, Query, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { Bubble, BubbleGroup, ThreadEvent } from "../../../../src/kit/Messaging.ts"
 
 // your words in ink on the end side, the agent's in gray, and what happened as a quiet line

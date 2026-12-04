@@ -1,8 +1,8 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Resizable } from "../../../../src/Resizable.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, density, font, radius, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -24,7 +24,8 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	body: { margin: 0, fontSize: font.base, lineHeight: 1.6, color: color.muted, maxInlineSize: "65ch" },
 	folders: { padding: space.md, display: "grid", gap: space.xs, alignContent: "start", fontSize: font.sm },
-	folder: { color: color.muted, textDecoration: "none", paddingBlock: space.xs, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	// a finger gets a whole row
+	folder: { color: color.muted, textDecoration: "none", paddingBlock: { default: space.xs, "@media (pointer: coarse)": 0 }, lineHeight: { default: null, "@media (pointer: coarse)": density.control }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })
 
 const mail = [

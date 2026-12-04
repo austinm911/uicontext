@@ -1,11 +1,11 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Actor, ActorKind } from "../domain/Actor.ts"
 import { formatTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 
 // K-ATTRIB: who did this, for whom, and who approved it, under any outward action or AI-made change:
 // "Sent by Scout on behalf of Ana · approved by Ben", "Ana via the API", "Routine: Monday
@@ -71,10 +71,18 @@ const styles = stylex.create({
 		fontWeight: 500,
 		textDecoration: "none",
 	},
-	nameLink: { textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	nameLink: {
+		textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
+		// a finger gets the control height; the margin keeps the line where it was
+		paddingBlock: { default: null, "@media (pointer: coarse)": `calc((${density.control} - 1lh) / 2)` },
+		marginBlock: { default: null, "@media (pointer: coarse)": `calc((1lh - ${density.control}) / 2)` },
+	},
 	agent: { color: color.agent },
 	dot: { color: color.faint },
 	link: {
+		// a finger gets the control height; the margin keeps the line where it was
+		paddingBlock: { default: null, "@media (pointer: coarse)": `calc((${density.control} - 1lh) / 2)` },
+		marginBlock: { default: null, "@media (pointer: coarse)": `calc((1lh - ${density.control}) / 2)` },
 		color: color.muted,
 		textDecoration: "underline",
 		textUnderlineOffset: 2,

@@ -1,4 +1,4 @@
-import { Component } from "@effect/ui"
+import { Component } from "effect/ui"
 import { starters } from "../../scripts/starters.ts"
 
 /** A template's root: it brings its own in-memory router, and its manifest says what props it takes. */

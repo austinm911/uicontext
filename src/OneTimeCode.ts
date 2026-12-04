@@ -1,5 +1,5 @@
-import type { Html } from "@effect/ui/html"
-import { OTPField } from "@effect/ui-kit"
+import type { Html } from "effect/ui/html"
+import { OTPField } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Redacted } from "effect"
 import { type Style, sx } from "./Sx.ts"
@@ -18,7 +18,8 @@ const settle = stylex.keyframes({ from: { transform: "scale(0.94)" }, to: { tran
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, justifyItems: "start", minInlineSize: 0 },
 	label: { fontSize: font.sm, fontWeight: 500, color: color.fg },
-	slots: { display: "flex", alignItems: "center", inlineSize: "100%", gap: { default: space.sm, "@container (max-width: 300px)": space.xs } },
+	// tighter on a touch screen, so six boxes keep 44px each on a phone
+	slots: { display: "flex", alignItems: "center", inlineSize: "100%", gap: { default: space.sm, "@container (max-width: 300px)": space.xs, "@media (pointer: coarse)": space.xs } },
 	wrap: { containerType: "inline-size", inlineSize: "100%" },
 	slot: {
 		boxSizing: "border-box",
@@ -130,6 +131,8 @@ export const OneTimeCode = <M>(h: Html.H<M>, options: OneTimeCodeOptions<M>) => 
 					otpField.root(h.div).attrs({
 						"aria-labelledby": labelId,
 						"aria-describedby": message === undefined ? undefined : messageId,
+						// a press on any box lands on the first empty one, so a long code's narrow boxes still work
+						"data-small-target": length > 6 ? "more boxes than fit 44px each; a press goes to the first empty box" : undefined,
 						...sx(styles.slots),
 					}).children(
 						Array.from({ length }, (_, index) => [

@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -95,7 +95,9 @@ const styles = stylex.create({
 	stepNow: { color: color.fg, fontWeight: 500 },
 	stepLater: { color: color.muted },
 	output: {
-		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, paddingBlock: space.sm, paddingInline: space.sm, marginInline: `calc(-1 * ${space.sm})`,
+		display: "flex", alignItems: "center", gap: space.md, width: "100%", minWidth: 0, paddingBlock: space.sm,
+		// content-box: with its padding, a whole target on a touch screen
+		minBlockSize: { default: null, "@media (pointer: coarse)": `calc(${density.control} - 2 * ${space.sm})` }, paddingInline: space.sm, marginInline: `calc(-1 * ${space.sm})`,
 		boxSizing: "content-box", borderWidth: 0, borderRadius: corner.control, color: color.fg, fontFamily: "inherit", textAlign: "start", cursor: "pointer",
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,

@@ -1,5 +1,5 @@
-import { Command, Component, Mount, Subscription, UiSchema } from "@effect/ui"
-import { Html, HtmlFiles } from "@effect/ui/html"
+import { Command, Component, Mount, Subscription, UiSchema } from "effect/ui"
+import { Html, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -149,7 +149,7 @@ const styles = stylex.create({
 	title: { margin: 0, minWidth: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	iconButton: {
 		position: "relative", display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: density.control, [coarse]: 40 }, height: { default: density.control, [coarse]: 40 },
+		width: density.control, height: density.control,
 		padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } }, cursor: "pointer",
@@ -160,7 +160,7 @@ const styles = stylex.create({
 	on: { backgroundColor: { default: color.selected, [fine]: { default: color.selected, ":hover": color.selected } }, color: color.fg },
 	live: { position: "absolute", top: 6, insetInlineEnd: 6, width: 7, height: 7, borderRadius: corner.pill, backgroundColor: color.info, boxShadow: `0 0 0 2px ${color.panel}` },
 	stop: {
-		display: "inline-flex", alignItems: "center", gap: space.sm, flexShrink: 0, height: { default: 30, [coarse]: 40 }, paddingInline: space.md,
+		display: "inline-flex", alignItems: "center", gap: space.sm, flexShrink: 0, height: { default: 30, [coarse]: density.control }, paddingInline: space.md,
 		borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

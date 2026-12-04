@@ -1,5 +1,5 @@
-import { Command, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Command, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
@@ -13,6 +13,8 @@ const styles = stylex.create({
 		gap: space.xl,
 		inlineSize: "min(100%, 24rem)",
 		padding: space.xxl,
+		// room for six 44px boxes on a phone
+		paddingInline: { default: space.xxl, "@media (pointer: coarse)": space.lg },
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

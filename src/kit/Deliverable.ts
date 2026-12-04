@@ -1,6 +1,6 @@
-import type { View } from "@effect/ui"
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import type { View } from "effect/ui"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { contract } from "../agent/Agent.ts"
@@ -479,9 +479,10 @@ const DeliverableViewerAgent = contract({
 
 const viewer = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel, color: color.fg },
-	head: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 52, paddingInlineStart: space.lg, paddingInlineEnd: space.sm,
+	// narrow and on a touch screen, the title takes a line of its own and the whole-size buttons the next
+	head: { display: "flex", flexWrap: { default: null, "@container (max-width: 520px)": { default: null, "@media (pointer: coarse)": "wrap" } }, alignItems: "center", gap: space.sm, flexShrink: 0, minHeight: 52, paddingBlockStart: { default: null, "@container (max-width: 520px)": { default: null, "@media (pointer: coarse)": space.md } }, paddingInlineStart: space.lg, paddingInlineEnd: space.sm,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	titleBox: { display: "flex", alignItems: "baseline", gap: space.sm, flexGrow: 1, flexBasis: 0, minWidth: 0 },
+	titleBox: { display: "flex", alignItems: "baseline", gap: space.sm, flexGrow: 1, flexBasis: { default: 0, "@container (max-width: 520px)": { default: null, "@media (pointer: coarse)": "100%" } }, minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	format: { flexShrink: 0, color: color.faint, fontSize: font.sm, textTransform: "lowercase" },
 	pager: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0 },
@@ -490,7 +491,7 @@ const viewer = stylex.create({
 	tools: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: space.xxs, flexGrow: 1, flexBasis: 0, minWidth: 0 },
 	icon: {
 		display: "grid", placeItems: "center", flexShrink: 0,
-		width: { default: 32, [coarse]: 40 }, height: { default: 32, [coarse]: 40 },
+		width: { default: 32, [coarse]: density.control }, height: { default: 32, [coarse]: density.control },
 		padding: 0, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } },
 		color: { default: color.muted, [fine]: { default: color.muted, ":hover": color.fg } },
@@ -537,7 +538,7 @@ const viewer = stylex.create({
 	tabs: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 0, minHeight: `calc(${density.control} + 8px)`, paddingInline: space.sm, overflowX: "auto",
 		borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, backgroundColor: color.raised },
 	tab: {
-		display: "inline-flex", alignItems: "center", flexShrink: 0, height: { default: `calc(${density.control} - 4px)`, [coarse]: 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
+		display: "inline-flex", alignItems: "center", flexShrink: 0, height: { default: `calc(${density.control} - 4px)`, [coarse]: density.control }, paddingInline: space.md, borderWidth: 0, borderRadius: `calc(${corner.control} - 2px)`,
 		backgroundColor: { default: "transparent", [fine]: { default: "transparent", ":hover": color.hover } }, color: color.muted,
 		fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },

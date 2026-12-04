@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { ChartFormat } from "../../../../src/charts/Data.ts"
 import { formatDelta, formatShort, formatValue, tickFormatter } from "../../../../src/charts/Format.ts"

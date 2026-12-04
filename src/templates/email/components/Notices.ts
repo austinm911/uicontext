@@ -1,5 +1,5 @@
-import { Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { Subscription, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema, Stream } from "effect"
 import { closeToast, showToast, ToastProvider, ToastVariant } from "../../../Toast.ts"
 

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
 import { sx, type Style } from "../../../Sx.ts"
@@ -29,7 +29,7 @@ const styles = stylex.create({
 	},
 	stepperSm: { blockSize: density.control },
 	step: {
-		display: "grid", placeItems: "center", inlineSize: { default: 34, "@media (pointer: coarse)": 40 }, blockSize: "100%", padding: 0, borderWidth: 0,
+		display: "grid", placeItems: "center", inlineSize: { default: 34, "@media (pointer: coarse)": density.control }, blockSize: "100%", padding: 0, borderWidth: 0,
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: { default: color.fg, ":disabled": color.faint },
 		cursor: { default: "pointer", ":disabled": "not-allowed" }, fontFamily: "inherit", fontSize: font.lg,
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.easeOut,

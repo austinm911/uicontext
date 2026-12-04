@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { contract } from "../agent/Agent.ts"
@@ -181,8 +181,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		justifyContent: "center",
-		width: `calc(${density.control} - 4px)`,
-		height: `calc(${density.control} - 4px)`,
+		width: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,
@@ -1081,8 +1081,8 @@ const panelStyles = stylex.create({
 		display: "grid",
 		placeItems: "center",
 		flexShrink: 0,
-		width: { default: density.control, "@media (pointer: coarse)": 40 },
-		height: { default: density.control, "@media (pointer: coarse)": 40 },
+		width: density.control,
+		height: density.control,
 		padding: 0,
 		borderWidth: 0,
 		borderRadius: corner.control,

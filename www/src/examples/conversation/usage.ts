@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { ConversationView } from "../../../../src/kit/Conversation.ts"
 import type { ConversationMessage } from "../../../../src/kit/Conversation.ts"

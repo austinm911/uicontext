@@ -1,5 +1,5 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -8,7 +8,7 @@ import { formatTime, relativeTime } from "../domain/Time.ts"
 import { buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
-import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
@@ -213,14 +213,14 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	sources: { display: "flex", flexDirection: "column", gap: space.sm },
-	summary: { fontSize: font.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer", width: "fit-content" },
+	summary: { display: { default: null, "@media (pointer: coarse)": "flex" }, alignItems: "center", minBlockSize: { default: null, "@media (pointer: coarse)": density.control }, fontSize: font.sm, color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, cursor: "pointer", width: "fit-content" },
 	notice: { margin: 0, fontSize: font.sm, color: color.danger },
 	refused: { color: color.muted },
 	idle: { margin: 0, fontSize: font.sm, color: color.muted },
 	staleReason: { margin: 0, fontSize: font.xs, color: color.muted },
 	footer: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	// a finger needs 40px
-	touch: { minHeight: { default: null, "@media (pointer: coarse)": 40 } },
+	touch: { minHeight: { default: null, "@media (pointer: coarse)": density.control } },
 	inert: { opacity: 0.5, cursor: "default" },
 })
 

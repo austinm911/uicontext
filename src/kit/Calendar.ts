@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
+import { Component, Mount, UiSchema } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
@@ -324,8 +324,8 @@ const styles = stylex.create({
 		alignItems: "center",
 		justifyContent: "center",
 		boxSizing: "border-box",
-		height: { default: 28, [COARSE]: 40 },
-		minWidth: { default: 28, [COARSE]: 40 },
+		height: { default: 28, [COARSE]: density.control },
+		minWidth: { default: 28, [COARSE]: density.control },
 		margin: 0,
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
@@ -358,8 +358,8 @@ const styles = stylex.create({
 	},
 	dismiss: {
 		marginInlineStart: "auto",
-		minWidth: { default: 24, [COARSE]: 40 },
-		minHeight: { default: 24, [COARSE]: 40 },
+		minWidth: { default: 24, [COARSE]: density.control },
+		minHeight: { default: 24, [COARSE]: density.control },
 		borderWidth: 0,
 		padding: 0,
 		backgroundColor: "transparent",
@@ -369,7 +369,9 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	table: {
-		width: "100%",
+		// on a touch screen the month runs to the edges, so seven days fit a finger each on a phone
+		width: { default: "100%", [COARSE]: `calc(100% + ${space.lg} * 2)` },
+		marginInline: { default: null, [COARSE]: `calc(${space.lg} * -1)` },
 		flexGrow: 1,
 		tableLayout: "fixed",
 		borderCollapse: "collapse",
@@ -387,6 +389,8 @@ const styles = stylex.create({
 		position: "relative",
 		height: { default: 112, [NARROW]: 52 },
 		padding: space.xs,
+		// on a touch screen the day's button runs edge to edge, so a finger gets the whole width
+		paddingInline: { default: space.xs, [COARSE]: 0 },
 		verticalAlign: "top",
 		backgroundColor: color.panel,
 		overflow: "hidden",
@@ -402,7 +406,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		boxSizing: "border-box",
 		width: "100%",
-		minHeight: { default: 22, [NARROW]: 40 },
+		minHeight: { default: 22, [COARSE]: density.control, [NARROW]: { default: 40, [COARSE]: density.control } },
 		margin: 0,
 		marginBottom: space.xxs,
 		padding: 0,
