@@ -87,8 +87,8 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.ease,
 	},
 	roleTitle: { fontSize: font.lg, fontWeight: 550, minInlineSize: 0, overflowWrap: "anywhere" },
-	roleWhere: { gridRow: { default: 2, "@container (min-width: 768px)": "auto" }, fontSize: font.sm, color: color.muted, minInlineSize: 0 },
-	roleArrow: { display: "inline-flex", gridRow: { default: "1 / span 2", "@container (min-width: 768px)": "auto" }, gridColumn: { default: 2, "@container (min-width: 768px)": 3 }, color: color.muted, transform: { default: null, ":dir(rtl)": "scaleX(-1)" } },
+	roleWhere: { gridRow: { default: "2", "@container (min-width: 768px)": "auto" }, fontSize: font.sm, color: color.muted, minInlineSize: 0 },
+	roleArrow: { display: "inline-flex", gridRow: { default: "1 / span 2", "@container (min-width: 768px)": "auto" }, gridColumn: { default: "2", "@container (min-width: 768px)": "3" }, color: color.muted, transform: { default: null, ":dir(rtl)": "scaleX(-1)" } },
 	none: { margin: 0, padding: space.xxl, borderRadius: `calc(${corner.card} + 4px)`, backgroundColor: color.app, color: color.muted, fontSize: font.base, lineHeight: 1.6 },
 })
 

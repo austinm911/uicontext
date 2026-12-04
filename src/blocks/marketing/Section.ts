@@ -245,7 +245,7 @@ export interface SectionHeaderOptions<M> {
 	/** 1 for the page's headline (a hero), 2 by default. */
 	readonly level?: 1 | 2
 	/** Links under the lede. */
-	readonly actions?: View.Content<M>
+	readonly actions?: View.Content<M> | null
 	readonly style?: Style
 }
 
