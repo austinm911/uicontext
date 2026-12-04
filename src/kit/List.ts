@@ -97,6 +97,8 @@ export const ListColumn = Schema.Struct({
 	at: Schema.optional(Schema.Literals(["start", "end"])),
 	/** only the value's glyph, as in a dense row */
 	compact: Schema.optional(Schema.Boolean),
+	/** left out of rows on a phone-sized screen, by CSS, so a server-rendered list already has its phone height */
+	wide: Schema.optional(Schema.Boolean),
 	/** the slot's width in pixels; a number, rollup or formula field fits its widest value by default */
 	width: Schema.optional(Schema.Number),
 })
@@ -652,6 +654,8 @@ const styles = stylex.create({
 	cellPending: { opacity: 0.7 },
 	cellRefused: { boxShadow: `inset 0 0 0 1px ${color.danger}` },
 	cellCompact: { justifyContent: "center", width: 28, paddingInline: 0 },
+	// a cell and a slot are both flex boxes
+	wideOnly: { display: { default: "flex", [NARROW]: "none" } },
 	// a trailing cell is a fixed-width slot, so chips line up from row to row
 	slot: {
 		display: "flex",
@@ -1587,6 +1591,7 @@ export const List = Html.component({
 									trailing && locked !== undefined && styles.chipLocked,
 									!trailing && locked === undefined && styles.cellEditable,
 									compact && styles.cellCompact,
+									!trailing && column.wide === true && styles.wideOnly,
 									shown._tag === "Pending" && styles.cellPending,
 									shown._tag === "Refused" && styles.cellRefused,
 								),
@@ -1603,6 +1608,7 @@ export const List = Html.component({
 											editing && editor === "input"
 												? null
 												: (numericWidth(column, property, props.records, props.locale) ?? chipWidth(property.kind, compact)),
+											column.wide === true && styles.wideOnly,
 										),
 									)
 									.children(cell)
