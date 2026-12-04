@@ -442,11 +442,15 @@ const styles = stylex.create({
 		containerType: "inline-size",
 		containerName: "canvas",
 	},
-	// the bar above the board: what needs setup, and zoom
-	bar: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm, minHeight: 32 },
-	barText: { flexGrow: 1, minWidth: 0, fontSize: font.sm, color: color.muted },
+	// the bar above the board, on one line at every width: what needs setup, and zoom
+	bar: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 32 },
+	barText: { flexGrow: 1, minWidth: 0, fontSize: font.sm, color: color.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+	// a narrow pane drops the step count, so what needs setup keeps its room
+	barCount: { display: { default: "inline", [stacked]: "none" } },
 	barWarn: { color: color.fg },
+	noShrink: { flexShrink: 0 },
 	zoom: {
+		flexShrink: 0,
 		display: "inline-flex",
 		alignItems: "center",
 		borderWidth: 1,
@@ -1155,10 +1159,10 @@ export const FlowDiagram = Html.component({
 					h.p.attrs({ role: "status", ...sx(styles.barText, toFix.length > 0 && styles.barWarn) }).children(
 						toFix.length === 0
 							? `${formatCount(total, "step")}, all set up`
-							: `${formatCount(total, "step")} · ${formatCount(toFix.length, "needs", "need")} setup`,
+							: [h.span.attrs(sx(styles.barCount)).children(`${formatCount(total, "step")} · `), `${formatCount(toFix.length, "needs", "need")} setup`],
 					),
 					toFix.length > 0 &&
-						Button(h, { size: "sm" }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
+						Button(h, { size: "sm", style: styles.noShrink }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
 					h.div.attrs({ role: "group", "aria-label": "Zoom", ...sx(styles.zoom) }).children(
 						h.button
 							.attrs({ type: "button", "aria-label": "Zoom out", ...sx(styles.zoomButton) })

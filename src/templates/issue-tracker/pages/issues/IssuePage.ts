@@ -31,7 +31,7 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
@@ -341,7 +341,7 @@ export const IssuePageNoDeps = Html.component({
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
 		const position = h.props.position
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
 				onInitial: () => Skeleton(h, { label: "Loading issue", shape: "text", count: 6 }),
 				onFailure: () => Empty(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",

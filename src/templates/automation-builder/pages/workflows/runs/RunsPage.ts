@@ -18,7 +18,7 @@ import { ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain
 import { GetRun } from "../../../queries/GetRun.ts"
 import { GetWorkflow } from "../../../queries/GetWorkflow.ts"
 import { ListRuns } from "../../../queries/ListRuns.ts"
-import { runRoute, stepRoute, WorkflowRoute, workflowHref } from "../../../routes.ts"
+import { runRoute, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../../services/Workflows.ts"
 
 // `/workflows/:id/runs` and `/workflows/:id/runs/:run`: a workflow's runs, newest first, filtered by
@@ -179,7 +179,7 @@ export const RunsPageNoDeps = Html.component({
 		const selected = h.queries.run
 		if (AsyncResult.isFailure(workflow)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
+				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
 				Empty(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: home }).children("All workflows")] }),
 			)
@@ -187,7 +187,7 @@ export const RunsPageNoDeps = Html.component({
 		const title = AsyncResult.isSuccess(workflow) ? workflow.value.title : "Workflow"
 		const selectedId = h.props.run ?? runs[0]?.id ?? ""
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Workflows", href: home }, { label: title, href: workflowHref(h.props.id) }, { label: "Run history" }],
 				actions: [Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: busy ? "" : undefined })
 					.on("click", RunsPageMessage.ClickedTestWorkflow()).children(TemplateIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(busy ? "Running…" : "Test workflow"))],

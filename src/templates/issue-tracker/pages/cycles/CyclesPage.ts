@@ -16,7 +16,7 @@ import { cycleName, cycleState, cycleTotals, type Workspace } from "../../domain
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 
 // `/cycles`: the cycles on a line, the next one on top. Each shows how full it is against the
@@ -81,7 +81,7 @@ export const CyclesPageNoDeps = Html.component({
 		const loaded = AsyncResult.isSuccess(h.queries.issues) && AsyncResult.isSuccess(h.queries.workspace)
 		const cycles = [...workspace.cycles].sort((a, b) => order[cycleState(a, now)]! - order[cycleState(b, now)]! || b.number - a.number)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Cycles" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				!loaded
 					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading cycles", shape: "rows", count: 3 }))

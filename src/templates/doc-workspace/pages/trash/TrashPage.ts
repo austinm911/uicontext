@@ -11,7 +11,7 @@ import { color, font, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
-import { DocWorkspaceRoute, homeHref } from "../../routes.ts"
+import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 
@@ -89,7 +89,7 @@ export const TrashPageNoDeps = Html.component({
 		RequestedDeleteForever: ($, { page }) => $.run(DeletePageForever.make({ page })),
 	},
 	view: (h) => h.div.attrs(sx(frame.page)).children(
-		PageBar(h, { trail: [{ label: "Fieldnotes", href: homeHref() }, { label: "Trash" }] }),
+		PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Fieldnotes", href: homeHref() }, { label: "Trash" }] }),
 		h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 			h.p.attrs(sx(styles.intro)).children("Pages stay here until you delete them forever."),
 			AsyncResult.match(h.queries.trash, {

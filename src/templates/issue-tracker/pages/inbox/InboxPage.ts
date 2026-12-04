@@ -18,7 +18,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListNotifications } from "../../queries/ListNotifications.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { IssueTrackerRoute } from "../../routes.ts"
+import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
@@ -142,7 +142,7 @@ export const InboxPageNoDeps = Html.component({
 			.filter((n) => !model.cleared.includes(n.id))
 			.map((n): InboxItem => itemOf(n, byId.get(n.issue), model))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Inbox" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
 			h.div.attrs({ "data-inbox-list": "", ...sx(styles.body) }).children(Inbox(h, {
 				key: "inbox",
 				props: {

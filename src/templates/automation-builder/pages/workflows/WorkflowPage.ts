@@ -31,7 +31,7 @@ import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListVersions } from "../../queries/ListVersions.ts"
-import { runRoute, WorkflowRoute } from "../../routes.ts"
+import { runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
@@ -702,7 +702,7 @@ export const WorkflowPageNoDeps = Html.component({
 		const home = WorkflowRoute.print(WorkflowRoute.Workflows())
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
+				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
 				Empty(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: home }).children("All workflows")] }),
 			)
@@ -727,7 +727,7 @@ export const WorkflowPageNoDeps = Html.component({
 			.children(h.span.attrs({ "aria-hidden": "true" }).children("‹ "), "Back to steps"))
 
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Workflows", href: home }, { label: workflow?.title ?? "Workflow" }],
 				actions: [
 					h.span.attrs({ role: "status", ...sx(frame.pill, styles.saved) }).children(savedText),

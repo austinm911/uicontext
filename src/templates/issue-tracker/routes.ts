@@ -46,3 +46,6 @@ export const viewRoute = (scope: IssueScope, view: string, first: string | undef
 
 export const viewHref = (view: string, first: string | undefined, scope: IssueScope = { _tag: "All" }) => IssueTrackerRoute.print(viewRoute(scope, view, first))
 export const issueHref = (id: string) => IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id } }))
+
+/** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */
+export const SIDEBAR = "issue-tracker-sidebar"

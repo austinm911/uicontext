@@ -12,7 +12,7 @@ import { color, font, radius, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { accessOptions, me, nameOf, people, roles, type Teamspace, TeamspaceAccess, TeamspaceRole, teamspaceRoles, TreeTag } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { pageHref } from "../../routes.ts"
+import { pageHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 
 // `/teamspaces/:id`: a teamspace's members and permissions. Who may find and join it (open, closed
@@ -115,20 +115,20 @@ export const TeamspacePageNoDeps = Html.component({
 	view: (h) => {
 		const workspace = h.queries.workspace
 		if (!AsyncResult.isSuccess(workspace)) {
-			return h.div.attrs(sx(frame.page)).children(PageBar(h, { trail: [{ label: "Teamspace" }] }),
+			return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Teamspace" }] }),
 				AsyncResult.isFailure(workspace) ? Empty(h, { heading: "h2", title: "Couldn’t load the teamspace", hint: "Reload the page to try again." })
 					: h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading teamspace", shape: "rows", count: 6 })))
 		}
 		const teamspace = workspace.value.teamspaces.find((t) => t.id === h.props.id)
 		if (teamspace === undefined) {
-			return h.div.attrs(sx(frame.page)).children(PageBar(h, { trail: [{ label: "Teamspace" }] }),
+			return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Teamspace" }] }),
 				Empty(h, { heading: "h2", title: "No such teamspace", hint: "It may have been deleted, or the link is mistyped." }))
 		}
 		const owner = teamspace.members.some((m) => m.person === me.id && m.role === "owner")
 		const memberIds = new Set(teamspace.members.map((m) => m.person))
 		const outside = people.filter((p) => p.kind === "person" && !memberIds.has(p.id))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: `${teamspace.icon} ${teamspace.name}`, href: pageHref(teamspace.page) }, { label: "Members and permissions" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: `${teamspace.icon} ${teamspace.name}`, href: pageHref(teamspace.page) }, { label: "Members and permissions" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(teamspace.icon),

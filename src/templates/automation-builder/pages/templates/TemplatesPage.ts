@@ -14,7 +14,7 @@ import { apps } from "../../domain/Apps.ts"
 import { type Folder, type WorkflowTemplate, WorkflowsTag } from "../../domain/Workflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListTemplates } from "../../queries/ListTemplates.ts"
-import { homeHref, WorkflowRoute } from "../../routes.ts"
+import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 
 // `/templates`: workflows to start from, by category, searchable by name or app. Use template makes
@@ -122,7 +122,7 @@ export const TemplatesPageNoDeps = Html.component({
 		const shown = templates.filter(matchesTemplate(model.query, model.category))
 		const markOf = (name: string) => apps.find((a) => a.name === name)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Workflows", href: homeHref }, { label: "Templates" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref }, { label: "Templates" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.h1.attrs(sx(frame.title)).children("Start from a template"),

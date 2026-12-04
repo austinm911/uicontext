@@ -24,7 +24,7 @@ import { GetUsage } from "../../queries/GetUsage.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListHistory } from "../../queries/ListHistory.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
-import { HistoryRange, HistoryStatus, stepRoute, WorkflowRoute, workflowHref } from "../../routes.ts"
+import { HistoryRange, HistoryStatus, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 
 // `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
@@ -331,7 +331,7 @@ export const HistoryPageNoDeps = Html.component({
 				.children(options.map(([v, l]) => h.option.key(v).attrs({ value: v }).children(l)))
 
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Run history" }],
 				actions: [Button(h, { size: "sm" }).attrs({ "aria-label": "Notification settings" }).on("click", HistoryPageMessage.ClickedNotifications())
 					.children(TemplateIcon(h, "bell"), h.span.attrs(sx(styles.label)).children("Notifications"))],

@@ -21,7 +21,7 @@ import { WorkflowsPage } from "./pages/WorkflowsPage.ts"
 import { GetUsage } from "./queries/GetUsage.ts"
 import { ListFolders } from "./queries/ListFolders.ts"
 import { ListWorkflows } from "./queries/ListWorkflows.ts"
-import { folderHref, historyHref, homeHref, runsHref, WorkflowRoute, workflowHref } from "./routes.ts"
+import { folderHref, historyHref, homeHref, runsHref, SIDEBAR, workflowHref, WorkflowRoute } from "./routes.ts"
 import { WorkflowsLive } from "./services/Workflows.ts"
 
 // The workflow builder's root: it holds the route and the clock, draws the app frame (the places,
@@ -112,6 +112,7 @@ export const AutomationBuilderNoDeps = Html.component({
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref },
 			agentId: "automation-builder-shell",
+			sidebarId: SIDEBAR,
 			account: { name: builder.name, meta: usage?.plan ?? "Workspace" },
 			current,
 			storageKey: "relay-workflows",

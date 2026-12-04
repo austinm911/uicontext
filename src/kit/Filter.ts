@@ -1560,6 +1560,10 @@ const ViewToolbarAgent = Agent.contract({
 	},
 })
 
+// a scrolling tab row's end fades while more tabs lie past it; a row that fits has no timeline, so no fade
+const tabsFade = stylex.keyframes({ from: { maskPosition: "-32px 0" }, to: { maskPosition: "0 0" } })
+const tabsFadeRtl = stylex.keyframes({ from: { maskPosition: "0 0" }, to: { maskPosition: "-32px 0" } })
+
 const bar = stylex.create({
 	root: {
 		containerType: "inline-size",
@@ -1569,9 +1573,10 @@ const bar = stylex.create({
 		fontSize: font.sm,
 		minWidth: 0,
 	},
+	// one line at every width: the tabs scroll, and the actions and the view menu stay at the end
 	top: {
 		display: "flex",
-		flexWrap: { default: "nowrap", "@container (max-width: 559px)": "wrap" },
+		flexWrap: "nowrap",
 		alignItems: "center",
 		columnGap: space.sm,
 		rowGap: space.sm,
@@ -1588,10 +1593,19 @@ const bar = stylex.create({
 		minWidth: 0,
 		flexGrow: 1,
 		flexShrink: 1,
-		// on a phone the tabs keep the first line; the actions and the layout menu wrap under them
-		flexBasis: { default: "auto", "@container (max-width: 559px)": "100%" },
+		flexBasis: "auto",
 		overflowX: "auto",
+		overscrollBehaviorX: "contain",
 		scrollbarWidth: "none",
+		// the end fades while more tabs lie past it, and stops fading once scrolled there
+		maskImage: { default: "linear-gradient(to right, black calc(100% - 32px), transparent)", ":dir(rtl)": "linear-gradient(to left, black calc(100% - 32px), transparent)" },
+		maskSize: "calc(100% + 32px) 100%",
+		maskRepeat: "no-repeat",
+		maskPosition: { default: "0 0", ":dir(rtl)": "-32px 0" },
+		animationName: { default: tabsFade, ":dir(rtl)": tabsFadeRtl },
+		animationTimingFunction: "linear",
+		animationFillMode: "both",
+		animationTimeline: "scroll(self inline)",
 		// room for the focus ring inside the scroller
 		padding: 2,
 		margin: -2,
@@ -1693,6 +1707,8 @@ const bar = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	confirm: { flexWrap: "wrap" },
+	// a delete confirmation takes its own line under the tabs
+	topWrap: { flexWrap: "wrap" },
 	confirmText: { color: color.fg, fontWeight: 500, whiteSpace: "nowrap" },
 	sortPopover: { maxWidth: "calc(100vw - 16px)" },
 	displayPanel: { width: 340, maxWidth: "100%", boxSizing: "border-box", gap: space.lg },
@@ -2312,7 +2328,7 @@ export const ViewToolbar = Html.component({
 			]
 
 		return h.div.attrs({ role: "group", "aria-label": `${props.label} view`, ...sx(bar.root) }).children(
-			h.div.attrs(sx(bar.top)).children(
+			h.div.attrs(sx(bar.top, deleting !== undefined && bar.topWrap)).children(
 				(props.views ?? []).length > 0
 					? h.nav.attrs({ "aria-label": `${props.label} views`, ...sx(bar.tabs) }).children(
 							...(props.views ?? []).map((v) =>

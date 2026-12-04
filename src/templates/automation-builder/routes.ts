@@ -44,3 +44,6 @@ export const folderHref = (folder?: string) => WorkflowRoute.print(WorkflowRoute
 export type HistoryRoute = Extract<WorkflowRoute, { readonly _tag: "History" }>
 export const historyHref = (search: HistoryRoute["search"] = {}) => WorkflowRoute.print(WorkflowRoute.History({ search }))
 export const homeHref = folderHref()
+
+/** The sidebar's id: on a phone it is a drawer, opened from the button that leads each page's header */
+export const SIDEBAR = "automation-builder-sidebar"

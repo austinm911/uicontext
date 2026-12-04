@@ -13,7 +13,7 @@ import { frame, PageBar } from "../../../shared/Frame.ts"
 import { appOf, apps, type Connection } from "../../domain/Apps.ts"
 import { ConnectionsTag, WorkflowsTag } from "../../domain/Workflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
-import { homeHref } from "../../routes.ts"
+import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 
 // `/connections`: the accounts workflows sign in with, each with where it stands and how many
@@ -127,7 +127,7 @@ export const ConnectionsPageNoDeps = Html.component({
 		}))
 		const expired = connections.filter((c) => c.status === "expired")
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Workflows", href: homeHref }, { label: "Connections" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: homeHref }, { label: "Connections" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.h1.attrs(sx(frame.title)).children("Connections"),

@@ -22,7 +22,7 @@ import { TodayPage } from "./pages/today/TodayPage.ts"
 import { TrashPage } from "./pages/trash/TrashPage.ts"
 import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
-import { DocWorkspaceRoute, homeHref, inboxHref, todayHref, trashHref } from "./routes.ts"
+import { DocWorkspaceRoute, homeHref, inboxHref, SIDEBAR, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 
 // The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
@@ -172,6 +172,7 @@ export const DocWorkspaceNoDeps = Html.component({
 			TemplateFrame(h, {
 				app: { name: company, mark: "O", href: homeHref() },
 				agentId: "doc-workspace-shell",
+			sidebarId: SIDEBAR,
 				account: h.props.account ?? { name: me.name, meta: "Head of Product" },
 				current: route._tag === "Trash" ? "trash" : route._tag === "Today" || (route._tag === "Page" && route.params.id.startsWith("daily-")) ? "today" : undefined,
 				sidebarTop: [
