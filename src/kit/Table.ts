@@ -1187,6 +1187,10 @@ const styles = stylex.create({
 		backgroundColor: { default: color.panel, ":hover": color.hover },
 	},
 	rowHeight: (height: string) => ({ height }),
+	// The default height on a touch screen from the first paint. The server can't know the pointer, and
+	// the list sizes each row from MeasurePointer's answer, so a cell taller than the row stretches it
+	// before that answer comes and the rows don't grow under the reader.
+	tdCoarse: { height: { default: 32, "@media (pointer: coarse)": 40 } },
 	rowSelected: { backgroundColor: color.selected },
 	rowPeeked: { boxShadow: `inset 2px 0 0 ${color.accent}` },
 	rowTools: { display: "flex", alignItems: "center", gap: space.xxs },
@@ -2920,7 +2924,7 @@ export const Table = Html.component({
 							.children(
 								h.td
 									.key(":lead")
-									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, styles.frozenLead) })
+									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, styles.frozenLead, props.rowHeight === undefined && styles.tdCoarse) })
 									// the row number puts focus on the row's first cell; its checkbox selects
 									.on("click", TableMessage.ClickedRowNumber({ item: item.id }))
 									.children(

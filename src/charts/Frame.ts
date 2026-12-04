@@ -116,6 +116,7 @@ export const stepFor = (key: string, at: number | null, count: number, axis: "x"
 	if (count === 0) return undefined
 	const current = at ?? -1
 	const page = Math.max(1, Math.round(count / 10))
+	// physical arrows: the x axis runs left to right in every direction, so Right is later on the chart
 	const forward = axis === "x" ? "ArrowRight" : "ArrowDown"
 	const back = axis === "x" ? "ArrowLeft" : "ArrowUp"
 	switch (key) {

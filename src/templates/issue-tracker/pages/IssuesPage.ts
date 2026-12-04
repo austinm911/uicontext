@@ -123,14 +123,15 @@ const styles = stylex.create({
 	bar: { paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg }, paddingTop: space.md, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	loading: { padding: space.xl },
-	footer: { flexShrink: 0, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
+	// a container, so the hints hide on a narrow page from the first paint, before ObserveLayout reports
+	footer: { flexShrink: 0, containerType: "inline-size", borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
 	summary: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: 36, paddingInline: space.xl, cursor: "pointer",
 		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": color.fg },
 		transitionProperty: "color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -2,
 	},
-	hints: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, marginInlineStart: "auto", color: color.faint, fontSize: font.xs },
+	hints: { display: { default: "flex", "@container (max-width: 534.98px)": "none" }, alignItems: "center", flexWrap: "wrap", gap: space.md, marginInlineStart: "auto", color: color.faint, fontSize: font.xs },
 	hint: { display: "inline-flex", alignItems: "center", gap: space.xs },
 	legend: { paddingInline: space.xl, paddingBottom: space.lg, paddingTop: space.xs, maxWidth: 560 },
 	newLabel: { display: { default: "inline", "@container (max-width: 480px)": "none" } },
@@ -141,16 +142,18 @@ const styles = stylex.create({
 const listColumns = [
 	{ key: "priority", at: "start", compact: true },
 	{ key: "status", at: "start", compact: true },
-	{ key: "labels" },
-	{ key: "project" },
-	{ key: "milestone" },
-	{ key: "cycle" },
-	{ key: "estimate" },
-	{ key: "team" },
-	{ key: "due" },
-	{ key: "start" },
-	{ key: "created" },
-	{ key: "creator", compact: true },
+	// the chips a compact list leaves out are also wide-only, so a phone's first paint already has
+	// the compact rows' height instead of shrinking once ObserveLayout reports
+	{ key: "labels", wide: true },
+	{ key: "project", wide: true },
+	{ key: "milestone", wide: true },
+	{ key: "cycle", wide: true },
+	{ key: "estimate", wide: true },
+	{ key: "team", wide: true },
+	{ key: "due", wide: true },
+	{ key: "start", wide: true },
+	{ key: "created", wide: true },
+	{ key: "creator", compact: true, wide: true },
 	{ key: "assignee", compact: true },
 ] as const
 const compactHidden: ReadonlyArray<string> = ["labels", "project", "milestone", "cycle", "estimate", "due", "start", "created", "creator", "team"]

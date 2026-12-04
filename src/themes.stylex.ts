@@ -67,8 +67,8 @@ export const workspaceColor = stylex.createTheme(color, {
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
 })
 export const workspaceFont = stylex.createTheme(font, {
-	sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 	xs: "11px",
 	sm: "12px",
 	base: "15px",
