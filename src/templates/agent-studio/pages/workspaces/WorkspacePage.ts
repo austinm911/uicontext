@@ -715,7 +715,7 @@ export const WorkspacePageNoDeps = Html.component({
 					slots: {
 						tools: h.span.attrs(sx(styles.tools)).children(
 							chat.mode === undefined && ModeSwitch(h, { value: mode, picked: (m) => WorkspacePageMessage.PickedMode({ mode: m }) }),
-							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions, picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
+							PillSelect(h, { label: "Model", value: model.model ?? w.model, options: modelOptions(), picked: (m) => WorkspacePageMessage.PickedModel({ model: m }) }),
 							PillSelect(h, { label: "Effort", value: model.effort ?? w.effort, options: effortOptions, picked: (e) => WorkspacePageMessage.PickedEffort({ effort: e }) }),
 						),
 					},

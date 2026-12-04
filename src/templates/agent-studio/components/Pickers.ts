@@ -76,7 +76,7 @@ export const PillSelect = <M>(h: Html.H<M>, o: {
 		.children(h.path.attrs({ d: "m4 6 4 4 4-4", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) })),
 )
 
-export const modelOptions: ReadonlyArray<PillOption> = models.map((m) => ({ value: m.id, label: m.name }))
+export const modelOptions = (): ReadonlyArray<PillOption> => models.map((m) => ({ value: m.id, label: m.name }))
 export const effortOptions: ReadonlyArray<PillOption> = (["low", "medium", "high"] as const).map((e: Effort) => ({ value: e, label: effortName[e] }))
 
 /** Code or Ask: whether the agent may change files. */
