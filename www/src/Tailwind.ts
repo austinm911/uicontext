@@ -31,7 +31,10 @@ export const parseTheme = (css: string): ReadonlyArray<Group> => {
 	return out
 }
 
-const groups = parseTheme(themeCss)
+/** The variables the tailwind-theme item adds, by group: the page and its Markdown twin list them. */
+export const tailwindGroups = parseTheme(themeCss)
+export const tailwindInstall = "npx shadcn@latest add checkfu/uicontext/tailwind-theme"
+export const tailwindDescription = "UiContext's tokens as Tailwind theme variables. Your classes follow the theme, nested themes and light and dark, as the components do."
 
 /** The utility a theme variable makes, as Tailwind names it. */
 export const utilityOf = (name: string): string => {
@@ -98,7 +101,7 @@ const ThemeVariables = Html.component({
 				h.span.attrs({ ...sx(styles.label), "aria-live": "polite" }).children(`Swatches in the ${themeLabels[theme]}`),
 				ThemeDots(h, theme, (theme) => Message.PickedTheme({ theme })),
 			),
-			groups.map((group) =>
+			tailwindGroups.map((group) =>
 				h.div.key(group.title).attrs(sx(styles.group)).children(
 					h.h3.attrs(sx(styles.heading)).children(group.title),
 					h.div.attr("class", "table-scroll").children(
@@ -125,14 +128,15 @@ export function Tailwind<M>(h: Html.H<M>): View.Content<M> {
 	const [previous, next] = docNeighbors(tailwindHref)
 	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
 		DocHeader(h, {
+			path: tailwindHref,
 			trail: [{ href: "/docs", label: "Docs" }, { label: "Tailwind" }],
 			title: "Tailwind",
-			description: "UiContext's tokens as Tailwind theme variables. Your classes follow the theme, nested themes and light and dark, as the components do.",
+			description: tailwindDescription,
 			previous,
 			next,
 		}),
 		Section(h, "install", "Install", [
-			CommandBlock(h, "npx shadcn@4.23.1 add checkfu/uicontext/tailwind-theme", "Copy the Tailwind theme command"),
+			CommandBlock(h, tailwindInstall, "Copy the Tailwind theme command"),
 			h.p.children("Then set up Vite and your stylesheet so Tailwind's utilities sit above the components' styles."),
 			h.a.attr("href", "/docs/installation#tailwind").children("Using Tailwind", Icon(h, "arrow", 13)),
 		]),

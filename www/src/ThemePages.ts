@@ -14,6 +14,7 @@ import { color, corner, elevation, font, motion, radius, signal, space, surface 
 import { templateThemes } from "../../tokens/source.ts"
 import { blockHref } from "./BlockCatalog.ts"
 import { CodeBlock } from "./CodeBlock.ts"
+import { PageActions } from "./PageActions.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
 import { languagePresets } from "./theme-editor/languages.ts"
 import { encodeSpec } from "./theme-editor/spec.ts"
@@ -190,14 +191,17 @@ export const ThemePage = Html.component({
 					preset === undefined ? null : h.a.attrs({ href: `${editorHref}?theme=${encodeSpec(preset.spec)}`, ...sx(styles.link) }).children("Edit a copy"),
 					...templates.map((t) => h.a.key(t.slug).attrs({ href: blockHref(t.slug), ...sx(styles.link) }).children(`See it in ${t.title}`)),
 				),
-				SegmentedControl(h, {
-					key: "mode",
-					label: "Scheme",
-					size: "sm",
-					value: model.mode,
-					options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
-					onPick: (value) => ThemePageMessage.PickedMode({ mode: value === "dark" ? "dark" : "light" }),
-				}),
+				h.div.attrs(sx(styles.links)).children(
+					PageActions(h, themeHref(name)),
+					SegmentedControl(h, {
+						key: "mode",
+						label: "Scheme",
+						size: "sm",
+						value: model.mode,
+						options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
+						onPick: (value) => ThemePageMessage.PickedMode({ mode: value === "dark" ? "dark" : "light" }),
+					}),
+				),
 			),
 			h.div.attrs(sx(styles.sheet)).children(
 				ThemeSpec(h, {

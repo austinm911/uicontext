@@ -11,10 +11,10 @@ import { preloadExamples, usageSource } from "./ExampleSource.ts"
 import { documented } from "./generated/documented.ts"
 import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
-import { InstallBlock } from "./Install.ts"
 import { Scrollspy } from "./Motion.ts"
 import { hasKeyboard } from "./keyboardSlugs.ts"
 import { accessibility } from "./notes.ts"
+import { PageActions } from "./PageActions.ts"
 import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
@@ -77,10 +77,12 @@ export const OnThisPage = <M>(h: Html.H<M>, links: ReadonlyArray<TocLink>): View
 
 type Neighbor = { readonly href: string; readonly label: string } | undefined
 
-/** A page's title row: its trail, the title with Copy page and previous and next, and its lede. */
+/** A page's title row: its trail, the title with its Markdown actions and previous and next, and its lede. */
 const DocHeader = <M>(
 	h: Html.H<M>,
 	options: {
+		/** the page's path, for its Markdown twin */
+		readonly path: string
 		readonly trail: ReadonlyArray<{ readonly href?: string; readonly label: string }>
 		readonly title: string
 		readonly description: string
@@ -98,7 +100,7 @@ const DocHeader = <M>(
 		h.div.attr("class", "doc-title-row").children(
 			h.h1.children(options.title),
 			h.div.attrs({ class: "doc-actions", "data-copy-skip": "" }).children(
-				CopyIcon(h, { key: "page", props: { value: "", page: true, label: "Copy this page as Markdown", text: "Copy page" } }),
+				PageActions(h, options.path),
 				NeighborLink(h, options.previous, "Previous", "left"),
 				NeighborLink(h, options.next, "Next", "right"),
 			),
@@ -124,38 +126,6 @@ export const Code = <M>(h: Html.H<M>, source: string, label: string, lang = "ts"
 		h.div.attr("class", "code-card-copy").children(CopyIcon(h, { key: source, props: { value: source, label: `Copy ${label}` } })),
 		CodeLines(h, { lines: highlight(source), lang, numbers: false, label }),
 	)
-
-export function Intro<M>(h: Html.H<M>): View.Content<M> {
-	const [previous, next] = pageNeighbors("/docs")
-	const layers = [
-		["Primitives", "Buttons, inputs, badges and alerts."],
-		["Components", "Whole features: a data grid, a board, a thread, run history."],
-		["Blocks", "Screens built from components: an issue detail, an assistant panel, a run inspector."],
-		["Templates", "Whole apps: an issue tracker, a doc workspace, a coding agent."],
-	] as const
-	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
-		DocHeader(h, { trail: [], title: "Introduction", description: "Components and app templates for Effect UI and StyleX. Installing one copies its source into your app.", previous, next }),
-		Section(h, "how-it-works", "How it works", [
-			h.p.children("Run a component's install command. The CLI copies its source, and the files it imports, into your app. From then on it's your code."),
-			InstallBlock(h, { key: "button", props: { item: "button" } }),
-		]),
-		Section(h, "fit-together", "How the pieces fit", [
-			h.p.children("Every piece uses the same records, people and runs. A record in a table is the same record on a board or in a form. A run's status means the same on a canvas, a timeline and a list."),
-			h.p.children("Components never fetch or save data. They show what you pass in and ask for changes with events. Your app decides, then answers with an outcome."),
-		]),
-		Section(h, "whats-inside", "What’s inside", [
-			h.dl.attr("class", "layer-list").children(layers.map(([term, description]) =>
-				h.div.key(term).children(h.dt.children(term), h.dd.children(description)))),
-			h.div.attr("class", "inline-links").children(
-				h.a.attrs({ href: "/docs/installation", class: "pill-link pill-link--primary" }).children("Installation", Icon(h, "arrow", 14)),
-				h.a.attrs({ href: componentIndex, class: "pill-link" }).children("Browse components"),
-				h.a.attrs({ href: aiInterfacesHref, class: "pill-link" }).children("AI interfaces"),
-			),
-		]),
-	)
-}
-
-export const introLinks = [["how-it-works", "How it works"], ["fit-together", "How the pieces fit"], ["whats-inside", "What’s inside"]] as const
 
 /** Loads the code-split modules the page of the component `slug` renders, so it hydrates as served. */
 export const preloadComponentDocument = (slug: string): Promise<void> =>
@@ -189,6 +159,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 	const examples = folder?.examples ?? []
 	return h.article.attrs({ class: "doc-page component-document", "data-copy-page": "" }).children(
 		DocHeader(h, {
+			path: componentHref(item.slug),
 			trail: [{ href: componentIndex, label: "Components" }, { label: category?.title ?? "" }],
 			title: item.title,
 			description: item.description,
