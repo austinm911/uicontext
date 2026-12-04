@@ -61,7 +61,7 @@ export const DirectionToggle = <M>(h: Html.H<M>, current: PreviewDirection, choo
 		),
 	)
 
-const dataLabels = { sample: "Sample", worst: "Worst case", empty: "Empty" } as const
+const dataLabels = { sample: "Sample", worst: "Worst case", empty: "Empty", "no-repos": "No repository" } as const
 
 /**
  * Which data a preview shows: its sample, the worst realistic case (long, short, missing, huge,
