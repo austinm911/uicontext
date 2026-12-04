@@ -16,6 +16,7 @@ import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Tip } from "../Tip.ts"
 import { Skeleton } from "./States.ts"
 import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // K-FLOW-DIAGRAM: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
@@ -988,8 +989,8 @@ export const FlowDiagram = Html.component({
 							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: false }))
 							.children(
 								s.kind === "loop"
-									? `Show the loop’s ${count} ${count === 1 ? "step" : "steps"}`
-									: `Show ${paths.length} paths, ${count} ${count === 1 ? "step" : "steps"}`,
+									? `Show the loop’s ${formatCount(count, "step")}`
+									: `Show ${paths.length} paths, ${formatCount(count, "step")}`,
 							),
 					)
 				}
@@ -1153,8 +1154,8 @@ export const FlowDiagram = Html.component({
 				h.div.key("bar").attrs(sx(styles.bar)).children(
 					h.p.attrs({ role: "status", ...sx(styles.barText, toFix.length > 0 && styles.barWarn) }).children(
 						toFix.length === 0
-							? `${total} ${total === 1 ? "step" : "steps"}, all set up`
-							: `${total} ${total === 1 ? "step" : "steps"} · ${toFix.length} ${toFix.length === 1 ? "needs" : "need"} setup`,
+							? `${formatCount(total, "step")}, all set up`
+							: `${formatCount(total, "step")} · ${formatCount(toFix.length, "needs", "need")} setup`,
 					),
 					toFix.length > 0 &&
 						Button(h, { size: "sm" }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),

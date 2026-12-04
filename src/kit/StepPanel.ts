@@ -9,6 +9,7 @@ import { field as fieldStyles } from "../Controls.ts"
 import { Popover } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { AgentAvatar, AgentOption, AgentPicture } from "./AgentEditor.ts"
 import { Notice, NoticeView, StatusBadge } from "./Status.ts"
 import { StepPicker, StepPickerApp } from "./StepPicker.ts"
@@ -1101,6 +1102,7 @@ export const StepPanel = Html.component({
 	model: StepPanelModel,
 	message: StepPanelMessage,
 	events: StepPanelEvents,
+	reads: { direction },
 	restore: (model) => ({ ...model, picking: null, pickQuery: "", pickActive: null, renaming: null }),
 }).make({
 	init: () => ({
@@ -1532,8 +1534,10 @@ export const StepPanel = Html.component({
 								)
 								.on(
 									"keydown",
-									({ key, selectionStart, selectionEnd, composing }) =>
-										!composing &&
+									({ key: pressed, selectionStart, selectionEnd, composing }) => {
+										// in reading order, so Left steps back over a pill in English and forward in Arabic
+										const key = inlineKey(pressed, h.reads.direction)
+										return !composing &&
 										selectionStart !== null &&
 										((key === "Backspace" && selectionStart === 0 && i > 0) ||
 											(key === "Delete" && selectionStart === text.length && i < pills.length) ||
@@ -1549,7 +1553,8 @@ export const StepPanel = Html.component({
 														start: selectionStart,
 														end: selectionEnd ?? selectionStart,
 													})
-											: undefined,
+											: undefined
+									},
 									{ preventDefault: true },
 								)
 								.on("change", () => StepPanelMessage.CommittedField({ field: editor })),

@@ -13,7 +13,7 @@ import { run, ssr } from "../kit-harness.ts"
 // The SaaS dashboard: every region of the app frame on the server, tabs that open, close and move
 // through the root, an account picked into the side panel, and the sample service behind it.
 
-const service = <A, E>(effect: Effect.Effect<A, E, Dashboard>, fixture: "sample" | "worst" = "sample") =>
+const service = <A, E>(effect: Effect.Effect<A, E, Dashboard>, fixture: "sample" | "worst" | "empty" = "sample") =>
 	Effect.runPromise(effect.pipe(Effect.provide(Dashboard.sample.pipe(Layer.provide(Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(DashboardFixture, fixture)))))))
 
 describe("dashboard: frame", () => {
@@ -100,5 +100,14 @@ describe("dashboard: sample service", () => {
 			const list = yield* (yield* Dashboard).customers
 			expect(list[0]!.name.length).toBeGreaterThan(60)
 			expect(list[0]!.mrr).toBeGreaterThan(1_000_000)
+			expect(list.map((c) => c.name)).toEqual(expect.arrayContaining(["Q", "شركة نور الهدى للتجارة"]))
+			expect((yield* (yield* Dashboard).notices)[0]!.excerpt).toContain("@northwind-industries-holdings.example.com")
 		}), "worst"))
+
+	it("starts an empty company with no customers or notifications", () =>
+		service(Effect.gen(function* () {
+			const dashboard = yield* Dashboard
+			expect(yield* dashboard.customers).toEqual([])
+			expect(yield* dashboard.notices).toEqual([])
+		}), "empty"))
 })

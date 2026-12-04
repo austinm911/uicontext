@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex"
 
 // Component tokens for persona avatars: ten saturated colors that read as one family at 16px and in
-// both themes (a touch brighter in dark), the eyes' white, and the curves their motion uses.
+// both themes (a touch brighter in dark) and the eyes' white. Their motion uses the kit's `motion` curves.
 export const personaColor = stylex.defineVars({
 	brown: "light-dark(#8b5e3c, #a87650)",
 	red: "light-dark(#e5484d, #f2555a)",
@@ -14,13 +14,4 @@ export const personaColor = stylex.defineVars({
 	pink: "light-dark(#e93d82, #f65aa0)",
 	gray: "light-dark(#71717a, #8b8b94)",
 	eye: "#ffffff",
-})
-
-export const personaMotion = stylex.defineVars({
-	/** on-screen movement that starts and ends at rest: a bob, a glance */
-	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
-	/** things arriving: strong start, soft landing */
-	easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
-	/** a sheet or a panel following a finger */
-	drawer: "cubic-bezier(0.32, 0.72, 0, 1)",
 })

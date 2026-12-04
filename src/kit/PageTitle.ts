@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Random, Schema, Stream } from "effect"
 import { Can } from "../domain/Permission.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { Popover } from "../Popover.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -481,6 +482,7 @@ export const PageTitle = Html.component({
 	model: PageTitleModel,
 	message: PageTitleMessage,
 	events: PageTitleEvents,
+	reads: { direction },
 	restore: (model) => ({ ...model, picker: null, reposition: null }),
 }).make({
 	init: () => ({ picker: null, iconQuery: "", coverLink: "", coverLinkRefused: false, reposition: null }),
@@ -530,8 +532,8 @@ export const PageTitle = Html.component({
 			const shown = filterIcons($.props.icons ?? pageIcons, $.model.iconQuery)
 			const at = shown.indexOf(icon)
 			const step: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ICON_COLUMNS, ArrowUp: -ICON_COLUMNS }
-			const next =
-				key === "Home" ? 0 : key === "End" ? shown.length - 1 : step[key] === undefined ? -1 : at + step[key]
+			const by = step[inlineKey(key, $.reads.direction)]
+			const next = key === "Home" ? 0 : key === "End" ? shown.length - 1 : by === undefined ? -1 : at + by
 			if (next < 0 || next >= shown.length) return $.model
 			return $.run(FocusIcon.make({ grid: `${$.props.id}-icon-grid`, index: next }))
 		},

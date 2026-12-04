@@ -99,7 +99,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%)",
 		transitionProperty: "background-color, color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.98)" },
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: -4,
 	},
 	stepFirst: { clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)", borderStartStartRadius: radius.md, borderEndStartRadius: radius.md },

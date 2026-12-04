@@ -25,6 +25,7 @@ import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { SchedulingRoute } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { formatCount } from "../../../../domain/Format.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -228,9 +229,9 @@ export const FindTimePageNoDeps = Html.component({
 						: [
 							h.div.key("days").attrs({ role: "group", "aria-label": "Day", ...sx(styles.days) }).children(days.map((d) => {
 								const n = counts.get(d) ?? 0
-								return h.button.key(d).attrs({ type: "button", "aria-pressed": d === day ? "true" : "false", "aria-label": `${dayName.format(epochDay(d) * 86_400_000)}, ${n} ${n === 1 ? "time" : "times"}`, ...sx(styles.day, d === day && styles.dayOn) })
+								return h.button.key(d).attrs({ type: "button", "aria-pressed": d === day ? "true" : "false", "aria-label": `${dayName.format(epochDay(d) * 86_400_000)}, ${formatCount(n, "time")}`, ...sx(styles.day, d === day && styles.dayOn) })
 									.on("click", FindTimePageMessage.ClickedDay({ day: d }))
-									.children(h.span.attrs(sx(styles.dayName)).children(dayName.format(epochDay(d) * 86_400_000)), h.span.attrs(sx(styles.dayCount, n === 0 && styles.dayNone)).children(n === 0 ? "None" : `${n} ${n === 1 ? "time" : "times"}`))
+									.children(h.span.attrs(sx(styles.dayName)).children(dayName.format(epochDay(d) * 86_400_000)), h.span.attrs(sx(styles.dayCount, n === 0 && styles.dayNone)).children(n === 0 ? "None" : `${formatCount(n, "time")}`))
 							})),
 							day !== null && h.section.key("tracks").attrs({ "aria-label": "Everyone's day", ...sx(styles.tracks) }).children(
 								h.div.attrs({ "aria-hidden": "true", ...sx(styles.scale) }).children(h.span, h.div.attrs(sx(styles.ticks)).children(

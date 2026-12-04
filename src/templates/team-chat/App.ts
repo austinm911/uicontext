@@ -170,7 +170,7 @@ const styles = stylex.create({
 	// the huddle you're in, docked under the list
 	callDock: { padding: space.sm, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line, flexShrink: 0 },
 	me: { position: "relative", display: "grid", padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent", cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform", transitionDuration: motion.fast,
+		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 	meDot: { insetInlineEnd: -1, insetBlockEnd: -1, inlineSize: 11, blockSize: 11 },
 	statusPopover: { padding: space.lg, insetInlineStart: "anchor(right)", insetBlockEnd: "anchor(bottom)", insetBlockStart: "auto", marginInlineStart: space.sm },

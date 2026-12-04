@@ -46,16 +46,18 @@ export const foldTrail = <A>(trail: ReadonlyArray<A>, max: number): ReadonlyArra
 	return [trail[0]!, null, ...trail.slice(trail.length - (keep - 2))]
 }
 
+const narrow = "@container (max-width: 480px)"
+
 const styles = stylex.create({
 	nav: { minWidth: 0 },
 	list: { display: "flex", alignItems: "center", gap: space.xxs, minWidth: 0, margin: 0, padding: 0, listStyle: "none" },
 	// a step above keeps its icon and a few letters before it folds into an ellipsis; on a phone it
-	// gives up more, so a long trail never runs off the screen
-	item: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 4, minWidth: "min(64px, 12vw)" },
+	// gives up more (a fifth of the trail at most), so a long trail never runs off the screen
+	item: { display: "flex", alignItems: "center", gap: space.xxs, flexShrink: 4, minWidth: "min(64px, 20%)" },
 	// the page itself keeps the room: the steps above shrink four times as fast. Shrink factors stay
 	// whole (a factor under 1 left alone shrinks only part of the way), and the cap sits on the step
 	// inside, since a max-width on the item would hold it at the cap in a narrow row
-	itemLast: { flexShrink: 1, minWidth: 0 },
+	itemLast: { flexShrink: 1, minWidth: "min(8rem, 50%)" },
 	// the folded steps are one fixed button: as wide as it is, with no room to spare after it
 	itemFolded: { flexShrink: 0, minWidth: "auto" },
 	step: {
@@ -84,6 +86,17 @@ const styles = stylex.create({
 	current: { color: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, fontWeight: 500, cursor: "default", backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "transparent" } }, maxWidth: 320 },
 	icon: { flexShrink: 0, fontSize: 14, lineHeight: 1 },
 	label: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" },
+	// in a narrow container a step above with an icon shows only the icon, rather than two letters of
+	// its name; the name stays for screen readers and in the title
+	iconOnly: {
+		position: { default: "static", [narrow]: "absolute" },
+		width: { default: "auto", [narrow]: 1 },
+		height: { default: "auto", [narrow]: 1 },
+		clipPath: { default: "none", [narrow]: "inset(50%)" },
+		textOverflow: { default: "ellipsis", [narrow]: "clip" },
+		whiteSpace: "nowrap",
+	},
+	itemIcon: { minWidth: { default: "min(64px, 20%)", [narrow]: "auto" } },
 	sep: { flexShrink: 0, color: color.faint, opacity: 0.7, fontSize: font.sm, userSelect: "none" },
 })
 
@@ -103,9 +116,9 @@ export const Breadcrumbs = Html.component({
 		const shown = foldTrail(p.trail, p.max ?? 4)
 		const hidden = p.trail.slice(1, p.trail.length - (shown.length - 2))
 		const last = p.trail.at(-1)
-		const inner = (step: BreadcrumbStep) => [
+		const inner = (step: BreadcrumbStep, above: boolean) => [
 			step.icon !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(step.icon),
-			h.span.attrs(sx(styles.label)).children(step.label),
+			h.span.attrs(sx(styles.label, above && step.icon !== undefined && styles.iconOnly)).children(step.label),
 		]
 		return h.nav.attrs({ "aria-label": p.label ?? "Breadcrumb", ...sx(styles.nav) }).children(
 			h.ol.attrs(sx(styles.list)).children(
@@ -133,14 +146,14 @@ export const Breadcrumbs = Html.component({
 						)
 					}
 					const link = isLast
-						? h.span.attrs({ "aria-current": "page", title: step.label, ...sx(styles.step, styles.current) }).children(...inner(step))
+						? h.span.attrs({ "aria-current": "page", title: step.label, ...sx(styles.step, styles.current) }).children(...inner(step, false))
 						: step.href !== undefined
-							? h.a.attrs({ href: step.href, title: step.label, ...sx(styles.step) }).children(...inner(step))
+							? h.a.attrs({ href: step.href, title: step.label, ...sx(styles.step) }).children(...inner(step, true))
 							: h.button
 									.attrs({ type: "button", title: step.label, ...sx(styles.step) })
 									.on("click", BreadcrumbsMessage.ClickedStep({ id: step.id }))
-									.children(...inner(step))
-					return h.li.key(step.id).attrs(sx(styles.item, isLast && styles.itemLast)).children(sep, link)
+									.children(...inner(step, true))
+					return h.li.key(step.id).attrs(sx(styles.item, isLast ? styles.itemLast : step.icon !== undefined && styles.itemIcon)).children(sep, link)
 				}),
 			),
 		)

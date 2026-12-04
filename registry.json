@@ -152,11 +152,6 @@
           "target": "~/src/ui/uicontext/components/kit/Session.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokenValues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokenValues.ts"
@@ -422,11 +417,6 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -872,6 +862,11 @@
           "target": "~/src/ui/uicontext/components/TagInput.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1310,11 +1305,6 @@
           "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1377,11 +1367,6 @@
           "path": "src/forms/FormLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/forms/FormLayout.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -1612,11 +1597,6 @@
           "target": "~/src/ui/uicontext/components/dates/Segments.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1681,11 +1661,6 @@
           "target": "~/src/ui/uicontext/components/dates/Segments.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1708,6 +1683,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -1779,6 +1759,11 @@
           "target": "~/src/ui/uicontext/components/DateTimePicker.ts"
         },
         {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -1819,11 +1804,6 @@
           "target": "~/src/ui/uicontext/components/dates/Segments.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -1846,6 +1826,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -1890,6 +1875,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -1989,6 +1979,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -2185,11 +2180,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/schedule/EventDetails.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/EventDetails.ts"
@@ -2249,6 +2239,11 @@
           "target": "~/src/ui/uicontext/components/FormControls.ts"
         },
         {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
           "path": "src/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Switch.ts"
@@ -2294,9 +2289,9 @@
           "target": "~/src/ui/uicontext/components/dates/Segments.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
+          "path": "src/domain/Format.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
           "path": "src/schedule/Availability.ts",
@@ -2351,6 +2346,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -2477,11 +2477,6 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -2585,11 +2580,6 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -2637,11 +2627,6 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -2790,11 +2775,6 @@
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -2854,11 +2834,6 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -2886,6 +2861,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -3583,11 +3563,6 @@
           "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -3795,11 +3770,6 @@
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -3964,11 +3934,6 @@
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -4118,11 +4083,6 @@
           "target": "~/src/ui/uicontext/components/kit/States.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -4155,6 +4115,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -4286,6 +4251,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -4394,11 +4364,6 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -4513,11 +4478,6 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -4960,11 +4920,6 @@
           "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -5047,11 +5002,6 @@
           "path": "src/kit/Property.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Property.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -5565,11 +5515,6 @@
           "target": "~/src/ui/uicontext/components/kit/pageTree.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -5588,6 +5533,7 @@
       "description": "A document's big title, icon, cover and properties.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -5596,6 +5542,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -5700,6 +5651,11 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
           "path": "src/domain/Permission.ts",
@@ -6057,11 +6013,6 @@
           "target": "~/src/ui/uicontext/components/kit/Share.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -6134,11 +6085,6 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -6240,6 +6186,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Record.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
@@ -6253,6 +6204,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/kit/Artifact.ts",
@@ -6278,6 +6234,11 @@
           "path": "src/kit/Conversation.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Conversation.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Prose.ts",
@@ -6389,6 +6350,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
@@ -6397,6 +6363,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -7148,6 +7119,11 @@
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
@@ -7166,6 +7142,11 @@
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
           "path": "src/kit/Artifact.ts",
@@ -7208,6 +7189,11 @@
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
         },
         {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
+        },
+        {
           "path": "src/kit/MessageCards.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/MessageCards.ts"
@@ -7236,11 +7222,6 @@
           "path": "src/kit/cite.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -7300,11 +7281,6 @@
           "path": "src/kit/ThreadPane.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ThreadPane.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -7381,11 +7357,6 @@
           "path": "src/kit/Messaging.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Messaging.ts"
-        },
-        {
-          "path": "src/kit/persona.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/persona.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -7765,9 +7736,24 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -7854,11 +7840,6 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -7916,11 +7897,6 @@
           "path": "src/kit/WorkspaceRail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/WorkspaceRail.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -7998,6 +7974,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -8316,11 +8297,6 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -8391,11 +8367,6 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -8482,11 +8453,6 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -8554,11 +8520,6 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -8923,11 +8884,6 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -9010,11 +8966,6 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -9109,11 +9060,6 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -9921,11 +9867,6 @@
           "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -10045,11 +9986,6 @@
           "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -10083,6 +10019,11 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
           "path": "src/kit/RunSummary.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/RunSummary.ts"
@@ -10101,6 +10042,7 @@
       "description": "The file an agent hands back: a card in the conversation, and a viewer with page thumbnails, zoom, sheets, download and expand.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
+        "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
         "@stylexjs/stylex@0.19.2",
         "effect@4.1.7"
       ],
@@ -10114,6 +10056,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -10679,11 +10626,6 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -10726,6 +10668,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -10791,11 +10738,6 @@
           "path": "src/kit/StepPicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -10890,11 +10832,6 @@
           "path": "src/kit/StepPicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -11014,11 +10951,6 @@
           "path": "src/kit/Steps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Steps.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -11143,11 +11075,6 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -12313,11 +12240,6 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -12493,11 +12415,6 @@
           "path": "src/kit/Status.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -13547,11 +13464,6 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -13895,11 +13807,6 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -13942,6 +13849,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -14007,11 +13919,6 @@
           "path": "src/kit/StepPicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/StepPicker.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -15384,11 +15291,6 @@
           "target": "~/src/ui/uicontext/components/kit/persona.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/schedule/Agenda.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/schedule/Agenda.ts"
@@ -15628,11 +15530,6 @@
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -15765,11 +15662,6 @@
           "path": "src/kit/Steps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Steps.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -16010,6 +15902,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Approval.ts"
@@ -16048,6 +15945,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -16229,6 +16131,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/Artifact.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Artifact.ts"
@@ -16272,6 +16179,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -17709,11 +17621,6 @@
           "target": "~/src/ui/uicontext/components/kit/Usage.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -17761,6 +17668,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -17920,11 +17832,6 @@
           "path": "src/kit/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Settings.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -18263,11 +18170,6 @@
           "target": "~/src/ui/uicontext/components/kit/States.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -18365,11 +18267,6 @@
           "path": "src/kit/Settings.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Settings.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -19064,11 +18961,6 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -19148,11 +19040,6 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -19230,11 +19117,6 @@
           "path": "src/button.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -21521,11 +21403,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -21938,11 +21815,6 @@
           "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/templates/saas-dashboard/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/saas-dashboard/App.ts"
@@ -22330,6 +22202,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
@@ -22373,6 +22250,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -22423,11 +22305,6 @@
           "path": "src/kit/cite.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/ai-chat/App.ts",
@@ -22950,11 +22827,6 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/issue-tracker/App.ts",
@@ -23514,11 +23386,6 @@
           "target": "~/src/ui/uicontext/components/kit/pageTree.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/templates/doc-workspace/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/App.ts"
@@ -23672,6 +23539,11 @@
           "path": "src/templates/doc-workspace/services/seedPages.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/seedPages.ts"
+        },
+        {
+          "path": "src/templates/doc-workspace/services/worst.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/doc-workspace/services/worst.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
@@ -23926,6 +23798,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/AgentEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AgentEditor.ts"
@@ -23984,6 +23861,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/FlowDiagram.ts",
@@ -24079,11 +23961,6 @@
           "path": "src/kit/cite.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/automation-builder/App.ts",
@@ -24473,6 +24350,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
@@ -24551,6 +24433,11 @@
           "path": "src/kit/FieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/FieldEditor.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Filter.ts",
@@ -24656,11 +24543,6 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
@@ -25138,11 +25020,6 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/crm/App.ts",
@@ -25722,11 +25599,6 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/templates/analytics/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/analytics/App.ts"
@@ -26167,11 +26039,6 @@
           "path": "src/kit/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/email/App.ts",
@@ -26649,11 +26516,6 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/schedule/Agenda.ts",
@@ -27201,11 +27063,6 @@
           "path": "src/kit/collection.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/collection.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
@@ -27830,6 +27687,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Activity.ts"
@@ -27898,6 +27760,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Filter.ts",
@@ -28018,11 +27885,6 @@
           "path": "src/kit/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/hint.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/helpdesk/App.ts",
@@ -28417,6 +28279,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
@@ -28475,6 +28342,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -28545,11 +28417,6 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/agent-studio/App.ts",
@@ -28640,6 +28507,11 @@
           "path": "src/templates/agent-studio/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/services/seed.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/services/worst.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/services/worst.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
@@ -28994,16 +28866,6 @@
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
         },
         {
-          "path": "src/kit/persona.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/persona.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/templates/shared/Frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
@@ -29326,6 +29188,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/AppShell.ts"
@@ -29379,6 +29246,11 @@
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
+        },
+        {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -29439,11 +29311,6 @@
           "path": "src/kit/cite.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/cite.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
@@ -29738,6 +29605,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/domain/Upload.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Upload.ts"
+        },
+        {
           "path": "src/kit/ActivityInbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ActivityInbox.ts"
@@ -29828,6 +29700,11 @@
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
         },
         {
+          "path": "src/kit/FileList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/FileList.ts"
+        },
+        {
           "path": "src/kit/Mention.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Mention.ts"
@@ -29906,11 +29783,6 @@
           "path": "src/kit/editor.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/editor.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
@@ -30112,8 +29984,8 @@
     {
       "name": "bot-console",
       "type": "registry:block",
-      "title": "Bot console",
-      "description": "A messaging app where every contact is an agent with a job: status lines, a live screen to take over, routines, and cards that wait for your OK.",
+      "title": "Bots",
+      "description": "Bots you make from a sentence and message like coworkers: each with a role, a schedule and tools, reporting back with charts you can follow up on.",
       "dependencies": [
         "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9d672ab",
         "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9d672ab",
@@ -30138,6 +30010,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkbox.ts"
         },
         {
           "path": "src/Controls.ts",
@@ -30245,6 +30122,41 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Frame.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/charts/slots.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/slots.ts"
+        },
+        {
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
@@ -30278,11 +30190,6 @@
           "path": "src/domain/Upload.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
-        },
-        {
-          "path": "src/kit/AgentCreate.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/AgentCreate.ts"
         },
         {
           "path": "src/kit/AgentList.ts",
@@ -30375,6 +30282,11 @@
           "target": "~/src/ui/uicontext/components/kit/RoutineEditor.ts"
         },
         {
+          "path": "src/kit/ScheduledTasks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/ScheduledTasks.ts"
+        },
+        {
           "path": "src/kit/Session.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Session.ts"
@@ -30420,11 +30332,6 @@
           "target": "~/src/ui/uicontext/components/kit/persona.stylex.ts"
         },
         {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
-        },
-        {
           "path": "src/templates/bot-console/App.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/App.ts"
@@ -30433,11 +30340,6 @@
           "path": "src/templates/bot-console/agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/agent.ts"
-        },
-        {
-          "path": "src/templates/bot-console/components/AgentSidebar.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/components/AgentSidebar.ts"
         },
         {
           "path": "src/templates/bot-console/components/Conversation.ts",
@@ -30450,14 +30352,34 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/MemoryPanel.ts"
         },
         {
+          "path": "src/templates/bot-console/components/Profile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/Profile.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/Report.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/Report.ts"
+        },
+        {
+          "path": "src/templates/bot-console/components/Sidebar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/Sidebar.ts"
+        },
+        {
           "path": "src/templates/bot-console/components/SkillsPanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/components/SkillsPanel.ts"
         },
         {
-          "path": "src/templates/bot-console/domain/Agent.ts",
+          "path": "src/templates/bot-console/components/tint.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/domain/Agent.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/components/tint.ts"
+        },
+        {
+          "path": "src/templates/bot-console/domain/Bot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/domain/Bot.ts"
         },
         {
           "path": "src/templates/bot-console/domain/screen.ts",
@@ -30470,19 +30392,44 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/main.ts"
         },
         {
-          "path": "src/templates/bot-console/pages/agents/AgentPage.ts",
+          "path": "src/templates/bot-console/pages/bots/BotPage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/agents/AgentPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/bots/BotPage.ts"
         },
         {
-          "path": "src/templates/bot-console/pages/new/NewAgentPage.ts",
+          "path": "src/templates/bot-console/pages/connections/ConnectionsPage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/new/NewAgentPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/connections/ConnectionsPage.ts"
         },
         {
-          "path": "src/templates/bot-console/pages/plugins/PluginsPage.ts",
+          "path": "src/templates/bot-console/pages/directory/DirectoryPage.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/plugins/PluginsPage.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/directory/DirectoryPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/groups/GroupPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/groups/GroupPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/groups/NewGroupPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/groups/NewGroupPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/new/NewBotPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/new/NewBotPage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/schedule/SchedulePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/schedule/SchedulePage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/pages/today/TodayPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/today/TodayPage.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
@@ -30495,14 +30442,9 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListSkills.ts"
         },
         {
-          "path": "src/templates/bot-console/queries/WatchAgents.ts",
+          "path": "src/templates/bot-console/queries/WatchBots.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchAgents.ts"
-        },
-        {
-          "path": "src/templates/bot-console/queries/WatchRoutines.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchRoutines.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/WatchBots.ts"
         },
         {
           "path": "src/templates/bot-console/queries/WatchSession.ts",
@@ -30515,19 +30457,19 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/routes.ts"
         },
         {
-          "path": "src/templates/bot-console/services/Agents.ts",
+          "path": "src/templates/bot-console/services/Bots.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/services/Agents.ts"
-        },
-        {
-          "path": "src/templates/bot-console/services/intents.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/templates/bot-console/services/intents.ts"
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/Bots.ts"
         },
         {
           "path": "src/templates/bot-console/services/seed.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/services/seed.ts"
+        },
+        {
+          "path": "src/templates/bot-console/services/voices.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/services/voices.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",
@@ -30860,11 +30802,6 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/design-tool/App.ts",
@@ -31202,11 +31139,6 @@
           "path": "src/kit/appShell.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/appShell.stylex.ts"
-        },
-        {
-          "path": "src/safeArea.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
         },
         {
           "path": "src/templates/shared/Frame.ts",

@@ -158,7 +158,7 @@ const styles = stylex.create({
 	typing: { color: choice.orange, fontWeight: 500 },
 	pulse: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: choice.orange, flexShrink: 0,
 		animationName: { default: stylex.keyframes({ "0%": { opacity: 1 }, "50%": { opacity: 0.35 }, "100%": { opacity: 1 } }), "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.4s", animationIterationCount: "infinite", animationTimingFunction: "ease-in-out" },
+		animationDuration: "1.4s", animationIterationCount: "infinite", animationTimingFunction: motion.easeInOut },
 	csat: { display: "grid", gap: space.xs, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel },
 	csatGood: { borderColor: `color-mix(in srgb, ${choice.green} 40%, ${color.line})` },
 	csatBad: { borderColor: `color-mix(in srgb, ${choice.red} 40%, ${color.line})` },

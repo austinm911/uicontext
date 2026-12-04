@@ -7,6 +7,7 @@ import * as Agent from "../agent/Agent.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { Item, Property, RecordViewEvents, Value, ViewInput, viewOf, visibleFields } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
 import { ToastProvider } from "../Toast.ts"
 import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -667,7 +668,7 @@ export const Timeline = Html.component({
 	model: TimelineModel,
 	message: TimelineMessage,
 	events: TimelineEvents,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null, reveal: 0 }),
@@ -790,6 +791,7 @@ export const Timeline = Html.component({
 					case "Escape":
 						// a drag let go of with Escape puts the bar back
 						return model.drag === null ? $.model : $.evolve({ drag: null })
+					// physical arrows: bars sit on a time axis that runs left to right in every direction
 					case "ArrowLeft":
 					case "ArrowRight": {
 						if (span === null) return lockedReason(props, item) === undefined ? schedule(item.id) : $.model
@@ -1058,7 +1060,8 @@ export const Timeline = Html.component({
 							.on("click", TimelineMessage.ChoseScale({ scale: value }))
 							.on(
 								"keydown",
-								({ key }) => {
+								({ key: pressed }) => {
+									const key = inlineKey(pressed, h.reads.direction)
 									const step = key === "ArrowRight" || key === "ArrowDown" ? 1 : key === "ArrowLeft" || key === "ArrowUp" ? -1 : 0
 									return step === 0 ? undefined : TimelineMessage.ArrowedScale({ scale: scales[(index + step + scales.length) % scales.length]![0] })
 								},

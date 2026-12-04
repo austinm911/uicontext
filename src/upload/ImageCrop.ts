@@ -350,6 +350,7 @@ export const ImageCrop = Html.component({
 			const area = currentArea(image, $.props)
 			const by = shift ? NUDGE * 5 : NUDGE
 			const next =
+				// physical arrows: they pan the crop over the image, whose pixels never mirror
 				key === "ArrowLeft" ? panArea(image, aspect, area, -by, 0, max)
 				: key === "ArrowRight" ? panArea(image, aspect, area, by, 0, max)
 				: key === "ArrowUp" ? panArea(image, aspect, area, 0, -by, max)

@@ -137,7 +137,7 @@ const styles = stylex.create({
 	chipText: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	chipX: { display: "grid", placeItems: "center", flexShrink: 0, width: 24, height: 24, padding: 0, borderWidth: 0, borderRadius: radius.full, backgroundColor: "transparent",
 		color: color.muted, cursor: "pointer", fontSize: font.base,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": "scale(0.97)" } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` } },
 	clear: { padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer",
 		textDecoration: "underline", textUnderlineOffset: 3, textDecorationColor: color.lineStrong, minHeight: 28,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, borderRadius: radius.sm },

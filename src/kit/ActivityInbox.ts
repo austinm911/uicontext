@@ -8,6 +8,7 @@ import { relativeTime } from "../domain/Time.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 
 // K-ACTIVITY-INBOX: everything in a chat aimed at the reader: mentions, replies in threads they're in,
 // and reactions to what they wrote. Filters narrow it (each with its unread count), every row says
@@ -80,7 +81,7 @@ export const activityShown = (items: ReadonlyArray<ActivityItem>, filter: Activi
 	[...items.filter((i) => kindsOf[filter].includes(i.kind))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 
 const verb = (item: ActivityItem) => {
-	const who = item.others !== undefined && item.others > 0 ? `${item.actor.name} and ${item.others} ${item.others === 1 ? "other" : "others"}` : item.actor.name
+	const who = item.others !== undefined && item.others > 0 ? `${item.actor.name} and ${formatCount(item.others, "other")}` : item.actor.name
 	switch (item.kind) {
 		case "mention":
 			return `${who} mentioned you in ${item.context}`
@@ -137,7 +138,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		fontWeight: 500,
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -250,7 +251,7 @@ export const ActivityInbox = Html.component({
 						const n = props.items.filter((i) => i.unread && kindsOf[f].includes(i.kind)).length
 						return h.button.key(f).attrs({ type: "button", "aria-pressed": String(f === props.filter), ...sx(styles.filter, f === props.filter && styles.filterOn) })
 							.on("click", ActivityInboxMessage.ClickedFilter({ filter: f }))
-							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": `, ${n} unread`, ...sx(styles.filterCount) }).children(String(n)))
+							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": `, ${n} unread`, ...sx(styles.filterCount) }).children(formatNumber(n)))
 					}),
 				),
 				h.button.attrs({ type: "button", ...sx(styles.markAll) }).disabled(unread === 0).on("click", ActivityInboxMessage.ClickedMarkAllRead()).children("Mark all read"),

@@ -7,6 +7,7 @@ import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { scheme } from "../themes.stylex.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // K-CALL: a quick call in a channel or a DM. As a `bar` it docks under the sidebar while you work:
 // who's in it (a ring around whoever's speaking), how long it's run, and mute, video, share and leave.
@@ -164,7 +165,7 @@ const styles = stylex.create({
 		backgroundColor: { default: color.raised, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.94)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -295,7 +296,7 @@ export const Call = Html.component({
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
 					h.button.attrs({ type: "button", ...sx(styles.title) }).on("click", CallMessage.ClickedLayout()).children(
 						h.span.attrs(sx(styles.titleName)).children(props.title),
-						h.span.attrs(sx(styles.titleMeta)).children(`${people.length} ${people.length === 1 ? "person" : "people"} · ${length}`),
+						h.span.attrs(sx(styles.titleMeta)).children(`${formatCount(people.length, "person", "people")} · ${length}`),
 					),
 				),
 				h.ul.attrs({ "aria-label": `In the ${nounOf(props)}`, ...sx(styles.faces) }).children(
@@ -317,7 +318,7 @@ export const Call = Html.component({
 			h.div.attrs(sx(styles.stageHead)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
 				h.h2.attrs(sx(styles.stageTitle)).children(props.noun === undefined ? props.title : `${nounOf(props, true)} in ${props.title}`),
-				h.span.attrs(sx(styles.stageMeta)).children(`${people.length} ${people.length === 1 ? "person" : "people"} · ${length}`),
+				h.span.attrs(sx(styles.stageMeta)).children(`${formatCount(people.length, "person", "people")} · ${length}`),
 				h.span.attrs({ role: "status", "aria-live": "polite", ...sx(styles.stageMeta) }).children(announcement),
 			),
 			h.ul.attrs({ "aria-label": `In the ${nounOf(props)}`, ...sx(styles.tiles) }).children(

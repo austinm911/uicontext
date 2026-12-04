@@ -68,6 +68,6 @@ export const BlockDetailHeader = <M>(h: Html.H<M>, { slug, title, description }:
 		),
 	)
 
-export const FullBlockPreview = <M>(h: Html.H<M>, slug: string) =>
-	h.a.attrs({ class: "block-full-preview", href: `${blockHref(slug)}/preview`, target: "_blank", rel: "noopener" })
+export const FullBlockPreview = <M>(h: Html.H<M>, slug: string, fixture?: string) =>
+	h.a.attrs({ class: "block-full-preview", href: `${blockHref(slug)}/preview${fixture === undefined ? "" : `/${fixture}`}`, target: "_blank", rel: "noopener" })
 		.children("Full preview", Icon(h, "diagonal", 14))

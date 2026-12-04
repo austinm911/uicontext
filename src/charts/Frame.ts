@@ -116,6 +116,7 @@ export const stepFor = (key: string, at: number | null, count: number, axis: "x"
 	if (count === 0) return undefined
 	const current = at ?? -1
 	const page = Math.max(1, Math.round(count / 10))
+	// physical arrows: the x axis runs left to right in every direction, so Right is later on the chart
 	const forward = axis === "x" ? "ArrowRight" : "ArrowDown"
 	const back = axis === "x" ? "ArrowLeft" : "ArrowUp"
 	switch (key) {
@@ -179,7 +180,7 @@ export const frameStyles = stylex.create({
 	/** a line or area revealing left to right; reduced motion fades it in instead */
 	enterDraw: {
 		animationName: { default: draw, "@media (prefers-reduced-motion: reduce)": fade },
-		animationDuration: { default: "600ms", "@media (prefers-reduced-motion: reduce)": motion.slow },
+		animationDuration: { default: motion.slow, "@media (prefers-reduced-motion: reduce)": motion.slow },
 		animationTimingFunction: motion.easeOut,
 		animationFillMode: "both",
 	},
@@ -324,7 +325,7 @@ export const frameStyles = stylex.create({
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.6s",
 		animationIterationCount: "infinite",
-		animationTimingFunction: "ease-in-out",
+		animationTimingFunction: motion.easeInOut,
 	},
 	stateButton: {
 		minBlockSize: { default: 30, "@media (pointer: coarse)": 40 },

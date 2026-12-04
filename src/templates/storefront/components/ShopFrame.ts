@@ -8,6 +8,7 @@ import { FREE_SHIPPING, money } from "../domain/Shop.ts"
 import type { Collection } from "../domain/Store.ts"
 import { collectionHref, href, StoreRoute } from "../routes.ts"
 import { ScrollToTop } from "./mounts.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // The shop's frame: a slim notice, the header (brand, collections, search, account and the bag) and
 // the footer. Below 860px of frame the collections move into a menu sheet and search into the menu,
@@ -59,7 +60,7 @@ const styles = stylex.create({
 		inlineSize: "13rem", blockSize: 36, boxSizing: "border-box", paddingInlineStart: 34, paddingInlineEnd: space.md, borderRadius: radius.full,
 		borderWidth: 1, borderStyle: "solid", borderColor: { default: color.line, ":focus": color.fg }, backgroundColor: color.panel, color: color.fg,
 		fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none",
-		transitionProperty: "border-color, inline-size", transitionDuration: motion.base, transitionTimingFunction: motion.easeOut,
+		transitionProperty: "border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
 		"::placeholder": { color: color.faint },
 	},
 	searchIcon: { position: "absolute", insetInlineStart: 11, color: color.faint, pointerEvents: "none" },
@@ -159,7 +160,7 @@ export const ShopFrame = <M, const Main extends View.Input<M, unknown>, const Ex
 			h.div.attrs(sx(styles.end)).children(
 				searchField(styles.search, "header-search"),
 				h.a.attrs({ href: href(StoreRoute.Account()), "aria-label": "Your account", ...sx(styles.icon) }).children(UserIcon(h)),
-				h.button.attrs({ type: "button", "aria-label": options.bagCount === 0 ? "Bag, empty" : `Bag, ${options.bagCount} ${options.bagCount === 1 ? "item" : "items"}`, "data-bag-button": "", ...sx(styles.icon) })
+				h.button.attrs({ type: "button", "aria-label": options.bagCount === 0 ? "Bag, empty" : `Bag, ${formatCount(options.bagCount, "item")}`, "data-bag-button": "", ...sx(styles.icon) })
 					.on("click", options.onBag)
 					.children(BagIcon(h), options.bagCount > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(options.bagCount > 99 ? "99+" : String(options.bagCount))),
 			),

@@ -43,7 +43,7 @@ const styles = stylex.create({
 	errorIcon: { marginBlockStart: 2 },
 	spin: {
 		animationName: spin,
-		animationDuration: "800ms",
+		animationDuration: "0.8s",
 		animationTimingFunction: "linear",
 		animationIterationCount: "infinite",
 	},

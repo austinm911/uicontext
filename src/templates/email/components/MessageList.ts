@@ -7,6 +7,7 @@ import { displayName, firstName, isMe, type Label, type ThreadSummary } from "..
 import { laterTime, listTime } from "./format.ts"
 import { linkMarker, rowMarker } from "./mail.stylex.ts"
 import { LabelChip, MailIcon, type MailIconName } from "./parts.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The rows of a mailbox: who wrote, the subject and the start of the newest message, when, and
 // what's attached, starred or labeled. Unread rows are heavier. One row is the cursor (j/k move it)
@@ -165,7 +166,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 					h.span.attrs(sx(styles.top)).children(
 						h.span.attrs(sx(styles.who)).children(
 							h.span.attrs(sx(styles.from, t.unread && styles.strong)).children(highlight(h, sendersText(t), marks)),
-							t.count > 1 && h.span.attrs(sx(styles.countBadge)).children(String(t.count)),
+							t.count > 1 && h.span.attrs(sx(styles.countBadge)).children(formatNumber(t.count)),
 						),
 						h.span.attrs(sx(styles.meta)).children(
 							t.attachments && MailIcon(h, "clip", 13),

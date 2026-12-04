@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Mark } from "../../Glyph.ts"
 import { type Style, sx } from "../../Sx.ts"
-import { color, font, radius, shadow, space } from "../../tokens.stylex.ts"
+import { color, font, motion, radius, shadow, space } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
 
 // The frame every sign-in screen shares: the product's mark above a card, and the legal line under
@@ -147,7 +147,8 @@ export const authStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 2,
 		transitionProperty: "text-decoration-color",
-		transitionDuration: "150ms",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
 	},
 	quietLink: { color: color.muted, fontWeight: 400 },
 	// a link or text button on its own line: a finger gets a 40px target

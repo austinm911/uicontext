@@ -126,6 +126,34 @@ const inputFontSize = {
 	},
 }
 
+// Motion rules: the values live in `motion` tokens (tokens/source.ts), so curves, timing and the
+// reduced-motion fallbacks stay one decision.
+const MOTION = [{
+	// `all` also animates properties nobody meant to move, off the GPU
+	selector: "Property[key.name=/^transition(Property)?$/] Literal[value=/(^|[\\s,])all([\\s,]|$)/]",
+	message: "Name the properties that move, such as \"opacity, transform\"; `all` animates whatever else changes too.",
+}, {
+	// nothing in the world appears from nothing; a near-zero start reads as popping out of a hole
+	selector: "CallExpression[callee.object.name='stylex'] Literal[value=/(^|[^\\w-])scale\\(\\s*0(\\.[0-8]\\d*)?\\s*[,)]/]",
+	message: "Grow from motion.pop (0.96) with a fade, not from scale(0) or anything below 0.9.",
+}, {
+	// built-in curves are too weak to feel deliberate; linear and steps() stay for constant motion
+	selector: "Property[key.name=/^(transition|animation)TimingFunction$/] Literal[value=/^(ease|ease-out|ease-in-out)$|cubic-bezier/]",
+	message: "Use a motion token: motion.easeOut to enter or leave, motion.easeInOut to move on screen, motion.ease for color.",
+}, {
+	// one-shot UI timing comes from tokens, which keep it under 300ms; loops (spinners, shimmer) state seconds
+	selector: ":matches(Property[key.name=/^transitionDuration$/] Literal[value=/[1-9]\\d*(ms|s)\\b|\\.\\d+s\\b/], Property[key.name=/^animationDuration$/] Literal[value=/^[1-9]\\d*ms$/])",
+	message: "Use a motion duration token (motion.fast, base, enter, exit, slow, move, drawer); only looping animations state their own seconds.",
+}, {
+	// layout properties re-run layout and paint every frame; transform and opacity stay on the GPU
+	selector: "Property[key.name='transitionProperty'] Literal[value=/(^|[\\s,])(width|height|(min|max)-(width|height)|(inline|block)-size|top|right|bottom|left|inset(-[a-z-]+)?|(margin|padding)(-[a-z-]+)?|grid-template-[a-z]+)([\\s,]|$)/]",
+	message: "Animate transform or opacity instead of a layout property; a measured-height disclosure may disable this on its line and say why.",
+}, {
+	// a literal press scale ignores reduced motion; the token drops to 1 there
+	selector: "Property[key.name='transform'] Property[key.value=/^:active/] > Literal[value=/^scale\\(/]",
+	message: "Press with `scale(${motion.press})`, so reduced motion keeps the press still.",
+}]
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -141,7 +169,7 @@ export default [
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",
 			"mobile/input-font-size": "error",
-			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...mobile],
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile],
 		},
 	},
 	{
@@ -150,7 +178,7 @@ export default [
 		// rule on that line and say why.
 		files: ["src/**/*.ts"],
 		rules: {
-			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...mobile, {
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, {
 				selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
 				message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
 			}, {

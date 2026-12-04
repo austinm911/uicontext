@@ -354,7 +354,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 				}
 				case "PressedKey": {
 					const { segment } = message
-					// the parts always run left to right, so the arrows stay physical
+					// physical arrows: the parts always run left to right (the row is dir="ltr"), so Left means left
 					const { key } = message
 					if (key === "ArrowLeft" || key === "ArrowRight") {
 						const next = neighbour(segment, key === "ArrowRight" ? 1 : -1)

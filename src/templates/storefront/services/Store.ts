@@ -26,6 +26,7 @@ import {
 	StoreRefused,
 } from "../domain/Store.ts"
 import { emptyState, seedState, shopper, staff, type StoreState, worstState } from "./seed.ts"
+import { formatCount } from "../../../domain/Format.ts"
 
 // Every read and write the shop makes goes through this service: the shopper's catalog, cart,
 // checkout and account, and the merchant's orders, products, customers and discounts. Queries and
@@ -337,7 +338,7 @@ export class Store extends Context.Service<Store, {
 				if (order.fulfillment !== "unfulfilled") return yield* new StoreRefused({ reason: `${order.number} is already ${order.fulfillment === "canceled" ? "canceled" : "fulfilled"}.` })
 				if (how.number.trim() === "") return yield* new StoreRefused({ reason: "Enter the tracking number." })
 				const items = order.lines.reduce((n, l) => n + l.quantity - l.refunded, 0)
-				const e = yield* event("fulfilled", `Fulfilled ${items} ${items === 1 ? "item" : "items"} via ${how.carrier}${how.notify ? "; the customer was emailed" : ""}`, staff)
+				const e = yield* event("fulfilled", `Fulfilled ${formatCount(items, "item")} via ${how.carrier}${how.notify ? "; the customer was emailed" : ""}`, staff)
 				const next: Order = { ...order, fulfillment: "fulfilled", payment: order.payment === "authorized" ? "paid" : order.payment, tracking: { carrier: how.carrier, number: how.number.trim() }, events: [e, ...order.events] }
 				yield* saveOrder(next)
 				return next

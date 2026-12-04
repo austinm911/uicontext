@@ -61,8 +61,8 @@ export const choice = stylex.defineVars({
 })
 
 export const font = stylex.defineVars({
-	sans: "\"Inter Variable\", \"Inter\", ui-sans-serif, system-ui, -apple-system, sans-serif",
-	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace",
+	sans: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
+	mono: "\"JetBrains Mono Variable\", \"JetBrains Mono\", \"JetBrains Mono Fallback\", ui-monospace, SFMono-Regular, Menlo, monospace",
 	xs: "11px",
 	sm: "13px",
 	base: "14px",

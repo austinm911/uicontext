@@ -67,8 +67,10 @@ const styles = stylex.create({
 	viewport: {
 		position: "fixed",
 		// `--toast-lift` is how far the bottom's taken by a sheet or a footer marked `data-toast-avoid`
-		inset: { default: "auto 16px max(16px, calc(var(--toast-lift, 0px) + 8px)) auto", "@media (max-width: 640px)": "auto 0 var(--toast-lift, 0px) 0" },
-		transitionProperty: "inset",
+		// and rises above it by a transform, which moves on the GPU where a changing inset would lay out
+		inset: { default: "auto 16px 16px auto", "@media (max-width: 640px)": "auto 0 0 0" },
+		translate: { default: "0 calc(max(0px, var(--toast-lift, 0px) - 8px) * -1)", "@media (max-width: 640px)": "0 calc(var(--toast-lift, 0px) * -1)" },
+		transitionProperty: "translate",
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
 		boxSizing: "border-box",

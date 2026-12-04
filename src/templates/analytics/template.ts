@@ -16,5 +16,5 @@ export const template = {
 	],
 	backend: { file: "services/Analytics.ts", service: "Analytics", sample: "services/generate.ts" },
 	remove: ["services/generate.ts, and Analytics.sample in services/Analytics.ts"],
-	preview: { fixtures: true },
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

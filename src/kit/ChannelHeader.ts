@@ -6,9 +6,11 @@ import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Avatar } from "../Glyph.ts"
 import { Menu } from "../Menu.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // K-CHANNEL-HEADER: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every
@@ -142,7 +144,7 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -230,12 +232,14 @@ export const ChannelHeader = Html.component({
 	model: Schema.Null,
 	message: ChannelHeaderMessage,
 	events: ChannelHeaderEvents,
+	reads: { direction },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [HeaderAgent($)],
 	update: {
 		ClickedTab: ($, { tab }) => (tab === $.props.tab ? $.model : $.emit(ChannelHeaderEvents.RequestedTab({ tab }))),
-		PressedTabKey: ($, { key }) => {
+		PressedTabKey: ($, { key: pressed }) => {
+			const key = inlineKey(pressed, $.reads.direction)
 			const tabs = tabsOf($.props)
 			const at = Math.max(0, tabs.indexOf($.props.tab))
 			const index = key === "Home" ? 0 : key === "End" ? tabs.length - 1
@@ -272,7 +276,7 @@ export const ChannelHeader = Html.component({
 				),
 				props.topic !== undefined && props.topic !== "" && h.p.attrs({ title: props.topic, ...sx(styles.topic) }).children(props.topic),
 				h.div.attrs(sx(styles.actions)).children(
-					isChannel && h.button.attrs({ type: "button", "aria-label": `${count(props.members.total)} ${props.members.total === 1 ? "member" : "members"}`, ...sx(styles.pill, styles.members) })
+					isChannel && h.button.attrs({ type: "button", "aria-label": `${formatCount(props.members.total, "member")}`, ...sx(styles.pill, styles.members) })
 						.on("click", ChannelHeaderMessage.ClickedMembers())
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(

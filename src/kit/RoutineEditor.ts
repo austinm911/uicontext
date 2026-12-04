@@ -147,7 +147,7 @@ const styles = stylex.create({
 		fontFamily: "inherit", fontSize: font.sm, cursor: "pointer", textAlign: "start",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		transform: { default: "none", ":active": "scale(0.98)" },
+		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},
 	save: { position: "sticky", bottom: 0, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: space.sm,
 		paddingBlock: space.md, backgroundColor: color.panel, borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },

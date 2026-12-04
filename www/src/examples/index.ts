@@ -5,8 +5,8 @@ import { Schema } from "effect"
 import type { ExampleFileMeta, ExampleInfo } from "../../examples.plugin.ts"
 
 // Every component page's examples, found by folder: `examples/<slug>/` holds the item's `usage.ts`,
-// one file per named example (each with `export const example = { title, … }`), and any sample data
-// they import; `examples/_shared/` holds data several items use. Nothing here lists them: a new
+// one file per named example (each with `export const example = { title, … }`), an optional
+// `worst-case.ts` that the demo's data switch shows, and any sample data they import; `examples/_shared/` holds data several items use. Nothing here lists them: a new
 // folder or file shows up on its page by itself.
 //
 // Three globs read the folder. The metadata (titles, order, imports) is a few bytes per file and
@@ -39,6 +39,8 @@ export interface ItemExamples {
 	readonly demo: Example | undefined
 	/** the rest, in order, each under its own heading */
 	readonly examples: ReadonlyArray<Example>
+	/** `worst-case.ts`: the demo's component fed the worst realistic data, behind the demo's data switch */
+	readonly worst: Example | undefined
 	readonly usage: ExampleFile | undefined
 }
 
@@ -84,8 +86,9 @@ const bySlug = new Map<string, ItemExamples>()
 	}
 	const rank = (example: Example) => (example.name === "demo" ? -Infinity : example.order ?? Infinity)
 	for (const slug of new Set([...found.keys(), ...usages.keys()])) {
-		const sorted = (found.get(slug) ?? []).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
-		bySlug.set(slug, { demo: sorted[0], examples: sorted.slice(1), usage: usages.get(slug) })
+		const all = found.get(slug) ?? []
+		const sorted = all.filter((example) => example.name !== "worst-case").sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+		bySlug.set(slug, { demo: sorted[0], examples: sorted.slice(1), worst: all.find((example) => example.name === "worst-case"), usage: usages.get(slug) })
 	}
 }
 

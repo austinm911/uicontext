@@ -14,4 +14,5 @@ export const template = {
 	],
 	backend: { file: "services/Chats.ts", service: "Chats", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, services/answers.ts, services/artifacts.ts and services/research.ts, and Chats.sample in services/Chats.ts, which writes the sample answers", "The voice button, if you have no speech-to-text: VoiceInput in pages/chats/ChatPage.ts"],
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

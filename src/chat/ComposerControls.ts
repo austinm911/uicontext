@@ -242,7 +242,8 @@ export const EffortPicker = Html.component({
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bars) }).children(
 								...[styles.bar0, styles.bar1, styles.bar2].map((height, i) => h.span.key(String(i)).attrs(sx(styles.bar, height, i <= index && styles.barOn))),
 							),
-							current.label,
+							// the bars say it on a narrow composer; the label names it for screen readers
+							h.span.attrs(sx(styles.pillText)).children(current.label),
 						),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(

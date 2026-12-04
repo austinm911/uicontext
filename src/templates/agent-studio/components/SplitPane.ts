@@ -13,7 +13,7 @@ export const SPLIT = { min: 320, max: 760, step: 24, initial: 440 } as const
 
 export const clampSplit = (width: number) => Math.round(Math.min(SPLIT.max, Math.max(SPLIT.min, width)))
 
-/** The width a key asks for, or null for a key the handle ignores. */
+/** The width a key asks for, or null for a key the handle ignores. Give it the key in reading order, through `inlineKey`. */
 export const splitForKey = (width: number, key: string) =>
 	key === "ArrowLeft" ? clampSplit(width - SPLIT.step)
 		: key === "ArrowRight" ? clampSplit(width + SPLIT.step)

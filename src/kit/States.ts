@@ -42,7 +42,7 @@ const styles = stylex.create({
 		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1.4s",
 		animationIterationCount: "infinite",
-		animationTimingFunction: "ease-in-out",
+		animationTimingFunction: motion.easeInOut,
 	},
 	row: { display: "flex", alignItems: "center", gap: space.lg, height: 32 },
 	dot: { flexShrink: 0, width: 16, height: 16, borderRadius: radius.full, backgroundColor: color.hover },

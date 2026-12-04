@@ -226,7 +226,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 1px ${color.lineStrong}`,
 		animationName: { default: stylex.keyframes({ from: { opacity: 0, transform: "scale(0.98)" } }), "@media (prefers-reduced-motion: reduce)": stylex.keyframes({ from: { opacity: 0 } }) },
-		animationDuration: "180ms",
+		animationDuration: motion.enter,
 		animationTimingFunction: motion.easeOut,
 		outline: "none",
 	},
@@ -241,7 +241,7 @@ const styles = stylex.create({
 		transform: "scaleY(0.08)",
 		transformOrigin: "center",
 		transitionProperty: "transform",
-		transitionDuration: "70ms",
+		transitionDuration: motion.fast,
 		transitionTimingFunction: "linear",
 	},
 	// the meter shortens on a narrow box so the transcript keeps room

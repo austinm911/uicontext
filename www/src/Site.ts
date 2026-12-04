@@ -34,8 +34,9 @@ export const SiteRoute = Route.union({
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
 	Block: Route.make("/blocks/:slug", { params: { slug: Schema.String } }),
-	/** `?fixture=worst` or `?fixture=empty` starts a template from its stress case or an empty workspace, in development */
-	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String }, search: { fixture: Schema.optional(Fixture) } }),
+	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
+	/** a template's full preview on its stress case or an empty workspace: `/blocks/crm/preview/worst` */
+	BlockPreviewFixture: Route.make("/blocks/:slug/preview/:fixture", { params: { slug: Schema.String, fixture: Fixture } }),
 	Themes: Route.make("/themes"),
 	NotFound: Route.make("/*"),
 })
@@ -53,7 +54,7 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 		if (item !== undefined) await preloadComponentDocument(item.slug)
 		return
 	}
-	if (route._tag !== "Block" && route._tag !== "BlockPreview") return
+	if (route._tag !== "Block" && route._tag !== "BlockPreview" && route._tag !== "BlockPreviewFixture") return
 	const detail = route._tag === "Block"
 	const starter = starterOf(route.params.slug)
 	const block = blockOf(route.params.slug)
@@ -68,6 +69,7 @@ const Appearance = Schema.Literals(["light", "dark"])
 type Appearance = typeof Appearance.Type
 const Message = UiSchema.TaggedEnum({
 	ChangedRoute: { route: SiteRoute },
+	CompletedLoadRoute: { route: SiteRoute },
 	ToggledAppearance: {},
 	ClickedMenu: {},
 	ToggledMenu: { open: Schema.Boolean },
@@ -88,6 +90,15 @@ const ToggleAppearance = Command.make("uicontext/ToggleAppearance", {}, () =>
 		for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = value === "dark" ? "#0a0a0a" : "#ffffff"
 		try { localStorage.setItem(appearanceKey, value) } catch { /* Appearance still applies to this tab. */ }
 	}),
+)
+
+/**
+ * Loads the next page's code before it replaces the current one. Rendered sooner, its lazy parts
+ * would show their loading text first and then push everything below them down as they arrive.
+ * A failed load still moves on, to the page's own error.
+ */
+const LoadRoute = Command.make("uicontext/LoadRoute", { args: { route: SiteRoute } }, ({ route }) =>
+	Effect.promise(() => preloadRoute(route).catch(() => undefined)).pipe(Effect.as(Message.CompletedLoadRoute({ route }))),
 )
 
 const github = repository
@@ -199,16 +210,24 @@ const Brand = <M>(h: Html.H<M>) =>
 export const Site = Html.component({
 	name: "Site",
 	props: Schema.Struct({ route: SiteRoute }),
-	model: Schema.Struct({ route: SiteRoute, menu: Schema.Boolean }),
+	/** `route` is the page shown; `next` the one the URL names, shown once its code has loaded */
+	model: Schema.Struct({ route: SiteRoute, next: SiteRoute, menu: Schema.Boolean }),
 	message: Message,
 	restore: false,
 }).make({
-	init: ({ props }) => ({ route: props.route, menu: false }),
+	init: ({ props }) => ({ route: props.route, next: props.route, menu: false }),
 	subscriptions: ({ model }) => [
 		Router.subscription(SiteRoute, model.route, (route) => Message.ChangedRoute({ route })),
 	],
 	update: {
-		ChangedRoute: ($, { route }) => $.evolve({ route, menu: false }),
+		ChangedRoute: ($, { route }) =>
+			// the same page with a new search keeps rendering in step, so a field the search feeds keeps its caret
+			route._tag === $.model.route._tag && SiteRoute.printPath(route) === SiteRoute.printPath($.model.route)
+				? $.evolve({ route, next: route, menu: false })
+				: $.evolve({ next: route, menu: false }).run(LoadRoute.make({ route })),
+		// a later navigation wins over a slower earlier one
+		CompletedLoadRoute: ($, { route }) =>
+			SiteRoute.print(route) === SiteRoute.print($.model.next) ? $.evolve({ route }) : $.model,
 		ClickedMenu: ($) => $.evolve({ menu: (open) => !open }),
 		ToggledMenu: ($, { open }) => $.evolve({ menu: open }),
 		ClickedMenuLink: ($) => $.evolve({ menu: false }),
@@ -220,11 +239,13 @@ export const Site = Html.component({
 			}),
 	},
 	head: ({ model: { route } }) => pageHead(route),
-	view: (h, { route, menu }): View.Content<typeof Message.Type> => {
+	view: (h, { route, next, menu }): View.Content<typeof Message.Type> => {
 		const current = SiteRoute.printPath(route)
+		const loading = SiteRoute.print(next) !== SiteRoute.print(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
-		const starter = route._tag === "Block" || route._tag === "BlockPreview" ? starterOf(route.params.slug) : undefined
-		const block = route._tag === "Block" || route._tag === "BlockPreview" ? blockOf(route.params.slug) : undefined
+		const previewing = route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
+		const starter = previewing ? starterOf(route.params.slug) : undefined
+		const block = previewing ? blockOf(route.params.slug) : undefined
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 			result._tag === "Failure" ? "Couldn’t load this page. Reload to retry." : "Loading…",
 		)
@@ -245,11 +266,13 @@ export const Site = Html.component({
 					if (block !== undefined) return Blocks(h, { key: block.slug, props: { slug: block.slug }, fallback })
 					break
 				case "BlockPreview":
-					if (starter !== undefined) {
-						const fixture = import.meta.env.DEV ? route.search.fixture : undefined
-						return StandaloneStarter(h, { key: starter.slug, props: fixture === undefined ? { slug: starter.slug } : { slug: starter.slug, fixture }, fallback })
-					}
+					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug }, fallback })
 					if (block !== undefined) return StandaloneBlock(h, { key: block.slug, props: { slug: block.slug }, fallback })
+					break
+				case "BlockPreviewFixture":
+					if (starter !== undefined && starter.preview?.fixtures?.includes(route.params.fixture) === true) {
+						return StandaloneStarter(h, { key: `${starter.slug}:${route.params.fixture}`, props: { slug: starter.slug, fixture: route.params.fixture }, fallback })
+					}
 					break
 			}
 			return h.div.attr("class", "not-found").children(
@@ -264,7 +287,7 @@ export const Site = Html.component({
 		}
 		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
-		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview"
+		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
 		const themesActive = route._tag === "Themes"
 		const mainLinks = () => [
 			h.a.key("docs").attrs({ href: "/docs", "aria-current": docsActive ? "page" : undefined }).children("Docs"),
@@ -333,7 +356,9 @@ export const Site = Html.component({
 					),
 				),
 			),
-			h.main.attrs({ id: "main", tabindex: "-1" }).children(content()),
+			// the next page's code is on its way: a bar over the top edge, shown only if the wait is noticeable
+			loading && h.div.attrs({ class: "route-progress", "aria-hidden": "true" }),
+			h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined }).children(content()),
 			h.footer.attr("class", "site-footer").children(
 				h.div.attr("class", "site-footer-inner").children(
 					h.div.attr("class", "site-footer-brand").children(

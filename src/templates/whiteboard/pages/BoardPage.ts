@@ -9,6 +9,7 @@ import { answerCanvas, CanvasState, canvasState, changeCanvas, commandCanvas } f
 import { canRedo, canUndo } from "../../../canvas/History.ts"
 import { alignChanges, type CanvasCommand, distributeChanges, indexScene, isLocked, patch, Shape, topmost } from "../../../canvas/Scene.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../../../canvas/Viewport.ts"
+import { direction, inlineKey } from "../../../Direction.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
@@ -30,6 +31,7 @@ import { type ArrangeAction, BoardStylePanel } from "../components/StylePanel.ts
 import { BoardToolbar, toolForDigit } from "../components/Toolbar.ts"
 import { Board, type BoardSummary, BoardThread, LinkAccess } from "../domain/Board.ts"
 import { Boards, BoardsLive } from "../services/Boards.ts"
+import { presenceTicks } from "../../shared/clock.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a
@@ -494,6 +496,7 @@ export const BoardPageNoDeps = Html.component({
 	model: BoardPageModel,
 	message: BoardPageMessage,
 	events: BoardPageEvents,
+	reads: { direction },
 	restore: (model) => ({ ...model, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce(), assistant: model.assistant === "thinking" ? "idle" as const : model.assistant, notice: null, renaming: false }),
 }).make({
 	init: ($) => {
@@ -511,7 +514,7 @@ export const BoardPageNoDeps = Html.component({
 	subscriptions: ($) => [
 		BoardPageAgent($),
 		$.props.section !== undefined && Subscription.make("BoardPage.section", $.props.section, () => Stream.make(BoardPageMessage.ChangedSection({ section: $.props.section! }))),
-		Subscription.make("BoardPage.presence", null, () => Stream.tick("400 millis").pipe(Stream.map(() => BoardPageMessage.Ticked()))),
+		Subscription.make("BoardPage.presence", null, () => presenceTicks("400 millis").pipe(Stream.map(() => BoardPageMessage.Ticked()))),
 	],
 	update: ($, message: BoardPageMessage) => {
 		const m = $.model
@@ -622,8 +625,8 @@ export const BoardPageNoDeps = Html.component({
 				const { key, mod, shift } = message
 				if (m.presenting !== null) {
 					if (key === "Escape") return $.set({ ...m, presenting: null, reveal: `all:${m.tick}` })
-					if (key === "ArrowRight" || key === "PageDown" || key === " ") return present(Math.min(slides.length - 1, m.presenting + 1))
-					if (key === "ArrowLeft" || key === "PageUp") return present(Math.max(0, m.presenting - 1))
+					if (inlineKey(key, $.reads.direction) === "ArrowRight" || key === "PageDown" || key === " ") return present(Math.min(slides.length - 1, m.presenting + 1))
+					if (inlineKey(key, $.reads.direction) === "ArrowLeft" || key === "PageUp") return present(Math.max(0, m.presenting - 1))
 					return $.set(m)
 				}
 				if (key === "Escape" && m.following !== null) return $.set({ ...m, following: null })

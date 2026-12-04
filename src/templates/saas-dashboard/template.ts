@@ -18,4 +18,5 @@ export const template = {
 	],
 	backend: { file: "services/Dashboard.ts", service: "Dashboard", sample: "services/seed.ts" },
 	remove: ["services/seed.ts, and Dashboard.sample in services/Dashboard.ts", "The docs page, if your help lives elsewhere: pages/docs and the Docs route and rail place"],
+	preview: { fixtures: ["worst", "empty"] },
 } as const satisfies TemplateManifest

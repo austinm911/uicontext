@@ -31,7 +31,7 @@ const styles = stylex.create({
 		overflow: "visible",
 		color: "inherit",
 		transitionProperty: "display, overlay",
-		transitionDuration: { default: motion.base, ":is([data-closed])": motion.fast },
+		transitionDuration: { default: motion.base, ":is([data-closed])": motion.fast, ":has([data-instant])": "0s" },
 		transitionBehavior: "allow-discrete",
 	},
 	popup: {
@@ -55,7 +55,7 @@ const styles = stylex.create({
 		opacity: { default: 1, "@starting-style": 0, ":is([data-closed])": 0 },
 		transform: { default: "none", "@starting-style": `scale(${motion.pop})`, ":is([data-closed])": `scale(${motion.pop})` },
 		transitionProperty: "opacity, transform",
-		transitionDuration: { default: motion.base, ":is([data-closed])": motion.fast, ":is([data-instant])": "0s" },
+		transitionDuration: { default: motion.base, ":is([data-closed]:not([data-instant]))": motion.fast, ":is([data-instant])": "0s" },
 		transitionTimingFunction: motion.easeOut,
 	},
 })

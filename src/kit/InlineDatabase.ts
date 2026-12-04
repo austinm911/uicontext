@@ -7,6 +7,7 @@ import { Menu } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, space } from "../tokens.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
+import { formatNumber } from "../domain/Format.ts"
 
 // InlineDatabase: a view of records living inside a document. It draws the frame (the collection's
 // title, a switcher between its saved views, open and new) and the app draws the records in the
@@ -349,7 +350,7 @@ export const InlineDatabase = Html.component({
 												.children(h.span.attrs(sx(styles.titleText)).children(p.title))
 										: h.span.attrs(sx(styles.titleButton)).children(h.span.attrs(sx(styles.titleText)).children(p.title)),
 								),
-					p.count !== undefined && h.span.attrs(sx(styles.count)).children(String(p.count)),
+					p.count !== undefined && h.span.attrs(sx(styles.count)).children(formatNumber(p.count)),
 					h.span.attrs(sx(styles.spacer)),
 					// in a narrow column the views fold into one menu, so none is cut off
 					p.views.length > 1 &&

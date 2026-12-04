@@ -54,7 +54,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 26, "@media (pointer: coarse)": 36 }, paddingInline: space.md, borderWidth: 0, borderRadius: radius.sm,
 		backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm, fontWeight: 500, cursor: "pointer", fontVariantNumeric: "tabular-nums",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-		transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform", transitionDuration: motion.fast,
+		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform", transitionDuration: motion.fast,
 	},
 	tabOn: { backgroundColor: color.panel, color: color.fg, boxShadow: `0 0 0 1px ${color.line}` },
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },

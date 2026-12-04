@@ -6,7 +6,7 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { ChatProject, ConversationSummary } from "../domain/Chat.ts"
 import { conversationRow } from "./chat.stylex.ts"
-import { formatCount } from "../domain/Format.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
@@ -528,7 +528,7 @@ export const ConversationList = Html.component({
 									.children(
 										Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
 										h.span.attrs(sx(styles.projectName)).children(project.name),
-										h.span.attrs({ "aria-label": formatCount(items.length, "chat"), ...sx(styles.count) }).children(String(items.length)),
+										h.span.attrs({ "aria-label": formatCount(items.length, "chat"), ...sx(styles.count) }).children(formatNumber(items.length)),
 									),
 							),
 							!folded && items.length > 0 && h.ul.attrs(sx(styles.list)).children(...items.map((c) => row(c, true))),
@@ -542,7 +542,7 @@ export const ConversationList = Html.component({
 								h.span.attrs(sx(styles.caret, !folded && styles.caretOpen)).children(Svg(h, "M6 4l4 4-4 4", 12)),
 								Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
 								h.span.attrs(sx(styles.projectName)).children(project.name),
-								h.span.attrs({ "aria-label": formatCount(items.length, "chat"), ...sx(styles.count) }).children(String(items.length)),
+								h.span.attrs({ "aria-label": formatCount(items.length, "chat"), ...sx(styles.count) }).children(formatNumber(items.length)),
 							),
 						!folded && items.length > 0 && h.ul.attrs(sx(styles.list)).children(...items.map((c) => row(c, true))),
 					)

@@ -7,6 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { addDays, addMonths, endOfMonth, epochDay, firstDayOfWeek, IsoDate, startOfMonth, startOfWeek, wallTime, zoneCity, zoneName } from "../dates/DateMath.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../FormControls.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
@@ -15,6 +16,7 @@ import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
+import { formatCount } from "../domain/Format.ts"
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,
@@ -329,6 +331,7 @@ export const BookingPage = Html.component({
 	model: BookingPageModel,
 	message: BookingPageMessage,
 	events: BookingPageEvents,
+	reads: { direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), request: null }),
 }).make({
 	init: ($) => {
@@ -371,7 +374,7 @@ export const BookingPage = Html.component({
 			// the times come next: on a phone they sit below the month, so the picked day takes the reader there
 			ClickedDay: ({ day }) => (slots().has(day) ? $.evolve({ day, focusDay: day }).run(HtmlCommand.focus(SlotsHeading, () => Component.noop)) : $.model),
 			PressedDayKey: ({ day, key }) => {
-				const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[key]
+				const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[inlineKey(key, $.reads.direction)]
 				if (by === undefined) return key === "Enter" || key === " " ? (slots().has(day) ? $.evolve({ day, focusDay: day }) : $.model) : $.model
 				const next = addDays(day, by)
 				if (next < today) return $.model
@@ -520,7 +523,7 @@ export const BookingPage = Html.component({
 								"aria-disabled": open ? undefined : "true",
 								"aria-pressed": open ? (model.day === day ? "true" : "false") : undefined,
 								"aria-current": day === today ? "date" : undefined,
-								"aria-label": `${dayLabel.format(epochDay(day) * 86_400_000)}${open ? `, ${count} ${count === 1 ? "time" : "times"}` : ", no times"}`,
+								"aria-label": `${dayLabel.format(epochDay(day) * 86_400_000)}${open ? `, ${formatCount(count, "time")}` : ", no times"}`,
 								...sx(styles.day, !open && styles.dayNone, model.day === day && styles.dayOn),
 							}).on("click", BookingPageMessage.ClickedDay({ day }))
 								.on("keydown", ({ key }) => (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " "].includes(key) ? BookingPageMessage.PressedDayKey({ day, key }) : undefined), { preventDefault: true })

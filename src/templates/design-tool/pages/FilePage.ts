@@ -28,6 +28,7 @@ import { detach, reinstance, variantsOf, variantWith } from "../components/insta
 import { DesignFile, DesignPage, PinnedThread, resolveTokens, TokenMode } from "../domain/Design.ts"
 import { DesignRoute, pageHref } from "../routes.ts"
 import { Design, DesignLive } from "../services/Design.ts"
+import { presenceTicks } from "../../shared/clock.ts"
 
 // The design editor for one file: pages and layers on the left, the canvas with its floating tools
 // in the middle, and the properties panel on the right, which follows the mode: design edits the
@@ -444,7 +445,7 @@ export const FilePageNoDeps = Html.component({
 		FilePageAgent($),
 		Subscription.make("FilePage.page", $.props.page, () => Stream.make(FilePageMessage.ChangedPage({ page: $.props.page }))),
 		$.props.node !== undefined && Subscription.make("FilePage.node", $.props.node, () => Stream.make(FilePageMessage.ChangedNode({ node: $.props.node! }))),
-		$.model.presenting === null && Subscription.make("FilePage.presence", null, () => Stream.tick("400 millis").pipe(Stream.map(() => FilePageMessage.Ticked()))),
+		$.model.presenting === null && Subscription.make("FilePage.presence", null, () => presenceTicks("400 millis").pipe(Stream.map(() => FilePageMessage.Ticked()))),
 	],
 	update: ($, message: FilePageMessage) => {
 		const m = $.model

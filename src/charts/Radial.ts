@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, font, space } from "../tokens.stylex.ts"
+import { color, font, motion, space } from "../tokens.stylex.ts"
 import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
@@ -33,8 +33,8 @@ const styles = stylex.create({
 		stroke: series.color,
 		strokeLinecap: "round",
 		animationName: { default: grow, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "700ms",
-		animationTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
+		animationDuration: motion.slow,
+		animationTimingFunction: motion.easeOut,
 	},
 	over: { stroke: color.warning },
 	center: { position: "absolute", inset: "14%", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", alignContent: "center", justifyItems: "center", textAlign: "center", pointerEvents: "none" },

@@ -9,6 +9,7 @@ import { color, font, motion, radius, space } from "../../../tokens.stylex.ts"
 import { type Deal, isOpen, type Person, stageLabel, type Task } from "../domain/Crm.ts"
 import { dealHref, personHref } from "../routes.ts"
 import { day, due, money } from "./format.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The records a page links to: a company's deals, a deal's contacts, someone's tasks. Each row is a
 // link to its own page, so a click, a middle click and "copy link" all work.
@@ -45,7 +46,7 @@ export const Section = <M, C extends View.Children<M>>(h: Html.H<M>, options: { 
 	h.section.attrs({ "aria-labelledby": options.id, ...sx(styles.section) }).children(
 		h.div.attrs(sx(styles.head)).children(
 			h.h2.attrs({ id: options.id, ...sx(styles.heading) }).children(options.title,
-				options.count !== undefined && h.span.attrs(sx(styles.headCount)).children(String(options.count))),
+				options.count !== undefined && h.span.attrs(sx(styles.headCount)).children(formatNumber(options.count))),
 		),
 		options.children,
 	)

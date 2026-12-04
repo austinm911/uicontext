@@ -7,6 +7,7 @@ import { addDays, epochDay, firstDayOfWeek, IsoDate, startOfWeek, TimeZoneId, wa
 import { Outcome } from "../domain/Outcome.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
+import { direction, inlineKey } from "../Direction.ts"
 import { sx } from "../Sx.ts"
 import { choice, color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
@@ -373,7 +374,7 @@ const TrackGestures = Mount.makeStream("TimeGrid.TrackGestures", {}, (node: HTML
 				const swipeTargets = () => [...(node.closest("[data-tg-frame]")?.querySelectorAll<HTMLElement>("[data-tg-swipe]") ?? [])]
 				const setSwipe = (dx: number, settle: boolean) => {
 					for (const target of swipeTargets()) {
-						target.style.transition = settle ? "transform 200ms cubic-bezier(0.23, 1, 0.32, 1)" : "none"
+						target.style.transition = settle ? `transform ${motion.move} ${motion.easeOut}` : "none"
 						target.style.transform = dx === 0 ? "" : `translateX(${dx}px)`
 					}
 				}
@@ -822,6 +823,7 @@ export const TimeGrid = Html.component({
 	model: TimeGridModel,
 	message: TimeGridMessage,
 	events: TimeGridEvents,
+	reads: { direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
 	init: () => ({
@@ -926,7 +928,9 @@ export const TimeGrid = Html.component({
 				props.occurrences.some((o) => o.id === occurrence) ? $.evolve({ focused: occurrence }).emit(TimeGridEvents.RequestedOpen({ occurrence })) : $.model,
 			FocusedEvent: ({ occurrence }) => (model.focused === occurrence ? $.model : $.evolve({ focused: occurrence })),
 			FocusedCursor: () => (model.focused === null ? $.model : $.evolve({ focused: null })),
-			PressedCursorKey: ({ key, shift }) => {
+			PressedCursorKey: ({ key: pressed, shift }) => {
+				// days run in reading order, so Left is the next day in right-to-left text
+				const key = inlineKey(pressed, $.reads.direction)
 				const today = todayOf(props)
 				const day = model.cursor.day !== null && days.includes(model.cursor.day) ? model.cursor.day : days.includes(today) ? today : days[0]!
 				const { minute, span } = model.cursor
@@ -968,7 +972,8 @@ export const TimeGrid = Html.component({
 				if (key === "Delete" || key === "Backspace") return canChange(o) ? $.emit(TimeGridEvents.RequestedDelete({ occurrence })) : $.evolve({ said: lockedOf(props, o) ?? "" })
 				if (key === "Escape") return $.model
 				const vertical = key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0
-				const horizontal = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0
+				const inline = inlineKey(key, $.reads.direction)
+				const horizontal = inline === "ArrowLeft" ? -1 : inline === "ArrowRight" ? 1 : 0
 				if (vertical === 0 && horizontal === 0) return $.model
 				if (alt || (shift && vertical !== 0)) {
 					if (!canChange(o)) return $.evolve({ said: lockedOf(props, o) ?? "" })

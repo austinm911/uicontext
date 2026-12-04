@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Actor } from "../domain/Actor.ts"
 import { feedbackReasons, Rating } from "../domain/Chat.ts"
-import { middleTruncate } from "../domain/Format.ts"
+import { formatBytes } from "../domain/Upload.ts"
 import { Message } from "../domain/Message.ts"
 import { formatTime, type TimeFormat } from "../domain/Time.ts"
 import { Button } from "../Button.ts"
@@ -16,6 +16,7 @@ import { sx } from "../Sx.ts"
 import { color, font, motion, radius, shadow, space } from "../tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
+import { FileName } from "./FileList.ts"
 import { Citation, splitCitations, CiteChip } from "./Cite.ts"
 import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
@@ -203,7 +204,8 @@ const styles = stylex.create({
 		display: "inline-flex",
 		alignItems: "center",
 		gap: space.sm,
-		maxInlineSize: "16rem",
+		boxSizing: "border-box",
+		maxInlineSize: "min(16rem, 100%)",
 		minBlockSize: 32,
 		paddingInline: space.sm,
 		borderRadius: radius.md,
@@ -213,6 +215,8 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		textDecoration: "none",
 	},
+	// a chip narrower than its bubble gives way in its name, never past the bubble's edge
+	attachmentItem: { display: "flex", minInlineSize: 0, maxInlineSize: "100%" },
 	attachmentLink: {
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -259,7 +263,6 @@ const styles = stylex.create({
 		textOverflow: "ellipsis",
 	},
 	behalf: { minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" },
-	srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	meta: { color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	// the reading size: a touch larger than the interface around it
 	prose: { fontSize: 15, lineHeight: 1.6 },
@@ -465,7 +468,7 @@ const styles = stylex.create({
 		height: 8,
 		borderRadius: radius.full,
 		backgroundColor: color.fg,
-		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 0.25, transform: "scale(0.8)" }, "50%": { opacity: 1, transform: "none" } }), "@media (prefers-reduced-motion: reduce)": "none" },
+		animationName: { default: stylex.keyframes({ "0%, 100%": { opacity: 0.25, transform: "scale(0.9)" }, "50%": { opacity: 1, transform: "none" } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1s",
 		animationIterationCount: "infinite",
 	},
@@ -516,7 +519,7 @@ const styles = stylex.create({
 		fontSize: font.xs,
 		fontWeight: 500,
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, border-color, transform",
 		transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -562,8 +565,6 @@ const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ConversationMessage, "at"
 
 /** A message's own content: reasoning, then the reply; "Thinking…" while an agent has nothing yet. */
 /** "12 KB" */
-const sizeOf = (bytes: number) =>
-	bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
 /** "PDF", "TXT": the file's extension as a small label, or its kind from the media type */
 const kindOf = (a: MessageAttachment) =>
@@ -573,14 +574,10 @@ const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachme
 	attachments.length > 0 &&
 	h.ul.attrs({ "aria-label": "Attachments", ...sx(styles.attachments) }).children(
 		...attachments.map((a) => {
-			// a long name is cut from the middle, so its version and extension stay in view; read whole aloud
-			const short = middleTruncate(a.name, 36)
+			// a long name is cut from the middle at whatever width the chip has, so its version and extension stay in view
 			const label = [h.span.attrs({ "aria-hidden": "true", ...sx(styles.attachmentKind) }).children(kindOf(a)),
-				short === a.name
-					? h.span.attrs(sx(styles.attachmentName)).children(a.name)
-					: h.span.attrs({ title: a.name, "aria-hidden": "true", ...sx(styles.attachmentName) }).children(short),
-				short !== a.name && h.span.attrs(sx(styles.srOnly)).children(a.name),
-				a.size !== undefined && h.span.attrs(sx(styles.attachmentSize)).children(sizeOf(a.size))]
+				FileName(h, a.name, styles.attachmentName),
+				a.size !== undefined && h.span.attrs(sx(styles.attachmentSize)).children(formatBytes(a.size))]
 			if (a.preview !== undefined) {
 				const image = h.img.attrs({ src: a.preview, alt: a.name, loading: "lazy", decoding: "async", width: "96", height: "96", ...sx(styles.image) })
 				return h.li.key(a.id).children(
@@ -589,7 +586,7 @@ const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachme
 						: h.a.attrs({ href: a.href, target: "_blank", rel: "noopener noreferrer", title: a.name, ...sx(styles.imageChip) }).children(image),
 				)
 			}
-			return h.li.key(a.id).children(
+			return h.li.key(a.id).attrs(sx(styles.attachmentItem)).children(
 				a.href === undefined
 					? h.span.attrs(sx(styles.attachment)).children(...label)
 					: h.a.attrs({ href: a.href, ...sx(styles.attachment, styles.attachmentLink) }).children(...label),
