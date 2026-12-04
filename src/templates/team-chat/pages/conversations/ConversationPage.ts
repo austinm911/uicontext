@@ -375,7 +375,7 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, blockSize: { default: 28, "@media (pointer: coarse)": 40 }, paddingInline: space.sm,
 		borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md, backgroundColor: { default: color.panel, "@media (hover: hover) and (pointer: fine)": { default: color.panel, ":hover": color.hover } },
 		color: color.fg, fontFamily: "inherit", fontSize: font.xs, fontWeight: 500, cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
+		transform: { default: "none", ":active": `scale(${motion.press})` }, transitionProperty: "transform, background-color", transitionDuration: motion.fast,
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	toolEmpty: { padding: space.xl },

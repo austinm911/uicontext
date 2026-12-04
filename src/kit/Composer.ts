@@ -427,7 +427,7 @@ const styles = stylex.create({
 		fontSize: font.sm,
 		lineHeight: 1,
 		cursor: "pointer",
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, background-color, color",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
