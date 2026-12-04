@@ -16,10 +16,10 @@ const Message = UiSchema.TaggedEnum({ ClickedManager: { manager: Manager } })
 const ManualFiles = Component.lazy("ManualFiles", () => import("./ManualFiles.ts").then((m) => m.ManualFiles))
 
 const runners: Readonly<Record<Exclude<Manager, "manual">, string>> = {
-	pnpm: "pnpm dlx shadcn@4.23.1 add",
-	npm: "npx shadcn@4.23.1 add",
-	yarn: "yarn dlx shadcn@4.23.1 add",
-	bun: "bunx --bun shadcn@4.23.1 add",
+	pnpm: "pnpm dlx shadcn@latest add",
+	npm: "npx shadcn@latest add",
+	yarn: "yarn dlx shadcn@latest add",
+	bun: "bunx --bun shadcn@latest add",
 }
 
 export const installCommandFor = (manager: Exclude<Manager, "manual">, item: string) => `${runners[manager]} checkfu/uicontext/${item}`
