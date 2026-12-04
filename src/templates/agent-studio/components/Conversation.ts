@@ -74,6 +74,9 @@ export interface ConversationOptions<M> {
 	readonly reviewed: () => M
 }
 
+/** The element id of an item in a turn, so the view can open on it. */
+export const itemDomId = (workspace: string, item: string) => `turn-item-${workspace}-${item}`
+
 export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 	const w = o.workspace
 	const setupCalls: ReadonlyArray<ToolCall> = w.setup.map((s, i) => ({
@@ -93,7 +96,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 			const elapsed = Date.parse(turn.endedAt ?? o.now) - Date.parse(turn.startedAt)
 			const last = turn === lastTurn
 			return h.article.key(turn.id).attrs({ "aria-label": `Turn: ${turn.prompt.split("\n")[0]}`, ...sx(styles.turn) }).children(
-				h.div.attrs(sx(styles.prompt)).children(
+				h.div.attrs({ "data-anchor": "", ...sx(styles.prompt) }).children(
 					(turn.mode === "ask" || turn.comments !== undefined) && h.div.attrs(sx(styles.promptMeta)).children(
 						turn.mode === "ask" && h.span.attrs(sx(styles.tag, styles.askTag)).children("Ask"),
 						turn.comments !== undefined && h.span.attrs(sx(styles.tag)).children(`Review · ${formatCount(turn.comments, "comment")}`),
@@ -106,9 +109,11 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						})),
 				),
 				turn.items.map((item) => item._tag === "Text"
-					? h.div.key(item.id).attrs(sx(styles.text)).children(Prose(h, item.body))
-					: ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, agentId: `agent-studio-calls:${w.id}:${turn.id}:${item.id}` } })),
-				last && w.gate !== null && h.div.attrs(sx(styles.gate)).children(Approval(h, {
+					? h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "", ...sx(styles.text) }).children(Prose(h, item.body))
+					: h.div.key(item.id).attrs({ id: itemDomId(w.id, item.id), "data-anchor": "" }).children(
+						ToolCallGroup(h, { key: `${turn.id}:${item.id}`, props: { id: `${w.id}:${turn.id}:${item.id}`, calls: item.calls, agentId: `agent-studio-calls:${w.id}:${turn.id}:${item.id}` } }),
+					)),
+				last && w.gate !== null && h.div.attrs({ "data-anchor": "", ...sx(styles.gate) }).children(Approval(h, {
 					key: `${w.id}:${w.gate.id}`,
 					props: {
 						id: `${w.id}:${w.gate.id}`, title: w.gate.title, tool: "shell.run", actor: { id: "agent", name: "Agent", kind: "agent" },

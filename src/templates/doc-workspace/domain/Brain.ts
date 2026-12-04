@@ -118,7 +118,7 @@ const PHRASES: ReadonlyArray<readonly [RegExp, string]> = [
 	[/\bon[- ]call\b/gu, "oncall"],
 	[/\bsign[- ]?off\b/gu, "signoff"],
 	[/\bpay ?days?\b|\bpay dates?\b/gu, "payday"],
-	[/\bfirst (day|week|month)s?\b/gu, "first$1"],
+	[/\bfirst (day|week|month|year)s?\b/gu, "first$1"],
 	[/\bsev ?([0-9])\b/gu, "sev$1"],
 ]
 
@@ -300,9 +300,11 @@ const citer = (corpus: Corpus) => {
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(iso))
 
 const followUpsFor = (corpus: Corpus, question: string, pages: ReadonlyArray<string>) => {
-	const asked = question.trim().toLowerCase()
+	// a suggestion whose words were all in the question asks it again
+	const asked = new Set(expand(termsOf(question)).keys())
+	const repeats = (q: string) => termsOf(q).every((t) => asked.has(t))
 	const out: Array<string> = []
-	for (const page of pages) for (const q of corpus.questions?.[page] ?? []) if (q.toLowerCase() !== asked && !out.includes(q)) out.push(q)
+	for (const page of pages) for (const q of corpus.questions?.[page] ?? []) if (!repeats(q) && !out.includes(q)) out.push(q)
 	return out.slice(0, 3)
 }
 

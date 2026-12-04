@@ -152,7 +152,7 @@ const incoming: ReadonlyArray<readonly [string, string, string, string]> = [
 const pick = <A>(seed: number, choices: ReadonlyArray<A>): A => choices[((seed * 2654435761) >>> 0) % choices.length]!
 
 const teamMembers: Record<string, ReadonlyArray<string>> = {
-	web: ["maya", "priya", "leo", "sam"],
+	web: ["kwame", "priya", "leo", "sam"],
 	plat: ["elliot", "noor", "ada"],
 	mob: ["jonas", "sam", "priya"],
 }
@@ -198,7 +198,7 @@ const build = (team: string, key: string, rows: ReadonlyArray<Row>, time: Sample
 			due: due === null ? null : time.day(due),
 			start: startDay === null ? null : time.day(startDay),
 			created: time.day(created),
-			creator: pick(seed + 5, ["maya", "elliot", "noor", "sam", "priya", "jonas", "ada", "leo"]),
+			creator: pick(seed + 5, ["kwame", "elliot", "noor", "sam", "priya", "jonas", "ada", "leo"]),
 			subscribers: [],
 			startedAt: startDay === null ? null : time.instant(`${startDay}T10:00:00.000Z`),
 			completedAt: doneDay === null ? null : time.instant(`${doneDay}T16:00:00.000Z`),
@@ -249,10 +249,10 @@ export const seedIssues = (time: SampleTime): ReadonlyArray<Item> => {
 			other.values["related"] = [...(other.values["related"] as ReadonlyArray<string>), id]
 		}
 	}
-	// "My issues" reads well: Maya follows a few she didn't create
+	// "My issues" reads well: Kwame follows a few she didn't create
 	for (const id of ["WEB-40", "PLT-47", "MOB-40"]) {
 		const issue = byId.get(id)
-		if (issue !== undefined) issue.values["subscribers"] = ["maya"]
+		if (issue !== undefined) issue.values["subscribers"] = ["kwame"]
 	}
 	const triage = incoming.map(([title, team, source, at], index): Item => {
 		const key = team === "web" ? "WEB" : team === "plat" ? "PLT" : "MOB"
@@ -281,7 +281,7 @@ export const seedProjects = (time: SampleTime): ReadonlyArray<Project> => [
 	{
 		id: "checkout", name: "Checkout redesign", color: "#6366f1", status: "started",
 		summary: "A faster, calmer checkout on web and phones: saved cards first, one page, fewer surprises at the total.",
-		lead: "priya", members: ["priya", "maya", "leo", "sam", "jonas"], teams: ["web", "mob"],
+		lead: "priya", members: ["priya", "kwame", "leo", "sam", "jonas"], teams: ["web", "mob"],
 		start: time.day("2026-10-19"), target: time.day("2027-01-29"),
 		milestones: [
 			{ id: "checkout-design", name: "Design review", target: time.day("2026-11-13") },
@@ -353,10 +353,10 @@ export const seedThreads = (time: SampleTime): Readonly<Record<string, ReadonlyA
 	"WEB-40": [
 		{ id: "t-web40-1", comments: [
 			{ id: "c-web40-1", actor: person("leo"), at: time.instant("2026-11-29T16:20:00.000Z"), body: "The disabled state comes from the old submit handler. It never resets after the first try." },
-			{ id: "c-web40-2", actor: person("maya"), at: time.instant("2026-11-29T17:05:00.000Z"), body: "I'll move it onto the form's state. Should land with the card form fix.", mine: true },
+			{ id: "c-web40-2", actor: person("kwame"), at: time.instant("2026-11-29T17:05:00.000Z"), body: "I'll move it onto the form's state. Should land with the card form fix.", mine: true },
 		] },
 		{ id: "t-web40-2", comments: [
-			{ id: "c-web40-3", actor: person("priya"), at: time.instant("2026-11-30T12:58:00.000Z"), body: "@Maya Chen this blocks the beta. Can we get it in this cycle?" },
+			{ id: "c-web40-3", actor: person("priya"), at: time.instant("2026-11-30T12:58:00.000Z"), body: "@Kwame Asare this blocks the beta. Can we get it in this cycle?" },
 		] },
 	],
 	"PLT-44": [
@@ -369,8 +369,8 @@ export const seedThreads = (time: SampleTime): Readonly<Record<string, ReadonlyA
 export const seedActivity = (time: SampleTime): Readonly<Record<string, ReadonlyArray<ActivityEntry>>> => ({
 	"WEB-40": [
 		{ id: "a-web40-1", actor: person("sam"), action: "created the issue", at: time.instant("2026-11-25T10:12:00.000Z") },
-		{ id: "a-web40-2", actor: person("priya"), action: "assigned", to: { label: "Maya Chen" }, at: time.instant("2026-11-25T10:13:00.000Z") },
-		{ id: "a-web40-3", actor: person("maya"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-30T08:30:00.000Z") },
+		{ id: "a-web40-2", actor: person("priya"), action: "assigned", to: { label: "Kwame Asare" }, at: time.instant("2026-11-25T10:13:00.000Z") },
+		{ id: "a-web40-3", actor: person("kwame"), action: "changed the status", from: ring("todo"), to: ring("started"), at: time.instant("2026-11-30T08:30:00.000Z") },
 	],
 	"PLT-44": [
 		{ id: "a-plt44-1", actor: person("elliot"), action: "created the issue", at: time.instant("2026-11-20T15:00:00.000Z") },
@@ -379,12 +379,12 @@ export const seedActivity = (time: SampleTime): Readonly<Record<string, Readonly
 })
 
 export const seedNotifications = (time: SampleTime): ReadonlyArray<Notification> => [
-	{ id: "n1", issue: "WEB-40", kind: "mentioned", actor: "priya", text: "Priya Nair mentioned you in a comment", at: time.instant("2026-11-30T12:58:00.000Z"), read: false },
-	{ id: "n2", issue: "WEB-43", kind: "assigned", actor: "priya", text: "Priya Nair assigned the issue to you", at: time.instant("2026-11-30T11:02:00.000Z"), read: false },
+	{ id: "n1", issue: "WEB-40", kind: "mentioned", actor: "priya", text: "Priya Das mentioned you in a comment", at: time.instant("2026-11-30T12:58:00.000Z"), read: false },
+	{ id: "n2", issue: "WEB-43", kind: "assigned", actor: "priya", text: "Priya Das assigned the issue to you", at: time.instant("2026-11-30T11:02:00.000Z"), read: false },
 	{ id: "n3", issue: "PLT-47", kind: "status", actor: "elliot", text: "Elliot James moved it to In Review", at: time.instant("2026-11-30T09:15:00.000Z"), read: false },
 	{ id: "n4", issue: "WEB-61", kind: "triage", actor: "leo", text: "New in Web triage, from the support inbox", at: time.instant("2026-11-30T13:12:00.000Z"), read: false },
-	{ id: "n5", issue: "MOB-40", kind: "commented", actor: "jonas", text: "Jonas Weber commented: “Android needs a foreground service for this.”", at: time.instant("2026-11-29T15:40:00.000Z"), read: true },
-	{ id: "n6", issue: "WEB-41", kind: "due", actor: "maya", text: "Due tomorrow", at: time.instant("2026-11-29T09:00:00.000Z"), read: true },
+	{ id: "n5", issue: "MOB-40", kind: "commented", actor: "jonas", text: "Jonas Keller commented: “Android needs a foreground service for this.”", at: time.instant("2026-11-29T15:40:00.000Z"), read: true },
+	{ id: "n6", issue: "WEB-41", kind: "due", actor: "kwame", text: "Due tomorrow", at: time.instant("2026-11-29T09:00:00.000Z"), read: true },
 	{ id: "n7", issue: "PLT-44", kind: "commented", actor: "noor", text: "Noor Patel commented: “Two partners send Retry-After as a date.”", at: time.instant("2026-11-30T09:40:00.000Z"), read: false },
 	{ id: "n8", issue: "WEB-35", kind: "assigned", actor: "sam", text: "Sam Rivera assigned the issue to you", at: time.instant("2026-11-27T14:20:00.000Z"), read: true },
 ]
@@ -412,14 +412,14 @@ export const seedViews: ReadonlyArray<SavedView> = [
 	// "My issues": its tabs are these, by the `my-` in their ids
 	{ id: "my-assigned", label: "Assigned", view: defaultView("list", {
 		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns,
-		filter: { match: "all", conditions: [{ key: "assignee", op: "is", value: ["maya"] }] },
+		filter: { match: "all", conditions: [{ key: "assignee", op: "is", value: ["kwame"] }] },
 	}) },
 	{ id: "my-created", label: "Created", view: defaultView("list", {
 		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns,
-		filter: { match: "all", conditions: [{ key: "creator", op: "is", value: ["maya"] }] },
+		filter: { match: "all", conditions: [{ key: "creator", op: "is", value: ["kwame"] }] },
 	}) },
 	{ id: "my-subscribed", label: "Subscribed", view: defaultView("list", {
 		groupBy: "status", sort: [{ key: "priority", direction: "asc" }], ...columns,
-		filter: { match: "all", conditions: [{ key: "subscribers", op: "hasAny", value: ["maya"] }] },
+		filter: { match: "all", conditions: [{ key: "subscribers", op: "hasAny", value: ["kwame"] }] },
 	}) },
 ]

@@ -55,7 +55,7 @@ describe("scheduling template", () => {
 	})
 
 	it("books a time on a public page, then cancels it from its link", async () => {
-		const root = start(SchedulingRoute.Book({ params: { host: "maya", type: "intro" } }))
+		const root = start(SchedulingRoute.Book({ params: { host: "esther", type: "intro" } }))
 		const day = await find<HTMLButtonElement>(root, 'table button[aria-pressed="false"]')
 		await userEvent.click(day)
 		const slot = await find<HTMLButtonElement>(root, '[role="region"] li button')
@@ -67,14 +67,14 @@ describe("scheduling template", () => {
 		await userEvent.click([...root.querySelectorAll("a")].find((a) => a.textContent === "Cancel")!)
 		await until(() => text(root).includes("Cancel this booking?"), "the cancel page opens")
 		await userEvent.click([...root.querySelectorAll("button")].find((b) => b.textContent === "Cancel booking")!)
-		await until(() => text(root).includes("Maya has been told."), "it's cancelled")
+		await until(() => text(root).includes("Esther has been told."), "it's cancelled")
 	})
 
 	it("says when a link is wrong, and when a page is paused", async () => {
-		const wrong = start(SchedulingRoute.Book({ params: { host: "maya", type: "nope" } }))
+		const wrong = start(SchedulingRoute.Book({ params: { host: "esther", type: "nope" } }))
 		await until(() => text(wrong).includes("This booking link doesn't work"), "a wrong link says so")
 		await dispose()
-		const paused = start(SchedulingRoute.Book({ params: { host: "maya", type: "office-hours" } }))
+		const paused = start(SchedulingRoute.Book({ params: { host: "esther", type: "office-hours" } }))
 		await until(() => text(paused).includes("Office hours isn't taking bookings"), "a paused page says so")
 	})
 

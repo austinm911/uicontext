@@ -146,7 +146,7 @@ export const funnelsOf = (range: DateRange, today: string, segment: Segment, liv
 
 // --- users -----------------------------------------------------------------------------------------
 
-const firstNames = ["Ada", "Marcus", "Priya", "Lena", "Tomás", "Hiro", "Nadia", "Kofi", "Ines", "Owen", "Mei", "Rafael", "Sanna", "Daniel", "Aisha", "Jonas",
+const firstNames = ["Adaeze", "Marcus", "Priya", "Lena", "Tomás", "Hiro", "Nadia", "Kofi", "Ines", "Owen", "Mei", "Rafael", "Sanna", "Daniel", "Aisha", "Jonas",
 	"Chloé", "Arjun", "Freya", "Mateus", "Yuki", "Elif", "Noah", "Zara", "Lucas", "Amira", "Felix", "Ruth", "Sami", "Iris"]
 const lastNames = ["Okafor", "Chen", "Raman", "Fischer", "Ibáñez", "Tanaka", "Haddad", "Mensah", "Moreau", "Price", "Lin", "Costa", "Virtanen", "Weiss",
 	"Bello", "Lund", "Martin", "Shah", "Nilsen", "Souza", "Mori", "Kaya", "Brooks", "Qureshi", "Petit", "Farouk", "Hoffmann", "Adler", "Rahman", "Vos"]

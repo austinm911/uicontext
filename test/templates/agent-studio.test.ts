@@ -56,7 +56,7 @@ describe("agent studio: sample Workspaces service", () => {
 		run(Effect.gen(function* () {
 			const ws = yield* Workspaces
 			const created = yield* ws.create({ repo: "fieldwork/api", base: "main", task: "Add a health check for the queue", model: "quill-4", effort: "medium", mode: "code" })
-			expect(created.branch).toBe("maya/add-health-check-queue")
+			expect(created.branch).toBe("rohan/add-health-check-queue")
 			expect(statusOf(created)).toBe("setup")
 			const done = (yield* until(created.id, idle))!
 			expect(done.setup.every((s) => s.state === "done")).toBe(true)
@@ -162,9 +162,9 @@ describe("agent studio: sample Workspaces service", () => {
 
 describe("agent studio: words and rows", () => {
 	it("names a branch from the task, without filler words, and never twice", () => {
-		expect(branchFor("Add CSV export to the invoices table", [])).toBe("maya/add-csv-export-invoices")
-		expect(branchFor("Add CSV export to the invoices table", ["maya/add-csv-export-invoices"])).toBe("maya/add-csv-export-invoices-2")
-		expect(branchFor("!!!", [])).toBe("maya/task")
+		expect(branchFor("Add CSV export to the invoices table", [])).toBe("rohan/add-csv-export-invoices")
+		expect(branchFor("Add CSV export to the invoices table", ["rohan/add-csv-export-invoices"])).toBe("rohan/add-csv-export-invoices-2")
+		expect(branchFor("!!!", [])).toBe("rohan/task")
 	})
 
 	it("folds tool calls into one sentence by kind", () => {

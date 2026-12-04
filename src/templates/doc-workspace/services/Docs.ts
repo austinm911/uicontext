@@ -1,4 +1,4 @@
-import { Clock, Context, Effect, Layer, Ref } from "effect"
+import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, Value } from "../../../domain/Record.ts"
 import { type Block, type Embed, insertDatabase, plainText } from "../../../kit/Blocks.ts"
 import type { CommentThread } from "../../../kit/Comments.ts"
@@ -46,6 +46,7 @@ import {
 	versionsSeed,
 } from "./seed.ts"
 import { worstCollections, worstPages, worstSharing, worstTeamspaces, worstThreads, worstTrash } from "./worst.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write the company brain makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Docs` (over HTTP, a
@@ -153,7 +154,7 @@ export class Docs extends Context.Service<Docs, {
 		}
 		const time = yield* sampleTime
 		const worst = wantsWorstCase() || (yield* Effect.service(DocsFixture)) === "worst"
-		const started = new Date(yield* Clock.currentTimeMillis).toISOString()
+		const started = new Date(yield* sampleClock).toISOString()
 		const state = yield* Ref.make<State>({
 			pages: worst ? worstPages(time) : pagesSeed(time),
 			favorites: worst ? [...favoritesSeed, "p-deep-12", "p-w-links"] : favoritesSeed,
@@ -171,7 +172,7 @@ export class Docs extends Context.Service<Docs, {
 			views: {},
 			next: 1,
 		})
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const id = (prefix: string) => Ref.modify(state, (s) => [`${prefix}-${s.next}`, { ...s, next: s.next + 1 }] as const)
 		const find = (s: State, page: string) => {
 			const found = s.pages.find((p) => p.id === page)

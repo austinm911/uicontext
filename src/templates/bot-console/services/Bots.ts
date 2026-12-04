@@ -1,4 +1,4 @@
-import { Clock, Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
+import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
 import type { ApprovalField } from "../../../kit/Approval.ts"
 import type { Schedule } from "../../../kit/ScheduledTasks.ts"
 import {
@@ -8,6 +8,7 @@ import {
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import { roundTrip, SampleLatency } from "../../shared/sample.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write Bots makes goes through this service. Queries and Commands capture it; no
 // page names it. To run real bots, implement `Bots` over your agent runtime (HTTP, a socket, a queue)
@@ -149,7 +150,7 @@ export class Bots extends Context.Service<Bots, {
 	 * bot hands work to the bot whose job it is; and Otto hands you its screen to sign in.
 	 */
 	static readonly sample = Layer.effect(Bots, Effect.gen(function* () {
-		const start = yield* Clock.currentTimeMillis
+		const start = yield* sampleClock
 		const state = yield* SubscriptionRef.make<State>(seed(start))
 		const runs = new Map<string, Fiber.Fiber<void, unknown>>()
 		const busyGroups = new Set<string>()
@@ -158,7 +159,7 @@ export class Bots extends Context.Service<Bots, {
 		const follow = new Map<string, Card["then"]>(Object.entries(seeded))
 		let ids = 100
 		const nextId = (prefix: string) => `${prefix}${++ids}`
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const pause = (factor: number) => Effect.flatMap(Effect.service(SampleLatency), (ms) => (ms > 0 ? Effect.sleep(Duration.millis(ms * factor)) : Effect.void))
 
 		const update = (f: (s: State) => State) => SubscriptionRef.update(state, f)
@@ -285,21 +286,21 @@ export class Bots extends Context.Service<Bots, {
 				yield* say(bot.id, next, "Signed in. The order is ready; it goes when you approve.")
 				yield* card(bot.id, orderCard)
 				yield* said(bot.id, "A Guji order is waiting for your OK.", "waiting")
-				return { text: "The order is waiting for Ada's OK.", report: undefined }
+				return { text: "The order is waiting for Bea's OK.", report: undefined }
 			}
 			if (bot.id === "pip" && errand && /\b(?:post|caption|draft|teaser)\b/iu.test(text)) {
 				yield* work(bot.id, reply, job.doing)
 				yield* say(bot.id, reply, job.answer)
 				yield* card(bot.id, postCard)
 				yield* said(bot.id, job.status, "waiting")
-				return { text: "A draft is waiting for Ada's OK.", report: undefined }
+				return { text: "A draft is waiting for Bea's OK.", report: undefined }
 			}
 			if (bot.id === "mae" && errand && /\b(?:reply|refund|answer|late)\b/iu.test(text)) {
 				yield* work(bot.id, reply, job.doing)
 				yield* say(bot.id, reply, "Drafted a reply to the late order. Send it?")
 				yield* card(bot.id, replyCard)
 				yield* said(bot.id, "A reply is waiting for your OK.", "waiting")
-				return { text: "A reply is waiting for Ada's OK.", report: undefined }
+				return { text: "A reply is waiting for Bea's OK.", report: undefined }
 			}
 			if (bot.id === "wren") {
 				yield* setScreen(bot.id, { state: "live" })
@@ -511,7 +512,7 @@ export class Bots extends Context.Service<Bots, {
 				if (target.state._tag !== "Pending") return yield* new BotRefused({ reason: "This was already answered." })
 				if (runs.has(bot)) return yield* new BotRefused({ reason: "Wait for the current reply to finish." })
 				const at = yield* now
-				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "ada", name: "Ada Okafor", kind: "person" } } } : e))
+				yield* patchEntry(bot, entry, (e) => (e._tag === "Action" ? { ...e, state: { _tag: "Answered", choice, at, actor: { id: "bea", name: "Bea Navarro", kind: "person" } } } : e))
 				// running before the work starts, so a watcher never sees the card answered and the bot idle
 				yield* patchSession(bot, (x) => ({ ...x, running: true }))
 				runs.set(bot, yield* Effect.forkDetach(followUp(bot, entry, choice)))

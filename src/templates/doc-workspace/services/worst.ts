@@ -16,7 +16,7 @@ const longFile = "Q3 Board Deck — FINAL (revised) v12 [approved by legal].pdf"
 const text = (value: string): Inline => ({ text: value })
 
 const page = (id: string, title: string, parent: string, extra: Partial<Page> = {}): Page => ({
-	id, title, parent, author: "maya", blocks: [makeBlock(`${id}-1`, "paragraph", [text(title === "" ? "" : `Notes for ${title}.`)])], ...extra,
+	id, title, parent, author: "freya", blocks: [makeBlock(`${id}-1`, "paragraph", [text(title === "" ? "" : `Notes for ${title}.`)])], ...extra,
 })
 
 const deep = Array.from({ length: 12 }, (_, i) => page(

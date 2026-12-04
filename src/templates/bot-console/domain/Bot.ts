@@ -199,7 +199,7 @@ export class BotNotFound extends Schema.TaggedError<BotNotFound>()("BotNotFound"
 export class BotRefused extends Schema.TaggedError<BotRefused>()("BotRefused", { reason: Schema.String }) {}
 
 /** The person using Bots. With sign-in, this comes from the session. */
-export const me = { id: "ada", name: "Ada Okafor", kind: "person" } as const
+export const me = { id: "bea", name: "Bea Navarro", kind: "person" } as const
 export const company = "Northfield Coffee"
 
 /** Times read in this zone, and schedules run in it. */
@@ -239,8 +239,8 @@ export interface Connection {
 /** The apps bots work in. */
 export const connections: ReadonlyArray<Connection> = [
 	{ id: "store", name: "Store", description: "Orders, products and customers from the online shop.", account: "shop.northfield.example", hints: /\b(?:orders?|shop|store|sales|revenue|customers?|subscri)/iu },
-	{ id: "mail", name: "Mail", description: "Read, sort and draft email. Sending waits for your OK.", account: "ada@northfield.example", hints: /\b(?:e-?mail|inbox|mail)/iu },
-	{ id: "calendar", name: "Calendar", description: "Your day, and time to hold or move.", account: "ada@northfield.example", hints: /\b(?:calendar|meetings?)\b/iu },
+	{ id: "mail", name: "Mail", description: "Read, sort and draft email. Sending waits for your OK.", account: "bea@northfield.example", hints: /\b(?:e-?mail|inbox|mail)/iu },
+	{ id: "calendar", name: "Calendar", description: "Your day, and time to hold or move.", account: "bea@northfield.example", hints: /\b(?:calendar|meetings?)\b/iu },
 	{ id: "helpdesk", name: "Help desk", description: "Customer tickets and replies.", account: "help.northfield.example", hints: /\b(?:tickets?|support|customer|refund)/iu },
 	{ id: "social", name: "Social", description: "Your brand accounts. Publishing waits for your OK.", account: "@northfieldcoffee", hints: /\b(?:post|social|instagram|content|followers)/iu },
 	{ id: "chat", name: "Team chat", description: "Channels where bots post and listen.", account: "Northfield", hints: /#[a-z]|\b(?:channels?|team chat)\b/iu },

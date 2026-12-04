@@ -1,4 +1,4 @@
-import { Clock, Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
+import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
 import { checksSummary } from "../../../kit/Checks.ts"
 import type { DiffSide } from "../../../kit/Diff.ts"
 import { changeCount } from "../../../kit/DiffStat.ts"
@@ -10,6 +10,7 @@ import {
 } from "../domain/Workspace.ts"
 import { answerFor, branchFor, configMerged, configResolved, newChecks, prefsAfter, prefsText, previewOf, replyTo, repos as sampleRepos, segmentedText, seedWorkspaces, settingsAfter, settingsBefore, tableFixed, taskEdit, titleFor } from "./seed.ts"
 import { worstRepos, worstWorkspaces } from "./worst.ts"
+import { sampleClock } from "../../shared/clock.ts"
 
 // Every read and write the agent studio makes goes through this service: your runner (worktrees on
 // this computer, cloud sandboxes, a hosted agent API) and your code host behind one interface.
@@ -77,7 +78,7 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 		const counter = { workspace: 1, pr: 513, item: 1 }
 		const working = new Map<string, Fiber.Fiber<void>>()
 		const afterGate = new Map<string, ReadonlyArray<Step>>()
-		const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms).toISOString())
+		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const wait = (ms: number) => (latency > 0 ? Effect.sleep(Duration.millis(Math.min(Math.max(ms * 0.55, 320), 1600) * (latency / 160))) : Effect.void)
 		const nextId = (prefix: string) => `${prefix}-${counter.item++}`
 
@@ -155,9 +156,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 							yield* change(id, (w) => ({ ...w, gate: step.gate, unread: true }))
 							return
 						}
-						const started = yield* Clock.currentTimeMillis
+						const started = yield* sampleClock
 						yield* wait(step.ms)
-						const took = latency > 0 ? (yield* Clock.currentTimeMillis) - started : step.ms
+						const took = latency > 0 ? (yield* sampleClock) - started : step.ms
 						yield* change(id, (w, at) => {
 							const settled = lastTurn(w, (turn) => spend({
 								...turn,

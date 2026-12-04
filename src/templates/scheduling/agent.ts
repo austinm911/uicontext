@@ -37,7 +37,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 	{
 		name: "scheduling_find_time_with",
 		title: "Add someone to find a time",
-		description: "On find-a-time, add or remove a person by id (maya, priya, sofia, kenji or diego).",
+		description: "On find-a-time, add or remove a person by id (esther, priya, sofia, kenji or diego).",
 		target: { id: "scheduling-find-time", action: "ToggledPerson" },
 		input: Schema.Struct({ person: Schema.String, checked: Schema.Boolean }),
 	},

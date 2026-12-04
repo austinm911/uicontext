@@ -21,7 +21,7 @@ import { color, corner, density, font, motion, space, stroke } from "../../../..
 import { since } from "../../../shared/clock.ts"
 import { TemplateIcon } from "../../../shared/Frame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
-import { Conversation } from "../../components/Conversation.ts"
+import { Conversation, itemDomId } from "../../components/Conversation.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
 import { clampSplit, SPLIT, SplitPane, splitForKey } from "../../components/SplitPane.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
@@ -430,7 +430,12 @@ export const WorkspacePageNoDeps = Html.component({
 		const session = h.div.attrs(sx(styles.session)).children(
 			h.div.attrs(sx(styles.viewport)).children(ConversationViewport(h, {
 				key: w.id,
-				props: { label: "Conversation with the agent", ...(w.turns.at(-1) === undefined ? {} : { latest: w.turns.at(-1)!.id }) },
+				props: {
+					label: "Conversation with the agent",
+					...(w.turns.at(-1) === undefined ? {} : { latest: w.turns.at(-1)!.id }),
+					// unread opens on the agent's newest work: the first thing in its last turn
+					...(w.unread && w.turns.at(-1)?.items[0] !== undefined ? { unread: itemDomId(w.id, w.turns.at(-1)!.items[0]!.id), unreadLabel: "Jump to what's new" } : {}),
+				},
 				slots: { content: h.div.attrs(sx(styles.scroll)).children(Conversation(h, {
 					workspace: w, now: props.now, timeZone: props.timeZone, gateOutcome: outcome("AnswerGate"),
 					answeredGate: (approve) => WorkspacePageMessage.AnsweredGate({ approve }),
