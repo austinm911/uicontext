@@ -290,7 +290,8 @@ const RegionKeys = Mount.makeStream("AppShell.RegionKeys", {}, (node: HTMLElemen
  */
 const Frame = Mount.makeStream(
 	"AppShell.Frame",
-	{ args: { sidebar: Schema.Number, themed: Schema.Boolean, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) } },
+	// before the commit, so the sidebar shows by the time focus moves to its button
+	{ args: { sidebar: Schema.Number, themed: Schema.Boolean, panel: Schema.Number, collapsed: Schema.Boolean, storageKey: Schema.optional(Schema.String) }, beforeCommit: true },
 	(node: HTMLElement, args, changes) => {
 		const write = (sidebar: number, panel: number, collapsed: boolean, themed = false) => {
 			// until someone sets a width, the theme's density says how wide the sidebar is
