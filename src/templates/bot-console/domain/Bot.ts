@@ -1,0 +1,364 @@
+import { Schema } from "effect"
+import { ApprovalChoice, ApprovalField, ApprovalState } from "../../../kit/Approval.ts"
+import { ComputerControl, ComputerState } from "../../../kit/Computer.ts"
+import { MemoryEntry } from "../../../kit/Memory.ts"
+import { Persona, personaFor, PersonaState } from "../../../kit/Persona.ts"
+import { RoutineResult } from "../../../kit/Routine.ts"
+import { nextRun, Schedule, scheduleSentence } from "../../../kit/ScheduledTasks.ts"
+import { Skill } from "../../../kit/Skills.ts"
+
+// The nouns of Bots. A bot is a teammate with a persona (a face and a name), a role, the tools and
+// connections it may use and the places it works. It runs routines on a schedule; each run ends in a
+// report you can read and follow up on. You message a bot like a person, alone or in a group with
+// other bots, and the primary bot hands work to the others. Memory and skills are what it has learned.
+
+export const Bot = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	persona: Persona,
+	/** what it's for, in a few words: "Morning briefing" */
+	role: Schema.String,
+	/** how it works, in the person's words: the persona it follows */
+	instructions: Schema.String,
+	/** the tool ids it may use, from `tools` */
+	tools: Schema.Array(Schema.String),
+	/** the connection ids it may use, from `connections` */
+	connections: Schema.Array(Schema.String),
+	/** where it posts and listens: "Direct messages", "#orders" */
+	where: Schema.Array(Schema.String),
+	/** its latest line, a result and what's next: "Briefing sent. Wholesale is down 12%." */
+	status: Schema.String,
+	/** ISO 8601: when it last spoke */
+	at: Schema.String,
+	unread: Schema.Boolean,
+	state: PersonaState,
+	/** what it's doing right now, while it works: "Reading yesterday's orders" */
+	activity: Schema.optional(Schema.String),
+	/** a paused bot runs no routines and takes no messages */
+	paused: Schema.Boolean,
+	/** the bot that coordinates the others */
+	primary: Schema.Boolean,
+})
+export type Bot = typeof Bot.Type
+
+/** A number a report leads with. */
+export const Metric = Schema.Struct({
+	label: Schema.String,
+	value: Schema.String,
+	/** against the last report: "+8%", "−3" */
+	change: Schema.optional(Schema.String),
+	/** whether the change is good news */
+	tone: Schema.optional(Schema.Literals(["good", "bad", "neutral"])),
+})
+export type Metric = typeof Metric.Type
+
+export const ReportChart = Schema.Struct({
+	label: Schema.String,
+	/** how a value reads: "$", "%", "days" */
+	unit: Schema.optional(Schema.String),
+	points: Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.Number })),
+})
+export type ReportChart = typeof ReportChart.Type
+
+/** What a bot hands back after a run or a request: a summary, numbers, a chart, sections and links. */
+export const Report = Schema.Struct({
+	id: Schema.String,
+	bot: Schema.String,
+	title: Schema.String,
+	at: Schema.String,
+	summary: Schema.String,
+	metrics: Schema.Array(Metric),
+	chart: Schema.optional(ReportChart),
+	/** each body is Markdown */
+	sections: Schema.Array(Schema.Struct({ heading: Schema.String, body: Schema.String })),
+	links: Schema.Array(Schema.Struct({ label: Schema.String, href: Schema.String })),
+	/** the routine whose run wrote it */
+	routine: Schema.optional(Schema.String),
+	/** the person has opened it */
+	read: Schema.Boolean,
+})
+export type Report = typeof Report.Type
+
+export const Entry = Schema.Union([
+	Schema.TaggedStruct("Person", {
+		id: Schema.String,
+		text: Schema.String,
+		at: Schema.String,
+		mentions: Schema.Array(Schema.String),
+		/** the report this follows up on */
+		about: Schema.optional(Schema.String),
+	}),
+	Schema.TaggedStruct("Reply", {
+		id: Schema.String,
+		/** the bot speaking; in a group, one of several */
+		from: Schema.String,
+		text: Schema.String,
+		at: Schema.String,
+		/** working: no words yet, `doing` says what it's on */
+		status: Schema.Literals(["working", "done", "stopped"]),
+		doing: Schema.optional(Schema.String),
+		report: Schema.optional(Schema.String),
+	}),
+	/** something that happened: a routine made, work handed to another bot */
+	Schema.TaggedStruct("Event", {
+		id: Schema.String,
+		at: Schema.String,
+		icon: Schema.Literals(["routine", "handoff", "message", "memory", "pause", "check"]),
+		text: Schema.String,
+		subject: Schema.optional(Schema.String),
+		/** what the subject opens */
+		routine: Schema.optional(Schema.String),
+		bot: Schema.optional(Schema.String),
+	}),
+	/** an action with outside impact, waiting on the person */
+	Schema.TaggedStruct("Action", {
+		id: Schema.String,
+		from: Schema.String,
+		at: Schema.String,
+		title: Schema.String,
+		tool: Schema.optional(Schema.String),
+		fields: Schema.Array(ApprovalField),
+		choices: Schema.Array(ApprovalChoice),
+		state: ApprovalState,
+	}),
+])
+export type Entry = typeof Entry.Type
+
+/** The bot's own computer. */
+export const Screen = Schema.Struct({
+	state: ComputerState,
+	control: ComputerControl,
+	url: Schema.optional(Schema.String),
+	/** why it asks for the person: "Enter the code from your phone; I'll wait." */
+	note: Schema.optional(Schema.String),
+	page: Schema.Struct({ title: Schema.String, lines: Schema.Array(Schema.String), highlight: Schema.optional(Schema.Number) }),
+})
+export type Screen = typeof Screen.Type
+
+/** A direct conversation with one bot, and its computer. */
+export const Session = Schema.Struct({
+	bot: Schema.String,
+	entries: Schema.Array(Entry),
+	screen: Screen,
+	running: Schema.Boolean,
+})
+export type Session = typeof Session.Type
+
+/** A conversation with several bots and you. */
+export const Group = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	members: Schema.Array(Schema.String),
+	status: Schema.String,
+	at: Schema.String,
+	unread: Schema.Boolean,
+})
+export type Group = typeof Group.Type
+
+export const GroupSession = Schema.Struct({
+	group: Schema.String,
+	entries: Schema.Array(Entry),
+	/** the bots working on a reply now */
+	working: Schema.Array(Schema.String),
+})
+export type GroupSession = typeof GroupSession.Type
+
+/** One run of a routine, and the report it wrote. */
+export const Run = Schema.Struct({ ...RoutineResult.fields, report: Schema.optional(Schema.String) })
+export type Run = typeof Run.Type
+
+export const Routine = Schema.Struct({
+	id: Schema.String,
+	bot: Schema.String,
+	name: Schema.String,
+	instruction: Schema.String,
+	schedules: Schema.Array(Schedule),
+	active: Schema.Boolean,
+	/** newest first */
+	runs: Schema.Array(Run),
+})
+export type Routine = typeof Routine.Type
+
+/** What a sentence describes, ready to become a bot once the person checks it. */
+export const BotDraft = Schema.Struct({
+	name: Schema.String,
+	persona: Persona,
+	role: Schema.String,
+	instructions: Schema.String,
+	tools: Schema.Array(Schema.String),
+	connections: Schema.Array(Schema.String),
+	where: Schema.Array(Schema.String),
+	schedule: Schema.NullOr(Schedule),
+})
+export type BotDraft = typeof BotDraft.Type
+
+export { MemoryEntry, Skill }
+
+export class BotNotFound extends Schema.TaggedError<BotNotFound>()("BotNotFound", { bot: Schema.String }) {}
+/** The backend refused a change: `reason` is the sentence to show. */
+export class BotRefused extends Schema.TaggedError<BotRefused>()("BotRefused", { reason: Schema.String }) {}
+
+/** The person using Bots. With sign-in, this comes from the session. */
+export const me = { id: "ada", name: "Ada Okafor", kind: "person" } as const
+export const company = "Northfield Coffee"
+
+/** Times read in this zone, and schedules run in it. */
+export const timeZone = "America/New_York"
+
+export interface Tool {
+	readonly id: string
+	readonly name: string
+	readonly description: string
+	/** it acts outside: each use waits for your OK */
+	readonly asks?: boolean
+	/** the words that suggest it */
+	readonly hints: RegExp
+}
+
+/** What a bot may do. */
+export const tools: ReadonlyArray<Tool> = [
+	{ id: "browse", name: "Web browser", description: "Reads pages and searches the web on its own computer.", hints: /\b(?:web|search|research|price|competitor|news|market|read|look up)/iu },
+	{ id: "mail", name: "Read email", description: "Reads and sorts your email.", hints: /\b(?:e-?mail|inbox|mail)/iu },
+	{ id: "send", name: "Send email", description: "Sends email in your name.", asks: true, hints: /\b(?:send|reply|repl(?:y|ies)|follow up with)/iu },
+	{ id: "calendar", name: "Calendar", description: "Sees your day and holds time.", hints: /\b(?:calendar|meetings?)\b/iu },
+	{ id: "sheets", name: "Spreadsheets", description: "Reads and updates sheets.", hints: /\b(?:sheet|numbers|sales|revenue|inventory|stock|report)/iu },
+	{ id: "docs", name: "Docs", description: "Writes and edits documents.", hints: /\b(?:write|draft|doc|brief|summary|summari[sz]e|notes?)/iu },
+	{ id: "post", name: "Publish posts", description: "Posts to your social accounts.", asks: true, hints: /\b(?:post|social|instagram|caption|content|publish)/iu },
+	{ id: "order", name: "Place orders", description: "Orders from suppliers.", asks: true, hints: /\b(?:order|reorder|supplier|buy|purchase)/iu },
+	{ id: "tickets", name: "Help desk", description: "Reads, tags and drafts replies to tickets.", hints: /\b(?:tickets?|support|customer|refund|complain)/iu },
+]
+
+export interface Connection {
+	readonly id: string
+	readonly name: string
+	readonly description: string
+	readonly account: string
+	readonly hints: RegExp
+}
+
+/** The apps bots work in. */
+export const connections: ReadonlyArray<Connection> = [
+	{ id: "store", name: "Store", description: "Orders, products and customers from the online shop.", account: "shop.northfield.example", hints: /\b(?:orders?|shop|store|sales|revenue|customers?|subscri)/iu },
+	{ id: "mail", name: "Mail", description: "Read, sort and draft email. Sending waits for your OK.", account: "ada@northfield.example", hints: /\b(?:e-?mail|inbox|mail)/iu },
+	{ id: "calendar", name: "Calendar", description: "Your day, and time to hold or move.", account: "ada@northfield.example", hints: /\b(?:calendar|meetings?)\b/iu },
+	{ id: "helpdesk", name: "Help desk", description: "Customer tickets and replies.", account: "help.northfield.example", hints: /\b(?:tickets?|support|customer|refund)/iu },
+	{ id: "social", name: "Social", description: "Your brand accounts. Publishing waits for your OK.", account: "@northfieldcoffee", hints: /\b(?:post|social|instagram|content|followers)/iu },
+	{ id: "chat", name: "Team chat", description: "Channels where bots post and listen.", account: "Northfield", hints: /#[a-z]|\b(?:channels?|team chat)\b/iu },
+	{ id: "inventory", name: "Inventory", description: "Green and roasted stock, and the roast plan.", account: "Roastery sheet", hints: /\b(?:inventory|stock|beans?|roast|green)/iu },
+]
+
+/** "Every day at 7:00 AM", or "Paused". */
+export const routineLine = (routine: Routine) =>
+	!routine.active ? "Paused" : routine.schedules.length === 0 ? "No schedule" : routine.schedules.map((s) => scheduleSentence(s)).join(" · ")
+
+/** When a routine runs next, after `now`; undefined when it's off or has no schedule. */
+export const nextRunOf = (routine: Routine, now: string): string | undefined =>
+	routine.active
+		? routine.schedules.map((s) => nextRun(s, now, timeZone)).filter((at): at is string => at !== undefined).sort()[0]
+		: undefined
+
+export type Cadence = "Daily" | "Every week" | "Every month" | "On request" | "Paused"
+export const cadences: ReadonlyArray<Cadence> = ["Daily", "Every week", "Every month", "On request", "Paused"]
+
+/** How often a bot works on its own: its most frequent active routine. The sidebar groups by it. */
+export const cadenceOf = (bot: Bot, routines: ReadonlyArray<Routine>): Cadence => {
+	if (bot.paused) return "Paused"
+	const repeats = routines.filter((r) => r.bot === bot.id && r.active).flatMap((r) => r.schedules.map((s) => s.repeat))
+	if (repeats.some((r) => r === "daily" || r === "weekdays")) return "Daily"
+	if (repeats.includes("weekly")) return "Every week"
+	if (repeats.includes("monthly")) return "Every month"
+	return "On request"
+}
+
+const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+
+/**
+ * A schedule from plain words: "every weekday at 9", "Fridays at 4:30 PM", "each morning". Undefined
+ * when the words name neither a time nor a part of the day.
+ */
+export const parseSchedule = (text: string): Schedule | undefined => {
+	const lower = text.toLowerCase()
+	const time = /\b(?:at|by|around)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/u.exec(lower) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/u.exec(lower)
+	const part = /\b(morning|noon|afternoon|evening|night|end of (?:the )?day)\b/u.exec(lower)?.[1]
+	if (time === null && part === undefined) return undefined
+	let hour = time === null ? ({ morning: 8, noon: 12, afternoon: 14, evening: 18, night: 21 } as Record<string, number>)[part ?? ""] ?? 17 : Number(time[1])
+	const minutes = Number(time?.[2] ?? "0")
+	if (hour > 23 || minutes > 59) return undefined
+	const half = time?.[3]?.replace(/\./gu, "")
+	if (half === "pm" && hour < 12) hour += 12
+	else if (half === "am" && hour === 12) hour = 0
+	// "at 6" with no half: evening words mean PM, and so does a working hour under 7
+	else if (half === undefined && time !== null && hour < 12 && (/\b(?:evening|night|afternoon|end of)\b/u.test(lower) || hour < 7)) hour += 12
+	const at = `${String(hour).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`
+	const weekday = days.findIndex((d) => new RegExp(`\\b${d}s?\\b`, "u").test(lower))
+	const monthly = /\b(?:every|each) month\b|\bmonthly\b/u.exec(lower)
+	if (monthly !== null) return { repeat: "monthly", time: at, day: Math.min(28, Number(/\b(\d{1,2})(?:st|nd|rd|th)\b/u.exec(lower)?.[1] ?? "1")) }
+	if (weekday >= 0) return { repeat: "weekly", time: at, day: weekday }
+	if (/\bweekdays?\b|\bevery work ?day\b/u.test(lower)) return { repeat: "weekdays", time: at }
+	return { repeat: "daily", time: at }
+}
+
+/** A routine's name from the words that asked for it: "Send me the numbers every weekday at 9" is "Send me the numbers". */
+export const routineName = (text: string) => {
+	const head = text.split(/\b(?:every|each|daily|weekly|on weekdays|on (?:mon|tue|wed|thu|fri|sat|sun)\w*|at \d|in the (?:morning|evening))/iu)[0]!
+		.replace(/[,.;:!?\s]+$/u, "").replace(/^(?:please|can you|could you)\s+/iu, "").trim()
+	// a long instruction names its routine by its first clause: "Read new reviews of our cafés"
+	const clause = head.length > 32 ? head.split(/,|;|\s(?:and|then)\s/u)[0]!.trim() : head
+	const words = clause.split(/\s+/u)
+	const short = clause.length > 40 ? words.slice(0, words.findIndex((_, i) => words.slice(0, i + 1).join(" ").length > 40)).join(" ") : clause
+	return short === "" ? "New routine" : short.charAt(0).toUpperCase() + short.slice(1)
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** Roles a sentence may describe, by what it says. */
+const roles: ReadonlyArray<readonly [RegExp, string, string]> = [
+	[/\b(?:brief|briefing|digest|summary of (?:the|my) day)\b/iu, "Briefing", "Brief"],
+	[/\b(?:research|competitors?|markets?|prices?|look into)\b/iu, "Research", "Scout"],
+	[/\b(?:post|social|instagram|content|caption)\b/iu, "Social and content", "Echo"],
+	[/\b(?:inventory|stock|reorder|roast|shipping|shipments?|ops)\b/iu, "Ops", "Tally"],
+	[/\b(?:tickets?|support|customers?|refunds?)\b/iu, "Support triage", "Ivy"],
+	[/\b(?:e-?mail|inbox)\b/iu, "Inbox", "Sorter"],
+	[/\b(?:reviews?)\b/iu, "Reviews", "Critic"],
+]
+
+/**
+ * A bot from one sentence: "Every Monday at 9, check competitor prices and post a summary in
+ * #pricing". Reads a name ("called Scout"), the role, the schedule, the tools and connections the
+ * words suggest, and the channels it names. The person checks and edits it before it exists.
+ */
+export const draftFrom = (sentence: string): BotDraft => {
+	const text = sentence.trim().replace(/\s+/gu, " ")
+	const named = /\b(?:called|named)\s+([A-Z][\w-]*(?:\s[A-Z][\w-]*)?)/u.exec(text)?.[1]
+	// "post it in #ops" says where it reports, not that its job is posting
+	const job = text.replace(/\b(?:post|share|drop)\b[^.,;#]*?\b(?:in|to) #[\w-]+/giu, "")
+	const role = roles.find(([pattern]) => pattern.test(job))
+	const name = named ?? role?.[2] ?? "New bot"
+	const instructions = capital(text
+		.replace(/^(?:make|create|build|i want|i need)\s+(?:me\s+)?(?:a|an)\s+bot\s+(?:that|to|which|who)\s+/iu, "")
+		.replace(/,?\s*\b(?:called|named)\s+[A-Z][\w-]*(?:\s[A-Z][\w-]*)?/u, "")
+		// the schedule is its own field: "Every weekday at 8, read the reviews" does "read the reviews"
+		.replace(/^(?:(?:every|each|on)\s[^,]*|(?:daily|weekly|monthly)(?:\s[^,]*)?),\s*/iu, ""))
+	const channels = [...new Set(text.match(/#[a-z0-9][\w-]*/giu) ?? [])]
+	const where = channels.length > 0 ? channels : ["Direct messages"]
+	const picked = tools.filter((t) => t.hints.test(job)).map((t) => t.id)
+	return {
+		name,
+		persona: personaFor(name.toLowerCase()),
+		role: role?.[1] ?? (picked.length > 0 ? (tools.find((t) => t.id === picked[0])?.name ?? "Assistant") : "Assistant"),
+		instructions: instructions.endsWith(".") ? instructions : `${instructions}.`,
+		tools: picked.length > 0 ? picked : ["browse", "docs"],
+		connections: connections.filter((c) => c.hints.test(c.id === "chat" ? text : job)).map((c) => c.id),
+		where,
+		schedule: parseSchedule(text) ?? null,
+	}
+}
+
+/** Its name in a URL: "Morning Brief" is "morning-brief". */
+export const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "bot"
+
+/** The ids of the bots named "@Name" in the text, longest names first. */
+export const mentionedIn = (text: string, bots: ReadonlyArray<Bot>) =>
+	[...bots].sort((a, b) => b.name.length - a.name.length).filter((b) => new RegExp(`@${b.name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}\\b`, "iu").test(text)).map((b) => b.id)
+
+export { possessive } from "../../shared/words.ts"
