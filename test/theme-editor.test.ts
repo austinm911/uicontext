@@ -6,8 +6,10 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { color } from "../src/tokens.stylex.ts"
 import { contrast, toOklch } from "../www/src/theme-editor/color.ts"
-import { chartDefaults, contrastReport, customProperties, deriveTokens } from "../www/src/theme-editor/derive.ts"
-import { changedGroups, registryItem, sourceEntry, styleXFile } from "../www/src/theme-editor/exports.ts"
+import { roleValues, semantic, themes } from "../tokens/source.ts"
+import { chartDefaults, contrastReport, customProperties, deriveTokens, themeValuesOf } from "../www/src/theme-editor/derive.ts"
+import { changedGroups, cssVariables, registryItem, sourceEntry, styleXFile } from "../www/src/theme-editor/exports.ts"
+import { languageOf, languagePresets } from "../www/src/theme-editor/languages.ts"
 import { decodeSpec, defaultSpec, encodeSpec, presets, type ThemeSpec, withOverride } from "../www/src/theme-editor/spec.ts"
 
 const property = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1] ?? variable
@@ -36,7 +38,7 @@ describe("theme editor", () => {
 	it("refuses broken and unknown share codes", () => {
 		const code = encodeSpec(defaultSpec)
 		expect(Option.isNone(decodeSpec(""))).toBe(true)
-		expect(Option.isNone(decodeSpec(code.replace(/^1-/u, "9-")))).toBe(true)
+		expect(Option.isNone(decodeSpec(code.replace(/^2-/u, "9-")))).toBe(true)
 		expect(Option.isNone(decodeSpec(code.replace("-14-", "-99-")))).toBe(true)
 		expect(Option.isNone(decodeSpec(code.replace("18181b", "zz")))).toBe(true)
 		expect(Option.isNone(decodeSpec(`${code}-extra`))).toBe(true)
@@ -114,5 +116,61 @@ describe("theme editor", () => {
 		expect(sourceEntry(tokens)).toMatch(/accent: pair\("#b4492a", "#[0-9a-f]{6}"\)/u)
 		const item = JSON.parse(registryItem("// file")) as { files: ReadonlyArray<{ target: string; content: string }> }
 		expect(item.files[0]).toMatchObject({ target: "~/src/ui/uicontext/components/theme.stylex.ts", content: "// file" })
+	})
+})
+
+describe("theme editor: design languages", () => {
+	it("opens a link from before design languages, with the default roles", () => {
+		const old = "1-slate-2557d6--system-14-100-100-8-100-100--"
+		const spec = Option.getOrThrow(decodeSpec(old))
+		expect(spec).toEqual({ ...defaultSpec, gray: "slate", accent: "#2557d6", accentDark: null, font: "system" })
+	})
+
+	it("refuses a role field out of range", () => {
+		const code = encodeSpec(defaultSpec)
+		expect(Option.isNone(decodeSpec(code.replace("-36-240-", "-90-240-")))).toBe(true)
+		expect(Option.isNone(decodeSpec(code.replace("-default-", "-nope-")))).toBe(true)
+	})
+
+	for (const { id, spec } of languagePresets) {
+		it(`${id}: reproduces the shipped theme, round-trips and passes contrast`, () => {
+			expect(languageOf(spec)).toBe(id)
+			expect(Option.getOrThrow(decodeSpec(encodeSpec(spec)))).toEqual(spec)
+			const tokens = deriveTokens(spec)
+			const shipped = roleValues(id === "default" ? "default" : id)
+			expect(tokens.color).toEqual(id === "default" ? semantic.color : themes[id].color)
+			for (const group of ["surface", "signal", "typography", "weight", "stroke", "corner", "elevation", "density", "icon", "tempo"] as const) {
+				expect(tokens[group], `${id}.${group}`).toEqual(shipped[group])
+			}
+			const failing = contrastReport(tokens).filter((r) => !r.pass).map((r) => `${r.check.label} (${r.mode}) ${r.ratio.toFixed(2)}`)
+			expect(failing).toEqual([])
+		})
+	}
+
+	it("moves the roles with the person's choices", () => {
+		const midnight = languagePresets.find((p) => p.id === "midnight")!.spec
+		const tokens = deriveTokens({ ...midnight, radius: 16, row: 44, speed: 50, curve: "spring", elevation: "hard", serif: "headings", hairline: 20 })
+		expect(tokens.corner.card).toBe("16px")
+		expect(tokens.corner.modal).toBe("24px")
+		expect(tokens.density).toMatchObject({ row: "44px", control: "38px" })
+		expect(tokens.tempo).toMatchObject({ curve: "cubic-bezier(0.3, 1.3, 0.5, 1)", menu: "75ms", modal: "125ms" })
+		expect(tokens.elevation.menu.light).toMatch(/^0 0 0 2px rgb\(\d+ \d+ \d+ \/ 1\), 4px 4px 0 2px/u)
+		expect(tokens.typography.pageTitle.family).toBe("serif")
+		expect(tokens.typography.body.family).toBe("sans")
+		expect(tokens.stroke).toEqual({ hairline: "2px", control: "2px" })
+		// a new accent carries into the surface role; the language's own stays until then
+		expect(deriveTokens({ ...midnight, accent: "#0f766e", overrides: midnight.overrides.filter((o) => o.token !== "accent") }).surface.accent.light).toBe("#0f766e")
+	})
+
+	it("exports a language's roles as CSS variables, and its StyleX file compiles", () => {
+		const spec = languagePresets.find((p) => p.id === "sunburst")!.spec
+		const tokens = deriveTokens(spec)
+		const css = cssVariables(themeValuesOf(tokens, spec, "Sunburst"))
+		expect(css).toContain("--surface-accent: light-dark(#ffd21f, #ffd21f);")
+		expect(css).toContain("--type-page-title-size: 26px;")
+		expect(css).toContain("--elevation-card: 0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1))")
+		const file = styleXFile(spec, tokens, "")
+		expect(file).toContain("export const themeTypography = stylex.createTheme(typography, {")
+		expect(() => compile(file)).not.toThrow()
 	})
 })
