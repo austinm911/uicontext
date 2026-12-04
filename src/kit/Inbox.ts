@@ -3,15 +3,41 @@ import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { Avatar, Glyph, GlyphView } from "../Glyph.ts"
+import { Avatar, GlyphView } from "../Glyph.ts"
 import { buttonStyle } from "../Button.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
-import { Actor } from "../domain/Actor.ts"
 import { formatTime } from "../domain/Time.ts"
 import { formatNumber } from "../domain/Format.ts"
+import {
+	actionOf,
+	canDone,
+	canRead,
+	type InboxItem,
+	InboxLogic,
+	InboxMessageFields,
+	type InboxModel,
+	type InboxProps,
+	InboxView,
+	inboxRows,
+	itemText,
+	MOVE_KEYS,
+	SnoozeChoice,
+	snoozed,
+} from "./Inbox.core.ts"
+
+export {
+	InboxAction,
+	InboxEvents,
+	InboxItem,
+	InboxModel,
+	InboxProps,
+	InboxView,
+	inboxRows,
+	SnoozeChoice,
+} from "./Inbox.core.ts"
 
 // K-INBOX: the things that changed or wait on the person, each linking to its object. Rows are
 // links (so opening one is a real navigation, middle-click included) in a list with one Tab stop:
@@ -24,142 +50,25 @@ import { formatNumber } from "../domain/Format.ts"
 // buttons on the row while it's open, so one list serves approvals across sessions: a click reports
 // `RequestedAction { item, action }` and the row's link opens the full card. An agent answers through
 // `ClickedItemAction`, consequential by default, naming the row it applies to.
+//
+// Which rows show and what each key asks for is ./Inbox.core.ts, shared with the terminal and native;
+// this file draws it in the browser and moves focus.
 
-export const InboxAction = Schema.Struct({
-	id: Schema.String,
-	label: Schema.String,
-	/** the main answer is accent; a refusal or a delete is danger */
-	tone: Schema.optional(Schema.Literals(["neutral", "accent", "danger"])),
-	/** an agent taking it asks the person first; true unless it changes nothing */
-	consequential: Schema.optional(Schema.Boolean),
-})
-export type InboxAction = typeof InboxAction.Type
-
-export const InboxItem = Schema.Struct({
-	id: Schema.String,
-	/** the object: "Export to CSV drops the last row" */
-	title: Schema.String,
-	/** what happened: "Ada mentioned you", "Scout needs a decision" */
-	summary: Schema.String,
-	/** "ENG-12" */
-	prefix: Schema.optional(Schema.String),
-	/** who did it, shown before the row */
-	actor: Schema.optional(Actor),
-	/** the object's status or kind, before the title */
-	glyph: Schema.optional(Glyph),
-	/** a real link to the object */
-	href: Schema.String,
-	at: Schema.String,
-	read: Schema.Boolean,
-	/** an ISO timestamp: hidden from All until then */
-	snoozedUntil: Schema.optional(Schema.String),
-	/** waiting on the person: an approval, a question, a paused agent */
-	needsYou: Schema.optional(Schema.Boolean),
-	/** why it no longer needs anything: "Completed since", "Answered by Ben" */
-	closed: Schema.optional(Schema.String),
-	/** answers on the row while it's open: Allow, Deny */
-	actions: Schema.optional(Schema.Array(InboxAction)),
-})
-export type InboxItem = typeof InboxItem.Type
-
-export const SnoozeChoice = Schema.Struct({ label: Schema.String, until: Schema.String })
-export type SnoozeChoice = typeof SnoozeChoice.Type
-
-export const InboxView = Schema.Literals(["all", "unread", "snoozed"])
-export type InboxView = typeof InboxView.Type
-
-export const InboxProps = Schema.Struct({
-	/** the list's accessible name: "Inbox" */
-	label: Schema.String,
-	/** the id agents see this inbox by; `inbox:<label>` when left out */
-	agentId: Schema.optional(Schema.String),
-	/** what's waiting, newest first: approvals, questions, reviews and mentions */
-	items: Schema.Array(InboxItem),
-	/** the open item, highlighted */
-	current: Schema.optional(Schema.NullOr(Schema.String)),
-	/** when a row can be snoozed until: "Tomorrow" with its ISO time; no Snooze without them */
-	snoozeChoices: Schema.optional(Schema.Array(SnoozeChoice)),
-	/** now, as an ISO timestamp, for relative times and snoozing; the reader's clock when left out */
-	now: Schema.optional(Schema.String),
-	/** shows placeholder rows */
-	loading: Schema.optional(Schema.Boolean),
-	/**
-	 * which row controls the app handles; both by default. A list whose rows have no read state you can
-	 * set (read: false) or no done (done: false) shows no such control, key or agent action.
-	 */
-	tools: Schema.optional(Schema.Struct({ read: Schema.optional(Schema.Boolean), done: Schema.optional(Schema.Boolean) })),
-	/** what an empty inbox says: "You're all caught up" */
-	empty: Schema.optional(Schema.String),
-	/**
-	 * the last change the person can take back, said in a bar under the list with Undo (and z):
-	 * `{ id, text: "Marked done: ENG-12" }`. The app clears it after a while or on the next change.
-	 */
-	undo: Schema.optional(Schema.NullOr(Schema.Struct({ id: Schema.String, text: Schema.String }))),
-	/** formats times; the reader's own when left out */
-	locale: Schema.optional(Schema.String),
-	/** the time zone times are shown in; the reader's when left out */
-	timeZone: Schema.optional(Schema.String),
-})
-export type InboxProps = typeof InboxProps.Type
-
-export const InboxModel = Schema.Struct({
-	view: InboxView,
-	focus: Schema.NullOr(Schema.String),
-	snoozing: Schema.NullOr(Schema.String),
-})
-export type InboxModel = typeof InboxModel.Type
-
-export const InboxMessage = UiSchema.TaggedEnum({
-	ChoseView: { view: InboxView },
-	FocusedItem: { item: Schema.String },
-	PressedKey: { key: Schema.String },
-	ClickedOpen: { item: Schema.String },
-	ClickedRead: { item: Schema.String, read: Schema.Boolean },
-	ClickedDone: { item: Schema.String },
+/** The browser's own messages: the snooze popover, its arrow keys, and focus results. */
+const InboxBrowserMessage = UiSchema.TaggedEnum({
 	ToggledSnooze: { item: Schema.String, open: Schema.Boolean },
-	ClickedSnooze: { item: Schema.String, until: Schema.String },
-	ClickedUnsnooze: { item: Schema.String },
-	ClickedMarkAllRead: {},
-	ClickedItemAction: { item: Schema.String, action: Schema.String },
-	ClickedUndo: {},
+	PressedChoiceKey: { item: Schema.String, index: Schema.Number },
+	CompletedFocus: { found: Schema.Boolean },
+})
+
+/** Every message the browser's inbox takes: the core's and its own. */
+export const InboxMessage = UiSchema.TaggedEnum({
+	...InboxMessageFields,
+	ToggledSnooze: { item: Schema.String, open: Schema.Boolean },
 	PressedChoiceKey: { item: Schema.String, index: Schema.Number },
 	CompletedFocus: { found: Schema.Boolean },
 })
 export type InboxMessage = typeof InboxMessage.Type
-
-export const InboxEvents = UiSchema.TaggedEnum({
-	/** the person opened it (by keyboard; a click follows the row's link) */
-	RequestedOpen: { item: Schema.String },
-	/** the person marked rows read, or unread */
-	RequestedRead: { items: Schema.Array(Schema.String), read: Schema.Boolean },
-	/** done: out of the inbox */
-	RequestedDone: { item: Schema.String },
-	/** until: an ISO timestamp, or null to wake it now */
-	RequestedSnooze: { item: Schema.String, until: Schema.NullOr(Schema.String) },
-	/** one of a row's answers */
-	RequestedAction: { item: Schema.String, action: Schema.String },
-	/** take back the change `undo` names, by its id */
-	RequestedUndo: { id: Schema.String },
-})
-export type InboxEvents = typeof InboxEvents.Type
-
-const snoozed = (item: InboxItem, now: string | undefined) =>
-	item.snoozedUntil !== undefined && (now === undefined || item.snoozedUntil > now)
-
-/** The rows a view shows: snoozed ones only under Snoozed, until they wake. */
-export const inboxRows = (items: ReadonlyArray<InboxItem>, view: InboxView, now: string | undefined) =>
-	items.filter((i) => (view === "snoozed" ? snoozed(i, now) : !snoozed(i, now) && (view === "all" || !i.read)))
-
-/** A row's answer, while the row is open. */
-const actionOf = (props: InboxProps, item: string, action: string) => {
-	const found = props.items.find((i) => i.id === item)
-	return found === undefined || found.closed !== undefined ? undefined : found.actions?.find((a) => a.id === action)
-}
-
-const canRead = (props: InboxProps) => props.tools?.read !== false
-const canDone = (props: InboxProps) => props.tools?.done !== false
-
-const itemText = (i: InboxItem) => `${i.summary}: ${i.prefix === undefined ? "" : `${i.prefix} `}${i.title}`
 
 const InboxAgent = Agent.contract({
 	component: "Inbox",
@@ -470,105 +379,53 @@ const Row = Html.ref("Inbox.row", "a")
 const Choice = Html.ref("Inbox.snoozeChoice", "button")
 const Empty = Html.ref("Inbox.empty", "p")
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
+const silent = () => Component.noop
 
-export const Inbox = Html.component({
-	name: "Inbox",
-	props: InboxProps,
-	model: InboxModel,
-	message: InboxMessage,
-	events: InboxEvents,
-	restore: (model) => ({ ...model, snoozing: null }),
-}).make({
-	init: () => ({ view: "all", focus: null, snoozing: null }),
+/** After a row left the view: focus the neighbour the core moved to, or the empty state. */
+const handOn = (model: InboxModel) =>
+	model.focus === null ? HtmlCommand.focus(Empty, silent) : HtmlCommand.focus(Row.at(model.focus), silent)
+
+// The core decides what changes; these run after it, on the Model it returned, and move the browser's
+// focus: to the row moved to, to the neighbour of a row that left (or the empty state), or into the
+// snooze choices.
+export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }).make({
 	subscriptions: ($) => [InboxAgent($)],
-	update: ($, message) => {
-		const props = $.props
-		const model = $.model
-		const rows = inboxRows(props.items, model.view, props.now)
-		const has = (id: string) => props.items.some((i) => i.id === id)
-		const focusOn = (id: string) =>
-			$.evolve({ focus: id }).run(HtmlCommand.focus(Row.at(id), ({ found }) => InboxMessage.CompletedFocus({ found })))
-		// a row leaving the view (done, snoozed) hands focus to its neighbour, or to the empty state, so
-		// the person keeps going from the keyboard instead of landing on the page body
-		const moveOn = (id: string) => {
-			const at = rows.findIndex((r) => r.id === id)
-			const next = rows[at + 1] ?? rows[at - 1]
-			return next === undefined || at === -1
-				? $.evolve({ focus: null, snoozing: null }).run(HtmlCommand.focus(Empty, () => Component.noop))
-				: $.evolve({ focus: next.id, snoozing: null }).run(HtmlCommand.focus(Row.at(next.id), () => Component.noop))
-		}
-		return InboxMessage.match(message, {
-			ChoseView: ({ view }) => $.evolve({ view, focus: null }),
-			FocusedItem: ({ item }) => (model.focus === item ? $.model : $.evolve({ focus: item })),
-			PressedKey: ({ key }) => {
-				// undo works on an empty list too: the last row done is the one to bring back
-				if (key === "z") return props.undo == null ? $.model : $.emit(InboxEvents.RequestedUndo({ id: props.undo.id }))
-				const at = Math.max(
-					0,
-					rows.findIndex((r) => r.id === model.focus),
-				)
-				const row = rows[at]
-				if (row === undefined) return $.model
-				switch (key) {
-					case "ArrowDown":
-					case "j":
-						return rows[at + 1] === undefined ? $.model : focusOn(rows[at + 1]!.id)
-					case "ArrowUp":
-					case "k":
-						return rows[at - 1] === undefined ? $.model : focusOn(rows[at - 1]!.id)
-					case "Home":
-						return focusOn(rows[0]!.id)
-					case "End":
-						return focusOn(rows.at(-1)!.id)
-					case "e":
-						return canDone(props) ? moveOn(row.id).emit(InboxEvents.RequestedDone({ item: row.id })) : $.model
-					case "u":
-						return !canRead(props) ? $.model : $.emit(InboxEvents.RequestedRead({ items: [row.id], read: !row.read }))
-					case "s":
-						// on a snoozed row the key wakes it, as its Wake button does
-						if (snoozed(row, props.now)) return moveOn(row.id).emit(InboxEvents.RequestedSnooze({ item: row.id, until: null }))
-						// the choices take focus, so arrows or Tab and Enter pick one; Escape comes back to the row
-						return (props.snoozeChoices ?? []).length === 0
-							? $.model
-							: $.evolve({ snoozing: row.id, focus: row.id }).run(
-									HtmlCommand.focus(Choice.at(`${row.id}:0`), () => Component.noop),
-								)
-					default:
-						return $.model
-				}
-			},
-			ClickedOpen: ({ item }) =>
-				has(item) ? $.evolve({ focus: item }).emit(InboxEvents.RequestedOpen({ item })) : $.model,
-			ClickedRead: ({ item, read }) =>
-				has(item) && canRead(props) ? $.emit(InboxEvents.RequestedRead({ items: [item], read })) : $.model,
-			ClickedDone: ({ item }) =>
-				has(item) && canDone(props) ? moveOn(item).emit(InboxEvents.RequestedDone({ item })) : $.model,
-			ClickedItemAction: ({ item, action }) =>
-				actionOf(props, item, action) === undefined ? $.model : $.emit(InboxEvents.RequestedAction({ item, action })),
-			ToggledSnooze: ({ item, open }) =>
-				open
-					? $.evolve({ snoozing: item })
-					: model.snoozing === item
-						? // closed without a choice (Escape, a click outside): back to the row it came from
-							$.evolve({ snoozing: null }).run(HtmlCommand.focus(Row.at(item), () => Component.noop))
-						: $.model,
-			ClickedSnooze: ({ item, until }) =>
-				has(item) && (props.snoozeChoices ?? []).some((c) => c.until === until)
-					? moveOn(item).emit(InboxEvents.RequestedSnooze({ item, until }))
+	update: {
+		PressedKey: ($, { key }) => {
+			const { props, model } = $
+			const rows = inboxRows(props.items, model.view, props.now)
+			if (key === "z" || rows.length === 0) return model
+			if (MOVE_KEYS.has(key)) {
+				return model.focus !== null && rows.some((r) => r.id === model.focus)
+					? $.run(HtmlCommand.focus(Row.at(model.focus), ({ found }) => InboxMessage.CompletedFocus({ found })))
+					: model
+			}
+			if (key === "e") return canDone(props) ? $.run(handOn($.model)) : model
+			if (key === "s") {
+				// every row under Snoozed is snoozed, so s woke it; elsewhere it opened the choices
+				if (model.view === "snoozed") return $.run(handOn($.model))
+				return model.snoozing !== null && (props.snoozeChoices ?? []).length > 0
+					? $.run(HtmlCommand.focus(Choice.at(`${model.snoozing}:0`), silent))
+					: model
+			}
+			return model
+		},
+		ClickedDone: ($, { item }) =>
+			$.props.items.some((i) => i.id === item) && canDone($.props) ? $.run(handOn($.model)) : $.model,
+		ClickedSnooze: ($, { item, until }) =>
+			$.props.items.some((i) => i.id === item) && ($.props.snoozeChoices ?? []).some((c) => c.until === until)
+				? $.run(handOn($.model))
+				: $.model,
+		ClickedUnsnooze: ($, { item }) => ($.props.items.some((i) => i.id === item) ? $.run(handOn($.model)) : $.model),
+		ToggledSnooze: ($, { item, open }) =>
+			open
+				? $.evolve({ snoozing: item })
+				: $.model.snoozing === item
+					? // closed without a choice (Escape, a click outside): back to the row it came from
+						$.evolve({ snoozing: null }).run(HtmlCommand.focus(Row.at(item), silent))
 					: $.model,
-			ClickedUnsnooze: ({ item }) =>
-				has(item) ? moveOn(item).emit(InboxEvents.RequestedSnooze({ item, until: null })) : $.model,
-			ClickedUndo: () => (props.undo == null ? $.model : $.emit(InboxEvents.RequestedUndo({ id: props.undo.id }))),
-			PressedChoiceKey: ({ item, index }) =>
-				$.run(HtmlCommand.focus(Choice.at(`${item}:${index}`), () => Component.noop)),
-			ClickedMarkAllRead: () => {
-				const unread = inboxRows(props.items, "all", props.now)
-					.filter((i) => !i.read)
-					.map((i) => i.id)
-				return unread.length === 0 || !canRead(props) ? $.model : $.emit(InboxEvents.RequestedRead({ items: unread, read: true }))
-			},
-			CompletedFocus: () => $.model,
-		})
+		PressedChoiceKey: ($, { item, index }) => $.run(HtmlCommand.focus(Choice.at(`${item}:${index}`), silent)),
+		CompletedFocus: ($) => $.model,
 	},
 	view: (h, model) => {
 		const props = h.props

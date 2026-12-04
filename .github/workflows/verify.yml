@@ -33,6 +33,9 @@ jobs:
       - name: Unit tests
         run: bun run test
         timeout-minutes: 5
+      - name: Terminal and native tests
+        run: bun run test:hosts
+        timeout-minutes: 5
       - name: Registry
         run: bun run registry:generate
         timeout-minutes: 3

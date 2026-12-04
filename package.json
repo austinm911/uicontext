@@ -16,21 +16,27 @@
     "api:generate": "bun scripts/api-reference.ts",
     "test": "bun run api:generate && vitest run",
     "test:browser": "vitest run -c vitest.browser.config.ts",
+    "test:hosts": "vitest run -c vitest.hosts.config.ts",
     "test:consumer": "bun scripts/verify-consumer.ts",
     "test:previews": "bun scripts/verify-site-previews.ts",
     "test:a11y": "bun scripts/verify-a11y.ts",
     "test:layout-shift": "bun scripts/verify-layout-shift.ts",
     "test:landing-layout": "bun scripts/verify-landing-layout.ts",
     "test:touch": "bun scripts/verify-touch-targets.ts",
+    "terminal": "bun --preload ./scripts/effect-ui-alias.ts examples/terminal/main.ts",
+    "terminal:frames": "bun --preload ./scripts/effect-ui-alias.ts examples/terminal/frames.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && bun scripts/typecheck.ts",
     "lint": "eslint .",
     "verify": "bun run verify:checks && bun run test:browser",
-    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
+    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run test:hosts && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
+    "@effect/ui-native": "4.2.0",
+    "@effect/ui-opentui": "4.2.0",
+    "@opentui/core": "0.9.12",
     "@stylexjs/stylex": "0.19.2",
     "effect": "4.2.0"
   },

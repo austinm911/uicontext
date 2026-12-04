@@ -1,11 +1,9 @@
-import { Component, Mount, Subscription, UiSchema } from "@effect/ui"
+import { Component, Mount, UiSchema } from "@effect/ui"
 import { Html, HtmlCommand } from "@effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { touchArea } from "../touch.stylex.ts"
 import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { Actor } from "../domain/Actor.ts"
-import { Outcome, refusalOf } from "../domain/Outcome.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { buttonStyle } from "../Button.ts"
 import { Avatar } from "../Glyph.ts"
@@ -13,12 +11,25 @@ import { formatKeys, Kbd } from "../Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "../Menu.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
-import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.ts"
 import { FileName } from "./FileList.ts"
-import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn } from "./Mention.ts"
-import { makeRequestNonce } from "./RequestNonce.ts"
+import { mentionSegments } from "./Mention.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import {
+	canSubmit,
+	ComposerEvents,
+	type ComposerFormat,
+	ComposerLogic,
+	ComposerMessageFields,
+	type ComposerModel,
+	type ComposerProps,
+	formatApplies,
+	formatKey,
+	hasContent,
+	isSending,
+	showsStop,
+	typeahead,
+} from "./Composer.core.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
 // line. Typing "@" offers the people and agents in `mentionables`; the picked name shows as a chip in
@@ -32,46 +43,26 @@ import { iconStroke } from "../IconStroke.ts"
 // an empty field asks to edit the person's last message (`RequestedEditLast`), and `Drafted` reports
 // the text as it changes, so the app can keep a draft per channel and hand it back as `initialDraft`.
 // In a thread, `broadcast` adds a checkbox that sends the reply to the channel too.
+//
+// What it suggests, formats and sends is ./Composer.core.ts, shared with the terminal; this file draws
+// it in the browser and adds focus, the selection, and files picked, pasted or dropped.
 
-/** A file the person attached: plain facts about it, and a preview URL for an image. */
-export const ComposerFile = Schema.Struct({
-	/** unique within the composer: `Attached.added` pairs it with its `File`, and `Sent.files` names it */
-	id: Schema.String,
-	name: Schema.String,
-	size: Schema.Number,
-	type: Schema.String,
-	/** an object URL for an image's thumbnail, or null */
-	preview: Schema.NullOr(Schema.String),
-})
-export type ComposerFile = typeof ComposerFile.Type
-
-/** A channel "#" offers: its id, and the name people type. */
-export const ComposerChannel = Schema.Struct({ id: Schema.String, name: Schema.String })
-export type ComposerChannel = typeof ComposerChannel.Type
+export {
+	applyFormat,
+	ComposerChannel,
+	ComposerCommand,
+	ComposerEvents,
+	ComposerFile,
+	ComposerFormat,
+	ComposerSchedule,
+	ComposerShortcut,
+} from "./Composer.core.ts"
 
 /** A file the browser handed over, with its thumbnail URL when it's an image. */
 const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
 
-/** A slash command the composer offers when the message starts with "/". */
-export const ComposerCommand = Schema.Struct({
-	/** typed after the slash: "summarize" */
-	name: Schema.String,
-	/** what it does, in a few words: "Summarize this thread" */
-	description: Schema.optional(Schema.String),
-})
-export type ComposerCommand = typeof ComposerCommand.Type
-
-export const ComposerMessage = UiSchema.TaggedEnum({
-	ChangedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)), end: Schema.optional(Schema.NullOr(Schema.Number)) },
-	MovedCaret: { caret: Schema.NullOr(Schema.Number), end: Schema.optional(Schema.NullOr(Schema.Number)) },
-	ChangedMode: { mode: Schema.String },
-	SubmittedDraft: {},
-	ClickedFormatting: {},
-	ClickedFormat: { format: Schema.String },
-	PressedFormatKey: { format: Schema.String, start: Schema.NullOr(Schema.Number), end: Schema.NullOr(Schema.Number) },
-	PickedScheduleMenu: { value: Schema.String },
-	PickedShortcutMenu: { value: Schema.String },
-	SettledSubmission: { outcome: Outcome },
+/** What only the browser hears: files picked, pasted or dropped, and a thumbnail that couldn't draw. */
+const ComposerBrowserFields = {
 	PickedFiles: { files: Schema.Array(IncomingFile) },
 	PastedFiles: { files: Schema.Array(IncomingFile) },
 	DroppedFiles: { files: Schema.Array(IncomingFile) },
@@ -80,74 +71,11 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	ClickedRemoveFile: { index: Schema.Number },
 	/** an image's thumbnail couldn't be drawn (a damaged or unsupported file): show its tile instead */
 	FailedPreview: { file: Schema.String },
-	PressedMentionKey: { key: Schema.String },
-	PickedMention: { actor: Schema.String },
-	PickedChannel: { name: Schema.String },
-	PickedEmoji: { emoji: Schema.String },
-	PressedEditLastKey: {},
-	ToggledBroadcast: { checked: Schema.Boolean },
-	PickedCommand: { name: Schema.String },
-	ClickedStop: {},
-	/** Escape in an empty field while the agent runs */
-	PressedStopKey: {},
-})
+}
+const ComposerBrowserMessage = UiSchema.TaggedEnum(ComposerBrowserFields)
 
-/** What the composer asks of the app. */
-export const ComposerEvents = UiSchema.TaggedEnum({
-	/** the person sent what they wrote, with the chosen mode; `queued` while the agent is busy */
-	Sent: {
-		text: Schema.String,
-		mode: Schema.NullOr(Schema.String),
-		queued: Schema.Boolean,
-		request: Schema.optional(Schema.String),
-		/** who the message mentions by "@Name", from `mentionables` */
-		mentions: Schema.optional(Schema.Array(Actor)),
-		/** the attached files, by the ids `Attached.added` gave their `File`s */
-		files: Schema.optional(Schema.Array(ComposerFile)),
-		/** the slash command the message starts with, from `commands`: "summarize" */
-		command: Schema.optional(Schema.String),
-		/** in a thread with `broadcast`: send the reply to the channel too */
-		broadcast: Schema.optional(Schema.Boolean),
-	},
-	/**
-	 * The attachments changed: picked, pasted, dropped or removed. `files` is the list now, and
-	 * `added` hands over the new `File`s, to upload or keep until `Sent` names them.
-	 */
-	Attached: {
-		names: Schema.Array(Schema.String),
-		files: Schema.optional(Schema.Array(ComposerFile)),
-		added: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, file: Schema.instanceOf(File) }))),
-	},
-	/** the person pressed Stop while the agent was running */
-	RequestedStop: {},
-	/** Up in an empty field: open the person's last message for editing */
-	RequestedEditLast: {},
-	/** the text changed, by typing, a pick or a send that emptied it: keep it as the draft */
-	Drafted: { text: Schema.String },
-	/**
-	 * With `schedule`: send this later. `preset` is the id of one of `schedule`, or "custom" for a
-	 * time the app asks for. The field empties, as on a send.
-	 */
-	RequestedSchedule: {
-		preset: Schema.String,
-		text: Schema.String,
-		mentions: Schema.optional(Schema.Array(Actor)),
-	},
-	/** With `shortcuts`: one of them was picked from the lightning-bolt menu */
-	PickedShortcut: { id: Schema.String },
-})
-
-/** When a message can go later: "Later today at 13:00". The composer adds "Custom time…" itself. */
-export const ComposerSchedule = Schema.Struct({ id: Schema.String, label: Schema.String })
-export type ComposerSchedule = typeof ComposerSchedule.Type
-
-/** A shortcut the lightning-bolt menu offers: a workflow to run, a form to fill. */
-export const ComposerShortcut = Schema.Struct({ id: Schema.String, label: Schema.String, description: Schema.optional(Schema.String) })
-export type ComposerShortcut = typeof ComposerShortcut.Type
-
-/** The formatting toolbar's buttons, each writing Markdown around the selection. */
-export const ComposerFormat = Schema.Literals(["bold", "italic", "strike", "code", "link", "bullets", "numbers", "quote"])
-export type ComposerFormat = typeof ComposerFormat.Type
+/** Every message the browser's composer takes: the shared ones and its own. */
+export const ComposerMessage = UiSchema.TaggedEnum({ ...ComposerMessageFields, ...ComposerBrowserFields })
 
 const narrow = "@container composer (max-width: 420px)"
 const mirrorText = {
@@ -445,49 +373,6 @@ const styles = stylex.create({
 	toolStrike: { textDecorationLine: "line-through" },
 })
 
-type ComposerProps = {
-	readonly agentId?: string | undefined
-	readonly label: string
-	readonly placeholder?: string | undefined
-	readonly busy?: boolean | undefined
-	readonly running?: boolean | undefined
-	readonly disabledReason?: string | null | undefined
-	readonly mentionables?: ReadonlyArray<Actor> | undefined
-	readonly commands?: ReadonlyArray<ComposerCommand> | undefined
-	readonly attachments?: boolean | undefined
-	readonly channels?: ReadonlyArray<ComposerChannel> | undefined
-	readonly emoji?: boolean | undefined
-	readonly broadcast?: string | undefined
-	readonly schedule?: ReadonlyArray<ComposerSchedule> | undefined
-}
-
-const ComposerModel = Schema.Struct({
-	draft: Schema.String,
-	caret: Schema.optional(Schema.NullOr(Schema.Number)),
-	/** where the selection ends; the caret when nothing is selected */
-	end: Schema.optional(Schema.NullOr(Schema.Number)),
-	/** the formatting toolbar shows */
-	formatting: Schema.optional(Schema.Boolean),
-	mode: Schema.NullOr(Schema.String),
-	files: Schema.Array(ComposerFile),
-	/** the highlighted typeahead choice; null when the person dismissed it for this query */
-	mention: Schema.optional(Schema.NullOr(Schema.Number)),
-	/** how many files were ever attached, for the next file's id */
-	fileSequence: Schema.optional(Schema.Number),
-	/** files are being dragged over the composer */
-	dropping: Schema.optional(Schema.Boolean),
-	/** the thread reply goes to the channel too */
-	broadcast: Schema.optional(Schema.Boolean),
-	submission: Schema.optional(Schema.Struct({
-		nonce: Schema.String,
-		sequence: Schema.Number,
-		request: Schema.NullOr(Schema.String),
-		refusal: Schema.NullOr(Schema.String),
-		accepted: Schema.NullOr(Schema.String),
-	})),
-})
-type ComposerModel = typeof ComposerModel.Type
-
 const Draft = Html.ref("Composer.draft", "textarea")
 const FocusDraft = Mount.make("Composer.FocusDraft", { args: { focus: Schema.Boolean } }, (node: HTMLTextAreaElement, args) =>
 	Effect.sync(() => {
@@ -549,155 +434,7 @@ const ReleasePreview = Mount.makeStream("Composer.ReleasePreview", { args: { url
 	),
 )
 
-const FORMAT_MARKS: Partial<Record<ComposerFormat, string>> = { bold: "**", italic: "_", strike: "~~", code: "`" }
-const LINE_MARKS: Partial<Record<ComposerFormat, (i: number) => string>> = { bullets: () => "- ", numbers: (i) => `${i + 1}. `, quote: () => "> " }
-const LINE_PATTERN: Partial<Record<ComposerFormat, RegExp>> = { bullets: /^- /u, numbers: /^\d+\. /u, quote: /^> /u }
-
-/**
- * The draft with Markdown for `format` around the selection `start`–`end`, and the selection after:
- * the same words inside the marks, or the caret between them. Marks already around the selection
- * come off instead; a list or a quote prefixes (or unprefixes) every line the selection touches. A
- * link puts the words in brackets and selects the address to type.
- */
-export const applyFormat = (draft: string, start: number, end: number, format: ComposerFormat) => {
-	const from = Math.max(0, Math.min(start, end, draft.length))
-	const to = Math.min(Math.max(start, end), draft.length)
-	const picked = draft.slice(from, to)
-	const mark = FORMAT_MARKS[format]
-	if (mark !== undefined) {
-		const n = mark.length
-		if (draft.slice(from - n, from) === mark && draft.slice(to, to + n) === mark) {
-			return { text: draft.slice(0, from - n) + picked + draft.slice(to + n), start: from - n, end: to - n }
-		}
-		return { text: draft.slice(0, from) + mark + picked + mark + draft.slice(to), start: from + n, end: to + n }
-	}
-	if (format === "link") {
-		const words = picked === "" ? "link" : picked
-		const address = "https://"
-		const text = `${draft.slice(0, from)}[${words}](${address})${draft.slice(to)}`
-		const at = from + words.length + 3
-		return { text, start: at, end: at + address.length }
-	}
-	const prefix = LINE_MARKS[format]!
-	const pattern = LINE_PATTERN[format]!
-	const lineStart = draft.lastIndexOf("\n", from - 1) + 1
-	const next = draft.indexOf("\n", to)
-	const lineEnd = next === -1 ? draft.length : next
-	const lines = draft.slice(lineStart, lineEnd).split("\n")
-	const off = lines.every((line) => pattern.test(line))
-	const changed = lines.map((line, i) => (off ? line.replace(pattern, "") : prefix(i) + line)).join("\n")
-	const text = draft.slice(0, lineStart) + changed + draft.slice(lineEnd)
-	const moved = text.length - draft.length
-	return picked === ""
-		? { text, start: Math.max(lineStart, from + moved), end: Math.max(lineStart, from + moved) }
-		: { text, start: lineStart, end: lineEnd + moved }
-}
-
-const initializeSubmission = () => ({ nonce: makeRequestNonce(), sequence: 0, request: null, refusal: null, accepted: null })
-const isSending = (model: ComposerModel) => model.submission?.request != null
-/** Something to send: words, or files on their own. */
-const hasContent = (model: ComposerModel) => model.draft.trim() !== "" || model.files.length > 0
-const canSubmit = (model: ComposerModel, props: ComposerProps) =>
-	(props.disabledReason ?? null) === null && !isSending(model) && hasContent(model)
-/** Stop shows in the send button's place while the agent runs and there's nothing to send. */
-const showsStop = (model: ComposerModel, props: ComposerProps) =>
-	props.running === true && !hasContent(model) && !isSending(model)
-
-/** Puts "/name " in place of the "/partial" before the caret. */
-const insertCommand = (draft: string, caret: number | null | undefined, command: ComposerCommand) => {
-	const at = caret ?? draft.length
-	const rest = draft.slice(at).replace(/^\S*/u, "").replace(/^ /u, "")
-	const text = `/${command.name} ${rest}`
-	return { text, caret: command.name.length + 2 }
-}
-
-/** The typeahead's choices at the caret, or none when it's closed or dismissed. */
-const mentionChoices = (model: ComposerModel, props: ComposerProps) => {
-	if (model.mention === null || (props.mentionables ?? []).length === 0) return []
-	const query = mentionQuery(model.draft, model.caret)
-	return query === null ? [] : mentionMatches(props.mentionables ?? [], query)
-}
-
-/** The "#query" just before the caret, or null. */
-const channelQuery = (draft: string, caret?: number | null) =>
-	/(?:^|\s)#([\p{L}\p{N}_-]*)$/u.exec(draft.slice(0, caret ?? draft.length))?.[1] ?? null
-
-/** The channels "#" offers at the caret: names that start with what's typed, then names that hold it. */
-const channelChoices = (model: ComposerModel, props: ComposerProps): ReadonlyArray<ComposerChannel> => {
-	const channels = props.channels ?? []
-	if (model.mention === null || channels.length === 0) return []
-	const query = channelQuery(model.draft, model.caret)
-	if (query === null) return []
-	const q = query.toLowerCase()
-	return [...channels.filter((c) => c.name.toLowerCase().startsWith(q)), ...channels.filter((c) => !c.name.toLowerCase().startsWith(q) && c.name.toLowerCase().includes(q))].slice(0, 6)
-}
-
-/** The emoji ":" offers at the caret. */
-const emojiChoices = (model: ComposerModel, props: ComposerProps) => {
-	if (model.mention === null || props.emoji !== true) return []
-	const query = emojiQuery(model.draft, model.caret)
-	return query === null ? [] : emojiMatches(query, 6)
-}
-
-/** The draft with "#query" before the caret replaced by "#name ". */
-const insertChannel = (draft: string, caret: number | null | undefined, name: string) => {
-	const at = Math.min(caret ?? draft.length, draft.length)
-	const before = draft.slice(0, at).replace(/#([\p{L}\p{N}_-]*)$/u, `#${name} `)
-	const after = draft.slice(at)
-	return { text: before + (after.startsWith(" ") ? after.slice(1) : after), caret: before.length }
-}
-
-type Typeahead =
-	| { readonly kind: "command"; readonly items: ReadonlyArray<ComposerCommand> }
-	| { readonly kind: "mention"; readonly items: ReadonlyArray<Actor> }
-	| { readonly kind: "channel"; readonly items: ReadonlyArray<ComposerChannel> }
-	| { readonly kind: "emoji"; readonly items: ReadonlyArray<{ readonly emoji: string; readonly name: string }> }
-
-/** What the typeahead offers at the caret: commands, people, channels or emoji, whichever is being typed. */
-const typeahead = (model: ComposerModel, props: ComposerProps): Typeahead | null => {
-	const commands = commandChoices(model, props)
-	if (commands.length > 0) return { kind: "command", items: commands }
-	const mentions = mentionChoices(model, props)
-	if (mentions.length > 0) return { kind: "mention", items: mentions }
-	const channels = channelChoices(model, props)
-	if (channels.length > 0) return { kind: "channel", items: channels }
-	const emoji = emojiChoices(model, props)
-	if (emoji.length > 0) return { kind: "emoji", items: emoji }
-	return null
-}
-
-/** The draft after picking the typeahead's `index`th choice. */
-const pickChoice = (model: ComposerModel, choices: Typeahead, index: number) => {
-	switch (choices.kind) {
-		case "command":
-			return insertCommand(model.draft, model.caret, choices.items[index]!)
-		case "mention":
-			return insertMention(model.draft, model.caret, choices.items[index]!)
-		case "channel":
-			return insertChannel(model.draft, model.caret, choices.items[index]!.name)
-		case "emoji":
-			return insertEmoji(model.draft, model.caret, choices.items[index]!.emoji)
-	}
-}
-
-/** The slash commands that match what's typed, while the caret is still in a leading "/word". */
-const commandChoices = (model: ComposerModel, props: ComposerProps): ReadonlyArray<ComposerCommand> => {
-	const commands = props.commands ?? []
-	if (model.mention === null || commands.length === 0) return []
-	const caret = model.caret ?? model.draft.length
-	const typed = /^\/([^\s/]*)$/u.exec(model.draft.slice(0, caret))
-	if (typed === null) return []
-	const query = typed[1]!.toLowerCase()
-	return commands.filter((c) => c.name.toLowerCase().startsWith(query)).slice(0, 8)
-}
-
-/** The command a message starts with, when it names one of `commands`. */
-const commandIn = (text: string, commands: ReadonlyArray<ComposerCommand>) => {
-	const name = /^\/([^\s/]+)/u.exec(text)?.[1]
-	return name === undefined ? undefined : commands.find((c) => c.name === name)?.name
-}
-
-const fileSize = (bytes: number) => formatBytes(bytes)
+const fileSize =(bytes: number) => formatBytes(bytes)
 const extensionOf = (name: string) => {
 	const dot = name.lastIndexOf(".")
 	return dot <= 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
@@ -738,14 +475,6 @@ const formatTools: ReadonlyArray<{ readonly format: ComposerFormat; readonly lab
 	{ format: "numbers", label: "Numbered list" },
 	{ format: "quote", label: "Quote" },
 ]
-
-/** The format a key press asks for in the field: Mod+B, Mod+I, Mod+Shift+X, Mod+E. */
-const formatKey = (press: { readonly key: string; readonly meta: boolean; readonly ctrl: boolean; readonly shift: boolean; readonly alt: boolean }): ComposerFormat | undefined => {
-	if (!(press.meta || press.ctrl) || press.alt) return undefined
-	const key = press.key.toLowerCase()
-	if (press.shift) return key === "x" ? "strike" : undefined
-	return key === "b" ? "bold" : key === "i" ? "italic" : key === "e" ? "code" : undefined
-}
 
 const toolIcons: Partial<Record<ComposerFormat, string>> = {
 	code: "M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5",
@@ -797,146 +526,39 @@ const ComposerAgent = Agent.contract<ComposerModel, ComposerProps, typeof Compos
 	},
 })
 
-const ComposerDef = Html.component({
-	name: "Composer",
-	props: Schema.Struct({
-		/** the id agents see this composer by; derived from `label` when left out */
-		agentId: Schema.optional(Schema.String),
-		/** puts the cursor in the field when it appears: a screen whose only job is to write */
-		autoFocus: Schema.optional(Schema.Boolean),
-		/** the field's accessible name: "Message the agent" */
-		label: Schema.String,
-		/** hint text in the empty field; "Write a message…" when left out */
-		placeholder: Schema.optional(Schema.String),
-		/** the agent is working: sending queues the message */
-		busy: Schema.optional(Schema.Boolean),
-		/** the agent is running a reply: with nothing written, the send button is Stop */
-		running: Schema.optional(Schema.Boolean),
-		/** why the person can't send right now ("You've used this week's limit"), or null */
-		disabledReason: Schema.optional(Schema.NullOr(Schema.String)),
-		/** modes or models to pick from ("Agent", "Ask"); the first is the default */
-		modes: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String }))),
-		/** let the person attach files */
-		attachments: Schema.optional(Schema.Boolean),
-		/** with `attachments`: files dropped or pasted anywhere on the page attach here, as in a chat that is the whole page */
-		dropAnywhere: Schema.optional(Schema.Boolean),
-		/** who "@" offers: the channel's members and agents */
-		mentionables: Schema.optional(Schema.Array(Actor)),
-		/** what "/" offers at the start of a message; `Sent.command` names the one used */
-		commands: Schema.optional(Schema.Array(ComposerCommand)),
-		/** what "#" offers: the channels a message can link to */
-		channels: Schema.optional(Schema.Array(ComposerChannel)),
-		/** Up in an empty field asks to edit the last message (`RequestedEditLast`) */
-		editLast: Schema.optional(Schema.Boolean),
-		/** ":" offers emoji by name */
-		emoji: Schema.optional(Schema.Boolean),
-		/** the text the field starts with: the draft the app kept from `Drafted` (read once, as it mounts) */
-		initialDraft: Schema.optional(Schema.String),
-		/** in a thread: the label of a checkbox that sends the reply to the channel too, "Also send to #general" */
-		broadcast: Schema.optional(Schema.String),
-		/** when a message can go later: Send gets a menu beside it with these and "Custom time…" (`RequestedSchedule`) */
-		schedule: Schema.optional(Schema.Array(ComposerSchedule)),
-		/** an "Aa" button that shows a formatting toolbar; Mod+B, Mod+I, Mod+Shift+X and Mod+Shift+C work either way */
-		formatting: Schema.optional(Schema.Boolean),
-		/** workflows and forms a lightning-bolt menu offers (`PickedShortcut`) */
-		shortcuts: Schema.optional(Schema.Array(ComposerShortcut)),
-		/** show the keyboard hints beside the send button (on by default where there's room) */
-		hints: Schema.optional(Schema.Boolean),
-		/**
-		 * the key that sends: Enter (a chat), or Mod+Enter where messages run to paragraphs (an email, a
-		 * support reply), so Enter starts a new line; Enter by default
-		 */
-		send: Schema.optional(Schema.Literals(["enter", "mod+enter"])),
-		/**
-		 * The app's answer to the latest send (`Sent.request`). Pass null on the first mount to keep the
-		 * draft until the app accepts it; a refusal keeps the draft and shows the reason.
-		 */
-		outcome: Schema.optional(Schema.NullOr(Outcome)),
-	}),
-	model: ComposerModel,
-	message: ComposerMessage,
-	events: ComposerEvents,
-	/** `tools`: controls beside the attach button, such as a model picker, a mic or a context meter */
-	slots: ["tools"],
-	restore: (model, props) => ({
-		...model,
-		// object URLs don't outlive the page
-		files: model.files.map((file) => ({ ...file, preview: null })),
-		dropping: false,
-		submission: props.outcome === undefined ? undefined : initializeSubmission(),
-	}),
-})
+const focusDraft = () => HtmlCommand.focus(Draft, silent)
+/** Puts the caret where the core left it. */
+const caretBack = (model: ComposerModel) => HtmlCommand.select(Draft, silent, { start: model.caret ?? model.draft.length })
 
-/** Markdown for `format` around `start`–`end`, with the same words selected after. */
-const formatted = (format: string, start: number, end: number) => ComposerDef.update(($) => {
-	const known = ComposerFormat.literals.find((f) => f === format)
-	if (known === undefined || isSending($.model) || ($.props.disabledReason ?? null) !== null) return $.model
-	const next = applyFormat($.model.draft, start, end, known)
-	return $.evolve({ draft: next.text, caret: next.start, end: next.end, mention: null })
-		.emit(ComposerEvents.Drafted({ text: next.text }))
-		.run(HtmlCommand.focus(Draft, silent))
-		.run(HtmlCommand.select(Draft, silent, { start: next.start, end: next.end }))
-})
-
-export const Composer = ComposerDef.make({
-	init: ($) => ({
-		draft: $.props.initialDraft ?? "",
-		caret: null,
-		mode: $.props.modes?.[0]?.id ?? null,
-		files: [],
-		mention: 0,
-		submission: $.props.outcome === undefined ? undefined : initializeSubmission(),
-	}),
-	subscriptions: ($) => {
-		const outcome = $.props.outcome
-		return [
-			ComposerAgent($),
-			outcome != null && outcome._tag !== "Pending" && outcome.request === $.model.submission?.request &&
-				Subscription.make("composer-submission", outcome.request, () =>
-					Stream.make(ComposerMessage.SettledSubmission({ outcome })),
-				),
-		]
-	},
+// The core decides what changes; these run after it, on the Model it returned, and add the browser's
+// part: focus and the selection back in the field, and files.
+export const Composer = Html.component(ComposerLogic, { message: ComposerBrowserMessage }).make({
+	subscriptions: ($) => [ComposerAgent($)],
 	update: {
-		ChangedDraft: ($, { text, caret, end }) =>
-			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }).emit(ComposerEvents.Drafted({ text })),
-		ClickedFormatting: ($) => $.evolve({ formatting: $.model.formatting !== true }),
 		ClickedFormat: ($, { format }) =>
-			$.combine(formatted(format, $.model.caret ?? $.model.draft.length, $.model.end ?? $.model.caret ?? $.model.draft.length)),
-		PressedFormatKey: ($, { format, start, end }) =>
-			$.combine(formatted(format, start ?? $.model.caret ?? $.model.draft.length, end ?? start ?? $.model.end ?? $.model.draft.length)),
-		PickedScheduleMenu: ($, { value }) => {
-			if ($.props.schedule === undefined || !canSubmit($.model, $.props)) return $.model
-			const text = $.model.draft.trim()
-			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
-			return $.evolve({ draft: "", caret: null, end: null, files: [], broadcast: false })
-				.emit(ComposerEvents.RequestedSchedule({ preset: value, text, ...(mentions === undefined ? {} : { mentions }) }))
-				.emit(ComposerEvents.Drafted({ text: "" }))
-				.run(HtmlCommand.focus(Draft, silent))
-		},
-		PickedShortcutMenu: ($, { value }) =>
-			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.PickedShortcut({ id: value })) : $.model,
-		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
-		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
-		PickedChannel: ($, { name }) => {
-			if (isSending($.model)) return $.model
-			const next = insertChannel($.model.draft, $.model.caret, name)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.emit(ComposerEvents.Drafted({ text: next.text }))
-				.run(HtmlCommand.focus(Draft, silent))
-				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
-		},
-		PickedEmoji: ($, { emoji }) => {
-			if (isSending($.model)) return $.model
-			const next = insertEmoji($.model.draft, $.model.caret, emoji)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.emit(ComposerEvents.Drafted({ text: next.text }))
-				.run(HtmlCommand.focus(Draft, silent))
-				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
-		},
-		MovedCaret: ($, { caret, end }) =>
-			$.model.caret === caret && ($.model.end ?? caret) === (end ?? caret) ? $.model : $.evolve({ caret, end: end ?? caret }),
-		ChangedMode: ($, { mode }) => isSending($.model) ? $.model : $.evolve({ mode }),
+			formatApplies($.model, $.props, format)
+				? $.run(focusDraft()).run(HtmlCommand.select(Draft, silent, { start: $.model.caret ?? 0, end: $.model.end ?? $.model.caret ?? 0 }))
+				: $.model,
+		PressedFormatKey: ($, { format }) =>
+			formatApplies($.model, $.props, format)
+				? $.run(focusDraft()).run(HtmlCommand.select(Draft, silent, { start: $.model.caret ?? 0, end: $.model.end ?? $.model.caret ?? 0 }))
+				: $.model,
+		// a scheduled message empties the field, as a send does
+		PickedScheduleMenu: ($) =>
+			$.props.schedule !== undefined && $.model.draft === "" && !isSending($.model) ? $.run(focusDraft()) : $.model,
+		PickedChannel: ($) => (isSending($.model) ? $.model : $.run(focusDraft()).run(caretBack($.model))),
+		PickedEmoji: ($) => (isSending($.model) ? $.model : $.run(focusDraft()).run(caretBack($.model))),
+		// a pick by key: the field already has focus
+		PressedMentionKey: ($, { key }) =>
+			key === "ArrowDown" || key === "ArrowUp" || key === "Escape" || $.model.mention !== 0 ? $.model : $.run(caretBack($.model)),
+		PickedCommand: ($, { name }) =>
+			($.props.commands ?? []).some((c) => c.name === name) && !isSending($.model)
+				? $.run(focusDraft()).run(caretBack($.model))
+				: $.model,
+		PickedMention: ($, { actor }) =>
+			($.props.mentionables ?? []).some((a) => a.id === actor) && !isSending($.model)
+				? $.run(focusDraft()).run(caretBack($.model))
+				: $.model,
 		PickedFiles: ($, { files }) => {
 			if (isSending($.model) || $.props.attachments !== true || files.length === 0) return $.model
 			const { fields, event } = addFiles($, files)
@@ -950,7 +572,7 @@ export const Composer = ComposerDef.make({
 		DroppedFiles: ($, { files }) => {
 			if (isSending($.model) || $.props.attachments !== true || files.length === 0) return $.evolve({ dropping: false })
 			const { fields, event } = addFiles($, files)
-			return $.evolve(fields).emit(event).run(HtmlCommand.focus(Draft, silent))
+			return $.evolve(fields).emit(event).run(focusDraft())
 		},
 		DraggedFilesIn: ($) => (isSending($.model) || $.model.dropping === true ? $.model : $.evolve({ dropping: true })),
 		DraggedFilesOut: ($) => ($.model.dropping === true ? $.evolve({ dropping: false }) : $.model),
@@ -961,75 +583,7 @@ export const Composer = ComposerDef.make({
 			const files = $.model.files.filter((_, i) => i !== index)
 			return $.evolve({ files })
 				.emit(ComposerEvents.Attached({ names: files.map((f) => f.name), files, added: [] }))
-				.run(HtmlCommand.focus(Draft, silent))
-		},
-		PressedMentionKey: ($, { key }) => {
-			const choices = typeahead($.model, $.props)
-			if (choices === null) return $.model
-			const count = choices.items.length
-			const index = Math.min($.model.mention ?? 0, count - 1)
-			if (key === "ArrowDown" || key === "ArrowUp") {
-				return $.evolve({ mention: (index + (key === "ArrowDown" ? 1 : -1) + count) % count })
-			}
-			if (key === "Escape") return $.evolve({ mention: null })
-			const next = pickChoice($.model, choices, index)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.emit(ComposerEvents.Drafted({ text: next.text }))
-				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
-		},
-		PickedCommand: ($, { name }) => {
-			const command = ($.props.commands ?? []).find((c) => c.name === name)
-			if (command === undefined || isSending($.model)) return $.model
-			const next = insertCommand($.model.draft, $.model.caret, command)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.run(HtmlCommand.focus(Draft, silent))
-				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
-		},
-		PressedStopKey: ($) => (showsStop($.model, $.props) ? $.emit(ComposerEvents.RequestedStop()) : $.model),
-		PickedMention: ($, { actor }) => {
-			const who = ($.props.mentionables ?? []).find((a) => a.id === actor)
-			if (who === undefined || isSending($.model)) return $.model
-			const next = insertMention($.model.draft, $.model.caret, who)
-			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.run(HtmlCommand.focus(Draft, silent))
-				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
-		},
-		ClickedStop: ($) => $.props.running === true ? $.emit(ComposerEvents.RequestedStop()) : $.model,
-		// The field is controlled and messages arrive in order, so every key typed before Enter or Send
-		// is in the draft by now, however slowly the device delivers them
-		SubmittedDraft: ($) => {
-			if (!canSubmit($.model, $.props)) return $.model
-			const { draft, mode, submission, files } = $.model
-			const text = draft.trim()
-			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
-			const command = commandIn(text, $.props.commands ?? [])
-			const sent = {
-				text,
-				mode,
-				queued: $.props.busy === true,
-				...(mentions === undefined ? {} : { mentions }),
-				...(files.length === 0 ? {} : { files }),
-				...(command === undefined ? {} : { command }),
-				...($.props.broadcast === undefined ? {} : { broadcast: $.model.broadcast === true }),
-			}
-			if (submission === undefined) {
-				return $.evolve({ draft: "", caret: null, files: [], broadcast: false })
-					.emit(ComposerEvents.Sent(sent))
-					.emit(ComposerEvents.Drafted({ text: "" }))
-			}
-			const request = `${submission.nonce}.${submission.sequence}`
-			return $.evolve({
-				submission: { ...submission, sequence: submission.sequence + 1, request, refusal: null },
-			}).emit(ComposerEvents.Sent({ ...sent, request }))
-		},
-		SettledSubmission: ($, { outcome }) => {
-			const { submission } = $.model
-			if (outcome._tag === "Pending" || submission?.request !== outcome.request) return $.model
-			const settled = { ...submission, request: null, refusal: refusalOf(outcome) }
-			return outcome._tag === "Accepted"
-				? $.evolve({ draft: "", caret: null, files: [], broadcast: false, submission: { ...settled, accepted: outcome.request } })
-					.emit(ComposerEvents.Drafted({ text: "" }))
-				: $.evolve({ submission: settled })
+				.run(focusDraft())
 		},
 	},
 	view: (h, model) => {
