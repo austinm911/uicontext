@@ -4,14 +4,16 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
+import { buttonStyle } from "../../../Button.ts"
 import { SidebarButton } from "../../../kit/AppShell.ts"
 import { Composer } from "../../../kit/Composer.ts"
 import { ModePicker } from "../../../kit/ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../kit/PluginMenu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
+import { TemplateIcon } from "../../shared/Frame.ts"
 import { App, agentName, me, Plugin, WorkMode } from "../domain/Work.ts"
-import { WorkRoute } from "../routes.ts"
+import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
 
 // `/`: what you're working on today. A greeting, the plugins' commands as cards, and the composer:
@@ -86,7 +88,10 @@ const HomeAgent = Agent.contract({
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, height: "100%", backgroundColor: color.panel },
-	head: { display: "flex", alignItems: "center", minHeight: 52, paddingInline: space.sm, flexShrink: 0 },
+	// on a phone, a header: the sidebar's button, the page's name and Scheduled; a wide pane shows none of it
+	head: { display: "flex", alignItems: "center", gap: space.md, minHeight: 52, paddingInline: space.sm, flexShrink: 0 },
+	headName: { display: { default: "none", "@container (max-width: 640px)": "block" }, flexGrow: 1, minWidth: 0, margin: 0, fontSize: font.base, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	headAction: { display: { default: "none", "@container (max-width: 640px)": "inline-flex" } },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	center: { display: "flex", flexDirection: "column", gap: space.xxl, boxSizing: "border-box", width: "100%", maxWidth: 760, marginInline: "auto",
 		paddingInline: { default: space.xxl, "@container (max-width: 640px)": space.lg }, paddingTop: { default: "12svh", "@container (max-width: 640px)": space.xl }, paddingBottom: space.xxl },
@@ -146,7 +151,11 @@ export const HomePageNoDeps = Html.component({
 		const { apps, plugins } = h.props
 		const commands = plugins.flatMap((p) => p.commands.map((c) => ({ ...c, plugin: p.id, pluginName: p.name })))
 		return h.div.attrs(sx(styles.root)).children(
-			h.div.attrs(sx(styles.head)).children(SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show tasks" })),
+			h.header.attrs(sx(styles.head)).children(
+				SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show tasks" }),
+				h.p.attrs(sx(styles.headName)).children("New task"),
+				h.a.attrs({ href: scheduledHref, ...sx(...buttonStyle({ size: "sm" }), styles.headAction) }).children(TemplateIcon(h, "clock", 14), "Scheduled"),
+			),
 			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.center)).children(
 				h.div.attrs(sx(styles.heading)).children(
 					h.span.attrs(sx(styles.mark)).children(Spark(h)),
