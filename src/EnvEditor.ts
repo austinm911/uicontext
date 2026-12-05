@@ -1,0 +1,324 @@
+import { Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Queue, Schema, Stream } from "effect"
+import { formatCount } from "./domain/Format.ts"
+import { Input } from "./FormControls.ts"
+import { sx } from "./Sx.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { touchArea } from "./touch.stylex.ts"
+
+// EnvEditor: the names and values an app, a deploy or an agent's tools run with: API keys, a
+// database's address, feature switches. One row each, a name and a value; a secret's value is
+// hidden until its eye is pressed. Pasting a .env file into a name field adds every line in it
+// (comments, `export` and quotes handled), so moving a project's settings over is one paste. Names
+// are checked as they're typed: a name used twice, a name with spaces or dashes, or a value with no
+// name is marked on its row, and the app hears whether the set can be saved.
+//
+//   EnvEditor(h, { props: { label: "Environment variables", value: project.env },
+//     onEmit: { RequestedChange: ({ value, valid }) => Msg.EditedEnv({ vars: value, valid }) } })
+//
+// `parseDotenv` reads a .env file the same way, for an import on the server.
+
+export const EnvVar = Schema.Struct({
+	key: Schema.String,
+	value: Schema.String,
+	/** Hidden until revealed: a key, a token, a password. */
+	secret: Schema.optional(Schema.Boolean),
+})
+export type EnvVar = typeof EnvVar.Type
+
+const SECRET_NAME = /(SECRET|TOKEN|PASSWORD|PASS|KEY|PRIVATE|CREDENTIAL)/i
+
+/** The variables a .env file sets, in order: comments and blank lines skipped, `export` and quotes taken off. Names that look like keys or tokens are marked secret. */
+export const parseDotenv = (text: string): ReadonlyArray<EnvVar> => {
+	const out: Array<EnvVar> = []
+	for (const raw of text.split(/\r?\n/)) {
+		const line = raw.trim()
+		if (line === "" || line.startsWith("#")) continue
+		const match = /^(?:export\s+)?([^=\s]+)\s*=\s*(.*)$/.exec(line)
+		if (match === null) continue
+		let value = match[2]!
+		const quote = value[0]
+		if ((quote === "\"" || quote === "'") && value.lastIndexOf(quote) > 0) {
+			value = value.slice(1, value.lastIndexOf(quote))
+			if (quote === "\"") value = value.replace(/\\n/g, "\n")
+		} else value = value.replace(/\s+#.*$/, "")
+		out.push({ key: match[1]!, value, ...(SECRET_NAME.test(match[1]!) ? { secret: true } : {}) })
+	}
+	return out
+}
+
+const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+/** What's wrong with each row, by index: a name used twice, a name a shell can't use, or a value with no name. */
+export const envProblems = (vars: ReadonlyArray<Pick<EnvVar, "key" | "value">>): ReadonlyArray<string | null> => {
+	const seen = new Map<string, number>()
+	for (const v of vars) if (v.key.trim() !== "") seen.set(v.key.trim(), (seen.get(v.key.trim()) ?? 0) + 1)
+	return vars.map((v) => {
+		const key = v.key.trim()
+		if (key === "") return v.value === "" ? null : "Give this value a name."
+		if (!NAME.test(key)) return "Use letters, digits and _ only, not starting with a digit."
+		if ((seen.get(key) ?? 0) > 1) return `${key} is set more than once.`
+		return null
+	})
+}
+
+export const EnvEditorProps = Schema.Struct({
+	/** What the variables are for: "Production environment". */
+	label: Schema.String,
+	/** The variables to start with. */
+	value: Schema.Array(EnvVar),
+	/** Starts the ids inside it, unique on the page; "env" by default. */
+	id: Schema.optional(Schema.String),
+	/** For the counts; the browser's by default. */
+	locale: Schema.optional(Schema.String),
+})
+export type EnvEditorProps = typeof EnvEditorProps.Type
+
+export const EnvEditorEvents = UiSchema.TaggedEnum({
+	/** The set changed: the named variables, in order, and whether every row is fine to save. */
+	RequestedChange: { value: Schema.Array(EnvVar), valid: Schema.Boolean },
+})
+
+const Row = Schema.Struct({ id: Schema.Number, key: Schema.String, value: Schema.String, secret: Schema.Boolean, shown: Schema.Boolean })
+type Row = typeof Row.Type
+
+const EnvEditorMessage = UiSchema.TaggedEnum({
+	ChangedKey: { id: Schema.Number, key: Schema.String },
+	ChangedValue: { id: Schema.Number, value: Schema.String },
+	ToggledShown: { id: Schema.Number },
+	ToggledSecret: { id: Schema.Number },
+	ClickedRemove: { id: Schema.Number },
+	ClickedAdd: {},
+	PastedFile: { id: Schema.Number, text: Schema.String },
+})
+
+/** A paste of several lines into a name field becomes rows, instead of one long name. */
+const HearPastes = Mount.makeStream("EnvEditor.HearPastes", {}, (node: HTMLElement) =>
+	Stream.callback<{ readonly id: number; readonly text: string }>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const paste = (event: ClipboardEvent) => {
+					const target = event.target instanceof HTMLInputElement ? event.target : null
+					const id = target?.dataset.envKey
+					const text = event.clipboardData?.getData("text/plain") ?? ""
+					if (id === undefined || !(text.includes("\n") || text.includes("="))) return
+					event.preventDefault()
+					Queue.offerUnsafe(queue, { id: Number(id), text })
+				}
+				node.addEventListener("paste", paste)
+				return () => node.removeEventListener("paste", paste)
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	).pipe(Stream.map(({ id, text }) => EnvEditorMessage.PastedFile({ id, text }))))
+
+const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(-4px)" } })
+
+const styles = stylex.create({
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
+	head: { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: space.sm },
+	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	tally: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	rows: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	row: {
+		display: "grid",
+		// the buttons' column is three buttons wide on every row, so names and values line up whether a row has an eye or not
+		gridTemplateColumns: { default: `minmax(0, 2fr) minmax(0, 3fr) calc(3 * ${density.control} + 4px)`, "@container (max-width: 520px)": `minmax(0, 1fr) calc(3 * ${density.control} + 4px)` },
+		alignItems: "center",
+		gap: space.sm,
+		animationName: { default: rowIn, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: motion.base,
+		animationTimingFunction: motion.easeOut,
+	},
+	key: { fontFamily: font.mono, gridColumnStart: { default: null, "@container (max-width: 520px)": "1" }, gridColumnEnd: { default: null, "@container (max-width: 520px)": "-1" } },
+	value: { fontFamily: font.mono },
+	actions: { display: "flex", justifyContent: "flex-end", gap: 2 },
+	icon: {
+		position: "relative",
+		display: "inline-grid",
+		placeItems: "center",
+		inlineSize: density.control,
+		blockSize: density.control,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-pressed=true])": color.raised },
+		color: { default: color.muted, ":is([aria-pressed=true])": color.fg },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, color, transform",
+		transitionDuration: motion.fast,
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
+	problem: { gridColumnStart: "1", gridColumnEnd: "-1", margin: 0, fontSize: font.xs, color: color.danger },
+	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md },
+	add: {
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		minBlockSize: density.control,
+		paddingInline: space.md,
+		borderWidth: stroke.hairline,
+		borderStyle: "dashed",
+		borderColor: color.lineStrong,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, transform",
+		transitionDuration: motion.fast,
+	},
+	hint: { margin: 0, fontSize: font.xs, color: color.muted },
+	code: { fontFamily: font.mono },
+})
+
+
+const svg = <M>(h: Html.H<M>, d: ReadonlyArray<string>) =>
+	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", "aria-hidden": "true" }).children(
+		...d.map((path) => h.path.attrs({ d: path, stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" })),
+	)
+const eye = ["M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8Z", "M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"]
+const lock = ["M4 7V5a4 4 0 0 1 8 0v2", "M3.5 7h9v6.5h-9z"]
+const cross = ["M4 4l8 8M12 4l-8 8"]
+
+const toRows = (vars: ReadonlyArray<EnvVar>, from: number): Array<Row> =>
+	vars.map((v, i) => ({ id: from + i, key: v.key, value: v.value, secret: v.secret === true, shown: false }))
+
+const changed = (rows: ReadonlyArray<Row>) => {
+	const problems = envProblems(rows)
+	return EnvEditorEvents.RequestedChange({
+		value: rows.filter((r) => r.key.trim() !== "").map((r) => ({ key: r.key.trim(), value: r.value, ...(r.secret ? { secret: true } : {}) })),
+		valid: problems.every((p) => p === null),
+	})
+}
+
+/** Names and values, one row each: secrets hidden, a pasted .env file split into rows, mistakes marked. */
+export const EnvEditor = Html.component({
+	name: "EnvEditor",
+	props: EnvEditorProps,
+	model: Schema.Struct({ rows: Schema.Array(Row), next: Schema.Number }),
+	message: EnvEditorMessage,
+	events: EnvEditorEvents,
+}).make({
+	init: ({ props }) => {
+		const rows = toRows(props.value, 0)
+		// an empty set starts with one row to type in
+		return rows.length === 0 ? { rows: [{ id: 0, key: "", value: "", secret: false, shown: false }], next: 1 } : { rows, next: rows.length }
+	},
+	update: {
+		ChangedKey: ($, { id, key }) => {
+			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, key } : r))
+			return $.evolve({ rows }).emit(changed(rows))
+		},
+		ChangedValue: ($, { id, value }) => {
+			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, value } : r))
+			return $.evolve({ rows }).emit(changed(rows))
+		},
+		ToggledShown: ($, { id }) => $.evolve({ rows: $.model.rows.map((r) => (r.id === id ? { ...r, shown: !r.shown } : r)) }),
+		ToggledSecret: ($, { id }) => {
+			const rows = $.model.rows.map((r) => (r.id === id ? { ...r, secret: !r.secret, shown: false } : r))
+			return $.evolve({ rows }).emit(changed(rows))
+		},
+		ClickedRemove: ($, { id }) => {
+			const left = $.model.rows.filter((r) => r.id !== id)
+			const rows = left.length === 0 ? [{ id: $.model.next, key: "", value: "", secret: false, shown: false }] : left
+			return $.evolve({ rows, next: $.model.next + 1 }).emit(changed(rows))
+		},
+		ClickedAdd: ($) => $.evolve({ rows: [...$.model.rows, { id: $.model.next, key: "", value: "", secret: false, shown: false }], next: $.model.next + 1 }),
+		PastedFile: ($, { id, text }) => {
+			const parsed = parseDotenv(text)
+			if (parsed.length === 0) return $.model
+			const added = toRows(parsed, $.model.next)
+			// a pasted name already set replaces its value; the empty row pasted into is taken over
+			const byKey = new Map(added.map((r) => [r.key, r]))
+			const kept = $.model.rows
+				.filter((r) => !(r.id === id && r.key === "" && r.value === ""))
+				.map((r) => {
+					const replacement = byKey.get(r.key.trim())
+					if (replacement === undefined) return r
+					byKey.delete(r.key.trim())
+					return { ...r, value: replacement.value, secret: r.secret || replacement.secret }
+				})
+			const rows = [...kept, ...added.filter((r) => byKey.has(r.key))]
+			return $.evolve({ rows, next: $.model.next + added.length }).emit(changed(rows))
+		},
+	},
+	view: (h, model) => {
+		const props = h.props
+		const base = props.id ?? "env"
+		const problems = envProblems(model.rows)
+		const named = model.rows.filter((r) => r.key.trim() !== "")
+		const secrets = named.filter((r) => r.secret).length
+		return h.div.attrs(sx(styles.root)).onMount(HearPastes({})).children(
+			h.div.attrs(sx(styles.head)).children(
+				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
+				h.span.attrs({ role: "status", ...sx(styles.tally) }).children(
+					formatCount(named.length, "variable", undefined, props.locale),
+					secrets === 0 ? "" : ` · ${formatCount(secrets, "secret", undefined, props.locale)}`,
+				),
+			),
+			h.ul.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.rows) }).children(
+				model.rows.map((row, i) => {
+					const problem = problems[i] ?? null
+					const errorId = `${base}-${row.id}-problem`
+					const name = row.key.trim() === "" ? `row ${i + 1}` : row.key.trim()
+					const keyBad = problem !== null && row.key.trim() !== ""
+					return h.li.key(String(row.id)).attrs(sx(styles.row)).children(
+						Input(h, { size: "sm", invalid: keyBad, style: styles.key })
+							.attrs({
+								"aria-label": `Name, ${name}`,
+								"data-env-key": String(row.id),
+								placeholder: "NAME",
+								autocomplete: "off",
+								autocapitalize: "characters",
+								spellcheck: "false",
+								"aria-describedby": problem === null ? undefined : errorId,
+							})
+							.value(row.key)
+							.on("input", ({ value }) => EnvEditorMessage.ChangedKey({ id: row.id, key: value })),
+						Input(h, { size: "sm", invalid: problem !== null && row.key.trim() === "", style: styles.value })
+							.attrs({
+								type: row.secret && !row.shown ? "password" : "text",
+								"aria-label": `Value, ${name}`,
+								placeholder: "value",
+								autocomplete: "off",
+								spellcheck: "false",
+							})
+							.value(row.value)
+							.on("input", ({ value }) => EnvEditorMessage.ChangedValue({ id: row.id, value })),
+						h.div.attrs(sx(styles.actions)).children(
+							row.secret
+								? h.button
+									.attrs({ type: "button", "aria-pressed": row.shown ? "true" : "false", "aria-label": `Show ${name}`, title: row.shown ? "Hide value" : "Show value", ...sx(styles.icon) })
+									.on("click", EnvEditorMessage.ToggledShown({ id: row.id }))
+									.children(svg(h, eye))
+								: null,
+							h.button
+								.attrs({ type: "button", "aria-pressed": row.secret ? "true" : "false", "aria-label": `Secret, ${name}`, title: row.secret ? "Secret: hidden after saving" : "Mark as secret", ...sx(styles.icon) })
+								.on("click", EnvEditorMessage.ToggledSecret({ id: row.id }))
+								.children(svg(h, lock)),
+							h.button
+								.attrs({ type: "button", "aria-label": `Remove ${name}`, title: "Remove", ...sx(styles.icon) })
+								.on("click", EnvEditorMessage.ClickedRemove({ id: row.id }))
+								.children(svg(h, cross)),
+						),
+						problem === null ? null : h.p.attrs({ id: errorId, ...sx(styles.problem) }).children(problem),
+					)
+				}),
+			),
+			h.div.attrs(sx(styles.foot)).children(
+				h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", EnvEditorMessage.ClickedAdd()).children(svg(h, ["M8 3v10M3 8h10"]), "Add variable"),
+				h.p.attrs(sx(styles.hint)).children("Paste a ", h.span.attrs(sx(styles.code)).children(".env"), " file into a name to add every line."),
+			),
+		)
+	},
+})

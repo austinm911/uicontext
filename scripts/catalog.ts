@@ -126,6 +126,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"swatch-picker": ["Swatch Picker", "Pick one color from a few, such as a label's, with the arrow keys or a tap.", "src/SwatchPicker.ts", "src/touch.stylex.ts"],
 		chip: ["Chip", "Small rounded filters, links and tags, each removable with its own ×.", "src/Chip.ts"],
 		"tag-input": ["Tag Input", "Type, then press Enter or a comma to add a tag. Suggestions appear as you type.", "src/TagInput.ts"],
+		"phone-input": ["Phone Input", "A phone number with its country's flag and calling code. Type it as written at home or with its code; it's handed over as +447700900123.", "src/PhoneInput.ts"],
 		"number-input": ["Number Input", "A number field with − and + buttons, a range, and currency, unit or percent formats.", "src/NumberInput.ts"],
 		"input-group": ["Input Group", "An input with icons, words or a button inside its frame, such as a search box or a price.", "src/InputAddons.ts", "src/FormControls.ts"],
 		"one-time-code": ["One-Time Code", "Boxes for a verification code that accept a pasted or autofilled code whole.", "src/OneTimeCode.ts"],
@@ -309,6 +310,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Agents": {
 		"agent-tools": ["Agent Tools", "Lets agents in the browser read the page and act through the same controls people use.", "src/agent/AgentApp.ts", "src/agent/AgentPage.ts"],
 		"tool-confirmation": ["Tool Confirmation", "Asks a person to confirm before an agent's action changes anything.", "src/agent/AgentConfirm.ts"],
+		"prompt-template": ["Prompt Template", "Write a prompt with {{variables}} the app fills in: they stand out, unknown ones are flagged, and a preview shows it with samples.", "src/PromptTemplate.ts"],
 		"agent-settings": ["Agent Settings", "Edit an agent's name, instructions, tools and model.", "src/AgentEditor.ts"],
 		computer: ["Computer", "The machine an agent works on: a live view of its screen, full size or as a thumbnail with Take over, and its browser with tabs and an address bar.", "src/Computer.ts", "src/Browser.ts"],
 		"persona-avatar": ["Persona Avatar", "An agent's face: a shape and a color with eyes that move with what it's doing.", "src/Persona.ts", "src/persona.stylex.ts"],
@@ -370,6 +372,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	"Settings": {
 		"sign-in-form": ["Sign-in Form", "Sign in, accept an invitation and manage sessions.", "src/Session.ts"],
 		settings: ["Settings", "A settings page with sections, fields and a save bar.", "src/Settings.ts"],
+		"env-editor": ["Env Editor", "Names and values such as API keys and URLs, one row each: secrets hidden, a pasted .env file split into rows, mistakes marked.", "src/EnvEditor.ts", "src/touch.stylex.ts"],
 		"setting-list": ["Setting List", "Settings as rows, each with its control.", "src/SettingList.ts"],
 		"inherited-settings": ["Inherited Settings", "Settings that a workspace sets and a team or project can override.", "src/Scope.ts"],
 		members: ["Members", "Workspace members, their roles and pending invitations.", "src/Members.ts"],

@@ -1,0 +1,51 @@
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { Button } from "../../../../src/Button.ts"
+import { EnvEditor } from "../../../../src/EnvEditor.ts"
+import { sx } from "../../../../src/Sx.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+
+const styles = stylex.create({
+	wrap: { display: "grid", gap: space.lg, inlineSize: "min(100%, 44rem)" },
+	file: { margin: 0, padding: space.md, borderRadius: corner.control, backgroundColor: color.app, fontFamily: font.mono, fontSize: font.xs, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: color.fg },
+	foot: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
+	note: { margin: 0, fontSize: font.sm, color: color.muted },
+})
+
+// copy this, then paste it into the empty name field below
+const dotenv = `# an MCP server's settings
+export GITHUB_TOKEN="ghp_exampleOnly000"
+SEARCH_INDEX=issues-v2   # the index to query
+MAX_RESULTS=25
+ALLOWED-ORIGINS=*`
+
+const Message = UiSchema.TaggedEnum({ Edited: { valid: Schema.Boolean, count: Schema.Number }, ClickedSave: {} })
+
+export const ToolSettings = Html.component({
+	name: "ToolSettings",
+	model: Schema.Struct({ valid: Schema.Boolean, count: Schema.Number, saved: Schema.Boolean }),
+	message: Message,
+}).make({
+	init: () => ({ valid: true, count: 0, saved: false }),
+	update: {
+		Edited: ($, { valid, count }) => $.evolve({ valid, count, saved: false }),
+		ClickedSave: ($) => ($.model.valid ? $.evolve({ saved: true }) : $.model),
+	},
+	view: (h, model) =>
+		h.div.attrs(sx(styles.wrap)).children(
+			h.pre.attrs({ "aria-label": "A .env file to paste", tabindex: "0", ...sx(styles.file) }).children(dotenv),
+			EnvEditor(h, {
+				key: "tool",
+				props: { id: "tool", label: "Tool settings", value: [] },
+				onEmit: { RequestedChange: ({ value, valid }) => Message.Edited({ valid, count: value.length }) },
+			}),
+			h.div.attrs(sx(styles.foot)).children(
+				Button(h, { tone: "primary" }).disabled(!model.valid).on("click", Message.ClickedSave()).children("Save settings"),
+				h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.saved ? "Saved. The tool restarts with them." : model.valid ? "" : "Fix the marked rows to save."),
+			),
+		),
+})
+
+export const example = { uses: "button", title: "Pasting a .env file", description: "Copy the file and paste it into the name field. The dash in ALLOWED-ORIGINS is marked, and Save waits until it's fixed.", order: 1 }
