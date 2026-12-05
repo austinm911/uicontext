@@ -4,7 +4,7 @@ export const template = {
 	slug: "agent-studio",
 	order: 90,
 	title: "Agent development environment",
-	description: "Run several coding agents at once, each on its own branch: watch them work, review their changes with comments on lines, and ship each through checks to a merge.",
+	description: "Run several coding agents at once, each on its own branch. Review their changes line by line, and merge once checks pass.",
 	dir: "agent-studio",
 	entry: "AgentStudio",
 	screens: [

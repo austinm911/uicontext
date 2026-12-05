@@ -26,7 +26,8 @@ const narrow = "@container (max-width: 640px)"
 
 /** Style atoms the templates' pages share: toolbars, segmented toggles, pills, dialogs. */
 export const frame = stylex.create({
-	root: { height: "100%", minHeight: 0, color: color.fg, backgroundColor: color.app, isolation: "isolate" },
+	// the app's box: sheets and dialogs cover it, not the whole screen, when the app sits inside a page
+	root: { height: "100%", minHeight: 0, color: color.fg, backgroundColor: color.app, isolation: "isolate", anchorName: "--app-frame" },
 	page: { containerType: "inline-size", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
 	bar: {

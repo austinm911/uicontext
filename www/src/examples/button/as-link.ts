@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Button, ButtonLink } from "../../../../registry/button.ts"
+import { Button, ButtonLink } from "../../../../src/Button.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8 },
@@ -9,9 +9,9 @@ const styles = stylex.create({
 export const LinksAndDisabled = <M>(h: Html.H<M>) =>
 	h.div.attrs(stylex.attrs(styles.row)).children(
 		// going somewhere is a link that looks like a button, so it can open in a new tab
-		ButtonLink(h, "#installation").children("Read the setup guide"),
-		ButtonLink(h, "#api", { variant: "ghost" }).children("API reference"),
-		Button(h, { variant: "outline" }).disabled(true).children("Archived"),
+		ButtonLink(h, "#installation", { tone: "primary" }).children("Read the setup guide"),
+		ButtonLink(h, "#api", { emphasis: "ghost" }).children("API reference"),
+		Button(h).disabled(true).children("Archived"),
 	)
 
 export const example = {

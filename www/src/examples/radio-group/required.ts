@@ -54,5 +54,5 @@ export const example = {
 	title: "Nothing picked yet",
 	description: "With `value: null` no option is picked. Inside a `FormField` with `group: true`, the label names the group and the error marks every option.",
 	order: 1,
-	uses: "button-family",
+	uses: "button",
 }
