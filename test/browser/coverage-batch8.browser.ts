@@ -25,8 +25,8 @@ it("narrow, opens a row in place of the list and goes back with Back", async () 
 	await until(() => visible(detail) && !visible(list), "the run's log replaces the list")
 	const back = await find<HTMLButtonElement>(detail, "button")
 	expect(back.textContent).toBe("Back to Runs")
-	back.focus()
-	await userEvent.keyboard("{Enter}")
+	// the detail takes focus as it opens, so press Back itself rather than a key that could land elsewhere
+	await userEvent.click(back)
 	await until(() => visible(list) && !visible(detail), "Back shows the list again")
 })
 
