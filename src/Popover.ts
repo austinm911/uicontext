@@ -1,7 +1,8 @@
-import { Component, Mount, type View } from "effect/ui"
+import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
+import type { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, motion, space, stroke } from "./tokens.stylex.ts"
 
@@ -12,9 +13,8 @@ import { color, corner, elevation, motion, space, stroke } from "./tokens.stylex
 //   PopoverTrigger(h, { target: "share" }).children("Share")
 //   Popover(h, { id: "share", open: model.sharing, onOpenChange: (open) => Msg.ChangedShare({ open }), children: [...] })
 //
-// Anchor names are per instance, so they're runtime values: the `Anchor` mount writes them through the
-// CSSOM, which a strict CSP allows (an inline style attribute it would block). Where anchor
-// positioning isn't supported, the same mount places the popover below its trigger by measuring.
+// The trigger names itself as the popover's anchor; a trigger drawn by hand adds `anchorName(id)` from
+// Anchor.ts to its styles. Where anchor positioning isn't supported, the kit's Positioning places it.
 
 // a side popover with no room on either side, as on a phone, drops below its trigger
 const below = stylex.positionTry({
@@ -81,48 +81,19 @@ const styles = stylex.create({
 
 /** Where the popover sits against its trigger. Sides follow the reading direction: "right-start" opens on the left in right-to-left text. */
 export type Placement = "bottom-start" | "bottom-end" | "top-start" | "right-start"
+const fallbacks: Record<Placement, { readonly side: Positioning.Side; readonly align: "start" | "end"; readonly sideOffset: number }> = {
+	"bottom-start": { side: "bottom", align: "start", sideOffset: 4 },
+	"bottom-end": { side: "bottom", align: "end", sideOffset: 4 },
+	"top-start": { side: "top", align: "start", sideOffset: 4 },
+	"right-start": { side: "inline-end", align: "start", sideOffset: 4 },
+}
+
 const placements: Record<Placement, Style> = {
 	"bottom-start": styles.bottomStart,
 	"bottom-end": styles.bottomEnd,
 	"top-start": styles.topStart,
 	"right-start": styles.rightStart,
 }
-
-const anchorName = (id: string) => `--popover-${id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
-
-/**
- * Ties a popover to its `popovertarget` trigger: anchor names through the CSSOM where CSS anchor
- * positioning is supported, otherwise a measured position each time it opens.
- */
-export const Anchor = Mount.makeStream("Popover.Anchor", { args: { id: Schema.String } }, (node: HTMLElement, args) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const trigger = document.querySelector<HTMLElement>(`[popovertarget="${CSS.escape(args.id)}"]`)
-				if (trigger === null) return () => {}
-				if (CSS.supports("anchor-name: --a")) {
-					const name = anchorName(args.id)
-					trigger.style.setProperty("anchor-name", name)
-					node.style.setProperty("position-anchor", name)
-					return () => trigger.style.removeProperty("anchor-name")
-				}
-				const place = (event: Event) => {
-					if ((event as ToggleEvent).newState !== "open") return
-					const rect = trigger.getBoundingClientRect()
-					node.style.setProperty("position", "fixed")
-					node.style.setProperty("inset", "auto")
-					node.style.setProperty("top", `${rect.bottom + 4}px`)
-					// the start edge in the popover's reading direction
-					if (getComputedStyle(node).direction === "rtl") node.style.setProperty("right", `${innerWidth - rect.right}px`)
-					else node.style.setProperty("left", `${rect.left}px`)
-				}
-				node.addEventListener("toggle", place)
-				return () => node.removeEventListener("toggle", place)
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
-)
 
 /** A style list, told apart from one style (a readonly array isn't narrowed by `Array.isArray`). */
 const isStyleList = (style: Style | ReadonlyArray<Style>): style is ReadonlyArray<Style> => Array.isArray(style)
@@ -140,7 +111,7 @@ export const PopoverTrigger = <M>(
 		readonly style?: Style | ReadonlyArray<Style>
 	},
 ) =>
-	h.button.attrs({ type: "button", popovertarget: options.target, ...sx(...styleList(options.style)) })
+	h.button.attrs({ type: "button", popovertarget: options.target, ...sx(anchorName(options.target), ...styleList(options.style)) })
 
 export interface PopoverOptions<M, C extends View.Children<M>> {
 	/** The popover's id, which its PopoverTrigger names as `target`. */
@@ -165,9 +136,9 @@ export const Popover = <M, C extends View.Children<M>>(h: Html.H<M>, options: Po
 			id: options.id,
 			role: "dialog",
 			"aria-label": options.label,
-			...sx(styles.popover, placements[options.placement ?? "bottom-start"], options.style),
+			...sx(styles.popover, placements[options.placement ?? "bottom-start"], anchoredTo(options.id), options.style),
 		})
 		.popover("auto", options.open)
 		.on("toggle", ({ open }) => options.onOpenChange(open))
-		.onMount(Anchor({ id: options.id }).pipe(Mount.map(() => Component.noop)))
+		.onMount(followAnchor(withAttr("popovertarget", options.id), fallbacks[options.placement ?? "bottom-start"]))
 		.children(options.children)

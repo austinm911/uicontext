@@ -10,6 +10,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Presence, PresenceDot } from "./ChannelSidebar.ts"
 import { EmojiPicker } from "./Emoji.ts"
+import { anchorName } from "./Anchor.ts"
 
 // Status and Presence: who's around and what they're up to. `StatusPicker` sets the reader's status (an emoji,
 // a few words, and when to clear it, from presets or their own), switches them to away, and pauses
@@ -315,7 +316,7 @@ export const StatusPicker = Html.component({
 			h.form.attrs({ "aria-label": "Status", ...sx(styles.root) }).on("submit", StatusPickerMessage.SubmittedStatus()).children(
 				h.h3.attrs(sx(styles.heading)).children("Set a status"),
 				h.div.attrs(sx(styles.field)).children(
-					h.button.attrs({ type: "button", popovertarget: pickerId, "aria-label": `Status emoji: ${draft.emoji}`, ...sx(styles.emojiButton) }).children(draft.emoji),
+					h.button.attrs({ type: "button", popovertarget: pickerId, "aria-label": `Status emoji: ${draft.emoji}`, ...sx(styles.emojiButton, anchorName(pickerId)) }).children(draft.emoji),
 					Popover(h, {
 						id: pickerId,
 						open: model.picking,

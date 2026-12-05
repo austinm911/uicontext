@@ -1,4 +1,5 @@
 import { Mount } from "effect/ui"
+import { Positioning } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { color, corner } from "./tokens.stylex.ts"
@@ -1259,20 +1260,29 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		return box
 	}
 
+	// a part above or below the text it's for, kept 8px inside the window; `stretch` spans the editor
 	const position = (node: HTMLElement, rect: DOMRect, side: "above" | "below", stretch: boolean) => {
-		const margin = 8
-		const width = stretch ? root.getBoundingClientRect().width : node.offsetWidth
-		const height = node.offsetHeight
-		let top = side === "above" ? rect.top - height - margin : rect.bottom + 6
-		if (side === "above" && top < margin) top = rect.bottom + margin
-		if (side === "below" && top + height > innerHeight - margin && rect.top - height - 6 > margin) top = rect.top - height - 6
-		const left = stretch ? root.getBoundingClientRect().left : Math.max(margin, Math.min(rect.left, innerWidth - width - margin))
+		const box = root.getBoundingClientRect()
+		const anchor = stretch ? { x: box.left, y: rect.top, width: box.width, height: rect.height } : { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
+		const viewport = { x: 0, y: 0, width: innerWidth, height: innerHeight }
+		const at = Positioning.place({
+			anchor,
+			popup: { width: stretch ? box.width : node.offsetWidth, height: node.offsetHeight },
+			arrow: null,
+			boundary: viewport,
+			anchorClip: viewport,
+			rtl: false,
+			options: Positioning.resolveOptions(
+				{ align: "start", sideOffset: side === "above" ? 8 : 6, collisionPadding: 8, collisionAvoidance: { side: "flip", align: "shift", fallbackAxisSide: "none" } },
+				{ side: side === "above" ? "top" : "bottom" },
+			),
+		})
 		node.style.setProperty("position", "fixed")
 		node.style.setProperty("inset", "auto")
 		node.style.setProperty("margin", "0")
-		node.style.setProperty("top", `${Math.round(top)}px`)
-		node.style.setProperty("left", `${Math.round(left)}px`)
-		if (stretch) node.style.setProperty("width", `${Math.round(width)}px`)
+		node.style.setProperty("top", `${Math.round(at.y)}px`)
+		node.style.setProperty("left", `${Math.round(at.x)}px`)
+		if (stretch) node.style.setProperty("width", `${Math.round(box.width)}px`)
 	}
 
 	const openPart = (id: string) => {

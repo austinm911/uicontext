@@ -1,15 +1,16 @@
 import { Component, Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { Effect, Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
+import { anchoredTo, anchorName, followAnchor, withAttr } from "../../Anchor.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 
 // A product tour: one hint at a time, pointing at a real control on the page by its id. The hint
 // sits beside its target (CSS anchor positioning, flipping above when there's no room below) and
-// rings the target so the eye finds it; on a phone it docks to the bottom of the screen instead. The
+// rings the target so the eye finds it: each target takes `tourTarget(id, showing)` in its styles; on a phone it docks to the bottom of the screen instead. The
 // hint doesn't trap focus or dim the page: the person can use the control it points at. Next takes
 // focus when a hint opens, Escape ends the tour, and the app decides when a tour runs.
 
@@ -36,38 +37,25 @@ export const TourHintEvents = UiSchema.TaggedEnum({
 	RequestedEnd: { finished: Schema.Boolean },
 })
 
-/**
- * Ties the hint to its target: the target's anchor name and a ring through the CSSOM (a strict CSP
- * allows it), scrolls the target into view, and gives the hint's main button focus.
- */
-export const PointAtTarget = Mount.makeStream("TourHint.PointAtTarget", { args: { target: Schema.String } }, (node: HTMLElement, args) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const target = document.getElementById(args.target)
-				if (target === null) return () => {}
-				const name = `--tour-${args.target.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
-				target.style.setProperty("anchor-name", name)
-				target.style.setProperty("outline", "2px solid light-dark(#18181b, #fafafa)")
-				target.style.setProperty("outline-offset", "3px")
-				node.style.setProperty("position-anchor", name)
-				target.scrollIntoView({ block: "nearest", inline: "nearest" })
-				if (!CSS.supports("anchor-name: --a")) {
-					const rect = target.getBoundingClientRect()
-					node.style.setProperty("top", `${rect.bottom + 12}px`)
-					node.style.setProperty("left", `${Math.max(12, rect.left)}px`)
-				}
-				node.querySelector<HTMLElement>("[data-tour-primary]")?.focus({ preventScroll: true })
-				return () => {
-					target.style.removeProperty("anchor-name")
-					target.style.removeProperty("outline")
-					target.style.removeProperty("outline-offset")
-				}
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
+/** Scrolls the hint's target into view and gives the hint's main button (this node) focus. */
+const ShowTarget = Mount.make("TourHint.ShowTarget", { args: { target: Schema.String } }, (node: HTMLElement, args) =>
+	Effect.sync(() => {
+		node.ownerDocument.getElementById(args.target)?.scrollIntoView({ block: "nearest", inline: "nearest" })
+		node.focus({ preventScroll: true })
+	}).pipe(Effect.as(Component.noop)),
 )
+
+const ring = stylex.create({
+	target: { outlineWidth: 2, outlineStyle: "solid", outlineColor: color.fg, outlineOffset: 3 },
+})
+
+/**
+ * For each element a tour points at: names it as the hint's anchor, and rings it while the hint for
+ * it shows. `id` is the element's id, the step's `target`.
+ *
+ *   Button(h, { style: tourTarget("new-project", tourStep?.target === "new-project") }).attr("id", "new-project")
+ */
+export const tourTarget = (id: string, showing: boolean) => [anchorName(`tour-${id}`), showing && ring.target]
 
 const styles = stylex.create({
 	hint: {
@@ -143,10 +131,10 @@ export const TourHint = Html.component({
 		const titleId = `tour-title-${step}`
 		return h.div
 			.key(`${step}:${current.target}`)
-			.attrs({ role: "dialog", "aria-modal": "false", "aria-labelledby": titleId, "aria-describedby": `tour-body-${step}`, ...sx(styles.hint) })
+			.attrs({ role: "dialog", "aria-modal": "false", "aria-labelledby": titleId, "aria-describedby": `tour-body-${step}`, ...sx(styles.hint, anchoredTo(`tour-${current.target}`)) })
 			.popover("manual", true)
 			.on("keydown", ({ key }) => TourHintMessage.PressedKey({ key }))
-			.onMount(PointAtTarget({ target: current.target }).pipe(Mount.map(() => Component.noop)))
+			.onMount(followAnchor(withAttr("id", current.target), { side: "bottom", align: "start", sideOffset: 12, unless: "(max-width: 520px)" }))
 			.children(
 				h.div.attrs(sx(styles.top)).children(
 					h.span.attrs(sx(styles.count)).children(`${step + 1} of ${steps.length}`),
@@ -160,7 +148,7 @@ export const TourHint = Html.component({
 				h.div.attrs(sx(styles.foot)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.dots, styles.skip) }).children(steps.map((_, i) => h.span.key(String(i)).attrs(sx(styles.dot, i === step && styles.dotOn)))),
 					step > 0 && Button(h, { emphasis: "ghost", size: "sm" }).on("click", TourHintMessage.ClickedBack()).children("Back"),
-					Button(h, { tone: "primary", size: "sm" }).attr("data-tour-primary", "").on("click", TourHintMessage.ClickedNext()).children(last ? "Done" : "Next"),
+					Button(h, { tone: "primary", size: "sm" }).onMount(ShowTarget({ target: current.target })).on("click", TourHintMessage.ClickedNext()).children(last ? "Done" : "Next"),
 				),
 			)
 	},

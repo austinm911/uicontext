@@ -9,6 +9,7 @@ import { AgentMark } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { anchorName } from "./Anchor.ts"
 
 // Avatar: a person's picture, or their initials on a color fixed by their id, with an optional
 // presence dot. A picture that fails to load falls back to the initials. AvatarGroup stacks several
@@ -276,7 +277,7 @@ export const AvatarGroup = Html.component({
 								popovertarget: popover,
 								"aria-expanded": open ? "true" : "false",
 								"aria-label": `${moreText(hidden)}, show all ${formatCount(people.length, "person", "people")}`,
-								...sx(groupStyles.more, box[size], overlap[size]),
+								...sx(groupStyles.more, box[size], overlap[size], anchorName(popover)),
 							})
 							.children(moreText(hidden))
 				: null,

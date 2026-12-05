@@ -8,6 +8,7 @@ import { Popover } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { anchorName } from "../Anchor.ts"
 
 // Context Meter: how much of the model's context window a conversation has used. A small ring in the
 // composer fills as the chat grows; pressing it opens where the tokens go (instructions, files, the
@@ -138,7 +139,7 @@ export const ContextMeter = Html.component({
 					popovertarget: id,
 					"aria-label": `Context: ${percent} used, ${formatTokens(used)} of ${formatTokens(usage.limit)} tokens`,
 					"aria-expanded": model.open ? "true" : "false",
-					...sx(styles.trigger, warn && styles.warn, full && styles.full),
+					...sx(styles.trigger, warn && styles.warn, full && styles.full, anchorName(id)),
 				})
 				.children(
 					h.svg.attrs({ width: String(RING), height: String(RING), viewBox: `0 0 ${RING} ${RING}`, fill: "none", "aria-hidden": "true", ...sx(styles.ring) }).children(

@@ -32,6 +32,7 @@ import { activityHref, conversationHref, dmsHref, homeHref, savedHref, scheduled
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
+import { anchorName } from "../../Anchor.ts"
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -395,7 +396,7 @@ export const TeamChatNoDeps = Html.component({
 					actions: [h.a.attrs({ href: homeHref() }).children("Back to your conversations")],
 				}),
 			})
-		const meButton = h.button.attrs({ type: "button", popovertarget: "team-chat-status", "aria-label": `${me.name}: set a status`, title: "Set a status", ...sx(styles.me) }).children(
+		const meButton = h.button.attrs({ type: "button", popovertarget: "team-chat-status", "aria-label": `${me.name}: set a status`, title: "Set a status", ...sx(styles.me, anchorName("team-chat-status")) }).children(
 			Avatar(h, { id: me.id, name: me.name }, 32),
 			PresenceDot(h, me.presence, styles.meDot),
 		)
