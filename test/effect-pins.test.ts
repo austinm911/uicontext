@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { pinFiles, readPins, rewritePins } from "../scripts/update-effect.ts"
+import { hostPackages, pinFiles, readHostPins, readPins, rewritePins } from "../scripts/update-effect.ts"
 
 // A partial bump leaves installs, docs and the consumer checks on different builds. Every pin agrees.
 
@@ -30,6 +30,18 @@ describe("Effect pins", () => {
 		const text = `"effect": "4.1.0"`
 		const once = rewritePins(text, "4.2.0")
 		expect(readPins(once)).toEqual(["4.2.0"])
+		expect(rewritePins(once, "4.2.0")).toBe(once)
+	})
+
+	it("move the Effect UI host packages with effect", () => {
+		const manifest = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies: Record<string, string> }
+		for (const name of hostPackages) expect(manifest.dependencies[name], name).toBe(manifest.dependencies["effect"])
+	})
+
+	it("rewrite effect and host pins together", () => {
+		const text = `"effect": "4.1.0", "@effect/ui-native": "4.1.0"`
+		const once = rewritePins(text, "4.2.0")
+		expect([...readPins(once), ...readHostPins(once)]).toEqual(["4.2.0", "4.2.0"])
 		expect(rewritePins(once, "4.2.0")).toBe(once)
 	})
 })
