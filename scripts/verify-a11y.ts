@@ -12,13 +12,13 @@ import { fileURLToPath } from "node:url"
 import { chromium, type Page } from "playwright"
 import { preview } from "vite"
 import { allPaths } from "../www/src/pages.ts"
+import { a11yPages } from "./check-pages.ts"
 
 const require = createRequire(import.meta.url)
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8")
 
 const filters = process.argv.slice(2)
-const paths = allPaths
-	.filter((path) => /^\/docs\/components\/[^/]+$|^\/blocks\/[^/]+\/preview$/u.test(path))
+const paths = a11yPages(allPaths)
 	.filter((path) => filters.length === 0 || filters.some((f) => path.includes(f)))
 const schemes = ["light", "dark"] as const
 const lanes = Number(process.env["A11Y_LANES"] ?? 6)
