@@ -2,7 +2,7 @@ import { Layer } from "effect"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { DashboardTemplate } from "../../../src/templates/saas-dashboard/App.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The SaaS dashboard on the full frame: an account picked in the sidebar opens in the side panel and
@@ -13,8 +13,8 @@ let dispose = async () => {}
 afterEach(() => dispose())
 beforeEach(() => localStorage.clear())
 
-const start = (width = 1280, height = 820) => {
-	const mounted = mount(DashboardTemplate, {}, { width, height, layer: Layer.succeed(SampleLatency, 0) })
+const start = (width = 1280, height = 820, outage = false) => {
+	const mounted = mount(DashboardTemplate, {}, { width, height, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, outage)) })
 	dispose = mounted.dispose
 	return mounted.root
 }
@@ -23,6 +23,17 @@ const account = (root: HTMLElement, name: string) =>
 	[...root.querySelectorAll<HTMLElement>('[data-shell-region="sidebar"] button')].find((button) => button.textContent?.includes(name))
 
 describe("SaaS dashboard template", () => {
+	it("says so when the overview can't load, and keeps the frame", async () => {
+		const root = start(1280, 820, true)
+		const alert = () => [...root.querySelectorAll('[role="alert"]')].find((a) => a.textContent?.includes("load the overview"))
+		await until(() => alert() !== undefined, "the failure shows")
+		expect(root.querySelector('[data-shell-region="sidebar"]')?.textContent).toContain("load accounts")
+		const retry = [...alert()!.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => alert() !== undefined, "it fails again, and says so again")
+	})
+
 	it("opens a picked account in the side panel, then in a tab of its own", async () => {
 		const root = start()
 		await until(() => account(root, "Bluefin") !== undefined, "the accounts load")

@@ -1,13 +1,14 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
 import { Badge } from "../../../Badge.ts"
 import { Button } from "../../../Button.ts"
 import { Textarea } from "../../../FormControls.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
@@ -16,6 +17,7 @@ import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Activity, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
+import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { customerHref } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
 import { count, dateOf, perMonth, signedMoney } from "./format.ts"
@@ -31,6 +33,7 @@ const CustomerCardMessage = UiSchema.TaggedEnum({
 	RequestedSaveNote: {},
 	SucceededAddNote: {},
 	FailedAddNote: { reason: Schema.String },
+	ClickedRetry: {},
 })
 
 const NoteField = Html.ref("CustomerCard.note", "textarea")
@@ -126,14 +129,24 @@ export const CustomerCardNoDeps = Html.component({
 		},
 		SucceededAddNote: ($) => $.evolve({ draft: "", saving: false }),
 		FailedAddNote: ($, { reason }) => $.evolve({ saving: false, error: reason }),
+		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.detail
 		const { wide, now } = h.props
-		if (AsyncResult.isFailure(result)) {
+		// an account that isn't there is said plainly; any other failure offers Try again
+		if (Option.exists(AsyncResult.error(result), (e) => e._tag === "DashboardNotFound")) {
 			return h.div.attrs(sx(styles.root)).children(EmptyState(h, { heading: "h2", title: "Account not found", hint: "It may have been deleted. Pick another one from the list." }))
 		}
-		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(styles.root)).children(SkeletonList(h, { label: "Loading the account", shape: "rows", count: 6 }))
+		if (!AsyncResult.isSuccess(result)) {
+			return h.div.attrs(sx(styles.root)).children(QueryView(h, result, {
+				label: "Loading the account",
+				loading: () => SkeletonList(h, { label: "Loading the account", shape: "rows", count: 6 }),
+				copy: { Unreachable: "Couldn’t load this account." },
+				retry: CustomerCardMessage.ClickedRetry(),
+				ready: () => null,
+			}))
+		}
 		const { customer: c, activity, notes } = result.value
 		const change = c.mrr - c.mrrBefore
 		const titleId = `customer-${wide ? "page" : "panel"}-title`

@@ -12,6 +12,7 @@ import type { ChartFormat } from "../../../charts/Data.ts"
 import { Stat } from "../../../charts/Stat.ts"
 import { DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../DateRangePicker.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
@@ -23,6 +24,7 @@ import { count, money, percent, perMonth } from "../components/format.ts"
 import { atRisk, type Customer, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
+import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
 
@@ -57,6 +59,7 @@ const OverviewPageMessage = UiSchema.TaggedEnum({
 	ClickedRetryAll: {},
 	CompletedRetryPayments: { recovered: Schema.Number, failed: Schema.Array(Schema.String) },
 	PickedRange: { range: DateRange },
+	ClickedRetry: {},
 })
 
 /** Charges every failed payment again, and says how many went through. */
@@ -89,6 +92,8 @@ type OverviewModel = typeof OverviewModel.Type
 const narrow = "@container (max-width: 640px)"
 const hover = "@media (hover: hover) and (pointer: fine)"
 const styles = stylex.create({
+	// the ready content, without a box of its own: the body's grid lays out what's inside
+	contents: { display: "contents" },
 	body: { display: "grid", gap: space.xl, alignContent: "start", width: "100%", maxWidth: 1280, marginInline: "auto", boxSizing: "border-box",
 		paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg } },
 	intro: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.md },
@@ -190,6 +195,7 @@ export const OverviewPageNoDeps = Html.component({
 				...(failed.length === 0 ? {} : { description: failed.join(" ") }),
 			})),
 		PickedRange: ($, { range }) => $.emit(OverviewPageEvents.RequestedPickRange({ range })),
+		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
 		const { range, today, now, selected } = h.props
@@ -233,6 +239,85 @@ export const OverviewPageNoDeps = Html.component({
 					label, model.sort === key && h.span.attrs({ "aria-hidden": "true" }).children(model.descending ? "↓" : "↑"),
 				),
 			)
+		const content = () => h.div.attrs(sx(styles.contents)).children(
+		h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading || refreshing ? "true" : undefined, ...sx(styles.stats) }).children(
+			Stat(h, { label: "Monthly recurring revenue", value: last?.mrr ?? null, format: usd, loading, locale: "en-US", ...(changeOf(last?.mrr, lastBefore?.mrr) === undefined ? {} : { change: changeOf(last?.mrr, lastBefore?.mrr)! }),
+				...(data === undefined ? {} : { trend: data.days.map((d) => d.mrr) }) }),
+			Stat(h, { label: "Paying accounts", value: last?.customers ?? null, loading, locale: "en-US",
+				...(last === undefined || lastBefore === undefined ? {} : { change: { value: last.customers - lastBefore.customers, period, as: "absolute" as const } }),
+				...(data === undefined ? {} : { trend: data.days.map((d) => d.customers) }) }),
+			Stat(h, { label: "Revenue churn, monthly", value: data?.churn ?? null, format: { style: "percent", digits: 1 }, good: "down", loading, locale: "en-US",
+				...(data === undefined ? {} : { trend: data.days.map((d) => d.churnedMrr) }),
+				...(data === undefined ? {} : { change: { value: data.churn - data.churnBefore, period, as: "absolute" as const } }) }),
+			Stat(h, { label: "Net revenue retention", value: data?.retention ?? null, format: { style: "percent", digits: 0 }, loading, locale: "en-US",
+				...(data === undefined ? {} : { change: { value: data.retention - data.retentionBefore, period, as: "absolute" as const }, trend: retentionTrend(data.days) }) }),
+		),
+		h.div.attrs(sx(styles.charts)).children(
+			h.section.attrs({ "aria-labelledby": "mrr-chart", ...sx(styles.card) }).children(
+				h.h2.attrs({ id: "mrr-chart", ...sx(styles.cardTitle) }).children("Monthly recurring revenue"),
+				Chart(h, { key: "mrr", props: { type: "line", label: "Monthly recurring revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, zero: false, locale: "en-US",
+					series: data === undefined ? [] : [
+						{ id: "mrr", label: formatRange(range, "en-US"), points: data.days.map((d) => ({ x: d.date, y: d.mrr })) },
+						{ id: "before", label: "Period before", color: "quiet", line: "dashed", points: data.previous.map((d, i) => ({ x: data.days[i]?.date ?? d.date, y: d.mrr })) },
+					] } }),
+			),
+			h.section.attrs({ "aria-labelledby": "flow-chart", ...sx(styles.card) }).children(
+				h.h2.attrs({ id: "flow-chart", ...sx(styles.cardTitle) }).children("New and lost revenue"),
+				Chart(h, { key: "flow", props: { type: "bar", label: "New and lost monthly revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, locale: "en-US",
+					series: data === undefined ? [] : [
+						{ id: "new", label: "New", color: 3, points: data.days.map((d) => ({ x: d.date, y: d.newMrr })) },
+						{ id: "lost", label: "Lost", color: 5, points: data.days.map((d) => ({ x: d.date, y: d.churnedMrr })) },
+					] } }),
+			),
+		),
+		h.div.attrs(sx(styles.featured)).children(
+			featured("Biggest expansion", expansion, (c) => `${perMonth(c.mrr)}, up ${money(c.mrr - c.mrrBefore)} in 30 days`, "up"),
+			featured("Most at risk", risk, (c) => `Health ${c.health} of 100 · ${statusLabel[c.status]} · ${perMonth(c.mrr)}`, "down"),
+			featured("Newest trial", trial, (c) => `Started ${since(c.signedUp, now)}${c.trialEnds === undefined ? "" : `, ends ${since(c.trialEnds, now)}`}`),
+		),
+		!loading && (failed.length > 0
+			? h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout) }).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon) }).children(FrameIcon(h, "flag", 18)),
+				h.div.attrs(sx(styles.calloutText)).children(
+					h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children(`${count(failed.length, "payment")} failed · ${money(atStake)} a month at stake`),
+					h.p.attrs(sx(styles.calloutHint)).children(failed.map((f) => f.name).join(", "), ". Cards are retried on their own in 3 days, or now."),
+				),
+				Button(h, { tone: "primary", size: "sm", style: styles.pressable }).attrs({ "aria-busy": model.retrying ? "true" : undefined, disabled: model.retrying ? "" : undefined })
+					.on("click", OverviewPageMessage.ClickedRetryAll()).children(model.retrying ? "Retrying…" : failed.length === 1 ? "Retry payment" : "Retry all"),
+			)
+			: h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout, styles.calloutCalm) }).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon, styles.calloutIconCalm) }).children(FrameIcon(h, "check", 18)),
+				h.div.attrs(sx(styles.calloutText)).children(
+					h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children("Every payment went through"),
+					h.p.attrs(sx(styles.calloutHint)).children("Failed charges show here, with a way to retry them."),
+				),
+				h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Billing()) }).children("Open billing"),
+			)),
+		h.section.attrs({ "aria-labelledby": "accounts-title", ...sx(styles.card) }).children(
+			h.div.attrs(sx(styles.cardHead)).children(
+				h.h2.attrs({ id: "accounts-title", ...sx(styles.cardTitle) }).children("Largest accounts"),
+				h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Customers()), ...sx(styles.more) }).children(`All ${count(customers.length, "account")}`),
+			),
+			customers.length === 0 && !AsyncResult.isSuccess(h.queries.customers)
+				? EmptyState(h, { title: "Loading accounts…" })
+				: h.div.attrs(sx(styles.tableWrap)).children(h.table.attrs(sx(styles.table)).children(
+					h.thead.children(h.tr.children(header("name", "Account"), header("plan", "Plan", false, true), header("mrr", "MRR", true), header("health", "Health", true), header("lastActive", "Last active", true, true))),
+					h.tbody.children(sorted.map((c) => h.tr.key(c.id).attrs(sx(styles.row, c.id === selected && styles.rowCurrent)).children(
+						h.td.attrs(sx(styles.td, styles.nameCell)).children(
+							h.button.attrs({ type: "button", "aria-current": c.id === selected ? "true" : undefined, ...sx(styles.nameButton) }).on("click", pick(c.id)).children(
+								Avatar(h, { id: c.id, name: c.name, size: "xs", decorative: true }),
+								h.span.attrs({ title: c.name, ...sx(styles.name) }).children(c.name),
+							),
+						),
+						h.td.attrs(sx(styles.td, styles.optional)).children(Badge(h, { size: "sm", tone: c.plan === "Enterprise" ? "accent" : "neutral" }).children(c.plan)),
+						h.td.attrs(sx(styles.td, styles.end)).children(c.status === "trial" ? "Trial" : money(c.mrr)),
+						h.td.attrs(sx(styles.td, styles.end)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.health, healthTone(c.health)) }), String(c.health)),
+						h.td.attrs(sx(styles.td, styles.end, styles.optional)).children(since(c.lastActive, now)),
+					))),
+				)),
+			h.p.attrs(sx(frame.hint)).children(`Pick an account to see it in the side panel. ${percent(customers.filter(atRisk).length / Math.max(1, customers.length), 0)} of accounts are at risk.`),
+		),
+		)
 		return h.div.attrs(sx(frame.page)).children(
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
@@ -247,83 +332,13 @@ export const OverviewPageNoDeps = Html.component({
 						onEmit: { RequestedChange: ({ value }) => OverviewPageMessage.PickedRange({ range: value }) },
 					}),
 				),
-				h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading || refreshing ? "true" : undefined, ...sx(styles.stats) }).children(
-					Stat(h, { label: "Monthly recurring revenue", value: last?.mrr ?? null, format: usd, loading, locale: "en-US", ...(changeOf(last?.mrr, lastBefore?.mrr) === undefined ? {} : { change: changeOf(last?.mrr, lastBefore?.mrr)! }),
-						...(data === undefined ? {} : { trend: data.days.map((d) => d.mrr) }) }),
-					Stat(h, { label: "Paying accounts", value: last?.customers ?? null, loading, locale: "en-US",
-						...(last === undefined || lastBefore === undefined ? {} : { change: { value: last.customers - lastBefore.customers, period, as: "absolute" as const } }),
-						...(data === undefined ? {} : { trend: data.days.map((d) => d.customers) }) }),
-					Stat(h, { label: "Revenue churn, monthly", value: data?.churn ?? null, format: { style: "percent", digits: 1 }, good: "down", loading, locale: "en-US",
-						...(data === undefined ? {} : { trend: data.days.map((d) => d.churnedMrr) }),
-						...(data === undefined ? {} : { change: { value: data.churn - data.churnBefore, period, as: "absolute" as const } }) }),
-					Stat(h, { label: "Net revenue retention", value: data?.retention ?? null, format: { style: "percent", digits: 0 }, loading, locale: "en-US",
-						...(data === undefined ? {} : { change: { value: data.retention - data.retentionBefore, period, as: "absolute" as const }, trend: retentionTrend(data.days) }) }),
-				),
-				h.div.attrs(sx(styles.charts)).children(
-					h.section.attrs({ "aria-labelledby": "mrr-chart", ...sx(styles.card) }).children(
-						h.h2.attrs({ id: "mrr-chart", ...sx(styles.cardTitle) }).children("Monthly recurring revenue"),
-						Chart(h, { key: "mrr", props: { type: "line", label: "Monthly recurring revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, zero: false, locale: "en-US",
-							series: data === undefined ? [] : [
-								{ id: "mrr", label: formatRange(range, "en-US"), points: data.days.map((d) => ({ x: d.date, y: d.mrr })) },
-								{ id: "before", label: "Period before", color: "quiet", line: "dashed", points: data.previous.map((d, i) => ({ x: data.days[i]?.date ?? d.date, y: d.mrr })) },
-							] } }),
-					),
-					h.section.attrs({ "aria-labelledby": "flow-chart", ...sx(styles.card) }).children(
-						h.h2.attrs({ id: "flow-chart", ...sx(styles.cardTitle) }).children("New and lost revenue"),
-						Chart(h, { key: "flow", props: { type: "bar", label: "New and lost monthly revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, locale: "en-US",
-							series: data === undefined ? [] : [
-								{ id: "new", label: "New", color: 3, points: data.days.map((d) => ({ x: d.date, y: d.newMrr })) },
-								{ id: "lost", label: "Lost", color: 5, points: data.days.map((d) => ({ x: d.date, y: d.churnedMrr })) },
-							] } }),
-					),
-				),
-				h.div.attrs(sx(styles.featured)).children(
-					featured("Biggest expansion", expansion, (c) => `${perMonth(c.mrr)}, up ${money(c.mrr - c.mrrBefore)} in 30 days`, "up"),
-					featured("Most at risk", risk, (c) => `Health ${c.health} of 100 · ${statusLabel[c.status]} · ${perMonth(c.mrr)}`, "down"),
-					featured("Newest trial", trial, (c) => `Started ${since(c.signedUp, now)}${c.trialEnds === undefined ? "" : `, ends ${since(c.trialEnds, now)}`}`),
-				),
-				!loading && (failed.length > 0
-					? h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon) }).children(FrameIcon(h, "flag", 18)),
-						h.div.attrs(sx(styles.calloutText)).children(
-							h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children(`${count(failed.length, "payment")} failed · ${money(atStake)} a month at stake`),
-							h.p.attrs(sx(styles.calloutHint)).children(failed.map((f) => f.name).join(", "), ". Cards are retried on their own in 3 days, or now."),
-						),
-						Button(h, { tone: "primary", size: "sm", style: styles.pressable }).attrs({ "aria-busy": model.retrying ? "true" : undefined, disabled: model.retrying ? "" : undefined })
-							.on("click", OverviewPageMessage.ClickedRetryAll()).children(model.retrying ? "Retrying…" : failed.length === 1 ? "Retry payment" : "Retry all"),
-					)
-					: h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout, styles.calloutCalm) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon, styles.calloutIconCalm) }).children(FrameIcon(h, "check", 18)),
-						h.div.attrs(sx(styles.calloutText)).children(
-							h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children("Every payment went through"),
-							h.p.attrs(sx(styles.calloutHint)).children("Failed charges show here, with a way to retry them."),
-						),
-						h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Billing()) }).children("Open billing"),
-					)),
-				h.section.attrs({ "aria-labelledby": "accounts-title", ...sx(styles.card) }).children(
-					h.div.attrs(sx(styles.cardHead)).children(
-						h.h2.attrs({ id: "accounts-title", ...sx(styles.cardTitle) }).children("Largest accounts"),
-						h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Customers()), ...sx(styles.more) }).children(`All ${count(customers.length, "account")}`),
-					),
-					customers.length === 0 && !AsyncResult.isSuccess(h.queries.customers)
-						? EmptyState(h, { title: "Loading accounts…" })
-						: h.div.attrs(sx(styles.tableWrap)).children(h.table.attrs(sx(styles.table)).children(
-							h.thead.children(h.tr.children(header("name", "Account"), header("plan", "Plan", false, true), header("mrr", "MRR", true), header("health", "Health", true), header("lastActive", "Last active", true, true))),
-							h.tbody.children(sorted.map((c) => h.tr.key(c.id).attrs(sx(styles.row, c.id === selected && styles.rowCurrent)).children(
-								h.td.attrs(sx(styles.td, styles.nameCell)).children(
-									h.button.attrs({ type: "button", "aria-current": c.id === selected ? "true" : undefined, ...sx(styles.nameButton) }).on("click", pick(c.id)).children(
-										Avatar(h, { id: c.id, name: c.name, size: "xs", decorative: true }),
-										h.span.attrs({ title: c.name, ...sx(styles.name) }).children(c.name),
-									),
-								),
-								h.td.attrs(sx(styles.td, styles.optional)).children(Badge(h, { size: "sm", tone: c.plan === "Enterprise" ? "accent" : "neutral" }).children(c.plan)),
-								h.td.attrs(sx(styles.td, styles.end)).children(c.status === "trial" ? "Trial" : money(c.mrr)),
-								h.td.attrs(sx(styles.td, styles.end)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.health, healthTone(c.health)) }), String(c.health)),
-								h.td.attrs(sx(styles.td, styles.end, styles.optional)).children(since(c.lastActive, now)),
-							))),
-						)),
-					h.p.attrs(sx(frame.hint)).children(`Pick an account to see it in the side panel. ${percent(customers.filter(atRisk).length / Math.max(1, customers.length), 0)} of accounts are at risk.`),
-				),
+				QueryView(h, AsyncResult.all({ overview: result, customers: h.queries.customers }), {
+					label: "Loading the overview",
+					loading: () => content(),
+					copy: { Unreachable: "Couldn’t load the overview." },
+					retry: OverviewPageMessage.ClickedRetry(),
+					ready: () => content(),
+				}),
 			)),
 		)
 	},

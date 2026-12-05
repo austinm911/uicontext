@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Invoice } from "../../../blocks/saas/Billing.ts"
 import { sampleClock, timeZone } from "../../shared/clock.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Activity,
 	type Customer,
@@ -34,16 +34,16 @@ export interface RetryResult {
 }
 
 export class Dashboard extends Context.Service<Dashboard, {
-	readonly customers: Effect.Effect<ReadonlyArray<Customer>>
-	readonly customer: (id: string) => Effect.Effect<CustomerDetail, DashboardNotFound>
-	readonly overview: (range: DateRange) => Effect.Effect<Overview>
+	readonly customers: Effect.Effect<ReadonlyArray<Customer>, Unreachable>
+	readonly customer: (id: string) => Effect.Effect<CustomerDetail, DashboardNotFound | Unreachable>
+	readonly overview: (range: DateRange) => Effect.Effect<Overview, Unreachable>
 	readonly addNote: (customer: string, body: string) => Effect.Effect<Note, DashboardRefused>
 	/** charges the failed payments again; a card that keeps failing stays failed, with why */
 	readonly retryPayments: (ids: ReadonlyArray<string>) => Effect.Effect<RetryResult>
 	readonly setCancelled: (customer: string, cancelled: boolean) => Effect.Effect<void, DashboardRefused>
-	readonly notices: Effect.Effect<ReadonlyArray<Notice>>
+	readonly notices: Effect.Effect<ReadonlyArray<Notice>, Unreachable>
 	readonly markRead: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void>
-	readonly settings: Effect.Effect<Settings>
+	readonly settings: Effect.Effect<Settings, Unreachable>
 	readonly saveProfile: (profile: { readonly name: string; readonly title: string; readonly zone: string }) => Effect.Effect<void, DashboardRefused>
 	readonly setNotify: (keys: ReadonlyArray<string>, on: boolean) => Effect.Effect<void>
 	readonly setDigest: (digest: string) => Effect.Effect<void>
@@ -104,8 +104,8 @@ export class Dashboard extends Context.Service<Dashboard, {
 		const short = (iso: string) => formatTime(iso, { locale: "en-US" }, { month: "short", day: "numeric", year: "numeric", timeZone })
 		const updateCustomer = (id: string, f: (c: Customer) => Customer) => Ref.update(customers, (list) => list.map((c) => (c.id === id ? f(c) : c)))
 		return Dashboard.of({
-			customers: roundTrip(Ref.get(customers)),
-			customer: (id) => roundTrip(Effect.gen(function* () {
+			customers: read(Ref.get(customers)),
+			customer: (id) => read(Effect.gen(function* () {
 				const c = yield* find(id)
 				const stamp = yield* now
 				const failedNow = (yield* Ref.get(failed)).some((f) => f.customer === id)
@@ -130,7 +130,7 @@ export class Dashboard extends Context.Service<Dashboard, {
 					card: c.status === "trial" ? null : { brand: "Visa", last4: String(4000 + ((id.length * 373) % 5999)).slice(-4), expires: "08/28" },
 				}
 			})),
-			overview: (range) => roundTrip(Effect.gen(function* () {
+			overview: (range) => read(Effect.gen(function* () {
 				const list = yield* Ref.get(customers)
 				const paying = list.filter((c) => c.status !== "trial")
 				const total = paying.reduce((s, c) => s + c.mrr, 0)
@@ -163,9 +163,9 @@ export class Dashboard extends Context.Service<Dashboard, {
 				yield* updateCustomer(customer, (x) => ({ ...x, status: cancelled ? "cancelling" : "active" }))
 				yield* log(customer, { kind: cancelled ? "downgrade" : "upgrade", text: cancelled ? "Set to cancel at the end of the period" : "Kept the plan instead of cancelling" })
 			})),
-			notices: roundTrip(Ref.get(notices)),
+			notices: read(Ref.get(notices)),
 			markRead: (ids, read) => roundTrip(Ref.update(notices, (list) => list.map((n) => (ids.includes(n.id) ? { ...n, read } : n)))),
-			settings: roundTrip(Ref.get(settings)),
+			settings: read(Ref.get(settings)),
 			saveProfile: (profile) => roundTrip(Effect.gen(function* () {
 				if (profile.name.trim() === "") return yield* Effect.fail(new DashboardRefused({ reason: "Your name can’t be empty." }))
 				yield* Ref.update(settings, (s) => ({ ...s, profile: { ...s.profile, ...profile, name: profile.name.trim(), title: profile.title.trim() } }))
