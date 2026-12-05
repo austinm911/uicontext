@@ -369,7 +369,7 @@ const blockText = (index: McpIndex, block: SetupBlock): string => {
 	if ("words" in block) return block.words
 	if ("command" in block) return fence(block.command, "sh")
 	if ("code" in block) return `${block.label}:\n${fence(block.code, block.lang ?? "ts")}`
-	if ("install" in block) return fence(`npx ${index.cli} add ${index.registry}/${block.install}`, "sh")
+	if ("install" in block) return fence(`npx ${index.cli} add ${index.registry}/${block.install}.json`, "sh")
 	if ("steps" in block) {
 		return block.steps.map((step, i) => [`### ${i + 1}. ${step.title}`, ...step.blocks.map((inner) => blockText(index, inner))].join("\n\n")).join("\n\n")
 	}

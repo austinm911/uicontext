@@ -29,14 +29,14 @@ Pin `effect`, which includes Effect UI, in your root `package.json`. Bun needs t
 Then add items from your app:
 
 ```sh
-npx shadcn@latest add checkfu/uicontext/app-setup
-npx shadcn@latest add checkfu/uicontext/data-grid
+npx shadcn@latest add https://uicontext.com/r/app-setup.json
+npx shadcn@latest add https://uicontext.com/r/data-grid.json
 ```
 
 Start a whole app from a template:
 
 ```sh
-npx shadcn@latest add checkfu/uicontext/issue-tracker
+npx shadcn@latest add https://uicontext.com/r/issue-tracker.json
 ```
 
 Every template is listed at [uicontext.com/blocks](https://uicontext.com/blocks).

@@ -1,10 +1,10 @@
-import { catalog } from "../../scripts/catalog.ts"
+import { catalog, itemUrl } from "../../scripts/catalog.ts"
 import { isSectionSlug } from "./sections/index.ts"
 
 export const componentIndex = "/docs/components"
 export const componentHref = (slug: string) => `${componentIndex}/${slug}`
 export const sourceHref = (path: string) => `https://github.com/checkfu/uicontext/blob/main/${path}`
-export const installCommand = (...slugs: ReadonlyArray<string>) => `npx shadcn@latest add ${slugs.map((slug) => `checkfu/uicontext/${slug}`).join(" ")}`
+export const installCommand = (...slugs: ReadonlyArray<string>) => `npx shadcn@latest add ${slugs.map(itemUrl).join(" ")}`
 export const categories = Object.entries(catalog).map(([title, entries]) => ({
 	title,
 	id: title.toLowerCase().replaceAll(" & ", "-").replaceAll(" ", "-"),

@@ -39,7 +39,7 @@ describe("registry names", () => {
 
 	// people and agents copy these, so they show the name a piece has now
 	it("uses current names in the README and examples", () => {
-		const readme = [...readFileSync("README.md", "utf8").matchAll(/checkfu\/uicontext\/([a-z][a-z\d-]*)/gu)].map((m) => `README.md: ${m[1]}`)
+		const readme = [...readFileSync("README.md", "utf8").matchAll(/uicontext\.com\/r\/([a-z][a-z\d-]*)\.json/gu)].map((m) => `README.md: ${m[1]}`)
 		const examples = readdirSync("www/src/examples", { recursive: true, encoding: "utf8" })
 			.filter((file) => file.endsWith(".ts"))
 			.flatMap((file) => [...readFileSync(`www/src/examples/${file}`, "utf8").matchAll(/uses: "([^"]*)"/gu)].flatMap((m) => (m[1] ?? "").split(" ").map((name) => `${file}: ${name}`)))

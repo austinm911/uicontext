@@ -12,12 +12,12 @@ import { installation } from "../www/src/guides.ts"
 import { piecesOf } from "../www/templates.plugin.ts"
 import { buildApi, type ApiRow } from "./api-reference.ts"
 import { blockCategories, blocks } from "./blocks.ts"
-import { catalog, renamed, whenInstead } from "./catalog.ts"
+import { catalog, itemUrl, renamed, whenInstead } from "./catalog.ts"
 import { starters } from "./starters.ts"
 import { buildItems } from "./registry-items.ts"
 
 const site = "https://uicontext.com"
-const registryName = "checkfu/uicontext"
+const registryName = "https://uicontext.com/r"
 const shadcn = "shadcn@latest"
 const examplesRoot = "www/src/examples"
 
@@ -32,7 +32,7 @@ type RegistryItem = {
 }
 
 const targetRoot = "src/ui/uicontext/components"
-const install = (name: string) => `npx ${shadcn} add ${registryName}/${name}`
+const install = (name: string) => `npx ${shadcn} add ${itemUrl(name)}`
 /** `effect@4.2.0` → `effect`, `@stylexjs/stylex@0.19.2` → `@stylexjs/stylex` */
 const packageName = (spec: string) => spec.replace(/^(@?[^@]+)@.*$/u, "$1")
 const field = (row: ApiRow): ApiField => [row.name, row.type, row.required, row.default, row.description]

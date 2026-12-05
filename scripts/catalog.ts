@@ -1,6 +1,9 @@
 // Every registry item, grouped as the docs list them. The key is the install name (`npx shadcn add
-// checkfu/uicontext/<slug>`) and rarely changes (a moved name stays in `renamed`, so old installs keep working); the title is the public name people search for, and
+// https://uicontext.com/r/<slug>.json`) and rarely changes (a moved name stays in `renamed`, so old installs keep working); the title is the public name people search for, and
 // the description says in one plain sentence what the item is for.
+
+/** Where an install comes from: the site's built copy of the item, deployed only once every check passed. */
+export const itemUrl = (name: string) => `https://uicontext.com/r/${name}.json`
 
 type CatalogEntry = readonly [title: string, description: string, ...sources: string[]]
 

@@ -1,6 +1,7 @@
 import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
+import { itemUrl } from "../../scripts/catalog.ts"
 import { CodeLines } from "./Code.ts"
 import { CopyIcon } from "./Copy.ts"
 import { highlightShell } from "./Highlight.ts"
@@ -22,7 +23,7 @@ const runners: Readonly<Record<Exclude<Manager, "manual">, string>> = {
 	bun: "bunx --bun shadcn@latest add",
 }
 
-export const installCommandFor = (manager: Exclude<Manager, "manual">, item: string) => `${runners[manager]} checkfu/uicontext/${item}`
+export const installCommandFor = (manager: Exclude<Manager, "manual">, item: string) => `${runners[manager]} ${itemUrl(item)}`
 
 export const InstallBlock = Html.component({
 	name: "InstallBlock",
