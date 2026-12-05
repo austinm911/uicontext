@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Button } from "../../../../registry/button.ts"
+import { Button } from "../../../../src/Button.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8 },
@@ -21,9 +21,9 @@ const trash = "M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12
 
 export const ButtonsWithIcons = <M>(h: Html.H<M>) =>
 	h.div.attrs(stylex.attrs(styles.row)).children(
-		Button(h).children(icon(h, plus), "New issue"),
-		Button(h, { variant: "outline" }).children(icon(h, upload), "Import CSV"),
-		Button(h, { variant: "destructive" }).children(icon(h, trash), "Delete view"),
+		Button(h, { tone: "primary" }).children(icon(h, plus), "New issue"),
+		Button(h).children(icon(h, upload), "Import CSV"),
+		Button(h, { tone: "danger" }).children(icon(h, trash), "Delete view"),
 	)
 
 export const example = { title: "With an icon", description: "An icon before the label. It's decorative, so the label names the button.", order: 2 }

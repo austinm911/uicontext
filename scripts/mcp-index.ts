@@ -14,6 +14,7 @@ import { buildApi, type ApiRow } from "./api-reference.ts"
 import { blockCategories, blocks } from "./blocks.ts"
 import { catalog, renamed } from "./catalog.ts"
 import { starters } from "./starters.ts"
+import { buildItems } from "./registry-items.ts"
 
 const site = "https://uicontext.com"
 const registryName = "checkfu/uicontext"
@@ -37,7 +38,8 @@ const packageName = (spec: string) => spec.replace(/^(@?[^@]+)@.*$/u, "$1")
 const field = (row: ApiRow): ApiField => [row.name, row.type, row.required, row.default, row.description]
 
 export const buildIndex = (): McpIndex => {
-	const registry = JSON.parse(readFileSync("registry.json", "utf8")) as { readonly items: ReadonlyArray<RegistryItem> }
+	// the items as this checkout builds them, so a change that adds or removes one reads true before CI commits registry.json
+	const registry = { items: buildItems() }
 	const api = buildApi()
 	const groupOf = new Map<string, string>()
 	const rootsOf = new Map<string, ReadonlyArray<string>>()

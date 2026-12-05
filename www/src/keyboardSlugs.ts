@@ -7,6 +7,7 @@ const slugs = new Set([
 	"menubar",
 	"layer-tree", "list", "board", "table", "data-table", "calendar", "timeline", "editor", "composer", "comments",
 	"canvas-viewport", "canvas",
+	"action-toolbar", "navigation-menu",
 	"multi-select", "context-menu", "toggle-group", "tree-view",
 ])
 

@@ -196,6 +196,18 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["enter"], does: "Pick the start, then the end" },
 		overlayClose,
 	],
+	"action-toolbar": [
+		{ keys: ["tab"], does: "Reach the toolbar once, on the button used last" },
+		{ keys: ["arrowright", "arrowleft"], does: "Move to the next or previous button" },
+		{ keys: ["home", "end"], does: "Move to the first or last button" },
+		{ keys: ["enter", "space"], does: "Press the button" },
+	],
+	"navigation-menu": [
+		{ keys: ["arrowright", "arrowleft"], does: "Move along the bar" },
+		{ keys: ["arrowdown", "enter"], does: "Open a link's panel" },
+		{ keys: ["tab"], does: "Walk into the open panel, then on past it" },
+		{ keys: ["escape"], does: "Close the panel and go back to its link" },
+	],
 	"page-tree": [
 		{ keys: ["arrowdown", "arrowup"], does: "Move between pages" },
 		{ keys: ["arrowright"], does: "Open a page’s children, or move into them" },

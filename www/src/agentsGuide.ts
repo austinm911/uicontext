@@ -65,14 +65,14 @@ export const agents: Guide = {
 		{ id: "tools", title: "What it answers", blocks: [
 			{ terms: [
 				["search_pieces", "Finds pieces from a plain description, such as “a list of chats grouped by date”."],
-				["get_piece", "The install command, API, smallest example, what it builds on and the apps that use it."],
+				["get_piece", "A piece’s install command, API and smallest example."],
 				["get_app", "An app template’s screens, files and pieces, and how to connect your backend."],
 				["list_categories", "Every group in the catalog."],
 				["get_setup", "The Installation steps for a new app, an existing one or a monorepo."],
 			] },
 		] },
 		{ id: "llms-txt", title: "llms.txt", blocks: [
-			{ words: "Agents that read the web can start at `https://uicontext.com/llms.txt`: every page of the docs, each with a line on what it covers. Every page also has a Markdown twin: add `.md` to its address." },
+			{ words: "Agents that read the web can start at `https://uicontext.com/llms.txt`, which lists every docs page. Each page also has a Markdown twin at its address plus `.md`." },
 		] },
 	],
 }
