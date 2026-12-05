@@ -79,7 +79,9 @@ export const pivot = (
 	}
 	for (const record of records) {
 		const raw = options.value === null ? 1 : record[options.value.key]
-		const x = typeof raw === "number" ? raw : Number(raw)
+		// Number(null) and Number("") are 0, so a missing value would count as a zero
+		const missing = raw === null || raw === undefined || (typeof raw === "string" && raw.trim() === "")
+		const x = missing ? Number.NaN : typeof raw === "number" ? raw : Number(raw)
 		if (options.aggregate !== "count" && !Number.isFinite(x)) continue
 		const r = label(record[options.rows.key])
 		const c = options.columns === null ? "" : label(record[options.columns.key])

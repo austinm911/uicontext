@@ -1,5 +1,5 @@
-import { UiSchema, type View } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Component, UiSchema, type View } from "effect/ui"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { CopyButton } from "./CopyButton.ts"
@@ -290,6 +290,8 @@ const styles = stylex.create({
 
 const methods: ReadonlyArray<HttpMethod> = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 const tabs: ReadonlyArray<Tab> = ["params", "headers", "body"]
+const TabButton = Html.ref("RequestBuilder.tab", "button")
+const silent = () => Component.noop
 const tabNames: Record<Tab, string> = { params: "Params", headers: "Headers", body: "Body" }
 
 /** The rows with an empty one kept at the end, so there's always one to type into. */
@@ -345,7 +347,7 @@ export const RequestBuilder = Html.component({
 			const k = inlineKey(key, $.reads.direction)
 			const at = tabs.indexOf(from)
 			const to = k === "ArrowRight" ? (at + 1) % tabs.length : k === "ArrowLeft" ? (at + tabs.length - 1) % tabs.length : k === "Home" ? 0 : k === "End" ? tabs.length - 1 : -1
-			return to === -1 ? $.model : $.evolve({ tab: tabs[to]! })
+			return to === -1 ? $.model : $.evolve({ tab: tabs[to]! }).run(HtmlCommand.focus(TabButton.at(tabs[to]!), silent))
 		},
 		ChoseResponseTab: ($, { tab }) => $.evolve({ responseTab: tab }),
 		ChangedRow: ($, { list, index, key, value, enabled }) => {
@@ -456,6 +458,7 @@ export const RequestBuilder = Html.component({
 				tabs.map((t) =>
 					h.button
 						.key(t)
+						.ref(TabButton.at(t))
 						.attrs({ type: "button", role: "tab", id: `${base}-tab-${t}`, "aria-selected": model.tab === t ? "true" : "false", "aria-controls": `${base}-panel`, tabindex: model.tab === t ? "0" : "-1", ...sx(styles.tab) })
 						.on("click", RequestBuilderMessage.ChoseTab({ tab: t }))
 						.on("keydown", ({ key }) => (key.startsWith("Arrow") || key === "Home" || key === "End" ? RequestBuilderMessage.PressedTabKey({ key, from: t }) : undefined), { preventDefault: true })

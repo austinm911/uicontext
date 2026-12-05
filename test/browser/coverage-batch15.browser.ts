@@ -29,6 +29,10 @@ it("keeps params and the URL in step, and sends with Ctrl+Enter", async () => {
 	m.root.querySelector<HTMLElement>("[role=tab][aria-selected=true]")!.focus()
 	await userEvent.keyboard("{ArrowRight}")
 	await until(() => m.root.querySelector("[role=tab][aria-selected=true]")?.id.endsWith("tab-headers") === true, "an arrow moves to Headers")
+	await userEvent.keyboard("{ArrowRight}")
+	await until(() => m.root.querySelector("[role=tab][aria-selected=true]")?.id.endsWith("tab-body") === true && document.activeElement?.id.endsWith("tab-body") === true, "a second arrow moves to Body, and focus follows")
+	await userEvent.keyboard("{ArrowLeft}")
+	await until(() => document.activeElement?.id.endsWith("tab-headers") === true, "and back to Headers")
 	await userEvent.click(m.root.querySelector<HTMLInputElement>("[aria-label='Send Authorization']")!)
 	await userEvent.click(url)
 	await userEvent.keyboard("{Control>}{Enter}{/Control}")
@@ -63,6 +67,22 @@ it("walks folders, selects a range, renames and moves", async () => {
 	m.root.querySelector<HTMLElement>("[role=listbox]")!.focus()
 	await userEvent.keyboard("{Backspace}")
 	await until(() => m.root.querySelector("[aria-current=page]")?.textContent === "Team drive" && m.root.querySelector("[role=option][aria-selected=true]")?.textContent?.includes("Finance") === true, "Backspace goes up, with the folder picked")
+})
+
+it("keeps keys typed while renaming in the field", async () => {
+	const m = mount(TeamDrive, {}, { width: 1000 })
+	mounted.push(m)
+	const list = await find<HTMLElement>(m.root, "[role=listbox]")
+	list.focus()
+	await userEvent.keyboard("f{Enter}")
+	await until(() => m.root.querySelector("[aria-current=page]")?.textContent === "Finance", "Enter opens the folder")
+	m.root.querySelector<HTMLElement>("[role=listbox]")!.focus()
+	await userEvent.keyboard("{ArrowDown}{ArrowDown}{F2}")
+	const draft = await find<HTMLInputElement>(m.root, "input[aria-label^=Rename]")
+	await until(() => document.activeElement === draft, "F2 opens the name")
+	await userEvent.keyboard("{End}{Backspace}x")
+	await until(() => draft.isConnected && document.activeElement === draft && draft.value.endsWith("x"), "Backspace and a letter edit the name")
+	expect(m.root.querySelector("[aria-current=page]")?.textContent).toBe("Finance")
 })
 
 it("builds a schedule from days, times and cron", async () => {
