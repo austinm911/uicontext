@@ -604,4 +604,10 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"chip": ["tag-input", "people type the tags themselves"],
 	"person-label": ["avatar", "there's room for only the face"],
 	"group-header": ["accordion", "the sections are content, not groups of rows"],
+	"inline-notice": ["toast", "the message isn't tied to one form or list"],
+	"date-divider": ["group-header", "rows are grouped by something other than the day"],
+	"show-more": ["pagination", "people jump to a page, not just the next one"],
+	"split-view": ["resizable-panels", "people size the panes themselves"],
+	"fact-grid": ["stat", "the numbers are a dashboard's headline, with trends"],
+	"bar-list": ["bar-chart", "the values need an axis to read"],
 }
