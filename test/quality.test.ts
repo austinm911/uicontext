@@ -10,16 +10,16 @@ import { twinAt } from "../www/src/twins.ts"
 // the accessibility check loads.
 
 const workflow = readFileSync(new URL("../.github/workflows/verify.yml", import.meta.url), "utf8")
-const checksJob = workflow.slice(workflow.indexOf("  checks:"), workflow.indexOf("\n  browser:"))
-const stepIndex = (name: string) => checksJob.indexOf(`- name: ${name}\n`)
+const siteJob = workflow.slice(workflow.indexOf("\n  site:\n"), workflow.indexOf("\n  site-checks:\n"))
+const stepIndex = (name: string) => siteJob.indexOf(`- name: ${name}\n`)
 
 describe("Quality measurements", () => {
 	it("are taken before the build that deploys, and the build requires them", () => {
 		expect(stepIndex("Measure pieces")).toBeGreaterThan(-1)
 		expect(stepIndex("Measure pieces")).toBeLessThan(stepIndex("Build"))
-		const build = checksJob.slice(stepIndex("Build"), stepIndex("Preview check"))
+		const build = siteJob.slice(stepIndex("Build"), stepIndex("Save the website"))
 		expect(build).toContain('QUALITY_REQUIRED: "1"')
-		expect(checksJob.slice(stepIndex("Measure pieces"), stepIndex("Build"))).toMatch(/run: bun run quality\n/u)
+		expect(siteJob.slice(stepIndex("Measure pieces"), stepIndex("Build"))).toMatch(/run: bun run quality\n/u)
 	})
 
 	it("cover every component page in the accessibility check", () => {

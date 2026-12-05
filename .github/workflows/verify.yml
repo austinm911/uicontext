@@ -9,20 +9,18 @@ on:
 permissions:
   contents: read
 
+# Every check runs side by side where it can: the site is built once, from the pieces' sizes measured in
+# three jobs, and the jobs that load it share that build.
 jobs:
   checks:
     name: Checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 26
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.2
-      - run: bun install --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup
       # one step per check, each with its own limit, so a slow or stuck check fails with its log kept
       - name: Typecheck
         run: bun run typecheck
@@ -36,38 +34,161 @@ jobs:
       - name: Registry
         run: bun run registry:generate
         timeout-minutes: 3
+
+  install:
+    name: Install tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
       - name: Install tests
         run: bun run test:consumer
         timeout-minutes: 10
-      # each piece built alone, for its size, then what CI checks about it; the site build reads the result
+
+  pieces:
+    name: Measure pieces (${{ matrix.shard }}/3)
+    # each piece built alone, for its size; the site build reads the sizes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - name: Measure pieces
         run: bun run quality
+        env:
+          SHARD: ${{ matrix.shard }}/3
+          QUALITY_SIZES: ${{ runner.temp }}/sizes
         timeout-minutes: 8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sizes-${{ matrix.shard }}
+          path: ${{ runner.temp }}/sizes
+          if-no-files-found: error
+          retention-days: 1
+
+  site:
+    name: Build
+    needs: pieces
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: sizes-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/sizes
+      # the rest of what CI checks about each piece, with the sizes; fails if any piece has none
+      - name: Measure pieces
+        run: bun run quality
+        env:
+          QUALITY_SIZES: ${{ runner.temp }}/sizes
+        timeout-minutes: 3
       - name: Build
         run: bun run build
         env:
           QUALITY_REQUIRED: "1"
         timeout-minutes: 8
-      - name: Preview check
-        run: bun run test:previews
-        timeout-minutes: 3
-      - name: Layout shift check
-        run: bun run test:layout-shift
-        timeout-minutes: 8
-      - name: Landing layout check
-        run: bun run test:landing-layout
-        timeout-minutes: 3
-      - name: Touch target check
-        run: bun run test:touch
-        timeout-minutes: 6
-      - name: Save verified website
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      # the checks below load this build; deploy ships it once every check has passed
+      - name: Save the website
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: website
           path: www/dist
           if-no-files-found: error
           retention-days: 3
+
+  site-checks:
+    name: Site checks
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: website
+          path: www/dist
+      - name: Preview check
+        run: bun run test:previews
+        timeout-minutes: 3
+      - name: Landing layout check
+        run: bun run test:landing-layout
+        timeout-minutes: 3
+      - name: Touch target check
+        run: bun run test:touch
+        timeout-minutes: 6
+
+  layout-shift:
+    name: Layout shift check (${{ matrix.shard }}/3)
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: website
+          path: www/dist
+      - name: Layout shift check
+        run: bun run test:layout-shift
+        env:
+          SHARD: ${{ matrix.shard }}/3
+        timeout-minutes: 8
+
+  a11y:
+    name: Accessibility check (${{ matrix.shard }}/3)
+    # axe on every component page and preview, light and dark
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browser: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: website
+          path: www/dist
+      - name: Accessibility check
+        run: bun run test:a11y
+        env:
+          SHARD: ${{ matrix.shard }}/3
+        timeout-minutes: 10
 
   browser:
     name: Browser tests (${{ matrix.shard }}/3)
@@ -82,43 +203,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: ./.github/actions/setup
         with:
-          bun-version: 1.4.2
-      - run: bun install --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium
+          browser: "true"
       - run: bun run test:browser --shard=${{ matrix.shard }}/3
-
-  a11y:
-    name: Accessibility check
-    # axe on every component page and preview, light and dark: its own job, so the checks job keeps its time
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.2
-      - run: bun install --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium
-      - name: Build
-        run: bun run build
-        timeout-minutes: 8
-      - name: Accessibility check
-        run: bun run test:a11y
-        timeout-minutes: 10
 
   verify:
     name: verify
     if: always()
-    needs: [checks, browser, a11y]
+    needs: [checks, install, pieces, site, site-checks, layout-shift, a11y, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Every check passed
-        run: test "${{ needs.checks.result }}" = success && test "${{ needs.browser.result }}" = success && test "${{ needs.a11y.result }}" = success
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 8 and all(.[]; .result == "success")' <<< "$NEEDS"
 
   registry:
     name: Commit the registry
