@@ -45,5 +45,5 @@ export const example = {
 	title: "In a form",
 	description: "Inside a `FormField`, the label, description and error are wired to the box. Submit without ticking it to see the error.",
 	order: 1,
-	uses: "button-family",
+	uses: "button",
 }

@@ -70,4 +70,4 @@ export const ContactImport = Html.component({
 		),
 })
 
-export const example = { title: "Import", uses: "button-family domain" }
+export const example = { title: "Import", uses: "button domain" }
