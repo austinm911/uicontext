@@ -172,7 +172,6 @@ export class ChangeComment extends Command.Service<ChangeComment>()("issue-track
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 1080, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, [narrow]: space.lg }, boxSizing: "border-box" },
-	description: { marginInline: `calc(-1 * ${space.sm})` },
 	section: { display: "grid", gap: space.md, paddingTop: space.lg },
 	sectionHead: { display: "flex", alignItems: "center", gap: space.md, minHeight: 28 },
 	heading: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
@@ -364,7 +363,7 @@ export const IssuePageNoDeps = Html.component({
 							...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 						},
 						slots: {
-							body: h.div.attrs(sx(styles.description)).onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
+							body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
 								Editor(h, {
 									key: `description:${issue.id}`,
 									props: {

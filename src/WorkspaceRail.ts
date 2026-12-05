@@ -81,7 +81,8 @@ const styles = stylex.create({
 		inlineSize: { default: 64, [phone]: "100%" },
 		blockSize: { default: "100%", [phone]: "auto" },
 		flexShrink: 0,
-		paddingBlockStart: { default: space.md, [phone]: space.xxs },
+		// room above the places so an unread dot or count stays clear of the top line
+		paddingBlockStart: { default: space.md, [phone]: space.sm },
 		paddingBlockEnd: { default: space.md, [phone]: `max(${space.xxs}, ${safeArea.bottom})` },
 		paddingInline: { default: 0, [phone]: space.xs },
 		backgroundColor: { default: color.raised, [phone]: color.panel },

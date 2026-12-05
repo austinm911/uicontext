@@ -17,8 +17,11 @@ export const speakable = (markdown: string) =>
 		.replace(/!\[[^\]]*\]\([^)]*\)/gu, "")
 		.replace(/\[([^\]]+)\]\([^)]*\)/gu, "$1")
 		.replace(/^\s*\|?[-:| ]+\|[-:| ]*$/gmu, "")
-		.replace(/[|*_#>~]/gu, " ")
+		.replace(/(\*\*|\*|~~)(\S(?:[\s\S]*?\S)?)\1/gu, "$2")
+		.replace(/(?<!\w)(__?)(\S(?:[\s\S]*?\S)?)\1(?!\w)/gu, "$2")
+		.replace(/[|*#>~]/gu, " ")
 		.replace(/\s+/gu, " ")
+		.replace(/ ([.,:;!?])/gu, "$1")
 		.trim()
 
 /** Speaks `markdown` aloud and ends when the voice does; interrupting it stops the voice. */
