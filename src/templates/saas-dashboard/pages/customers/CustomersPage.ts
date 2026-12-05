@@ -11,11 +11,11 @@ import { Table } from "../../../../kit/Table.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame } from "../../../shared/Frame.ts"
 import { count } from "../../components/format.ts"
-import { atRisk, company, type Customer, statusLabel } from "../../domain/Dashboard.ts"
+import { atRisk, type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { customerHref, DashboardRoute } from "../../routes.ts"
+import { customerHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 
 // `/customers`, the Customers tab: every account in a data grid, sorted by any column, searched,
@@ -106,7 +106,6 @@ export const CustomersPageNoDeps = Html.component({
 		const all = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Customer>)
 		const shown = all.filter((c) => matches(c, model.query) && (model.show === "all" || (model.show === "risk" ? atRisk(c) : c.status === "trial")))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: company.name, href: DashboardRoute.print(DashboardRoute.Overview()) }, { label: "Customers" }] }),
 			h.div.attrs(sx(styles.tools)).children(
 				Input(h, { style: [frame.control, styles.search] }).attrs({ type: "search", "aria-label": "Search accounts", placeholder: "Search accounts…" })
 					.value(model.query).on("input", ({ value }) => CustomersPageMessage.UpdatedSearch({ query: value })),
