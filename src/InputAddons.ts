@@ -63,7 +63,8 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
-	input: { flexGrow: 1, alignSelf: "stretch", blockSize: "auto", minInlineSize: 0, paddingInline: space.md, borderWidth: 0, borderRadius: 0, boxShadow: "none", backgroundColor: "transparent", outline: "none" },
+	// the field reaches over the frame's border, so its hit area is the whole control height
+	input: { flexGrow: 1, alignSelf: "stretch", blockSize: "auto", marginBlock: `calc(-1 * ${stroke.control})`, minInlineSize: 0, paddingInline: space.md, borderWidth: 0, borderRadius: 0, boxShadow: "none", backgroundColor: "transparent", outline: "none" },
 	buttonIcon: { display: "inline-flex" },
 	text: {
 		display: "flex",

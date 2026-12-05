@@ -42,7 +42,7 @@ export const LessonVideo = <M>(h: Html.H<M>) =>
 			shape: "rounded",
 			children: [
 				h.img.attrs({ src: picture(1600, 900, 1), alt: "", ...sx(styles.image) }),
-				h.div.attrs(sx(styles.poster)).children(h.button.attrs({ type: "button", "aria-label": "Play lesson 4, Pricing pages, 12 minutes", ...sx(styles.play) }).children("▶  Play · 12:04")),
+				h.div.attrs(sx(styles.poster)).children(h.button.attrs({ type: "button", ...sx(styles.play) }).children(h.span.attrs({ "aria-hidden": "true" }).children("▶ "), "Play lesson 4 · 12:04")),
 			],
 		}),
 		h.div.attrs(sx(styles.row)).children(AspectImage(h, { ratio: "1", src: picture(400, 400, 3), alt: "", shape: "circle", style: styles.thumb }), h.span.attrs(sx(styles.who)).children("Lesson 4 · Priya Raman")),
