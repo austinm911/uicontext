@@ -1,15 +1,19 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { accepted, Outcome, refused } from "../../../domain/Outcome.ts"
 import { MemoryViewer } from "../../../Memory.ts"
 import { QueryView } from "../../../QueryView.ts"
+import { sx } from "../../../Sx.ts"
 import { Bot, type MemoryEntry, timeZone } from "../domain/Bot.ts"
 import { ListMemory, MemoryTag } from "../queries/ListMemory.ts"
 import { Bots, BotsLive, type MemoryChange } from "../services/Bots.ts"
 
 // What a bot remembers, in its side panel: correct a memory in place, forget it, approve what the
 // bot proposes to remember, or start it over. Teach it new things in the conversation.
+
+const styles = stylex.create({ frame: { display: "contents" } })
 
 const Action = Schema.Literals(["Correct", "Forget", "Approve", "Reset"])
 
@@ -87,13 +91,14 @@ export const MemoryPanelNoDeps = Html.component({
 				RequestedReset: () => ask("Reset"),
 			},
 		})
-		return QueryView(h, h.queries.memory, {
+		// the panel lays out its own parts; the wrapper only holds whichever state shows
+		return h.div.attrs(sx(styles.frame)).children(QueryView(h, h.queries.memory, {
 			label: `Loading what ${bot.name} remembers`,
 			loading: () => viewer([], "loading"),
 			copy: { Unreachable: "Couldn’t load memory." },
 			retry: MemoryPanelMessage.ClickedRetry(),
 			ready: (entries) => viewer(entries, "ready"),
-		})
+		}))
 	},
 })
 

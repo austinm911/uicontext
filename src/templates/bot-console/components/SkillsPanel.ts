@@ -1,8 +1,10 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { accepted, Outcome, pending } from "../../../domain/Outcome.ts"
 import { QueryView } from "../../../QueryView.ts"
+import { sx } from "../../../Sx.ts"
 import { SkillLibrary, skillRequest } from "../../../Skills.ts"
 import { Bot, type Skill } from "../domain/Bot.ts"
 import { ListSkills, SkillsTag } from "../queries/ListSkills.ts"
@@ -10,6 +12,8 @@ import { Bots, BotsLive, type SkillChange } from "../services/Bots.ts"
 
 // What a bot knows how to do, in its side panel: turn a skill on or off, accept one the bot
 // wrote for itself, or remove one.
+
+const styles = stylex.create({ frame: { display: "contents" } })
 
 const Action = Schema.Literals(["Enable", "Accept", "Delete"])
 
@@ -74,13 +78,14 @@ export const SkillsPanelNoDeps = Html.component({
 				RequestedDelete: ({ skill }) => ask("Delete", skill),
 			},
 		})
-		return QueryView(h, h.queries.skills, {
+		// the panel lays out its own parts; the wrapper only holds whichever state shows
+		return h.div.attrs(sx(styles.frame)).children(QueryView(h, h.queries.skills, {
 			label: `Loading ${bot.name}’s skills`,
 			loading: () => library([], "loading"),
 			copy: { Unreachable: "Couldn’t load skills." },
 			retry: SkillsPanelMessage.ClickedRetry(),
 			ready: (skills) => library(skills, "ready"),
-		})
+		}))
 	},
 })
 

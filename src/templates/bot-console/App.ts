@@ -156,16 +156,13 @@ export const BotsAppNoDeps = Html.component({
 			}
 		}
 		// a page draws its own frame; the skeleton and a failure sit in a plain one
-		const main = () => {
-			const content = QueryView(h, loaded, {
-				label: "Loading",
-				loading: () => SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }),
-				copy: { Unreachable: "Couldn’t load your bots." },
-				retry: BotsAppMessage.ClickedRetry(),
-				ready: page,
-			})
-			return ready ? content : h.div.attrs(sx(styles.page)).children(content)
-		}
+		const main = () => ready ? page() : h.div.attrs(sx(styles.page)).children(QueryView(h, loaded, {
+			label: "Loading",
+			loading: () => SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }),
+			copy: { Unreachable: "Couldn’t load your bots." },
+			retry: BotsAppMessage.ClickedRetry(),
+			ready: () => null,
+		}))
 		return h.div.attrs(sx(frame.root, styles.shell)).onMount(FollowLinks()).children(
 			AppShell(h, {
 				props: { label: "Bots", agentId: "bot-console-shell", sidebarWidth: 280, headerToggle: true, sidebarId: SIDEBAR },
