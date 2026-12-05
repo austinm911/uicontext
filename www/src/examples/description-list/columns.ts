@@ -27,4 +27,5 @@ export const example = {
 	title: "Columns",
 	description: "`layout: \"columns\"` sets the pairs side by side and wraps them as the space narrows.",
 	order: 1,
+	uses: "badge",
 }

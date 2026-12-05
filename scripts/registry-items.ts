@@ -36,6 +36,8 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 	popover: ["button-family"],
 	"tailwind-theme": ["button-family"],
 	themes: ["segmented-control"],
+	// a toolbar's arrow and indent icons turn around in right-to-left text
+	"toggle-group": ["src/Direction.ts"],
 }
 
 /**
