@@ -4488,6 +4488,51 @@
       ]
     },
     {
+      "name": "line-items",
+      "type": "registry:item",
+      "title": "Line Items",
+      "description": "The lines of an invoice or quote typed in place, with quantity, price and tax, and totals that follow as you type.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/LineItems.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/LineItems.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "record-list",
       "type": "registry:item",
       "title": "Record List",
@@ -8520,6 +8565,51 @@
       ]
     },
     {
+      "name": "transcript-player",
+      "type": "registry:item",
+      "title": "Transcript Player",
+      "description": "A recording and its transcript together: the spoken line lights up, any line's time plays from there, search marks matches.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TranscriptPlayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TranscriptPlayer.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "workspace-rail",
       "type": "registry:item",
       "title": "Workspace Rail",
@@ -10066,6 +10156,43 @@
           "path": "src/TraceView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TraceView.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "eval-compare",
+      "type": "registry:item",
+      "title": "Eval Compare",
+      "description": "Versions of a prompt or model on the same test cases, side by side, with pass rates, scores, latency and a verdict per case.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/EvalCompare.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EvalCompare.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -13389,6 +13516,11 @@
           "target": "~/src/ui/uicontext/components/EnvEditor.ts"
         },
         {
+          "path": "src/EvalCompare.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/EvalCompare.ts"
+        },
+        {
           "path": "src/FactGrid.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FactGrid.ts"
@@ -13512,6 +13644,11 @@
           "path": "src/KeyHints.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/KeyHints.ts"
+        },
+        {
+          "path": "src/LineItems.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/LineItems.ts"
         },
         {
           "path": "src/LogViewer.ts",
@@ -14042,6 +14179,11 @@
           "path": "src/TraceView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TraceView.ts"
+        },
+        {
+          "path": "src/TranscriptPlayer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TranscriptPlayer.ts"
         },
         {
           "path": "src/TreeView.ts",
