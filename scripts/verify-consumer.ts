@@ -254,7 +254,7 @@ async function writeFresh(app: string, fresh: NonNullable<Case["fresh"]>) {
 			'const AppRoute = Route.union({ Home: Route.make("/"), NotFound: Route.make("/*") })',
 			'const exported = Object.entries(demo).filter(([name]) => name !== "example")',
 			"// the demo's component, or the function that draws it",
-			"const render = (exported.find(([, value]) => Component.isComponent(value)) ?? exported.find(([name, value]) => typeof value === \"function\" && /^[A-Z]/u.test(name)))?.[1] as (h: unknown, options: { readonly key: string }) => never",
+			"const render = (exported.find(([, value]) => Component.isComponent(value)) ?? exported.find(([name, value]) => typeof value === \"function\" && /^[A-Z]/u.test(name)))?.[1] as unknown as (h: unknown, options: { readonly key: string }) => never",
 			'createApp({ routes: AppRoute, page: (h) => render(h, { key: "demo" }) }).run()',
 			"",
 		].join("\n"))
