@@ -703,7 +703,7 @@ export const ConversationPageNoDeps = Html.component({
 		const muted = model.muted ?? detail?.muted ?? false
 		const membersOf = (conversation?.members ?? []).flatMap((id) => people.filter((p) => p.id === id))
 		const dmWith = conversation !== undefined && conversation.kind === "dm" ? membersOf.find((p) => p.id !== props.me.id) : undefined
-		const back = conversation !== undefined && isDm(conversation) ? dmsHref : homeHref()
+		const back = conversation !== undefined && isDm(conversation) ? dmsHref() : homeHref()
 		const channelEvents = {
 			RequestedReaction: ({ message, emoji, on }: { readonly message: string; readonly emoji: string; readonly on: boolean }) => ConversationPageMessage.RequestedReactionChannel({ message, emoji, on }),
 			RequestedOpenThread: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedOpenThreadChannel({ message }),
