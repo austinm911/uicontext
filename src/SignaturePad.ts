@@ -48,7 +48,7 @@ const PadEvent = Schema.Union([
 type PadEvent = typeof PadEvent.Type
 
 /** Follow a pointer pressed on the pad, in the pad's own 600 by 200 units. */
-const TrackPen = Mount.makeStream("SignaturePad.TrackPen", { args: {} }, (node: HTMLElement) =>
+const TrackPen = Mount.makeStream("SignaturePad.TrackPen", { args: {} }, (node: SVGSVGElement) =>
 	Stream.callback<PadEvent>(Effect.fnUntraced(function* (queue) {
 		yield* Effect.acquireRelease(
 			Effect.sync(() => {
