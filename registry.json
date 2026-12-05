@@ -2549,6 +2549,57 @@
       ]
     },
     {
+      "name": "menubar",
+      "type": "registry:item",
+      "title": "Menubar",
+      "description": "File, Edit and View along the top of an editor: menus the arrow keys move through as one control.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/kbd"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Menubar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menubar.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "sheet",
       "type": "registry:item",
       "title": "Sheet",
@@ -11067,6 +11118,11 @@
           "path": "src/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Menubar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menubar.ts"
         },
         {
           "path": "src/Meter.ts",
