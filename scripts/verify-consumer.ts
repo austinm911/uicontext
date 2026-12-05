@@ -70,7 +70,7 @@ const builtIn: ReadonlyArray<Case> = [
 	{ name: "issue-tracker-template", items: ["issue-tracker"], platform: webMcp },
 	// one item, then its docs page's examples: the install brings what they import, through its dependencies
 	{ name: "dialog-examples", items: ["dialog"], examples: "dialog" },
-	{ name: "list-examples", items: ["record-list"], examples: "list" },
+	{ name: "list-examples", items: ["record-list"], examples: "record-list" },
 ]
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
 const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])
