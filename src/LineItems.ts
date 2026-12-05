@@ -282,7 +282,7 @@ export const LineItems = Html.component({
 			const rows = $.model.rows
 			const at = rows.findIndex((r) => r.id === id)
 			// Enter on the last line starts a new one, unless that line is still empty; elsewhere it goes down a line
-			if (at < rows.length - 1) return $.model.run(HtmlCommand.focus(Description.at(String(rows[at + 1]!.id)), silent))
+			if (at < rows.length - 1) return $.evolve({}).run(HtmlCommand.focus(Description.at(String(rows[at + 1]!.id)), silent))
 			if (!filled(rows[at]!)) return $.model
 			const row = blank($.model.next, rows[at]!.tax)
 			return $.evolve({ rows: [...rows, row], next: $.model.next + 1 }).run(HtmlCommand.focus(Description.at(String(row.id)), silent))
