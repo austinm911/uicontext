@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import { buildApi } from "../scripts/api-reference.ts"
 
 describe("API reference", () => {
+	// one TypeScript program for both tests: building it takes seconds, longer when the suite runs alongside
+	let api: ReturnType<typeof buildApi>
+	beforeAll(() => {
+		api = buildApi()
+	}, 120_000)
+
 	it("documents the props and events of the record views", () => {
-		const api = buildApi()
 		const board = api["board"]?.entries.find((entry) => entry.name === "Board")
 		expect(board?.props.map((row) => row.name)).toContain("records")
 		expect(board?.props.map((row) => row.name)).toContain("view")
@@ -13,7 +18,6 @@ describe("API reference", () => {
 	})
 
 	it("shows the values a type stands for, not how it's written", () => {
-		const api = buildApi()
 		const rows = (slug: string, name: string) => api[slug]?.entries.find((entry) => entry.name === name)?.props ?? []
 		const type = (slug: string, name: string, prop: string) => rows(slug, name).find((row) => row.name === prop)?.type
 		// a Schema of literals imported from another file
