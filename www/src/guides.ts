@@ -280,12 +280,12 @@ export const installation: Guide = {
 			] },
 			{ title: "Add the app setup", blocks: [
 				{ words: "This installs the Vite config with StyleX, a base stylesheet and shared TypeScript settings, plus two dev helpers." },
-				{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the app setup command" },
+				{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json", label: "Copy the app setup command" },
 				{ words: "Then point `tsconfig.json` at the shared settings:" },
 				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
 			] },
 			{ title: "Add the bootstrap and the shell", blocks: [
-				{ command: "npx shadcn@latest add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell", label: "Copy the bootstrap command" },
+				{ command: "npx shadcn@latest add https://uicontext.com/r/app-bootstrap.json https://uicontext.com/r/app-shell.json", label: "Copy the bootstrap command" },
 			] },
 			{ title: "Write the routes, the app and the entry", blocks: [
 				{ words: "`src/routes.ts` lists the pages: one Home, and a catch-all for the rest." },
@@ -306,7 +306,7 @@ export const installation: Guide = {
 			{ words: "A button that opens a dialog, in four steps. The dialog never opens itself: your Model says whether it's open, and its messages ask to change that." },
 			{ steps: [
 				{ title: "Install Button and Dialog", blocks: [
-					{ command: "npx shadcn@latest add checkfu/uicontext/button checkfu/uicontext/dialog", label: "Copy the Button and Dialog command" },
+					{ command: "npx shadcn@latest add https://uicontext.com/r/button.json https://uicontext.com/r/dialog.json", label: "Copy the Button and Dialog command" },
 				] },
 				{ title: "Keep whether it's open", blocks: [
 					{ words: "`src/HelloPage.ts` holds `open` in its Model, and two messages that set it." },
@@ -330,7 +330,7 @@ export const installation: Guide = {
 		] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
 			{ words: "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:" },
-			{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the setup command for an existing app" },
+			{ command: "npx shadcn@latest add https://uicontext.com/r/app-setup.json", label: "Copy the setup command for an existing app" },
 			{ steps: [
 				{ title: "Vite", blocks: [
 					{ words: "Add the StyleX plugin to your config. Keep `useCSSLayers` and the empty `targets`, which keep `light-dark()` colors as written." },
@@ -365,12 +365,12 @@ export const installation: Guide = {
 					{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
 				] },
 				{ title: "Install into the package", blocks: [
-					{ command: "npx shadcn@latest add --cwd apps/web checkfu/uicontext/app-setup checkfu/uicontext/app-bootstrap", label: "Copy the workspace install command" },
+					{ command: "npx shadcn@latest add --cwd apps/web https://uicontext.com/r/app-setup.json https://uicontext.com/r/app-bootstrap.json", label: "Copy the workspace install command" },
 				] },
 			] },
 		] },
 		{ id: "pin-a-revision", title: "Pin a revision", blocks: [
-			{ words: "Add `#` and a full commit SHA to an item to install it as it was at that commit, with every file it imports. Record what you installed in `uicontext.lock.json` so updates show up as diffs." },
+			{ words: "Installs from uicontext.com come from the newest commit that passed every check. To install an item as it was at one commit, use its GitHub name with `#` and the full SHA: `checkfu/uicontext/app-shell#<sha>`. Record what you installed in `uicontext.lock.json` so updates show up as diffs." },
 			{ links: [{ href: "/docs/updating", label: "Updating" }] },
 		] },
 		{ id: "full-registry", title: "Install everything", blocks: [
@@ -408,8 +408,8 @@ export const updating: Guide = {
 	sections: [
 		{ id: "lock", title: "Record what you installed", blocks: [
 			{ words: "The app setup installs `scripts/uicontext-lock.ts`. After an install, record the items and the commit you installed them from. Commit `uicontext.lock.json` with the files." },
-			{ words: "An install without `#` takes the latest commit on main. This prints its full SHA; the CLI doesn't take a short one." },
-			{ command: "git ls-remote https://github.com/checkfu/uicontext main", label: "Copy the command that prints the latest commit" },
+			{ words: "An install from uicontext.com comes from the newest commit that passed every check. This prints its full SHA:" },
+			{ command: "curl -s https://uicontext.com/r/commit.txt", label: "Copy the command that prints the installed commit" },
 			{ command: "node scripts/uicontext-lock.ts record <sha> app-setup app-bootstrap app-shell", label: "Copy the record command" },
 			{ code: lockExample, label: "uicontext.lock.json", lang: "json" },
 			{ words: "The lock holds a hash of each file as installed, so it can tell which files you have edited since." },
@@ -421,7 +421,7 @@ export const updating: Guide = {
 				{ code: statusExample, label: "the status output", lang: "text" },
 			] },
 			{ title: "Install the newer commit", blocks: [
-				{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's. Use the full SHA, from `git ls-remote` as above." },
+				{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's. Use a full SHA, such as the one `commit.txt` prints: the CLI doesn't take a short one." },
 				{ command: "npx shadcn@latest add checkfu/uicontext/app-shell#<sha> --overwrite", label: "Copy the update command" },
 			] },
 			{ title: "Read the diff", blocks: [

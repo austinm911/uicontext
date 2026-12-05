@@ -335,13 +335,13 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 }
 
 run(root, bun, ["run", "registry:build"])
-// The built items name their dependencies the way the CLI installs them from GitHub. Point those at
-// this build, so every case installs this branch's items.
+// The built items name their dependencies on the site. Point those at this build, so every case
+// installs this branch's items.
 const localRegistry = await realpath(await mkdtemp(join(tmpdir(), "uicontext-registry-")))
 for (const file of await readdir(join(root, "www/public/r"))) {
 	if (!file.endsWith(".json")) continue
 	const item = await json<RegistryItem>(join(root, "www/public/r", file))
-	item.registryDependencies &&= item.registryDependencies.map((address) => join(localRegistry, `${address.slice(address.lastIndexOf("/") + 1)}.json`))
+	item.registryDependencies &&= item.registryDependencies.map((address) => join(localRegistry, address.slice(address.lastIndexOf("/") + 1)))
 	await writeFile(join(localRegistry, file), JSON.stringify(item))
 }
 const chrome = env["CHROME_PATH"]

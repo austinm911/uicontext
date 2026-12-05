@@ -38,7 +38,7 @@ const componentPage = (slug: string): Page | undefined => {
 	const [, [title, description]] = entry
 	return {
 		title: `${title} — Effect UI component`,
-		description: `${description} Install the editable source with npx shadcn add checkfu/uicontext/${slug}.`,
+		description: `${description} Install the editable source with npx shadcn add https://uicontext.com/r/${slug}.json.`,
 		path: `/docs/components/${slug}`,
 		crumbs: [docs, componentsCrumb, { name: title, path: `/docs/components/${slug}` }],
 		kind: "component",

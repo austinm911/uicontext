@@ -118,7 +118,7 @@ export const registryItem = (file: string): string =>
 		"\t",
 	) + "\n"
 
-export const installCommand = `npx shadcn@latest add checkfu/uicontext/themes ./${registryFileName}`
+export const installCommand = `npx shadcn@latest add https://uicontext.com/r/themes.json ./${registryFileName}`
 
 // ---- a design language as CSS variables and JSON ----------------------------------------------------
 

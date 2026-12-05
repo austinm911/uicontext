@@ -73,9 +73,9 @@ describe("Markdown twins", () => {
 		const button = files.get("/docs/components/button.md") ?? ""
 		for (const name of ["demo", "sizes"]) expect(button).toContain(`title="src/${name}.ts" source="www/src/examples/button/${name}.ts"`)
 		// an example says what else to install, as its page does
-		expect(files.get("/docs/components/form.md")).toContain("npx shadcn@latest add checkfu/uicontext/radio-group")
+		expect(files.get("/docs/components/form.md")).toContain("npx shadcn@latest add https://uicontext.com/r/radio-group.json")
 		expect(button).toContain("## API reference")
-		expect(button).toContain("pnpm dlx shadcn@latest add checkfu/uicontext/button")
+		expect(button).toContain("pnpm dlx shadcn@latest add https://uicontext.com/r/button.json")
 	})
 
 	it("lists a template's pieces and structure", () => {

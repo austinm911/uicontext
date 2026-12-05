@@ -21,7 +21,7 @@ interface RegistryFile {
 interface RegistryItem {
 	readonly name: string
 	readonly files: ReadonlyArray<RegistryFile>
-	/** the items it installs with it: "checkfu/uicontext/button" */
+	/** the items it installs with it: "checkfu/uicontext/button" or "https://uicontext.com/r/button.json" */
 	readonly registryDependencies?: ReadonlyArray<string>
 }
 interface LockItem {
@@ -75,7 +75,7 @@ const record = async (cwd: string, ref: string, names: ReadonlyArray<string>, re
 	for (const name of installed) {
 		const item = items.find((candidate) => candidate.name === name) ?? fail(`No item named ${name} in the registry at ${ref}.`)
 		for (const dependency of item.registryDependencies ?? []) {
-			const needed = dependency.slice(dependency.lastIndexOf("/") + 1)
+			const needed = dependency.slice(dependency.lastIndexOf("/") + 1).replace(/\.json$/u, "")
 			if (!installed.includes(needed)) installed.push(needed)
 		}
 		const files: Record<string, string> = {}

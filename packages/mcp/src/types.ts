@@ -80,7 +80,7 @@ export type SetupBlock = GuideBlock
 export interface McpIndex {
 	readonly site: string
 	readonly registry: string
-	/** the CLI every install command runs: `npx <cli> add <registry>/<name>` */
+	/** the CLI every install command runs: `npx <cli> add <registry>/<name>.json` */
 	readonly cli: string
 	readonly categories: ReadonlyArray<Category>
 	readonly pieces: ReadonlyArray<Piece>
