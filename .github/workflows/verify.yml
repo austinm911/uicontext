@@ -10,9 +10,11 @@ permissions:
   contents: read
 
 # a new push to a pull request stops its older run, so stale runs don't hold runners; runs on main all finish
+# A newer commit on the same branch or pull request replaces the older run: only the newest main
+# can deploy, and the org's runners are shared.
 concurrency:
-  group: verify-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: verify-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 # Every check runs side by side where it can: the site is built once, from the pieces' sizes measured in
 # three jobs, and the jobs that load it share that build.
