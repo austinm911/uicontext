@@ -23,7 +23,7 @@ async () => {
 
 	// each live app and the window it is drawn in; a card showing a still of its app isn't live
 	const windows = [...document.querySelectorAll(".stage-window, .app-card-window, .starter-viewport")]
-	const islands = windows.flatMap((frame) => {
+	const measure = () => windows.flatMap((frame) => {
 		const app = frame.querySelector("[data-app-island]") ?? frame.firstElementChild
 		if (app === null || frame.querySelector("[data-app-still]") !== null) return []
 		const view = frame.getBoundingClientRect()
@@ -35,6 +35,10 @@ async () => {
 		})
 		return [{ name: label(app), window: box(frame), app: box(app), textInWindow: texts.length }]
 	})
+
+	// an app may draw its content a moment after it comes to life
+	await until(() => measure().every(({ textInWindow }) => textInWindow > 0), 10_000)
+	const islands = measure()
 
 	// text that must be on the first screen: the page's heading, or a preview's way back
 	const inApp = ".stage-window, .app-card-window, .starter-viewport, .block-demo, [data-app-island]"
