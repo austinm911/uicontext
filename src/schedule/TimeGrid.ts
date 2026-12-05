@@ -8,6 +8,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { makeRequestNonce } from "../kit/RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
+import { Spoken } from "../Spoken.ts"
 import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
@@ -657,7 +658,7 @@ const styles = stylex.create({
 	},
 	stripDot: { inlineSize: 4, blockSize: 4, borderRadius: corner.pill, backgroundColor: "transparent" },
 	stripDotOn: { backgroundColor: color.faint },
-	todayNumber: { backgroundColor: { default: color.danger, [HOVER]: color.danger }, color: "#fff" },
+	todayNumber: { backgroundColor: { default: color.danger, [HOVER]: color.danger }, color: color.panel },
 	pastDay: { color: color.faint },
 	allDay: { position: "relative", display: "grid", gridColumn: "2", minWidth: 0, paddingBlock: space.xxs, gap: space.xxs },
 	allDayGutter: {
@@ -694,7 +695,7 @@ const styles = stylex.create({
 		position: "absolute", insetInlineEnd: space.sm, transform: "translateY(-50%)", display: "flex", gap: space.xs,
 		fontSize: 10, color: color.faint, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", lineHeight: 1,
 	},
-	secondLabel: { color: color.faint, opacity: 0.75 },
+	secondLabel: { color: color.faint },
 	columns: {
 		position: "relative", gridColumn: "2", display: "grid", minWidth: 0, touchAction: "pan-y", userSelect: "none", WebkitUserSelect: "none",
 		cursor: { default: "default", ":is([data-tg-dragging])": "grabbing" }, WebkitTouchCallout: "none",
@@ -1112,7 +1113,8 @@ export const TimeGrid = Html.component({
 					const d = epochDay(day) * DAY_MS
 					return h.button.key(day).attrs({
 						type: "button",
-						"aria-label": `${dayName(props, day)}${day === today ? ", today" : ""}${props.view === "day" ? "" : ". Show the day"}`,
+						// named by what it shows ("Mon 7"), so voice control can say it; the full date is its description
+						title: `${dayName(props, day)}${props.view === "day" ? "" : ". Show the day"}`,
 						"aria-current": day === today ? "date" : undefined,
 						...sx(styles.dayHead, day < today && styles.pastDay),
 					}).on("click", TimeGridMessage.ClickedDayHeader({ date: day })).children(
@@ -1135,14 +1137,13 @@ export const TimeGrid = Html.component({
 						type: "button",
 						tabindex: "-1",
 						"data-tg-occurrence": o.id,
-						"aria-label": describe(props, o),
 						"aria-expanded": selected === o.id ? "true" : undefined,
 						...sx(styles.bar, tints[o.color ?? "blue"], b.continuesBefore && styles.barCutStart, b.continuesAfter && styles.barCutEnd,
 							selected === o.id && styles.eventSelected, o.response === "declined" && styles.eventDeclined,
 							place.area(`${b.from + 1} / ${b.to + 2}`, `${b.lane + 1}`)),
 					}).on("click", TimeGridMessage.ClickedEvent({ occurrence: o.id }))
 						.on("keydown", ({ key }) => (key === "Enter" || key === " " ? TimeGridMessage.ClickedEvent({ occurrence: o.id }) : undefined), { preventDefault: true })
-						.children(o.title === "" ? "Untitled event" : o.title)
+						.children(...Spoken(h, describe(props, o), o.title === "" ? "Untitled event" : o.title))
 				}),
 				hiddenByDay.map((n, i) => n > 0 && h.button.key(`more-${days[i]}`).attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more, place.area(`${i + 1}`, `${shownLanes + 1}`)) })
 					.on("click", TimeGridMessage.ToggledAllDay()).children(`${n} more`)),
@@ -1174,7 +1175,6 @@ export const TimeGrid = Html.component({
 					// as tall as its time: a short event can't grow without lying about when it is
 					"data-small-target": "sized by its duration",
 					"data-tg-movable": movable ? "true" : "false",
-					"aria-label": describe(props, o),
 					"aria-expanded": selected === o.id ? "true" : undefined,
 					"aria-busy": isPending ? "true" : undefined,
 					"aria-keyshortcuts": movable ? "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Shift+ArrowUp Shift+ArrowDown Delete" : undefined,
@@ -1193,21 +1193,21 @@ export const TimeGrid = Html.component({
 						!ctrl && !meta && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Delete", "Backspace"].includes(key)
 							? TimeGridMessage.PressedEventKey({ occurrence: o.id, key, shift, alt })
 							: undefined, { preventDefault: true })
-					.children(
-						short
-							? h.span.attrs(sx(styles.eventOneLine)).children(
+					.children(...Spoken(h, describe(props, o),
+						...(short
+							? [h.span.attrs(sx(styles.eventOneLine)).children(
 								h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? "Untitled event" : o.title),
 								h.span.attrs(sx(styles.eventOneTime)).children(p.continuesBefore ? "" : timeLabel.format(millis(o.start))),
-							)
+							)]
 							: [
 								h.span.key("t").attrs(sx(styles.eventTitle, clamps[lines])).children(o.title === "" ? "Untitled event" : o.title, o.repeats === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.repeatMark) }).children("↻")),
 								h.span.key("w").attrs(sx(styles.eventLine)).children(time),
 								height >= 75 && o.location !== undefined && h.span.key("l").attrs(sx(styles.eventLine)).children(o.location),
-							],
+							]),
 						// a short event is all grip, for moving; its length changes from the keys or the editor
 						movable && editable && !tiny && !p.continuesBefore && h.span.attrs({ "data-tg-handle": "start", "aria-hidden": "true", ...sx(styles.handle, styles.handleStart) }),
 						movable && editable && !tiny && !p.continuesAfter && h.span.attrs({ "data-tg-handle": "end", "aria-hidden": "true", ...sx(styles.handle, styles.handleEnd) }),
-					)
+					))
 			}
 
 			const nowMinute = clockMinutes(nowMs, zone)

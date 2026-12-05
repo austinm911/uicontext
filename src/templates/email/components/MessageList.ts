@@ -8,6 +8,7 @@ import { laterTime, listTime } from "./format.ts"
 import { linkMarker, rowMarker } from "./mail.stylex.ts"
 import { LabelChip, MailIcon, type MailIconName } from "./parts.ts"
 import { formatNumber } from "../../../domain/Format.ts"
+import { Spoken } from "../../../Spoken.ts"
 
 // The rows of a mailbox: who wrote, the subject and the start of the newest message, when, and
 // what's attached, starred or labeled. Unread rows are heavier. One row is the cursor (j/k move it)
@@ -161,8 +162,8 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 				),
 				h.a.attrs({
 					href: options.href(t.id), "data-row": t.id, tabindex: t.id === tabStop ? "0" : "-1", "aria-current": t.id === open ? "true" : undefined,
-					"aria-label": rowLabel(t, now), ...sx(styles.link, linkMarker),
-				}).on("focus", options.onFocus(t.id)).children(
+					...sx(styles.link, linkMarker),
+				}).on("focus", options.onFocus(t.id)).children(...Spoken(h, rowLabel(t, now),
 					h.span.attrs(sx(styles.top)).children(
 						h.span.attrs(sx(styles.who)).children(
 							h.span.attrs(sx(styles.from, t.unread && styles.strong)).children(highlight(h, sendersText(t), marks)),
@@ -182,7 +183,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 							LabelChip(h, chips[0]!),
 							chips.length > 1 && h.span.attrs(sx(styles.countBadge)).children(`+${chips.length - 1}`)),
 					),
-				),
+				)),
 				h.button.attrs({ type: "button", tabindex: "-1", "aria-pressed": `${t.starred}`, "aria-label": t.starred ? "Remove star" : "Star", ...sx(styles.star, t.starred && styles.starOn) })
 					.on("click", options.onStar(t.id, !t.starred)).children(MailIcon(h, "star", 16, t.starred)),
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.actions) }).children(
@@ -196,7 +197,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 	}
 	// one flat list of keyed rows, each group's heading before its rows
 	return options.groups.flatMap((g) => g.rows.length === 0 ? [] : [
-		...(g.label === null ? [] : [h.li.key(`group-${g.key}`).attrs({ role: "presentation", ...sx(styles.group) }).children(g.label)]),
+		...(g.label === null ? [] : [h.li.key(`group-${g.key}`).attrs(sx(styles.group)).children(g.label)]),
 		...g.rows.map(row),
 	])
 }
