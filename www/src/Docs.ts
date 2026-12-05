@@ -37,6 +37,7 @@ export const docPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
 	{ href: "/docs/updating", label: "Updating" },
+	{ href: "/docs/tailwind", label: "Tailwind" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: componentIndex, label: "Components" },
 ] as const
