@@ -147,6 +147,7 @@ export const ScatterChart = Html.component({
 			}
 			const at = order.findIndex((p) => p.key === $.model.active)
 			// Up and Down move along the same reading order, so every arrow does something
+			// physical arrows: the x axis runs left to right in every direction (the plot is drawn ltr), and Up reads on like Right
 			const mapped = key === "ArrowUp" ? "ArrowRight" : key === "ArrowDown" ? "ArrowLeft" : key
 			const next = stepFor(mapped, at === -1 ? null : at, order.length)
 			const target = next === undefined ? undefined : order[next]

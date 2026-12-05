@@ -2,6 +2,7 @@ import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
+import { formatCount } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 
@@ -159,12 +160,12 @@ const styles = stylex.create({
 	},
 	padInvalid: { borderColor: color.danger },
 	padDisabled: { opacity: 0.55 },
-	surface: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", touchAction: "none", cursor: "crosshair", display: "block" },
+	surface: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", touchAction: "none", cursor: "crosshair", display: "block", direction: "ltr" },
 	ink: { fill: "none", stroke: color.fg, strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" },
 	line: { stroke: color.lineStrong, strokeWidth: 1 },
 	sign: { fill: color.faint, fontSize: 14, fontFamily: font.sans },
 	nameUnder: { fill: color.muted, fontSize: 13, fontFamily: font.sans },
-	typed: { fill: color.fg, fontSize: 64, fontFamily: "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive", fontStyle: "italic" },
+	typed: { fill: color.fg, fontSize: 64, fontFamily: "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive", fontStyle: "italic", unicodeBidi: "plaintext" },
 	input: {
 		boxSizing: "border-box",
 		inlineSize: "100%",
@@ -254,10 +255,9 @@ export const SignaturePad = Html.component({
 				h.svg
 					.attrs({
 						viewBox: `0 0 ${W} ${H}`,
-						direction: "ltr",
 						preserveAspectRatio: "none",
 						role: "img",
-						"aria-label": empty ? `${props.label}: not signed` : model.mode === "type" ? `${props.label}: typed, ${model.text.trim()}` : `${props.label}: drawn, ${model.strokes.length} ${model.strokes.length === 1 ? "stroke" : "strokes"}`,
+						"aria-label": empty ? `${props.label}: not signed` : model.mode === "type" ? `${props.label}: typed, ${model.text.trim()}` : `${props.label}: drawn, ${formatCount(model.strokes.length, "stroke")}`,
 						...sx(styles.surface),
 					})
 					.onMount(TrackPen({}).pipe(Mount.map((event) => Message.Pen({ event }))))
@@ -266,7 +266,7 @@ export const SignaturePad = Html.component({
 						h.svgText.attrs({ x: "40", y: "142", ...sx(styles.sign) }).children("×"),
 						props.name === undefined ? null : h.svgText.attrs({ x: "40", y: "174", ...sx(styles.nameUnder) }).children(props.name),
 						model.mode === "type"
-							? h.svgText.attrs({ x: String(W / 2), y: "136", "text-anchor": "middle", dir: "auto", ...(model.text.length > 16 ? { textLength: "520", lengthAdjust: "spacingAndGlyphs" } : {}), ...sx(styles.typed) }).children(model.text)
+							? h.svgText.attrs({ x: String(W / 2), y: "136", "text-anchor": "middle", ...(model.text.length > 16 ? { textLength: "520", lengthAdjust: "spacingAndGlyphs" } : {}), ...sx(styles.typed) }).children(model.text)
 							: h.path.attrs({ d: signaturePath(model.strokes), "vector-effect": "non-scaling-stroke", ...sx(styles.ink) }),
 						empty && model.mode === "draw" ? h.svgText.attrs({ x: String(W / 2), y: "100", "text-anchor": "middle", ...sx(styles.sign) }).children("Sign here") : null,
 					),

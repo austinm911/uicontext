@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { formatCount } from "../domain/Format.ts"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, corner, font, motion, space } from "../tokens.stylex.ts"
@@ -217,7 +218,7 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 			}),
 		),
 		h.div.attrs(sx(styles.foot)).children(
-			h.span.children(`${tiles.length} ${tiles.length === 1 ? "part" : "parts"}`),
+			h.span.children(formatCount(tiles.length, "part")),
 			h.span.children(`Total ${formatValue(total, options.format, options.locale)}`),
 		),
 	)
