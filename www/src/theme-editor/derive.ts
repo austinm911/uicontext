@@ -112,6 +112,17 @@ const strengthen = (line: string, surface: string, k: number) => {
 
 const grayTokens = ["app", "panel", "raised", "overlay", "hover", "selected", "line", "lineStrong", "controlLine", "fg", "muted", "faint", "neutral", "focusRing"] as const
 
+/** The language's own neutrals: set by hand, not from a gray family. */
+export const ownGrays = (spec: ThemeSpec): string | null =>
+	spec.language !== "default" && spec.overrides.some((o) => (grayTokens as ReadonlyArray<string>).includes(o.token)) ? themes[spec.language].label : null
+
+/** Picks a gray family. A language sets its neutrals by hand, so those give way to the family. */
+export const withGray = (spec: ThemeSpec, gray: ThemeSpec["gray"]): ThemeSpec => ({
+	...spec,
+	gray,
+	overrides: spec.overrides.filter((o) => !(grayTokens as ReadonlyArray<string>).includes(o.token)),
+})
+
 /** Dark mode's accent from light mode's: a gray inverts, a color lightens until it reads on dark surfaces. */
 export const autoDarkAccent = (accent: string, surfaces: ReadonlyArray<string>) => {
 	const o = toOklch(accent)
