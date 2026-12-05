@@ -7,7 +7,7 @@ import { color, corner, font, space, stroke } from "../../../../src/tokens.style
 const styles = stylex.create({
 	feed: { inlineSize: "min(100%, 30rem)", blockSize: 380, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	day: { margin: 0, padding: 0, listStyle: "none" },
-	message: { display: "grid", gap: 2, paddingBlock: space.sm },
+	message: { display: "grid", gap: space.xxs, paddingBlock: space.sm },
 	top: { display: "flex", gap: space.sm, alignItems: "baseline", fontSize: font.sm },
 	name: { fontWeight: 600 },
 	time: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },

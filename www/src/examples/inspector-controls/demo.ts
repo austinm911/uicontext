@@ -5,8 +5,9 @@ import { Schema } from "effect"
 import { AlignBar, AlignmentGrid, InspectorSection, PaddingBox, type PaddingSide, PaintList, SizingControl } from "../../../../src/canvas/Inspector.ts"
 import { Layout, Paint, Sizing } from "../../../../src/canvas/Scene.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { corner, space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ panel: { inlineSize: "min(100%, 272px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: 12, overflow: "hidden" } })
+const styles = stylex.create({ panel: { inlineSize: "min(100%, 272px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: corner.card, overflow: "hidden" } })
 
 const Align = Schema.Literals(["start", "center", "end"])
 const Message = UiSchema.TaggedEnum({
@@ -31,7 +32,7 @@ export const CardPanel = Html.component({
 	message: Message,
 }).make({
 	init: () => ({
-		layout: { direction: "row" as const, gap: 12, padding: [16, 20, 16, 20] as const, alignX: "start" as const, alignY: "center" as const },
+		layout: { direction: "row" as const, gap: space.lg, padding: [16, 20, 16, 20] as const, alignX: "start" as const, alignY: "center" as const },
 		w: "fill" as const, h: "hug" as const, fills: [{ id: "f1", color: "#FFFFFF", token: "color/bg" }], open: null, next: 2,
 	}),
 	update: {

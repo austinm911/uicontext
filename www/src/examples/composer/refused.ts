@@ -5,9 +5,10 @@ import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 20, inlineSize: "min(100%, 34rem)" },
+	stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 34rem)" },
 })
 
 const Message = UiSchema.TaggedEnum({

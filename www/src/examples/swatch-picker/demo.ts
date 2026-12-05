@@ -10,7 +10,7 @@ const styles = stylex.create({
 	fill: (fill: string) => ({ backgroundColor: fill }),
 	card: { display: "grid", gap: space.lg, inlineSize: "min(100%, 22rem)", padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	preview: { display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm },
-	label: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: 2, paddingInline: space.sm, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontWeight: 500 },
+	label: { display: "inline-flex", alignItems: "center", gap: space.xs, paddingBlock: space.xxs, paddingInline: space.sm, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontWeight: 500 },
 	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill },
 })
 

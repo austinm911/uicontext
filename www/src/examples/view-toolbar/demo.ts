@@ -11,6 +11,7 @@ import { Item, Value } from "../../../../src/Property.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // One View in the model, passed to the toolbar and to the record view under it. Every record view
 // takes the same `records`, `fields` and `view`, so switching the layout is swapping the component.
@@ -32,7 +33,7 @@ const savedViews: ReadonlyArray<SavedView> = [
 ]
 
 const styles = stylex.create({
-	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 },
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg },
 	frame: { blockSize: 420, inlineSize: "100%" },
 })
 

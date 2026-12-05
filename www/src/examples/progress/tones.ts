@@ -3,8 +3,9 @@ import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "../../../../src/domain/Format.ts"
 import { Progress } from "../../../../src/Progress.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ stack: { display: "grid", gap: 20, inlineSize: "min(100%, 26rem)" } })
+const styles = stylex.create({ stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 26rem)" } })
 
 // a plan's limits: quiet while there's room, then a warning, then the limit reached
 export const PlanLimits = <M>(h: Html.H<M>) =>

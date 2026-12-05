@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Toggle } from "../../../../src/Toggle.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	bar: { display: "flex", gap: 4 },
+	bar: { display: "flex", gap: space.xs },
 })
 
 const Mark = Schema.Literals(["bold", "italic", "code"])

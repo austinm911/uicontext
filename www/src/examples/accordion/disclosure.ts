@@ -5,8 +5,9 @@ import { Schema } from "effect"
 import { Disclosure } from "../../../../src/Accordion.ts"
 import { FormField, Input } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ form: { display: "grid", gap: 16, inlineSize: "min(100%, 26rem)" }, more: { display: "grid", gap: 16 } })
+const styles = stylex.create({ form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 26rem)" }, more: { display: "grid", gap: space.xl } })
 
 const Message = UiSchema.TaggedEnum({ ToggledAdvanced: { open: Schema.Boolean } })
 

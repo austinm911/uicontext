@@ -2,11 +2,12 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { PageTitle } from "../../../../src/PageTitle.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // A page shared with a guest: `can: []` shows the title as a heading, with no buttons to change the
 // icon or the cover.
 
-const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: 24 } })
+const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: space.xxl } })
 
 export const SharedPolicy = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(

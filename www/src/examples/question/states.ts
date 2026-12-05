@@ -3,9 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Ask } from "../../../../src/Ask.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 16, inlineSize: "min(100%, 32rem)" },
+	stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 32rem)" },
 })
 
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }

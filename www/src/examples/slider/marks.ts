@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Slider } from "../../../../src/Slider.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 8, inlineSize: "min(100%, 24rem)" },
+	stack: { display: "grid", gap: space.md, inlineSize: "min(100%, 24rem)" },
 	saved: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

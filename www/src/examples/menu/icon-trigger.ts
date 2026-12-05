@@ -11,7 +11,7 @@ const styles = stylex.create({
 	row: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, color: color.fg },
 	divider: { borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	muted: { color: color.muted },
-	stack: { display: "grid", justifyItems: "center", gap: 12, inlineSize: "100%" },
+	stack: { display: "grid", justifyItems: "center", gap: space.lg, inlineSize: "100%" },
 	status: { margin: 0, fontSize: font.sm },
 })
 

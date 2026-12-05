@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Slider } from "../../../../src/Slider.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ stack: { display: "grid", gap: 28, inlineSize: "min(100%, 24rem)" } })
+const styles = stylex.create({ stack: { display: "grid", gap: space.xxl, inlineSize: "min(100%, 24rem)" } })
 
 const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 })
 

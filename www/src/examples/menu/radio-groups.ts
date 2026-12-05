@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Menu } from "../../../../src/Menu.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", justifyItems: "center", gap: 12 },
+	stack: { display: "grid", justifyItems: "center", gap: space.lg },
 	status: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

@@ -6,8 +6,9 @@ import { answerCanvas, CanvasState, canvasState } from "../../../../src/canvas/E
 import { CanvasTool, CanvasViewport, CanvasViewportEvents } from "../../../../src/canvas/Viewport.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { habitScreens } from "../_shared/canvas.ts"
+import { corner } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ stage: { blockSize: 560, inlineSize: "100%", borderRadius: 12, overflow: "hidden" } })
+const styles = stylex.create({ stage: { blockSize: 560, inlineSize: "100%", borderRadius: corner.card, overflow: "hidden" } })
 
 const Message = UiSchema.TaggedEnum({ RequestedCanvas: { event: CanvasViewportEvents } })
 

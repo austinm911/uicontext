@@ -4,12 +4,13 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { PageTitle } from "../../../../src/PageTitle.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // An image cover: "Reposition" turns the cover into a slider. Drag the image, or use the arrow keys,
 // then save; the app keeps `coverPosition` with the page. "Change cover" also takes a pasted image
 // link, and the icon picker filters by name ("map", "rocket") and moves with the arrow keys.
 
-const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: 24 } })
+const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: space.xxl } })
 
 // a tall drawing of hills, so there's something to move; an app passes its own image address
 const hills = `data:image/svg+xml,${encodeURIComponent(

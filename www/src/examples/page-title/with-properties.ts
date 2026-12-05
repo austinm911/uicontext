@@ -5,10 +5,11 @@ import { Schema } from "effect"
 import { PageTitle } from "../../../../src/PageTitle.ts"
 import type { Property } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // A page that is a record of a database: its fields show under the title, read-only.
 
-const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: 24 } })
+const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: space.xxl } })
 
 const fields: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [{ value: "draft", label: "Draft", tone: "gray" }, { value: "review", label: "In review", tone: "orange" }] },

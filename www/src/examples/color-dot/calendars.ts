@@ -7,7 +7,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	list: { display: "grid", gap: 2, inlineSize: "min(100%, 16rem)", margin: 0, padding: 0, listStyle: "none" },
+	list: { display: "grid", gap: space.xxs, inlineSize: "min(100%, 16rem)", margin: 0, padding: 0, listStyle: "none" },
 	toggle: {
 		display: "flex",
 		alignItems: "center",

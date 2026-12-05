@@ -5,11 +5,11 @@ import { Schema } from "effect"
 import { ArtifactCard, ArtifactViewer } from "../../../../src/Artifact.ts"
 import { Sheet } from "../../../../src/Sheet.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { artifacts, forge } from "./artifacts.ts"
 
 const styles = stylex.create({
-	reply: { display: "grid", gap: 10, inlineSize: "min(100%, 30rem)" },
+	reply: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },
 	text: { margin: 0, fontSize: font.base, lineHeight: 1.55, color: color.fg },
 })
 

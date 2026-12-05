@@ -4,11 +4,12 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { PageTitle } from "../../../../src/PageTitle.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // A page's header: hover it to change or remove the icon and the cover, and edit the title in place.
 // Clear the title and "Untitled" shows in its place.
 
-const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: 24 } })
+const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: space.xxl } })
 
 const Message = UiSchema.TaggedEnum({
 	EditedTitle: { title: Schema.String },

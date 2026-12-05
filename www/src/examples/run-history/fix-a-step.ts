@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { RunDetail, type RunStep, type RunSummary } from "../../../../src/Runs.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: 12 },
+	frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: space.lg },
 	said: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

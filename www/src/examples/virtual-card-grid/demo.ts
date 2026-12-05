@@ -23,7 +23,7 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 	},
 	image: (tone: string) => ({ minBlockSize: 0, backgroundImage: `linear-gradient(160deg, color-mix(in srgb, ${tone} 35%, white), ${tone})` }),
-	meta: { display: "grid", gap: 2, paddingBlock: space.sm, paddingInline: space.md },
+	meta: { display: "grid", gap: space.xxs, paddingBlock: space.sm, paddingInline: space.md },
 	name: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	detail: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	button: {

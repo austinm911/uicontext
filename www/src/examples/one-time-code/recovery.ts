@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema } from "effect"
 import { OneTimeCode } from "../../../../src/OneTimeCode.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ stack: { display: "grid", gap: 28 } })
+const styles = stylex.create({ stack: { display: "grid", gap: space.xxl } })
 
 const Message = UiSchema.TaggedEnum({ UpdatedCode: { field: Schema.String, code: Schema.Redacted(Schema.String) } })
 

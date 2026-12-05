@@ -8,12 +8,13 @@ import { FieldEditor } from "../../../../src/FieldEditor.ts"
 import { Property } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields } from "../_shared/issues.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // The app decides. Here it accepts changes to Status but refuses to delete it, because the team's
 // board is grouped by it; the editor stays open and shows the reason.
 
 const styles = stylex.create({
-	row: { display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" },
+	row: { display: "flex", flexWrap: "wrap", gap: space.md, justifyContent: "center" },
 })
 
 const Message = UiSchema.TaggedEnum({

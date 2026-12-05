@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { type FileVersion, VersionHistory } from "../../../../src/canvas/VersionHistory.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { corner } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ panel: { inlineSize: "min(100%, 300px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: 12 } })
+const styles = stylex.create({ panel: { inlineSize: "min(100%, 300px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: corner.card } })
 
 const now = "2026-11-30T13:45:00.000Z"
 const ago = (minutes: number) => new Date(Date.parse(now) - minutes * 60_000).toISOString()

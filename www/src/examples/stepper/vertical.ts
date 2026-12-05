@@ -5,10 +5,11 @@ import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { Stepper } from "../../../../src/Stepper.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { inlineSize: "min(100%, 28rem)" },
-	content: { display: "grid", gap: 10, justifyItems: "start" },
+	content: { display: "grid", gap: space.md, justifyItems: "start" },
 })
 
 const steps = [

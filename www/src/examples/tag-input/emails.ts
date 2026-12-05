@@ -6,8 +6,9 @@ import { Button } from "../../../../src/Button.ts"
 import { formatCount } from "../../../../src/domain/Format.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { TagInput } from "../../../../src/TagInput.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ form: { display: "grid", gap: 12, justifyItems: "start", inlineSize: "min(100%, 30rem)" }, field: { inlineSize: "100%" } })
+const styles = stylex.create({ form: { display: "grid", gap: space.lg, justifyItems: "start", inlineSize: "min(100%, 30rem)" }, field: { inlineSize: "100%" } })
 
 const Message = UiSchema.TaggedEnum({ RequestedInvitees: { tags: Schema.Array(Schema.String) } })
 

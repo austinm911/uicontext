@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Search, SearchAnswer, type SearchResult } from "../../../../src/Search.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 // A pretend workspace: results arrive after 300 ms (standing in for the app's search request),
 // sources filter them, recent searches are kept, and the AI answer streams in with its sources.
@@ -99,8 +99,8 @@ const fullAnswer =
 	"Sign-in changes need a **security review** before release [1]. The fix for the redirect loop is waiting on that review, which Ana asked for before Friday [2]."
 
 const styles = stylex.create({
-	box: { display: "grid", gap: 12, inlineSize: "min(100%, 680px)" },
-	opened: { margin: 0, minBlockSize: "1.4em", fontSize: 13, color: color.muted },
+	box: { display: "grid", gap: space.lg, inlineSize: "min(100%, 680px)" },
+	opened: { margin: 0, minBlockSize: "1.4em", fontSize: font.sm, color: color.muted },
 })
 
 export const WorkspaceSearch = Html.component({

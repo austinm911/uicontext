@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { NumberInput } from "../../../../src/NumberInput.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	grid: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, inlineSize: "min(100%, 18rem)" },
+	grid: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.lg, inlineSize: "min(100%, 18rem)" },
 	note: { gridColumnStart: "1", gridColumnEnd: "-1", margin: 0, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 })
 

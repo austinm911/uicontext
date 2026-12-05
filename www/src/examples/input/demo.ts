@@ -5,9 +5,10 @@ import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { FormField, Input, Select, Textarea } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	form: { display: "grid", gap: 16, inlineSize: "min(100%, 24rem)", justifyItems: "start" },
+	form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 24rem)", justifyItems: "start" },
 	field: { justifySelf: "stretch" },
 })
 

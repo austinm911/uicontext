@@ -2,12 +2,12 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 8, justifyItems: "start" },
+	stack: { display: "grid", gap: space.md, justifyItems: "start" },
 	// a row per emphasis; on a narrow screen its buttons wrap under the label
-	row: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 6 },
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: space.md, rowGap: space.sm },
 	label: { inlineSize: "4.5rem", color: color.muted, fontSize: font.sm },
 })
 

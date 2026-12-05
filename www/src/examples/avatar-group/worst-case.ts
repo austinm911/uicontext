@@ -2,12 +2,12 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AvatarGroup } from "../../../../src/Avatar.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { ada, workspace, worstPeople } from "../_shared/people.ts"
 
 const styles = stylex.create({
-	rows: { display: "grid", gap: 20 },
-	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 },
+	rows: { display: "grid", gap: space.xl },
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xl },
 	label: { inlineSize: "7rem", color: color.muted, fontSize: font.sm },
 })
 

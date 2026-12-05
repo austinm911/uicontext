@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FormField, Select } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	form: { display: "grid", gap: 12, inlineSize: "min(100%, 22rem)" },
+	form: { display: "grid", gap: space.lg, inlineSize: "min(100%, 22rem)" },
 	note: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

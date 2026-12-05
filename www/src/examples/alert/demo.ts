@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Callout } from "../../../../src/Callout.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ stack: { display: "grid", gap: 12, inlineSize: "min(100%, 30rem)" } })
+const styles = stylex.create({ stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 30rem)" } })
 
 // a neutral callout is a quiet status; a danger one is an alert, announced at once
 export const ConnectionNotes = <M>(h: Html.H<M>) =>

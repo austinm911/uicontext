@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 },
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg },
 	caption: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

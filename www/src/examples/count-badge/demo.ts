@@ -6,7 +6,7 @@ import { color, corner, density, font, space } from "../../../../src/tokens.styl
 
 const styles = stylex.create({
 	nav: { inlineSize: "min(100%, 16rem)" },
-	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none" },
+	list: { display: "grid", gap: space.xxs, margin: 0, padding: 0, listStyle: "none" },
 	link: {
 		display: "flex",
 		alignItems: "center",

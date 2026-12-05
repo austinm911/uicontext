@@ -2,10 +2,10 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { RouteNav } from "../../../../src/RouteNav.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color } from "../../../../src/tokens.stylex.ts"
+import { color, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	bar: { inlineSize: "min(100%, 40rem)", paddingBlockEnd: 8, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	bar: { inlineSize: "min(100%, 40rem)", paddingBlockEnd: space.md, borderBlockEndWidth: 1, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 })
 
 // real links: the app's router follows them, and the current page is marked for screen readers

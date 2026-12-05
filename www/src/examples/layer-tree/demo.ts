@@ -7,8 +7,9 @@ import { CanvasChange } from "../../../../src/canvas/Scene.ts"
 import { LayerTree } from "../../../../src/canvas/LayerTree.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { habitScreens } from "../_shared/canvas.ts"
+import { corner } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ panel: { blockSize: 420, inlineSize: "min(100%, 260px)", display: "flex", flexDirection: "column", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: 12 } })
+const styles = stylex.create({ panel: { blockSize: 420, inlineSize: "min(100%, 260px)", display: "flex", flexDirection: "column", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: corner.card } })
 
 const Message = UiSchema.TaggedEnum({ RequestedSelect: { ids: Schema.Array(Schema.String) }, RequestedChange: { changes: Schema.Array(CanvasChange) } })
 

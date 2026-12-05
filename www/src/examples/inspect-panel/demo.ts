@@ -5,8 +5,9 @@ import { Schema } from "effect"
 import { type CodeFormat, InspectPanel } from "../../../../src/canvas/InspectPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { habitScreens } from "../_shared/canvas.ts"
+import { corner } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ panel: { inlineSize: "min(100%, 300px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: 12 } })
+const styles = stylex.create({ panel: { inlineSize: "min(100%, 300px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: corner.card } })
 
 const Message = UiSchema.TaggedEnum({ PickedFormat: { format: Schema.Literals(["css", "jsx"]) } })
 

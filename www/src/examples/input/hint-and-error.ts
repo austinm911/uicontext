@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FormField, Input } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	form: { display: "grid", gap: 16, inlineSize: "min(100%, 22rem)" },
+	form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 22rem)" },
 })
 
 const Message = UiSchema.TaggedEnum({ ChangedHandle: { handle: Schema.String } })

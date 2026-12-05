@@ -2,9 +2,10 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { FormField, Input, Textarea } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	form: { display: "grid", gap: 16, inlineSize: "min(100%, 22rem)" },
+	form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 22rem)" },
 })
 
 export const LockedFields = <M>(h: Html.H<M>) =>

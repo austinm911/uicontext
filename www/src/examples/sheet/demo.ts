@@ -13,7 +13,7 @@ const styles = stylex.create({
 	stack: { display: "flex", flexDirection: "column", gap: space.lg },
 	group: { display: "flex", flexDirection: "column", gap: space.xxs },
 	legend: { margin: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 500, color: color.fg },
-	center: { display: "grid", justifyItems: "center", gap: 12 },
+	center: { display: "grid", justifyItems: "center", gap: space.lg },
 	status: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

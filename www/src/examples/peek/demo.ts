@@ -7,7 +7,7 @@ import { RecordList } from "../../../../src/RecordList.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
 
 // Peek is built into RecordList, Board and Data Grid: Space on a focused row, or the eye on a hovered row,
@@ -16,7 +16,7 @@ import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issue
 // back on the row it came from. Edits made in the sheet are the view's usual RequestedEdit.
 
 const styles = stylex.create({
-	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 },
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xl },
 	frame: { blockSize: 360, inlineSize: "100%" },
 	status: { margin: 0, color: color.muted, fontSize: font.sm },
 })

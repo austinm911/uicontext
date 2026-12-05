@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { AgentList, AgentRow } from "../../../../src/AgentList.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { agents } from "./agents.ts"
 
 export const example = {
@@ -15,7 +15,7 @@ export const example = {
 
 const Message = UiSchema.TaggedEnum({ PickedAgent: { agent: Schema.String } })
 
-const styles = stylex.create({ frame: { width: "min(100%, 22rem)", padding: 6, borderRadius: corner.card, backgroundColor: color.raised } })
+const styles = stylex.create({ frame: { width: "min(100%, 22rem)", padding: space.sm, borderRadius: corner.card, backgroundColor: color.raised } })
 
 export const ConsoleAgents = Html.component({
 	name: "ConsoleAgents",

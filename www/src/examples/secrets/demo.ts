@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema } from "effect"
 import { SecretField, SecretValues, ShownOnce, Vault, VaultItem } from "../../../../src/Secret.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: 16 } })
+const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: space.xl } })
 
 const Message = UiSchema.TaggedEnum({
 	Rotated: { id: Schema.String },
