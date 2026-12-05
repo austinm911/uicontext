@@ -20,7 +20,7 @@ export const WorkspaceSettingsNav = <M>(h: Html.H<M>) =>
 				{ id: "billing", label: "Billing", href: "#billing" },
 				{ id: "connections", label: "Connections", href: "#connections" },
 				{ id: "security", label: "Security", href: "#security" },
-				{ id: "audit-log", label: "Audit log", href: "#audit" },
+				{ id: "audit", label: "Audit log", href: "#audit" },
 			],
 		}),
 	)
