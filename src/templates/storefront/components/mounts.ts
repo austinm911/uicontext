@@ -36,14 +36,23 @@ export const TrackZoom = Mount.makeStream("Store.TrackZoom", {}, (node: HTMLElem
 					const y = ((event.clientY - box.top) / box.height) * 100
 					cancelAnimationFrame(frame)
 					frame = requestAnimationFrame(() => {
+						// the lens waits for the pointer to move: arriving from a click with it already there
+						// shows the whole picture first
+						node.style.setProperty("--zoom-scale", "2")
 						node.style.setProperty("--zoom-x", `${Math.max(0, Math.min(100, x)).toFixed(1)}%`)
 						node.style.setProperty("--zoom-y", `${Math.max(0, Math.min(100, y)).toFixed(1)}%`)
 					})
 				}
+				const leave = () => {
+					cancelAnimationFrame(frame)
+					node.style.removeProperty("--zoom-scale")
+				}
 				node.addEventListener("pointermove", move, { passive: true })
+				node.addEventListener("pointerleave", leave, { passive: true })
 				return () => {
 					cancelAnimationFrame(frame)
 					node.removeEventListener("pointermove", move)
+					node.removeEventListener("pointerleave", leave)
 				}
 			}),
 			(cleanup) => Effect.sync(cleanup),

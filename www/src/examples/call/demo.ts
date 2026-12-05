@@ -5,7 +5,8 @@ import { Schema } from "effect"
 import { Call, CallLayout } from "../../../../src/kit/Call.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, radius } from "../../../../src/tokens.stylex.ts"
-import { callers, now } from "../_shared/chat.ts"
+import { callers } from "../_shared/chat-call.ts"
+import { now } from "../_shared/chat.ts"
 
 const styles = stylex.create({
 	bar: { inlineSize: "min(100%, 17rem)" },
@@ -59,4 +60,4 @@ export const DesignReviewCall = Html.component({
 			})),
 })
 
-export const example = { title: "Call" }
+export const example = { title: "Call", uses: "domain" }

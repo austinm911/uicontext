@@ -360,16 +360,17 @@ const make = (initial: State, persist: boolean) => {
 					items.push({ id, kind: "mention", actor: personActor(m.actor), context: label, snippet: m.body, at: m.at, unread: !state.activityRead.includes(id),
 						href: parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}` })
 				}
+				// one row per message reacted to: "Mira Patel and 2 others reacted 👀 💯", not a row per person
 				if (m.actor.id === me.id) {
-					for (const r of m.reactions ?? []) {
-						for (const name of r.names ?? []) {
-							if (name === me.name) continue
-							const who = personByName(name)
-							if (who === undefined) continue
-							const id = `reaction:${m.id}:${r.emoji}:${who.id}`
-							items.push({ id, kind: "reaction", actor: { id: who.id, name: who.name, kind: who.kind }, emoji: r.emoji, context: label, snippet: m.body,
-								at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: `/c/${c.id}` })
-						}
+					const reacted = (m.reactions ?? []).flatMap((r) => (r.names ?? []).filter((name) => name !== me.name).map((name) => ({ emoji: r.emoji, who: personByName(name) })))
+						.filter((r) => r.who !== undefined)
+					const people = [...new Map(reacted.map((r) => [r.who!.id, r.who!])).values()]
+					const first = people[0]
+					if (first !== undefined) {
+						const id = `reaction:${m.id}`
+						items.push({ id, kind: "reaction", actor: { id: first.id, name: first.name, kind: first.kind }, emoji: [...new Set(reacted.map((r) => r.emoji))].join(" "),
+							...(people.length > 1 ? { others: people.length - 1 } : {}), context: label, snippet: m.body,
+							at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: `/c/${c.id}` })
 					}
 				}
 			}

@@ -17,4 +17,4 @@ export const DeploymentHeader = <M>(h: Html.H<M>) =>
 		actions: [Button(h, { variant: "outline" }).children("View logs"), Button(h).children("Deploy")],
 	})
 
-export const example = { title: "An environment" }
+export const example = { title: "An environment", uses: "compact-dashboard" }

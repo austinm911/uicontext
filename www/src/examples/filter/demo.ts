@@ -159,4 +159,5 @@ export const example = {
 	description:
 		"Switch views as tabs. Change the filter, sort or grouping and Save or Reset; rename, duplicate, share or delete a view from its menu.",
 	stage: "fill",
+	uses: "board list table",
 }
