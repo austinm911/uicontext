@@ -9,7 +9,7 @@ import { CopyButton } from "../../../../CopyButton.ts"
 import { Input, Select, Textarea } from "../../../../FormControls.ts"
 import { Prose } from "../../../../Prose.ts"
 import { EmptyState } from "../../../../States.ts"
-import { Skeleton, SkeletonList } from "../../../../Skeleton.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -152,7 +152,7 @@ export const ArticlePageNoDeps = Html.component({
 		const back = HelpdeskRoute.print(HelpdeskRoute.Articles())
 		const title = AsyncResult.isSuccess(result) ? (model.draft?.title ?? result.value.title) || "Untitled article" : "Article"
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 900 }).pipe(Mount.map((wide) => ArticlePageMessage.Resized({ wide })))).children(AsyncResult.match(result, {
-			onInitial: () => [PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: "Article" }] }), h.div.attrs(sx(styles.pane)).children(Skeleton(h, { label: "Loading article", shape: "text", count: 8 }))],
+			onInitial: () => [PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: "Article" }] }), h.div.attrs(sx(styles.pane)).children(SkeletonList(h, { label: "Loading article", shape: "text", count: 8 }))],
 			onFailure: () => [PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: "Not found" }] }),
 				EmptyState(h, { heading: "h2", title: "This article doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to the knowledge base")] })],
 			onSuccess: ({ value }) => Editor(h, value, model, h.props.now, title, back),

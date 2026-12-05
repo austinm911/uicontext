@@ -11,7 +11,7 @@ const styles = stylex.create({
 	said: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 
-const Message = UiSchema.TaggedEnum({ ChangedMenus: { state: MenubarState }, RequestedPick: { value: Schema.String }, Snapped: { checked: Schema.Boolean } })
+const Message = UiSchema.TaggedEnum({ ChangedMenus: { state: MenubarState }, Picked: { value: Schema.String }, Snapped: { checked: Schema.Boolean } })
 
 // a design tool's compact bar, framed, with one menu that can't be used yet
 export const CanvasMenus = Html.component({
@@ -22,7 +22,7 @@ export const CanvasMenus = Html.component({
 	init: () => ({ menus: menubarClosed, snap: true, said: "" }),
 	update: {
 		ChangedMenus: ($, { state }) => $.evolve({ menus: state }),
-		RequestedPick: ($, { value }) => $.evolve({ said: `${value}.` }),
+		Picked: ($, { value }) => $.evolve({ said: `${value}.` }),
 		Snapped: ($, { checked }) => $.evolve({ snap: checked, said: checked ? "Snapping to grid." : "Free placement." }),
 	},
 	view: (h, model) =>

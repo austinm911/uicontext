@@ -53,7 +53,9 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.app,
 	},
-	image: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", objectFit: "var(--tile-fit)" },
+	image: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", },
+	cover: { objectFit: "cover" },
+	contain: { objectFit: "contain" },
 	type: {
 		paddingBlock: 2,
 		paddingInline: space.sm,
@@ -131,10 +133,10 @@ export const ThumbnailTile = <M>(h: Html.H<M>, options: ThumbnailTileOptions<M>)
 	const [head, tail] = splitName(options.name)
 	const pressable = options.href !== undefined || options.onPress !== undefined
 	const inner = [
-		h.span.attrs(sx(styles.frame)).style({ "--tile-ratio": options.ratio ?? "4 / 3", "--tile-fit": options.fit ?? "cover" }).children(
+		h.span.attrs(sx(styles.frame)).style({ "--tile-ratio": options.ratio ?? "4 / 3" }).children(
 			options.image === undefined
 				? h.span.attrs({ "aria-hidden": "true", ...sx(styles.type) }).children(options.type ?? extension(options.name))
-				: h.img.attrs({ src: options.image.src, alt: options.image.alt ?? "", loading: "lazy", decoding: "async", ...sx(styles.image) }),
+				: h.img.attrs({ src: options.image.src, alt: options.image.alt ?? "", loading: "lazy", decoding: "async", ...sx(styles.image, styles[options.fit ?? "cover"]) }),
 			options.selected === true
 				? h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children(
 					h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 16 16", fill: "none" }).children(

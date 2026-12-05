@@ -34,13 +34,13 @@ const App = Html.component({
 		Composer(h, {
 			props: { label: "Message", outcome: model.outcome },
 			onEmit: {
-				Sent: ({ request, text }) => request === undefined ? undefined : Message.Submitted({ request, text }),
-				Attached: () => undefined,
+				RequestedSend: ({ request, text }) => request === undefined ? undefined : Message.Submitted({ request, text }),
+				RequestedAttach: () => undefined,
 				RequestedStop: () => undefined,
 				RequestedEditLast: () => undefined,
 				RequestedSchedule: () => undefined,
-				PickedShortcut: () => undefined,
-				Drafted: () => undefined,
+				RequestedPickShortcut: () => undefined,
+				RequestedDraft: () => undefined,
 			},
 		}),
 		h.output.attr("data-request", model.request ?? "").children(model.text),

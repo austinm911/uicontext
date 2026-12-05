@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Menubar, MenubarState } from "../../../../src/Menubar.ts"
 
-const Message = UiSchema.TaggedEnum({ ChangedMenus: { state: MenubarState }, RequestedPick: { value: Schema.String } })
+const Message = UiSchema.TaggedEnum({ ChangedMenus: { state: MenubarState }, Picked: { value: Schema.String } })
 
 export const AppMenus = (h: Html.H<typeof Message.Type>, state: MenubarState) =>
 	Menubar(h, {
