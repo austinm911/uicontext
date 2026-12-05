@@ -839,7 +839,7 @@ export const WorkflowPageNoDeps = Html.component({
 												},
 											}),
 											pathOwner.paths.length > 2 &&
-												Button(h, { size: "sm", tone: "danger", emphasis: "ghost" }).attrs(sx(styles.deletePath))
+												Button(h, { size: "sm", tone: "danger", emphasis: "ghost", style: styles.deletePath })
 													.on("click", WorkflowPageMessage.ClickedDeletePath({ path: path.id })).children(`Delete ${path.label}`),
 										]
 										: h.p.attrs(sx(styles.hint)).children("Choose a step to set it up."),

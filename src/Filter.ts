@@ -1134,8 +1134,7 @@ export const FilterBar = Html.component({
 				...filter.conditions.map((condition, index) => chip(condition, index)),
 				...groups.map((group, g) => groupBox(group, g)),
 				parts > 1 && matchSelect(filter.match, undefined),
-				PopoverTrigger(h, { target: addId })
-					.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost" })))
+				PopoverTrigger(h, { target: addId, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
 					.children(parts === 0 ? "≡ Filter" : "+ Filter"),
 				Popover(h, {
 					id: addId,
@@ -1165,8 +1164,7 @@ export const FilterBar = Html.component({
 					props.locked === undefined &&
 					props.saveAs !== false &&
 					h.div.key("save-view").attrs(sx(styles.saveView)).children(
-						PopoverTrigger(h, { target: saveId })
-							.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost" })))
+						PopoverTrigger(h, { target: saveId, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
 							.children("Save as view"),
 						Popover(h, {
 							id: saveId,
@@ -2130,8 +2128,7 @@ export const ViewToolbar = Html.component({
 		const saveAs =
 			offerSaveAs &&
 			h.div.key("save-as").attrs(sx(bar.saveAs)).children(
-				PopoverTrigger(h, { target: saveAsId })
-					.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost" })))
+				PopoverTrigger(h, { target: saveAsId, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
 					.children(active === undefined ? "Save view" : "Save as new"),
 				Popover(h, {
 					id: saveAsId,
@@ -2229,8 +2226,8 @@ export const ViewToolbar = Html.component({
 		const displayPanel =
 			props.display === true &&
 			h.div.key("display").attrs(sx(bar.saveAs)).children(
-				PopoverTrigger(h, { target: displayId })
-					.attrs({ "aria-label": "Display options", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+				PopoverTrigger(h, { target: displayId, style: buttonStyle({ size: "sm", emphasis: "outline" }) })
+					.attrs({ "aria-label": "Display options" })
 					.children(h.span.attrs({ "aria-hidden": "true" }).children("☰"), "Display"),
 				Popover(h, {
 					id: displayId,
@@ -2440,8 +2437,7 @@ export const ViewToolbar = Html.component({
 					displayPanel,
 					props.display !== true &&
 					h.div.key("sort").attrs(sx(bar.saveAs)).children(
-						PopoverTrigger(h, { target: sortId })
-							.attrs(sx(...buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" })))
+						PopoverTrigger(h, { target: sortId, style: buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" }) })
 							.children(
 							sortField === undefined || primary === undefined
 								? "Sort"
