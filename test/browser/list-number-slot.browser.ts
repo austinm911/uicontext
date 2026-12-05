@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest"
 import type { Item, Property } from "../../src/domain/Record.ts"
 import { List } from "../../src/kit/List.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, spokenName, until } from "./harness.ts"
 
 // A List's number slot fits its widest formatted value, so an amount in dollars isn't cut off, and
 // every row's slot has the same width so the amounts line up.
@@ -37,6 +37,6 @@ it("sizes a number slot to its widest value, and a column's width wins", async (
 	expect(narrow.parentElement!.getBoundingClientRect().width).toBe(wide.parentElement!.getBoundingClientRect().width)
 	const points = Array.from(grid.querySelectorAll<HTMLElement>('[role="row"]'))
 		.map((row) => Array.from(row.querySelectorAll<HTMLElement>('[role="gridcell"]')).at(-1))
-		.find((cell) => cell?.textContent === "3")
+		.find((cell) => cell !== undefined && spokenName(cell) === "Points: 3")
 	expect(points?.parentElement?.getBoundingClientRect().width).toBe(64)
 })

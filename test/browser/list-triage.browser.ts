@@ -7,7 +7,7 @@ import { Outcome } from "../../src/domain/Outcome.ts"
 import { Item, type Property, Value } from "../../src/domain/Record.ts"
 import { List } from "../../src/kit/List.ts"
 import { Toaster } from "../../src/Toast.ts"
-import { find, mount, until } from "./harness.ts"
+import { find, mount, spokenName, until } from "./harness.ts"
 
 // K-LIST triage in a real browser: j and k move, x selects, s opens the Status picker for the
 // selection, a pick asks once per row, and a refused row's old value comes back with a toast. Space
@@ -95,7 +95,7 @@ const titleCell = (grid: HTMLElement, prefix: string) =>
 		(cell) => cell.getAttribute("aria-label") === null && cell.textContent?.includes(prefix) === true,
 	)
 const statusOf = (grid: HTMLElement, prefix: string) =>
-	titleCell(grid, prefix)?.closest('[role="row"]')?.querySelector('[aria-label^="Status:"]')?.getAttribute("aria-label")
+	Array.from(titleCell(grid, prefix)?.closest('[role="row"]')?.querySelectorAll('[role="gridcell"]') ?? [], spokenName).find((name) => name.startsWith("Status:"))
 
 it("triages from the keyboard: j, x, s and a pick apply to both selected rows, and a refused one rolls back", async () => {
 	const { root, dispose } = mount(Host, {})

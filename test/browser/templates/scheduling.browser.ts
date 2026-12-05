@@ -5,7 +5,7 @@ import { SchedulingTemplate } from "../../../src/templates/scheduling/App.ts"
 import { SchedulingRoute } from "../../../src/templates/scheduling/routes.ts"
 import { SchedulingFixture } from "../../../src/templates/scheduling/services/Scheduling.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
-import { find, mount, until } from "../harness.ts"
+import { find, mount, spokenName, until } from "../harness.ts"
 
 // The scheduling template as a whole app on its in-memory Router: an event opens beside itself and
 // saves from the editor, a booking page books a time and cancels it, and the worst and empty teams
@@ -35,7 +35,7 @@ describe("scheduling template", () => {
 		await userEvent.clear(title)
 		await userEvent.type(title, "Hiring plan")
 		await userEvent.click([...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Save")!)
-		await until(() => (root.querySelector('[data-tg-occurrence="focus"]')?.getAttribute("aria-label") ?? "").startsWith("Hiring plan"), "the edit shows on the grid")
+		await until(() => spokenName(root.querySelector('[data-tg-occurrence="focus"]') ?? root).startsWith("Hiring plan"), "the edit shows on the grid")
 		// a stand-up deleted on its own leaves the rest of the series
 		const standups = () => root.querySelectorAll('[data-tg-occurrence^="standup:"]').length
 		const before = standups()

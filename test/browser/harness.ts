@@ -69,6 +69,17 @@ export const until = (check: () => boolean, what: string) =>
 		{ timeout: WAIT },
 	)
 
+/** What a screen reader calls `element`: its aria-label, or its text outside aria-hidden parts. */
+export const spokenName = (element: Element): string => {
+	const label = element.getAttribute("aria-label")
+	if (label !== null) return label
+	const words = (node: Node): string =>
+		node instanceof Element
+			? node.getAttribute("aria-hidden") === "true" ? "" : Array.from(node.childNodes, words).join("")
+			: node.textContent ?? ""
+	return words(element).trim()
+}
+
 /** Puts the caret at the end of `element`'s text. */
 export const caretAtEnd = (element: Node) => {
 	const range = document.createRange()

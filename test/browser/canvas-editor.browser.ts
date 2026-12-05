@@ -129,7 +129,7 @@ describe("whiteboard", () => {
 			await userEvent.click(button(name)!)
 		}
 		await find(root, "[data-canvas]")
-		await press("Assistant")
+		await press("AI assistant")
 		await press("Draw diagram")
 		await press("Accept")
 		await until(() => (root.textContent ?? "").includes("Added the flowchart"), "the flowchart is added")

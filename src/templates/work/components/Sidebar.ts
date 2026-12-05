@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatAge } from "../../../domain/Time.ts"
+import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
@@ -84,13 +85,12 @@ export const Sidebar = <M>(h: Html.H<M>, options: SidebarOptions<M>) => {
 					const on = current.task === task.id
 					return h.li.key(task.id).children(h.a.attrs({
 						href: taskHref(task.id), "aria-current": on ? "page" : undefined,
-						"aria-label": `${task.title}, ${stateWords[task.state]}${task.unread ? ", new" : ""}`,
 						...sx(styles.link, styles.task, on && styles.current),
-					}).children(
+					}).children(...Spoken(h, `${task.title}, ${stateWords[task.state]}${task.unread ? ", new" : ""}`,
 						StateDot(h, task.state),
 						h.span.attrs(sx(styles.label, task.unread && styles.unreadText)).children(task.title),
 						task.unread ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.unread) }) : h.span.attrs({ "aria-hidden": "true", ...sx(styles.age) }).children(formatAge(task.at, now)),
-					))
+					)))
 				})),
 			)),
 		),
