@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { FieldEditor } from "../../../../src/kit/FieldEditor.ts"
-import { kindGlyph, kindLabel, Property } from "../../../../src/kit/Property.ts"
+import { FieldEditor } from "../../../../src/FieldEditor.ts"
+import { kindGlyph, kindLabel, Property } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { issueFields } from "../_shared/issues.ts"
 
 // The issue fields with an Edit button each, and New field, beside the editor drawn in place
@@ -33,7 +33,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "dashed",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		color: color.muted,
 		fontSize: font.sm,
 	},
@@ -45,7 +45,7 @@ const styles = stylex.create({
 		listStyle: "none",
 		inlineSize: "100%",
 		boxSizing: "border-box",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -57,7 +57,7 @@ const styles = stylex.create({
 		gap: space.md,
 		blockSize: 36,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	glyph: { inlineSize: 18, flexShrink: 0, color: color.faint, fontSize: font.xs, textAlign: "center" },

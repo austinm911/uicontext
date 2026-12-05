@@ -13,5 +13,5 @@ export const RevenueAndCustomers = <M>(h: Html.H<M>, series: ReadonlyArray<Chart
 			format: { style: "currency", currency: "USD", digits: 0 },
 			endFormat: { style: "number" },
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})

@@ -1,4 +1,4 @@
-import type { Persona, PersonaState } from "../../../../src/kit/Persona.ts"
+import type { Persona, PersonaState } from "../../../../src/Persona.ts"
 
 // Agents as a console lists them: each with a face, its latest status and when it spoke.
 export interface SampleAgent {

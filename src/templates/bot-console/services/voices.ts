@@ -1,4 +1,5 @@
 import type { Bot, Report } from "../domain/Bot.ts"
+import { formatList, formatNumber } from "../../../domain/Format.ts"
 
 // How the sample's bots sound: the report a bot writes when it runs a job nobody scripted, and what
 // each says in a group. Both follow the bot's line of work, read from its role and instructions, and
@@ -35,8 +36,8 @@ const seeded = (seed: string) => {
 	}
 }
 
-const number = (n: number, digits = 0) => new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n)
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n)
+const number = (n: number, digits = 0) => formatNumber(n, "en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })
+const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
 const signed = (n: number, digits = 0, unit = "") => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${number(Math.abs(n), digits)}${unit}`
 const tone = (n: number) => (n > 0 ? "good" as const : n < 0 ? "bad" as const : "neutral" as const)
 const channelOf = (bot: Bot) => bot.where.find((w) => w.startsWith("#"))
@@ -260,5 +261,5 @@ export const wrapLine = (owner: Bot | undefined, others: ReadonlyArray<Bot>, tex
 	const topic = topicOf(text)
 	if (owner === undefined) return `Noted on ${topic}. Nobody here owns it yet; I'll take it and report back tomorrow.`
 	const rest = others.filter((b) => b.id !== owner.id)
-	return `Decided: @${owner.name} takes ${topic}${rest.length > 0 ? `, with ${new Intl.ListFormat("en-US").format(rest.map((b) => b.name))}'s points in it` : ""}. I'll check it before anything goes out.`
+	return `Decided: @${owner.name} takes ${topic}${rest.length > 0 ? `, with ${formatList(rest.map((b) => b.name), "en-US")}'s points in it` : ""}. I'll check it before anything goes out.`
 }

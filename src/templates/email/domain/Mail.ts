@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { Block } from "../../../kit/Blocks.ts"
+import { Block } from "../../../Blocks.ts"
+import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 
 // The mail client's nouns. A conversation (a thread) holds messages; where it lives (the inbox,
 // archived, spam, trash, snoozed) is state on the thread, and so are its star and labels, so a
@@ -141,9 +142,9 @@ export type ThreadChange = typeof ThreadChange.Type
 export const ChangeReceipt = Schema.Struct({ id: Schema.String, change: ThreadChange, count: Schema.Number })
 export type ChangeReceipt = typeof ChangeReceipt.Type
 
-const plural = new Intl.PluralRules("en-US")
+const plural = (n: number) => pluralOf(n, "en-US")
 /** "1 conversation", "3 conversations" */
-export const count = (n: number, one: string, other = `${one}s`) => `${n.toLocaleString("en-US")} ${plural.select(n) === "one" ? one : other}`
+export const count = (n: number, one: string, other = `${one}s`) => `${formatNumber(n, "en-US")} ${plural(n) === "one" ? one : other}`
 
 /** What a change did, for its toast: "Archived", "3 conversations moved to Trash". */
 export const changeSentence = (change: ThreadChange, n: number, labelName: (id: string) => string, when: (iso: string) => string): string => {

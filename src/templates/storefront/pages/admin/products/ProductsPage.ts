@@ -7,11 +7,11 @@ import { Button } from "../../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../../domain/Outcome.ts"
 import { type Item, type Property, Value, View } from "../../../../../domain/Record.ts"
 import { Input } from "../../../../../FormControls.ts"
-import { Table } from "../../../../../kit/Table.ts"
+import { Table } from "../../../../../Table.ts"
 import { SegmentedControl } from "../../../../../SegmentedControl.ts"
 import { sx } from "../../../../../Sx.ts"
 import { space } from "../../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, offered, priceRange, stockOf } from "../../../domain/Shop.ts"
 import { CatalogTag, type Product, ProductStatus } from "../../../domain/Store.ts"
@@ -108,7 +108,7 @@ export const ProductsPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Products" }], actions: Button(h, { tone: "primary", size: "sm" }).on("click", ProductsPageMessage.ClickedNew()).children("Add product") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				h.div.attrs(sx(styles.tools)).children(
-					SegmentedControl(h, { label: "Status", size: "sm", value: model.status, onPick: (status) => ProductsPageMessage.PickedStatus({ status }),
+					SegmentedControl(h, { label: "Status", size: "sm", value: model.status, onChange: (status) => ProductsPageMessage.PickedStatus({ status }),
 						options: [{ value: "all", label: `All ${n("all")}` }, { value: "active", label: `Active ${n("active")}` }, { value: "draft", label: `Draft ${n("draft")}` }, { value: "archived", label: `Archived ${n("archived")}` }] }),
 					Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search products", placeholder: "Title, type or SKU", autocomplete: "off" })
 						.value(model.q).on("input", ({ value }) => ProductsPageMessage.UpdatedSearch({ q: value })),

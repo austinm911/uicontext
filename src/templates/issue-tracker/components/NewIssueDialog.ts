@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { type Property, Value } from "../../../domain/Record.ts"
 import { FormField, Input, Textarea } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
@@ -40,7 +40,7 @@ type NewIssueDialogMessage = typeof NewIssueDialogMessage.Type
 
 export const NewIssueDialogEvents = UiSchema.TaggedEnum({
 	/** an issue was created; `more` when the dialog stays open for the next */
-	Created: { id: Schema.String, more: Schema.Boolean },
+	RequestedCreate: { id: Schema.String, more: Schema.Boolean },
 	RequestedClose: {},
 })
 
@@ -63,7 +63,6 @@ const FocusTitle = Command.make("NewIssueDialog/FocusTitle", {}, () => Effect.sy
 }))
 
 const styles = stylex.create({
-	form: { display: "grid" },
 	body: { display: "grid", gap: space.lg },
 	description: { resize: "vertical", minBlockSize: 96 },
 	chips: { display: "flex", flexWrap: "wrap", gap: space.sm },
@@ -115,7 +114,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		SucceededCreateDraftIssue: ($, { id }) => {
 			const posted = $.evolve({ creating: false, title: "", description: "" })
 				.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
-				.emit(NewIssueDialogEvents.Created({ id, more: $.model.createMore }))
+				.emit(NewIssueDialogEvents.RequestedCreate({ id, more: $.model.createMore }))
 			return $.model.createMore ? posted.run(FocusTitle.make()) : posted
 		},
 		FailedCreateDraftIssue: ($, { reason }) => $.evolve({ creating: false, error: reason }),
@@ -123,14 +122,8 @@ export const NewIssueDialogNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const fields = issueFieldsFor(AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), AsyncResult.getOrElse(h.queries.issues, () => []))
-		return Dialog(h, { open: true, label: "New issue", size: "md", onClose: NewIssueDialogMessage.ClickedCancel(), children: [
-			h.form
-				.attrs({ novalidate: "", "aria-busy": model.creating ? "true" : undefined, ...sx(styles.form) })
-				.on("submit", NewIssueDialogMessage.SubmittedIssue())
-				.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: NewIssueDialogMessage.SubmittedIssue() }]), { preventDefault: true })
-				.children(
-					DialogHeader(h, { title: "New issue" }),
-					DialogBody(h, [h.div.attrs(sx(styles.body)).children(
+		return Dialog(h, { open: true, title: "New issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
+			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
 						FormField(h, { id: "new-issue-title", label: "Title", ...(model.error === null ? {} : { error: model.error }) }, (attrs) =>
 							Input(h).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
 								.value(model.title).on("input", ({ value }) => NewIssueDialogMessage.UpdatedTitle({ title: value }))),
@@ -142,17 +135,16 @@ export const NewIssueDialogNoDeps = Html.component({
 							LabelsChip(h, fields, model.values),
 						),
 					)]),
-					DialogFooter(h, [
-						h.div.attrs(sx(styles.more)).children(Switch(h, {
-							checked: model.createMore, size: "sm", label: "Create more",
-							onToggle: (on) => NewIssueDialogMessage.ToggledCreateMore({ on }),
-						})),
-						Button(h).attr("type", "button").on("click", NewIssueDialogMessage.ClickedCancel()).children("Cancel"),
-						Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
-							.children("Create issue", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
-					]),
-				),
-		] })
+		],
+		footer: [
+					h.div.attrs(sx(styles.more)).children(Switch(h, {
+						checked: model.createMore, size: "sm", label: "Create more",
+						onToggle: (on) => NewIssueDialogMessage.ToggledCreateMore({ on }),
+					})),
+					Button(h).attr("type", "button").on("click", NewIssueDialogMessage.ClickedCancel()).children("Cancel"),
+					Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-keyshortcuts": "Meta+Enter Control+Enter" })
+						.children("Create issue", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
+				] })
 	},
 })
 
@@ -168,17 +160,17 @@ const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>,
 			label: `${field.label}: ${chosen}`,
 			size: "sm",
 			entries: [{
-				_tag: "Radio", group: key, label: field.label, value: current === null ? NONE : String(current),
-				options: [
-					...(key === "team" || key === "status" ? [] : [{ value: NONE, label: field.empty ?? `No ${field.label.toLowerCase()}` }]),
-					...(field.options ?? []).filter((o) => o.value !== "triage").map((o) => ({ value: o.value, label: o.label })),
-				],
+			_tag: "Radio", group: key, label: field.label, value: current === null ? NONE : String(current),
+			options: [
+				...(key === "team" || key === "status" ? [] : [{ value: NONE, label: field.empty ?? `No ${field.label.toLowerCase()}` }]),
+				...(field.options ?? []).filter((o) => o.value !== "triage").map((o) => ({ value: o.value, label: o.label })),
+			],
 			}],
 		},
 		onEmit: {
-			Picked: () => undefined,
-			Toggled: () => undefined,
-			PickedRadio: ({ group, value }) => NewIssueDialogMessage.PickedChipValue({ key: group, value }),
+			RequestedPick: () => undefined,
+			RequestedToggle: () => undefined,
+			RequestedPickRadio: ({ group, value }) => NewIssueDialogMessage.PickedChipValue({ key: group, value }),
 		},
 	})
 }
@@ -193,9 +185,9 @@ const LabelsChip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Prop
 		key: "chip:labels",
 		props: { label: names.length === 0 ? "Labels" : `Labels: ${names.join(", ")}`, size: "sm", entries },
 		onEmit: {
-			Picked: () => undefined,
-			PickedRadio: () => undefined,
-			Toggled: ({ value, checked }) => NewIssueDialogMessage.ToggledLabel({ value, checked }),
+			RequestedPick: () => undefined,
+			RequestedPickRadio: () => undefined,
+			RequestedToggle: ({ value, checked }) => NewIssueDialogMessage.ToggledLabel({ value, checked }),
 		},
 	})
 }

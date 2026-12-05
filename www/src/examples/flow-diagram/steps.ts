@@ -1,4 +1,4 @@
-import type { FlowStep } from "../../../../src/kit/FlowDiagram.ts"
+import type { FlowStep } from "../../../../src/FlowDiagram.ts"
 
 // A lead-intake workflow: a form, a filter, paths by company size, a loop, and a step turned off.
 export const leadSteps: ReadonlyArray<FlowStep> = [

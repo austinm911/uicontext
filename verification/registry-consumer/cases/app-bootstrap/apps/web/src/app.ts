@@ -2,7 +2,7 @@ import { Route } from "effect/ui"
 import { Schema } from "effect"
 import { createAppTheme } from "./ui/uicontext/components/AppTheme.ts"
 import { createApp } from "./ui/uicontext/components/app/createApp.ts"
-import { AppShell } from "./ui/uicontext/components/kit/AppShell.ts"
+import { AppShell } from "./ui/uicontext/components/AppShell.ts"
 
 export const AppRoute = Route.union({
 	Home: Route.make("/"),

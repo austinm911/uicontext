@@ -7,11 +7,11 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { AgentMark } from "../../../../Glyph.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { type AssistantSettings, SettingsTag, SettingSwitch } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
@@ -174,7 +174,7 @@ export const SettingsPageNoDeps = Html.component({
 						settingSwitch("privateReplies", "Reply privately when only one person needs to know"),
 					),
 					h.p.attrs(sx(styles.note)).children(
-						TemplateIcon(h, "check", 13), " Changes to issues always show an approval card in the channel while “Ask before changing issues” is on.",
+						FrameIcon(h, "check", 13), " Changes to issues always show an approval card in the channel while “Ask before changing issues” is on.",
 					),
 				),
 			)),

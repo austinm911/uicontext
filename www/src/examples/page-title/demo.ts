@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { PageTitle } from "../../../../src/kit/PageTitle.ts"
+import { PageTitle } from "../../../../src/PageTitle.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // A page's header: hover it to change or remove the icon and the cover, and edit the title in place.

@@ -4,11 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { SavedView, View, viewOf } from "../../../../src/domain/Record.ts"
-import { Board } from "../../../../src/kit/Board.ts"
-import { filterItems, ViewToolbar } from "../../../../src/kit/Filter.ts"
-import { List } from "../../../../src/kit/List.ts"
-import { Item, Value } from "../../../../src/kit/Property.ts"
-import { Table } from "../../../../src/kit/Table.ts"
+import { Board } from "../../../../src/Board.ts"
+import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
+import { List } from "../../../../src/List.ts"
+import { Item, Value } from "../../../../src/Property.ts"
+import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
 
@@ -112,7 +112,7 @@ export const IssueViews = Html.component({
 				},
 				onEmit: {
 					RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
-					SelectedView: ({ view }) => Message.SelectedSavedView({ view }),
+					RequestedSelectView: ({ view }) => Message.SelectedSavedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => Message.RequestedSaveIssueView({ view, label, config }),
 					RequestedDeleteView: ({ view }) => Message.RequestedDeleteIssueView({ view }),
 					RequestedRenameView: ({ view, label }) => Message.RequestedRenameIssueView({ view, label }),

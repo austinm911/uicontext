@@ -2,15 +2,15 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Item, Outcome, type Property, Value } from "../../../src/kit/Property.ts"
-import { Timeline } from "../../../src/kit/Timeline.ts"
+import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
+import { Timeline } from "../../../src/Timeline.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius } from "../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { people, statusOptions } from "./Board.ts"
 
-// K-TIMELINE: projects between a start and a target date (the view's start and end), by week, each
+// Timeline: projects between a start and a target date (the view's start and end), by week, each
 // bar with its lead and confidence. A pretend server answers each date after a moment and refuses a
 // target past the quarter's end: the bar goes back and a toast says why.
 
@@ -95,7 +95,7 @@ const styles = stylex.create({
 	frame: {
 		height: 404,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

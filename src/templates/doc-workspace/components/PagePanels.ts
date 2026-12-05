@@ -6,8 +6,8 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
 import { buttonStyle } from "../../../Button.ts"
-import { Editor } from "../../../kit/Editor.ts"
-import { Skeleton } from "../../../kit/States.ts"
+import { Editor } from "../../../Editor.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
@@ -15,6 +15,8 @@ import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
 import { GetVersions } from "../queries/GetVersions.ts"
 import { DocsLive } from "../services/Docs.ts"
+import { formatNumber, pluralOf } from "../../../domain/Format.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // The page's side panels besides comments: its history (saved versions, newest first; pick one to
 // read it as it was, then restore it) and its analytics (views per day over four weeks, and who
@@ -53,8 +55,8 @@ const styles = stylex.create({
 	viewerMeta: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 })
 
-const when = (iso: string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(Date.parse(iso))
-const count = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en").format(n)} ${new Intl.PluralRules("en").select(n) === "one" ? one : many}`
+const when = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+const count = (n: number, one: string, many: string) => `${formatNumber(n, "en")} ${pluralOf(n, "en") === "one" ? one : many}`
 
 /** Blocks added and removed since the version before. */
 const changeOf = (version: PageVersion, before: PageVersion | undefined) => {
@@ -110,7 +112,7 @@ export const PageHistoryNoDeps = Html.component({
 		ClickedRestore: ($, { version }) => $.evolve({ picked: null }).emit(PageHistoryEvents.RequestedRestore({ version })),
 	},
 	view: (h, model) => AsyncResult.match(h.queries.versions, {
-		onInitial: () => Skeleton(h, { label: "Loading history", shape: "rows", count: 4 }),
+		onInitial: () => SkeletonList(h, { label: "Loading history", shape: "rows", count: 4 }),
 		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load this page’s history."),
 		onSuccess: ({ value: versions }) => {
 			if (versions.length === 0) return h.p.attrs(sx(styles.note)).children("No earlier versions yet. Each editing session saves one.")
@@ -147,8 +149,8 @@ export const PageHistoryNoDeps = Html.component({
 						key: picked.id,
 						props: { id: `version-${picked.id}`, label: `Version of ${when(picked.at)}`, blocks: picked.blocks, readOnly: true, compact: true, handles: false },
 						onEmit: {
-							Changed: () => undefined, ChoseCommand: () => undefined, QueriedMention: () => undefined, RequestedAction: () => undefined, OpenedLink: () => undefined,
-							OpenedMention: () => undefined, Blurred: () => undefined, OpenedComment: () => undefined, RequestedUpload: () => undefined,
+							RequestedChange: () => undefined, RequestedChooseCommand: () => undefined, RequestedQueryMention: () => undefined, RequestedAction: () => undefined, RequestedOpenLink: () => undefined,
+							RequestedOpenMention: () => undefined, Blurred: () => undefined, RequestedOpenComment: () => undefined, RequestedUpload: () => undefined,
 						},
 					})),
 				),
@@ -180,15 +182,15 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 	init: () => ({}),
 	update: {},
 	view: (h) => AsyncResult.match(h.queries.analytics, {
-		onInitial: () => Skeleton(h, { label: "Loading analytics", shape: "rows", count: 4 }),
+		onInitial: () => SkeletonList(h, { label: "Loading analytics", shape: "rows", count: 4 }),
 		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load who read this page."),
 		onSuccess: ({ value: { days, viewers } }) => {
 			const total = days.reduce((a, b) => a + b, 0)
 			const week = days.slice(-7).reduce((a, b) => a + b, 0)
 			return h.div.attrs(sx(styles.root)).children(
 				h.div.attrs(sx(styles.stats)).children(
-					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(new Intl.NumberFormat("en").format(total)), h.span.attrs(sx(styles.statLabel)).children("Views, 28 days")),
-					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(new Intl.NumberFormat("en").format(viewers.length)), h.span.attrs(sx(styles.statLabel)).children(viewers.length === 1 ? "Reader" : "Readers")),
+					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(formatNumber(total, "en")), h.span.attrs(sx(styles.statLabel)).children("Views, 28 days")),
+					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(formatNumber(viewers.length, "en")), h.span.attrs(sx(styles.statLabel)).children(viewers.length === 1 ? "Reader" : "Readers")),
 				),
 				h.div.children(Bars(h, days), h.div.attrs(sx(styles.axis)).children(h.span.children("4 weeks ago"), h.span.children(`${count(week, "view", "views")} this week`), h.span.children("Today"))),
 				h.h3.attrs(sx(styles.heading)).children("Read lately by"),

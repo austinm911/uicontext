@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { AgentList, AgentRow } from "../../../../src/kit/AgentList.ts"
+import { AgentList, AgentRow } from "../../../../src/AgentList.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "Hard data",
@@ -10,7 +10,7 @@ export const example = {
 	order: 3,
 }
 
-const styles = stylex.create({ column: { width: "min(100%, 280px)", padding: 6, borderRadius: radius.lg, backgroundColor: color.raised } })
+const styles = stylex.create({ column: { width: "min(100%, 280px)", padding: 6, borderRadius: corner.card, backgroundColor: color.raised } })
 
 export const HardData = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.column)).children(AgentList(h, {

@@ -14,7 +14,7 @@ import {
 	Me,
 	MeResult,
 	resolveAuthPaths,
-} from "../src/kit/Session.ts"
+} from "../src/Session.ts"
 import { run } from "./kit-harness.ts"
 
 // K-AUTH on packages/identity's routes: the words per arrival, an invitation read first, and what each

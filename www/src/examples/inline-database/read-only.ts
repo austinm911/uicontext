@@ -2,16 +2,16 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { InlineDatabase } from "../../../../src/kit/InlineDatabase.ts"
+import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // A database someone can view but not change: `can: []` keeps the title fixed and hides the add
 // button, while views still switch. The slot can hold any view; here, a short list of releases.
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%" },
-	list: { margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
+	list: { margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },
 	row: { display: "flex", justifyContent: "space-between", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, color: color.fg },
 	date: { color: color.muted },
 })

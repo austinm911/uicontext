@@ -7,16 +7,16 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button, buttonStyle } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { CopyButton } from "../../../../CopyButton.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog } from "../../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup, Textarea } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { eventColors } from "../../../../schedule/Events.ts"
 import { eventTints } from "../../../../schedule/TimeGrid.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { BookingTag, EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
@@ -179,12 +179,12 @@ export const EventTypesPageNoDeps = Html.component({
 		const mine = types.filter((t) => t.host === me)
 		const team = types.filter((t) => t.host !== me)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Booking pages" }], actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children(TemplateIcon(h, "plus"), "New page")] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Booking pages" }], actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children(FrameIcon(h, "plus"), "New page")] }),
 			h.div.attrs(sx(styles.body)).children(
 				!AsyncResult.isSuccess(result)
 					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")
 					: types.length === 0
-						? Empty(h, { heading: "h2", title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] })
+						? EmptyState(h, { heading: "h2", title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] })
 						: [
 							h.h2.key("mine-h").attrs(sx(styles.heading)).children("Yours"),
 							mine.length === 0 ? h.p.key("mine-empty").attrs(sx(styles.meta)).children("None yet.") : h.ul.key("mine").attrs(sx(styles.list)).children(mine.map(card)),
@@ -194,9 +194,8 @@ export const EventTypesPageNoDeps = Html.component({
 						],
 			),
 			editing !== null && Dialog(h, {
-				key: "type-editor", open: true, onClose: EventTypesPageMessage.ClosedEditor(), labelledBy: "type-editor-title",
+				key: "type-editor", open: true, onOpenChange: () => EventTypesPageMessage.ClosedEditor(), title: editing.draft.id === "" ? "New booking page" : "Edit booking page",
 				children: [
-					DialogHeader(h, { title: editing.draft.id === "" ? "New booking page" : "Edit booking page", titleId: "type-editor-title" }),
 					h.form.attrs({ id: "type-editor-form", novalidate: "", ...sx(styles.form) }).on("submit", EventTypesPageMessage.SubmittedType(), { preventDefault: true }).children(
 						FormField(h, { id: "type-title", label: "Title", ...(problems.title === undefined ? {} : { error: problems.title }) }, (attrs) =>
 							Input(h, { invalid: problems.title !== undefined }).attrs({ ...attrs, value: editing.draft.title, placeholder: "Intro call", autofocus: "" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "title", value }))),
@@ -215,10 +214,10 @@ export const EventTypesPageNoDeps = Html.component({
 									.on("click", EventTypesPageMessage.PickedColor({ value: c }))))),
 						editing.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(editing.error),
 					),
-					DialogFooter(h, [
-						Button(h).key("cancel").on("click", EventTypesPageMessage.ClosedEditor()).children("Cancel"),
-						Button(h, { tone: "primary", type: "submit" }).key("save").attrs({ form: "type-editor-form", disabled: editing.busy ? "" : undefined }).children(editing.busy ? "Saving…" : "Save"),
-					]),
+				],
+				footer: [
+					Button(h).key("cancel").on("click", EventTypesPageMessage.ClosedEditor()).children("Cancel"),
+					Button(h, { tone: "primary", type: "submit" }).key("save").attrs({ form: "type-editor-form", disabled: editing.busy ? "" : undefined }).children(editing.busy ? "Saving…" : "Save"),
 				],
 			}),
 		)

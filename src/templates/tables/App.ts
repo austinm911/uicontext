@@ -5,10 +5,10 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AssistantMode, AssistantPanel } from "../../blocks/AssistantPanel.ts"
 import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, PageBar, TemplateFrame } from "../shared/Frame.ts"
+import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { AssistantTag, crmAssistant, crmMe, RecordsTag, TableName, tableOf, tableSlug } from "./domain/Base.ts"
 import { RecordPage } from "./pages/tables/records/RecordPage.ts"
@@ -169,7 +169,7 @@ export const TablesNoDeps = Html.component({
 		const currentView = route._tag === "View" ? route.params.view : route._tag === "Table" || route._tag === "Home" ? views[0]?.id : undefined
 		const home = TablesRoute.print(TablesRoute.Home())
 		const toggled = { RequestedToggleAssistant: () => TablesMessage.ToggledAssistant() }
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			sidebarId: SIDEBAR,
 			app: { name: "Fieldnotes", mark: "F", href: home },
 			agentId: "tables-shell",
@@ -199,7 +199,7 @@ export const TablesNoDeps = Html.component({
 						outcomes: assistant.outcomes, running: assistant.asking },
 					onEmit: {
 						RequestedMode: ({ mode }) => TablesMessage.PickedAssistantMode({ mode }),
-						Sent: ({ text }) => TablesMessage.SentAssistant({ text }),
+						RequestedSend: ({ text }) => TablesMessage.SentAssistant({ text }),
 						RequestedStop: () => undefined,
 						RequestedAccept: ({ change, request }) => TablesMessage.AcceptedAssistantChanges({ changes: [change], request }),
 						RequestedAcceptAll: ({ changes, request }) => TablesMessage.AcceptedAssistantChanges({ changes, request }),
@@ -214,7 +214,7 @@ export const TablesNoDeps = Html.component({
 				: route._tag !== "NotFound" && table !== undefined
 					// one page per table: a view change keeps the search, and the record view keeps its parent
 					? TablePage(h, { key: table, props: { table, view: route._tag === "View" ? route.params.view : null, assistantOpen: assistant.open, now }, onEmit: toggled })
-					: h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), Empty(h, {
+					: h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 						heading: "h2", title: "Page not found", hint: "This link doesn’t match a table or record in the base.",
 						actions: [h.a.attrs({ href: home }).children("Go to companies")],
 					})),

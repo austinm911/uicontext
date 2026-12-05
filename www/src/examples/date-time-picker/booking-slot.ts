@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatDate, formatTimeOfDay } from "../../../../src/dates/DateMath.ts"
 import { DateTimePicker } from "../../../../src/DateTimePicker.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // Booking a call with an advisor in New York, from Berlin. The slot is in the advisor's zone on
 // weekdays; change the zone to book in your own, and the note gives the time on the other side.
@@ -15,7 +15,7 @@ const now = "2026-12-02T15:00:00Z"
 const styles = stylex.create({
 	card: { display: "grid", gap: space.lg, inlineSize: "min(100%, 30rem)" },
 	who: { display: "flex", alignItems: "center", gap: space.md },
-	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 36, blockSize: 36, borderRadius: radius.full, backgroundColor: color.selected, fontSize: font.sm, fontWeight: 600 },
+	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 36, blockSize: 36, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.sm, fontWeight: 600 },
 	name: { margin: 0, fontWeight: 600, fontSize: font.base },
 	role: { margin: 0, fontSize: font.sm, color: color.muted },
 	summary: { margin: 0, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" },
@@ -53,7 +53,7 @@ export const BookingSlot = Html.component({
 					max: "2027-02-26",
 					unavailable: { weekdays: [0, 6], dates: ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"] },
 				},
-				onEmit: { Picked: (picked) => Message.PickedSlot(picked) },
+				onEmit: { RequestedChange: (picked) => Message.PickedSlot(picked) },
 			}),
 			h.p.attrs(sx(styles.summary)).children(
 				slot === null

@@ -14,7 +14,7 @@ import {
 	VaultEvents,
 	VaultMessage,
 	type VaultProps,
-} from "../src/kit/Secret.ts"
+} from "../src/Secret.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const TOKEN = "sk-test-0123456789abcdef"

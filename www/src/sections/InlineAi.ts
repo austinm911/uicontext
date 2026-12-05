@@ -2,11 +2,11 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Block, fromMarkdown, fromText, Range, replaceRange } from "../../../src/kit/Blocks.ts"
-import { Editor } from "../../../src/kit/Editor.ts"
-import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../src/kit/InlineAi.ts"
+import { Block, fromMarkdown, fromText, Range, replaceRange } from "../../../src/Blocks.ts"
+import { Editor } from "../../../src/Editor.ts"
+import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../src/InlineAi.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // AI on a selection in the editor (select text, then Ask AI), an AI block on its own, and AI cells.
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		maxWidth: 640,
 		paddingBlock: space.xl,
 		paddingInline: space.xxl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -149,13 +149,13 @@ export const InlineAiSection = Html.component({
 								aside: model.held !== null,
 							},
 							onEmit: {
-								Changed: ({ blocks }) => Message.EditedDoc({ blocks }),
+								RequestedChange: ({ blocks }) => Message.EditedDoc({ blocks }),
 								RequestedAction: ({ range, text }) => Message.AskedAi({ range, text }),
-								ChoseCommand: () => undefined,
-								QueriedMention: () => undefined,
-								OpenedLink: () => undefined,
-								OpenedMention: () => undefined,
-								OpenedComment: () => undefined,
+								RequestedChooseCommand: () => undefined,
+								RequestedQueryMention: () => undefined,
+								RequestedOpenLink: () => undefined,
+								RequestedOpenMention: () => undefined,
+								RequestedOpenComment: () => undefined,
 								Blurred: () => undefined,
 								RequestedUpload: () => undefined,
 							},

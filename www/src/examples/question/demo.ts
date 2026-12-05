@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Ask } from "../../../../src/kit/Ask.ts"
+import { Ask } from "../../../../src/Ask.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -53,7 +53,7 @@ export const MigrationQuestion = Html.component({
 					can: ["answer"],
 					outcome,
 				},
-				onEmit: { Answered: ({ value, request }) => Message.AnsweredDatabase({ value, request }) },
+				onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredDatabase({ value, request }) },
 			}),
 		),
 })

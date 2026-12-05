@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest"
 import type { Item, Property } from "../../src/domain/Record.ts"
-import { List } from "../../src/kit/List.ts"
+import { List } from "../../src/List.ts"
 import { find, mount, spokenName, until } from "./harness.ts"
 
 // A List's number slot fits its widest formatted value, so an amount in dollars isn't cut off, and

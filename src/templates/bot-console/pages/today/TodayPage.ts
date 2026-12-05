@@ -2,15 +2,16 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatTime, relativeTime } from "../../../../domain/Time.ts"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { PersonaAvatar } from "../../../../kit/Persona.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { PersonaAvatar } from "../../../../Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newHref, reportHref, routineHref } from "../../routes.ts"
 import type { Waiting } from "../../services/Bots.ts"
+import { pluralOf } from "../../../../domain/Format.ts"
 
 // `/`: what needs you today, the way a chief of staff would brief you. Needs input: cards waiting on
 // your OK. Ready for review: reports you haven't opened. Up next: what runs in the next day. Each row
@@ -54,12 +55,12 @@ const styles = stylex.create({
 	start: { color: color.fg, fontWeight: 500 },
 })
 
-const plural = new Intl.PluralRules("en-US")
+const plural = (n: number) => pluralOf(n, "en-US")
 /** "2 need your OK, 3 reports to read", or "Nothing needs you". */
 const summary = (waiting: number, unread: number) => {
 	const parts = [
-		waiting > 0 && `${waiting} ${plural.select(waiting) === "one" ? "needs" : "need"} your OK`,
-		unread > 0 && `${unread} ${plural.select(unread) === "one" ? "report" : "reports"} to read`,
+		waiting > 0 && `${waiting} ${plural(waiting) === "one" ? "needs" : "need"} your OK`,
+		unread > 0 && `${unread} ${plural(unread) === "one" ? "report" : "reports"} to read`,
 	].filter((part): part is string => part !== false)
 	return parts.length === 0 ? "Nothing needs you" : parts.join(", ")
 }
@@ -95,7 +96,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 		h.header.attrs(sx(styles.bar)).children(
 			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
 			h.p.attrs(sx(styles.barName)).children("Today"),
-			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(TemplateIcon(h, "plus", 14), "New bot"),
+			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.page)).children(
 			h.header.attrs(sx(styles.hello)).children(

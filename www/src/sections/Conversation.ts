@@ -2,13 +2,13 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Approval } from "../../../src/kit/Approval.ts"
-import { Ask } from "../../../src/kit/Ask.ts"
-import { Composer } from "../../../src/kit/Composer.ts"
-import { ConversationViewport } from "../../../src/kit/ConversationViewport.ts"
-import { Checklist, Steps } from "../../../src/kit/Steps.ts"
-import { Stream } from "../../../src/kit/Stream.ts"
-import { type MessageAction, ConversationMessage, ConversationView } from "../../../src/kit/Conversation.ts"
+import { Approval } from "../../../src/Approval.ts"
+import { Ask } from "../../../src/Ask.ts"
+import { Composer } from "../../../src/Composer.ts"
+import { ConversationViewport } from "../../../src/ConversationViewport.ts"
+import { Checklist, AgentPlan } from "../../../src/AgentPlan.ts"
+import { Stream } from "../../../src/Stream.ts"
+import { type MessageAction, ConversationMessage, ConversationView } from "../../../src/Conversation.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { sx } from "../../../src/Sx.ts"
@@ -158,7 +158,7 @@ export const ConversationSection = Html.component({
 					}),
 					example === "stream" && stream(),
 					example === "steps" &&
-						Steps(h, {
+						AgentPlan(h, {
 							steps: [
 								{
 									id: "s1",
@@ -194,7 +194,7 @@ export const ConversationSection = Html.component({
 								answer: model.answer === null ? null : { value: model.answer, actor: { ...me, name: "Ada" } },
 								can: ["answer"],
 							},
-							onEmit: { Answered: ({ value }) => Message.Answered({ value }) },
+							onEmit: { RequestedAnswer: ({ value }) => Message.Answered({ value }) },
 						}),
 					example === "approval" &&
 						Approval(h, {
@@ -223,7 +223,7 @@ export const ConversationSection = Html.component({
 										? { _tag: "Pending" }
 										: { _tag: "Answered", choice: model.approval, actor: { ...me, name: "Ada" }, at: at(46) },
 							},
-							onEmit: { Chose: ({ choice }) => Message.Chose({ choice }) },
+							onEmit: { RequestedChoose: ({ choice }) => Message.Chose({ choice }) },
 						}),
 					composerExample && h.div.attrs(sx(gallery.row)).children(
 						h.label.attrs(sx(gallery.row)).children(
@@ -251,9 +251,9 @@ export const ConversationSection = Html.component({
 								attachments: composerExample,
 							},
 							onEmit: {
-								Sent: ({ text, request }) => Message.Sent({ text, request }),
-								Attached: () => undefined,
-								RequestedStop: () => Message.ClickedStop(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+								RequestedSend: ({ text, request }) => Message.Sent({ text, request }),
+								RequestedAttach: () => undefined,
+								RequestedStop: () => Message.ClickedStop(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 							},
 						}),
 					composerExample &&

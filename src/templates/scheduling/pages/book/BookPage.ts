@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { BookingDetails, BookingPage } from "../../../../schedule/Booking.ts"
 import { expandEvents, millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
@@ -102,9 +102,9 @@ export const BookPageNoDeps = Html.component({
 		const content = !loaded
 			? h.p.attrs({ role: "status" }).children("Loading…")
 			: found === null || hours === undefined
-				? Empty(h, { heading: "h2", title: "This booking link doesn't work", hint: "Check the link with the person who sent it." })
+				? EmptyState(h, { heading: "h2", title: "This booking link doesn't work", hint: "Check the link with the person who sent it." })
 				: !found.type.active && model.booked === null
-					? Empty(h, { heading: "h2", title: `${found.type.title} isn't taking bookings`, hint: `${found.person.name.split(" ")[0]} has paused this page. Ask them for another time.` })
+					? EmptyState(h, { heading: "h2", title: `${found.type.title} isn't taking bookings`, hint: `${found.person.name.split(" ")[0]} has paused this page. Ask them for another time.` })
 					: BookingPage(h, {
 						key: `${found.type.id}`,
 						props: {

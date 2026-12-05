@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { TurnFooter } from "../../../../src/kit/TurnFooter.ts"
+import { TurnFooter } from "../../../../src/TurnFooter.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

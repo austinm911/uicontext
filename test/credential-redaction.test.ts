@@ -2,9 +2,9 @@ import { MessageLog } from "effect/ui"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Redacted } from "effect"
 import { afterEach, expect, it, vi } from "vitest"
-import { Members, MembersMessage } from "../src/kit/Members.ts"
-import { RoutineCard } from "../src/kit/Routine.ts"
-import { Share, ShareMessage } from "../src/kit/Share.ts"
+import { Members, MembersMessage } from "../src/Members.ts"
+import { RoutineCard } from "../src/Routine.ts"
+import { Share, ShareMessage } from "../src/Share.ts"
 import { run } from "./kit-harness.ts"
 
 const clipboard = () => {

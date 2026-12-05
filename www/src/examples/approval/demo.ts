@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Approval } from "../../../../src/kit/Approval.ts"
+import { Approval } from "../../../../src/Approval.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -45,7 +45,7 @@ export const RefundApproval = Html.component({
 					expires: "Expires in 30 minutes",
 					state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, actor: me, at: "2026-12-01T09:45:00Z" },
 				},
-				onEmit: { Chose: ({ choice }) => Message.ChoseRefund({ choice }) },
+				onEmit: { RequestedChoose: ({ choice }) => Message.ChoseRefund({ choice }) },
 			}),
 		),
 })

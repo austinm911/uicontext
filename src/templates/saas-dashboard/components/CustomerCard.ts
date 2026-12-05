@@ -8,16 +8,18 @@ import { Avatar } from "../../../Avatar.ts"
 import { Badge } from "../../../Badge.ts"
 import { Button } from "../../../Button.ts"
 import { Textarea } from "../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../AppFrame.ts"
 import { type Activity, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
 import { customerHref } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
 import { count, dateOf, perMonth, signedMoney } from "./format.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // One account: who they are, what they pay and how healthy they are, what happened to them, and
 // the team's notes. The side panel shows it narrow, for the account picked anywhere; the account's
@@ -129,9 +131,9 @@ export const CustomerCardNoDeps = Html.component({
 		const result = h.queries.detail
 		const { wide, now } = h.props
 		if (AsyncResult.isFailure(result)) {
-			return h.div.attrs(sx(styles.root)).children(Empty(h, { heading: "h2", title: "Account not found", hint: "It may have been deleted. Pick another one from the list." }))
+			return h.div.attrs(sx(styles.root)).children(EmptyState(h, { heading: "h2", title: "Account not found", hint: "It may have been deleted. Pick another one from the list." }))
 		}
-		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(styles.root)).children(Skeleton(h, { label: "Loading the account", shape: "rows", count: 6 }))
+		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(styles.root)).children(SkeletonList(h, { label: "Loading the account", shape: "rows", count: 6 }))
 		const { customer: c, activity, notes } = result.value
 		const change = c.mrr - c.mrrBefore
 		const titleId = `customer-${wide ? "page" : "panel"}-title`
@@ -146,7 +148,7 @@ export const CustomerCardNoDeps = Html.component({
 			h.div.attrs(sx(styles.badges)).children(
 				Badge(h, { tone: statusTone[c.status], dot: true }).children(statusLabel[c.status]),
 				Badge(h, {}).children(c.plan),
-				!wide && h.a.attrs({ href: customerHref(c.id), ...sx(styles.open) }).children("Open in a tab", TemplateIcon(h, "stage", 13)),
+				!wide && h.a.attrs({ href: customerHref(c.id), ...sx(styles.open) }).children("Open in a tab", FrameIcon(h, "stage", 13)),
 			),
 			h.dl.attrs(sx(styles.facts)).children(
 				h.dt.attrs(sx(styles.term)).children("Revenue"),
@@ -155,7 +157,7 @@ export const CustomerCardNoDeps = Html.component({
 					change !== 0 && h.span.attrs(sx(change > 0 ? styles.up : styles.down)).children(` ${signedMoney(change)} in 30 days`),
 				),
 				h.dt.attrs(sx(styles.term)).children("Seats"),
-				h.dd.attrs(sx(styles.value)).children(`${count(c.seatsUsed, "seat")} used of ${c.seats.toLocaleString("en-US")}`),
+				h.dd.attrs(sx(styles.value)).children(`${count(c.seatsUsed, "seat")} used of ${formatNumber(c.seats, "en-US")}`),
 				h.dt.attrs(sx(styles.term)).children("Health"),
 				h.dd.attrs(sx(styles.value, styles.meter)).children(
 					h.span.attrs({ role: "meter", "aria-valuenow": String(c.health), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Health", ...sx(styles.track) })
@@ -199,13 +201,13 @@ const ActivityList = <M>(h: Html.H<M>, activity: ReadonlyArray<Activity>, now: s
 	h.section.attrs(sx(styles.section)).children(
 		h.h3.attrs(sx(styles.title)).children("Activity"),
 		h.ol.attrs(sx(styles.list)).children(activity.slice(0, 8).map((item) => h.li.key(item.id).attrs(sx(styles.event)).children(
-			h.span.attrs({ "aria-hidden": "true", ...sx(styles.eventIcon, item.kind === "failed" && styles.failed) }).children(TemplateIcon(h, kindIcon[item.kind], 13)),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.eventIcon, item.kind === "failed" && styles.failed) }).children(FrameIcon(h, kindIcon[item.kind], 13)),
 			h.p.attrs(sx(styles.eventText)).children(item.text, h.time.attrs({ datetime: item.at, ...sx(styles.eventTime) }).children(since(item.at, now))),
 		))),
 	)
 
 /** What the side panel says before an account is picked. */
 export const NoCustomer = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.root)).children(Empty(h, { heading: "h2", icon: "◎", title: "No account picked", hint: "Pick an account in the sidebar, a card or the table to see its details here." }))
+	h.div.attrs(sx(styles.root)).children(EmptyState(h, { heading: "h2", icon: "◎", title: "No account picked", hint: "Pick an account in the sidebar, a card or the table to see its details here." }))
 
 export const CustomerCard = CustomerCardNoDeps.pipe(Component.provide(Layer.mergeAll(GetCustomer.layer, AddNote.layer).pipe(Layer.provide(DashboardLive))))

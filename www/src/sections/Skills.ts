@@ -1,10 +1,10 @@
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
-import { Skill, SkillLibrary } from "../../../src/kit/Skills.ts"
+import { Skill, SkillLibrary } from "../../../src/Skills.ts"
 import { Section } from "../Section.ts"
 
-// K-SKILLS: a library with scopes, a draft the agent wrote, a published skill with unsynced edits,
+// Skills: a library with scopes, a draft the agent wrote, a published skill with unsynced edits,
 // and a read-only repository skill. The section plays the app.
 
 const Message = UiSchema.TaggedEnum({

@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Activity, type ActivityEntry } from "../../../../src/kit/Activity.ts"
+import { Activity, type ActivityEntry } from "../../../../src/Activity.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { ada, mira, now, scout } from "../_shared/team.ts"
 

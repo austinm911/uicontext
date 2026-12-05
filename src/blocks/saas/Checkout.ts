@@ -415,7 +415,7 @@ export const Checkout = Html.component({
 						value: props.period,
 						options: [{ value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }],
 						fullWidth: true,
-						onPick: (period) => CheckoutMessage.PickedPeriod({ period }),
+						onChange: (period) => CheckoutMessage.PickedPeriod({ period }),
 					}),
 					h.div.attrs(sx(styles.stepRow)).children(
 						h.div.attrs(sx(styles.stepLabel)).children(

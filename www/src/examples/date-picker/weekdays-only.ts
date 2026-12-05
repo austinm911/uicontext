@@ -39,7 +39,7 @@ export const DeliveryDate = Html.component({
 					description: "Weekdays, from tomorrow. Not on bank holidays.",
 					required: true,
 				},
-				onEmit: { Picked: ({ value }) => Message.PickedDelivery({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedDelivery({ value }) },
 			}),
 		),
 })

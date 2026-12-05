@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Stream } from "../../../../src/kit/Stream.ts"
+import { Stream } from "../../../../src/Stream.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

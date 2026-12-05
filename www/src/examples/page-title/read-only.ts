@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { PageTitle } from "../../../../src/kit/PageTitle.ts"
+import { PageTitle } from "../../../../src/PageTitle.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // A page shared with a guest: `can: []` shows the title as a heading, with no buttons to change the

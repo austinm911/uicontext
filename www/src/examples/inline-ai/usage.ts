@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { InlineAi, type InlineAiStatus } from "../../../../src/kit/InlineAi.ts"
+import { InlineAi, type InlineAiStatus } from "../../../../src/InlineAi.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedRewrite: { prompt: Schema.String },

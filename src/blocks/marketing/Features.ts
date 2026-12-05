@@ -287,7 +287,7 @@ export const FeatureTabs = <M>(
 		readonly tabs: ReadonlyArray<FeatureTab<M>>
 		/** the selected tab's value; the caller keeps it */
 		readonly value: string
-		readonly onSelect: (value: string) => M
+		readonly onChange: (value: string) => M
 	},
 ) => {
 	const id = options.id ?? "feature-tabs-title"
@@ -299,7 +299,7 @@ export const FeatureTabs = <M>(
 			Tabs(h, {
 				key: id,
 				props: { value: options.value, tabs: options.tabs.map((tab) => ({ value: tab.value })), activateOnFocus: true },
-				onEmit: { Selected: ({ value }) => options.onSelect(value) },
+				onEmit: { Selected: ({ value }) => options.onChange(value) },
 				view: (tabs) =>
 					tabs.root(h.div.attrs(sx(styles.tabsRoot))).children(
 						tabs.list(h.div.attrs({ "aria-label": options.title, ...sx(styles.tabList) })).children(

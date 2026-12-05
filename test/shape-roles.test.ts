@@ -5,19 +5,12 @@ import { describe, expect, it } from "vitest"
 
 const eslint = new ESLint()
 const errors = async (body: string) => {
-	const code = `import * as stylex from "@stylexjs/stylex"\nimport { corner, density, elevation, radius, shadow } from "./tokens.stylex.ts"\nexport const styles = stylex.create({\n${body}\n})\n`
+	const code = `import * as stylex from "@stylexjs/stylex"\nimport { corner, density, elevation } from "./tokens.stylex.ts"\nexport const styles = stylex.create({\n${body}\n})\n`
 	const [result] = await eslint.lintText(code, { filePath: "src/ShapeProbe.ts" })
 	return result!.messages.filter((m) => m.ruleId === "roles/shape").map((m) => m.message)
 }
 
 describe("roles/shape", () => {
-	it("names the role in place of the generic scale", async () => {
-		expect(await errors("\tcard: { borderRadius: radius.lg, boxShadow: shadow.sm },")).toEqual([
-			expect.stringContaining("corner.card"),
-			expect.stringContaining("elevation.card"),
-		])
-	})
-
 	it("catches literal radii, control heights and drop shadows", async () => {
 		const found = await errors([
 			"\tbutton: { height: 28, borderRadius: 6 },",

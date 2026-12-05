@@ -13,11 +13,11 @@ import { iconStroke } from "../IconStroke.ts"
 // Model Picker: which model answers. A button with the model's name opens a list you type to search,
 // grouped by family, where each model shows what it's good at (vision, reasoning, fast), how much it
 // can read at once and a cost hint. The arrow keys move, Enter picks, Escape closes. The conversation
-// owns its model: pass `value`, store what `Picked` asks for. `defaultModel` marks the one new chats
+// owns its model: pass `value`, store what `RequestedChange` asks for. `defaultModel` marks the one new chats
 // start with, and the last row offers to make the current model that default (`RequestedDefault`).
 //
 //   ModelPicker(h, { props: { models, value: chat.model, defaultModel: settings.model },
-//     onEmit: { Picked: ({ model }) => Msg.PickedModel({ model }), RequestedDefault: ({ model }) => Msg.SavedDefault({ model }) } })
+//     onEmit: { RequestedChange: ({ model }) => Msg.PickedModel({ model }), RequestedDefault: ({ model }) => Msg.SavedDefault({ model }) } })
 
 const DEFAULT_ITEM = "__default"
 
@@ -49,7 +49,7 @@ const ModelPickerMessage = UiSchema.TaggedEnum({
 
 export const ModelPickerEvents = UiSchema.TaggedEnum({
 	/** the person picked a model for this conversation */
-	Picked: { model: Schema.String },
+	RequestedChange: { model: Schema.String },
 	/** make `model` the one new chats start with */
 	RequestedDefault: { model: Schema.String },
 })
@@ -247,7 +247,7 @@ export const ModelPicker = Html.component({
 			if (value === DEFAULT_ITEM) return $.emit(ModelPickerEvents.RequestedDefault({ model: $.props.value }))
 			const model = $.props.models.find((m) => m.id === value)
 			if (model === undefined || model.unavailable !== undefined || value === $.props.value) return $.model
-			return $.emit(ModelPickerEvents.Picked({ model: value }))
+			return $.emit(ModelPickerEvents.RequestedChange({ model: value }))
 		},
 	},
 	view: (h, model) => {

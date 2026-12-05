@@ -10,7 +10,7 @@ import {
 	ConversationViewEvents,
 	ConversationViewMessage,
 	type ConversationViewProps,
-} from "../src/kit/Conversation.ts"
+} from "../src/Conversation.ts"
 import type { Actor } from "../src/domain/Actor.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
 import { ThreadBodyHost } from "./thread-body.fixture.ts"

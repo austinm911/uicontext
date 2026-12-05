@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { movePage, PageSection, PageTree, TreePage } from "../../../../src/kit/PageTree.ts"
+import { movePage, PageSection, PageTree, TreePage } from "../../../../src/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // Two thousand pages: 40 teams, each with meeting notes, specs and runbooks. Only open pages draw
@@ -60,7 +60,7 @@ export const LargeWorkspace = Html.component({
 					RequestedDuplicate: () => undefined,
 					RequestedDelete: () => undefined,
 					RequestedCopyLink: () => undefined,
-					Expanded: () => undefined,
+					RequestedExpand: () => undefined,
 				},
 			}),
 		),

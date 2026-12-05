@@ -1,4 +1,4 @@
-import type { DeliverableContent } from "../../../../src/kit/Deliverable.ts"
+import type { DeliverableContent } from "../../../../src/Deliverable.ts"
 
 // Sample files for the deliverable examples: a short account deck whose last slide the agent added,
 // a two-page memo, and a vendor comparison with two sheets.

@@ -14,7 +14,7 @@ import {
 	ConnectorCatalogMessage,
 	connectorStatusText,
 	filterConnectors,
-} from "../src/kit/Connect.ts"
+} from "../src/Connect.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const chatConnector: ConnectorCardProps = {

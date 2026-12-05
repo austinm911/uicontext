@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AgentWorkspace } from "../../../src/blocks/AgentWorkspace.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
-import { ApprovalState } from "../../../src/kit/Approval.ts"
-import { ConversationMessage } from "../../../src/kit/Conversation.ts"
+import { ApprovalState } from "../../../src/Approval.ts"
+import { ConversationMessage } from "../../../src/Conversation.ts"
 
 const agent: Actor = { id: "scout", name: "Scout", kind: "agent" }
 const reader: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
@@ -37,6 +37,6 @@ export const AgentWorkspacePreview = Html.component({
 				can: ["answer"], state,
 			},
 		},
-		onEmit: { Sent: ({ text }) => Message.Sent({ text }), Answered: ({ choice }) => Message.Answered({ choice }), RequestedMessageAction: () => undefined },
+		onEmit: { RequestedSend: ({ text }) => Message.Sent({ text }), RequestedAnswer: ({ choice }) => Message.Answered({ choice }), RequestedMessageAction: () => undefined },
 	}),
 })

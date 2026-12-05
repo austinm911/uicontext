@@ -1,8 +1,8 @@
 import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
-import { checksSummary } from "../../../kit/Checks.ts"
-import type { DiffSide } from "../../../kit/Diff.ts"
-import { changeCount } from "../../../kit/DiffStat.ts"
-import type { ToolCall } from "../../../kit/ToolCallGroup.ts"
+import { checksSummary } from "../../../Checks.ts"
+import type { DiffSide } from "../../../Diff.ts"
+import { changeCount } from "../../../DiffStat.ts"
+import type { ToolCall } from "../../../ToolCallGroup.ts"
 import { roundTrip, SampleLatency, sampleTime } from "../../shared/sample.ts"
 import {
 	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace,

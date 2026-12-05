@@ -50,7 +50,7 @@ export const DealContracts = Html.component({
 						accept: { types: [".pdf"], typeLabel: "PDF", typeNoun: "a PDF", maxSize: 20 * 1024 * 1024, maxFiles: 5 },
 					},
 					onEmit: {
-						Picked: ({ files }) => Message.PickedContracts({ files: files.map((f) => ({ name: f.name, size: f.size, type: f.type })) }),
+						RequestedPick: ({ files }) => Message.PickedContracts({ files: files.map((f) => ({ name: f.name, size: f.size, type: f.type })) }),
 						Refused: () => undefined,
 						RequestedRemove: ({ id }) => Message.RequestedRemoveContract({ id }),
 						RequestedRetry: () => undefined,

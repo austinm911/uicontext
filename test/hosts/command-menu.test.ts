@@ -2,7 +2,7 @@ import { OpenTuiPlay } from "@effect/ui-opentui/testing"
 import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
-import { type CommandItem, CommandMenuEvents, CommandMenuLogic, CommandMenuMessage } from "../../src/kit/CommandMenu.core.ts"
+import { type CommandItem, CommandMenuEvents, CommandMenuLogic, CommandMenuMessage } from "../../src/CommandMenu.core.ts"
 import { CommandMenu } from "../../src/tui/CommandMenu.ts"
 
 const commands: ReadonlyArray<CommandItem> = [

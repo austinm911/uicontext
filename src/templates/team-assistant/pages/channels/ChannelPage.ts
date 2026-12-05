@@ -5,16 +5,17 @@ import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Actor } from "../../../../domain/Actor.ts"
-import { Approval } from "../../../../kit/Approval.ts"
-import { Channel, ChannelMessage } from "../../../../kit/Channel.ts"
-import { Composer } from "../../../../kit/Composer.ts"
-import { toggleReaction } from "../../../../kit/Reactions.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { ThreadPane } from "../../../../kit/ThreadPane.ts"
+import { Approval } from "../../../../Approval.ts"
+import { Channel, ChannelMessage } from "../../../../Channel.ts"
+import { Composer } from "../../../../Composer.ts"
+import { toggleReaction } from "../../../../Reactions.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { ThreadPane } from "../../../../ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { type AssistantSettings, type ChannelDetail, me, members, MessagesTag, scout, workingLabel } from "../../domain/Team.ts"
 import { GetChannel } from "../../queries/GetChannel.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -258,7 +259,7 @@ export const ChannelPageNoDeps = Html.component({
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: "Channel not found" }] }),
-				Empty(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
+				EmptyState(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")] }),
 			)
 		}
@@ -290,7 +291,7 @@ export const ChannelPageNoDeps = Html.component({
 				props: { ...approval, actor: scout, can: model.answering ? [] : ["answer"],
 					whoMayAnswer: model.answering ? "Recording your decision…" : undefined,
 					expires: approval.state._tag === "Pending" ? `Expires ${since(new Date(Date.parse(m.at) + approvalWindow).toISOString(), now)}` : undefined },
-				onEmit: { Chose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
+				onEmit: { RequestedChoose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
 			})
 		}
 		const threadResult = h.queries.thread
@@ -315,7 +316,7 @@ export const ChannelPageNoDeps = Html.component({
 				actions: detail !== undefined && h.span.attrs(sx(styles.topic)).children(detail.channel.topic),
 			}),
 			detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading #${name}`, shape: "rows", count: 6 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading #${name}`, shape: "rows", count: 6 }))
 				: h.div.attrs(sx(styles.row)).children(
 					h.div.attrs(sx(styles.timeline)).children(
 						Channel(h, {
@@ -337,9 +338,9 @@ export const ChannelPageNoDeps = Html.component({
 									running,
 								},
 								onEmit: {
-									Sent: ({ text, mentions }) => ChannelPageMessage.SentComposer({ text, mentions: mentions ?? [] }),
-									Attached: () => undefined,
-									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+									RequestedSend: ({ text, mentions }) => ChannelPageMessage.SentComposer({ text, mentions: mentions ?? [] }),
+									RequestedAttach: () => undefined,
+									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 								},
 							}),
 						),
@@ -349,7 +350,7 @@ export const ChannelPageNoDeps = Html.component({
 						onEmit: { RequestedClose: () => ChannelPageMessage.RequestedCloseThreadPane() },
 						slots: {
 							content: parent === undefined
-								? thread === null ? null : Skeleton(h, { label: "Loading the thread", shape: "rows", count: 3 })
+								? thread === null ? null : SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 })
 								: Channel(h, {
 									key: `thread:${parent.id}`,
 									props: { label: "Thread", agentId: `team-assistant-thread:${parent.id}`, messages: threadMessages, me: me.id, now, thread: true },
@@ -359,7 +360,7 @@ export const ChannelPageNoDeps = Html.component({
 							composer: thread !== null && Composer(h, {
 								key: `reply:${thread}`,
 								props: { label: "Reply in thread", agentId: `team-assistant-reply:${thread}`, placeholder: "Reply…", mentionables: members, hints: false },
-								onEmit: { Sent: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+								onEmit: { RequestedSend: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 							}),
 						},
 					}),

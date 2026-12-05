@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Reactions } from "../../../../src/kit/Reactions.ts"
-import type { Reaction } from "../../../../src/kit/Reactions.ts"
+import { Reactions } from "../../../../src/Reactions.ts"
+import type { Reaction } from "../../../../src/Reactions.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ToggledReaction: { emoji: Schema.String, on: Schema.Boolean },
@@ -14,5 +14,5 @@ export const MessageReactions = (h: Html.H<typeof Message.Type>, reactions: Read
 	Reactions(h, {
 		reactions,
 		onToggle: (emoji, on) => Message.ToggledReaction({ emoji, on }),
-		picker: { id: "message-42-reactions", open: pickerOpen, onToggle: (open) => Message.ToggledPicker({ open }) },
+		picker: { id: "message-42-reactions", open: pickerOpen, onOpenChange: (open) => Message.ToggledPicker({ open }) },
 	})

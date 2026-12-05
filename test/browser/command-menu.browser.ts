@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { CommandMenu, isApplePlatform } from "../../src/kit/CommandMenu.ts"
+import { CommandMenu, isApplePlatform } from "../../src/CommandMenu.ts"
 import { find, mount, until } from "./harness.ts"
 
 // K-CMD in a real browser: the trigger shows the platform's own shortcut, Ctrl K or ⌘K opens the
@@ -34,9 +34,9 @@ const Host = Html.component({
 				props: { commands, trigger: "Search" },
 				onEmit: {
 					RequestedCommand: ({ id }) => HostMessage.Heard({ event: `run:${id}` }),
-					Searched: () => undefined,
-					Opened: () => HostMessage.Heard({ event: "opened" }),
-					Closed: () => HostMessage.Heard({ event: "closed" }),
+					RequestedSearch: () => undefined,
+					RequestedOpen: () => HostMessage.Heard({ event: "opened" }),
+					RequestedClose: () => HostMessage.Heard({ event: "closed" }),
 				},
 			}),
 			h.output.children(model.heard.join(" ")),

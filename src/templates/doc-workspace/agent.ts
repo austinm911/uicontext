@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import type { AllowList, TaskTool } from "../../agent/AgentPage.ts"
-import { PageSection } from "../../kit/PageTree.ts"
+import { PageSection } from "../../PageTree.ts"
 
 // What a browser agent may do in the company brain. The page's three fixed tools (snapshot, query,
 // act) reach every component listed in `allow`; the task tools below are named shortcuts for the

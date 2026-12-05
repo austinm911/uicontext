@@ -1,7 +1,7 @@
 import { Html, HtmlServer } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { type SettingsSaveState, SettingsSaveBar } from "../src/kit/Settings.ts"
+import { type SettingsSaveState, SettingsSaveBar } from "../src/Settings.ts"
 
 const Bar = Html.component({
 	name: "Bar",

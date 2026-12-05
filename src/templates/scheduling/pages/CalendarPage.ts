@@ -9,9 +9,9 @@ import { Checkbox } from "../../../Checkbox.ts"
 import { addDays, addMonths, epochDay, firstDayOfWeek, IsoDate, isoInstant, wallTime, zonedInstant } from "../../../dates/DateMath.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
-import { Calendar } from "../../../kit/Calendar.ts"
-import { Empty } from "../../../kit/States.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Calendar } from "../../../Calendar.ts"
+import { EmptyState } from "../../../States.ts"
+import { Dialog } from "../../../Dialog.ts"
 import { Popover, PopoverTrigger } from "../../../Popover.ts"
 import { Agenda } from "../../../schedule/Agenda.ts"
 import { EventEditor, EventPopover } from "../../../schedule/EventDetails.ts"
@@ -23,7 +23,7 @@ import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { TimeZonePicker } from "../../../TimeZonePicker.ts"
 import { choice, color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { TrackWidth } from "../../shared/width.ts"
 import { CalendarTag, me, type Person, timeZone } from "../domain/Scheduling.ts"
 import type { Availability } from "../../../schedule/Availability.ts"
@@ -33,8 +33,9 @@ import { ListPeople } from "../queries/ListPeople.ts"
 import { SchedulingRoute, SIDEBAR } from "../routes.ts"
 import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
 import { iconStroke } from "../../../IconStroke.ts"
-import { pageKeys } from "../../../kit/PageKeys.ts"
-import { SidebarButton } from "../../../kit/AppShell.ts"
+import { pageKeys } from "../../../PageKeys.ts"
+import { formatTime } from "../../../domain/Time.ts"
+import { SidebarButton } from "../../../AppShell.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -408,8 +409,8 @@ export const CalendarPageNoDeps = Html.component({
 		const gridView: TimeGridView = model.view === "day" ? "day" : "week"
 		const step = model.view === "month" ? 0 : periodDays(gridView, model.wide === false)
 		const titleFor = (phone: boolean) => model.view === "month"
-			? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000)
-			: model.view === "agenda" ? `From ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.date) * 86_400_000)}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), "en-US")
+			? formatTime(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000, { locale: "en-US" }, { month: "long", year: "numeric", timeZone: "UTC" })
+			: model.view === "agenda" ? `From ${formatTime(epochDay(model.date) * 86_400_000, { locale: "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), "en-US")
 		// until the page has measured itself, both versions are drawn and the container shows one
 		const hideWide = model.wide === null ? styles.wideOnly : model.wide ? null : styles.gone
 		const hidePhone = model.wide === null ? styles.phoneOnly : model.wide ? styles.gone : null
@@ -419,7 +420,7 @@ export const CalendarPageNoDeps = Html.component({
 			label: "View", size: "sm",
 			value: phone && model.view === "week" ? "day" : model.view,
 			options: [{ value: "day", label: "Day" }, ...(phone ? [] : [{ value: "week", label: "Week" }]), { value: "month", label: "Month" }, { value: "agenda", label: "Agenda" }],
-			onPick: (view) => CalendarPageMessage.PickedView({ view }),
+			onChange: (view) => CalendarPageMessage.PickedView({ view }),
 		})
 		const shift = (by: number) => model.view === "month" ? addMonths(model.date, by) : model.view === "agenda" ? addDays(model.date, by * 14) : addDays(model.date, by * step)
 		const today = wallTime(millis(now), timeZone).date
@@ -493,27 +494,27 @@ export const CalendarPageNoDeps = Html.component({
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(1) })).children(nextIcon(h)),
 				),
 				h.div.attrs(sx(styles.views)).children(model.wide !== false && h.span.key("wide").attrs(sx(hideWide)).children(views(false)), model.wide !== true && h.span.key("phone").attrs(sx(hidePhone)).children(views(true))),
-				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(TemplateIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
+				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(FrameIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
 				Popover(h, {
 					id: "calendar-people", open: model.peopleOpen, label: "Calendars", placement: "bottom-end",
-					onToggle: (open) => CalendarPageMessage.ToggledPeople({ open }),
+					onOpenChange: (open) => CalendarPageMessage.ToggledPeople({ open }),
 					children: [h.div.attrs(sx(styles.people)).children(
 						h.p.attrs(sx(styles.peopleHead)).children("Calendars"),
 						people.map((p) => h.div.key(p.id).attrs(sx(styles.person)).children(
 							Checkbox(h, { key: `person-${p.id}`, checked: model.people.includes(p.id), label: p.id === me ? `${p.name} (you)` : p.name, onToggle: (checked) => CalendarPageMessage.ToggledPerson({ person: p.id, checked }) }),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, dots[p.color]) }),
-							h.span.attrs(sx(styles.zone)).children(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: p.timeZone }).format(millis(now))),
+							h.span.attrs(sx(styles.zone)).children(formatTime(millis(now), { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: p.timeZone })),
 						)),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.divider) }),
 						h.div.attrs(sx(styles.person)).children(Checkbox(h, { key: "second-zone", checked: model.secondZone !== null, label: "Second time zone", onToggle: (checked) => CalendarPageMessage.ToggledSecondZone({ checked }) })),
-						model.secondZone !== null && TimeZonePicker(h, { key: "second-zone-picker", props: { label: "Second time zone", hideLabel: true, value: model.secondZone, now }, onEmit: { Picked: ({ value }) => CalendarPageMessage.PickedSecondZone({ zone: value }) } }),
+						model.secondZone !== null && TimeZonePicker(h, { key: "second-zone-picker", props: { label: "Second time zone", hideLabel: true, value: model.secondZone, now }, onEmit: { RequestedChange: ({ value }) => CalendarPageMessage.PickedSecondZone({ zone: value }) } }),
 					)],
 				}),
-				h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.FindTime()), ...sx(...buttonStyleOf()) }).children(TemplateIcon(h, "search"), h.span.attrs(sx(styles.label)).children("Find a time")),
-				Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
+				h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.FindTime()), ...sx(...buttonStyleOf()) }).children(FrameIcon(h, "search"), h.span.attrs(sx(styles.label)).children("Find a time")),
+				Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
 			),
 			!loading && model.people.length === 0
-				? Empty(h, { heading: "h2", title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })
+				? EmptyState(h, { heading: "h2", title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })
 				: body,
 			selected !== undefined && selectedEvent !== undefined && model.view !== "month" && EventPopover(h, {
 				open: true,
@@ -532,7 +533,7 @@ export const CalendarPageNoDeps = Html.component({
 					people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })),
 				},
 				onEmit: {
-					Saved: ({ event }) => CalendarPageMessage.SavedEvent({ event }),
+					RequestedSave: ({ event }) => CalendarPageMessage.SavedEvent({ event }),
 					RequestedClose: () => CalendarPageMessage.ClosedEditor(),
 					RequestedDelete: ({ event }) => CalendarPageMessage.RequestedDeleteSeries({ event }),
 				},
@@ -550,10 +551,9 @@ const ScopeDialog = (h: Html.H<CalendarPageMessage>, asking: Asking) =>
 		key: "series-scope",
 		open: true,
 		size: "sm",
-		labelledBy: "series-scope-title",
-		onClose: CalendarPageMessage.ClosedScope(),
+		title: scopeTitles[asking._tag],
+		onOpenChange: () => CalendarPageMessage.ClosedScope(),
 		children: [
-			DialogHeader(h, { title: scopeTitles[asking._tag], titleId: "series-scope-title" }),
 			h.div.attrs({ role: "group", "aria-labelledby": "series-scope-title", ...sx(styles.scopes) }).children(
 				SeriesScope.literals.map((scope) => h.button.key(scope).attrs({
 					type: "button",
@@ -561,8 +561,7 @@ const ScopeDialog = (h: Html.H<CalendarPageMessage>, asking: Asking) =>
 					...sx(...buttonStyle(scope === "this" ? { tone: asking._tag === "Remove" ? "danger" : "primary" } : {}), styles.scope),
 				}).on("click", CalendarPageMessage.PickedScope({ scope })).children(seriesScopeLabels[scope])),
 			),
-			DialogFooter(h, [Button(h).key("cancel").on("click", CalendarPageMessage.ClosedScope()).children("Cancel")]),
-		],
+		], footer: [Button(h).key("cancel").on("click", CalendarPageMessage.ClosedScope()).children("Cancel")],
 	})
 
 const buttonStyleOf = () => buttonStyle({ size: "sm" })

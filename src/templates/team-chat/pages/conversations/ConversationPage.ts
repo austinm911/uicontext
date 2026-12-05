@@ -5,17 +5,18 @@ import { Duration, Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Actor } from "../../../../domain/Actor.ts"
-import { Block } from "../../../../kit/Blocks.ts"
+import { Block } from "../../../../Blocks.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
-import { Channel, ChannelMessage } from "../../../../kit/Channel.ts"
-import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../kit/ChannelHeader.ts"
-import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
-import { AttachmentCards } from "../../../../kit/MessageCards.ts"
-import { ProfileCard } from "../../../../kit/Presence.ts"
-import { toggleReaction } from "../../../../kit/Reactions.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { ThreadPane } from "../../../../kit/ThreadPane.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
+import { Channel, ChannelMessage } from "../../../../Channel.ts"
+import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../ChannelHeader.ts"
+import { Composer, ComposerFile } from "../../../../Composer.ts"
+import { AttachmentCards } from "../../../../MessageCards.ts"
+import { ProfileCard } from "../../../../Presence.ts"
+import { toggleReaction } from "../../../../Reactions.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { ThreadPane } from "../../../../ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
@@ -32,6 +33,7 @@ import { conversationHref, dmsHref, homeHref, scheduledHref, TeamChatRoute } fro
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -655,7 +657,7 @@ export const ConversationPageNoDeps = Html.component({
 		const result = h.queries.detail
 		const summary = conversations.find((c) => c.id === props.id)
 		if (AsyncResult.isFailure(result)) {
-			return h.div.attrs(sx(styles.page)).children(Empty(h, {
+			return h.div.attrs(sx(styles.page)).children(EmptyState(h, {
 				heading: "h2", title: "This conversation doesn’t exist", hint: "It may have been archived, or you were removed from it.",
 				actions: [h.a.attrs({ href: homeHref }).children("Back to your conversations")],
 			}))
@@ -750,7 +752,7 @@ export const ConversationPageNoDeps = Html.component({
 		]
 		const toolBody = model.tab === "canvas"
 			? canvas === null
-				? h.div.attrs(sx(styles.toolEmpty)).children(Empty(h, {
+				? h.div.attrs(sx(styles.toolEmpty)).children(EmptyState(h, {
 					heading: "h2", title: "No canvas yet", hint: "A canvas is a doc that lives with this channel: plans, notes, decisions.",
 					actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "canvas" })).children("Create a canvas")],
 				}))
@@ -763,7 +765,7 @@ export const ConversationPageNoDeps = Html.component({
 					},
 				})
 			: list === null
-			? h.div.attrs(sx(styles.toolEmpty)).children(Empty(h, {
+			? h.div.attrs(sx(styles.toolEmpty)).children(EmptyState(h, {
 				heading: "h2", title: "No list yet", hint: "A list tracks work with this channel: tasks, owners, status and dates.",
 				actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "list" })).children("Create a list")],
 			}))
@@ -811,17 +813,17 @@ export const ConversationPageNoDeps = Html.component({
 				},
 			})),
 			detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
 				: model.tab === "canvas" || model.tab === "list"
 				? h.div.attrs({ role: "tabpanel", "aria-label": model.tab === "canvas" ? "Canvas" : "List", ...sx(styles.tool) }).children(
 					model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
-					tools === undefined ? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading", shape: "rows", count: 4 })) : toolBody,
+					tools === undefined ? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 4 })) : toolBody,
 				)
 				: model.tab === "files"
 				? h.div.attrs(sx(styles.panel)).children(files.length === 0
 					? h.p.attrs(sx(styles.panelEmpty)).children("No files yet. Files people share here show up in this list.")
 					: h.div.attrs(sx(styles.files)).children(...[...files].reverse().map((m) => h.div.key(m.id).attrs(sx(styles.fileGroup)).children(
-						h.p.attrs(sx(styles.fileMeta)).children(`${m.actor.name} · ${new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`),
+						h.p.attrs(sx(styles.fileMeta)).children(`${m.actor.name} · ${formatTime(m.at, { locale: "en-US" }, { month: "short", day: "numeric" })}`),
 						AttachmentCards(h, m.attachments ?? []),
 					))))
 				: h.div.attrs(sx(styles.row)).children(
@@ -881,13 +883,13 @@ export const ConversationPageNoDeps = Html.component({
 										initialDraft: model.draft?.text ?? detail.draft,
 									},
 									onEmit: {
-										Sent: ({ text, files }) => ConversationPageMessage.SentComposer({ text, files: files ?? [] }),
-										Attached: () => undefined,
+										RequestedSend: ({ text, files }) => ConversationPageMessage.SentComposer({ text, files: files ?? [] }),
+										RequestedAttach: () => undefined,
 										RequestedStop: () => undefined,
 										RequestedEditLast: () => ConversationPageMessage.RequestedEditLastComposer(),
-										Drafted: ({ text }) => ConversationPageMessage.DraftedComposer({ text }),
+										RequestedDraft: ({ text }) => ConversationPageMessage.DraftedComposer({ text }),
 										RequestedSchedule: ({ preset, text }) => ConversationPageMessage.RequestedScheduleComposer({ preset, text }),
-										PickedShortcut: ({ id }) => ConversationPageMessage.PickedShortcutComposer({ id }),
+										RequestedPickShortcut: ({ id }) => ConversationPageMessage.PickedShortcutComposer({ id }),
 									},
 								}),
 							),
@@ -897,7 +899,7 @@ export const ConversationPageNoDeps = Html.component({
 						onEmit: { RequestedClose: () => ConversationPageMessage.RequestedCloseThreadPane() },
 						slots: {
 							content: parent === undefined
-								? props.thread === null ? null : Skeleton(h, { label: "Loading the thread", shape: "rows", count: 3 })
+								? props.thread === null ? null : SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 })
 								: h.div.children(
 									(parent.replies?.count ?? replies.length) > 1 && h.div.attrs(sx(styles.threadTools)).children(
 										h.button.attrs({ type: "button", ...sx(styles.summarize) }).on("click", ConversationPageMessage.ClickedSummarizeThread()).children(SparkIcon(h), "Summarize thread"),
@@ -922,13 +924,13 @@ export const ConversationPageNoDeps = Html.component({
 									...(channelLike && !readOnly ? { broadcast: `Also send to ${label}` } : {}),
 								},
 								onEmit: {
-									Sent: ({ text, broadcast }) => ConversationPageMessage.SentReplyComposer({ text, broadcast: broadcast === true }),
-									Attached: () => undefined,
+									RequestedSend: ({ text, broadcast }) => ConversationPageMessage.SentReplyComposer({ text, broadcast: broadcast === true }),
+									RequestedAttach: () => undefined,
 									RequestedStop: () => undefined,
 									RequestedEditLast: () => undefined,
-									Drafted: () => undefined,
+									RequestedDraft: () => undefined,
 									RequestedSchedule: () => undefined,
-									PickedShortcut: () => undefined,
+									RequestedPickShortcut: () => undefined,
 								},
 							}),
 						},
@@ -952,17 +954,17 @@ export const ConversationPageNoDeps = Html.component({
 			Dialog(h, {
 				key: "delete",
 				open: model.confirmDelete !== null,
-				label: "Delete message",
+				title: "Delete this message?",
+				description: "It’s removed for everyone. This can’t be undone.",
 				alert: true,
 				size: "sm",
-				onClose: ConversationPageMessage.ClosedDeleteDialog(),
+				onOpenChange: () => ConversationPageMessage.ClosedDeleteDialog(),
 				children: [
-					DialogHeader(h, { title: "Delete this message?", description: "It’s removed for everyone. This can’t be undone." }),
 					DialogBody(h, []),
-					DialogFooter(h, [
-						Button(h, { emphasis: "outline" }).on("click", ConversationPageMessage.ClosedDeleteDialog()).children("Cancel"),
-						Button(h, { tone: "danger" }).on("click", ConversationPageMessage.ClickedConfirmDelete()).children("Delete"),
-					]),
+				],
+				footer: [
+					Button(h, { emphasis: "outline" }).on("click", ConversationPageMessage.ClosedDeleteDialog()).children("Cancel"),
+					Button(h, { tone: "danger" }).on("click", ConversationPageMessage.ClickedConfirmDelete()).children("Delete"),
 				],
 			}),
 		)

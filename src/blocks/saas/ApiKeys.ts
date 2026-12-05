@@ -4,11 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../Dialog.ts"
+import { Dialog, DialogBody } from "../../Dialog.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
-import { SettingsBody, SettingsSection } from "../../kit/Settings.ts"
-import { ShownOnce } from "../../kit/Secret.ts"
+import { SettingsBody, SettingsSection } from "../../Settings.ts"
+import { ShownOnce } from "../../Secret.ts"
 import { RadioGroup } from "../../RadioGroup.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
@@ -191,27 +191,26 @@ export const ApiKeys = Html.component({
 			Dialog(h, {
 				key: "api-key-create",
 				open: model.creating,
-				labelledBy: "api-key-title",
-				onClose: created === null ? ApiKeysMessage.ClosedCreate() : ApiKeysMessage.ClickedDoneShownOnce(),
-				children:
-					created !== null
-						? [
-								DialogHeader(h, { title: `“${created.name}” is ready`, titleId: "api-key-title", description: "Copy the key now. You won’t see it again; if you lose it, create a new one." }),
-								DialogBody(h, [ShownOnce(h, {
-									props: { label: "API key", value: created.value, description: "Store it in your secrets manager or environment.", doneLabel: "I’ve copied it" },
-									onEmit: { RequestedDone: () => ApiKeysMessage.ClickedDoneShownOnce() },
-								})]),
-							]
-						: [
-								DialogHeader(h, { title: "Create an API key", titleId: "api-key-title" }),
-								h.form.attrs({ novalidate: "", "aria-labelledby": "api-key-title" }).on("submit", ApiKeysMessage.SubmittedCreate()).children(
-									DialogBody(h, [h.div.attrs(sx(styles.form)).children(
+				onOpenChange: () => created === null ? ApiKeysMessage.ClosedCreate() : ApiKeysMessage.ClickedDoneShownOnce(),
+				...(created !== null
+					? {
+							title: `“${created.name}” is ready`,
+							description: "Copy the key now. You won’t see it again; if you lose it, create a new one.",
+							children: DialogBody(h, [ShownOnce(h, {
+								props: { label: "API key", value: created.value, description: "Store it in your secrets manager or environment.", doneLabel: "I’ve copied it" },
+								onEmit: { RequestedDone: () => ApiKeysMessage.ClickedDoneShownOnce() },
+							})]),
+						}
+					: {
+							title: "Create an API key",
+							onSubmit: ApiKeysMessage.SubmittedCreate(),
+							children: DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 										create?._tag === "Refused" && FormAlert(h, { tone: "danger", text: create.reason }),
 										FormField(h, { id: "api-key-name", label: "Name", description: "What uses it: “Nightly export”, “Billing sync”.", ...errorOf(nameProblem) }, (attrs) =>
 											Input(h, { invalid: nameProblem !== undefined }).ref(NameInput).attrs({ ...attrs, name: "name", autocomplete: "off", maxlength: "60" }).value(model.name).on("input", ({ value }) => ApiKeysMessage.UpdatedName({ name: value })),
 										),
 										FormField(h, { id: "api-key-access", label: "Access", group: true }, (field) =>
-											RadioGroup(h, { id: "api-key-access-option", value: model.access, options: accessOptions, onPick: (access) => ApiKeysMessage.PickedAccess({ access }), field }),
+											RadioGroup(h, { id: "api-key-access-option", value: model.access, options: accessOptions, onChange: (access) => ApiKeysMessage.PickedAccess({ access }), field }),
 										),
 										FormField(h, { id: "api-key-expires", label: "Expires after" }, (attrs) =>
 											Select(h).attrs({ ...attrs, name: "expires" }).on("change", ({ value }) => ApiKeysMessage.ChoseExpiry({ expires: value })).children(
@@ -219,26 +218,24 @@ export const ApiKeys = Html.component({
 											),
 										),
 									)]),
-									DialogFooter(h, [
-										Button(h).on("click", ApiKeysMessage.ClosedCreate()).children("Cancel"),
-										Button(h, { tone: "primary", type: "submit" }).attr("aria-disabled", isPending(create) ? "true" : undefined).children(isPending(create) ? "Creating…" : "Create key"),
-									]),
-								),
+							footer: [
+								Button(h).on("click", ApiKeysMessage.ClosedCreate()).children("Cancel"),
+								Button(h, { tone: "primary", type: "submit" }).attr("aria-disabled", isPending(create) ? "true" : undefined).children(isPending(create) ? "Creating…" : "Create key"),
 							],
+						}),
 			}),
 			Dialog(h, {
 				key: "api-key-revoke",
 				open: revoking !== undefined,
 				alert: true,
 				size: "sm",
-				labelledBy: "api-key-revoke-title",
-				onClose: ApiKeysMessage.ClosedRevoke(),
-				children: [
-					DialogHeader(h, { title: `Revoke “${revoking?.name ?? ""}”?`, titleId: "api-key-revoke-title", description: "Anything using this key stops working at once. You can’t undo this." }),
-					DialogFooter(h, [
-						Button(h).on("click", ApiKeysMessage.ClosedRevoke()).children("Cancel"),
-						Button(h, { tone: "danger" }).on("click", ApiKeysMessage.ConfirmedRevoke()).children("Revoke key"),
-					]),
+				title: `Revoke “${revoking?.name ?? ""}”?`,
+				description: "Anything using this key stops working at once. You can’t undo this.",
+				onOpenChange: () => ApiKeysMessage.ClosedRevoke(),
+				children: [],
+				footer: [
+					Button(h).on("click", ApiKeysMessage.ClosedRevoke()).children("Cancel"),
+					Button(h, { tone: "danger" }).on("click", ApiKeysMessage.ConfirmedRevoke()).children("Revoke key"),
 				],
 			}),
 		)

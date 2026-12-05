@@ -2,7 +2,7 @@ import { Effect } from "effect"
 import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
-import { childrenIndex, descendantsOf, pageMenuEntries, PageTree, PageTreeEvents, PageTreeMessage, type TreePage, WaitBeforeExpand } from "../src/kit/PageTree.ts"
+import { childrenIndex, descendantsOf, pageMenuEntries, PageTree, PageTreeEvents, PageTreeMessage, type TreePage, WaitBeforeExpand } from "../src/PageTree.ts"
 
 // The page tree: renames that would empty a title, drags that can't land, opening a page a drag
 // rests on, and staying linear on a large tree.
@@ -52,7 +52,7 @@ describe("PageTree", () => {
 			s.send(PageTreeMessage.DraggedOver({ key: "workspace:product/research", y: 15, height: 30 }))
 			expect(s.model.drop).toEqual({ key: "workspace:product/research", place: "inside" })
 			s.resolve(WaitBeforeExpand, PageTreeMessage.CompletedHoverWait({ key: "workspace:product/research" }))
-			s.emitted(PageTreeEvents.Expanded({ page: "research" }))
+			s.emitted(PageTreeEvents.RequestedExpand({ page: "research" }))
 			expect(s.model.expanded).toContain("workspace:product/research")
 		}))
 

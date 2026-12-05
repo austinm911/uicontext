@@ -2,8 +2,8 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { BranchStrip } from "../../../../src/kit/BranchStrip.ts"
-import type { CheckRun } from "../../../../src/kit/Checks.ts"
+import { BranchStrip } from "../../../../src/BranchStrip.ts"
+import type { CheckRun } from "../../../../src/Checks.ts"
 
 const Message = UiSchema.TaggedEnum({ ToggledChecks: { open: Schema.Boolean }, ClickedCreatePullRequest: {} })
 

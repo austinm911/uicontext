@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FormField, Input } from "../../../../src/FormControls.ts"
-import { Tabs } from "../../../../src/kit/Tabs.ts"
+import { Tabs } from "../../../../src/Tabs.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -37,7 +37,7 @@ export const ProjectTabs = Html.component({
 					// keeps a half-typed name while another tab is open
 					{ value: "settings", label: "Settings", keepMounted: true },
 				],
-				onSelect: (tab) => Message.SelectedTab({ tab }),
+				onChange: (tab) => Message.SelectedTab({ tab }),
 				panel: (tab) => {
 					switch (tab) {
 						case "overview":

@@ -9,7 +9,7 @@ import { addDays, addMonths, endOfMonth, epochDay, firstDayOfWeek, IsoDate, star
 import { Outcome } from "../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../FormControls.ts"
 import { direction, inlineKey } from "../Direction.ts"
-import { makeRequestNonce } from "../kit/RequestNonce.ts"
+import { makeRequestNonce } from "../RequestNonce.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
 import { localZoneOf, TimeZonePicker } from "../TimeZonePicker.ts"
@@ -544,7 +544,7 @@ export const BookingPage = Html.component({
 					h.div.attrs(sx(styles.zone)).children(TimeZonePicker(h, {
 						key: "zone",
 						props: { label: "Time zone", value: zone, now: props.now, ...(props.locale === undefined ? {} : { locale: props.locale }), localZone: zoneOf(props) },
-						onEmit: { Picked: ({ value }) => BookingPageMessage.PickedZone({ value }) },
+						onEmit: { RequestedChange: ({ value }) => BookingPageMessage.PickedZone({ value }) },
 					})),
 				),
 				model.day !== null && h.div.attrs({ role: "region", "aria-labelledby": "booking-slots", ...sx(styles.slots) }).children(

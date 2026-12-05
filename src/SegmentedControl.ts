@@ -12,7 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 // The caller owns the value: pass `value`, store what `onPick` asks for.
 //
 //   SegmentedControl(h, { label: "View", value: model.view, options: [{ value: "list", label: "List" },
-//     { value: "board", label: "Board" }], onPick: (value) => Msg.PickedView({ value }) })
+//     { value: "board", label: "Board" }], onChange: (value) => Msg.PickedView({ value }) })
 //
 // The segments share the width equally, so the indicator's place and size come from the picked
 // segment's index alone: no measuring, no inline styles, and it slides even before scripts run.
@@ -138,7 +138,7 @@ export interface SegmentedControlOptions<M> {
 	/** two to eight segments */
 	readonly options: ReadonlyArray<Segment>
 	/** what a pick asks for: the value to store and pass back as `value` */
-	readonly onPick: (value: string) => M
+	readonly onChange: (value: string) => M
 	/** the accessible name of the group, such as "View"; leave it out inside a FormField */
 	readonly label?: string
 	/** The control's height; `md` by default. */
@@ -171,7 +171,7 @@ export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptio
 			readOnly: options.readOnly === true,
 			...(options.name === undefined ? {} : { name: options.name }),
 		},
-		onEmit: { Picked: ({ value }) => options.onPick(value) },
+		onEmit: { Picked: ({ value }) => options.onChange(value) },
 		view: (radioGroup) =>
 			radioGroup
 				.root(h.div)

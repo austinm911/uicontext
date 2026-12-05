@@ -60,7 +60,7 @@ export const LandingPagePreview = Html.component({
 				eyebrow: "A tour",
 				title: "See it with your team’s work",
 				value: model.tab,
-				onSelect: (value) => Message.SelectedTab({ value }),
+				onChange: (value) => Message.SelectedTab({ value }),
 				tabs: [
 					{ value: "issues", label: "Issues", icon: "list", title: "Triage without losing your place", body: "Filter the list, open an issue beside it, change its status, and move to the next one.", media: ProductShot(h, { label: "The issue list beside an open issue’s details", size: "laptop", children: IssueWorkspacePreview(h, { key: "tour-issues" }) }) },
 					{ value: "automations", label: "Automations", icon: "bolt", title: "Runs you can read and replay", body: "Every step’s input and output, the error in plain words, and a replay from the failed step.", media: ProductShot(h, { label: "Automation runs, with a failed run’s steps open", size: "laptop", children: AutomationRunsPreview(h, { key: "tour-runs" }) }) },
@@ -75,7 +75,7 @@ export const LandingPagePreview = Html.component({
 				props: { level: 2, title: "Pricing that grows with your team", lede: "Start free. Pay per person when you need more.", currency: "USD", plans },
 				onEmit: { RequestedPlan: ({ plan }) => Message.RequestedPlan({ plan }) },
 			}),
-			faq: { title: "Questions before you start", items: faq, open: model.open, onToggle: (open) => Message.ToggledFaq({ open }), contact: { label: "Ask us anything else", href: "#contact" }, muted: true },
+			faq: { title: "Questions before you start", items: faq, open: model.open, onOpenChange: (open) => Message.ToggledFaq({ open }), contact: { label: "Ask us anything else", href: "#contact" }, muted: true },
 			cta: { brand: true, title: "Move your team over this week", lede: "Import from a spreadsheet or another tracker. We’ll help with the first project.", primary: start, secondary: demo },
 			footer: { brand, blurb: "Issues, automations and reports for product teams. Made in Lisbon and Accra.", columns: footerColumns, legal, fine: "© 2026 Tidewater, Inc." },
 		}),

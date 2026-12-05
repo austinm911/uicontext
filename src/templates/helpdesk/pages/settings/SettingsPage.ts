@@ -6,17 +6,17 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { TeamSettings } from "../../../../blocks/saas/TeamSettings.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
-import { SettingList } from "../../../../kit/SettingList.ts"
-import { SettingsSection } from "../../../../kit/Settings.ts"
-import { Skeleton } from "../../../../kit/States.ts"
-import { Tabs } from "../../../../kit/Tabs.ts"
+import { SettingList } from "../../../../SettingList.ts"
+import { SettingsSection } from "../../../../Settings.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { HelpdeskTag, knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
@@ -187,7 +187,7 @@ export const SettingsPageNoDeps = Html.component({
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "slas"
 		const result = h.queries.settings
 		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading settings", shape: "rows", count: 5 })
+			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
 			const s = result.value
 			switch (value) {
 				case "slas": return SlaPanel(h, s, model)
@@ -241,7 +241,7 @@ export const SettingsPageNoDeps = Html.component({
 				label: "Settings",
 				value: tab,
 				items: [{ value: "slas", label: "SLAs" }, { value: "macros", label: "Macros" }, { value: "team", label: "Team" }, { value: "channels", label: "Channels" }],
-				onSelect: (tab) => SettingsPageMessage.SelectedTab({ tab }),
+				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),
 		)
@@ -306,12 +306,11 @@ const MacroPanel = (h: H, s: Settings, model: SettingsPageModel, tags: ReadonlyA
 		Dialog(h, {
 			key: "macro",
 			open: draft !== null,
-			label: draft?.id === null ? "New macro" : "Edit macro",
+			title: draft === null || draft.id === null ? "New macro" : `Edit ${draft.name}`,
+			onSubmit: SettingsPageMessage.SubmittedMacro(),
 			size: "md",
-			onClose: SettingsPageMessage.ClosedMacro(),
-			children: draft === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", SettingsPageMessage.SubmittedMacro(), { preventDefault: true }).children(
-				DialogHeader(h, { title: draft.id === null ? "New macro" : `Edit ${draft.name}` }),
-				DialogBody(h, [h.div.attrs(sx(styles.form)).children(
+			onOpenChange: () => SettingsPageMessage.ClosedMacro(),
+			children: draft === null ? [] : [DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 					FormField(h, { id: "macro-name", label: "Name" }, (attrs) => Input(h).attrs({ ...attrs, autocomplete: "off", placeholder: "Refund issued" }).value(draft.name)
 						.on("input", ({ value }) => SettingsPageMessage.EditedMacro({ draft: { ...draft, name: value } }))),
 					FormField(h, { id: "macro-body", label: "Reply", description: "Markdown works. Click a variable to add it." }, (attrs) => Textarea(h, { style: styles.body2 }).attrs({ ...attrs, rows: "8" }).value(draft.body)
@@ -324,26 +323,24 @@ const MacroPanel = (h: H, s: Settings, model: SettingsPageModel, tags: ReadonlyA
 					TagInput(h, { key: "macro-tags", props: { label: "Add tags", tags: draft.tags, suggestions: tags, placeholder: "Type a tag, then Enter" },
 						onEmit: { RequestedTags: ({ tags: next }) => SettingsPageMessage.EditedMacro({ draft: { ...draft, tags: next } }) } }),
 					model.outcome?._tag === "Refused" && model.outcome.request === "macro" && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.outcome.reason),
-				)]),
-				DialogFooter(h, [
+				)])],
+				footer: [
 					Button(h).attrs({ type: "button" }).on("click", SettingsPageMessage.ClosedMacro()).children("Cancel"),
 					Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-busy": model.outcome?._tag === "Pending" && model.outcome.request === "macro" ? "true" : undefined }).children("Save macro"),
-				]),
-			)],
+				],
 		}),
 		Dialog(h, {
 			key: "delete-macro",
 			open: deleting !== undefined,
 			alert: true,
-			label: "Delete macro",
+			title: `Delete ${deleting?.name ?? "macro"}?`,
+			description: "Replies already sent keep their words. Nobody can use the macro after this.",
 			size: "sm",
-			onClose: SettingsPageMessage.ClosedDelete(),
-			children: deleting === undefined ? [] : [
-				DialogHeader(h, { title: `Delete ${deleting.name}?`, description: "Replies already sent keep their words. Nobody can use the macro after this." }),
-				DialogFooter(h, [
-					Button(h).attrs({ type: "button" }).on("click", SettingsPageMessage.ClosedDelete()).children("Cancel"),
-					Button(h, { tone: "danger" }).attrs({ type: "button" }).on("click", SettingsPageMessage.ConfirmedDeleteMacro()).children("Delete macro"),
-				]),
+			onOpenChange: () => SettingsPageMessage.ClosedDelete(),
+			children: [],
+			footer: [
+				Button(h).attrs({ type: "button" }).on("click", SettingsPageMessage.ClosedDelete()).children("Cancel"),
+				Button(h, { tone: "danger" }).attrs({ type: "button" }).on("click", SettingsPageMessage.ConfirmedDeleteMacro()).children("Delete macro"),
 			],
 		}),
 	]

@@ -13,7 +13,7 @@ import { type Received, ReceiveFiles } from "./Receive.ts"
 // the whole page says so while files are dragged over it.
 //
 // The rules in `accept` (types, size, count) are checked as files arrive. Files that pass go to the
-// app in `Picked`; the rest are listed under the zone, each with its own reason ("Logo.tiff isn't an
+// app in `RequestedPick`; the rest are listed under the zone, each with its own reason ("Logo.tiff isn't an
 // image we can show. Use PNG, JPG or SVG."), and go to the app in `Refused`. The zone never uploads:
 // the app does, and shows the progress in an Upload Queue or a File Field.
 
@@ -29,7 +29,7 @@ type DropzoneMessage = typeof DropzoneMessage.Type
 
 export const DropzoneEvents = UiSchema.TaggedEnum({
 	/** files that passed the rules, in the order given: upload them, or keep them for a form */
-	Picked: { files: Schema.Array(Schema.instanceOf(File)) },
+	RequestedPick: { files: Schema.Array(Schema.instanceOf(File)) },
 	/** files the rules turned away; the zone shows these itself */
 	Refused: { refused: Schema.Array(UploadRefusal) },
 })
@@ -220,7 +220,7 @@ export const Dropzone = Html.component({
 			const checked = picked($, files)
 			if (checked === null || files.length === 0) return $.evolve({ over: "none" })
 			const step = $.evolve({ over: "none", refused: checked.refused, showAll: false })
-			const withPicked = checked.accepted.length > 0 ? step.emit(DropzoneEvents.Picked({ files: checked.accepted })) : step
+			const withPicked = checked.accepted.length > 0 ? step.emit(DropzoneEvents.RequestedPick({ files: checked.accepted })) : step
 			return checked.refused.length > 0 ? withPicked.emit(DropzoneEvents.Refused({ refused: checked.refused })) : withPicked
 		},
 		MovedDrag: ($, { where }) => ($.model.over === where ? $.model : $.evolve({ over: $.props.disabledReason != null ? "none" : where })),

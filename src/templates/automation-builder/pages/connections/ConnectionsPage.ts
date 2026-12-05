@@ -4,17 +4,18 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import { type CatalogConnector, ConnectorCatalog } from "../../../../kit/Connect.ts"
-import { Skeleton } from "../../../../kit/States.ts"
-import { NoticeView } from "../../../../kit/Status.ts"
+import { type CatalogConnector, ConnectorCatalog } from "../../../../Connect.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+
 import { sx } from "../../../../Sx.ts"
 import { font, space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { appOf, apps, type Connection } from "../../domain/Apps.ts"
 import { ConnectionsTag, WorkflowsTag } from "../../domain/Workflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+import { Callout } from "../../../../Callout.ts"
 
 // `/connections`: the accounts workflows sign in with, each with where it stands and how many
 // workflows use it, and every app that signs in, to connect another account. An expired account is
@@ -133,9 +134,9 @@ export const ConnectionsPageNoDeps = Html.component({
 					h.h1.attrs(sx(frame.title)).children("Connections"),
 					h.p.attrs(sx(frame.hint)).children("The accounts your workflows sign in with. Sign-ins are encrypted, and you can remove one at any time."),
 				),
-				model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(NoticeView(h, { tone: "success", text: model.notice })),
-				expired.length > 0 && h.div.key("expired").children(NoticeView(h, { tone: "warning",
-					text: `${plural(expired.length, "account needs", "accounts need")} signing in again. Steps that use ${expired.length === 1 ? "it" : "them"} fail until you reconnect.` })),
+				model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "success" }, model.notice)),
+				expired.length > 0 && h.div.key("expired").children(Callout(h, { tone: "warning" },
+					`${plural(expired.length, "account needs", "accounts need")} signing in again. Steps that use ${expired.length === 1 ? "it" : "them"} fail until you reconnect.`)),
 				h.section.attrs({ "aria-labelledby": "connected-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "connected-title", ...sx(styles.h2) }).children("Connected accounts"),
 					AsyncResult.isSuccess(result)
@@ -150,7 +151,7 @@ export const ConnectionsPageNoDeps = Html.component({
 							RequestedSecondary: () => undefined,
 							RequestedApplies: () => undefined,
 						} })
-						: Skeleton(h, { label: "Loading connections", shape: "rows", count: 4 }),
+						: SkeletonList(h, { label: "Loading connections", shape: "rows", count: 4 }),
 				),
 				h.section.attrs({ "aria-labelledby": "apps-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "apps-title", ...sx(styles.h2) }).children("Connect an app"),

@@ -7,12 +7,13 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { dayLabel, shortTime } from "../../../../blocks/saas/NotificationCenter.ts"
 import { Button } from "../../../../Button.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { company, type Notice, NoticesTag } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
 import { DashboardRoute, settingsHref } from "../../routes.ts"
@@ -114,13 +115,13 @@ export const NotificationsPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.tools)).children(
 					SegmentedControl(h, { label: "Show", size: "sm", value: model.filter,
 						options: [{ value: "all", label: "All" }, { value: "unread", label: unread === 0 ? "Unread" : `Unread ${unread}` }, { value: "mentions", label: "Mentions" }],
-						onPick: (filter) => NotificationsPageMessage.PickedFilter({ filter }) }),
+						onChange: (filter) => NotificationsPageMessage.PickedFilter({ filter }) }),
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ disabled: unread === 0 ? "" : undefined }).on("click", NotificationsPageMessage.ClickedMarkAll()).children("Mark all read"),
 				),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading notifications", shape: "rows", count: 5 })
+					? SkeletonList(h, { label: "Loading notifications", shape: "rows", count: 5 })
 					: shown.length === 0
-						? Empty(h, { title: model.filter === "unread" ? "You’re all caught up" : model.filter === "mentions" ? "No mentions yet" : "Nothing yet",
+						? EmptyState(h, { title: model.filter === "unread" ? "You’re all caught up" : model.filter === "mentions" ? "No mentions yet" : "Nothing yet",
 							hint: model.filter === "all" ? "Payments, mentions and account changes show here." : "Show all to see earlier notifications." })
 						: [...days.entries()].map(([label, items]) => h.section.key(label).attrs({ "aria-label": label, ...sx(styles.day) }).children(
 							h.h2.attrs(sx(styles.dayLabel)).children(label),

@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Tabs } from "../../src/kit/Tabs.ts"
+import { Tabs } from "../../src/Tabs.ts"
 import { blockHref, blocksHref, type BlockEntry } from "./BlockCatalog.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
@@ -46,7 +46,7 @@ export const BlockTabs = <M>(
 		label: "Block view",
 		value: options.mode,
 		items,
-		onSelect: options.select,
+		onChange: options.select,
 		actions: options.actions,
 		style: styles.root,
 		toolbarStyle: styles.toolbar,

@@ -29,7 +29,7 @@ import {
 	textIn,
 	toggleMark,
 	toMarkdown,
-} from "../src/kit/Blocks.ts"
+} from "../src/Blocks.ts"
 
 const ids = () => {
 	let n = 0

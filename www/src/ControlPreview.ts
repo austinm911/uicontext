@@ -8,16 +8,14 @@ import { CopyButton } from "../../src/CopyButton.ts"
 import { DataTable } from "../../src/DataTable.ts"
 import { FormField, Input, Select, Textarea } from "../../src/FormControls.ts"
 import { type Glyph, GlyphView } from "../../src/Glyph.ts"
-import { Crumbs, EmptyState, Page } from "../../src/Layout.ts"
 import { PageHeader } from "../../src/PageHeader.ts"
 import { Picker } from "../../src/Picker.ts"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
-import { PageHeader as CompactPageHeader } from "../../src/compact-dashboard/page-header.ts"
-import { NoticeView, StatusBadge } from "../../src/kit/Status.ts"
+import { StatusBadge } from "../../src/StatusBadge.ts"
 import * as stylex from "@stylexjs/stylex"
-import { button as buttonStyles, Field as ControlField, field as fieldStyles } from "../../src/Controls.ts"
+import { EmptyState } from "../../src/States.ts"
 import { sx } from "../../src/Sx.ts"
-import { choice, color, font, priority, radius, shadow, space, status } from "../../src/tokens.stylex.ts"
+import { choice, color, corner, elevation, font, priority, space, status } from "../../src/tokens.stylex.ts"
 
 // The Themes preview: the theme's tokens as swatches and a type ramp, so the theme dots above it
 // show what changes.
@@ -28,7 +26,7 @@ const tokenStyles = stylex.create({
 		width: "min(100%, 34rem)",
 		padding: space.xl,
 		boxSizing: "border-box",
-		borderRadius: radius.xl,
+		borderRadius: corner.modal,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -43,7 +41,7 @@ const tokenStyles = stylex.create({
 	chip: {
 		width: "100%",
 		height: 32,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
@@ -67,8 +65,6 @@ const tokenStyles = stylex.create({
 	warning: { backgroundColor: color.warning },
 	danger: { backgroundColor: color.danger },
 	agent: { backgroundColor: color.agent },
-	form: { display: "grid", gap: space.lg, width: "min(100%, 22rem)" },
-	actions: { display: "flex", flexWrap: "wrap", gap: space.md },
 	// Popover and Combobox: the trigger, then the surface it opens, drawn in place
 	overlayStage: { display: "grid", justifyItems: "center", gap: space.md, width: "100%" },
 	surface: {
@@ -77,10 +73,10 @@ const tokenStyles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		textAlign: "start",
 		pointerEvents: "none",
 		userSelect: "none",
@@ -110,7 +106,7 @@ const tokenStyles = stylex.create({
 		fontSize: font.sm,
 		color: color.faint,
 	},
-	option: { display: "flex", alignItems: "center", gap: space.md, height: 32, paddingInline: space.md, borderRadius: radius.md, fontSize: font.sm },
+	option: { display: "flex", alignItems: "center", gap: space.md, height: 32, paddingInline: space.md, borderRadius: corner.control, fontSize: font.sm },
 	optionActive: { backgroundColor: color.selected },
 	optionLabel: { flexGrow: 1 },
 	check: { color: color.muted },
@@ -192,13 +188,6 @@ export const ControlPreview = Html.component({
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attr("class", "preview-row").children(children)
 		switch (h.props.slug) {
-			case "layout":
-				return h.div.attr("class", "preview-wide preview-layout").children(
-					Page(h, {
-						header: Crumbs(h, ["Workspace", "Projects"]),
-						body: [EmptyState(h, { title: "No projects yet", hint: "New projects will appear here." })],
-					}),
-				)
 			case "status":
 				return h.div
 					.attr("class", "preview-stack")
@@ -210,8 +199,6 @@ export const ControlPreview = Html.component({
 							StatusBadge(h, { tone: "success", label: "Completed" }),
 							StatusBadge(h, { tone: "danger", label: "Failed" }),
 						]),
-						NoticeView(h, { tone: "warning", text: "This workflow is paused.", href: "#status", linkLabel: "Resume" }),
-						NoticeView(h, { tone: "info", text: "Runs every weekday at 9:00." }),
 					)
 			case "data-table":
 				return h.div.attr("class", "preview-wide").children(
@@ -236,19 +223,6 @@ export const ControlPreview = Html.component({
 						actions: Button(h, { tone: "primary" }).children("New project"),
 					}),
 				)
-			case "compact-page-header":
-				return h.div.attr("class", "preview-wide").children(
-					CompactPageHeader(h, {
-						title: "Environments",
-						description: "Manage where your workflows run.",
-						breadcrumb: [h.span.children("Settings / Deployments")],
-						accessory: [StatusBadge(h, { tone: "success", label: "3 live" })],
-						actions: [
-							Button(h).children("Import"),
-							Button(h, { tone: "primary" }).children("New environment"),
-						],
-					}),
-				)
 			case "form-controls":
 				return h.div.attr("class", "preview-stack").children(
 					FormField(h, { id: "preview-name", label: "Name" }, (attrs) =>
@@ -268,7 +242,7 @@ export const ControlPreview = Html.component({
 						id: "preview-share",
 						open: model.popover,
 						label: "Share",
-						onToggle: (open) => Message.PopoverChanged({ open }),
+						onOpenChange: (open) => Message.PopoverChanged({ open }),
 						children: [ShareContent(h)],
 					}),
 					// the popover as it looks open, drawn in place while it's closed; the button opens the real one
@@ -285,7 +259,7 @@ export const ControlPreview = Html.component({
 							empty: statuses[0],
 							compact: false,
 						},
-						onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
+						onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 					}),
 					// its list as it looks open, drawn in place; the button above opens the real one
 					h.div.attrs({ inert: "", "aria-hidden": "true", "data-still": "", ...sx(tokenStyles.surface, tokenStyles.list) }).children(
@@ -307,14 +281,8 @@ export const ControlPreview = Html.component({
 				return h.div
 					.attr("class", "preview-stack")
 					.children(
-						Callout(h, "info", [
-							h.strong.children("Runs every weekday"),
-							h.span.children("This workflow starts at 9:00 in the workspace’s time zone."),
-						]),
-						Callout(h, "error", [
-							h.strong.children("Couldn’t reach the API"),
-							h.span.children("Check the connection’s key in Settings, then run it again."),
-						]),
+						Callout(h, { title: "Runs every weekday" }, "This workflow starts at 9:00 in the workspace’s time zone."),
+						Callout(h, { tone: "danger", title: "Couldn’t reach the API" }, "Check the connection’s key in Settings, then run it again."),
 					)
 			case "glyph":
 				return h.div.attr("class", "preview-stack").children(
@@ -360,18 +328,6 @@ export const ControlPreview = Html.component({
 									}).children(key)),
 							),
 						)),
-				)
-			case "controls":
-				return h.div.attrs(sx(tokenStyles.form)).children(
-					ControlField(h, {
-						label: "Project name",
-						children: [h.input.attrs({ name: "project", value: "Operations", ...sx(fieldStyles.input) })],
-					}),
-					h.div.attrs(sx(tokenStyles.actions)).children(
-						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.primary) }).children("Save changes"),
-						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.secondary) }).children("Cancel"),
-						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.ghost) }).children("Reset"),
-					),
 				)
 			default:
 				return h.p.attr("role", "status").children("See the source below for this component’s API.")

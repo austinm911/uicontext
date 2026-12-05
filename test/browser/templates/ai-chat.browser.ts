@@ -148,7 +148,7 @@ const PickerMessage = UiSchema.TaggedEnum({ Picked: { model: Schema.String } })
 const PickerHost = Html.component({ name: "PickerHost", model: Schema.Struct({ model: Schema.String }), message: PickerMessage }).make({
 	init: () => ({ model: "quill-4" }),
 	update: { Picked: ($, { model }) => $.evolve({ model }) },
-	view: (h, model) => ModelPicker(h, { props: { models, value: model.model }, onEmit: { Picked: ({ model: picked }) => PickerMessage.Picked({ model: picked }), RequestedDefault: () => undefined } }),
+	view: (h, model) => ModelPicker(h, { props: { models, value: model.model }, onEmit: { RequestedChange: ({ model: picked }) => PickerMessage.Picked({ model: picked }), RequestedDefault: () => undefined } }),
 })
 
 describe("model picker", () => {

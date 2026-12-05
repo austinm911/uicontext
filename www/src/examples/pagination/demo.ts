@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Pagination } from "../../../../src/Pagination.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.lg, inlineSize: "min(100%, 44rem)" },
@@ -15,7 +15,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		// a short last page keeps the list's height, so the bar below doesn't jump; a long one scrolls
 		minBlockSize: "calc(5 * 41px)",

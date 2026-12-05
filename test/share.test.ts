@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Share, ShareEntry, ShareEvents, ShareMessage, type ShareProps } from "../src/kit/Share.ts"
+import { Share, ShareEntry, ShareEvents, ShareMessage, type ShareProps } from "../src/Share.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const roles = [

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
-import { AgentList, AgentRow } from "../../../../src/kit/AgentList.ts"
+import { AgentList, AgentRow } from "../../../../src/AgentList.ts"
 import { formatStamp } from "../../../../src/domain/Time.ts"
-import type { Persona } from "../../../../src/kit/Persona.ts"
+import type { Persona } from "../../../../src/Persona.ts"
 
 interface Agent { readonly id: string; readonly name: string; readonly persona: Persona; readonly status: string; readonly at: string; readonly unread: boolean }
 

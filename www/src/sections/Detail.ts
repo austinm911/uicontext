@@ -2,15 +2,15 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Detail } from "../../../src/kit/Detail.ts"
-import { Item, Outcome, type Property, Value } from "../../../src/kit/Property.ts"
+import { Detail } from "../../../src/Detail.ts"
+import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { backlogFields } from "./Board.ts"
 
-// K-DETAIL: one issue's page, with every field kind: choices, people, labels, numbers, a rating,
+// Record Detail: one issue's page, with every field kind: choices, people, labels, numbers, a rating,
 // dates, a customer relation, linked issues, files, a link, an email and a phone number, a rollup,
 // and a formula that fails. The body and footer are slots the app fills (an editor, activity). A
 // pretend server answers after a moment and refuses estimates over 8: the old value comes back

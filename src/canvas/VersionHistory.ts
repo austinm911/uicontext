@@ -97,7 +97,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 	/** runs of autosaves people opened, by the id of the first */
 	readonly open: ReadonlyArray<string>
 	readonly now: string
-	readonly onPick: (id: string) => M
+	readonly onCurrentChange: (id: string) => M
 	readonly onToggleRun: (first: string) => M
 	readonly onRestore?: (id: string) => M
 	readonly onName?: (id: string) => M
@@ -120,7 +120,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 	const row = (v: FileVersion, latest: boolean) => {
 		const on = (options.current ?? options.versions[0]!.id) === v.id
 		return h.div.key(v.id).children(
-			h.button.attrs({ type: "button", "aria-pressed": on ? "true" : "false", ...sx(styles.row, on && styles.rowOn) }).on("click", options.onPick(v.id)).children(
+			h.button.attrs({ type: "button", "aria-pressed": on ? "true" : "false", ...sx(styles.row, on && styles.rowOn) }).on("click", options.onCurrentChange(v.id)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.rail) }).children(h.span.attrs(sx(styles.dot, v.name !== null && styles.dotNamed, on && styles.dotCurrent))),
 				h.span.children(
 					h.div.attrs(sx(styles.name, v.name === null && styles.auto)).children(latest ? "Current version" : v.name ?? "Autosave"),

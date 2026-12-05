@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Redacted, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Members, type MembersProps } from "../src/kit/Members.ts"
+import { Members, type MembersProps } from "../src/Members.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-MEMBERS: people with roles, role changes and removal as requests (removal confirmed inline), an

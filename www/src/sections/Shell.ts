@@ -9,12 +9,12 @@ import {
 	PaneSwitcher,
 	Terminal,
 	type TerminalEntry,
-} from "../../../src/kit/Shell.ts"
+} from "../../../src/Shell.ts"
 import { sx } from "../../../src/Sx.ts"
 import { space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 
-// K-SHELL-PANE: a session's workspace: the shell, the files and one file, behind a pane switcher.
+// Shell Pane: a session's workspace: the shell, the files and one file, behind a pane switcher.
 
 const Message = UiSchema.TaggedEnum({
 	ChosePane: { pane: Schema.String },
@@ -113,8 +113,8 @@ export const ShellSection = Html.component({
 							{ id: "editor", label: "Editor" },
 							{ id: "readonly", label: "Read-only file" },
 						],
-						selected: model.pane,
-						onSelect: (pane) => Message.ChosePane({ pane }),
+						current: model.pane,
+						onCurrentChange: (pane) => Message.ChosePane({ pane }),
 					}),
 					model.pane === "shell"
 						? h.div

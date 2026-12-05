@@ -32,7 +32,7 @@ export const WorkspaceTimeZone = Html.component({
 		return h.div.attrs(sx(styles.form)).children(
 			TimeZonePicker(h, {
 				props: { label: "Workspace time zone", value: zone, now, localZone: "Europe/Lisbon", locale: "en-US" },
-				onEmit: { Picked: ({ value }) => Message.PickedZone({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedZone({ value }) },
 			}),
 			h.p.attrs(sx(styles.hint)).children(`It's ${formatTimeOfDay(there.time, "en-US")} there now (${describeZone(zone, at, "en-US").name}). The daily digest goes out at 8:00 AM.`),
 		)

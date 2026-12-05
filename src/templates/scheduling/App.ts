@@ -3,12 +3,12 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { millis } from "../../schedule/Events.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, PageBar, TemplateFrame } from "../shared/Frame.ts"
+import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { BookingTag, CalendarTag, me } from "./domain/Scheduling.ts"
 import { AvailabilityPage } from "./pages/availability/AvailabilityPage.ts"
@@ -133,7 +133,7 @@ export const SchedulingNoDeps = Html.component({
 			Book: (r) => BookPage(h, { key: SchedulingRoute.printPath(r), props: { host: r.params.host, type: r.params.type, now } }),
 			Reschedule: (r) => ReschedulePage(h, { key: SchedulingRoute.printPath(r), props: { id: r.params.id, now } }),
 			Cancel: (r) => CancelPage(h, { key: SchedulingRoute.printPath(r), props: { id: r.params.id, now } }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn't match a page here.",
 				actions: [h.a.attrs({ href: home }).children("Go to the calendar")],
 			})),
@@ -148,7 +148,7 @@ export const SchedulingNoDeps = Html.component({
 			},
 			children: [isPublic(route)
 				? h.div.attrs(sx(frame.root, frame.scroll)).children(page)
-				: TemplateFrame(h, {
+				: AppFrame(h, {
 					sidebarId: SIDEBAR,
 					app: { name: "Cadence", mark: "C", href: home },
 					agentId: "scheduling-shell",

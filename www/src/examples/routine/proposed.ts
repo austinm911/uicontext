@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { RoutineCard, RoutineState } from "../../../../src/kit/Routine.ts"
+import { RoutineCard, RoutineState } from "../../../../src/Routine.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 36rem)" } })

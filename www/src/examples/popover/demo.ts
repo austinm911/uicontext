@@ -32,7 +32,7 @@ export const SharePopover = Html.component({
 				id: "share-report",
 				open,
 				label: "Share this report",
-				onToggle: (open) => Message.ToggledShare({ open }),
+				onOpenChange: (open) => Message.ToggledShare({ open }),
 				children: [
 					h.div.attrs(sx(styles.content)).children(
 						h.p.attrs(sx(styles.title)).children("Share this report"),

@@ -6,10 +6,11 @@ import { AsyncResult } from "effect/reactivity"
 import { chart } from "../../../../charts/chart.stylex.ts"
 import { Funnel, funnelRates } from "../../../../charts/Funnel.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame } from "../../../shared/Frame.ts"
+import { frame } from "../../../../AppFrame.ts"
 import { count, day, localDate, number, percent, signedPercent } from "../../components/format.ts"
 import { Segment } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
@@ -67,12 +68,12 @@ export const FunnelsPageNoDeps = Html.component({
 		const today = localDate(h.props.now)
 		const result = h.queries.funnels
 		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
-			h.div.attrs(sx(styles.card)).children(Skeleton(h, { label: "Loading the funnel", shape: "block" })),
-			h.div.attrs(sx(styles.card)).children(Skeleton(h, { label: "Loading retention", shape: "rows", count: 8 })),
+			h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the funnel", shape: "block" })),
+			h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading retention", shape: "rows", count: 8 })),
 		))
 		const { steps, previous, cohorts } = result.value
 		if (steps[0]?.users === 0) return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
-			Empty(h, { heading: "h2", title: "No visits in this period", hint: "Pick a longer period, or clear the segment." })))
+			EmptyState(h, { heading: "h2", title: "No visits in this period", hint: "Pick a longer period, or clear the segment." })))
 		const overall = (list: typeof steps) => (list[0]!.users === 0 ? 0 : list.at(-1)!.users / list[0]!.users)
 		const now = overall(steps)
 		const before = previous[0]?.users === 0 ? null : overall(previous)

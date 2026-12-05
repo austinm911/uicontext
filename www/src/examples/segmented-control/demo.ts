@@ -36,7 +36,7 @@ export const ViewSwitcher = Html.component({
 	view: (h, { view }) =>
 		h.div.attrs(sx(styles.toolbar)).children(
 			h.h3.attrs(sx(styles.heading)).children("Active issues"),
-			SegmentedControl(h, { label: "View", value: view, options: views, onPick: (value) => Message.PickedView({ value }) }),
+			SegmentedControl(h, { label: "View", value: view, options: views, onChange: (value) => Message.PickedView({ value }) }),
 		),
 })
 

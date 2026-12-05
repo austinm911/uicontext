@@ -1,6 +1,6 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { Stream, type StreamStatus } from "../../../../src/kit/Stream.ts"
+import { Stream, type StreamStatus } from "../../../../src/Stream.ts"
 
 const Message = UiSchema.TaggedEnum({ ClickedStopReply: {}, ClickedRetryReply: {} })
 

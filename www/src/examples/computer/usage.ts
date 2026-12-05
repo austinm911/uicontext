@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import type { ComputerControl } from "../../../../src/kit/Computer.ts"
-import { ComputerView } from "../../../../src/kit/Computer.ts"
+import type { ComputerControl } from "../../../../src/Computer.ts"
+import { ComputerView } from "../../../../src/Computer.ts"
 
 const Message = UiSchema.TaggedEnum({ TookControl: {}, ReturnedControl: {}, Reconnected: {} })
 

@@ -30,7 +30,7 @@ describe("template family", () => {
 	})
 
 	it("sheets and dialogs cover the app's frame, not the screen", () => {
-		expect(readFileSync("src/templates/shared/Frame.ts", "utf8")).toMatch(/root: \{[^}]*anchorName: "--app-frame"/u)
+		expect(readFileSync("src/AppFrame.ts", "utf8")).toMatch(/root: \{[^}]*anchorName: "--app-frame"/u)
 		for (const file of ["src/Sheet.ts", "src/Dialog.ts"]) {
 			const source = readFileSync(file, "utf8")
 			expect(source.match(/anchor\(--app-frame (top|bottom|start|end), 0px\)/gu)?.length, file).toBeGreaterThanOrEqual(8)

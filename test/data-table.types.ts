@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expectTypeOf } from "vitest"
 import { DataTable } from "../src/DataTable.ts"
-import { SettingsSection } from "../src/kit/Settings.ts"
+import { SettingsSection } from "../src/Settings.ts"
 
 type Message = { readonly _tag: "Opened" }
 type Row = { readonly id: string; readonly name: string; readonly members: number }

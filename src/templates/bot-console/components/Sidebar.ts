@@ -1,13 +1,13 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { field } from "../../../Controls.ts"
+import { field } from "../../../FormControls.ts"
 import { formatStamp } from "../../../domain/Time.ts"
-import { AgentGroup, AgentList, AgentRow } from "../../../kit/AgentList.ts"
-import { PersonaAvatar } from "../../../kit/Persona.ts"
+import { AgentGroup, AgentList, AgentRow } from "../../../AgentList.ts"
+import { PersonaAvatar } from "../../../Persona.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
 import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, scheduleHref, todayHref } from "../routes.ts"
 
@@ -78,9 +78,9 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 	const shown = query === ""
 		? options.bots
 		: options.bots.filter((b) => [b.name, b.role, b.status].some((t) => t.toLowerCase().includes(query)))
-	const nav = (href: string, page: SidebarPage, icon: Parameters<typeof TemplateIcon>[1], label: string, count?: number) =>
+	const nav = (href: string, page: SidebarPage, icon: Parameters<typeof FrameIcon>[1], label: string, count?: number) =>
 		h.a.attrs({ href, "aria-current": options.page === page ? "page" : undefined, ...sx(styles.link, options.page === page && styles.current) }).children(
-			TemplateIcon(h, icon, 16),
+			FrameIcon(h, icon, 16),
 			h.span.attrs(sx(styles.label)).children(label),
 			count !== undefined && count > 0 && h.span.attrs({ "aria-label": `${count} waiting on you`, ...sx(styles.count) }).children(String(count)),
 		)
@@ -94,7 +94,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			nav(newHref, "new", "plus", "New bot"),
 		),
 		h.label.attrs(sx(styles.search)).children(
-			h.span.attrs(sx(styles.searchIcon)).children(TemplateIcon(h, "search", 15)),
+			h.span.attrs(sx(styles.searchIcon)).children(FrameIcon(h, "search", 15)),
 			h.input.attrs({ type: "search", placeholder: "Search", "aria-label": "Search bots and groups", autocomplete: "off", ...sx(field.input, styles.input) })
 				.value(options.query)
 				.on("input", ({ value }) => options.onQuery(value)),
@@ -120,7 +120,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			groups.length > 0 && h.section.attrs({ "aria-labelledby": "bots-groups" }).children(
 				h.h2.attrs({ id: "bots-groups", ...sx(styles.heading) }).children(
 					"Groups",
-					h.a.attrs({ href: newGroupHref, "aria-label": "New group", title: "New group", ...sx(styles.plus) }).children(TemplateIcon(h, "plus", 14)),
+					h.a.attrs({ href: newGroupHref, "aria-label": "New group", title: "New group", ...sx(styles.plus) }).children(FrameIcon(h, "plus", 14)),
 				),
 				h.ul.attrs(sx(styles.groups)).children(groups.map((g) => {
 					const faces = options.bots.filter((b) => g.members.includes(b.id)).slice(0, 3)

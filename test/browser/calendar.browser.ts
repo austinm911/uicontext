@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import type { Item, Property } from "../../src/domain/Record.ts"
-import { Calendar } from "../../src/kit/Calendar.ts"
+import { Calendar } from "../../src/Calendar.ts"
 import { find, mount, until } from "./harness.ts"
 
 // K-CALENDAR moves between months itself: Previous, Today and Next, and PageUp and PageDown (with

@@ -36,7 +36,7 @@ export const Placements = Html.component({
 						open: open === placement,
 						placement,
 						label: placement,
-						onToggle: (next) => Message.Toggled({ placement, open: next }),
+						onOpenChange: (next) => Message.Toggled({ placement, open: next }),
 						children: [h.p.attrs(sx(styles.note)).children("Near a screen edge it flips to the side with room.")],
 					}),
 				)),

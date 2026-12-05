@@ -88,7 +88,7 @@ describe("the MCP server", () => {
 		const app = textOf(await client.callTool({ name: "get_app", arguments: { slug: "issue-tracker" } }))
 		expect(app).toContain("npx shadcn@latest add checkfu/uicontext/issue-tracker")
 		expect(app).toContain("services/Issues.ts")
-		expect(textOf(await client.callTool({ name: "list_categories", arguments: {} }))).toContain("## Conversation")
+		expect(textOf(await client.callTool({ name: "list_categories", arguments: {} }))).toContain("## Chat")
 		expect(textOf(await client.callTool({ name: "get_setup", arguments: { framework: "new" } }))).toContain("checkfu/uicontext/app-setup")
 
 		const missing = await client.callTool({ name: "get_piece", arguments: { name: "no-such-thing" } })

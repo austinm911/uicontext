@@ -1,4 +1,4 @@
-import { collectionKeymap, gridKeymap } from "../../src/kit/RecordKeys.ts"
+import { collectionKeymap, gridKeymap } from "../../src/RecordKeys.ts"
 
 // Each component page's Keyboard table: the keys a component answers and what they do. The record
 // views take theirs from the keymaps they show people (RecordKeys.ts), so the page and the in-app

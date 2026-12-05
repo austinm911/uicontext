@@ -2,12 +2,12 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Approval, ApprovalState } from "../../../../src/kit/Approval.ts"
-import { Channel, ChannelMessage } from "../../../../src/kit/Channel.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
-import { toggleReaction } from "../../../../src/kit/Reactions.ts"
+import { Approval, ApprovalState } from "../../../../src/Approval.ts"
+import { Channel, ChannelMessage } from "../../../../src/Channel.ts"
+import { Composer } from "../../../../src/Composer.ts"
+import { toggleReaction } from "../../../../src/Reactions.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { ada, ben, members, now, scout } from "../_shared/team.ts"
 import { channel, moveApproval } from "../_shared/triage.ts"
 
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	composer: { padding: 12 },
@@ -105,12 +105,12 @@ export const TeamChannel = Html.component({
 				renderBody: (message) => message.id !== "c4" ? undefined : Approval(h, {
 					key: "move",
 					props: { ...moveApproval, actor: scout, can: ["answer"], state: move, timeZone: "UTC", expires: "Expires in 30 min" },
-					onEmit: { Chose: ({ choice }) => Message.ChoseMove({ choice }) },
+					onEmit: { RequestedChoose: ({ choice }) => Message.ChoseMove({ choice }) },
 				}),
 			}),
 			h.div.attrs(sx(styles.composer)).children(Composer(h, {
 				props: { label: "Message #triage", placeholder: "Message #triage… @ to mention", mentionables: members, editLast: true },
-				onEmit: { Sent: ({ text }) => Message.SentMessage({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => Message.RequestedEditLast(), Drafted: () => undefined },
+				onEmit: { RequestedSend: ({ text }) => Message.SentMessage({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => Message.RequestedEditLast(), RequestedDraft: () => undefined },
 			})),
 		),
 })

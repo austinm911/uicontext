@@ -31,9 +31,9 @@ const CodeFieldMessage = UiSchema.TaggedEnum({
 
 export const CodeFieldEvents = UiSchema.TaggedEnum({
 	/** the digits typed so far */
-	Changed: { value: Schema.String },
+	RequestedChange: { value: Schema.String },
 	/** every digit is in: the app may check the code at once */
-	Filled: { value: Schema.String },
+	RequestedFill: { value: Schema.String },
 })
 
 /** The digits in what was typed or pasted, at most `length`. */
@@ -115,8 +115,8 @@ export const CodeField = Html.component({
 			const length = $.props.length ?? 6
 			const digits = codeDigits(value, length)
 			if (digits === $.props.value) return $.model
-			const step = $.emit(CodeFieldEvents.Changed({ value: digits }))
-			return digits.length === length ? step.emit(CodeFieldEvents.Filled({ value: digits })) : step
+			const step = $.emit(CodeFieldEvents.RequestedChange({ value: digits }))
+			return digits.length === length ? step.emit(CodeFieldEvents.RequestedFill({ value: digits })) : step
 		},
 		FocusedInput: ($) => $.evolve({ focused: true }),
 		BlurredInput: ($) => $.evolve({ focused: false }),

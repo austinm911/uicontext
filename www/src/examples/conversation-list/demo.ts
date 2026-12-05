@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { ConversationList } from "../../../../src/chat/ConversationList.ts"
 import { ConversationSummary } from "../../../../src/domain/Chat.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { chatList, chatNow, chatProjects } from "../_shared/ai-chat.ts"
 
 export const example = {
@@ -22,7 +22,7 @@ const Message = UiSchema.TaggedEnum({
 })
 
 const styles = stylex.create({
-	frame: { display: "flex", flexDirection: "column", inlineSize: "min(100%, 17rem)", blockSize: "34rem", padding: space.md, borderRadius: radius.lg, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	frame: { display: "flex", flexDirection: "column", inlineSize: "min(100%, 17rem)", blockSize: "34rem", padding: space.md, borderRadius: corner.card, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },
 })
 
 export const ChatSidebarDemo = Html.component({

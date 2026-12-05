@@ -11,6 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "../../../to
 import { me, nameOf, people, Verification } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // A wiki page's trust: who owns it, and whether someone verified it is still right, and until when.
 // The badge opens "Verify page": for 90 days, for 30 days, with no end, or until a picked date. A
@@ -32,7 +33,7 @@ export const verificationState = (verification: Verification | undefined, now: s
 }
 
 const day = (iso: string, withYear = false) =>
-	new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) }).format(Date.parse(iso))
+	formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) })
 const plus = (now: string, days: number) => new Date(Date.parse(now) + days * DAY).toISOString()
 
 /** "Verified until Mar 3", "Verification expired Nov 20", "Verified". */
@@ -173,7 +174,7 @@ export const VerifiedBadge = Html.component({
 				}).children(state === "none" ? "" : Seal(h), state === "none" ? "Verify page" : verificationLabel(verification, now)),
 				Popover(h, {
 					id, open: model.open, label: "Verify page", placement: "bottom-start",
-					onToggle: (open) => VerifiedBadgeMessage.ToggledVerifyMenu({ open }),
+					onOpenChange: (open) => VerifiedBadgeMessage.ToggledVerifyMenu({ open }),
 					children: [h.div.attrs(sx(styles.menu)).children(
 						h.p.attrs(sx(styles.menuTitle)).children(verification === undefined ? "Verify page" : `Verified by ${nameOf(verification.by)} on ${day(verification.at)}`),
 						option(90, "For 90 days", `Until ${day(plus(now, 90), true)}`, "⏰"),
@@ -195,7 +196,7 @@ export const VerifiedBadge = Html.component({
 						label: `Owner: ${nameOf(owner)}`, emphasis: "ghost", size: "sm",
 						entries: [{ _tag: "Radio", group: "owner", label: "Owner", value: owner, options: people.filter((p) => p.kind === "person").map((p) => ({ value: p.id, label: p.name })) }],
 					},
-					onEmit: { Picked: () => undefined, Toggled: () => undefined, PickedRadio: ({ value }) => VerifiedBadgeMessage.PickedOwner({ person: value }) },
+					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => VerifiedBadgeMessage.PickedOwner({ person: value }) },
 				}),
 			),
 		)

@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type WorkspaceGroup, WorkspaceList } from "../../../../src/kit/WorkspaceList.ts"
+import { type WorkspaceGroup, WorkspaceList } from "../../../../src/WorkspaceList.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedOpenList: { href: Schema.String },

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Outcome, accepted, pending, refused } from "../../../../src/domain/Outcome.ts"
-import { ToolRule, ToolRules } from "../../../../src/kit/Rules.ts"
+import { ToolRule, ToolRules } from "../../../../src/Rules.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

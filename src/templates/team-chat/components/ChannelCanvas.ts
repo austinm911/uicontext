@@ -5,8 +5,8 @@ import { Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { relativeTime } from "../../../domain/Time.ts"
-import { Block, plainText } from "../../../kit/Blocks.ts"
-import { Editor } from "../../../kit/Editor.ts"
+import { Block, plainText } from "../../../Blocks.ts"
+import { Editor } from "../../../Editor.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { CanvasDoc } from "../domain/ChannelTools.ts"
@@ -104,13 +104,13 @@ export const ChannelCanvas = Html.component({
 						emptyPlaceholder: "Write the plan, notes or decisions this channel keeps coming back to…",
 					},
 					onEmit: {
-						Changed: ({ blocks }) => ChannelCanvasMessage.EditedBody({ blocks }),
-						ChoseCommand: () => undefined,
-						QueriedMention: () => undefined,
+						RequestedChange: ({ blocks }) => ChannelCanvasMessage.EditedBody({ blocks }),
+						RequestedChooseCommand: () => undefined,
+						RequestedQueryMention: () => undefined,
 						RequestedAction: () => undefined,
-						OpenedLink: () => undefined,
-						OpenedMention: () => undefined,
-						OpenedComment: () => undefined,
+						RequestedOpenLink: () => undefined,
+						RequestedOpenMention: () => undefined,
+						RequestedOpenComment: () => undefined,
 						Blurred: () => undefined,
 						RequestedUpload: () => undefined,
 					},

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
@@ -56,9 +56,9 @@ export const ReturnsPageNoDeps = Html.component({
 		),
 		AsyncResult.match(h.queries.returns, {
 			onInitial: () => SkeletonGroup(h, { label: "Loading returns" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }))),
-			onFailure: () => Empty(h, { heading: "h3", title: "Couldn’t load your returns", hint: "Reload the page to try again." }),
+			onFailure: () => EmptyState(h, { heading: "h3", title: "Couldn’t load your returns", hint: "Reload the page to try again." }),
 			onSuccess: ({ value }) => value.length === 0
-				? Empty(h, { heading: "h3", title: "No returns", hint: "If something isn’t right, start a return from its order.", actions: [h.a.attrs({ href: href(StoreRoute.Account()), ...linkButton({}) }).children("Your orders")] })
+				? EmptyState(h, { heading: "h3", title: "No returns", hint: "If something isn’t right, start a return from its order.", actions: [h.a.attrs({ href: href(StoreRoute.Account()), ...linkButton({}) }).children("Your orders")] })
 				: h.ul.attrs({ "aria-label": "Your returns", ...sx(styles.list) }).children(value.map((r) => ReturnCard(h, r))),
 		}),
 	]),

@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { ConversationViewport } from "./ui/uicontext/components/kit/ConversationViewport.ts"
+import { ConversationViewport } from "./ui/uicontext/components/ConversationViewport.ts"
 import "./base.css"
 
 const Message = UiSchema.TaggedEnum({ Appended: {} })

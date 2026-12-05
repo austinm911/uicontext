@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Share } from "../../../../src/kit/Share.ts"
+import { Share } from "../../../../src/Share.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { entries, generalOptions, link, roles } from "./people.ts"
 

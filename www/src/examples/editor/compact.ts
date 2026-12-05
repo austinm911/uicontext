@@ -2,8 +2,8 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Block, makeBlock } from "../../../../src/kit/Blocks.ts"
-import { Editor } from "../../../../src/kit/Editor.ts"
+import { Block, makeBlock } from "../../../../src/Blocks.ts"
+import { Editor } from "../../../../src/Editor.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
@@ -42,13 +42,13 @@ export const IssueDescription = Html.component({
 					blockTypes: ["paragraph", "bulleted", "numbered", "todo", "quote", "code"],
 				},
 				onEmit: {
-					Changed: ({ blocks }) => Message.EditedDescription({ blocks }),
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: ({ blocks }) => Message.EditedDescription({ blocks }),
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},

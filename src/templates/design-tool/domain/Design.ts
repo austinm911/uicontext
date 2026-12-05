@@ -3,8 +3,9 @@ import { Schema } from "effect"
 import { Shape } from "../../../canvas/Scene.ts"
 import { FileVersion } from "../../../canvas/VersionHistory.ts"
 import { CanvasWire } from "../../../canvas/Viewport.ts"
-import { CommentThread } from "../../../kit/Comments.ts"
+import { CommentThread } from "../../../Comments.ts"
 import { Actor } from "../../../domain/Actor.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // A design file: its pages, each a scene of frames and layers; the design tokens with their light
 // and dark values; prototype links between frames; comment threads pinned to the canvas; and its
@@ -54,7 +55,7 @@ export type Interaction = typeof Interaction.Type
 export const triggerNames: Record<Trigger, string> = { tap: "On tap", delay: "After delay" }
 export const animationNames: Record<Animation, string> = { instant: "Instant", dissolve: "Dissolve", slide: "Slide in", smart: "Smart animate" }
 export const interactionLabel = (i: Pick<Interaction, "trigger" | "delay" | "animation">) =>
-	`${i.trigger === "delay" ? `After ${new Intl.NumberFormat("en-US").format(i.delay)} ms` : "On tap"} → ${animationNames[i.animation]}`
+	`${i.trigger === "delay" ? `After ${formatNumber(i.delay, "en-US")} ms` : "On tap"} → ${animationNames[i.animation]}`
 
 /** Where a frame is in handoff: ready for developers to build, then built. */
 export const DevStatus = Schema.Literals(["ready", "completed"])

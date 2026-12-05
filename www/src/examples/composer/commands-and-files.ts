@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Composer, ComposerFile } from "../../../../src/kit/Composer.ts"
+import { Composer, ComposerFile } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
@@ -90,16 +90,16 @@ export const CodingComposer = Html.component({
 					outcome: model.outcome,
 				},
 				onEmit: {
-					Sent: ({ text, command, files, queued, request }) =>
+					RequestedSend: ({ text, command, files, queued, request }) =>
 						Message.SentComposer({
 							sent: { text, command: command ?? null, files: files ?? [], queued },
 							...(request === undefined ? {} : { request }),
 						}),
 					// a real app uploads the new files here, keyed by their ids
-					Attached: () => undefined,
+					RequestedAttach: () => undefined,
 					RequestedStop: () => Message.RequestedStopComposer(),
-					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-					Drafted: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+					RequestedDraft: () => undefined,
 				},
 			}),
 		),

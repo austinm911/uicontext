@@ -1,0 +1,852 @@
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { touchArea } from "./touch.stylex.ts"
+import { type Style, sx } from "./Sx.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import {
+	type Block,
+	columnRuns,
+	headingsOf,
+	indentOf,
+	type Inline,
+	isListLike,
+	type Mark,
+	type MentionRef,
+	numbering,
+	imageSrc,
+	mediaSrc,
+	plainText,
+	safeHref,
+} from "./Blocks.ts"
+import { editor } from "./editor.stylex.ts"
+import { iconStroke } from "./IconStroke.ts"
+
+// How Editor's blocks look, shared by the static copy (server, tests, read-only) and the live
+// editor's Mount, so the page doesn't shift when the editor takes over. `BlocksView` is also the
+// read-only renderer apps use for a comment or a description someone can't edit.
+
+export const blockStyles = stylex.create({
+	doc: {
+		color: color.fg,
+		fontSize: editor.body,
+		lineHeight: editor.lineHeight,
+		overflowWrap: "anywhere",
+		caretColor: color.fg,
+		outline: { default: "none", ":focus": "2px solid transparent" },
+		display: "flex",
+		flexDirection: "column",
+		gap: editor.gap,
+	},
+	compact: { fontSize: editor.bodyCompact },
+	block: {
+		position: "relative",
+		margin: 0,
+		paddingBlock: "3px",
+		paddingInline: 0,
+		minHeight: "1.5em",
+		whiteSpace: "pre-wrap",
+		fontWeight: 400,
+		fontSize: "1em",
+		borderRadius: corner.tag,
+		// a block chosen with Escape or its handle, and the blocks a drag carries
+		backgroundColor: { default: null, ":is([data-selected])": `color-mix(in srgb, ${color.info} 14%, transparent)` },
+		opacity: { default: null, ":is([data-dragging])": 0.35 },
+		transitionProperty: "background-color, opacity",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	text: {
+		position: "relative",
+		display: "block",
+		minHeight: "1.5em",
+		outline: { default: "none", ":focus": "2px solid transparent" },
+		"::before": {
+			content: "attr(data-placeholder)",
+			position: "absolute",
+			insetInlineStart: 0,
+			color: color.faint,
+			pointerEvents: "none",
+			whiteSpace: "nowrap",
+		},
+	},
+	h1: { fontSize: editor.h1, fontWeight: 600, lineHeight: 1.25, marginTop: "0.9em", letterSpacing: "-0.02em" },
+	h2: { fontSize: editor.h2, fontWeight: 600, lineHeight: 1.3, marginTop: "0.8em", letterSpacing: "-0.01em" },
+	h3: { fontSize: editor.h3, fontWeight: 600, lineHeight: 1.3, marginTop: "0.6em", letterSpacing: "-0.01em" },
+	first: { marginTop: 0 },
+	listItem: { paddingInlineStart: editor.marker },
+	// the ul or ol around a run of list blocks in the read-only view: lays its items out as the page does
+	listGroup: { display: "flex", flexDirection: "column", gap: editor.gap, margin: 0, padding: 0, listStyleType: "none" },
+	list: {
+		"::before": {
+			position: "absolute",
+			insetInlineStart: 0,
+			width: editor.marker,
+			textAlign: "center",
+			color: color.fg,
+		},
+	},
+	bullet0: { "::before": { content: '"•"', transform: "scale(1.4)" } },
+	bullet1: { "::before": { content: '"◦"', transform: "scale(1.4)" } },
+	bullet2: { "::before": { content: '"▪"', transform: "scale(0.9)" } },
+	iconBullet: { "::before": { content: '""' } },
+	number: { "::before": { content: 'attr(data-number) "."', fontVariantNumeric: "tabular-nums" } },
+	marker: {
+		position: "absolute",
+		top: "3px",
+		insetInlineStart: 0,
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: editor.marker,
+		height: "1.5em",
+		userSelect: "none",
+	},
+	// a to-do's marker is the label of its check box: on a touch screen it takes taps 44px around
+	checkMarker: { cursor: "pointer", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, },
+	check: {
+		width: "1.05em",
+		height: "1.05em",
+		margin: 0,
+		accentColor: color.accent,
+		cursor: "pointer",
+	},
+	done: { color: color.faint, textDecorationLine: "line-through", textDecorationColor: color.lineStrong },
+	toggleButton: {
+		display: "inline-flex",
+		alignItems: "center",
+		justifyContent: "center",
+		width: "1.25em",
+		height: "1.25em",
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: `calc(${corner.control} - 2px)`,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.muted,
+		fontSize: "0.75em",
+		cursor: "pointer",
+		rotate: { default: "0deg", ":dir(rtl)": "180deg" },
+		transitionProperty: "rotate, background-color",
+		transitionDuration: `${motion.move}, ${motion.fast}`,
+		transitionTimingFunction: `${motion.easeOut}, ${motion.ease}`,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	toggleOpen: { rotate: "90deg" },
+	toggleGroup: { display: "block" },
+	toggleSummary: {
+		listStyleType: "none",
+		// a finger gets a whole row
+		minBlockSize: { default: null, "@media (pointer: coarse)": density.control },
+		cursor: "pointer",
+		borderRadius: `calc(${corner.control} - 2px)`,
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		"::-webkit-details-marker": { display: "none" },
+	},
+	// the arrow turns down while its disclosure is open
+	toggleArrow: {
+		transitionProperty: "rotate",
+		transitionDuration: motion.move,
+		transitionTimingFunction: motion.easeOut,
+		rotate: { default: null, ":is(details[open] > summary > span > span)": "90deg" },
+	},
+	quote: {
+		paddingInlineStart: "0.9em",
+		borderInlineStartWidth: 2,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: color.lineStrong,
+		color: color.muted,
+		marginBlock: "4px",
+	},
+	callout: {
+		display: "flex",
+		gap: "0.6em",
+		paddingBlock: space.lg,
+		paddingInline: space.xl,
+		borderRadius: `calc(${corner.popover} - 4px)`,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
+		marginBlock: "4px",
+	},
+	calloutIcon: { flexShrink: 0, userSelect: "none", lineHeight: 1.5 },
+	calloutText: { flexGrow: 1, minWidth: 0 },
+	code: {
+		marginBlock: "4px",
+		paddingBlockStart: 32,
+		paddingBlockEnd: 16,
+		paddingInline: space.xl,
+		borderRadius: corner.control,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
+		fontFamily: font.mono,
+		fontVariantLigatures: "none",
+		fontSize: "0.85em",
+		lineHeight: 1.6,
+		tabSize: 2,
+		overflowX: "auto",
+		whiteSpace: "pre",
+	},
+	codeLabel: {
+		position: "absolute",
+		top: space.md,
+		insetInlineStart: space.xl,
+		fontFamily: font.mono,
+		fontVariantLigatures: "none",
+		fontSize: font.xs,
+		color: color.faint,
+		userSelect: "none",
+	},
+	// the live editor's language list: reads as the label until hovered or focused
+	codeLanguage: {
+		appearance: "none",
+		marginBlock: "-2px",
+		marginInline: "-6px",
+		paddingBlock: "2px",
+		paddingInline: "6px",
+		minBlockSize: { default: 0, "@media (pointer: coarse)": density.control },
+		borderWidth: 0,
+		borderRadius: corner.tag,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":focus-visible": color.hover },
+		color: { default: color.faint, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg }, ":focus-visible": color.fg },
+		fontFamily: "inherit",
+		fontSize: "inherit",
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	divider: { minHeight: 0, paddingBlock: "10px", cursor: "default" },
+	/** a run of blocks side by side: one row of columns, stacked on a narrow screen */
+	columns: {
+		display: "flex",
+		flexDirection: { default: "row", "@media (max-width: 640px)": "column" },
+		alignItems: "flex-start",
+		gap: { default: space.xl, "@media (max-width: 640px)": 0 },
+		minWidth: 0,
+	},
+	column: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, width: { default: null, "@media (max-width: 640px)": "100%" } },
+	tocBlock: { cursor: "default", paddingBlock: "2px" },
+	rule: {
+		height: 1,
+		margin: 0,
+		borderWidth: 0,
+		backgroundColor: color.line,
+	},
+	embed: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		marginBlock: "4px",
+		paddingBlock: space.md,
+		paddingInline: space.lg,
+		borderRadius: corner.control,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		boxShadow: elevation.card,
+		color: color.fg,
+		textDecoration: "none",
+		fontSize: "0.9em",
+		cursor: "pointer",
+		whiteSpace: "normal",
+		transitionProperty: "background-color",
+		transitionDuration: motion.fast,
+		transitionTimingFunction: motion.ease,
+	},
+	embedKind: {
+		flexShrink: 0,
+		display: "inline-flex",
+		alignItems: "center",
+		height: 20,
+		paddingInline: space.sm,
+		borderRadius: corner.pill,
+		backgroundColor: color.selected,
+		color: color.muted,
+		fontSize: font.xs,
+		fontWeight: 500,
+		textTransform: "capitalize",
+	},
+	embedTitle: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
+	/** a table of contents: one link per heading, indented by level */
+	toc: { display: "flex", flexDirection: "column", paddingBlock: "2px" },
+	tocEmpty: { color: color.muted, fontSize: "0.9em", paddingBlock: space.xs },
+	tocLink: {
+		display: "block",
+		minHeight: `calc(${density.control} - 8px)`,
+		paddingBlock: "2px",
+		paddingInline: space.xs,
+		borderRadius: corner.control,
+		color: color.muted,
+		fontSize: "0.9em",
+		lineHeight: "20px",
+		textDecoration: "underline",
+		textDecorationColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "currentColor" } },
+		textUnderlineOffset: "3px",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	tocLevel2: { paddingInlineStart: "calc(1.25em + 4px)" },
+	tocLevel3: { paddingInlineStart: "calc(2.5em + 4px)" },
+	/** a video, a recording or a PDF shown in the page above its card */
+	media: {
+		display: "block",
+		width: "100%",
+		maxHeight: 480,
+		marginBlockStart: "4px",
+		borderRadius: corner.control,
+		backgroundColor: color.panel,
+	},
+	mediaPdf: { height: 520, maxHeight: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
+	embedDetail: { color: color.faint, fontSize: font.sm, marginInlineStart: "auto", flexShrink: 0 },
+	hidden: { display: "none" },
+	// block colors: the text, or a callout's background
+	gray: { color: color.neutral },
+	red: { color: color.danger },
+	orange: { color: color.warning },
+	yellow: { color: color.caution },
+	green: { color: color.success },
+	blue: { color: color.info },
+	indigo: { color: color.done },
+	purple: { color: color.agent },
+	// inline marks
+	bold: { fontWeight: 600 },
+	italic: { fontStyle: "italic" },
+	underline: { textDecorationLine: "underline" },
+	strike: { textDecorationLine: "line-through" },
+	inlineCode: {
+		fontFamily: font.mono,
+		fontVariantLigatures: "none",
+		fontSize: "0.85em",
+		paddingInline: "0.3em",
+		paddingBlock: "0.1em",
+		borderRadius: corner.tag,
+		backgroundColor: color.selected,
+		color: color.fg,
+	},
+	link: {
+		color: "inherit",
+		textDecorationLine: "underline",
+		textDecorationColor: `color-mix(in srgb, ${color.fg} 40%, transparent)`,
+		textUnderlineOffset: "0.18em",
+		cursor: "pointer",
+	},
+	mention: {
+		paddingInline: "0.15em",
+	// a page linked on its own line is a whole target to a finger
+	position: { default: null, "@media (pointer: coarse)": "relative" },
+	"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+		borderRadius: corner.tag,
+		color: color.fg,
+		fontWeight: 500,
+		textDecoration: "none",
+		whiteSpace: "nowrap",
+		cursor: "pointer",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+	},
+	// a person or an agent: a soft chip
+	mentionPerson: {
+		paddingInline: "0.4em",
+		paddingBlock: "0.05em",
+		marginInline: "0.05em",
+		borderRadius: corner.pill,
+		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
+		fontWeight: 500,
+	},
+	mentionAgent: { color: color.agent, backgroundColor: { default: `color-mix(in srgb, ${color.agent} 12%, transparent)`, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": `color-mix(in srgb, ${color.agent} 20%, transparent)` } } },
+	mentionAt: { color: color.faint, fontWeight: 400 },
+	// a page or another object: a link with its icon
+	mentionObject: {
+		textDecorationLine: "underline",
+		textDecorationColor: `color-mix(in srgb, ${color.fg} 30%, transparent)`,
+		textUnderlineOffset: "0.18em",
+	},
+	mentionIcon: {
+		display: "inline-block",
+		marginInlineEnd: "0.2em",
+		fontSize: "0.95em",
+		lineHeight: 1,
+		textDecorationLine: "none",
+		verticalAlign: "-0.05em",
+	},
+	mentionGlyph: { width: "0.95em", height: "0.95em", marginInlineEnd: "0.2em", verticalAlign: "-0.12em", color: color.muted },
+	// a picture with its caption under it
+	figure: { marginBlock: "6px", marginInline: 0 },
+	picture: {
+		display: "block",
+		maxInlineSize: "100%",
+		blockSize: "auto",
+		marginInline: "auto",
+		borderRadius: corner.control,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
+		backgroundColor: color.raised,
+		userSelect: "none",
+	},
+	pictureFrame: { position: "relative", display: "block", cursor: "default" },
+	uploading: { opacity: 0.55 },
+	uploadingLabel: {
+		position: "absolute",
+		insetBlockStart: space.sm,
+		insetInlineStart: space.sm,
+		paddingBlock: space.xxs,
+		paddingInline: space.sm,
+		borderRadius: corner.pill,
+		backgroundColor: color.overlay,
+		boxShadow: `0 0 0 ${stroke.hairline} ${color.line}`,
+		color: color.fg,
+		fontSize: font.xs,
+	},
+	caption: { marginBlockStart: space.xs, fontSize: "0.875em", color: color.muted, textAlign: "center" },
+	// an image block with no picture yet
+	picturePick: {
+		display: "flex",
+		alignItems: "center",
+		flexWrap: "wrap",
+		gap: space.md,
+		paddingBlock: space.lg,
+		paddingInline: space.lg,
+		borderRadius: corner.control,
+		backgroundColor: color.raised,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
+		color: color.muted,
+		fontSize: "0.9em",
+		cursor: "default",
+		userSelect: "none",
+	},
+	pickButton: {
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		minBlockSize: { default: `calc(${density.control} - 2px)`, "@media (pointer: coarse)": density.control },
+		paddingInline: space.md,
+		borderRadius: corner.control,
+		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.controlLine}`,
+		color: color.fg,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-within": `2px solid ${color.focusRing}` },
+	},
+	// the file input fills its label: invisible, but reachable by keyboard and screen readers
+	pickInput: { position: "absolute", inset: 0, opacity: 0, cursor: "pointer", inlineSize: "100%" },
+	// a database block: the app's view sits over this space (live), or a card names it (read-only)
+	database: { minHeight: 120, paddingBlock: space.md, cursor: "default", whiteSpace: "normal" },
+	databaseCard: {
+		display: "flex",
+		alignItems: "center",
+		gap: space.md,
+		paddingBlock: space.lg,
+		paddingInline: space.lg,
+		borderRadius: corner.control,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
+		color: color.muted,
+		fontSize: "0.9em",
+	},
+	databaseTitle: { color: color.fg, fontWeight: 600 },
+})
+
+// One level of nesting each, as a margin so a block's own padding (code, callout, quote) stays its
+// own. Written out: StyleX compiles static objects only.
+const nest = stylex.create({
+	d0: { marginInlineStart: 0 },
+	d1: { marginInlineStart: `calc(${editor.indent} * 1)` },
+	d2: { marginInlineStart: `calc(${editor.indent} * 2)` },
+	d3: { marginInlineStart: `calc(${editor.indent} * 3)` },
+	d4: { marginInlineStart: `calc(${editor.indent} * 4)` },
+	d5: { marginInlineStart: `calc(${editor.indent} * 5)` },
+	d6: { marginInlineStart: `calc(${editor.indent} * 6)` },
+})
+const depthMargin = [nest.d0, nest.d1, nest.d2, nest.d3, nest.d4, nest.d5, nest.d6]
+const bullets = [blockStyles.bullet0, blockStyles.bullet1, blockStyles.bullet2]
+
+const depth = (block: Block) => Math.min(6, Math.max(0, indentOf(block)))
+
+// a colored callout keeps its text and takes a tint of the color behind it
+const tints = stylex.create({
+	gray: { backgroundColor: `color-mix(in srgb, ${color.neutral} 10%, ${color.panel})`, boxShadow: "none" },
+	red: { backgroundColor: `color-mix(in srgb, ${color.danger} 10%, ${color.panel})`, boxShadow: "none" },
+	orange: { backgroundColor: `color-mix(in srgb, ${color.warning} 10%, ${color.panel})`, boxShadow: "none" },
+	yellow: { backgroundColor: `color-mix(in srgb, ${color.caution} 12%, ${color.panel})`, boxShadow: "none" },
+	green: { backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`, boxShadow: "none" },
+	blue: { backgroundColor: `color-mix(in srgb, ${color.info} 10%, ${color.panel})`, boxShadow: "none" },
+	indigo: { backgroundColor: `color-mix(in srgb, ${color.done} 10%, ${color.panel})`, boxShadow: "none" },
+	purple: { backgroundColor: `color-mix(in srgb, ${color.agent} 10%, ${color.panel})`, boxShadow: "none" },
+})
+
+const colorStyle = (block: Block): Style | false =>
+	block.color !== undefined && (block.type === "callout" ? tints[block.color] : blockStyles[block.color])
+
+/** A bullet that is only a link to a page with an icon: the icon is its marker, so it draws no bullet. */
+const iconItem = (block: Block) => {
+	const parts = block.content.filter((i) => i.mention !== undefined || i.text.trim() !== "")
+	return block.type === "bulleted" && parts.length === 1 && parts[0]!.mention?.icon !== undefined
+}
+
+/** Whether the block's marker is drawn by CSS (bullets, numbers) or is a control (check box, toggle). */
+const hasMarker = (block: Block) => isListLike(block.type)
+
+/** The styles of a block element, by its data. */
+export const blockStyle = (block: Block, first: boolean, hidden: boolean): ReadonlyArray<Style> => {
+	const d = depth(block)
+	return [
+		blockStyles.block,
+		depthMargin[d],
+		hasMarker(block) && blockStyles.listItem,
+		block.type === "heading1" && blockStyles.h1,
+		block.type === "heading2" && blockStyles.h2,
+		block.type === "heading3" && blockStyles.h3,
+		(block.type === "bulleted" || block.type === "numbered") && blockStyles.list,
+		block.type === "bulleted" && (iconItem(block) ? blockStyles.iconBullet : bullets[d % 3]),
+		block.type === "numbered" && blockStyles.number,
+		block.type === "quote" && blockStyles.quote,
+		block.type === "callout" && blockStyles.callout,
+		block.type === "code" && blockStyles.code,
+		block.type === "divider" && blockStyles.divider,
+		block.type === "image" && blockStyles.figure,
+		block.type === "database" && blockStyles.database,
+		block.type === "toc" && blockStyles.tocBlock,
+		colorStyle(block),
+		first && blockStyles.first,
+		hidden && blockStyles.hidden,
+	]
+}
+
+/** A table of contents link's indent, by heading level. */
+export const tocLevels: Record<1 | 2 | 3, Style | false> = { 1: false, 2: blockStyles.tocLevel2, 3: blockStyles.tocLevel3 }
+
+/** The element id a heading is linked by. */
+export const headingAnchor = (id: string) => `heading-${id}`
+
+export const markerStyle = (_block: Block): ReadonlyArray<Style> => [blockStyles.marker]
+
+export const textStyle = (block: Block): ReadonlyArray<Style> => [
+	blockStyles.text,
+	block.type === "todo" && block.checked === true && blockStyles.done,
+	block.type === "callout" && blockStyles.calloutText,
+	block.type === "image" && blockStyles.caption,
+]
+
+export const markStyle: Record<Mark, Style> = {
+	bold: blockStyles.bold,
+	italic: blockStyles.italic,
+	underline: blockStyles.underline,
+	strike: blockStyles.strike,
+	code: blockStyles.inlineCode,
+}
+
+/** The element each block type is. Headings start at h2: the page title is the h1. */
+export const blockTag = (block: Block) => {
+	switch (block.type) {
+		case "heading1":
+			return "h2"
+		case "heading2":
+			return "h3"
+		case "heading3":
+			return "h4"
+		case "quote":
+			return "blockquote"
+		case "code":
+			return "pre"
+		case "paragraph":
+			return "p"
+		case "image":
+			return "figure"
+		default:
+			return "div"
+	}
+}
+
+export const isPerson = (mention: MentionRef) => mention.kind === "person" || mention.kind === "agent" || mention.kind === "user"
+
+/** A mention's look: people and agents as chips, pages and other objects as links. */
+export const mentionStyle = (mention: MentionRef): ReadonlyArray<Style> => [
+	blockStyles.mention,
+	isPerson(mention) && blockStyles.mentionPerson,
+	mention.kind === "agent" && blockStyles.mentionAgent,
+]
+
+/** The outline of a page, for a page mention without an icon of its own. */
+export const PAGE_GLYPH = "M4.5 1.75h4.25l3 3v9.5h-7.25zM8.5 1.75v3.25h3.25M6.5 8.5h3.5M6.5 11h3.5"
+
+const PageGlyph = <M>(h: Html.H<M>) =>
+	h.svg
+		.attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round", ...sx(iconStroke.w130, blockStyles.mentionGlyph) })
+		.children(h.path.attr("d", PAGE_GLYPH))
+
+/** The class names of styles, for elements the Mount creates. */
+export const classOf = (...styles: ReadonlyArray<Style>) => sx(...styles).class ?? ""
+
+// ---------------------------------------------------------------------------
+// The static copy
+// ---------------------------------------------------------------------------
+
+const inlineView = <M>(h: Html.H<M>, inline: Inline) => {
+	if (inline.mention !== undefined) {
+		const m = inline.mention
+		const person = isPerson(m)
+		const inner = person
+			? [h.span.attrs(sx(blockStyles.mentionAt)).children("@"), m.label]
+			: [
+					m.icon !== undefined
+						? h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.mentionIcon) }).children(m.icon)
+						: PageGlyph(h),
+					h.span.attrs(sx(blockStyles.mentionObject)).children(m.label),
+				]
+		const href = m.href === undefined ? undefined : safeHref(m.href)
+		const look = sx(...mentionStyle(m))
+		return href === undefined
+			? h.span.attrs({ "data-mention": m.kind, ...look }).children(...inner)
+			: h.a.attrs({ href, "data-mention": m.kind, ...look }).children(...inner)
+	}
+	const marks = inline.marks ?? []
+	const text = inline.text.endsWith("\n") ? [inline.text, h.br] : [inline.text]
+	// one element per run, as the live editor writes it: the tag for meaning, data-marks for all of them
+	const tag = marks.includes("code")
+		? h.code
+		: marks.includes("bold")
+			? h.strong
+			: marks.includes("italic")
+				? h.em
+				: marks.length > 0
+					? h.span
+					: null
+	const run =
+		tag === null ? text : [tag.attrs({ "data-marks": marks.join(" "), ...sx(...marks.map((m) => markStyle[m])) }).children(...text)]
+	const href = inline.href === undefined ? undefined : safeHref(inline.href)
+	if (href !== undefined) return h.a.attrs({ href, rel: "noopener noreferrer", ...sx(blockStyles.link) }).children(...run)
+	return run.length === 1 ? run[0]! : h.span.children(...run)
+}
+
+const contentView = <M>(h: Html.H<M>, block: Block) =>
+	h.span.attrs(sx(...textStyle(block))).children(...block.content.map((inline) => inlineView(h, inline)))
+
+/** The languages a code block offers, as stored and as shown. */
+export const codeLanguages: ReadonlyArray<readonly [string, string]> = [
+	["", "Plain text"],
+	["bash", "Shell"],
+	["c", "C"],
+	["cpp", "C++"],
+	["csharp", "C#"],
+	["css", "CSS"],
+	["diff", "Diff"],
+	["go", "Go"],
+	["graphql", "GraphQL"],
+	["html", "HTML"],
+	["java", "Java"],
+	["js", "JavaScript"],
+	["json", "JSON"],
+	["kotlin", "Kotlin"],
+	["markdown", "Markdown"],
+	["php", "PHP"],
+	["python", "Python"],
+	["ruby", "Ruby"],
+	["rust", "Rust"],
+	["sql", "SQL"],
+	["swift", "Swift"],
+	["ts", "TypeScript"],
+	["yaml", "YAML"],
+]
+
+
+/** A language's name to show: "ts" is TypeScript. */
+export const languageName = (language: string) => codeLanguages.find(([value]) => value === language)?.[1] ?? language
+
+/**
+ * Blocks as plain elements: the editor's static copy before it goes live, and the read-only view of
+ * a document. Links are real links; nothing is HTML from the content.
+ */
+export const BlocksView = <M>(
+	h: Html.H<M>,
+	options: { readonly blocks: ReadonlyArray<Block>; readonly compact?: boolean; readonly label?: string; readonly style?: Style },
+) => {
+	const numbers = numbering(options.blocks)
+	const view = (block: Block, index: number) => {
+		// a collapsed toggle's blocks sit in its closed disclosure, so nothing is hidden by style here
+		const attrs = { "data-block": block.id, ...sx(...blockStyle(block, index === 0, false)) }
+		switch (block.type) {
+			case "divider":
+				return h.div.attrs(attrs).children(h.hr.attrs(sx(blockStyles.rule)))
+			case "toc": {
+				const headings = headingsOf(options.blocks)
+				return h.div.attrs(attrs).children(
+					h.nav
+						.attrs({ "aria-label": "Table of contents", ...sx(blockStyles.toc) })
+						.children(
+							headings.length === 0 && h.span.attrs(sx(blockStyles.tocEmpty)).children("Add headings to the page and they're listed here."),
+							...headings.map((heading) =>
+								h.a.attrs({ href: `#${headingAnchor(heading.id)}`, ...sx(blockStyles.tocLink, tocLevels[heading.level]) }).children(heading.text),
+							),
+						),
+				)
+			}
+			case "image": {
+				const picture = block.image
+				const src = picture === undefined ? undefined : imageSrc(picture.src)
+				if (picture === undefined || src === undefined) return h.div.attrs(attrs)
+				const caption = plainText(block.content)
+				return h.figure.attrs(attrs).children(
+					h.img.attrs({
+						src,
+						alt: picture.alt ?? caption,
+						loading: "lazy",
+						width: picture.width === undefined ? undefined : String(picture.width),
+						height: picture.height === undefined ? undefined : String(picture.height),
+						...sx(blockStyles.picture),
+					}),
+					caption !== "" && h.figcaption.children(contentView(h, block)),
+				)
+			}
+			case "embed": {
+				const e = block.embed
+				if (e === undefined) return h.div.attrs(attrs)
+				const href = e.href === undefined ? undefined : safeHref(e.href)
+				const inner = [
+					h.span.attrs(sx(blockStyles.embedKind)).children(e.kind),
+					h.span.attrs(sx(blockStyles.embedTitle)).children(e.title),
+					e.detail !== undefined && h.span.attrs(sx(blockStyles.embedDetail)).children(e.detail),
+				]
+				const media = e.media === undefined || e.href === undefined ? undefined : mediaSrc(e.href)
+				const player =
+					e.media === undefined || media === undefined
+						? false
+						: e.media === "pdf"
+							? h.iframe.attrs({ src: media, title: e.title, loading: "lazy", ...sx(blockStyles.media, blockStyles.mediaPdf) })
+							: e.media === "video"
+								? h.video.attrs({ src: media, controls: "", preload: "metadata", "aria-label": e.title, ...sx(blockStyles.media) })
+								: h.audio.attrs({ src: media, controls: "", preload: "metadata", "aria-label": e.title, ...sx(blockStyles.media) })
+				return h.div
+					.attrs(attrs)
+					.children(
+						player,
+						href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner),
+					)
+			}
+			case "database": {
+				const e = block.embed
+				return h.div.attrs(attrs).children(
+					h.div
+						.attrs(sx(blockStyles.databaseCard))
+						.children(
+							h.span.attrs(sx(blockStyles.embedKind)).children("Database"),
+							h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? "Untitled database"),
+						),
+				)
+			}
+			case "todo":
+				return h.div.attrs(attrs).children(
+					h.label
+						.attrs(sx(...markerStyle(block), blockStyles.checkMarker))
+						.children(
+							h.input
+								.attrs({ type: "checkbox", "aria-label": "Done", ...sx(blockStyles.check) })
+								.checked(block.checked === true)
+								.disabled(true),
+						),
+					contentView(h, block),
+				)
+			case "toggle":
+				return h.div.attrs(attrs).children(
+					h.span
+						.attrs(sx(...markerStyle(block)))
+						.children(
+							h.span
+								.attrs({ "aria-hidden": "true", ...sx(blockStyles.toggleButton, block.collapsed !== true && blockStyles.toggleOpen) })
+								.children("▶"),
+						),
+					contentView(h, block),
+				)
+			case "callout":
+				return h.div
+					.attrs(attrs)
+					.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.calloutIcon) }).children("💡"), contentView(h, block))
+			case "code":
+				return h.pre
+					.attrs({ dir: "ltr", ...attrs, "data-language": block.language })
+					.children(
+						block.language !== undefined &&
+							h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.codeLabel) }).children(languageName(block.language)),
+						h.code.attrs(sx(...textStyle(block))).children(block.content.map((i) => i.text).join("")),
+					)
+			case "bulleted":
+				return h.li.attrs(attrs).children(contentView(h, block))
+			case "numbered":
+				return h.li.attrs({ ...attrs, "data-number": String(numbers.get(block.id) ?? 1) }).children(contentView(h, block))
+			default: {
+				const tag = blockTag(block)
+				const el = tag === "h2" ? h.h2 : tag === "h3" ? h.h3 : tag === "h4" ? h.h4 : tag === "blockquote" ? h.blockquote : tag === "p" ? h.p : h.div
+				// a heading has an anchor, so a table of contents links to it
+				const anchor = tag === "h2" || tag === "h3" || tag === "h4" ? { id: headingAnchor(block.id) } : {}
+				return el.attrs({ ...attrs, ...anchor }).children(contentView(h, block))
+			}
+		}
+	}
+	const blocks = options.blocks
+	// a toggle is a disclosure with the blocks nested under it inside, so a reader opens and closes it
+	// (by pointer, keyboard or screen reader) with nothing to run
+	const toggle = (block: Block, index: number, inside: ReadonlyArray<View.Content<M>>) =>
+		h.details
+			.key(block.id)
+			.attrs({ open: block.collapsed === true ? undefined : "", ...sx(blockStyles.toggleGroup) })
+			.children(
+				h.summary
+					.attrs({ "data-block": block.id, ...sx(...blockStyle(block, index === 0, false), blockStyles.toggleSummary) })
+					.children(
+						h.span
+							.attrs(sx(...markerStyle(block)))
+							.children(h.span.attrs({ "aria-hidden": "true", ...sx(blockStyles.toggleButton, blockStyles.toggleArrow) }).children("▶")),
+						contentView(h, block),
+					),
+				...inside,
+			)
+	// a run of bulleted or numbered blocks is one list, its deeper items included: they keep their
+	// indent and markers from the block styles, so the list adds no space and no marker of its own
+	// a run of blocks in columns is a row of columns, each laid out like a page of its own
+	const runs = new Map(columnRuns(blocks).map((run) => [run.start, run]))
+	const place = (from: number, to: number, inColumn = false): Array<View.Content<M>> => {
+		const out: Array<View.Content<M>> = []
+		for (let index = from; index < to; ) {
+			const block = blocks[index]!
+			const columns = inColumn ? undefined : runs.get(index)
+			if (columns !== undefined && columns.end <= to) {
+				out.push(
+					h.div
+						.key(`columns:${block.id}`)
+						.attrs({ "data-columns": "", ...sx(blockStyles.columns) })
+						.children(
+							...columns.columns.map((indexes) =>
+								h.div
+									.attrs({ "data-column": String(blocks[indexes[0]!]!.column ?? 0), ...sx(blockStyles.column) })
+									.children(...place(indexes[0]!, indexes.at(-1)! + 1, true)),
+							),
+						),
+				)
+				index = columns.end
+				continue
+			}
+			if (block.type === "toggle") {
+				let end = index + 1
+				while (end < to && indentOf(blocks[end]!) > indentOf(block) && blocks[end]!.column === block.column) end += 1
+				out.push(toggle(block, index, place(index + 1, end)))
+				index = end
+				continue
+			}
+			if (block.type !== "bulleted" && block.type !== "numbered") {
+				out.push(view(block, index))
+				index += 1
+				continue
+			}
+			const start = index
+			while (index < to && blocks[index]!.type === block.type && blocks[index]!.column === block.column) index += 1
+			const run = blocks.slice(start, index)
+			const list = block.type === "numbered" ? h.ol : h.ul
+			out.push(list.attrs(sx(blockStyles.listGroup)).children(...run.map((b, i) => view(b, start + i))))
+		}
+		return out
+	}
+	const children = place(0, blocks.length)
+	return h.div
+		.attrs({
+			role: options.label === undefined ? undefined : "group",
+			"aria-label": options.label,
+			...sx(blockStyles.doc, options.compact === true && blockStyles.compact, options.style),
+		})
+		.children(...children)
+}

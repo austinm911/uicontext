@@ -6,7 +6,7 @@ import { Avatar } from "../../../../src/Avatar.ts"
 import { Skeleton, SkeletonGroup } from "../../../../src/Skeleton.ts"
 import { Switch } from "../../../../src/Switch.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 30rem)" },
@@ -17,7 +17,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	// the row is the same box loaded or not: the skeleton fills the slots the content will take

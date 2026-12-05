@@ -49,9 +49,9 @@ export const SegmentBar = <M>(h: Html.H<M>, options: SegmentBarOptions<M>) => {
 				entries: [...checks(f.dimension), { _tag: "Separator" }, { _tag: "Item", value: `remove:${f.dimension}`, label: "Remove filter" }],
 			},
 			onEmit: {
-				Toggled: toggled,
-				Picked: ({ value }) => (value.startsWith("remove:") ? options.remove(value.slice(7) as Dimension) : undefined),
-				PickedRadio: () => undefined,
+				RequestedToggle: toggled,
+				RequestedPick: ({ value }) => (value.startsWith("remove:") ? options.remove(value.slice(7) as Dimension) : undefined),
+				RequestedPickRadio: () => undefined,
 			},
 		})),
 		Menu(h, {
@@ -63,7 +63,7 @@ export const SegmentBar = <M>(h: Html.H<M>, options: SegmentBarOptions<M>) => {
 				entries: dimensions.filter((d) => !active.some((f) => f.dimension === d.id)).map((d) => ({ _tag: "Submenu" as const, value: d.id, label: d.label, entries: checks(d.id) })),
 				disabled: active.length === dimensions.length,
 			},
-			onEmit: { Toggled: toggled, Picked: () => undefined, PickedRadio: () => undefined },
+			onEmit: { RequestedToggle: toggled, RequestedPick: () => undefined, RequestedPickRadio: () => undefined },
 		}),
 		active.length > 0 && Button(h, { size: "sm", emphasis: "ghost" }).on("click", options.clear).children("Clear"),
 	)

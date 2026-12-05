@@ -9,5 +9,5 @@ const Message = UiSchema.TaggedEnum({ PickedZone: { value: Schema.String } })
 export const WorkspaceZone = (h: Html.H<typeof Message.Type>, zone: string, now: string) =>
 	TimeZonePicker(h, {
 		props: { label: "Time zone", value: zone, now },
-		onEmit: { Picked: ({ value }) => Message.PickedZone({ value }) },
+		onEmit: { RequestedChange: ({ value }) => Message.PickedZone({ value }) },
 	})

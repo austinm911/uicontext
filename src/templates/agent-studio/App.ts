@@ -6,13 +6,14 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { buttonStyle } from "../../Button.ts"
 import { Dialog } from "../../Dialog.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
-import { formatCost } from "../../kit/TurnFooter.ts"
-import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../kit/WorkspaceList.ts"
+import { EmptyState } from "../../States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
+import { formatCost } from "../../TurnFooter.ts"
+import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart, timeZone } from "../shared/clock.ts"
-import { TemplateIcon } from "../shared/Frame.ts"
+import { FrameIcon } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { NewWorkspace } from "./components/NewWorkspace.ts"
 import { currentCall, diffSize, me, statusOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
@@ -23,7 +24,7 @@ import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
 import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
-import { pageKeys } from "../../kit/PageKeys.ts"
+import { pageKeys } from "../../PageKeys.ts"
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
 // agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
@@ -326,18 +327,18 @@ export const AgentStudioNoDeps = Html.component({
 			Home: () => HomePage(h, { key: "home", props: { now: model.now, workspaces } }),
 			Workspace: (r) => WorkspacePage(h, { key: `workspace:${r.params.id}`, props: { id: r.params.id, now: model.now, timeZone, ...(r.search.pane === undefined ? {} : { pane: r.search.pane }) } }),
 			Usage: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
-			NotFound: () => Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
+			NotFound: () => EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
 		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
 			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
 				h.div.attrs(sx(styles.brand)).children(
-					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(TemplateIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
+					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(FrameIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
 					h.button.attrs({ type: "button", "aria-label": "New workspace", title: "New workspace (N)", "aria-keyshortcuts": "N", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-						.on("click", AgentStudioMessage.ClickedNew()).children(TemplateIcon(h, "plus", 16)),
+						.on("click", AgentStudioMessage.ClickedNew()).children(FrameIcon(h, "plus", 16)),
 				),
 				h.div.attrs(sx(styles.list)).children(
 					!loaded
-						? Skeleton(h, { label: "Loading workspaces", shape: "rows", count: 6 })
+						? SkeletonList(h, { label: "Loading workspaces", shape: "rows", count: 6 })
 						: WorkspaceList(h, {
 							props: { label: "Workspaces", groups, archivable: true, newShortcut: "n", agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
 							onEmit: {
@@ -350,8 +351,8 @@ export const AgentStudioNoDeps = Html.component({
 				),
 				h.div.attrs(sx(styles.footer)).children(
 					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })
-						.children(TemplateIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
-					h.props.settingsHref !== undefined && h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(TemplateIcon(h, "settings", 15), "Settings"),
+						.children(FrameIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
+					h.props.settingsHref !== undefined && h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(FrameIcon(h, "settings", 15), "Settings"),
 					h.div.attrs(sx(styles.who)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(account.name.split(/\s+/u).map((p) => p[0] ?? "").join("").slice(0, 2)),
 						h.span.attrs(sx(styles.whoName)).children(account.name),
@@ -362,14 +363,15 @@ export const AgentStudioNoDeps = Html.component({
 			Dialog(h, {
 				key: "new-workspace",
 				open: model.newOpen,
-				onClose: AgentStudioMessage.ClosedDialog(),
-				label: "New workspace",
+				onOpenChange: () => AgentStudioMessage.ClosedDialog(),
+				title: "New workspace",
+				hideTitle: true,
 				size: "lg",
 				style: styles.dialog,
 				children: [model.newOpen && NewWorkspace(h, {
 					key: `new:${model.newCount}`,
 					props: { autoFocus: true, cancellable: true, agentId: "agent-studio-new-workspace-dialog", ...(model.newRepo === null ? {} : { initialRepo: model.newRepo }) },
-					onEmit: { Created: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
+					onEmit: { RequestedCreate: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
 				})],
 			}),
 			(model.notice !== null || archivedTitle !== null) && h.div.attrs({ role: "status", ...sx(styles.notice) }).children(
@@ -377,7 +379,7 @@ export const AgentStudioNoDeps = Html.component({
 				model.archived !== null && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.noticeButton })) })
 					.on("click", AgentStudioMessage.ClickedUndoArchive({ id: model.archived })).children("Undo"),
 				h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.noticeButton })) })
-					.on("click", AgentStudioMessage.DismissedNotice()).children(TemplateIcon(h, "close", 14)),
+					.on("click", AgentStudioMessage.DismissedNotice()).children(FrameIcon(h, "close", 14)),
 			),
 		))
 	},

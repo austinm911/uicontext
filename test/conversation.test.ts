@@ -5,8 +5,8 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { Approval } from "../src/kit/Approval.ts"
-import { Composer } from "../src/kit/Composer.ts"
+import { Approval } from "../src/Approval.ts"
+import { Composer } from "../src/Composer.ts"
 
 // The agent contracts of the conversation kit, driven through the page tools on TestHost.
 
@@ -43,12 +43,12 @@ const Page = Html.component({
 							? { _tag: "Pending" }
 							: { _tag: "Answered", choice: model.chosen, actor: { id: "u1", name: "Ada", kind: "person" }, at: "2026-03-12T10:30:00Z" },
 				},
-				onEmit: { Chose: ({ choice }) => PageMessage.Chose({ choice }) },
+				onEmit: { RequestedChoose: ({ choice }) => PageMessage.Chose({ choice }) },
 			}),
 			Composer(h, {
 				key: "composer",
 				props: { label: "Message" },
-				onEmit: { Sent: ({ text }) => PageMessage.Sent({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { RequestedSend: ({ text }) => PageMessage.Sent({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 			}),
 			h.output.children(`chosen=${model.chosen ?? "-"} sent=${model.sent.join("|")}`),
 		),

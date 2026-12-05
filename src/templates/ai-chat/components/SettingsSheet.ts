@@ -127,7 +127,7 @@ export const SettingsSheetNoDeps = Html.component({
 		return Sheet(h, {
 			open: h.props.open,
 			title: "Settings",
-			onRequestedClose: SettingsSheetMessage.ClickedClose(),
+			onOpenChange: () => SettingsSheetMessage.ClickedClose(),
 			children: settings === undefined || loaded === undefined ? [h.p.attrs(sx(styles.hint)).children("Loading…")] : [
 				h.div.attrs(sx(styles.body)).children(
 					h.section.attrs({ "aria-label": "Appearance", ...sx(styles.section) }).children(
@@ -137,7 +137,7 @@ export const SettingsSheetNoDeps = Html.component({
 							value: settings.theme,
 							fullWidth: true,
 							options: [{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
-							onPick: (value) => SettingsSheetMessage.PickedTheme({ theme: value === "light" || value === "dark" ? value : "system" }),
+							onChange: (value) => SettingsSheetMessage.PickedTheme({ theme: value === "light" || value === "dark" ? value : "system" }),
 						}),
 					),
 					h.section.attrs({ "aria-label": "Default model", ...sx(styles.section) }).children(
@@ -145,7 +145,7 @@ export const SettingsSheetNoDeps = Html.component({
 							h.h3.attrs(sx(styles.label)).children("Default model"),
 							ModelPicker(h, {
 								props: { models: loaded.models, value: settings.defaultModel, label: "Default model", agentId: "ai-chat-default-model", align: "end" },
-								onEmit: { Picked: ({ model: picked }) => SettingsSheetMessage.PickedDefaultModel({ model: picked }), RequestedDefault: () => undefined },
+								onEmit: { RequestedChange: ({ model: picked }) => SettingsSheetMessage.PickedDefaultModel({ model: picked }), RequestedDefault: () => undefined },
 							}),
 						),
 						h.p.attrs(sx(styles.hint)).children("New chats start with it. Each chat keeps the model you pick in it."),

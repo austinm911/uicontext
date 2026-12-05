@@ -3,9 +3,9 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { Peek } from "../../../../src/kit/Peek.ts"
+import { Peek } from "../../../../src/Peek.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
 // Peek on its own, beside a view that isn't a record view: a short list of the issues due this
@@ -25,7 +25,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		fontSize: font.sm,
 	},
 	title: { minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

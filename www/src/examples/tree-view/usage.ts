@@ -19,6 +19,6 @@ export const Files = (h: Html.H<typeof Message.Type>, expanded: ReadonlyArray<st
 		props: { label: "Files", nodes, expanded, selected },
 		onEmit: {
 			RequestedExpanded: ({ expanded }) => Message.ChangedExpanded({ expanded }),
-			Selected: ({ id }) => Message.Selected({ id }),
+			RequestedSelect: ({ id }) => Message.Selected({ id }),
 		},
 	})

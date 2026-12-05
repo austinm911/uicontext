@@ -11,7 +11,7 @@ import { traverseFast } from "@babel/types"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, posix } from "node:path"
 import { catalog } from "./catalog.ts"
-import { installed, type RegistryItem } from "./registry-items.ts"
+import { buildItems, installed } from "./registry-items.ts"
 
 export interface ApiRow {
 	readonly name: string
@@ -486,7 +486,7 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 }
 
 export const buildApi = (): Readonly<Record<string, ApiItem>> => {
-	const registry = JSON.parse(readFileSync("registry.json", "utf8")) as { readonly items: ReadonlyArray<RegistryItem> }
+	const registry = { items: buildItems() }
 	const result: Record<string, ApiItem> = {}
 	for (const group of Object.values(catalog)) {
 		for (const [slug, [, , ...sources]] of Object.entries(group)) {

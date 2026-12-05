@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { GlyphView } from "../../../../src/Glyph.ts"
 import { Kbd } from "../../../../src/Kbd.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, shadow, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, elevation, font, space } from "../../../../src/tokens.stylex.ts"
 
 // The palette the demo opens, drawn at rest under its trigger.
 
@@ -15,10 +15,10 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: corner.modal,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontSize: font.sm,
 		textAlign: "start",
 	},
@@ -37,7 +37,7 @@ const styles = stylex.create({
 	},
 	group: { display: "grid", padding: space.xs },
 	groupLabel: { paddingInline: space.md, paddingBlock: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
-	row: { display: "flex", alignItems: "center", gap: space.md, height: 34, paddingInline: space.md, borderRadius: radius.md },
+	row: { display: "flex", alignItems: "center", gap: space.md, height: 34, paddingInline: space.md, borderRadius: corner.control },
 	rowActive: { backgroundColor: color.selected },
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	hint: { color: color.muted, fontSize: font.xs },

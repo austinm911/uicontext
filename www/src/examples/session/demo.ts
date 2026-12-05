@@ -2,13 +2,13 @@ import { Component } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { AuthScreen } from "../../../../src/kit/Session.ts"
+import { AuthScreen } from "../../../../src/Session.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { PretendAuthServer } from "./server.ts"
 
 const styles = stylex.create({
-	frame: { inlineSize: "min(100%, 26rem)", blockSize: 560, overflow: "hidden", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	frame: { inlineSize: "min(100%, 26rem)", blockSize: 560, overflow: "hidden", borderRadius: corner.card, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 })
 
 const SignInNoDeps = Html.component({

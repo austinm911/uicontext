@@ -5,9 +5,9 @@ import { Schema } from "effect"
 import { AssistantMode, AssistantPanel, ProposedChange } from "../../../src/blocks/AssistantPanel.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
-import { ConversationMessage } from "../../../src/kit/Conversation.ts"
+import { ConversationMessage } from "../../../src/Conversation.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -19,12 +19,12 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.app,
 	},
 	host: { containerType: "inline-size", inlineSize: "100%" },
 	surface: { display: { default: "flex", "@container (max-width: 700px)": "none" }, flexDirection: "column", gap: space.sm, padding: space.xl },
-	step: { padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, fontSize: font.sm },
+	step: { padding: space.lg, borderRadius: corner.control, borderWidth: 1, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, fontSize: font.sm },
 	target: { borderColor: color.focusRing },
 	side: { minBlockSize: 0, borderInlineStartWidth: 1, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 })
@@ -113,7 +113,7 @@ export const WorkflowAssistant = Html.component({
 				props: { agent: relay, me: ada.id, mode, messages, changes, outcomes, context: "New lead intake" },
 				onEmit: {
 					RequestedMode: ({ mode }) => Message.PickedAssistantMode({ mode }),
-					Sent: ({ text }) => Message.SentAssistant({ text }),
+					RequestedSend: ({ text }) => Message.SentAssistant({ text }),
 					RequestedStop: () => undefined,
 					RequestedAccept: ({ change, request }) => Message.AcceptedChanges({ changes: [change], request }),
 					RequestedAcceptAll: ({ changes, request }) => Message.AcceptedChanges({ changes, request }),

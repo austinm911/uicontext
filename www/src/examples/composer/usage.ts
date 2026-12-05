@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
+import { Composer } from "../../../../src/Composer.ts"
 
 const Message = UiSchema.TaggedEnum({ SentMessage: { text: Schema.String, request: Schema.optional(Schema.String) } })
 
@@ -11,10 +11,10 @@ export const MessageBox = (h: Html.H<typeof Message.Type>, outcome: Outcome | nu
 	Composer(h, {
 		props: { label: "Message Scout", placeholder: "Ask anything…", outcome },
 		onEmit: {
-			Sent: ({ text, request }) => Message.SentMessage({ text, request }),
-			Attached: () => undefined,
+			RequestedSend: ({ text, request }) => Message.SentMessage({ text, request }),
+			RequestedAttach: () => undefined,
 			RequestedStop: () => undefined,
-			RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-			Drafted: () => undefined,
+			RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+			RequestedDraft: () => undefined,
 		},
 	})

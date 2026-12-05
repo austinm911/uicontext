@@ -10,10 +10,11 @@ import { Checkbox } from "../../../../Checkbox.ts"
 import { addDays, isIsoDate } from "../../../../dates/DateMath.ts"
 import { Input } from "../../../../FormControls.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, due, localDate } from "../../components/format.ts"
 import { CrmTag, me, type Task, teammateName } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
@@ -180,20 +181,20 @@ export const TasksPageNoDeps = Html.component({
 						AsyncResult.isSuccess(result) && h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(dueToday === 0 ? "Nothing due today." : `${count(dueToday, "task")} due today or overdue.`),
 					),
 					SegmentedControl(h, { label: "Whose tasks", size: "sm", value: model.scope, options: [{ value: "mine", label: "Mine" }, { value: "everyone", label: "Everyone" }],
-						onPick: (scope) => TasksPageMessage.PickedScope({ scope }) }),
+						onChange: (scope) => TasksPageMessage.PickedScope({ scope }) }),
 				),
 				h.form.attrs({ novalidate: "", "aria-label": "Add a task", ...sx(styles.add) }).on("submit", TasksPageMessage.SubmittedTask(), { preventDefault: true }).children(
 					h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "New task", placeholder: "Add a task…", autocomplete: "off" }).value(model.title)
 						.on("input", ({ value }) => TasksPageMessage.DraftedTask({ title: value }))),
 					h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "due", props: { label: "Due", hideLabel: true, value: isIsoDate(model.due) ? model.due : null, today, locale: "en-US", id: "task-due" },
-						onEmit: { Picked: ({ value }) => TasksPageMessage.DraftedDue({ due: value ?? "" }) } })),
+						onEmit: { RequestedChange: ({ value }) => TasksPageMessage.DraftedDue({ due: value ?? "" }) } })),
 					Button(h, { type: "submit" }).children("Add"),
 				),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading tasks", shape: "rows", count: 6 })
+					? SkeletonList(h, { label: "Loading tasks", shape: "rows", count: 6 })
 					: groups.length === 0
-						? Empty(h, { title: "You’re all caught up", hint: "Tasks you add here, or on a deal, show up on their due date.", icon: "✓" })
+						? EmptyState(h, { title: "You’re all caught up", hint: "Tasks you add here, or on a deal, show up on their due date.", icon: "✓" })
 						: groups.map((g) => h.section.key(g.id).attrs({ "aria-labelledby": `tasks-${g.id}`, ...sx(styles.group) }).children(
 							h.h2.attrs({ id: `tasks-${g.id}`, ...sx(styles.groupHead, g.late && styles.late) }).children(g.label, h.span.attrs(sx(styles.groupCount)).children(String(g.tasks.length))),
 							h.ul.attrs(sx(styles.list)).children(g.tasks.map(row)),

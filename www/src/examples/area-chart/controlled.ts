@@ -46,9 +46,9 @@ export const ControlledRevenue = Html.component({
 					format: { style: "currency", currency: "USD", digits: 0 },
 				},
 				onEmit: {
-					Toggled: ({ id, hidden }) => Message.ToggledRevenueSeries({ id, hidden }),
+					RequestedToggle: ({ id, hidden }) => Message.ToggledRevenueSeries({ id, hidden }),
 					Highlighted: ({ x }) => Message.HighlightedRevenueMonth({ x }),
-					Selected: ({ x }) => Message.SelectedRevenueMonth({ x }),
+					RequestedSelect: ({ x }) => Message.SelectedRevenueMonth({ x }),
 					RequestedRetry: () => undefined,
 				},
 			}),

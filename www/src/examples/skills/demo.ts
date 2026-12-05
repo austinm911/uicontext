@@ -1,7 +1,7 @@
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
-import { Skill, SkillLibrary } from "../../../../src/kit/Skills.ts"
+import { Skill, SkillLibrary } from "../../../../src/Skills.ts"
 
 export const example = {
 	title: "A coding agent's skills",

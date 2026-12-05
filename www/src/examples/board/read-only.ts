@@ -2,7 +2,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { viewOf } from "../../../../src/domain/Record.ts"
-import { Board } from "../../../../src/kit/Board.ts"
+import { Board } from "../../../../src/Board.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 

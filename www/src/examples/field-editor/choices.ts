@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Property } from "../../../../src/domain/Record.ts"
-import { FieldEditor } from "../../../../src/kit/FieldEditor.ts"
+import { FieldEditor } from "../../../../src/FieldEditor.ts"
 
 // A pipeline's Stage field, edited in place. Type a choice and press Enter for the next one; drag a
 // choice by its handle, or press Alt+Up or Alt+Down, to move it; click its dot for a color. Remove a

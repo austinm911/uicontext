@@ -96,8 +96,7 @@ export const IconButton = <M>(h: Html.H<M>, options: IconButtonOptions<M>): View
 		text: options.shortcut === undefined ? options.label : `${options.label}  ${options.shortcut}`,
 		describesTrigger: options.shortcut !== undefined,
 		side: "bottom",
-		onRequestedOpen: options.onTip(options.key),
-		onRequestedClose: options.onTip(null),
+		onOpenChange: (open) => (open ? options.onTip(options.key) : options.onTip(null)),
 		trigger: (tooltip) => tooltip.trigger(h.button).attrs({
 			type: "button",
 			"aria-label": options.label,

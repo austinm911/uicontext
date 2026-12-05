@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { closeTab, moveTab, StripTab, TabStrip } from "../src/kit/TabStrip.ts"
+import { closeTab, moveTab, StripTab, TabStrip } from "../src/TabStrip.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-TAB-STRIP: document tabs. The list helpers, the requests a click, a middle click and the keys

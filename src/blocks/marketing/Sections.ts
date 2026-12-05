@@ -226,7 +226,7 @@ export const Faq = <M>(
 		readonly items: ReadonlyArray<FaqItem>
 		/** the open questions; the caller keeps them */
 		readonly open: ReadonlyArray<string>
-		readonly onToggle: (open: ReadonlyArray<string>) => M
+		readonly onOpenChange: (open: ReadonlyArray<string>) => M
 		/** under the header: "Write to us" for questions not on the list */
 		readonly contact?: Action
 	},
@@ -241,7 +241,7 @@ export const Faq = <M>(
 				key: id,
 				items: options.items.map((item) => ({ value: item.question, title: item.question })),
 				open: options.open,
-				onToggle: options.onToggle,
+				onOpenChange: options.onOpenChange,
 				headingLevel: 3,
 				style: styles.faqItems,
 				panel: (item) => h.p.attrs(sx(styles.faqAnswer)).children(options.items.find((q) => q.question === item.value)?.answer ?? ""),

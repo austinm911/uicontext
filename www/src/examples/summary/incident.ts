@@ -1,4 +1,4 @@
-import type { Citation } from "../../../../src/kit/Cite.ts"
+import type { Citation } from "../../../../src/Cite.ts"
 
 // An incident thread: EU card payments fail after Tuesday's deploy, and a fix is in review.
 

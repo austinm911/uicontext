@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Badge, type BadgeEmphasis } from "../../../src/Badge.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import type { Tone } from "../../../src/variants.ts"
 import { gallery, Section } from "../Section.ts"
 
@@ -20,7 +20,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 	},
 	item: { display: "flex", alignItems: "center", gap: space.sm, minBlockSize: 28, fontSize: font.base, color: color.fg },
 	grow: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

@@ -1,4 +1,4 @@
-import type { SchedulePreview } from "../../../../src/kit/Routine.ts"
+import type { SchedulePreview } from "../../../../src/Routine.ts"
 
 // Stands in for the app's schedule parser: "every N hours" and "every day at H". A real app asks
 // its server, which knows the time zone rules and the plan's limits.

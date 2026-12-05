@@ -47,7 +47,7 @@ const reach = (entry: string) => {
 describe("host-free cores", () => {
 	it("has a core for each piece that runs beyond the browser", () => {
 		expect(cores.map((file) => relative(root, file))).toEqual(
-			expect.arrayContaining(["src/kit/CommandMenu.core.ts", "src/kit/Inbox.core.ts", "src/kit/Composer.core.ts"]),
+			expect.arrayContaining(["src/CommandMenu.core.ts", "src/Inbox.core.ts", "src/Composer.core.ts"]),
 		)
 	})
 
@@ -69,6 +69,6 @@ describe("host-free cores", () => {
 	})
 
 	it("catches a core that reaches the browser through another file", () => {
-		expect(reach(join(root, "src/kit/CommandMenu.ts")).some((p) => p.includes("effect/ui/html"))).toBe(true)
+		expect(reach(join(root, "src/CommandMenu.ts")).some((p) => p.includes("effect/ui/html"))).toBe(true)
 	})
 })

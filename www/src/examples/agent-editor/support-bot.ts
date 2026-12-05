@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { AgentEditor } from "../../../../src/kit/AgentEditor.ts"
+import { AgentEditor } from "../../../../src/AgentEditor.ts"
 
 export const example = {
 	title: "A team's support bot",

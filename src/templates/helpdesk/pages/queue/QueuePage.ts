@@ -5,20 +5,20 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Input, Select } from "../../../../FormControls.ts"
 import { Kbd } from "../../../../Kbd.ts"
-import { List } from "../../../../kit/List.ts"
-import { Edit } from "../../../../kit/Property.ts"
-import { collectionKeymap, KeymapLegend } from "../../../../kit/RecordKeys.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { List } from "../../../../List.ts"
+import { Edit } from "../../../../Property.ts"
+import { collectionKeymap, KeymapLegend } from "../../../../RecordKeys.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Picker } from "../../../../Picker.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { ChangeTickets, undoId, UpdateTicket, writeMessages } from "../../components/commands.ts"
 import { count } from "../../components/format.ts"
@@ -28,7 +28,7 @@ import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
 import { HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
-import { pageKeys } from "../../../../kit/PageKeys.ts"
+import { pageKeys } from "../../../../PageKeys.ts"
 
 // `/` and `/views/:view`: the queue. One view of the tickets, nearest SLA first, as a keyboard list:
 // j/k to move, x to select, a to assign, s for the status, p for the priority, t to tag, e to solve,
@@ -272,7 +272,7 @@ export const QueuePageNoDeps = Html.component({
 		const loading = !AsyncResult.isSuccess(result)
 		const bulk = model.bulk
 		const stage = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading tickets", shape: "rows", count: 10 }))
+			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading tickets", shape: "rows", count: 10 }))
 			return List(h, {
 				key: `queue:${view}`,
 				props: {
@@ -326,16 +326,15 @@ export const QueuePageNoDeps = Html.component({
 			),
 			Dialog(h, {
 				open: bulk !== null,
-				label: bulk?.mode === "tag" ? "Tag tickets" : "Assign tickets",
+				title: bulk === null ? "Assign tickets" : bulk.mode === "tag" ? `Tag ${count(bulk.items.length, "ticket")}` : `Assign ${count(bulk.items.length, "ticket")}`,
+				onSubmit: QueuePageMessage.SubmittedBulk(),
 				size: "sm",
-				onClose: QueuePageMessage.ClosedBulk(),
-				children: bulk === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.bulk) }).on("submit", QueuePageMessage.SubmittedBulk(), { preventDefault: true }).children(
-					DialogHeader(h, { title: bulk.mode === "tag" ? `Tag ${count(bulk.items.length, "ticket")}` : `Assign ${count(bulk.items.length, "ticket")}` }),
-					DialogBody(h, [bulk.mode === "assign"
+				onOpenChange: () => QueuePageMessage.ClosedBulk(),
+				children: bulk === null ? [] : [DialogBody(h, [bulk.mode === "assign"
 						? Picker(h, {
 							key: "bulk-assignee",
 							props: { name: "Assignee", selected: bulk.assignee, empty: { value: "", label: "Pick someone", glyph: { _tag: "Ring", color: "#a1a1aa", progress: 0, dashed: true, label: "Nobody" } }, options: team.map((t) => ({ value: t.id, label: t.id === me.id ? `${t.name} (you)` : t.name, glyph: { _tag: "Person", id: t.id, name: t.name, agent: false } })) },
-							onEmit: { Picked: ({ value }) => QueuePageMessage.PickedBulkAssignee({ value }) },
+							onEmit: { RequestedChange: ({ value }) => QueuePageMessage.PickedBulkAssignee({ value }) },
 						})
 						: h.div.attrs(sx(styles.bulk)).children(
 							TagInput(h, {
@@ -344,13 +343,12 @@ export const QueuePageNoDeps = Html.component({
 								onEmit: { RequestedTags: ({ tags }) => QueuePageMessage.ChangedBulkTags({ tags }) },
 							}),
 							h.p.attrs(sx(styles.bulkHint)).children("Tags are added; tags the tickets already have stay."),
-						)]),
-					DialogFooter(h, [
-						Button(h).attrs({ type: "button" }).on("click", QueuePageMessage.ClosedBulk()).children("Cancel"),
-						Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (bulk.mode === "assign" ? bulk.assignee === null : bulk.tags.length === 0) ? "" : undefined })
-							.children(bulk.mode === "assign" ? "Assign" : "Add tags"),
-					]),
-				)],
+						)])],
+				footer: bulk === null ? [] : [
+					Button(h).attrs({ type: "button" }).on("click", QueuePageMessage.ClosedBulk()).children("Cancel"),
+					Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (bulk.mode === "assign" ? bulk.assignee === null : bulk.tags.length === 0) ? "" : undefined })
+						.children(bulk.mode === "assign" ? "Assign" : "Add tags"),
+				],
 			}),
 		)
 	},

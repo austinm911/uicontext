@@ -12,7 +12,7 @@ import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Dropzone } from "../../../../upload/Dropzone.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { parseCsv } from "../../components/csv.ts"
 import { count } from "../../components/format.ts"
 import { CrmTag, type ImportRow } from "../../domain/Crm.ts"
@@ -235,7 +235,7 @@ export const ImportPageNoDeps = Html.component({
 				case "upload": return h.div.attrs(sx(styles.panel)).children(
 					Dropzone(h, {
 						props: { label: "Upload a CSV of contacts", prompt: model.reading ? "Reading the file…" : "Drop a CSV here or choose one", accept: { types: [".csv", "text/csv"], typeLabel: "CSV", typeNoun: "a CSV file", maxSize: 5_000_000, maxFiles: 1 }, multiple: false, locale: "en-US" },
-						onEmit: { Picked: ({ files }) => (files[0] === undefined ? undefined : ImportPageMessage.PickedFile({ file: files[0] })), Refused: () => undefined },
+						onEmit: { RequestedPick: ({ files }) => (files[0] === undefined ? undefined : ImportPageMessage.PickedFile({ file: files[0] })), Refused: () => undefined },
 					}),
 					errorLine,
 					h.div.attrs(sx(styles.row)).children(
@@ -271,7 +271,7 @@ export const ImportPageNoDeps = Html.component({
 						bad.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(formatNumber(bad.length)), bad.length === 1 ? " can’t be imported" : " can’t be imported"),
 						skipped.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(formatNumber(skipped.length)), " skipped"),
 					),
-					bad.length > 0 && Callout(h, "info", "Fix the marked rows in the file and import it again. The rest can come in now."),
+					bad.length > 0 && Callout(h, {}, "Fix the marked rows in the file and import it again. The rest can come in now."),
 					h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
 						h.thead.children(h.tr.children(
 							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Row"),

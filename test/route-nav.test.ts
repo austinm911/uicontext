@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { RouteNav } from "../src/kit/RouteNav.ts"
+import { RouteNav } from "../src/RouteNav.ts"
 import { serverHtml } from "./kitHarness.ts"
 
 const items = [

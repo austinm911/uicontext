@@ -57,8 +57,7 @@ export const FilterSheet = Html.component({
 				open: model.open,
 				title: "Filters",
 				description: "Narrow the issues on this board.",
-				onRequestedOpen: Message.RequestedOpen(),
-				onRequestedClose: Message.RequestedClose(),
+				onOpenChange: (open) => (open ? Message.RequestedOpen() : Message.RequestedClose()),
 				trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Filters"),
 				children: [
 					h.div.attrs(sx(styles.stack)).children(

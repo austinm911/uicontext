@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
-import { Conversation, ConversationMessage } from "../../../../src/kit/Conversation.ts"
+import { Composer } from "../../../../src/Composer.ts"
+import { Conversation, ConversationMessage } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -76,10 +76,10 @@ export const AskAgent = Html.component({
 				},
 				onEmit: {
 					// `mentions` lists who the message names, to notify them or start the agent
-					Sent: ({ text, files, request }) =>
+					RequestedSend: ({ text, files, request }) =>
 						Message.SentMessage({ text, files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })), request }),
-					Attached: () => undefined,
-					RequestedStop: () => Message.RequestedStopScout(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+					RequestedAttach: () => undefined,
+					RequestedStop: () => Message.RequestedStopScout(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 				},
 			}),
 		),

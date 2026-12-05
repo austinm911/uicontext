@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { RunHistory } from "../../../../src/kit/Runs.ts"
-import type { RunSummary } from "../../../../src/kit/Runs.ts"
+import { RunHistory } from "../../../../src/Runs.ts"
+import type { RunSummary } from "../../../../src/Runs.ts"
 
 const Message = UiSchema.TaggedEnum({
 	OpenedRun: { id: Schema.String },

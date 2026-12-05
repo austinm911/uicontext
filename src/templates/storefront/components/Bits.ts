@@ -4,6 +4,7 @@ import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
 import { sx, type Style } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { money, swatch } from "../domain/Shop.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // Small pieces every shop screen shares: a price with its sale, stars, a color swatch and the
 // quantity stepper. Numbers use tabular figures so a total that changes doesn't jiggle its row.
@@ -79,7 +80,7 @@ export const Stars = <M>(h: Html.H<M>, rating: number, options: { readonly count
 				)
 			}),
 		),
-		options.count !== undefined && h.span.children(options.count === 0 ? "No reviews yet" : `(${options.count.toLocaleString("en-US")})`),
+		options.count !== undefined && h.span.children(options.count === 0 ? "No reviews yet" : `(${formatNumber(options.count, "en-US")})`),
 	)
 
 /** A color's dot, sized for a card's row of colors. */

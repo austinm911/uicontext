@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Ask } from "../../../../src/kit/Ask.ts"
+import { Ask } from "../../../../src/Ask.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -40,7 +40,7 @@ export const SeveralChoices = Html.component({
 					answer: answer === null ? null : { value: answer, actor: omar },
 					can: ["answer"],
 				},
-				onEmit: { Answered: ({ value }) => Message.AnsweredChannels({ value }) },
+				onEmit: { RequestedAnswer: ({ value }) => Message.AnsweredChannels({ value }) },
 			}),
 		),
 })

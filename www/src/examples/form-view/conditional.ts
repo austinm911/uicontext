@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import type { FormConfig, Item, Property } from "../../../../src/domain/Record.ts"
-import { FormView } from "../../../../src/kit/FormView.ts"
-import { Value } from "../../../../src/kit/Property.ts"
+import { FormView } from "../../../../src/FormView.ts"
+import { Value } from "../../../../src/Property.ts"
 
 // A support request that asks only what each kind of request needs. "Steps to reproduce" and
 // "Which browser?" appear for a bug, "Your plan" for a billing question. A question its condition

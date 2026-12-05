@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { NoticeView, StatusBadge } from "../../../../src/kit/Status.ts"
+import { StatusBadge } from "../../../../src/StatusBadge.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -17,10 +17,6 @@ export const RunStatuses = <M>(h: Html.H<M>) =>
 			StatusBadge(h, { tone: "success", label: "Succeeded" }),
 			StatusBadge(h, { tone: "danger", label: "Failed" }),
 		),
-		// a refusal is announced as an alert; the rest politely
-		NoticeView(h, { tone: "warning", text: "Invoice sync is paused.", href: "#resume", linkLabel: "Resume" }),
-		NoticeView(h, { tone: "danger", text: "Only admins can change spend limits." }),
-		NoticeView(h, { tone: "info", text: "Runs every weekday at 9:00." }),
 	)
 
-export const example = { title: "Run statuses and notices" }
+export const example = { title: "Run statuses" }

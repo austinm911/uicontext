@@ -9,17 +9,18 @@ import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { type Item, type Property, type SavedView, Value, View } from "../../../domain/Record.ts"
 import { Input } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
-import { Board } from "../../../kit/Board.ts"
-import { filterItems, ViewToolbar } from "../../../kit/Filter.ts"
-import { List } from "../../../kit/List.ts"
-import { Edit } from "../../../kit/Property.ts"
-import { collectionKeymap, KeymapLegend } from "../../../kit/RecordKeys.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
-import { Timeline } from "../../../kit/Timeline.ts"
+import { Board } from "../../../Board.ts"
+import { filterItems, ViewToolbar } from "../../../Filter.ts"
+import { List } from "../../../List.ts"
+import { Edit } from "../../../Property.ts"
+import { collectionKeymap, KeymapLegend } from "../../../RecordKeys.ts"
+import { EmptyState } from "../../../States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
+import { Timeline } from "../../../Timeline.ts"
 import { sx } from "../../../Sx.ts"
 import { Toaster } from "../../../Toast.ts"
 import { color, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../commands.ts"
 import { PageEvents, scopeIssues } from "../components/scope.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
@@ -30,7 +31,7 @@ import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../routes.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
-import { pageKeys } from "../../../kit/PageKeys.ts"
+import { pageKeys } from "../../../PageKeys.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -347,9 +348,9 @@ export const IssuesPageNoDeps = Html.component({
 		}
 		const loading = !AsyncResult.isSuccess(issuesResult) || !AsyncResult.isSuccess(viewsResult)
 		const stage = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading issues", shape: "rows", count: 8 }))
+			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading issues", shape: "rows", count: 8 }))
 			if (view === undefined) {
-				return Empty(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view in the sidebar." })
+				return EmptyState(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view in the sidebar." })
 			}
 			const shown = compact ? { ...view, hidden: [...view.hidden, ...compactHidden] } : view
 			const key = `${saved?.id ?? "unsaved"}:${view.layout}`
@@ -387,7 +388,7 @@ export const IssuesPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search issues…" })
 						.value(query).on("input", ({ value }) => IssuesPageMessage.SearchedIssues({ query: value }))),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New issue", "aria-keyshortcuts": "C" }).on("click", IssuesPageMessage.RequestedCreate({}))
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New issue")),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New issue")),
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
@@ -395,7 +396,7 @@ export const IssuesPageNoDeps = Html.component({
 					count: { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => IssuesPageMessage.RequestedView({ view }),
-					SelectedView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
+					RequestedSelectView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => IssuesPageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => IssuesPageMessage.RequestedDeleteView({ view }),
 					// a rename saves the view under its new name, as it was saved

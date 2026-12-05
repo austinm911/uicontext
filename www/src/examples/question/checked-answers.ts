@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Ask } from "../../../../src/kit/Ask.ts"
+import { Ask } from "../../../../src/Ask.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -54,7 +54,7 @@ export const CheckedAnswers = Html.component({
 					answer: budget === null ? null : { value: `${budget} EUR`, actor: lena },
 					can: ["answer"],
 				},
-				onEmit: { Answered: ({ value, request }) => Message.AnsweredBudget({ value, request }) },
+				onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredBudget({ value, request }) },
 			}),
 			Ask(h, {
 				key: "email",
@@ -68,7 +68,7 @@ export const CheckedAnswers = Html.component({
 					can: ["answer"],
 					outcome: email,
 				},
-				onEmit: { Answered: ({ value, request }) => Message.AnsweredEmail({ value, request }) },
+				onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredEmail({ value, request }) },
 			}),
 			Ask(h, {
 				key: "note",
@@ -80,7 +80,7 @@ export const CheckedAnswers = Html.component({
 					answer: note === null ? null : { value: note, actor: lena },
 					can: ["answer"],
 				},
-				onEmit: { Answered: ({ value, request }) => Message.AnsweredNote({ value, request }) },
+				onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredNote({ value, request }) },
 			}),
 		),
 })

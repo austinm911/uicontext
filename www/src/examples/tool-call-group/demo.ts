@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { ToolCall, ToolCallGroup } from "../../../../src/kit/ToolCallGroup.ts"
+import { ToolCall, ToolCallGroup } from "../../../../src/ToolCallGroup.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

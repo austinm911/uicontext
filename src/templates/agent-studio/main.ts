@@ -11,7 +11,6 @@ import { StudioRoute } from "./routes.ts"
 export const app = createApp({
 	name: "AgentStudioRoot",
 	routes: StudioRoute,
-	auth: false,
 	agent: { allow, tasks },
 	title: (title) => `${title} · Agent studio`,
 	// one instance for every route: the app holds the route itself

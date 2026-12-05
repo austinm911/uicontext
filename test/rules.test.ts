@@ -16,7 +16,7 @@ import {
 	ToolRulesEvents,
 	ToolRulesMessage,
 	type ToolRulesProps,
-} from "../src/kit/Rules.ts"
+} from "../src/Rules.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const tools: ToolRulesProps = {

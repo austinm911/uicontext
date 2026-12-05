@@ -6,8 +6,9 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Avatar } from "../../../../Glyph.ts"
 import { Kbd } from "../../../../Kbd.ts"
-import { Prose } from "../../../../kit/Prose.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { Prose } from "../../../../Prose.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
@@ -15,7 +16,8 @@ import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
-import { pageKeys } from "../../../../kit/PageKeys.ts"
+import { pageKeys } from "../../../../PageKeys.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 
 // `/unreads`: everything new, one conversation at a time, in the sidebar's order. "Catch up" asks
 // Dispatch to summarize all of it in the side panel; each conversation marks read on its own, or all
@@ -125,7 +127,7 @@ export const UnreadsPageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Unreads"),
-				groups.length > 0 && h.span.attrs(sx(styles.count)).children(`${new Intl.NumberFormat("en-US").format(total)} new in ${groups.length} ${groups.length === 1 ? "conversation" : "conversations"}`),
+				groups.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatNumber(total, "en-US")} new in ${groups.length} ${groups.length === 1 ? "conversation" : "conversations"}`),
 				groups.length > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.keys) }).children(Kbd(h, "j", { size: "sm" }), Kbd(h, "k", { size: "sm" }), "move", Kbd(h, "e", { size: "sm" }), "mark read"),
 				groups.length > 0 && h.div.attrs(sx(styles.actions)).children(
 					Button(h, { size: "sm", tone: "primary" }).on("click", UnreadsPageMessage.ClickedCatchUp()).children("Catch up"),
@@ -133,9 +135,9 @@ export const UnreadsPageNoDeps = Html.component({
 				),
 			),
 			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(Skeleton(h, { label: "Loading unread messages", shape: "rows", count: 4 }))
+				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading unread messages", shape: "rows", count: 4 }))
 				: groups.length === 0
-				? h.div.attrs(sx(styles.empty)).children(Empty(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." }))
+				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." }))
 				: h.div.children(...groups.map((g) => {
 					const c = g.conversation
 					const label = c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name

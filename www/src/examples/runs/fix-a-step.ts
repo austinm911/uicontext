@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { RunDetail, type RunStep, type RunSummary } from "../../../../src/kit/Runs.ts"
+import { RunDetail, type RunStep, type RunSummary } from "../../../../src/Runs.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 

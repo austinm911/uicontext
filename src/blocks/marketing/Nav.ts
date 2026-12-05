@@ -324,8 +324,7 @@ export const SiteNav = Html.component({
 					side: "right",
 					size: "sm",
 					title: "Menu",
-					onRequestedOpen: SiteNavMessage.OpenedSheet(),
-					onRequestedClose: SiteNavMessage.ClosedSheet(),
+					onOpenChange: (open) => (open ? SiteNavMessage.OpenedSheet() : SiteNavMessage.ClosedSheet()),
 					trigger: (sheet) =>
 						sheet.trigger(h.button).attrs({
 							type: "button",

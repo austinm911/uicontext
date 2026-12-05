@@ -7,17 +7,18 @@ import * as Agent from "../../agent/Agent.ts"
 import { Avatar } from "../../Avatar.ts"
 import { Spoken } from "../../Spoken.ts"
 import { addDays, DateRange } from "../../dates/DateMath.ts"
-import { HelpButton, StatusAction, StatusBar, StatusItem } from "../../kit/AppShell.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
-import { closeTab, moveTab, TabStrip } from "../../kit/TabStrip.ts"
-import { WorkspaceRail } from "../../kit/WorkspaceRail.ts"
+import { HelpButton, StatusAction, StatusBar, StatusItem } from "../../AppShell.ts"
+import { EmptyState } from "../../States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
+import { closeTab, moveTab, TabStrip } from "../../TabStrip.ts"
+import { WorkspaceRail } from "../../WorkspaceRail.ts"
 import { Menu } from "../../Menu.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart, sampleClock, since } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CustomerCard, NoCustomer } from "./components/CustomerCard.ts"
 import { count, localDate, perMonth } from "./components/format.ts"
@@ -34,7 +35,7 @@ import { ListCustomers } from "./queries/ListCustomers.ts"
 import { ListNotices } from "./queries/ListNotices.ts"
 import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
-import { pageKeys } from "../../kit/PageKeys.ts"
+import { pageKeys } from "../../PageKeys.ts"
 
 // The dashboard's root, and the frame's every region at work: the rail of places with the account,
 // the sidebar of accounts with its switcher, a tab per open screen or account, the page, the picked
@@ -231,8 +232,8 @@ export const DashboardNoDeps = Html.component({
 		const home = DashboardRoute.print(DashboardRoute.Overview())
 		const main = DashboardRoute.match(route, {
 			Overview: () => OverviewPage(h, { key: "overview", props: { range, today, now, selected: model.selected },
-				onEmit: { Selected: selectCustomer, PickedRange: ({ range }) => DashboardMessage.PickedRange({ range }) } }),
-			Customers: () => CustomersPage(h, { key: "customers", props: { selected: model.selected }, onEmit: { Selected: selectCustomer } }),
+				onEmit: { RequestedSelect: selectCustomer, RequestedPickRange: ({ range }) => DashboardMessage.PickedRange({ range }) } }),
+			Customers: () => CustomersPage(h, { key: "customers", props: { selected: model.selected }, onEmit: { RequestedSelect: selectCustomer } }),
 			Customer: (r) => CustomerPage(h, { id: r.params.id, name: tabLabel(`customer:${r.params.id}`, customers), now }),
 			Billing: () => BillingPage(h, { key: "billing", props: { selected: model.selected } }),
 			Search: () => SearchPage(h, { key: "search" }),
@@ -240,7 +241,7 @@ export const DashboardNoDeps = Html.component({
 			Docs: () => DocsPage(h),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "profile", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a screen.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
 			})),
 		})
@@ -255,9 +256,9 @@ export const DashboardNoDeps = Html.component({
 				AsyncResult.isSuccess(h.queries.customers) ? `${count(shown.length, "account")}${model.list === "all" ? "" : `, ${lists[model.list].toLowerCase()}`}` : "Loading accounts…",
 			),
 			!AsyncResult.isSuccess(h.queries.customers)
-				? Skeleton(h, { label: "Loading accounts", shape: "rows", count: 8 })
+				? SkeletonList(h, { label: "Loading accounts", shape: "rows", count: 8 })
 				: shown.length === 0
-					? Empty(h, { title: "No accounts here", hint: "Pick another list above." })
+					? EmptyState(h, { title: "No accounts here", hint: "Pick another list above." })
 					: h.ul.attrs({ "aria-labelledby": "sidebar-count", ...sx(styles.list) }).children(shown.map((c) => h.li.key(c.id).children(
 						h.button.attrs({ type: "button", "aria-current": c.id === model.selected ? "true" : undefined, ...sx(styles.row, c.id === model.selected && styles.rowCurrent) })
 							.on("click", DashboardMessage.SelectedCustomer({ id: c.id }))
@@ -274,7 +275,7 @@ export const DashboardNoDeps = Html.component({
 		const risky = customers.filter(atRisk).length
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
-			children: [TemplateFrame(h, {
+			children: [AppFrame(h, {
 				app: { name: company.name, mark: company.mark, href: home },
 				agentId: "dashboard-shell",
 				storageKey: "saas-dashboard",
@@ -309,7 +310,7 @@ export const DashboardNoDeps = Html.component({
 						emphasis: "ghost",
 						entries: [{ _tag: "Radio", group: "list", label: "Show in the sidebar", value: model.list, options: List.literals.map((list) => ({ value: list, label: lists[list] })) }],
 					},
-					onEmit: { Picked: () => undefined, Toggled: () => undefined, PickedRadio: ({ value }) => DashboardMessage.PickedList({ list: value }) },
+					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => DashboardMessage.PickedList({ list: value }) },
 				})),
 				sidebar,
 				tabs: TabStrip(h, {

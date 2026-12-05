@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type Item, type Property, Value } from "../../../../src/kit/Property.ts"
-import { Timeline } from "../../../../src/kit/Timeline.ts"
+import { type Item, type Property, Value } from "../../../../src/Property.ts"
+import { Timeline } from "../../../../src/Timeline.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditProject: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },

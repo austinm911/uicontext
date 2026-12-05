@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Table } from "../../src/kit/Table.ts"
+import { Table } from "../../src/Table.ts"
 import { find, mount, until } from "./harness.ts"
 
 const HostMessage = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })

@@ -4,14 +4,14 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import * as Agent from "../../../../agent/Agent.ts"
 import { buttonStyle } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { ScheduleDraft, ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../kit/ScheduledTasks.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { ScheduleDraft, ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../ScheduledTasks.ts"
+import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 
@@ -131,12 +131,12 @@ export const ScheduledPageNoDeps = Html.component({
 			h.header.attrs(sx(styles.head)).children(
 				SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show tasks" }),
 				h.h1.attrs(sx(styles.title)).children("Scheduled"),
-				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", ScheduledPageMessage.ClickedNew()).children(TemplateIcon(h, "plus", 14), "New"),
+				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", ScheduledPageMessage.ClickedNew()).children(FrameIcon(h, "plus", 14), "New"),
 			),
 			model.notice !== null && h.p.attrs({ role: "alert", ...sx(styles.notice) }).children(model.notice),
 			h.div.attrs(sx(styles.scroll)).children(
 				scheduled.length === 0
-					? Empty(h, { heading: "h2", title: "Nothing scheduled", hint: "Make a task recurring from its page, or start one here." })
+					? EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Make a task recurring from its page, or start one here." })
 					: [
 						h.p.key("intro").attrs(sx(styles.intro)).children("Work runs these on their own and tells you what it did."),
 						h.ul.key("list").attrs({ "aria-label": "Scheduled tasks", ...sx(styles.list) }).children(scheduled.map((task) => h.li.key(task.id).children(ScheduledTaskCard(h, {
@@ -150,14 +150,14 @@ export const ScheduledPageNoDeps = Html.component({
 			Dialog(h, {
 				key: "new-schedule",
 				open: model.creating,
-				label: "New scheduled task",
-				onClose: ScheduledPageMessage.CancelledScheduleForm(),
+				title: "New scheduled task",
+				description: "Say what to do in plain words, and when.",
+				onOpenChange: () => ScheduledPageMessage.CancelledScheduleForm(),
 				children: model.creating ? [
-					DialogHeader(h, { title: "New scheduled task", description: "Say what to do in plain words, and when." }),
 					DialogBody(h, [ScheduleForm(h, {
 						key: "new",
 						props: { saving: model.saving, error: model.error, timeZone, today: now.slice(0, 10) },
-						onEmit: { Submitted: ({ draft }) => ScheduledPageMessage.SubmittedScheduleForm({ draft }), Cancelled: () => ScheduledPageMessage.CancelledScheduleForm() },
+						onEmit: { RequestedSubmit: ({ draft }) => ScheduledPageMessage.SubmittedScheduleForm({ draft }), RequestedCancel: () => ScheduledPageMessage.CancelledScheduleForm() },
 					})]),
 				] : [],
 			}),

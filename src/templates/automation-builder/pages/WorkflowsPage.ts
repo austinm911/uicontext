@@ -5,20 +5,22 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button, buttonStyle } from "../../../Button.ts"
-import { field } from "../../../Controls.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { field } from "../../../FormControls.ts"
+import { Dialog } from "../../../Dialog.ts"
 import { FormField, Input } from "../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
-import { formatDateTime } from "../../../kit/Status.ts"
+import { EmptyState } from "../../../States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
+import { formatDateTime } from "../../../domain/Time.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since, timeZone } from "../../shared/clock.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { type Folder, FoldersTag, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
 import { ListFolders } from "../queries/ListFolders.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
 import { historyHref, homeHref, SIDEBAR, workflowHref, WorkflowRoute } from "../routes.ts"
 import { Workflows, WorkflowsLive } from "../services/Workflows.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // `/` and `/?folder=…`: every workflow, by folder, with its status and version, the apps it touches,
 // how its last run went and who owns it. Failed runs nobody has replayed are called out at the top.
@@ -153,7 +155,7 @@ const matches = (query: string) => (w: WorkflowSummary) => {
 	const hay = `${w.title} ${w.description} ${w.apps.join(" ")} ${w.owner}`.toLowerCase()
 	return words.every((x) => hay.includes(x))
 }
-const plural = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
 
 const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, folders: ReadonlyArray<Folder>, now: string, move: (folder: string) => M) => {
 	const dot = h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, workflow.status === "on" && styles.on, workflow.status === "draft" && styles.draft) })
@@ -235,9 +237,9 @@ export const WorkflowsPageNoDeps = Html.component({
 				trail: folder === undefined ? [{ label: "Workflows" }] : [{ label: "Workflows", href: homeHref }, { label: folder.name }],
 				actions: [
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "New folder" }).on("click", WorkflowsPageMessage.ClickedNewFolder())
-						.children(TemplateIcon(h, "folder"), h.span.attrs(sx(styles.label)).children("New folder")),
-					h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children(TemplateIcon(h, "grid4"), h.span.attrs(sx(styles.label)).children("Templates")),
-					newButton("New workflow").children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New workflow")),
+						.children(FrameIcon(h, "folder"), h.span.attrs(sx(styles.label)).children("New folder")),
+					h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children(FrameIcon(h, "grid4"), h.span.attrs(sx(styles.label)).children("Templates")),
+					newButton("New workflow").children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New workflow")),
 				],
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -264,36 +266,33 @@ export const WorkflowsPageNoDeps = Html.component({
 					))),
 				),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading workflows", shape: "rows", count: 5 })
+					? SkeletonList(h, { label: "Loading workflows", shape: "rows", count: 5 })
 					: inScope.length === 0
-						? Empty(h, { title: folder === undefined ? "No workflows yet" : "This folder is empty",
+						? EmptyState(h, { title: folder === undefined ? "No workflows yet" : "This folder is empty",
 							hint: "Start from a template, or make one from scratch: a trigger and the steps after it.",
 							actions: [newButton("New workflow").children("New workflow"), h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()) }).children("Browse templates")] })
 						: shown.length === 0
-							? Empty(h, { title: "No workflows match", hint: `Nothing here is called “${model.query.trim()}”, or uses an app by that name.`,
+							? EmptyState(h, { title: "No workflows match", hint: `Nothing here is called “${model.query.trim()}”, or uses an app by that name.`,
 								actions: [Button(h, { size: "sm" }).on("click", WorkflowsPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
 							: folder !== undefined
 								? table(shown, folder.name)
 								: groups.map((g) => h.section.key(g.folder.id).attrs({ "aria-labelledby": `folder-${g.folder.id}`, ...sx(styles.group) }).children(
-									h.h2.attrs({ id: `folder-${g.folder.id}`, ...sx(styles.groupHead) }).children(TemplateIcon(h, "folder", 14), g.folder.name,
+									h.h2.attrs({ id: `folder-${g.folder.id}`, ...sx(styles.groupHead) }).children(FrameIcon(h, "folder", 14), g.folder.name,
 										h.span.attrs(sx(styles.groupCount)).children(String(g.items.length))),
 									table(g.items, g.folder.name),
 								)),
 			)),
 			Dialog(h, {
-				key: "folder", open: model.newFolder !== null, label: "New folder", size: "sm", onClose: WorkflowsPageMessage.ClosedFolder(),
+				key: "folder", open: model.newFolder !== null, title: "New folder", onSubmit: WorkflowsPageMessage.SubmittedFolder(), size: "sm", onOpenChange: () => WorkflowsPageMessage.ClosedFolder(),
 				children: [
-					h.form.attrs(sx(frame.modal)).on("submit", WorkflowsPageMessage.SubmittedFolder()).children(
-						DialogHeader(h, { title: "New folder" }),
-						h.div.attrs(sx(styles.dialogBody)).children(FormField(h, { id: "folder-name", label: "Name", description: "Teams usually file workflows by who owns them: Sales, Finance." }, (attrs) =>
+					h.div.attrs(sx(styles.dialogBody)).children(FormField(h, { id: "folder-name", label: "Name", description: "Teams usually file workflows by who owns them: Sales, Finance." }, (attrs) =>
 							Input(h).attrs({ ...attrs, required: "", autofocus: "", maxlength: "60" }).value(model.newFolder ?? "")
 								.on("input", ({ value }) => WorkflowsPageMessage.UpdatedFolderName({ name: value })))),
-						DialogFooter(h, [
-							Button(h).on("click", WorkflowsPageMessage.ClosedFolder()).children("Cancel"),
-							Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (model.newFolder ?? "").trim() === "" ? "" : undefined }).children("Add folder"),
-						]),
-					),
 				],
+				footer: [
+						Button(h).on("click", WorkflowsPageMessage.ClosedFolder()).children("Cancel"),
+						Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (model.newFolder ?? "").trim() === "" ? "" : undefined }).children("Add folder"),
+					],
 			}),
 		)
 	},

@@ -1,5 +1,5 @@
 import { OpenTui, OpenTuiSubscription } from "@effect/ui-opentui"
-import { ComposerLogic, ComposerMessage, isSending, showsStop, type Typeahead, typeahead } from "../kit/Composer.core.ts"
+import { ComposerLogic, ComposerMessage, isSending, showsStop, type Typeahead, typeahead } from "../Composer.core.ts"
 import { hints, tone } from "./tone.ts"
 
 // The composer in a terminal: the same draft, suggestions and sending as the browser's, on one line.

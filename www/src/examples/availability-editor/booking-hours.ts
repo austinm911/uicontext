@@ -6,7 +6,7 @@ import { Availability, computeSlots, slotsByDay } from "../../../../src/schedule
 import { AvailabilityEditor } from "../../../../src/schedule/AvailabilityEditor.ts"
 import { millis } from "../../../../src/schedule/Events.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { hours, now, today, zone } from "../_shared/schedule.ts"
 
 // Weekdays with a lunch break, Friday afternoons off, a day off on Christmas Eve and a short New
@@ -15,7 +15,7 @@ import { hours, now, today, zone } from "../_shared/schedule.ts"
 
 const styles = stylex.create({
 	frame: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr) 15rem", "@container (max-width: 720px)": "minmax(0, 1fr)" }, gap: space.xxl, inlineSize: "100%", containerType: "inline-size", alignItems: "start" },
-	preview: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.raised, fontSize: font.sm },
+	preview: { display: "grid", gap: space.sm, padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised, fontSize: font.sm },
 	heading: { margin: 0, fontWeight: 600 },
 	day: { margin: 0, color: color.muted, fontVariantNumeric: "tabular-nums", fontSize: font.xs },
 })

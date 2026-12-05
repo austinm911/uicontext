@@ -5,11 +5,11 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Kbd } from "../../Kbd.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame, TemplateIcon } from "../shared/Frame.ts"
+import { frame, AppFrame, FrameIcon } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { AskPanel } from "./components/AskPanel.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
@@ -173,7 +173,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					RequestedAsk: ({ question }) => DocWorkspaceMessage.RequestedAskSearch({ question }),
 				},
 			}),
-			TemplateFrame(h, {
+			AppFrame(h, {
 				app: { name: company, mark: "O", href: homeHref() },
 				agentId: "doc-workspace-shell",
 			sidebarId: SIDEBAR,
@@ -182,11 +182,11 @@ export const DocWorkspaceNoDeps = Html.component({
 				sidebarTop: [
 					h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 						h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", DocWorkspaceMessage.ClickedSearch())
-							.children(TemplateIcon(h, "search", 16), label("Search"), keys("mod+k")),
+							.children(FrameIcon(h, "search", 16), label("Search"), keys("mod+k")),
 						h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": `${askOpen || askHere}`, ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
-							.on("click", DocWorkspaceMessage.ClickedAsk()).children(TemplateIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
-						link("home", homeHref(), route._tag === "Home").children(TemplateIcon(h, "doc", 16), label("Home")),
-						link("inbox", inboxHref(), route._tag === "Inbox").children(TemplateIcon(h, "inbox", 16), label("Inbox"),
+							.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
+						link("home", homeHref(), route._tag === "Home").children(FrameIcon(h, "doc", 16), label("Home")),
+						link("inbox", inboxHref(), route._tag === "Inbox").children(FrameIcon(h, "inbox", 16), label("Inbox"),
 							// red asks for you by name: only a mention gets it; the rest is a quiet number
 							mentions > 0
 								? h.span.attrs({ "aria-label": `${inbox} waiting, ${formatCount(mentions, "mention")}`, ...sx(styles.count, styles.mention) }).children(String(mentions))
@@ -206,7 +206,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 					Trash: () => TrashPage(h, { key: "trash" }),
 					Today: () => TodayPage(h, { key: "today" }),
-					NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+					NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 						heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 						actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")],
 					})),

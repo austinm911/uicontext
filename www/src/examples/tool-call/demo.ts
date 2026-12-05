@@ -2,8 +2,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
-import type { Citation } from "../../../../src/kit/Cite.ts"
-import { type ToolCall, ToolCallRow, ToolCalls } from "../../../../src/kit/ToolCall.ts"
+import type { Citation } from "../../../../src/Cite.ts"
+import { type ToolCall, ToolCallRow, ToolCalls } from "../../../../src/ToolCall.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {

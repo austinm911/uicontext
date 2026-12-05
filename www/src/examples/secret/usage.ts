@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { SecretValues, Vault, type VaultItem } from "../../../../src/kit/Secret.ts"
+import { SecretValues, Vault, type VaultItem } from "../../../../src/Secret.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ReplacedSecret: { id: Schema.String, values: SecretValues },

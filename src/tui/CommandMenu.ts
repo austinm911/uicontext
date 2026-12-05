@@ -6,7 +6,7 @@ import {
 	hasChildren,
 	type ShownCommand,
 	shownCommands,
-} from "../kit/CommandMenu.core.ts"
+} from "../CommandMenu.core.ts"
 import { hints, tone, windowAround } from "./tone.ts"
 
 // The command menu in a terminal: the same commands, search and pages as the browser's, in a box.

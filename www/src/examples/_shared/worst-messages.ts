@@ -1,4 +1,4 @@
-import type { ConversationMessage } from "../../../../src/kit/Conversation.ts"
+import type { ConversationMessage } from "../../../../src/Conversation.ts"
 import { aleksandra, christopher, j, xiuying, bot, longEmail, longUrl, longFile, cameraFile } from "./worst-case.ts"
 
 // A conversation with the worst realistic names, links and files.

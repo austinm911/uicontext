@@ -9,7 +9,7 @@ import {
 	InboxLogic,
 	type InboxView,
 	inboxRows,
-} from "../kit/Inbox.core.ts"
+} from "../Inbox.core.ts"
 
 // The inbox on a phone: the same rows, views and rules as the browser's, as pressable rows. A tap
 // opens a row; Done and Read sit at its end. The views are a segmented row of buttons.

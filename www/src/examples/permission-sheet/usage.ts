@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { PermissionList, PermissionRequest } from "../../../../src/kit/PermissionSheet.ts"
+import { PermissionList, PermissionRequest } from "../../../../src/PermissionSheet.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ChangedAccess: { app: Schema.String, access: Schema.Literals(["always", "ask", "never"]) },

@@ -5,8 +5,8 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { Board, BoardEvents, BoardMessage, type BoardProps, boardColumns } from "../src/kit/Board.ts"
-import { Item, Outcome, type Property, Value } from "../src/kit/Property.ts"
+import { Board, BoardEvents, BoardMessage, type BoardProps, boardColumns } from "../src/Board.ts"
+import { Item, Outcome, type Property, Value } from "../src/Property.ts"
 
 // K-BOARD: moves as requests (by key and by drop), refusals that send a card back, its agent
 // contract on TestHost, and its server-rendered HTML.

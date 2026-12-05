@@ -45,8 +45,8 @@ const Host = Html.component({
 				props: { type: "bar", label: "Tickets by status", series: ticketsByStatus },
 				onEmit: {
 					Highlighted: ({ x }) => Message.HighlightedTickets({ x }),
-					Selected: ({ x }) => Message.SelectedTickets({ x }),
-					Toggled: ({ id, hidden }) => Message.ToggledTickets({ id, hidden }),
+					RequestedSelect: ({ x }) => Message.SelectedTickets({ x }),
+					RequestedToggle: ({ id, hidden }) => Message.ToggledTickets({ id, hidden }),
 					RequestedRetry: () => undefined,
 				},
 			}),
@@ -128,7 +128,7 @@ const LineHost = Html.component({ name: "TenThousandHost", model: Schema.Null, m
 	view: (h) =>
 		Chart(h, {
 			props: { type: "line", label: "Host metrics", series: tenThousand(), x: { kind: "time" }, format: { style: "unit", unit: "percent" } },
-			onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+			onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 		}),
 })
 
@@ -155,7 +155,7 @@ const PieHost = Html.component({ name: "PlansHost", model: Schema.Null, message:
 	view: (h) =>
 		PieChart(h, {
 			props: { label: "Customers by plan", data: customersByPlan, center: "customers" },
-			onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+			onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 		}),
 })
 
@@ -180,7 +180,7 @@ const HeatHost = Html.component({ name: "DeploysHost", model: Schema.Null, messa
 	view: (h) =>
 		Heatmap(h, {
 			props: { label: "Deploys", days: deployDays, end: "2026-11-30", noun: { one: "deploy", other: "deploys" } },
-			onEmit: { Highlighted: () => undefined, Selected: () => undefined, RequestedRetry: () => undefined },
+			onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedRetry: () => undefined },
 		}),
 })
 
@@ -204,7 +204,7 @@ it("steps through heatmap days by week and by day", async () => {
 	await until(() => tipOf(m.root).includes("deploy"), "hovering a day reads it")
 })
 
-const ev = { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined }
+const ev = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 const Worst = Html.component({ name: "WorstCharts", model: Schema.Null, message: Schema.Never }).make({
 	init: () => null,
 	update: {},

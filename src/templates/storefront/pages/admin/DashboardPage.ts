@@ -9,7 +9,7 @@ import { Stat } from "../../../../charts/Stat.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { admin } from "../../components/admin.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { ProductArt } from "../../components/ProductArt.ts"
@@ -42,7 +42,7 @@ const styles = stylex.create({
 })
 
 const usd: ChartFormat = { style: "currency", currency: "USD", digits: 0 }
-const noChart = { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined }
+const noChart = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 
 /** The change from `before` to `now`, as a fraction; undefined when there's nothing to compare. */
 const change = (now: number, before: number) => (before === 0 ? undefined : (now - before) / before)
@@ -81,7 +81,7 @@ export const DashboardPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Home" }],
-				actions: SegmentedControl(h, { label: "Period", size: "sm", value: model.days, options: [{ value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }], onPick: (days) => DashboardPageMessage.PickedRange({ days }) }),
+				actions: SegmentedControl(h, { label: "Period", size: "sm", value: model.days, options: [{ value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }], onChange: (days) => DashboardPageMessage.PickedRange({ days }) }),
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				data !== undefined && data.toFulfill > 0 && h.div.attrs(sx(styles.todo)).children(

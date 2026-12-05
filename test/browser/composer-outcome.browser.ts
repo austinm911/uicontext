@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
-import { Composer } from "../../src/kit/Composer.ts"
+import { Composer } from "../../src/Composer.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({
@@ -51,11 +51,11 @@ const Host = Html.component({
 					outcome: h.props.tracked ? model.outcome : undefined,
 				},
 				onEmit: {
-					Sent: ({ text, queued, request }) => Message.Sent({ text, queued, request }),
-					Attached: () => undefined,
+					RequestedSend: ({ text, queued, request }) => Message.Sent({ text, queued, request }),
+					RequestedAttach: () => undefined,
 					RequestedStop: () => undefined,
-					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-					Drafted: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+					RequestedDraft: () => undefined,
 				},
 			}),
 			h.output.attrs({

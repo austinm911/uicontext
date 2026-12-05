@@ -7,7 +7,7 @@ import { Icon } from "../../../../src/blocks/saas/Icons.ts"
 import { type Notice, NotificationCenter } from "../../../../src/blocks/saas/NotificationCenter.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { previewState, worstCase } from "./sample.ts"
 
 // ---------------------------------------------------------------------------
@@ -39,9 +39,9 @@ const app = stylex.create({
 	bar: { display: "flex", alignItems: "center", gap: space.md, paddingInline: space.xl, height: 56, borderBottomWidth: 1, borderBottomStyle: "solid", borderBottomColor: color.line, backgroundColor: color.panel },
 	brand: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 600, fontSize: font.sm, marginInlineEnd: "auto" },
 	page: { padding: space.xxl, display: "grid", gap: space.md, maxWidth: 640 },
-	line: { height: 12, borderRadius: radius.sm, backgroundColor: color.hover },
+	line: { height: 12, borderRadius: corner.tag, backgroundColor: color.hover },
 	short: { width: "60%" },
-	avatar: { display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: radius.full, backgroundColor: color.raised, color: color.muted },
+	avatar: { display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: corner.pill, backgroundColor: color.raised, color: color.muted },
 })
 
 const NoticeMessage = UiSchema.TaggedEnum({ RequestedRead: { ids: Schema.Array(Schema.String), read: Schema.Boolean } })
@@ -78,7 +78,7 @@ const grid = stylex.create({
 	grid: { display: "grid", gap: space.xl, gridTemplateColumns: { default: "minmax(0, 1fr)", "@container (min-width: 760px)": "repeat(2, minmax(0, 1fr))" } },
 	cell: { display: "grid", gap: space.sm, minWidth: 0 },
 	caption: { margin: 0, fontSize: font.xs, fontWeight: 600, color: color.muted, letterSpacing: "0.04em", textTransform: "uppercase" },
-	panel: { borderRadius: radius.xl, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line, padding: space.lg },
+	panel: { borderRadius: corner.modal, backgroundColor: color.panel, borderWidth: 1, borderStyle: "solid", borderColor: color.line, padding: space.lg },
 })
 
 const EmptyMessage = UiSchema.TaggedEnum({ RequestedAction: { id: Schema.String }, RequestedSuggestion: { query: Schema.String } })

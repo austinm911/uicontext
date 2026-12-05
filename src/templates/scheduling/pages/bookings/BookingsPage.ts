@@ -6,16 +6,17 @@ import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../Badge.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { zoneCity } from "../../../../dates/DateMath.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { type Booking, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { cancelHref, rescheduleHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
+import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 
 // `/bookings`: what people booked on your pages, soonest first, then past and cancelled ones. Each
 // says who, which page, when in your zone and theirs, and links to move or cancel it.
@@ -58,14 +59,15 @@ export const BookingsPageNoDeps = Html.component({
 		const now = millis(h.props.now)
 		const upcoming = all.filter((b) => b.status === "confirmed" && millis(b.end) >= now).sort((a, b) => millis(a.start) - millis(b.start))
 		const rest = all.filter((b) => !upcoming.includes(b)).sort((a, b) => millis(b.start) - millis(a.start))
-		const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone })
-		const time = (zone: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const day = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone })
+		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
 		const row = (b: Booking) => {
 			const type = types.find((t) => t.id === b.type)
-			const theirs = b.timeZone === timeZone ? null : `${time(b.timeZone).format(millis(b.start))} for them (${zoneCity(b.timeZone).city})`
+			const theirs = b.timeZone === timeZone ? null : `${time(b.timeZone)(millis(b.start))} for them (${zoneCity(b.timeZone).city})`
 			const live = b.status === "confirmed" && millis(b.end) >= now
 			return h.li.key(b.id).attrs(sx(styles.row, !live && styles.past)).children(
-				h.div.attrs(sx(styles.when)).children(h.span.attrs(sx(styles.whenDay)).children(day.format(millis(b.start))), h.span.attrs(sx(styles.whenTime)).children(time(timeZone).formatRange(millis(b.start), millis(b.end)))),
+				h.div.attrs(sx(styles.when)).children(h.span.attrs(sx(styles.whenDay)).children(day(millis(b.start))), h.span.attrs(sx(styles.whenTime)).children(span(timeZone, millis(b.start), millis(b.end)))),
 				h.div.attrs(sx(styles.who)).children(
 					h.span.attrs(sx(styles.name)).children(b.details.name),
 					h.span.attrs(sx(styles.meta)).children([type?.title ?? "Booking", b.details.email, theirs].filter((x) => x !== null).join(" · ")),
@@ -85,7 +87,7 @@ export const BookingsPageNoDeps = Html.component({
 				!AsyncResult.isSuccess(result)
 					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")
 					: all.length === 0
-						? Empty(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] })
+						? EmptyState(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] })
 						: [
 							h.h2.key("up").attrs(sx(styles.heading)).children(`Upcoming · ${upcoming.length}`),
 							upcoming.length === 0 ? h.p.key("none").attrs(sx(styles.meta)).children("Nothing booked ahead.") : h.ul.key("upcoming").attrs(sx(styles.list)).children(upcoming.map(row)),

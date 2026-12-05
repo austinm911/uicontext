@@ -6,7 +6,7 @@ import { Button } from "../../../src/Button.ts"
 import { Callout } from "../../../src/Callout.ts"
 import { DataTable } from "../../../src/DataTable.ts"
 import { FormField, Input, Select } from "../../../src/FormControls.ts"
-import { StatusBadge } from "../../../src/kit/Status.ts"
+import { StatusBadge } from "../../../src/StatusBadge.ts"
 import { PageHeader } from "../../../src/PageHeader.ts"
 import { sx } from "../../../src/Sx.ts"
 import { space } from "../../../src/tokens.stylex.ts"
@@ -81,7 +81,7 @@ export const NativeControlsSection = Html.component({
 				],
 				empty: "No workflow runs match these filters.",
 			}),
-			Callout(h, "info", "Run durations are shown in seconds."),
+			Callout(h, {}, "Run durations are shown in seconds."),
 		],
 	}),
 })

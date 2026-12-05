@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { Channel, ChannelMessage } from "../../src/kit/Channel.ts"
+import { Channel, ChannelMessage } from "../../src/Channel.ts"
 import { find, mount, until } from "./harness.ts"
 
 // Channel in a real browser: the "New" line sits before the first unread message, editing your own

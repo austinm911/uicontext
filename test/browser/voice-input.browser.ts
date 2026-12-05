@@ -27,7 +27,7 @@ const Host = Html.component({ name: "VoiceHost", model: Schema.Struct({ log: Sch
 				Started: () => Message.Happened({ what: "started" }),
 				Spoke: () => undefined,
 				Finished: () => Message.Happened({ what: "finished" }),
-				Cancelled: () => Message.Happened({ what: "cancelled" }),
+				RequestedCancel: () => Message.Happened({ what: "cancelled" }),
 			},
 		}),
 		h.output.children(model.log.join(",")),

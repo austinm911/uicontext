@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Search, SearchAnswer, type SearchResult } from "../../../../src/kit/Search.ts"
+import { Search, SearchAnswer, type SearchResult } from "../../../../src/Search.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 

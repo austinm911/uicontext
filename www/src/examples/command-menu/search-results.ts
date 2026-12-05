@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type CommandItem, CommandMenu } from "../../../../src/kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 
@@ -94,9 +94,9 @@ const PeopleSearchNoDeps = Html.component({
 				},
 				onEmit: {
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-					Searched: ({ query }) => Message.Searched({ query }),
-					Opened: () => undefined,
-					Closed: () => undefined,
+					RequestedSearch: ({ query }) => Message.Searched({ query }),
+					RequestedOpen: () => undefined,
+					RequestedClose: () => undefined,
 				},
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.ran) }).children(

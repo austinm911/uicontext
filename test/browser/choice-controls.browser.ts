@@ -64,7 +64,7 @@ const Host = Html.component({
 					{ value: "enterprise", label: "Enterprise", disabled: true },
 					{ value: "custom", label: "Custom" },
 				],
-				onPick: (value) => Message.PickedPlan({ value }),
+				onChange: (value) => Message.PickedPlan({ value }),
 			}),
 			h.button.attr("id", "after").children("After"),
 			SegmentedControl(h, {
@@ -76,7 +76,7 @@ const Host = Html.component({
 					{ value: "board", label: "Board" },
 					{ value: "timeline", label: "Timeline" },
 				],
-				onPick: (value) => Message.PickedView({ value }),
+				onChange: (value) => Message.PickedView({ value }),
 			}),
 		),
 })

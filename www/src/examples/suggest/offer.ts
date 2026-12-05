@@ -2,16 +2,16 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Suggest, SuggestStatus } from "../../../../src/kit/Suggest.ts"
+import { Suggest, SuggestStatus } from "../../../../src/Suggest.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 30rem)" },
 	diff: {
 		margin: 0,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
 		fontSize: font.xs,
@@ -52,7 +52,7 @@ export const ScheduleOffer = Html.component({
 				RequestedAccept: () => Message.AnsweredOffer({ status: "accepted" }),
 				RequestedDismiss: () => Message.AnsweredOffer({ status: "dismissed" }),
 				RequestedUndo: () => undefined,
-				OpenedWhy: () => undefined,
+				RequestedOpenWhy: () => undefined,
 				RequestedAction: () => undefined,
 			},
 			// the change itself, for the person to check before accepting

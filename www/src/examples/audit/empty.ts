@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { AuditLog } from "../../../../src/kit/Audit.ts"
+import { AuditLog } from "../../../../src/Audit.ts"
 
 // A workspace whose log has nothing in it yet.
 

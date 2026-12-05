@@ -14,8 +14,8 @@ import {
 	formatPreview,
 	rollupResult,
 	toneAfterKey,
-} from "../src/kit/FieldEditor.ts"
-import type { Property } from "../src/kit/Property.ts"
+} from "../src/FieldEditor.ts"
+import type { Property } from "../src/Property.ts"
 
 // The Field Editor: the draft, its checks, the field it asks to save, and the request and outcome.
 

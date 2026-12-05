@@ -83,8 +83,8 @@ describe("AgentConfirm in the browser", () => {
 		await until(() => (dialog.closest(":popover-open") !== null), "the dialog opens")
 		expect((dialog.closest(":popover-open") !== null)).toBe(true)
 		await until(() => focusedText() === "Deny", "Deny has focus first")
-		expect(dialog.getAttribute("aria-labelledby")).toBe("agent-confirm-title")
-		expect(document.getElementById("agent-confirm-title")?.textContent).toBe("Delete everything in the trash, for good")
+		// the dialog's generated title names it
+		expect(document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Delete everything in the trash, for good")
 		// Tab goes to Allow, and the page behind can't take focus
 		await userEvent.keyboard("{Tab}")
 		expect(focusedText()).toBe("Allow")

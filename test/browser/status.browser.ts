@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
-import { ConfirmDialog } from "../../src/kit/Status.ts"
+import { ConfirmDialog } from "../../src/Dialog.ts"
 import { mount } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({ Opened: {}, Canceled: {}, Confirmed: {} })

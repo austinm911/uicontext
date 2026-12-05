@@ -5,15 +5,18 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { iconStroke } from "../../../../IconStroke.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
@@ -46,7 +49,7 @@ export class DeletePageForever extends Command.Service<DeletePageForever>()("doc
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.deleteForever(page)))
 }
 
-const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" })
+const day = (value: string | number | Date) => formatTime(value, { locale: "en" }, { month: "short", day: "numeric" })
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 720, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
@@ -89,17 +92,17 @@ export const TrashPageNoDeps = Html.component({
 		h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 			h.p.attrs(sx(styles.intro)).children("Pages stay here until you delete them forever."),
 			AsyncResult.match(h.queries.trash, {
-				onInitial: () => Skeleton(h, { label: "Loading the trash", shape: "rows", count: 3 }),
+				onInitial: () => SkeletonList(h, { label: "Loading the trash", shape: "rows", count: 3 }),
 				onFailure: () => h.p.children("Couldn’t load the trash."),
 				onSuccess: ({ value: trash }) => trash.length === 0
-					? Empty(h, { icon: "🗑", title: "The trash is empty", hint: "Pages you delete show here, with their subpages." })
+					? EmptyState(h, { icon: "🗑", title: "The trash is empty", hint: "Pages you delete show here, with their subpages." })
 					: h.ul.attrs(sx(styles.list)).children(trash.map(({ page, children, deletedAt }) =>
 						h.li.key(page.id).attrs(sx(styles.row)).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(page.icon ?? "📄"),
 							h.span.attrs(sx(styles.text)).children(
 								h.span.attrs(sx(styles.title)).children(page.title || "Untitled"),
 								h.span.attrs(sx(styles.when)).children(
-									`Deleted ${day.format(Date.parse(deletedAt))}${children.length > 0 ? `, with ${formatCount(children.length, "subpage")}` : ""}`,
+									`Deleted ${day(Date.parse(deletedAt))}${children.length > 0 ? `, with ${formatCount(children.length, "subpage")}` : ""}`,
 								),
 							),
 							Button(h, { size: "sm" }).on("click", TrashPageMessage.RequestedRestore({ page: page.id })).children("Restore"),

@@ -11,8 +11,8 @@ import { iconStroke } from "./IconStroke.ts"
 // any number with `multiple`. Disclosure is the single one: "Show advanced options".
 //
 //   Accordion(h, { label: "Billing questions", items, open: model.open,
-//     onToggle: (open) => Msg.ToggledQuestions({ open }), panel: (item) => answers[item.value] })
-//   Disclosure(h, { title: "Advanced", open: model.advanced, onToggle: (open) => Msg.ToggledAdvanced({ open }),
+//     onOpenChange: (open) => Msg.ToggledQuestions({ open }), panel: (item) => answers[item.value] })
+//   Disclosure(h, { title: "Advanced", open: model.advanced, onOpenChange: (open) => Msg.ToggledAdvanced({ open }),
 //     children: [...] })
 //
 // The kit's Accordion and Collapsible own the ids, the ARIA and the panel's height while it moves:
@@ -121,7 +121,7 @@ export interface AccordionOptions<M, I extends AccordionItemData> {
 	/** Several items open at once; one at a time by default, so opening one closes the others. */
 	readonly multiple?: boolean
 	/** The values to keep: store them and pass them back as `open`. */
-	readonly onToggle: (open: ReadonlyArray<string>) => M
+	readonly onOpenChange: (open: ReadonlyArray<string>) => M
 	/** What an open item shows. */
 	readonly panel: (item: I) => View.Content<M>
 	/** The heading level for the titles, to fit the page's outline; 3 by default. */
@@ -137,7 +137,7 @@ export const Accordion = <M, I extends AccordionItemData>(h: Html.H<M>, options:
 	return KitAccordion(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { value: options.open, multiple: options.multiple === true, hiddenUntilFound: true },
-		onEmit: { Toggled: ({ value }) => options.onToggle(value) },
+		onEmit: { Toggled: ({ value }) => options.onOpenChange(value) },
 		view: (accordion) =>
 			accordion.root(h.div).attrs(sx(styles.root, options.boxed === true && styles.boxed, options.style)).children(
 				options.items.map((item, index) =>
@@ -167,7 +167,7 @@ export interface DisclosureOptions<M, C extends View.Children<M>> {
 	readonly title: string
 	/** Whether it's open. The caller keeps it and stores what `onToggle` asks for. */
 	readonly open: boolean
-	readonly onToggle: (open: boolean) => M
+	readonly onOpenChange: (open: boolean) => M
 	readonly disabled?: boolean
 	/** What it shows when open. */
 	readonly children: C
@@ -180,7 +180,7 @@ export const Disclosure = <M, C extends View.Children<M>>(h: Html.H<M>, options:
 	Collapsible(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: options.open, disabled: options.disabled === true },
-		onEmit: { Toggled: ({ open }) => options.onToggle(open), Settled: () => undefined },
+		onEmit: { Toggled: ({ open }) => options.onOpenChange(open), Settled: () => undefined },
 		view: (collapsible) =>
 			collapsible.root(h.div).attrs(sx(styles.root, options.style)).children(
 				collapsible.trigger(h.button).attrs({ type: "button", ...sx(styles.trigger, styles.disclosureTrigger) }).children(

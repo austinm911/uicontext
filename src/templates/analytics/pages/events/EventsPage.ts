@@ -8,10 +8,11 @@ import { Chart } from "../../../../charts/Chart.ts"
 import { Sparkline } from "../../../../charts/Sparkline.ts"
 import { DateRange, daysBetween } from "../../../../dates/DateMath.ts"
 import { Input } from "../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame } from "../../../shared/Frame.ts"
+import { frame } from "../../../../AppFrame.ts"
 import { compact, dateTime, number, signedPercent } from "../../components/format.ts"
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
 import { GetEvent } from "../../queries/GetEvent.ts"
@@ -24,8 +25,8 @@ import { AnalyticsLive } from "../../services/Analytics.ts"
 // occurrences. A day on the chart or a row of a breakdown narrows every report to it.
 
 export const EventsPageEvents = UiSchema.TaggedEnum({
-	DrilledToDay: { date: Schema.String },
-	DrilledToValue: { dimension: Dimension, value: Schema.String },
+	RequestedDrillToDay: { date: Schema.String },
+	RequestedDrillToValue: { dimension: Dimension, value: Schema.String },
 })
 
 const EventsPageMessage = UiSchema.TaggedEnum({
@@ -109,8 +110,8 @@ export const EventsPageNoDeps = Html.component({
 	subscriptions: ($) => [EventsAgent($)],
 	update: {
 		SearchedEvents: ($, { query }) => $.evolve({ query }),
-		SelectedDay: ($, { x }) => $.emit(EventsPageEvents.DrilledToDay({ date: typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10) })),
-		ClickedBreakdown: ($, { dimension, value }) => $.emit(EventsPageEvents.DrilledToValue({ dimension, value })),
+		SelectedDay: ($, { x }) => $.emit(EventsPageEvents.RequestedDrillToDay({ date: typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10) })),
+		ClickedBreakdown: ($, { dimension, value }) => $.emit(EventsPageEvents.RequestedDrillToValue({ dimension, value })),
 	},
 	view: (h, model) => {
 		const { compare, range } = h.props
@@ -126,9 +127,9 @@ export const EventsPageNoDeps = Html.component({
 				Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search events", placeholder: "Search events…" }).value(model.query)
 					.on("input", ({ value }) => EventsPageMessage.SearchedEvents({ query: value })),
 				!AsyncResult.isSuccess(h.queries.events)
-					? Skeleton(h, { label: "Loading events", shape: "rows", count: 8 })
+					? SkeletonList(h, { label: "Loading events", shape: "rows", count: 8 })
 					: shown.length === 0
-						? Empty(h, { title: list.length === 0 ? "No events yet" : "No events match", hint: list.length === 0 ? "Events your product sends show here." : "Try part of the name, such as signed." })
+						? EmptyState(h, { title: list.length === 0 ? "No events yet" : "No events match", hint: list.length === 0 ? "Events your product sends show here." : "Try part of the name, such as signed." })
 						: h.ul.attrs({ "aria-label": "Events", ...sx(styles.list) }).children(shown.map((e) => {
 							const c = change(e.count, e.previous)
 							return h.li.key(e.name).attrs(sx(styles.row)).children(h.a.attrs({ href: eventHref(e.name), "aria-current": e.name === selected ? "page" : undefined, ...sx(styles.link, e.name === selected && styles.current) }).children(
@@ -139,8 +140,8 @@ export const EventsPageNoDeps = Html.component({
 						})),
 			),
 			selected === null ? null : h.div.attrs({ "aria-busy": detail.waiting ? "true" : undefined, ...sx(styles.detail) }).children(AsyncResult.match(detail, {
-				onInitial: () => h.div.attrs(sx(styles.card)).children(Skeleton(h, { label: "Loading the event", shape: "block" })),
-				onFailure: () => Empty(h, { heading: "h2", title: "This event isn’t tracked", hint: "Pick one from the list." }),
+				onInitial: () => h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the event", shape: "block" })),
+				onFailure: () => EmptyState(h, { heading: "h2", title: "This event isn’t tracked", hint: "Pick one from the list." }),
 				onSuccess: ({ value }) => {
 					const c = change(value.summary.count, value.summary.previous)
 					const max = Math.max(1, ...value.breakdown.flatMap((b) => b.rows.map((r) => r.count)))
@@ -160,7 +161,7 @@ export const EventsPageNoDeps = Html.component({
 									{ id: "count", label: "This period", points: value.days.map((d) => ({ x: d.date, y: d.count })) },
 									...(compare && !single ? [{ id: "previous", label: "Period before", color: "quiet" as const, points: value.days.map((d) => ({ x: d.date, y: d.previous })) }] : []),
 								],
-							}, onEmit: { Highlighted: () => undefined, Selected: ({ x }) => EventsPageMessage.SelectedDay({ x }), Toggled: () => undefined, RequestedRetry: () => undefined } }),
+							}, onEmit: { Highlighted: () => undefined, RequestedSelect: ({ x }) => EventsPageMessage.SelectedDay({ x }), RequestedToggle: () => undefined, RequestedRetry: () => undefined } }),
 						),
 						h.section.attrs({ "aria-label": "Breakdown", ...sx(styles.card, styles.breakdowns) }).children(value.breakdown.map((b) => h.div.key(b.dimension).attrs(sx(styles.breakdown)).children(
 							h.h3.attrs(sx(styles.breakdownTitle)).children(`By ${dimensionLabel(b.dimension).toLowerCase()}`),

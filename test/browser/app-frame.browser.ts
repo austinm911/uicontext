@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
-import { AppShell, applyKeptLayout, StatusBar, StatusItem } from "../../src/kit/AppShell.ts"
-import { moveTab, type StripTab, TabStrip } from "../../src/kit/TabStrip.ts"
-import { WorkspaceRail } from "../../src/kit/WorkspaceRail.ts"
+import { AppShell, applyKeptLayout, StatusBar, StatusItem } from "../../src/AppShell.ts"
+import { moveTab, type StripTab, TabStrip } from "../../src/TabStrip.ts"
+import { WorkspaceRail } from "../../src/WorkspaceRail.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The full app frame in a real browser: all six regions, F6 between them, the frame's shortcuts,
@@ -52,7 +52,7 @@ const Host = Html.component({
 				onEmit: {
 					RequestedTogglePanel: () => Message.ToggledPanel(),
 					RequestedClosePanel: () => Message.ClosedPanel(),
-					ToggledSidebar: ({ collapsed }) => Message.Heard({ event: `collapsed:${collapsed}` }),
+					RequestedToggleSidebar: ({ collapsed }) => Message.Heard({ event: `collapsed:${collapsed}` }),
 				},
 				slots: {
 					rail: WorkspaceRail(h, {
@@ -125,7 +125,8 @@ describe("the app frame in the browser", () => {
 		await until(() => heard(mounted.root).endsWith("toggle-panel"), "the app hears the panel toggle")
 		await until(() => mounted.root.querySelector('[data-shell-region="panel"]') === null, "the panel closes")
 		await userEvent.keyboard("{Control>}/{/Control}")
-		const dialog = await find(document, '[role="dialog"][aria-label="Keyboard shortcuts"]')
+		const dialog = await find(document, '[role="dialog"][aria-labelledby]')
+		expect(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent).toBe("Keyboard shortcuts")
 		await until(() => dialog.checkVisibility(), "the shortcuts show")
 		expect(dialog.textContent).toContain("Move to the next region")
 		await userEvent.keyboard("{Escape}")

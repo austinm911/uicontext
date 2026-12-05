@@ -31,7 +31,7 @@ describe("template signals", () => {
 	})
 
 	it("label chips have no outline", () => {
-		const chip = readFileSync("src/kit/Property.ts", "utf8").match(/\n\tchip: \{[^}]*\}/u)?.[0] ?? ""
+		const chip = readFileSync("src/Property.ts", "utf8").match(/\n\tchip: \{[^}]*\}/u)?.[0] ?? ""
 		expect(chip).not.toMatch(/border(Width|Style|Color)/u)
 	})
 

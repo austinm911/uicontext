@@ -4,13 +4,13 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../Toast.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { BagLines, FreeShipping, Summary } from "./components/Bag.ts"
 import { SHOP_NAME, ShopFrame } from "./components/ShopFrame.ts"
@@ -188,7 +188,7 @@ export const StoreShell = Html.component({
 			Addresses: () => AddressesPage(h, { key: "addresses", props: {} }),
 			Returns: () => ReturnsPage(h, { key: "returns", props: { now } }),
 			Dashboard: () => null, Orders: () => null, AdminOrder: () => null, Products: () => null, NewProduct: () => null, ProductEditor: () => null, Customers: () => null, Discounts: () => null,
-			NotFound: () => h.div.attrs(sx(styles.notFound)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(styles.notFound)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a product or a page in the shop.",
 				actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 			})),
@@ -200,9 +200,9 @@ export const StoreShell = Html.component({
 			onBag: StoreShellMessage.ClickedBag(), onMenu: StoreShellMessage.ClickedMenu(), onCloseMenu: StoreShellMessage.RequestedCloseMenu(),
 			onSearchInput: (text) => StoreShellMessage.UpdatedSearch({ text }), onSearch: StoreShellMessage.SubmittedSearch(),
 			overlays: Sheet(h, {
-				key: "bag", open: model.bagOn === here(route), title: count === 0 ? "Your bag" : `Your bag (${count})`, onRequestedClose: StoreShellMessage.RequestedCloseBag(),
+				key: "bag", open: model.bagOn === here(route), title: count === 0 ? "Your bag" : `Your bag (${count})`, onOpenChange: () => StoreShellMessage.RequestedCloseBag(),
 				children: [lines.length === 0
-					? Empty(h, { heading: "h3", title: "Your bag is empty", hint: "Find something you’ll use every day.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
+					? EmptyState(h, { heading: "h3", title: "Your bag is empty", hint: "Find something you’ll use every day.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
 					: h.div.attrs({ "aria-busy": busy ? "true" : "false", ...sx(styles.sheetBody) }).children(
 							FreeShipping(h, subtotal),
 							BagLines(h, {
@@ -262,7 +262,7 @@ const AdminFrame = (h: ShellH, route: StoreRoute, now: string, orders: AsyncResu
 		Home: () => null, Collection: () => null, Product: () => null, Cart: () => null, Checkout: () => null, Confirmation: () => null,
 		Account: () => null, AccountOrder: () => null, Addresses: () => null, Returns: () => null, NotFound: () => null,
 	})
-	return h.div.attrs(sx(frame.root)).children(TemplateFrame(h, {
+	return h.div.attrs(sx(frame.root)).children(AppFrame(h, {
 		sidebarId: SIDEBAR,
 		app: { name: SHOP_NAME, mark: "F", href: href(StoreRoute.Dashboard()) },
 		agentId: "storefront-admin-shell",

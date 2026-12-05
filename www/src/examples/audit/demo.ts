@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html, HtmlFiles } from "effect/ui/html"
 import { Effect, Schema } from "effect"
-import { AuditLog, type AuditFilter, auditToCsv, filterAudit } from "../../../../src/kit/Audit.ts"
+import { AuditLog, type AuditFilter, auditToCsv, filterAudit } from "../../../../src/Audit.ts"
 import { auditEntries } from "../_shared/workspace.ts"
 
 // Three hundred entries filtered and searched in memory, 25 at a time. Export makes a CSV of

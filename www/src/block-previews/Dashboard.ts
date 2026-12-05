@@ -40,8 +40,8 @@ export const DashboardPreview = Html.component({
 			onEmit: {
 				RequestedRange: ({ range }) => Message.RequestedDashboardRange({ range }),
 				RequestedRetry: () => undefined,
-				SelectedMonth: () => undefined,
-				SelectedPlan: () => undefined,
+				RequestedSelectMonth: () => undefined,
+				RequestedSelectPlan: () => undefined,
 			},
 		}),
 })

@@ -47,11 +47,21 @@ const shadowCss = (pair: Pair) => {
 }
 
 /** Groups whose paired values are shadows rather than colors. */
-const shadowGroups = new Set(["shadow", "elevation"])
+const shadowGroups = new Set(["elevation"])
 const valueCss = (group: string, v: string | Pair) => (shadowGroups.has(group) && isPair(v) ? shadowCss(v) : css(v))
 
-/** A variable's value as StyleX source: a touch role grows to the touch target on a coarse pointer. */
+// fades keep their timing for reduced motion; travel and growth drop out
+const motionValue = (k: string, v: string) => {
+	const reduced: Record<string, string> = reducedMotion
+	return reduced[k] === undefined ? lit(v) : `{ default: ${lit(v)}, "@media (prefers-reduced-motion: reduce)": ${lit(reduced[k])} }`
+}
+
+/**
+ * A variable's value as StyleX source: a touch role grows to the touch target on a coarse pointer, and
+ * motion's travel drops out for reduced motion.
+ */
 const valueSource = (group: string, key: string, v: string | Pair) => {
+	if (group === "motion" && typeof v === "string") return motionValue(key, v)
 	const value = valueCss(group, v)
 	const touch: ReadonlyArray<string> | undefined = (touchRoles as Readonly<Record<string, ReadonlyArray<string>>>)[group]
 	return touch?.includes(key) === true ? `{ default: ${lit(value)}, "@media (pointer: coarse)": ${lit(`max(${value}, ${touchTarget})`)} }` : lit(value)
@@ -89,18 +99,6 @@ const groupVars = (name: string, values: Record<string, string | Pair>) => {
 	return `export const ${name} = stylex.defineVars({\n${body}\n})\n`
 }
 
-// fades keep their timing for reduced motion; travel and growth drop out
-const motionValue = (k: string, v: string) => {
-	const reduced: Record<string, string> = reducedMotion
-	return reduced[k] === undefined ? lit(v) : `{ default: ${lit(v)}, "@media (prefers-reduced-motion: reduce)": ${lit(reduced[k])} }`
-}
-
-const motionVars = () => {
-	const body = Object.entries(semantic.motion)
-		.map(([k, v]) => `\t${k}: ${motionValue(k, v)},`)
-		.join("\n")
-	return `export const motion = stylex.defineVars({\n${body}\n})\n`
-}
 
 const tokensFile =
 	header +
@@ -117,11 +115,8 @@ const tokensFile =
 		groupVars("choice", semantic.choice),
 		groupVars("font", semantic.font),
 		groupVars("space", semantic.space),
-		groupVars("radius", semantic.radius),
-		groupVars("shadow", semantic.shadow),
-		motionVars(),
-		`// Design language roles: surfaces, type, strokes, corners, elevation, density, icons and motion by
-// what they are for. Every theme sets them; components read corner, elevation, stroke, density and icon.
+		`// Design language roles: type, strokes, corners, elevation, density, icons and motion by what they
+// are for. Every theme sets them.
 `,
 		...roleGroups.map((group) => groupVars(group, roleGroupValues(group, defaults))),
 	].join("\n")
@@ -171,7 +166,7 @@ const languageOf = (name: (typeof themeNames)[number] | "default") => {
 	const meta = name === "default"
 		? { label: "Default", summary: "The token set's own neutrals: zinc grays, a near-black accent and Inter.", signature: "command-menu", scheme: "system" }
 		: { label: themes[name].label, summary: themes[name].summary, signature: themes[name].signature, scheme: themes[name].scheme }
-	return { name, ...meta, ...values }
+	return { name, ...meta, color: name === "default" ? semantic.color : themes[name].color, ...values }
 }
 
 writeFileSync(
@@ -206,7 +201,7 @@ export interface ThemeValues {
 	readonly summary: string
 	readonly signature: Signature
 	readonly scheme: "light" | "dark" | "system"
-	readonly surface: { readonly [K in ${Object.keys(roles.surface).map(lit).join(" | ")}]: ColorPair }
+	readonly color: { readonly [K in ${Object.keys(semantic.color).map(lit).join(" | ")}]: ColorPair }
 	readonly signal: { readonly [K in ${Object.keys(roles.signal).map(lit).join(" | ")}]: ColorPair }
 	readonly family: { readonly [K in ${Object.keys(roles.family).map(lit).join(" | ")}]: string }
 	readonly typography: { readonly [K in TypeRoleName]: TypeRoleValue }
@@ -217,7 +212,7 @@ export interface ThemeValues {
 	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in ${Object.keys(roles.density).map(lit).join(" | ")}]: string }
 	readonly icon: { readonly [K in ${Object.keys(roles.icon).map(lit).join(" | ")}]: string }
-	readonly tempo: { readonly [K in ${Object.keys(roles.tempo).map(lit).join(" | ")}]: string }
+	readonly motion: { readonly [K in ${Object.keys(roles.motion).map(lit).join(" | ")}]: string }
 }
 
 export type ThemeName = ${themeNames.map(lit).join(" | ")}
@@ -352,11 +347,8 @@ const token = (group: string, key: string, value: string) => {
 		case "status":
 		case "priority":
 		case "choice":
-		case "surface":
 		case "signal":
 			return { $type: "color", $value: colorValue(value) }
-		case "shadow":
-			return { $type: "shadow", $value: shadowValue(value) }
 		case "elevation":
 			if (key === "opacity") return { $type: "number", $value: Number(value) }
 			if (key === "blur") return { $type: "dimension", $value: dimensionValue(value) }
@@ -365,8 +357,6 @@ const token = (group: string, key: string, value: string) => {
 			return { $type: "fontFamily", $value: familyValue(value) }
 		case "weight":
 			return { $type: "fontWeight", $value: Number(value) }
-		case "tempo":
-			return key === "curve" ? cubicBezier(value) : duration(value)
 		case "motion": {
 			if (key === "press" || key === "pop") return { $type: "number", $value: Number(value) }
 			if (key === "shift") return { $type: "dimension", $value: dimensionValue(value) }

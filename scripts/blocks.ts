@@ -31,7 +31,7 @@ export const blocks = {
 		category: "apps",
 		source: "src/blocks/AutomationRuns.ts",
 		files: ["src/blocks/WorkspaceFrame.ts"],
-		uses: ["runs", "steps", "form-controls"],
+		uses: ["runs", "agent-plan", "form-controls"],
 	},
 	dashboard: {
 		title: "Dashboard",

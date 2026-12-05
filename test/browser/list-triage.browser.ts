@@ -5,7 +5,7 @@ import { expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
 import { Item, type Property, Value } from "../../src/domain/Record.ts"
-import { List } from "../../src/kit/List.ts"
+import { List } from "../../src/List.ts"
 import { Toaster } from "../../src/Toast.ts"
 import { find, mount, spokenName, until } from "./harness.ts"
 

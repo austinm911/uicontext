@@ -5,15 +5,15 @@ import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Button } from "../../Button.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../Dialog.ts"
+import { Dialog, DialogBody } from "../../Dialog.ts"
 import { type SavedView, Value } from "../../domain/Record.ts"
 import { Kbd } from "../../Kbd.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame, TemplateIcon, type TemplateIconName } from "../shared/Frame.ts"
+import { frame, AppFrame, FrameIcon, type FrameIconName } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
@@ -33,7 +33,7 @@ import { ListNotifications } from "./queries/ListNotifications.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
-import { pageKeys } from "../../kit/PageKeys.ts"
+import { pageKeys } from "../../PageKeys.ts"
 
 // The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -270,7 +270,7 @@ export const IssueTrackerNoDeps = Html.component({
 				default: return undefined
 			}
 		})()
-		const icon = (saved: SavedView): TemplateIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
+		const icon = (saved: SavedView): FrameIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
 		const onCreate = { RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }), RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts() }
 		const list = (scope: IssueScope, view: string | null) =>
 			IssuesPage(h, { key: "issues", props: { scope, view, now, fresh: model.fresh }, onEmit: onCreate })
@@ -297,7 +297,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Cycle: (r) => CyclePage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			Projects: () => ProjectsPage(h, { key: "projects", props: { now }, onEmit: onCreate }),
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
 			})),
@@ -309,7 +309,7 @@ export const IssueTrackerNoDeps = Html.component({
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: undefined,
 			children: [
-				TemplateFrame(h, {
+				AppFrame(h, {
 					app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
 					agentId: "issue-tracker-shell",
 					sidebarId: SIDEBAR,
@@ -318,7 +318,7 @@ export const IssueTrackerNoDeps = Html.component({
 					sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })
 						.attrs({ "aria-keyshortcuts": "C" })
 						.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
-						.children(TemplateIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
+						.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
 					sections: [
 						{ items: [
 							{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
@@ -339,12 +339,11 @@ export const IssueTrackerNoDeps = Html.component({
 					key: `new:${model.creating.opened}`,
 					props: { initialValues: model.creating.values },
 					onEmit: {
-						Created: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
+						RequestedCreate: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),
 					},
 				}),
-				Dialog(h, { open: model.shortcuts, label: "Keyboard shortcuts", size: "lg", onClose: IssueTrackerMessage.ClosedShortcuts(), children: [
-					DialogHeader(h, { title: "Keyboard shortcuts" }),
+				Dialog(h, { open: model.shortcuts, title: "Keyboard shortcuts", size: "lg", onOpenChange: () => IssueTrackerMessage.ClosedShortcuts(), children: [
 					DialogBody(h, [h.div.attrs(sx(styles.sheet)).children(...sheet.map(([group, rows]) =>
 						h.section.key(group).attrs({ "aria-label": group, ...sx(styles.sheetGroup) }).children(
 							h.h3.attrs(sx(styles.sheetHeading)).children(group),

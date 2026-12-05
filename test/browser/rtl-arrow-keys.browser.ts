@@ -3,9 +3,9 @@ import { DirectionProvider } from "effect/ui/kit"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { DeliverableViewer } from "../../src/kit/Deliverable.ts"
-import { Gallery } from "../../src/kit/Gallery.ts"
-import { TabStrip } from "../../src/kit/TabStrip.ts"
+import { DeliverableViewer } from "../../src/Deliverable.ts"
+import { Gallery } from "../../src/Gallery.ts"
+import { TabStrip } from "../../src/TabStrip.ts"
 import { find, mount, until } from "./harness.ts"
 
 // In right-to-left text Left moves forward through a sequence, as Right does in English.

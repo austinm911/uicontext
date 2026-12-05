@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
-import { AgentCreate } from "../../../../src/kit/AgentCreate.ts"
-import { Persona } from "../../../../src/kit/Persona.ts"
+import { AgentCreate } from "../../../../src/AgentCreate.ts"
+import { Persona } from "../../../../src/Persona.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 
@@ -49,7 +49,7 @@ export const MakeAnAgent = Html.component({
 					{ id: "inbox-triage", name: "Inbox Triage", job: "Sorts your email and drafts replies in your voice.", persona: { shape: "cloud", color: "pink" } },
 				],
 			},
-			onEmit: { Submitted: ({ name, persona, job }) => Message.SubmittedAgent({ name, persona, ...(job === undefined ? {} : { job }) }) },
+			onEmit: { RequestedSubmit: ({ name, persona, job }) => Message.SubmittedAgent({ name, persona, ...(job === undefined ? {} : { job }) }) },
 		}),
 	),
 })

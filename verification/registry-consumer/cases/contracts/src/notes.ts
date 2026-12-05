@@ -2,8 +2,8 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Button } from "./ui/uicontext/components/Button.ts"
-import { Block, paragraph, plainText } from "./ui/uicontext/components/kit/Blocks.ts"
-import { Editor, EditorChangeToken } from "./ui/uicontext/components/kit/Editor.ts"
+import { Block, paragraph, plainText } from "./ui/uicontext/components/Blocks.ts"
+import { Editor, EditorChangeToken } from "./ui/uicontext/components/Editor.ts"
 
 const Save = Schema.Struct({ blocks: Schema.Array(Block), change: EditorChangeToken })
 const Message = UiSchema.TaggedEnum({

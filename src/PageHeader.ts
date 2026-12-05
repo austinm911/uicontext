@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect } from "effect"
 import { type Style, sx } from "./Sx.ts"
-import { color, space } from "./tokens.stylex.ts"
+import { color, font, space } from "./tokens.stylex.ts"
 
 const styles = stylex.create({
 	header: { display: "grid", gap: space.lg },
@@ -21,6 +21,11 @@ const styles = stylex.create({
 		textWrap: "balance",
 	},
 	description: { color: color.muted, margin: 0, lineHeight: 1.5, overflowWrap: "anywhere" },
+	// an admin screen or a panel: a smaller title and tighter gaps, so the content starts sooner
+	compactHeader: { gap: space.sm },
+	compactRow: { gap: space.lg },
+	compactTitle: { fontSize: font.lg, letterSpacing: "-0.01em" },
+	compactDescription: { fontSize: font.sm },
 	actions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 })
 
@@ -60,20 +65,23 @@ export const PageHeader = <
 		readonly accessory?: D
 		/** A line of facts under the title: an owner, a date, a count. */
 		readonly metadata?: E
+		/** `compact` for dense admin screens and panels: a smaller title and tighter gaps; `comfortable` by default. */
+		readonly density?: "comfortable" | "compact"
 	},
 ) => {
+	const compact = options.density === "compact"
 	const title = (options.headingLevel === 3 ? h.h3 : options.headingLevel === 2 ? h.h2 : h.h1)
-		.attrs({ id: options.titleId, ...sx(styles.title, options.titleStyle) })
+		.attrs({ id: options.titleId, ...sx(styles.title, compact && styles.compactTitle, options.titleStyle) })
 	const focusedTitle = options.focus ? title.attr("tabindex", "-1").onMount(FocusTitle()) : title
-	return h.header.attrs(sx(styles.header)).children(
+	return h.header.attrs(sx(styles.header, compact && styles.compactHeader)).children(
 		options.breadcrumb === undefined ? null : h.nav.attr("aria-label", "Breadcrumb").children(options.breadcrumb),
-		h.div.attrs(sx(styles.row)).children(
+		h.div.attrs(sx(styles.row, compact && styles.compactRow)).children(
 			h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.titleRow)).children(focusedTitle.children(options.title), options.accessory),
 				options.metadata,
 				options.description === undefined
 					? null
-					: h.p.attrs(sx(styles.description)).children(options.description),
+					: h.p.attrs(sx(styles.description, compact && styles.compactDescription)).children(options.description),
 			),
 			options.actions === undefined ? null : h.div.attrs(sx(styles.actions)).children(options.actions),
 		),

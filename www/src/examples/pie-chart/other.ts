@@ -20,7 +20,7 @@ const sources: ReadonlyArray<ChartDatum> = [
 export const SignupSources = <M>(h: Html.H<M>) =>
 	PieChart(h, {
 		props: { label: "Signups by source, last 30 days", data: sources, center: "signups", size: 180 },
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Many slices", description: "Past eight, the smallest slices fold into Other." }

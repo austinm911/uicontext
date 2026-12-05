@@ -6,17 +6,19 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { Input } from "../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { directory } from "../../components/Directory.ts"
 import { count, day, percent } from "../../components/format.ts"
 import { type Article, HelpdeskTag, sections } from "../../domain/Helpdesk.ts"
 import { ListArticles } from "../../queries/ListArticles.ts"
 import { articleHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 
 // `/articles`: the knowledge base, by section. Each article shows whether it's live on the help
 // center, how often it's read and how often it helps. New article starts a draft and opens it.
@@ -90,14 +92,14 @@ export const ArticlesPageNoDeps = Html.component({
 		const drafts = articles.filter((a) => a.status === "draft").length
 		const row = (a: Article) => h.li.key(a.id).children(h.a.attrs({ href: articleHref(a.id), ...sx(styles.row) }).children(
 			h.span.attrs(sx(styles.name, a.title === "" && styles.untitled)).children(a.title === "" ? "Untitled article" : a.title),
-			h.span.attrs(sx(styles.stat)).children(a.status === "draft" ? "—" : `${a.views.toLocaleString("en-US")} views`),
+			h.span.attrs(sx(styles.stat)).children(a.status === "draft" ? "—" : `${formatNumber(a.views, "en-US")} views`),
 			h.span.attrs(sx(styles.stat)).children(a.helpful === null ? "No votes" : `${percent(a.helpful)} helpful`),
 			a.status === "draft" ? h.span.attrs(sx(styles.draft)).children("Draft") : h.span.attrs({ title: `Updated ${day(a.updatedAt, h.props.now)}`, ...sx(styles.live) }).children("Live"),
 		))
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Knowledge base" }],
-				actions: [Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-busy": model.creating ? "true" : undefined }).on("click", ArticlesPageMessage.ClickedNew()).children(TemplateIcon(h, "plus"), "New article")],
+				actions: [Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-busy": model.creating ? "true" : undefined }).on("click", ArticlesPageMessage.ClickedNew()).children(FrameIcon(h, "plus"), "New article")],
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
 				h.div.attrs(sx(directory.head)).children(
@@ -107,17 +109,17 @@ export const ArticlesPageNoDeps = Html.component({
 					),
 					h.div.attrs(sx(styles.tools)).children(
 						SegmentedControl(h, { label: "Show", size: "sm", value: model.filter, options: [{ value: "all", label: "All" }, { value: "published", label: "Live" }, { value: "draft", label: "Drafts" }],
-							onPick: (filter) => ArticlesPageMessage.PickedFilter({ filter }) }),
+							onChange: (filter) => ArticlesPageMessage.PickedFilter({ filter }) }),
 						h.div.attrs(sx(directory.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search articles", placeholder: "Search articles…", autocomplete: "off" })
 							.value(model.query).on("input", ({ value }) => ArticlesPageMessage.SearchedArticles({ query: value }))),
 					),
 				),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading articles", shape: "rows", count: 8 })
+					? SkeletonList(h, { label: "Loading articles", shape: "rows", count: 8 })
 					: articles.length === 0
-						? Empty(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] })
+						? EmptyState(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] })
 						: shown.length === 0
-							? Empty(h, { heading: "h2", title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
+							? EmptyState(h, { heading: "h2", title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
 							: [...sections, ...new Set(shown.map((a) => a.section).filter((s) => !(sections as ReadonlyArray<string>).includes(s)))].map((section) => {
 								const inSection = shown.filter((a) => a.section === section).sort((a, b) => b.views - a.views)
 								return inSection.length === 0 ? null : h.section.key(section).attrs({ "aria-label": section, ...sx(styles.section) }).children(

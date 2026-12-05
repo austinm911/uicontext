@@ -3,12 +3,12 @@ import { Html } from "effect/ui/html"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { CommandMenu, type CommandItem } from "../../kit/CommandMenu.ts"
-import { Empty } from "../../kit/States.ts"
+import { CommandMenu, type CommandItem } from "../../CommandMenu.ts"
+import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, type FrameLink, PageBar, TemplateFrame } from "../shared/Frame.ts"
+import { AppFrame, frame, type FrameLink, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { RestoreTickets, UnmergeTicket, undoOf, unmergeOf } from "./components/commands.ts"
 import { inView, me, QueueView, queueViews, Status, statuses } from "./domain/Helpdesk.ts"
@@ -165,7 +165,7 @@ export const HelpdeskNoDeps = Html.component({
 			Ticket: (r) => TicketPage(h, {
 				key: `ticket:${r.params.id}`,
 				props: { id: r.params.id, view: r.search.view ?? null, now, drafts: drafts.filter((d) => d.ticket === r.params.id) },
-				onEmit: { Drafted: (draft) => HelpdeskMessage.DraftedPost(draft) },
+				onEmit: { RequestedDraft: (draft) => HelpdeskMessage.DraftedPost(draft) },
 			}),
 			Customers: () => CustomersPage(h, { key: "customers", props: { now } }),
 			Customer: (r) => CustomerPage(h, { key: HelpdeskRoute.printPath(r), props: { id: r.params.id, now } }),
@@ -205,7 +205,7 @@ export const HelpdeskNoDeps = Html.component({
 				return merged === undefined ? undefined : { label: "Undo", message: HelpdeskMessage.UndidMerge({ from: merged }) }
 			},
 			children: [
-				TemplateFrame(h, {
+				AppFrame(h, {
 					sidebarId: SIDEBAR,
 					app: { name: "Fernhill Support", mark: "F", href: home },
 					agentId: "helpdesk-shell",
@@ -228,14 +228,14 @@ export const HelpdeskNoDeps = Html.component({
 				CommandMenu(h, {
 					key: "commands",
 					props: { label: "Jump to", agentId: "helpdesk-commands", placeholder: "Jump to a ticket, view, customer or article…", commands },
-					onEmit: { RequestedCommand: ({ id }) => HelpdeskMessage.RequestedCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+					onEmit: { RequestedCommand: ({ id }) => HelpdeskMessage.RequestedCommand({ id }), RequestedSearch: () => undefined, RequestedOpen: () => undefined, RequestedClose: () => undefined },
 				}),
 			],
 		}))
 	},
 })
 
-const notFound = <M>(h: Html.H<M>, hint: string) => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), Empty(h, {
+const notFound = <M>(h: Html.H<M>, hint: string) => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 	heading: "h2", title: "Page not found", hint,
 	actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")],
 }))

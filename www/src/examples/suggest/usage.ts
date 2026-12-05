@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Suggest, type SuggestStatus } from "../../../../src/kit/Suggest.ts"
+import { Suggest, type SuggestStatus } from "../../../../src/Suggest.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedAssignee: { value: Schema.String },
@@ -22,7 +22,7 @@ export const AssigneeSuggestion = (h: Html.H<typeof Message.Type>, status: Sugge
 			RequestedAccept: ({ value }) => Message.RequestedAssignee({ value }),
 			RequestedDismiss: () => Message.DismissedAssignee(),
 			RequestedUndo: () => undefined,
-			OpenedWhy: () => undefined,
+			RequestedOpenWhy: () => undefined,
 			RequestedAction: () => undefined,
 		},
 	})

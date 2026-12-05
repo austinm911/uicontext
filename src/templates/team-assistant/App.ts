@@ -3,10 +3,10 @@ import { Html } from "effect/ui/html"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, PageBar, TemplateFrame } from "../shared/Frame.ts"
+import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { me } from "./domain/Team.ts"
 import { ChannelPage } from "./pages/channels/ChannelPage.ts"
@@ -85,7 +85,7 @@ export const TeamAssistantNoDeps = Html.component({
 			: route._tag === "Settings" ? "settings" : undefined
 		// one page for every channel and thread: Scout's reply keeps streaming when a thread opens
 		const channel = (id: string, thread: string | null) => ChannelPage(h, { key: "channel", props: { channel: id, thread, now } })
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			sidebarId: SIDEBAR,
 			app: { name: "Commons", mark: "C", href: homeHref },
 			agentId: "team-assistant-shell",
@@ -100,7 +100,7 @@ export const TeamAssistantNoDeps = Html.component({
 				Channel: (route) => channel(route.params.channel, null),
 				Thread: (route) => channel(route.params.channel, route.params.thread),
 				Settings: () => SettingsPage(h, { key: "settings" }),
-				NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), Empty(h, {
+				NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any channel or page.",
 					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")],
 				})),

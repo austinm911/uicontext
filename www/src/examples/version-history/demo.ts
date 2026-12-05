@@ -35,7 +35,7 @@ export const FileHistory = Html.component({
 	view: (h, m) =>
 		h.div.attrs(sx(styles.panel)).children(VersionHistory(h, {
 			versions, current: m.current, open: m.open, now,
-			onPick: (id) => Message.PickedVersion({ id }),
+			onCurrentChange: (id) => Message.PickedVersion({ id }),
 			onToggleRun: (first) => Message.ToggledRun({ first }),
 			onRestore: (id) => Message.ClickedRestore({ id }),
 		})),

@@ -12,7 +12,7 @@ import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields
 import { FormWizard, goToStep, nextStep, previousStep, skipStep, startWizard, stepHeadingId, WizardReview, WizardState } from "../../../../src/forms/Wizard.ts"
 import type { Step } from "../../../../src/Stepper.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // Onboarding: a workspace, then you, then (if you like) your teammates, then a review. Each step
 // checks only its own fields before it moves on, and the whole thing is kept in this browser as you
@@ -73,8 +73,8 @@ class CreateWorkspace extends Command.Service<CreateWorkspace>()("example/Onboar
 }
 
 const styles = stylex.create({
-	card: { display: "grid", gap: space.xl, inlineSize: "min(100%, 40rem)", padding: { default: space.xl, "@media (min-width: 640px)": space.xxl }, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
-	resumed: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, margin: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md, backgroundColor: color.raised, fontSize: font.sm, color: color.muted },
+	card: { display: "grid", gap: space.xl, inlineSize: "min(100%, 40rem)", padding: { default: space.xl, "@media (min-width: 640px)": space.xxl }, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
+	resumed: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.md, margin: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: color.raised, fontSize: font.sm, color: color.muted },
 	fields: { display: "grid", gap: space.xl },
 	done: { display: "grid", gap: space.md, justifyItems: "start" },
 	doneTitle: { margin: 0, fontSize: font.lg, fontWeight: 600 },

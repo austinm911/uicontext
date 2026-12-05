@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Redacted, Schema } from "effect"
 import { Outcome, pending } from "../../../../src/domain/Outcome.ts"
-import { Member, Members, PendingInvitation } from "../../../../src/kit/Members.ts"
+import { Member, Members, PendingInvitation } from "../../../../src/Members.ts"
 import { people, roles } from "../_shared/workspace.ts"
 
 // Northwind Freight's 240 people, seen by Ben, an admin. Every change waits on a pretend server

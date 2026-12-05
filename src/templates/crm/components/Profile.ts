@@ -6,12 +6,13 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
-import { Detail } from "../../../kit/Detail.ts"
-import { Edit } from "../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { Detail } from "../../../Detail.ts"
+import { Edit } from "../../../Property.ts"
+import { EmptyState } from "../../../States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../shared/Frame.ts"
+import { frame, PageBar } from "../../../AppFrame.ts"
 import {
 	type CompanyDetail,
 	companyFields,
@@ -31,7 +32,7 @@ import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { localDate, money } from "./format.ts"
 import { DealRows, PeopleRows, Section, TaskRows } from "./Related.ts"
-import { LogTouch, Timeline } from "./Timeline.ts"
+import { History, LogTouch } from "./History.ts"
 
 // A company's or a person's page: its fields on the side (what enrichment found says so), the
 // deals and people it's tied to, its tasks, and every touch with it, newest first.
@@ -141,7 +142,7 @@ export const ProfileNoDeps = Html.component({
 		const log = (company: string | null, people: ReadonlyArray<string>, deal: string | null) => LogTouch(h, {
 			key: `log:${model.logged}`,
 			props: { deal, company, people, error: model.logError, busy: model.logBusy },
-			onEmit: { Submitted: ({ touch }) => ProfileMessage.SubmittedLog({ touch }) },
+			onEmit: { RequestedSubmit: ({ touch }) => ProfileMessage.SubmittedLog({ touch }) },
 		})
 		const onEmit = { RequestedOpen: () => undefined, RequestedEdit: (e: Edit) => ProfileMessage.RequestedEdit(e), RequestedAction: () => undefined }
 		const company = (detail: CompanyDetail) => {
@@ -172,7 +173,7 @@ export const ProfileNoDeps = Html.component({
 					),
 					activity: Section(h, { id: "company-activity", title: "Activity", children: [
 						log(detail.company.id, [], null),
-						Timeline(h, { key: "timeline", props: { label: `History with ${detail.company.name}`, touches, now, names, deals: dealNames } }),
+						History(h, { key: "history", props: { label: `History with ${detail.company.name}`, touches, now, names, deals: dealNames } }),
 					] }),
 				},
 				onEmit,
@@ -209,7 +210,7 @@ export const ProfileNoDeps = Html.component({
 					),
 					activity: Section(h, { id: "person-activity", title: "Activity", count: touches.length, children: [
 						log(p.company, [p.id], deals.find((d) => isOpen(d.stage))?.id ?? null),
-						Timeline(h, { key: "timeline", props: { label: `History with ${p.name}`, touches, now, names, deals: dealNames } }),
+						History(h, { key: "history", props: { label: `History with ${p.name}`, touches, now, names, deals: dealNames } }),
 					] }),
 				},
 				onEmit,
@@ -220,13 +221,13 @@ export const ProfileNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				kind === "company"
 					? AsyncResult.match(h.queries.company, {
-						onInitial: () => Skeleton(h, { label: "Loading company", shape: "text", count: 8 }),
-						onFailure: () => Empty(h, { heading: "h2", title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] }),
+						onInitial: () => SkeletonList(h, { label: "Loading company", shape: "text", count: 8 }),
+						onFailure: () => EmptyState(h, { heading: "h2", title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] }),
 						onSuccess: ({ value }) => company(value),
 					})
 					: AsyncResult.match(h.queries.person, {
-						onInitial: () => Skeleton(h, { label: "Loading person", shape: "text", count: 8 }),
-						onFailure: () => Empty(h, { heading: "h2", title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] }),
+						onInitial: () => SkeletonList(h, { label: "Loading person", shape: "text", count: 8 }),
+						onFailure: () => EmptyState(h, { heading: "h2", title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] }),
 						onSuccess: ({ value }) => person(value),
 					}),
 			)),

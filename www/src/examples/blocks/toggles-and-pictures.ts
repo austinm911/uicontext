@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Block, makeBlock } from "../../../../src/kit/Blocks.ts"
-import { BlocksView } from "../../../../src/kit/EditorBlocks.ts"
+import { type Block, makeBlock } from "../../../../src/Blocks.ts"
+import { BlocksView } from "../../../../src/EditorBlocks.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 
 // An onboarding page someone shared: readers open the toggles themselves, pictures keep their size

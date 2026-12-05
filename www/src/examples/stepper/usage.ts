@@ -12,4 +12,4 @@ const steps = [
 ]
 
 export const SignUpSteps = (h: Html.H<typeof Message.Type>, current: string) =>
-	Stepper(h, { steps, current, onSelect: (id) => Message.PickedStep({ id }) })
+	Stepper(h, { steps, current, onCurrentChange: (id) => Message.PickedStep({ id }) })

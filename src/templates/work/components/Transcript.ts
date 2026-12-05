@@ -1,16 +1,16 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Outcome } from "../../../domain/Outcome.ts"
-import { Approval } from "../../../kit/Approval.ts"
-import { DeliverableCard } from "../../../kit/Deliverable.ts"
-import { Bubble } from "../../../kit/Messaging.ts"
-import { PermissionRequest } from "../../../kit/PermissionSheet.ts"
-import { RunSummary } from "../../../kit/RunSummary.ts"
-import { Thinking } from "../../../kit/Stream.ts"
+import { Approval } from "../../../Approval.ts"
+import { DeliverableCard } from "../../../Deliverable.ts"
+import { Bubble } from "../../../Messaging.ts"
+import { PermissionRequest } from "../../../PermissionSheet.ts"
+import { RunSummary } from "../../../RunSummary.ts"
+import { Thinking } from "../../../Stream.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../AppFrame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
 import { scheduledHref } from "../routes.ts"
 
@@ -83,7 +83,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 				return item(entry.id).children(RunSummary(h, {
 					seconds: entry.seconds, running: entry.running, receipts: entry.receipts, open,
 					...(entry.current === undefined ? {} : { current: entry.current }),
-					onToggle: (now) => options.onRun(entry.id, now),
+					onOpenChange: (now) => options.onRun(entry.id, now),
 				}))
 			}
 			case "Reply":
@@ -114,11 +114,11 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
 						can: ["answer"], state: entry.state, timeZone, locale: "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
-					onEmit: { Chose: ({ choice }) => options.onAnswer(entry.id, choice) },
+					onEmit: { RequestedChoose: ({ choice }) => options.onAnswer(entry.id, choice) },
 				}))
 			case "Scheduled":
 				return item(entry.id).children(h.a.attrs({ href: scheduledHref, ...sx(styles.event) }).children(
-					h.span.attrs(sx(styles.eventIcon)).children(TemplateIcon(h, "clock", 16)),
+					h.span.attrs(sx(styles.eventIcon)).children(FrameIcon(h, "clock", 16)),
 					h.span.attrs(sx(styles.eventText)).children("Created scheduled task: ", h.span.attrs(sx(styles.eventTitle)).children(entry.title)),
 					h.span.attrs(sx(styles.eventWhen)).children(entry.sentence),
 				))

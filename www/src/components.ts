@@ -35,7 +35,7 @@ const previewAliases: Readonly<Record<string, string>> = {
 	nav: "app-shell",
 	property: "records",
 	"setting-list": "settings",
-	steps: "conversation",
+	"agent-plan": "conversation",
 	stream: "conversation",
 }
 

@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import type { FormConfig } from "../../../../src/domain/Record.ts"
-import { FormView } from "../../../../src/kit/FormView.ts"
-import { Item, Value } from "../../../../src/kit/Property.ts"
+import { FormView } from "../../../../src/FormView.ts"
+import { Item, Value } from "../../../../src/Property.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
 // A "Report a bug" form over the issue fields. The view's form config picks the questions; Labels

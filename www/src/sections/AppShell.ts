@@ -3,14 +3,14 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
-import { Nav, type NavItem, type NavSection } from "../../../src/kit/Nav.ts"
-import { AccountMenu } from "../../../src/kit/AccountMenu.ts"
-import { AppShell } from "../../../src/kit/AppShell.ts"
+import { Nav, type NavItem, type NavSection } from "../../../src/Nav.ts"
+import { AccountMenu } from "../../../src/AccountMenu.ts"
+import { AppShell } from "../../../src/AppShell.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, motion, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-SHELL and K-NAV together: a workspace frame with sections, a team tree, lazily loaded pages,
+// App Shell and Sidebar together: a workspace frame with sections, a team tree, lazily loaded pages,
 // item actions, drag to move, and an end panel. "Narrow" squeezes the frame to show the drawer.
 
 const Message = UiSchema.TaggedEnum({
@@ -33,7 +33,7 @@ const styles = stylex.create({
 	box: {
 		height: 520,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -307,8 +307,8 @@ export const AppShellSection = Html.component({
 					RequestedMove: ({ id, into, before }) => Message.RequestedNavMove({ id, into, before }),
 					RequestedAdd: ({ section }) => Message.RequestedNavAdd({ section }),
 					// a placement's link names the page whose children to load
-					Expanded: ({ link }) => Message.ExpandedItem({ id: link }),
-					Collapsed: () => undefined,
+					RequestedExpand: ({ link }) => Message.ExpandedItem({ id: link }),
+					RequestedCollapse: () => undefined,
 				},
 			})
 		if (h.props.example === "account-menu" || h.props.example === "nav") {
@@ -336,9 +336,9 @@ export const AppShellSection = Html.component({
 						props: { label: "Workspace", panelOpen: model.panel, panelLabel: "Agent", agentId: "gallery-shell" },
 						onEmit: {
 							RequestedClosePanel: () => Message.ClosedPanel(),
-							ToggledSidebar: () => undefined,
-							ResizedSidebar: () => undefined,
-							ResizedPanel: () => undefined,
+							RequestedToggleSidebar: () => undefined,
+							RequestedResizeSidebar: () => undefined,
+							RequestedResizePanel: () => undefined,
 						},
 						slots: {
 							sidebar: [

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Tip, TipGroup } from "../../../../src/Tip.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	toolbar: {
@@ -15,7 +15,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	divider: { inlineSize: 1, marginInline: space.xs, backgroundColor: color.line },
@@ -52,8 +52,7 @@ export const FormattingToolbar = Html.component({
 						key: tool.id,
 						open: tip === tool.id,
 						text: tool.tip,
-						onRequestedOpen: Message.RequestedOpenTip({ id: tool.id }),
-						onRequestedClose: Message.RequestedCloseTip({ id: tool.id }),
+						onOpenChange: (open) => (open ? Message.RequestedOpenTip({ id: tool.id }) : Message.RequestedCloseTip({ id: tool.id })),
 						trigger: (tooltip) =>
 							tooltip.trigger(h.button).attrs({ type: "button", "aria-label": tool.label, ...sx(...buttonStyle({ emphasis: "ghost", iconOnly: true, size: "sm" })) }).children(
 								h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })

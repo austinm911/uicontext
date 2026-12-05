@@ -4,7 +4,7 @@ import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { ComposerEvents, ComposerLogic, ComposerMessage } from "../../src/kit/Composer.core.ts"
+import { ComposerEvents, ComposerLogic, ComposerMessage } from "../../src/Composer.core.ts"
 import { Composer } from "../../src/tui/Composer.ts"
 import { Conversation, type ConversationLine } from "../../src/tui/Conversation.ts"
 

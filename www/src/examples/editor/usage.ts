@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Block } from "../../../../src/kit/Blocks.ts"
-import { Editor } from "../../../../src/kit/Editor.ts"
+import { Block } from "../../../../src/Blocks.ts"
+import { Editor } from "../../../../src/Editor.ts"
 
 const Message = UiSchema.TaggedEnum({ EditedBody: { blocks: Schema.Array(Block) } })
 
@@ -11,13 +11,13 @@ export const PageBody = (h: Html.H<typeof Message.Type>, blocks: ReadonlyArray<B
 	Editor(h, {
 		props: { id: "page-body", label: "Page content", blocks, placeholder: "Type / for blocks" },
 		onEmit: {
-			Changed: ({ blocks }) => Message.EditedBody({ blocks }),
-			ChoseCommand: () => undefined,
-			QueriedMention: () => undefined,
+			RequestedChange: ({ blocks }) => Message.EditedBody({ blocks }),
+			RequestedChooseCommand: () => undefined,
+			RequestedQueryMention: () => undefined,
 			RequestedAction: () => undefined,
-			OpenedLink: () => undefined,
-			OpenedMention: () => undefined,
-			OpenedComment: () => undefined,
+			RequestedOpenLink: () => undefined,
+			RequestedOpenMention: () => undefined,
+			RequestedOpenComment: () => undefined,
 			Blurred: () => undefined,
 			RequestedUpload: () => undefined,
 		},

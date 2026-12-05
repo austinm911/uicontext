@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Carousel } from "../../../../src/Carousel.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { inlineSize: "min(100%, 34rem)" },
@@ -12,7 +12,7 @@ const styles = stylex.create({
 		gap: space.xs,
 		aspectRatio: "16 / 10",
 		padding: space.xl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		color: "#ffffff",
 		userSelect: "none",
 	},

@@ -258,7 +258,7 @@ export const TwoFactorSetup = Html.component({
 							h.label.attrs({ for: "two-factor-setup-code", ...sx(styles.label) }).children("Enter the 6-digit code from the app"),
 							CodeField(h, {
 								props: { id: "two-factor-setup-code", value: model.code, label: "6-digit code", invalid: problem !== undefined, ...(problem === undefined ? {} : { describedBy: "two-factor-setup-error" }) },
-								onEmit: { Changed: ({ value }) => TwoFactorSetupMessage.ChangedCode({ code: value }), Filled: ({ value }) => TwoFactorSetupMessage.FilledCode({ code: value }) },
+								onEmit: { RequestedChange: ({ value }) => TwoFactorSetupMessage.ChangedCode({ code: value }), RequestedFill: ({ value }) => TwoFactorSetupMessage.FilledCode({ code: value }) },
 							}),
 							problem !== undefined && h.p.attrs({ id: "two-factor-setup-error", role: "alert", ...sx(styles.error) }).children(problem),
 						),
@@ -367,7 +367,7 @@ export const TwoFactorChallenge = Html.component({
 									CodeField(h, {
 										key: "challenge",
 										props: { id: "two-factor-code", value: model.code, label: "6-digit code", invalid: problem !== undefined, ...(problem === undefined ? {} : { describedBy: "two-factor-code-error" }) },
-										onEmit: { Changed: ({ value }) => TwoFactorChallengeMessage.ChangedCode({ code: value }), Filled: ({ value }) => TwoFactorChallengeMessage.FilledCode({ code: value }) },
+										onEmit: { RequestedChange: ({ value }) => TwoFactorChallengeMessage.ChangedCode({ code: value }), RequestedFill: ({ value }) => TwoFactorChallengeMessage.FilledCode({ code: value }) },
 									}),
 									problem !== undefined && h.p.attrs({ id: "two-factor-code-error", role: "alert", ...sx(styles.error) }).children(problem),
 								)

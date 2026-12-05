@@ -21,17 +21,17 @@ export const hostTitles: Readonly<Record<Host, string>> = { tui: "terminal", nat
 export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	"command-menu": {
 		title: "Command Menu",
-		core: "src/kit/CommandMenu.core.ts",
+		core: "src/CommandMenu.core.ts",
 		views: { tui: ["src/tui/CommandMenu.ts"] },
 	},
 	inbox: {
 		title: "Inbox",
-		core: "src/kit/Inbox.core.ts",
+		core: "src/Inbox.core.ts",
 		views: { tui: ["src/tui/Inbox.ts"], native: ["src/native/Inbox.ts"] },
 	},
 	composer: {
 		title: "Composer",
-		core: "src/kit/Composer.core.ts",
+		core: "src/Composer.core.ts",
 		views: { tui: ["src/tui/Composer.ts", "src/tui/Conversation.ts"] },
 	},
 }

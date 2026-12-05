@@ -9,15 +9,16 @@ import { addDays, isIsoDate } from "../../../../dates/DateMath.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
 import { Input } from "../../../../FormControls.ts"
-import { Detail } from "../../../../kit/Detail.ts"
-import { Edit } from "../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { Detail } from "../../../../Detail.ts"
+import { Edit } from "../../../../Property.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { due, localDate } from "../../components/format.ts"
 import { PeopleRows, Section, TaskRows } from "../../components/Related.ts"
-import { LogTouch, Timeline } from "../../components/Timeline.ts"
+import { History, LogTouch } from "../../components/History.ts"
 import { type Company, type CrmNotFound, type CrmRefused, CrmTag, type DealDetail, dealFields, dealItem, isOpen, NewTouch, type Stage, stages, team } from "../../domain/Crm.ts"
 import { GetDeal } from "../../queries/GetDeal.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
@@ -254,8 +255,8 @@ export const DealPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: dealsHref }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
-				onInitial: () => Skeleton(h, { label: "Loading deal", shape: "text", count: 8 }),
-				onFailure: () => Empty(h, { heading: "h2", title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				onInitial: () => SkeletonList(h, { label: "Loading deal", shape: "text", count: 8 }),
+				onFailure: () => EmptyState(h, { heading: "h2", title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: dealsHref }).children("Back to deals")] }),
 				onSuccess: ({ value }) => DealView(h, value, model, today, h.props.now, companies),
 			}))),
@@ -303,7 +304,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 						h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "Next step", placeholder: "What has to happen next?", autocomplete: "off" })
 							.value(draft.text).on("input", ({ value }) => DealPageMessage.DraftedNextStep({ text: value })).on("blur", DealPageMessage.CommittedNextStep())),
 						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "next-due", props: { label: "Next step due", hideLabel: true, value: isIsoDate(draft.due) ? draft.due : null, today, min: addDays(today, -365), locale: "en-US", id: "next-step-due" },
-							onEmit: { Picked: ({ value }) => DealPageMessage.PickedNextStepDue({ due: value ?? "" }) } })),
+							onEmit: { RequestedChange: ({ value }) => DealPageMessage.PickedNextStepDue({ due: value ?? "" }) } })),
 						deal.nextStep !== null && Button(h, { size: "md" }).on("click", DealPageMessage.ClickedCompleteNextStep()).children("Done"),
 					),
 					deal.nextStep === null
@@ -318,7 +319,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 						h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "New task", placeholder: "Add a task…", autocomplete: "off" })
 							.value(model.taskTitle).on("input", ({ value }) => DealPageMessage.DraftedTask({ title: value }))),
 						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "task-due", props: { label: "Task due", hideLabel: true, value: isIsoDate(model.taskDue) ? model.taskDue : null, today, locale: "en-US", id: "deal-task-due" },
-							onEmit: { Picked: ({ value }) => DealPageMessage.DraftedTaskDue({ due: value ?? "" }) } })),
+							onEmit: { RequestedChange: ({ value }) => DealPageMessage.DraftedTaskDue({ due: value ?? "" }) } })),
 						Button(h, { type: "submit" }).children("Add"),
 					),
 					model.taskError !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.taskError),
@@ -328,9 +329,9 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 				LogTouch(h, {
 					key: `log:${model.logged}`,
 					props: { deal: deal.id, company: deal.company, people: deal.contacts, error: model.logError, busy: model.logBusy },
-					onEmit: { Submitted: ({ touch }) => DealPageMessage.SubmittedLog({ touch }) },
+					onEmit: { RequestedSubmit: ({ touch }) => DealPageMessage.SubmittedLog({ touch }) },
 				}),
-				Timeline(h, { key: "timeline", props: { label: `History of ${deal.name}`, touches, now, names } }),
+				History(h, { key: "history", props: { label: `History of ${deal.name}`, touches, now, names } }),
 			] }),
 		},
 		onEmit: { RequestedOpen: () => undefined, RequestedEdit: (e) => DealPageMessage.RequestedEdit(e), RequestedAction: () => undefined },

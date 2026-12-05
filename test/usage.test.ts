@@ -11,7 +11,7 @@ import {
 	UsageMeter,
 	usageLevel,
 	usageText,
-} from "../src/kit/Usage.ts"
+} from "../src/Usage.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 /** The editor for people who can edit; "request more" for people who can't. */

@@ -5,18 +5,19 @@ import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent_ from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, pendingOf, refusalOf, refused } from "../../../../domain/Outcome.ts"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { Composer } from "../../../../kit/Composer.ts"
-import { ComputerView } from "../../../../kit/Computer.ts"
-import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
-import { PersonaAvatar } from "../../../../kit/Persona.ts"
-import { RoutineEditor } from "../../../../kit/RoutineEditor.ts"
-import { scheduleSentence } from "../../../../kit/ScheduledTasks.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { Composer } from "../../../../Composer.ts"
+import { ComputerView } from "../../../../Computer.ts"
+import { ConversationViewport } from "../../../../ConversationViewport.ts"
+import { PersonaAvatar } from "../../../../Persona.ts"
+import { RoutineEditor } from "../../../../RoutineEditor.ts"
+import { scheduleSentence } from "../../../../ScheduledTasks.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, entryDomId } from "../../components/Conversation.ts"
 import { MemoryPanel } from "../../components/MemoryPanel.ts"
@@ -405,15 +406,15 @@ export const BotPageNoDeps = Html.component({
 		const others = bots.filter((b) => b.id !== bot.id)
 		const showPanel = model.wide && (model.panelOpen || panel._tag !== "Profile")
 		const sheetOpen = !model.wide && (model.sheetOpen || panel._tag !== "Profile")
-		const icon = (name: Parameters<typeof TemplateIcon>[1]) => TemplateIcon(h, name, 18)
+		const icon = (name: Parameters<typeof FrameIcon>[1]) => FrameIcon(h, name, 18)
 		const report = h.props.report === undefined ? undefined : reports.find((r) => r.id === h.props.report)
 		const about = model.about === null ? undefined : reports.find((r) => r.id === model.about)
 		const caption = bot.paused ? "Paused" : bot.activity !== undefined ? `${bot.activity}…` : running ? "Thinking…" : bot.role
 
 		const thread = AsyncResult.isFailure(sessionResult)
-			? Empty(h, { heading: "h2", title: "This bot isn't available", hint: "It may have been deleted." })
+			? EmptyState(h, { heading: "h2", title: "This bot isn't available", hint: "It may have been deleted." })
 			: session === undefined
-			? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
+			? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
 			: session.entries.length === 0
 			? h.div.attrs(sx(styles.hello)).children(
 				PersonaAvatar(h, { persona: bot.persona, size: "xl", state: "idle" }),
@@ -522,10 +523,10 @@ export const BotPageNoDeps = Html.component({
 							h.button.attrs({ type: "button", disabled: pendingOf(model.change) !== null ? "" : undefined, ...sx(styles.resume) }).on("click", BotPageMessage.ClickedResume()).children(`Resume ${bot.name}`),
 						),
 						about !== undefined && h.div.attrs(sx(styles.about)).children(
-							TemplateIcon(h, "chat", 14),
+							FrameIcon(h, "chat", 14),
 							h.span.attrs(sx(styles.aboutText)).children("Following up on ", h.span.attrs(sx(styles.aboutTitle)).children(about.title)),
 							h.button.attrs({ type: "button", "aria-label": "Stop following up", title: "Stop following up", ...sx(styles.iconButton) })
-								.on("click", BotPageMessage.ClickedCancelFollowUp()).children(TemplateIcon(h, "close", 14)),
+								.on("click", BotPageMessage.ClickedCancelFollowUp()).children(FrameIcon(h, "close", 14)),
 						),
 						Composer(h, {
 							key: bot.id,
@@ -536,11 +537,11 @@ export const BotPageNoDeps = Html.component({
 								mentionables: others.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
 							},
 							onEmit: {
-								Sent: ({ text, request, mentions }) => BotPageMessage.SentComposer({
+								RequestedSend: ({ text, request, mentions }) => BotPageMessage.SentComposer({
 									text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }),
 								}),
-								Attached: () => undefined,
-								RequestedStop: () => BotPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+								RequestedAttach: () => undefined,
+								RequestedStop: () => BotPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 							},
 						}),
 					),
@@ -552,7 +553,7 @@ export const BotPageNoDeps = Html.component({
 							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }),
 						h.h2.attrs(sx(styles.panelTitle)).children(panelTitle),
 						h.button.attrs({ type: "button", "aria-label": "Hide panel", title: "Hide panel", ...sx(styles.iconButton) })
-							.on("click", BotPageMessage.ClickedClosePanel()).children(TemplateIcon(h, "close", 16)),
+							.on("click", BotPageMessage.ClickedClosePanel()).children(FrameIcon(h, "close", 16)),
 					),
 					h.div.attrs(sx(styles.panelBody)).children(panelView("panel")),
 				),
@@ -562,7 +563,7 @@ export const BotPageNoDeps = Html.component({
 				open: sheetOpen,
 				side: "bottom",
 				title: panel._tag === "Profile" ? bot.name : panelTitle,
-				onRequestedClose: BotPageMessage.RequestedCloseSheet(),
+				onOpenChange: () => BotPageMessage.RequestedCloseSheet(),
 				style: styles.sheet,
 				children: sheetOpen ? [h.div.attrs(sx(styles.sheetBody)).children(panelView("sheet"))] : [],
 			}),
@@ -572,11 +573,11 @@ export const BotPageNoDeps = Html.component({
 				side: model.wide ? "end" : "bottom",
 				size: "lg",
 				title: report?.title ?? "Report",
-				onRequestedClose: BotPageMessage.RequestedCloseReport(),
+				onOpenChange: () => BotPageMessage.RequestedCloseReport(),
 				...(model.wide ? {} : { style: styles.sheet }),
 				children: h.props.report === undefined ? [] : [h.div.attrs(sx(styles.report)).children(
 					report === undefined
-						? Empty(h, { heading: "h2", title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref }).children("See all bots")] })
+						? EmptyState(h, { heading: "h2", title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref }).children("See all bots")] })
 						: ReportBody(h, { report, bot: bots.find((b) => b.id === report.bot) ?? bot, onFollowUp: BotPageMessage.ClickedFollowUp({ report: report.id }) }),
 				)],
 			}),

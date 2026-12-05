@@ -7,10 +7,10 @@ import { color, corner, elevation, motion, space, stroke } from "./tokens.stylex
 
 // Popover: the native `popover="auto"` and CSS anchor positioning. The platform gives the top layer,
 // light dismiss (Escape, a click outside, another popover opening) and focus return; the trigger is a
-// real button with `popovertarget`. The Model follows the popover through `onToggle`.
+// real button with `popovertarget`. The Model follows the popover through `onOpenChange`.
 //
 //   PopoverTrigger(h, { target: "share" }).children("Share")
-//   Popover(h, { id: "share", open: model.sharing, onToggle: (open) => Msg.ToggledShare({ open }), children: [...] })
+//   Popover(h, { id: "share", open: model.sharing, onOpenChange: (open) => Msg.ChangedShare({ open }), children: [...] })
 //
 // Anchor names are per instance, so they're runtime values: the `Anchor` mount writes them through the
 // CSSOM, which a strict CSP allows (an inline style attribute it would block). Where anchor
@@ -145,10 +145,10 @@ export const PopoverTrigger = <M>(
 export interface PopoverOptions<M, C extends View.Children<M>> {
 	/** The popover's id, which its PopoverTrigger names as `target`. */
 	readonly id: string
-	/** Whether it shows. The caller keeps it and follows `onToggle`. */
+	/** Whether it shows. The caller keeps it and follows `onOpenChange`. */
 	readonly open: boolean
 	/** the browser opened or closed it (its trigger, Escape, a click outside); the Model follows */
-	readonly onToggle: (open: boolean) => M
+	readonly onOpenChange: (open: boolean) => M
 	/** Where it opens beside its trigger; `bottom-start` by default. */
 	readonly placement?: Placement
 	/** The popover's accessible name, when its content has no heading. */
@@ -168,6 +168,6 @@ export const Popover = <M, C extends View.Children<M>>(h: Html.H<M>, options: Po
 			...sx(styles.popover, placements[options.placement ?? "bottom-start"], options.style),
 		})
 		.popover("auto", options.open)
-		.on("toggle", ({ open }) => options.onToggle(open))
+		.on("toggle", ({ open }) => options.onOpenChange(open))
 		.onMount(Anchor({ id: options.id }).pipe(Mount.map(() => Component.noop)))
 		.children(options.children)

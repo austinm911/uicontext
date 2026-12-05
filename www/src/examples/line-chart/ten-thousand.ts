@@ -16,7 +16,7 @@ export const HostMetrics = <M>(h: Html.H<M>) =>
 			format: { style: "unit", unit: "percent", digits: 1 },
 			zero: true,
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "10,000 points", description: "Two lines of 10,000 readings each. Hover and arrow keys still read every point." }

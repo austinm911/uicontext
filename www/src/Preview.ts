@@ -2,9 +2,9 @@ import { Component, UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Button } from "../../src/Button.ts"
+import { Button, buttonStyle } from "../../src/Button.ts"
 import { Toggle } from "../../src/Toggle.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../src/Dialog.ts"
+import { Dialog } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
@@ -15,7 +15,7 @@ const ControlPreview = Component.lazy("ControlPreview", () =>
 	import("./ControlPreview.ts").then(({ ControlPreview }) => ControlPreview),
 )
 const ProsePreview = Component.lazy("ProsePreview", async () => {
-	const { Prose } = await import("../../src/kit/Prose.ts")
+	const { Prose } = await import("../../src/Prose.ts")
 	return Html.component({ name: "ProsePreview", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,
@@ -90,28 +90,17 @@ export const Preview = Html.component({
 					)
 				case "dialog":
 					return row([
-						Button(h).on("click", Message.DialogChanged({ open: true })).children("Open dialog"),
 						Dialog(h, {
 							open: dialog,
-							onClose: Message.DialogChanged({ open: false }),
-							labelledBy: "preview-dialog-title",
-							describedBy: "preview-dialog-description",
+							onOpenChange: (open) => Message.DialogChanged({ open }),
+							title: "Archive this project?",
+							description: "Its workflow history will remain available.",
 							size: "sm",
-							children: [
-								h.div.attr("class", "preview-dialog").children(
-									DialogHeader(h, {
-										title: "Archive this project?",
-										titleId: "preview-dialog-title",
-										description: "Its workflow history will remain available.",
-										descriptionId: "preview-dialog-description",
-									}),
-									DialogFooter(h, [
-										Button(h, { emphasis: "outline" })
-											.on("click", Message.DialogChanged({ open: false })).children("Cancel"),
-										Button(h, { tone: "danger" })
-											.on("click", Message.DialogChanged({ open: false })).children("Archive"),
-									]),
-								),
+							trigger: (d) => d.trigger(h.button).attrs({ type: "button", ...sx(...buttonStyle()) }).children("Open dialog"),
+							children: [],
+							footer: [
+								Button(h, { emphasis: "outline" }).on("click", Message.DialogChanged({ open: false })).children("Cancel"),
+								Button(h, { tone: "danger" }).on("click", Message.DialogChanged({ open: false })).children("Archive"),
 							],
 						}),
 					])

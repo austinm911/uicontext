@@ -2,9 +2,9 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Nav, type NavItem, type NavSection } from "../../../../src/kit/Nav.ts"
+import { Nav, type NavItem, type NavSection } from "../../../../src/Nav.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { choice, color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { choice, color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.md, justifyItems: "start" },
@@ -12,7 +12,7 @@ const styles = stylex.create({
 	sidebar: {
 		inlineSize: "min(100%, 260px)",
 		paddingBlock: space.md,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.app,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
@@ -125,8 +125,8 @@ export const WorkspaceSidebar = Html.component({
 						RequestedAction: ({ id, action }) => Message.RequestedItemAction({ id, action }),
 						RequestedMove: ({ id, into, before }) => Message.RequestedMoveItem({ id, into, before }),
 						RequestedAdd: () => Message.RequestedAddPage(),
-						Expanded: () => undefined,
-						Collapsed: () => undefined,
+						RequestedExpand: () => undefined,
+						RequestedCollapse: () => undefined,
 					},
 				}),
 			),

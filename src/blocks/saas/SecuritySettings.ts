@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../Dialog.ts"
+import { Dialog } from "../../Dialog.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
-import { SettingsBody, SettingsSection } from "../../kit/Settings.ts"
+import { SettingsBody, SettingsSection } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
@@ -267,17 +267,15 @@ export const SecuritySettings = Html.component({
 				key: "security-confirm",
 				open: model.dialog !== "none",
 				alert: true,
-				labelledBy: "security-dialog-title",
-				onClose: SecuritySettingsMessage.ClosedDialog(),
+				onOpenChange: () => SecuritySettingsMessage.ClosedDialog(),
 				size: "sm",
-				children: [
-					model.dialog === "two-factor-off"
-						? DialogHeader(h, { title: "Turn off two-step verification?", titleId: "security-dialog-title", description: "Anyone with your password could sign in. Your recovery codes stop working." })
-						: DialogHeader(h, { title: `Sign out ${formatCount(others.length, "other session")}?`, titleId: "security-dialog-title", description: "Every device except this one signs out at once. Unsaved work there may be lost." }),
-					DialogFooter(h, [
-						Button(h).on("click", SecuritySettingsMessage.ClosedDialog()).children("Cancel"),
-						Button(h, { tone: "danger" }).on("click", SecuritySettingsMessage.ConfirmedDialog()).children(model.dialog === "two-factor-off" ? "Turn off" : "Sign out others"),
-					]),
+				...(model.dialog === "two-factor-off"
+					? { title: "Turn off two-step verification?", description: "Anyone with your password could sign in. Your recovery codes stop working." }
+					: { title: `Sign out ${formatCount(others.length, "other session")}?`, description: "Every device except this one signs out at once. Unsaved work there may be lost." }),
+				children: [],
+				footer: [
+					Button(h).on("click", SecuritySettingsMessage.ClosedDialog()).children("Cancel"),
+					Button(h, { tone: "danger" }).on("click", SecuritySettingsMessage.ConfirmedDialog()).children(model.dialog === "two-factor-off" ? "Turn off" : "Sign out others"),
 				],
 			}),
 		)

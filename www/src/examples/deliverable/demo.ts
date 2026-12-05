@@ -2,9 +2,9 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { DeliverableCard, DeliverableViewer } from "../../../../src/kit/Deliverable.ts"
+import { DeliverableCard, DeliverableViewer } from "../../../../src/Deliverable.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { deck } from "./files.ts"
 
 export const example = {
@@ -18,7 +18,7 @@ const Message = UiSchema.TaggedEnum({ ClickedOpen: {}, ClickedDownload: {}, Requ
 
 const styles = stylex.create({
 	frame: { display: "flex", flexDirection: "column", gap: space.lg, width: "100%" },
-	viewer: { height: 460, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	viewer: { height: 460, borderRadius: corner.card, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	tall: { height: 620 },
 	note: { margin: 0, color: color.muted },
 })

@@ -2,12 +2,12 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Channel, ChannelMessage } from "../../../../src/kit/Channel.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
-import { toggleReaction } from "../../../../src/kit/Reactions.ts"
-import { ThreadPane } from "../../../../src/kit/ThreadPane.ts"
+import { Channel, ChannelMessage } from "../../../../src/Channel.ts"
+import { Composer } from "../../../../src/Composer.ts"
+import { toggleReaction } from "../../../../src/Reactions.ts"
+import { ThreadPane } from "../../../../src/ThreadPane.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { ada, members, now } from "../_shared/team.ts"
 import { channel, thread } from "../_shared/triage.ts"
 
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	channel: { display: "grid", flexGrow: 1, minInlineSize: 0 },
@@ -117,7 +117,7 @@ export const TriageThread = Html.component({
 					composer: Composer(h, {
 						key: "reply",
 						props: { label: "Reply in thread", agentId: "thread-pane-demo:reply", placeholder: "Reply…", mentionables: members, hints: false },
-						onEmit: { Sent: ({ text }) => Message.SentReply({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+						onEmit: { RequestedSend: ({ text }) => Message.SentReply({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 					}),
 				},
 			}),

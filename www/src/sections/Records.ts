@@ -2,15 +2,15 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Calendar } from "../../../src/kit/Calendar.ts"
-import { Gallery } from "../../../src/kit/Gallery.ts"
-import { type Item, type Property, ValueView } from "../../../src/kit/Property.ts"
+import { Calendar } from "../../../src/Calendar.ts"
+import { Gallery } from "../../../src/Gallery.ts"
+import { type Item, type Property, ValueView } from "../../../src/Property.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { backlogFields, backlogRecords, customers, people, statusOptions } from "./Board.ts"
 
-// K-GALLERY and K-CALENDAR. The gallery shows a team's projects as cards with a cover, a lead, the
+// Gallery and Calendar. The gallery shows a team's projects as cards with a cover, a lead, the
 // customers they're for, a health rating and their files. The calendar shows the backlog's issues on
 // their due dates, each chip with its priority and assignee. The month is the page's (an app keeps
 // it in the URL); the calendar's own Previous, Today and Next buttons, PageUp and PageDown, and an
@@ -28,7 +28,7 @@ const styles = stylex.create({
 		maxHeight: 640,
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

@@ -78,14 +78,17 @@ export const QuickView = Html.component({
 		const out = variant !== undefined && variant.stock === 0
 		const shown = variant ?? firstInStock(p)
 		return Dialog(h, {
-			open: true, size: "lg", labelledBy: "quick-view-title", onClose: QuickViewMessage.RequestedClose(),
+			open: true, size: "lg", onOpenChange: () => QuickViewMessage.RequestedClose(),
+			// the product's own heading sits beside its picture; this names the dialog
+			title: p.title,
+			hideTitle: true,
 			children: [
 				h.div.attrs(sx(styles.body)).children(
 					Button(h, { emphasis: "ghost", iconOnly: true, size: "sm", style: styles.close }).attrs({ "aria-label": "Close" }).on("click", QuickViewMessage.RequestedClose()).children("✕"),
 					h.div.attrs(sx(styles.media)).children(ProductImage(h, { kind: p.kind, color: model.color, media: p.media, label: [p.title, model.color].filter(Boolean).join(" in ") })),
 					h.div.attrs(sx(styles.info)).children(
 						h.div.attrs(sx(styles.head)).children(
-							h.h2.attrs({ id: "quick-view-title", ...sx(styles.title) }).children(p.title),
+							h.p.attrs({ "aria-hidden": "true", ...sx(styles.title) }).children(p.title),
 							shown !== undefined && Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
 							p.reviews > 0 && Stars(h, p.rating, { count: p.reviews, id: `quick-${p.id}` }),
 						),

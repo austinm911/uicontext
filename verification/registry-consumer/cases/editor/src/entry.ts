@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { Block, paragraph, plainText } from "./ui/uicontext/components/kit/Blocks.ts"
-import { Editor } from "./ui/uicontext/components/kit/Editor.ts"
+import { Block, paragraph, plainText } from "./ui/uicontext/components/Blocks.ts"
+import { Editor } from "./ui/uicontext/components/Editor.ts"
 import "./base.css"
 
 const Message = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) } })

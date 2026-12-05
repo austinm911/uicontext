@@ -1,7 +1,7 @@
 import { ESLint } from "eslint"
 import { describe, expect, it } from "vitest"
 import { keyedChange } from "../src/Motion.ts"
-import { reducedMotion, semantic } from "../tokens/source.ts"
+import { reducedMotion, roles } from "../tokens/source.ts"
 
 // The motion tokens hold the craft rules as numbers, and the lint rules keep code on the tokens.
 
@@ -10,7 +10,7 @@ const ms = (value: string) => {
 	if (match === null) throw new Error(`Not a duration: ${value}`)
 	return Number(match[1]) * (match[2] === "s" ? 1000 : 1)
 }
-const { motion } = semantic
+const { motion } = roles
 
 describe("motion tokens", () => {
 	it("keeps interface motion under 300ms, and drawers under 500ms", () => {

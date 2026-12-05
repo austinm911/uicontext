@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { DiffSide } from "../../../../src/kit/Diff.ts"
-import { DiffReview, ReviewComment, type ReviewFile } from "../../../../src/kit/DiffReview.ts"
+import { DiffSide } from "../../../../src/Diff.ts"
+import { DiffReview, ReviewComment, type ReviewFile } from "../../../../src/DiffReview.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {

@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { AppShell } from "../../../../src/kit/AppShell.ts"
+import { AppShell } from "../../../../src/AppShell.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedCloseAgent: {},
@@ -15,9 +15,9 @@ export const Frame = (h: Html.H<typeof Message.Type>, agentOpen: boolean, sideba
 		props: { label: "Workspace", panelOpen: agentOpen, panelLabel: "Agent", sidebarWidth },
 		onEmit: {
 			RequestedClosePanel: () => Message.RequestedCloseAgent(),
-			ResizedSidebar: ({ width }) => Message.SavedSidebarWidth({ width }),
-			ResizedPanel: () => undefined,
-			ToggledSidebar: ({ collapsed }) => Message.ToggledSidebar({ collapsed }),
+			RequestedResizeSidebar: ({ width }) => Message.SavedSidebarWidth({ width }),
+			RequestedResizePanel: () => undefined,
+			RequestedToggleSidebar: ({ collapsed }) => Message.ToggledSidebar({ collapsed }),
 		},
 		slots: {
 			sidebar: h.nav.children("Inbox, Projects, Teams"),

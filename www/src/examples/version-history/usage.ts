@@ -8,6 +8,6 @@ const Message = UiSchema.TaggedEnum({ PickedVersion: { id: Schema.String }, Togg
 export const History = (h: Html.H<typeof Message.Type>, versions: ReadonlyArray<FileVersion>, now: string) =>
 	VersionHistory(h, {
 		versions, current: null, open: [], now,
-		onPick: (id) => Message.PickedVersion({ id }),
+		onCurrentChange: (id) => Message.PickedVersion({ id }),
 		onToggleRun: (first) => Message.ToggledRun({ first }),
 	})

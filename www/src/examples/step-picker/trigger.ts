@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { StepPicker } from "../../../../src/kit/StepPicker.ts"
+import { StepPicker } from "../../../../src/StepPicker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog } from "../_shared/automation.ts"
 
@@ -18,7 +18,7 @@ export const ChooseATrigger = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			StepPicker(h, {
 				props: { apps: catalog, for: "trigger", agentId: "step-picker-trigger", label: "Search triggers" },
-				onEmit: { Picked: () => undefined, RequestedClose: () => undefined },
+				onEmit: { RequestedChange: () => undefined, RequestedClose: () => undefined },
 			}),
 		),
 })

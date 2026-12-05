@@ -7,6 +7,7 @@ import * as stylex from "@stylexjs/stylex"
 export const color = stylex.defineVars({
 	app: "light-dark(#fafafa, #09090b)",
 	panel: "light-dark(#ffffff, #111113)",
+	sidebar: "light-dark(#f4f4f5, #0c0c0e)",
 	raised: "light-dark(#f7f7f8, #18181b)",
 	overlay: "light-dark(#ffffff, #18181b)",
 	hover: "light-dark(#f4f4f5, #1f1f23)",
@@ -84,55 +85,12 @@ export const space = stylex.defineVars({
 	xxl: "24px",
 })
 
-export const radius = stylex.defineVars({
-	sm: "6px",
-	md: "8px",
-	lg: "12px",
-	xl: "16px",
-	full: "9999px",
-})
-
-export const shadow = stylex.defineVars({
-	sm: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
-	md: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
-	lg: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
-})
-
-export const motion = stylex.defineVars({
-	fast: "100ms",
-	base: "150ms",
-	slow: "250ms",
-	enter: "200ms",
-	exit: "150ms",
-	drawer: "400ms",
-	move: { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
-	ease: "cubic-bezier(0.2, 0, 0, 1)",
-	easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
-	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
-	easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
-	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
-	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
-	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
-})
-
-// Design language roles: surfaces, type, strokes, corners, elevation, density, icons and motion by
-// what they are for. Every theme sets them; components read corner, elevation, stroke, density and icon.
-
-export const surface = stylex.defineVars({
-	canvas: "light-dark(#fafafa, #09090b)",
-	sidebar: "light-dark(#f4f4f5, #0c0c0e)",
-	card: "light-dark(#ffffff, #111113)",
-	elevated: "light-dark(#ffffff, #18181b)",
-	subtle: "light-dark(#f4f4f5, #1f1f23)",
-	hairline: "light-dark(#ececef, #232327)",
-	ink: "light-dark(#18181b, #fafafa)",
-	inkMuted: "light-dark(#5c5c66, #a1a1aa)",
-	accent: "light-dark(#18181b, #fafafa)",
-	accentInk: "light-dark(#ffffff, #18181b)",
-	focus: "light-dark(#71717a, #a1a1aa)",
-})
+// Design language roles: type, strokes, corners, elevation, density, icons and motion by what they
+// are for. Every theme sets them.
 
 export const signal = stylex.defineVars({
+	accent: "light-dark(#18181b, #fafafa)",
+	onAccent: "light-dark(#ffffff, #18181b)",
 	success: "light-dark(#13723a, #4ade80)",
 	warning: "light-dark(#a34a0b, #fb923c)",
 	danger: "light-dark(#c4302b, #f87171)",
@@ -238,10 +196,21 @@ export const icon = stylex.defineVars({
 	stroke: "1.5px",
 })
 
-export const tempo = stylex.defineVars({
-	curve: "cubic-bezier(0.23, 1, 0.32, 1)",
-	hover: "100ms",
+export const motion = stylex.defineVars({
+	fast: "100ms",
+	base: "150ms",
+	slow: "250ms",
+	enter: "200ms",
+	exit: "150ms",
 	menu: "160ms",
 	modal: "220ms",
-	drawer: "320ms",
+	drawer: "400ms",
+	move: { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
+	ease: "cubic-bezier(0.2, 0, 0, 1)",
+	easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
+	easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
+	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
+	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })

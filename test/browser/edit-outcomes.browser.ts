@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expect, it, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
-import { Detail } from "../../src/kit/Detail.ts"
-import { Edit, Outcome, type Item, type Property } from "../../src/kit/Property.ts"
-import { Table } from "../../src/kit/Table.ts"
+import { Detail } from "../../src/Detail.ts"
+import { Edit, Outcome, type Item, type Property } from "../../src/Property.ts"
+import { Table } from "../../src/Table.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({

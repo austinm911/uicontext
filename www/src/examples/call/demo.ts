@@ -2,15 +2,15 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Call, CallLayout } from "../../../../src/kit/Call.ts"
+import { Call, CallLayout } from "../../../../src/Call.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font } from "../../../../src/tokens.stylex.ts"
 import { callers } from "../_shared/chat-call.ts"
 import { now } from "../_shared/chat.ts"
 
 const styles = stylex.create({
 	bar: { inlineSize: "min(100%, 17rem)" },
-	stage: { blockSize: 420, inlineSize: "min(100%, 48rem)", overflow: "hidden", borderRadius: radius.lg },
+	stage: { blockSize: 420, inlineSize: "min(100%, 48rem)", overflow: "hidden", borderRadius: corner.card },
 	left: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

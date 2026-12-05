@@ -4,13 +4,13 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
 import { type FieldShortcut, View, type ViewInput, viewOf } from "../../../src/domain/Record.ts"
-import { Item, Outcome, type Property, Value } from "../../../src/kit/Property.ts"
-import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
-import { Table } from "../../../src/kit/Table.ts"
+import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
+import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
+import { Table } from "../../../src/Table.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // The Data Grid over a CRM base: five hundred companies with a field of every kind. A pretend
@@ -274,7 +274,7 @@ const styles = stylex.create({
 	frame: {
 		height: 500,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -382,7 +382,7 @@ export const TableSection = Html.component({
 							{ value: "stage", label: "Stage" },
 							{ value: "owner", label: "Owner" },
 						],
-						onPick: (group) => TableSectionMessage.ChoseTableGrouping({ group }),
+						onChange: (group) => TableSectionMessage.ChoseTableGrouping({ group }),
 					}),
 					model.view.hidden.length > 0 &&
 						Button(h, { size: "sm", emphasis: "ghost" })

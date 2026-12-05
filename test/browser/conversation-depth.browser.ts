@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { AssistantPanel } from "../../src/blocks/AssistantPanel.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { Approval, ApprovalState } from "../../src/kit/Approval.ts"
-import { Composer } from "../../src/kit/Composer.ts"
-import { ThreadPane } from "../../src/kit/ThreadPane.ts"
+import { Approval, ApprovalState } from "../../src/Approval.ts"
+import { Composer } from "../../src/Composer.ts"
+import { ThreadPane } from "../../src/ThreadPane.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The conversation pieces in a real browser: the mention typeahead, Send turning into Stop while the
@@ -41,11 +41,11 @@ const ComposerHost = Html.component({
 			Composer(h, {
 				props: { label: "Message the team", mentionables: [scout, ben, ada], running: h.props.running },
 				onEmit: {
-					Sent: ({ text, mentions }) => ComposerMessage.Sent({ text, mentions: (mentions ?? []).map((a) => a.id) }),
-					Attached: () => undefined,
+					RequestedSend: ({ text, mentions }) => ComposerMessage.Sent({ text, mentions: (mentions ?? []).map((a) => a.id) }),
+					RequestedAttach: () => undefined,
 					RequestedStop: () => ComposerMessage.Stopped(),
-					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-					Drafted: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+					RequestedDraft: () => undefined,
 				},
 			}),
 			h.output.attrs({ "data-mentions": model.mentions, "data-stops": String(model.stops) }).children(model.sent),
@@ -183,7 +183,7 @@ const ApprovalHost = Html.component({
 					choices: [{ id: "always", label: "Always allow" }, { id: "deny", label: "Deny", dismiss: true }, { id: "approve", label: "Approve", primary: true }],
 					can: ["answer"], state: model.state,
 				},
-				onEmit: { Chose: ({ choice }) => ApprovalMessage.Chose({ choice }) },
+				onEmit: { RequestedChoose: ({ choice }) => ApprovalMessage.Chose({ choice }) },
 			}),
 			h.output.children(model.chosen),
 		),
@@ -234,7 +234,7 @@ const PanelHost = Html.component({
 				},
 				onEmit: {
 					RequestedDismiss: ({ change, request }) => PanelMessage.Dismissed({ change, request }),
-					RequestedMode: () => undefined, Sent: () => undefined, RequestedStop: () => undefined, RequestedAccept: () => undefined,
+					RequestedMode: () => undefined, RequestedSend: () => undefined, RequestedStop: () => undefined, RequestedAccept: () => undefined,
 					RequestedUndo: () => undefined, RequestedAcceptAll: () => undefined, RequestedOpenTarget: () => undefined,
 				},
 			}),

@@ -247,7 +247,7 @@ export const Pricing = Html.component({
 							options: [{ value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }],
 							fullWidth: true,
 							style: styles.periodControl,
-							onPick: (value) => PricingMessage.PickedPeriod({ period: value }),
+							onChange: (value) => PricingMessage.PickedPeriod({ period: value }),
 						}),
 						saving > 0 && Badge(h, { tone: "success", pill: true }).children(`Save ${saving}% yearly`),
 					),

@@ -5,16 +5,17 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../../Dialog.ts"
+import { Dialog } from "../../../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup } from "../../../../../FormControls.ts"
 import { FieldGrid, fullRow } from "../../../../../forms/FormLayout.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { RadioGroup } from "../../../../../RadioGroup.ts"
 import { sx } from "../../../../../Sx.ts"
 import { Switch } from "../../../../../Switch.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
 import { color, font, space } from "../../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { day, Pill, type Tone } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { discountLabel, money, parseMoney, localDay } from "../../../domain/Shop.ts"
@@ -22,6 +23,7 @@ import { CartTag, type Discount, DiscountsTag, type StoreNotFound, type StoreRef
 import { ListDiscounts } from "../../../queries/ListDiscounts.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { timeZone } from "../../../../shared/clock.ts"
+import { formatNumber } from "../../../../../domain/Format.ts"
 import { RowMenu } from "../../../../shared/RowMenu.ts"
 import { SIDEBAR } from "../../../routes.ts"
 
@@ -168,9 +170,9 @@ export const DiscountsPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Discounts" }], actions: Button(h, { tone: "primary", size: "sm" }).attrs({ "data-create-discount": "" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				!AsyncResult.isSuccess(h.queries.discounts)
-					? Skeleton(h, { label: "Loading discounts", shape: "text", count: 6 })
+					? SkeletonList(h, { label: "Loading discounts", shape: "text", count: 6 })
 					: all.length === 0
-						? h.div.attrs(sx(admin.empty)).children(Empty(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] }))
+						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] }))
 						: h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Discount codes", ...sx(admin.table) }).children(
 								h.thead.children(h.tr.children(
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Code"),
@@ -186,7 +188,7 @@ export const DiscountsPageNoDeps = Html.component({
 										h.th.attrs({ scope: "row", ...sx(admin.td, styles.code) }).children(d.code),
 										h.td.attrs(sx(admin.td)).children(`${discountLabel(d)}${d.minSubtotal > 0 ? ` over ${money(d.minSubtotal)}` : ""}`),
 										h.td.attrs(sx(admin.td)).children(Pill(h, s.label, s.tone)),
-										h.td.attrs(sx(admin.td, admin.end, styles.usage, styles.hideNarrow)).children(d.usageLimit === null ? d.used.toLocaleString("en-US") : `${d.used.toLocaleString("en-US")} of ${d.usageLimit.toLocaleString("en-US")}`),
+										h.td.attrs(sx(admin.td, admin.end, styles.usage, styles.hideNarrow)).children(d.usageLimit === null ? formatNumber(d.used, "en-US") : `${formatNumber(d.used, "en-US")} of ${formatNumber(d.usageLimit, "en-US")}`),
 										h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(d.endsAt === null ? "No end" : day(`${d.endsAt.slice(0, 10)}T12:00:00Z`)),
 										h.td.attrs(sx(admin.td)).children(h.div.attrs(sx(styles.actions)).children(
 											Switch(h, { key: `active-${d.id}`, checked: d.active, ariaLabel: `${d.code} on`, onToggle: (active) => DiscountsPageMessage.ToggledActive({ id: d.id, active }) }),
@@ -198,11 +200,8 @@ export const DiscountsPageNoDeps = Html.component({
 			)),
 			CreateDialog(h, model),
 			Dialog(h, {
-				key: "delete", open: deleting !== undefined, alert: true, size: "sm", labelledBy: "delete-discount-title", onClose: DiscountsPageMessage.RequestedCloseDelete(),
-				children: [
-					DialogHeader(h, { title: `Delete ${deleting?.code ?? "this code"}?`, titleId: "delete-discount-title", description: "Shoppers can’t use it anymore. Orders that used it keep their discount." }),
-					DialogFooter(h, [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseDelete()).children("Keep it"), Button(h, { tone: "danger" }).on("click", DiscountsPageMessage.ClickedConfirmDelete()).children("Delete")]),
-				],
+				key: "delete", open: deleting !== undefined, alert: true, size: "sm", title: `Delete ${deleting?.code ?? "this code"}?`, description: "Shoppers can’t use it anymore. Orders that used it keep their discount.", onOpenChange: () => DiscountsPageMessage.RequestedCloseDelete(),
+				children: [], footer: [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseDelete()).children("Keep it"), Button(h, { tone: "danger" }).on("click", DiscountsPageMessage.ClickedConfirmDelete()).children("Delete")],
 			}),
 		)
 	},
@@ -216,10 +215,8 @@ const CreateDialog = (h: H, model: DiscountsModel) => {
 	const err = (f: keyof typeof problems) => (d?.tried === true ? problems[f] : undefined)
 	const field = (f: "code" | "value" | "min" | "limit" | "ends") => (value: string) => DiscountsPageMessage.UpdatedField({ field: f, value })
 	return Dialog(h, {
-		key: "create", open: d !== null, labelledBy: "create-discount-title", onClose: DiscountsPageMessage.RequestedCloseCreate(),
-		children: d === null ? [] : [h.form.attrs({ novalidate: "" }).on("submit", DiscountsPageMessage.SubmittedDiscount(), { preventDefault: true }).children(
-			DialogHeader(h, { title: "Create a discount", titleId: "create-discount-title" }),
-			h.div.attrs(sx(styles.body)).children(
+		key: "create", open: d !== null, onOpenChange: () => DiscountsPageMessage.RequestedCloseCreate(),
+		title: "Create a discount", onSubmit: DiscountsPageMessage.SubmittedDiscount(), children: d === null ? [] : [h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.codeRow)).children(
 					h.div.attrs(sx(styles.grow)).children(FormField(h, { id: "discount-code", label: "Code", required: true, description: "What shoppers type at the bag.", ...(err("code") === undefined ? {} : { error: err("code")! }) }, (attrs) =>
 						Input(h, { invalid: err("code") !== undefined }).attrs({ ...attrs, autocomplete: "off", spellcheck: "false", autocapitalize: "characters", placeholder: "WINTER20" }).value(d.code).on("input", ({ value }) => field("code")(value)))),
@@ -228,7 +225,7 @@ const CreateDialog = (h: H, model: DiscountsModel) => {
 				RadioGroup(h, {
 					id: "discount-kind", label: "Type", value: d.kind, orientation: "horizontal",
 					options: [{ value: "percent", label: "Percentage" }, { value: "fixed", label: "Amount off" }, { value: "shipping", label: "Free shipping" }],
-					onPick: (kind) => DiscountsPageMessage.PickedKind({ kind }),
+					onChange: (kind) => DiscountsPageMessage.PickedKind({ kind }),
 				}),
 				FieldGrid(h, [
 					d.kind !== "shipping" && FormField(h, { id: "discount-value", label: d.kind === "percent" ? "Percent off" : "Amount off", required: true, ...(err("value") === undefined ? {} : { error: err("value")! }) }, (attrs) =>
@@ -241,9 +238,7 @@ const CreateDialog = (h: H, model: DiscountsModel) => {
 						Input(h).attrs({ ...attrs, type: "date" }).value(d.ends).on("input", ({ value }) => field("ends")(value))),
 				]),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-			),
-			DialogFooter(h, [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseCreate()).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Creating…" : "Create discount")]),
-		)],
+			)], footer: [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseCreate()).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Creating…" : "Create discount")],
 	})
 }
 

@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { computeDiff, Decision, Diff } from "../../../../src/kit/Diff.ts"
+import { computeDiff, Decision, Diff } from "../../../../src/Diff.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { checkoutAfter, checkoutBefore } from "./checkout.ts"
 
@@ -42,10 +42,10 @@ export const ProposedEdit = Html.component({
 					decisions: model.decisions,
 				},
 				onEmit: {
-					Decided: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
-					DecidedAll: ({ decision }) => Message.DecidedAll({ decision }),
+					RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
+					RequestedDecideAll: ({ decision }) => Message.DecidedAll({ decision }),
 					RequestedComment: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenComment: () => undefined,
 				},
 			}),
 		),

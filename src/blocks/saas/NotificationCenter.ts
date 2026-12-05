@@ -237,7 +237,7 @@ export const NotificationCenter = Html.component({
 				placement: "bottom-end",
 				label: "Notifications",
 				style: styles.panel,
-				onToggle: (open) => NotificationCenterMessage.ToggledPanel({ open }),
+				onOpenChange: (open) => NotificationCenterMessage.ToggledPanel({ open }),
 				children: [
 					h.div.attrs(sx(styles.head)).children(
 						h.div.attrs(sx(styles.headTop)).children(
@@ -250,7 +250,7 @@ export const NotificationCenter = Html.component({
 							fullWidth: true,
 							value: tab,
 							options: [{ value: "all", label: "All" }, { value: "unread", label: unread === 0 ? "Unread" : `Unread (${unread})` }, { value: "mentions", label: "Mentions" }],
-							onPick: (tab) => NotificationCenterMessage.PickedTab({ tab }),
+							onChange: (tab) => NotificationCenterMessage.PickedTab({ tab }),
 						}),
 					),
 					h.div.attrs({ tabindex: "-1", ...sx(styles.body) }).children(

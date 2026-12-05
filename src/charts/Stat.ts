@@ -7,7 +7,7 @@ import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
 
-// K-STAT: one number that matters, how it changed, against when, and where it's heading.
+// Stat: one number that matters, how it changed, against when, and where it's heading.
 //
 //   Stat(h, { label: "Monthly recurring revenue", value: 248_120, format: { style: "currency", currency: "USD" },
 //     change: { value: 0.084, period: "vs October" }, trend: [...] })

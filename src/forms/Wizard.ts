@@ -149,7 +149,7 @@ export const FormWizard = <M, C extends View.Children<M>>(h: Html.H<M>, options:
 			current: options.at.step,
 			completed: options.at.done,
 			...(options.errors === undefined ? {} : { errors: options.errors }),
-			onSelect: options.onStep,
+			onCurrentChange: options.onStep,
 			label: "Setup steps",
 		}),
 		h.form

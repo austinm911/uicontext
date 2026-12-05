@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { type Health, healthLabel } from "../domain/Workspace.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // Small pieces the project screens share: a health badge and a short date.
 
@@ -27,5 +28,5 @@ export const HealthBadge = <M>(h: Html.H<M>, health: Health) =>
 export const shortDate = (iso: string, now?: string) => {
 	const date = new Date(`${iso.slice(0, 10)}T12:00:00.000Z`)
 	const sameYear = now === undefined || now.slice(0, 4) === iso.slice(0, 4)
-	return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
+	return formatTime(date, { locale: "en-US" }, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
 }

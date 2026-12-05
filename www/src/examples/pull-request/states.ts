@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { PullRequestCard } from "../../../../src/kit/PullRequest.ts"
+import { PullRequestCard } from "../../../../src/PullRequest.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 

@@ -5,12 +5,13 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
 import type { Item, Property } from "../../../../domain/Record.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { Timeline } from "../../../../kit/Timeline.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Timeline } from "../../../../Timeline.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { HealthBadge, shortDate } from "../../components/ProjectParts.ts"
 import { PageEvents } from "../../components/scope.ts"
@@ -109,9 +110,9 @@ export const ProjectsPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(frame.segmented) }).children(segment("list", "List"), segment("timeline", "Timeline"))] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				!loaded
-					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading projects", shape: "rows", count: 3 }))
+					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading projects", shape: "rows", count: 3 }))
 					: projects.length === 0
-						? Empty(h, { heading: "h2", title: "No projects yet", hint: "A project groups issues toward one outcome and a date." })
+						? EmptyState(h, { heading: "h2", title: "No projects yet", hint: "A project groups issues toward one outcome and a date." })
 						: model.layout === "timeline"
 							? h.div.attrs(sx(styles.timeline)).children(Timeline(h, {
 								key: "projects-timeline",

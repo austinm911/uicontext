@@ -16,7 +16,7 @@ const seats: ReadonlyArray<ChartSeries> = [
 export const SeatChanges = <M>(h: Html.H<M>) =>
 	Chart(h, {
 		props: { type: "bar", stacked: "stacked", label: "Seats added and removed per month", series: seats },
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Below zero", description: "Negative values stack down from zero, rounded at their own end." }

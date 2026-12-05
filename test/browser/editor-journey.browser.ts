@@ -3,10 +3,10 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Block, paragraph } from "../../src/kit/Blocks.ts"
-import { CommandMenu } from "../../src/kit/CommandMenu.ts"
-import { Editor } from "../../src/kit/Editor.ts"
-import { PageTitle } from "../../src/kit/PageTitle.ts"
+import { Block, paragraph } from "../../src/Blocks.ts"
+import { CommandMenu } from "../../src/CommandMenu.ts"
+import { Editor } from "../../src/Editor.ts"
+import { PageTitle } from "../../src/PageTitle.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // An editor on a page that also has a global Mod+K command menu, written in by real typing: the
@@ -25,19 +25,19 @@ const Host = Html.component({
 		h.div.children(
 			CommandMenu(h, {
 				props: { label: "Commands", commands: [{ id: "new", label: "New page" }] },
-				onEmit: { RequestedCommand: () => undefined, Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+				onEmit: { RequestedCommand: () => undefined, RequestedSearch: () => undefined, RequestedOpen: () => undefined, RequestedClose: () => undefined },
 			}),
 			Editor(h, {
 				key: "doc",
 				props: { id: "doc", label: "Page", blocks: model.blocks },
 				onEmit: {
-					Changed: ({ blocks }) => HostMessage.Edited({ blocks }),
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},
@@ -133,13 +133,13 @@ const TitledHost = Html.component({
 				key: "body",
 				props: { id: "plan-body", label: "Page", blocks: model.blocks, pageTitle: "plan" },
 				onEmit: {
-					Changed: ({ blocks }) => HostMessage.Edited({ blocks }),
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { commands, page, userEvent } from "vitest/browser"
-import { Nav, NavItem } from "../../src/kit/Nav.ts"
+import { Nav, NavItem } from "../../src/Nav.ts"
 import { find, mount, until } from "./harness.ts"
 
 // K-NAV in a real browser: a mouse drag puts an item before another or inside it, and an item moved
@@ -54,8 +54,8 @@ const Host = Html.component({
 					RequestedAction: () => undefined,
 					RequestedAdd: () => undefined,
 					RequestedMove: ({ id, into, before }) => HostMessage.Moved({ id, into, before }),
-					Expanded: () => undefined,
-					Collapsed: () => undefined,
+					RequestedExpand: () => undefined,
+					RequestedCollapse: () => undefined,
 				},
 			}),
 			h.output.children(model.moves.join(" ")),
@@ -198,8 +198,8 @@ const ActionsHost = Html.component({
 					RequestedAction: ({ action }) => ActionsMessage.Heard({ event: `action:${action}` }),
 					RequestedAdd: () => undefined,
 					RequestedMove: () => undefined,
-					Expanded: () => undefined,
-					Collapsed: () => undefined,
+					RequestedExpand: () => undefined,
+					RequestedCollapse: () => undefined,
 				},
 			}),
 			h.output.children(model.heard.join(" ")),

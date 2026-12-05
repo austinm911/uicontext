@@ -3,7 +3,7 @@ import { BrowserHost, Html } from "effect/ui/html"
 import { Menu } from "effect/ui/kit"
 import { Effect, Layer, Schema } from "effect"
 import { Dialog } from "./ui/uicontext/components/Dialog.ts"
-import { Detail } from "./ui/uicontext/components/kit/Detail.ts"
+import { Detail } from "./ui/uicontext/components/Detail.ts"
 import "./base.css"
 
 const parameters = new URLSearchParams(location.search)

@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect"
 import { describe, expect, it } from "vitest"
-import { parseSearchQuery } from "../../src/kit/Search.ts"
+import { parseSearchQuery } from "../../src/Search.ts"
 import { Chat, ChatFixture } from "../../src/templates/team-chat/services/Chat.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 

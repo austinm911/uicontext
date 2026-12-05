@@ -3,11 +3,11 @@ import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
-import { Comments, CommentThread } from "../../../src/kit/Comments.ts"
+import { Comments, CommentThread } from "../../../src/Comments.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-COMMENTS: a discussion on an issue, a quoted inline discussion, and a resolved one. A pretend
+// Comments: a discussion on an issue, a quoted inline discussion, and a resolved one. A pretend
 // server posts after a moment and refuses a comment containing "secret"; mentioning Scout makes the
 // agent reply, streaming, until it finishes or is stopped.
 

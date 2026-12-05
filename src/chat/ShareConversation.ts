@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { CopyButton } from "../CopyButton.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../Dialog.ts"
+import { Dialog, DialogBody } from "../Dialog.ts"
 import { formatCount } from "../domain/Format.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
@@ -128,21 +128,13 @@ export const ShareConversation = Html.component({
 		const { open, title, messages, link, now } = h.props
 		const busy = h.props.busy === true
 		const since = link === null ? 0 : Math.max(0, messages - link.messages)
-		const titleId = h.id("title")
-		const descriptionId = h.id("description")
 		return Dialog(h, {
 			open,
-			onClose: ShareConversationMessage.ClickedClose(),
-			labelledBy: titleId,
-			describedBy: descriptionId,
+			onOpenChange: () => ShareConversationMessage.ClickedClose(),
+			title: "Share chat",
+			description: "Anyone with the link can read this chat as it is now. Messages you send later stay private.",
 			size: "sm",
 			children: [
-				DialogHeader(h, {
-					title: "Share chat",
-					titleId,
-					description: "Anyone with the link can read this chat as it is now. Messages you send later stay private.",
-					descriptionId,
-				}),
 				DialogBody(h, [h.div.attrs(sx(styles.body)).children(
 					h.div.attrs(sx(styles.preview)).children(
 						h.p.attrs(sx(styles.previewTitle)).children(title),
@@ -166,14 +158,14 @@ export const ShareConversation = Html.component({
 							h.p.key("note").attrs(sx(styles.note)).children(link.showName ? "The shared chat shows your name." : "The shared chat doesn't show your name."),
 						],
 				)]),
-				DialogFooter(h, [
-					link !== null && Button(h, { emphasis: "ghost", tone: "danger" }).disabled(busy).on("click", ShareConversationMessage.ClickedDelete()).children("Delete link"),
-					h.span.attrs(sx(styles.spacer)),
-					busy && h.span.attrs({ role: "status", ...sx(styles.busy) }).children("Saving…"),
-					link === null
-						? Button(h, { tone: "primary" }).disabled(busy).on("click", ShareConversationMessage.ClickedCreate()).children("Create link")
-						: Button(h, {}).on("click", ShareConversationMessage.ClickedClose()).children("Done"),
-				]),
+			],
+			footer: [
+				link !== null && Button(h, { emphasis: "ghost", tone: "danger" }).disabled(busy).on("click", ShareConversationMessage.ClickedDelete()).children("Delete link"),
+				h.span.attrs(sx(styles.spacer)),
+				busy && h.span.attrs({ role: "status", ...sx(styles.busy) }).children("Saving…"),
+				link === null
+					? Button(h, { tone: "primary" }).disabled(busy).on("click", ShareConversationMessage.ClickedCreate()).children("Create link")
+					: Button(h, {}).on("click", ShareConversationMessage.ClickedClose()).children("Done"),
 			],
 		})
 	},

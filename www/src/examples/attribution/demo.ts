@@ -1,9 +1,9 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { AiMark, Attribution } from "../../../../src/kit/Attribution.ts"
+import { AiMark, Attribution } from "../../../../src/Attribution.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { ada, ben, scout } from "../_shared/team.ts"
 
 // Under each outward action: who did it, for whom, how it came in and who approved it.
@@ -14,7 +14,7 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.xs,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

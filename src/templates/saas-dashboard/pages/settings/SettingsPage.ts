@@ -8,11 +8,11 @@ import { NotificationSettings } from "../../../../blocks/saas/NotificationSettin
 import { ProfileSettings } from "../../../../blocks/saas/ProfileSettings.ts"
 import { TeamSettings } from "../../../../blocks/saas/TeamSettings.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Skeleton } from "../../../../kit/States.ts"
-import { Tabs } from "../../../../kit/Tabs.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
-import { frame } from "../../../shared/Frame.ts"
+import { frame } from "../../../../AppFrame.ts"
 import { me, SettingsTag } from "../../domain/Dashboard.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { DashboardRoute } from "../../routes.ts"
@@ -137,7 +137,7 @@ export const SettingsPageNoDeps = Html.component({
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "profile"
 		const result = h.queries.settings
 		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading settings", shape: "rows", count: 5 })
+			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
 			const s = result.value
 			switch (value) {
 				case "profile": return ProfileSettings(h, {
@@ -185,7 +185,7 @@ export const SettingsPageNoDeps = Html.component({
 				label: "Settings",
 				value: tab,
 				items: [{ value: "profile", label: "Profile" }, { value: "notifications", label: "Notifications" }, { value: "team", label: "Team" }],
-				onSelect: (tab) => SettingsPageMessage.SelectedTab({ tab }),
+				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),
 		)

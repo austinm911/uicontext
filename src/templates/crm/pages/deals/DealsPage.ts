@@ -10,13 +10,13 @@ import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, type SavedView, Value, View } from "../../../../domain/Record.ts"
 import { Input } from "../../../../FormControls.ts"
-import { filterItems, ViewToolbar } from "../../../../kit/Filter.ts"
-import { Edit } from "../../../../kit/Property.ts"
-import { Table } from "../../../../kit/Table.ts"
+import { filterItems, ViewToolbar } from "../../../../Filter.ts"
+import { Edit } from "../../../../Property.ts"
+import { Table } from "../../../../Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { toCsv } from "../../components/csv.ts"
 import { localDate, moneyShort } from "../../components/format.ts"
 import { NewDealDialog } from "../../components/NewDeal.ts"
@@ -221,9 +221,9 @@ export const DealsPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search deals", placeholder: "Search deals…" })
 						.value(model.query).on("input", ({ value }) => DealsPageMessage.SearchedDeals({ query: value }))),
 					Button(h, { size: "sm" }).attrs({ "aria-label": "Export CSV", title: "Download what’s shown as CSV" }).on("click", DealsPageMessage.ClickedExport())
-						.children(TemplateIcon(h, "download"), h.span.attrs(sx(styles.label)).children("Export")),
+						.children(FrameIcon(h, "download"), h.span.attrs(sx(styles.label)).children("Export")),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New deal" }).on("click", DealsPageMessage.RequestedNewDeal())
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New deal")),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New deal")),
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.toolbar)).children(ViewToolbar(h, {
@@ -231,7 +231,7 @@ export const DealsPageNoDeps = Html.component({
 					count: { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
-					SelectedView: ({ view }) => DealsPageMessage.SelectedView({ view }),
+					RequestedSelectView: ({ view }) => DealsPageMessage.SelectedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => DealsPageMessage.RequestedSaveView({ view, label, config }),
 					RequestedDeleteView: ({ view }) => DealsPageMessage.RequestedDeleteView({ view }),
 					RequestedRenameView: ({ view: id, label }) => {
@@ -246,7 +246,7 @@ export const DealsPageNoDeps = Html.component({
 				DateRangePicker(h, {
 					props: { label: "Close date", hideLabel: true, value: model.range, today, locale: "en-US", placeholder: "Any close date",
 						presets: ["this-month", "last-month", "this-quarter", "last-quarter", "last-30"] },
-					onEmit: { Picked: ({ value }) => DealsPageMessage.PickedRange({ range: value }) },
+					onEmit: { RequestedChange: ({ value }) => DealsPageMessage.PickedRange({ range: value }) },
 				}),
 				model.range !== null && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Clear close dates ${formatRange(model.range, "en-US")}` })
 					.on("click", DealsPageMessage.ClearedRange()).children("Clear"),
@@ -283,7 +283,7 @@ export const DealsPageNoDeps = Html.component({
 			creating !== null && NewDealDialog(h, {
 				key: `new-deal:${creating.key}`,
 				props: { stage: "lead", companies: companies.map((c) => ({ id: c.id, name: c.name })), closeDate: addDays(today, 30), today, owner: me.id, error: creating.error, busy: creating.busy },
-				onEmit: { Submitted: ({ deal }) => DealsPageMessage.SubmittedNewDeal({ deal }), RequestedClose: () => DealsPageMessage.ClosedNewDeal() },
+				onEmit: { RequestedSubmit: ({ deal }) => DealsPageMessage.SubmittedNewDeal({ deal }), RequestedClose: () => DealsPageMessage.ClosedNewDeal() },
 			}),
 		)
 	},

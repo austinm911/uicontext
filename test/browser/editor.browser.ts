@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Block, paragraph, plainText } from "../../src/kit/Blocks.ts"
-import { Editor, EditorChangeToken } from "../../src/kit/Editor.ts"
+import { Block, paragraph, plainText } from "../../src/Blocks.ts"
+import { Editor, EditorChangeToken } from "../../src/Editor.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // K-EDITOR in a real browser: pasted HTML comes in as blocks with nothing of its markup, and undo and
@@ -36,13 +36,13 @@ const Host = Html.component({
 				key: "doc",
 				props: { id: "doc", label: "Page", blocks: model.blocks },
 				onEmit: {
-					Changed: ({ blocks }) => HostMessage.Edited({ blocks }),
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},
@@ -129,13 +129,13 @@ const RevisionsHost = Html.component({
 					},
 				},
 				onEmit: {
-					Changed: ({ blocks, change }) => RevisionsMessage.Edited({ blocks, change }),
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: ({ blocks, change }) => RevisionsMessage.Edited({ blocks, change }),
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Rating } from "../../../../src/domain/Chat.ts"
-import { type MessageAction, type ConversationMessage, ConversationView } from "../../../../src/kit/Conversation.ts"
+import { type MessageAction, type ConversationMessage, ConversationView } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {

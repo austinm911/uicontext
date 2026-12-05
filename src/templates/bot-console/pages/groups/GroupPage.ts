@@ -5,12 +5,13 @@ import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent_ from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { Composer } from "../../../../kit/Composer.ts"
-import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
-import { PersonaAvatar } from "../../../../kit/Persona.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { Thinking } from "../../../../kit/Stream.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { Composer } from "../../../../Composer.ts"
+import { ConversationViewport } from "../../../../ConversationViewport.ts"
+import { PersonaAvatar } from "../../../../Persona.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Thinking } from "../../../../Stream.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Conversation } from "../../components/Conversation.ts"
@@ -132,9 +133,9 @@ export const GroupPageNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.thread)).children(
 				AsyncResult.isFailure(result)
-					? Empty(h, { heading: "h2", title: "This group is gone", hint: "It may have been deleted." })
+					? EmptyState(h, { heading: "h2", title: "This group is gone", hint: "It may have been deleted." })
 					: session === undefined
-					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
+					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
 					: ConversationViewport(h, {
 						key: group.id,
 						props: { label: group.name, latest: [...session.entries].reverse().find((e) => e._tag === "Person")?.id ?? "" },
@@ -161,8 +162,8 @@ export const GroupPageNoDeps = Html.component({
 						mentionables: bots.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
 					},
 					onEmit: {
-						Sent: ({ text, request, mentions }) => GroupPageMessage.SentComposer({ text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }) }),
-						Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+						RequestedSend: ({ text, request, mentions }) => GroupPageMessage.SentComposer({ text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }) }),
+						RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 					},
 				}),
 				h.p.attrs(sx(styles.hint)).children("Type @ to ask a bot. A bot that isn't here joins when you mention it."),

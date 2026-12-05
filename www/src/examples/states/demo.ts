@@ -3,10 +3,11 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { Empty, ErrorBanner, Skeleton } from "../../../../src/kit/States.ts"
+import { EmptyState, ErrorBanner } from "../../../../src/States.ts"
+import { SkeletonList } from "../../../../src/Skeleton.ts"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" },
@@ -14,7 +15,7 @@ const styles = stylex.create({
 	panel: {
 		minBlockSize: 200,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},
@@ -69,13 +70,13 @@ export const RunStates = Html.component({
 					{ value: "failed", label: "Failed" },
 					{ value: "refused", label: "No access" },
 				],
-				onPick: (value) => Message.PickedState({ state: value === "loading" || value === "failed" || value === "refused" ? value : "empty" }),
+				onChange: (value) => Message.PickedState({ state: value === "loading" || value === "failed" || value === "refused" ? value : "empty" }),
 			}),
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
 				state === "loading"
-					? Skeleton(h, { label: "Loading runs", shape: "rows", count: 4 })
+					? SkeletonList(h, { label: "Loading runs", shape: "rows", count: 4 })
 					: state === "empty"
-						? Empty(h, {
+						? EmptyState(h, {
 								icon: "↻",
 								title: "No runs yet",
 								hint: "Runs show here once Invoice sync is triggered. Run it now to see one.",
@@ -93,4 +94,4 @@ export const RunStates = Html.component({
 		),
 })
 
-export const example = { title: "Loading, empty, failed and no access", uses: "segmented-control" }
+export const example = { title: "Loading, empty, failed and no access", uses: "segmented-control skeleton" }

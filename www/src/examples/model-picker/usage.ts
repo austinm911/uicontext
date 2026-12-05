@@ -11,7 +11,7 @@ export const ChatModelPicker = (h: Html.H<typeof Message.Type>, models: Readonly
 	ModelPicker(h, {
 		props: { models, value: chat, defaultModel: fallback },
 		onEmit: {
-			Picked: ({ model }) => Message.PickedModel({ model }),
+			RequestedChange: ({ model }) => Message.PickedModel({ model }),
 			RequestedDefault: ({ model }) => Message.SavedDefaultModel({ model }),
 		},
 	})

@@ -5,7 +5,7 @@ import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
 import { type FormConfig, type Property, Value } from "../../src/domain/Record.ts"
-import { FormView } from "../../src/kit/FormView.ts"
+import { FormView } from "../../src/FormView.ts"
 import { find, mount, until } from "./harness.ts"
 
 const fields: ReadonlyArray<Property> = [

@@ -2,7 +2,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
-import { StepPicker } from "../../../../src/kit/StepPicker.ts"
+import { StepPicker } from "../../../../src/StepPicker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { catalog } from "../_shared/automation.ts"
@@ -31,7 +31,7 @@ export const AddAStep = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			StepPicker(h, {
 				props: { apps: catalog, for: "action", recent: ["chat", "crm"], agentId: "step-picker-demo" },
-				onEmit: { Picked: ({ app, event }) => Message.Picked({ app, event }), RequestedClose: () => Message.Closed() },
+				onEmit: { RequestedChange: ({ app, event }) => Message.Picked({ app, event }), RequestedClose: () => Message.Closed() },
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.picked) }).children(picked === null ? "Search “send”, or open an app." : `Chose ${picked}`),
 		),

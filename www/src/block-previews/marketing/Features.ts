@@ -93,7 +93,7 @@ export const FeatureTabsPreview = Html.component({
 			title: "See it before you sign up",
 			lede: "Issues, automations, reports and the agent, each doing its job on one team’s work.",
 			value: tab,
-			onSelect: (value) => Message.SelectedTab({ value }),
+			onChange: (value) => Message.SelectedTab({ value }),
 			tabs: [
 				{ value: "issues", label: "Issues", icon: "list", title: "Triage without losing your place", body: "Filter the list, open an issue beside it, change its status, and move to the next one.", action: { label: "Read the issues guide", href: "#issues" }, media: issues(h) },
 				{ value: "automations", label: "Automations", icon: "bolt", title: "Runs you can read and replay", body: "Every step’s input and output, the error in plain words, and a replay from the failed step.", media: runs(h) },

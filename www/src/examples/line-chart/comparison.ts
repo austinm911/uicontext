@@ -13,7 +13,7 @@ export const RevenueComparison = <M>(h: Html.H<M>) =>
 			format: { style: "currency", currency: "USD", digits: 0 },
 			markers: true,
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Against last year", description: "A dashed, gray comparison series, with a marker on every month." }

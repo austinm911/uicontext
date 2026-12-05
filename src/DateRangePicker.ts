@@ -39,7 +39,7 @@ import {
 //
 //   DateRangePicker(h, {
 //     props: { label: "Period", value: model.range, today: model.today, offerCompare: true, compare: model.compare },
-//     onEmit: { Picked: ({ value, compare }) => Msg.PickedPeriod({ value, compare: compare !== null }) },
+//     onEmit: { RequestedChange: ({ value, compare }) => Msg.PickedPeriod({ value, compare: compare !== null }) },
 //   })
 
 const phone = "@media (max-width: 640px)"
@@ -228,7 +228,7 @@ export const DateRangePickerEvents = UiSchema.TaggedEnum({
 	 * a range was applied: store `value`, and pass `compare !== null` back as `compare`; `preset` is
 	 * the preset it came from, and `compare` the period to compare with
 	 */
-	Picked: { value: DateRange, preset: Schema.NullOr(RangePresetId), compare: Schema.NullOr(DateRange) },
+	RequestedChange: { value: DateRange, preset: Schema.NullOr(RangePresetId), compare: Schema.NullOr(DateRange) },
 })
 
 const idOf = (props: DateRangePickerProps) => props.id ?? `range-${props.label.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
@@ -286,7 +286,7 @@ export const DateRangePicker = Html.component({
 		const apply = (value: DateRange, compare: boolean) => {
 			const preset = presetOf(value, p.today)?.id ?? null
 			return $.evolve({ open: false, draft: null, compare })
-				.emit(DateRangePickerEvents.Picked({ value, preset, compare: compare ? previousPeriod(value) : null }))
+				.emit(DateRangePickerEvents.RequestedChange({ value, preset, compare: compare ? previousPeriod(value) : null }))
 		}
 		const firstMonth = (range: DateRange | null) => {
 			// the end's month on the right, so a period that ends today shows today

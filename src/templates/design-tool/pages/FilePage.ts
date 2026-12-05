@@ -18,8 +18,8 @@ import { VersionHistory } from "../../../canvas/VersionHistory.ts"
 import { CanvasMode, CanvasTool, CanvasViewport, CanvasViewportEvents, framePresets } from "../../../canvas/Viewport.ts"
 import { Badge } from "../../../Badge.ts"
 import { Avatar } from "../../../Glyph.ts"
-import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
-import { makeRequestNonce } from "../../../kit/RequestNonce.ts"
+import { Comments, CommentsEvents } from "../../../Comments.ts"
+import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
@@ -35,6 +35,7 @@ import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The design editor for one file: pages, layers, assets and the agent on the left, the canvas with
 // its toolbar and the agent's prompt bar in the middle, and the properties panel on the right, which
@@ -328,7 +329,7 @@ const suggestions = ["A settings screen", "Onboarding for the habit app", "A pay
 /** "Worked for 5s": presence ticks are 400ms apart. */
 const workedFor = (run: AgentRun, tick: number) => {
 	const seconds = Math.max(1, Math.round(((run.ended ?? tick) - run.started) * 0.4))
-	return `${new Intl.NumberFormat("en-US").format(seconds)}s`
+	return `${formatNumber(seconds, "en-US")}s`
 }
 
 /**
@@ -704,7 +705,7 @@ export const FilePageNoDeps = Html.component({
 					}
 					case "MovedPointer":
 					case "LeftPointer":
-					case "MovedCamera":
+					case "RequestedMoveCamera":
 						return $.set(m)
 					case "RequestedSelect":
 						return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids }, openPaint: null })
@@ -1161,10 +1162,10 @@ export const FilePageNoDeps = Html.component({
 			h.div.attrs(sx(styles.tabs)).children(SegmentedControl(h, {
 				key: "left-tab", label: "Left panel", size: "sm", fullWidth: true, value: m.left,
 				options: [{ value: "layers", label: "Layers" }, { value: "assets", label: "Assets" }, { value: "agent", label: "Agent" }],
-				onPick: (tab) => FilePageMessage.PickedLeftTab({ tab: tab === "assets" ? "assets" : tab === "agent" ? "agent" : "layers" }),
+				onChange: (tab) => FilePageMessage.PickedLeftTab({ tab: tab === "assets" ? "assets" : tab === "agent" ? "agent" : "layers" }),
 			})),
 			m.left === "layers" && m.mode === "inspect" && h.section.key("ready").attrs({ "aria-label": "Ready for dev", ...sx(styles.pages) }).children(
-				h.p.attrs(sx(styles.sectionLabel)).children(`Ready for dev · ${new Intl.NumberFormat("en-US").format(devFrames.filter((d) => d.status === "ready").length)}`),
+				h.p.attrs(sx(styles.sectionLabel)).children(`Ready for dev · ${formatNumber(devFrames.filter((d) => d.status === "ready").length, "en-US")}`),
 				devFrames.length === 0
 					? h.p.attrs(sx(styles.panelHint)).children("Select a frame and mark it ready, so developers know what to build.")
 					: devFrames.map((d) => h.button.key(d.shape.id).attrs({ type: "button", ...sx(styles.devRow) }).on("click", FilePageMessage.ClickedAsset({ id: d.shape.id })).children(
@@ -1201,7 +1202,7 @@ export const FilePageNoDeps = Html.component({
 							)
 						}),
 					h.p.attrs(sx(styles.sectionLabel)).children("Color"),
-					SegmentedControl(h, { key: "token-mode", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onPick: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
+					SegmentedControl(h, { key: "token-mode", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onChange: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
 					file.colors.map((t) => h.div.key(t.name).attrs(sx(styles.token)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip, dyn.fill(t[m.tokenMode])) }), h.span.children(t.name), h.span.attrs(sx(styles.tokenValue)).children(t[m.tokenMode]),
 					)),
@@ -1278,7 +1279,7 @@ export const FilePageNoDeps = Html.component({
 					),
 					h.div.key("mode").attrs(sx(styles.group)).children(
 						h.h3.attrs(sx(styles.groupTitle)).children("Token mode"),
-						SegmentedControl(h, { key: "token-mode-right", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onPick: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
+						SegmentedControl(h, { key: "token-mode-right", label: "Token mode", size: "sm", fullWidth: true, value: m.tokenMode, options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }], onChange: (mode) => FilePageMessage.PickedTokenMode({ mode: mode === "dark" ? "dark" : "light" }) }),
 					),
 				]
 			}
@@ -1303,7 +1304,7 @@ export const FilePageNoDeps = Html.component({
 			!phone && h.div.attrs(sx(styles.rightHead)).children(SegmentedControl(h, {
 				key: "right-tab", label: "Right panel", size: "sm", fullWidth: true, value: m.right,
 				options: [{ value: "design", label: "Properties" }, { value: "comments", label: "Comments" }, { value: "history", label: "History" }],
-				onPick: (tab) => FilePageMessage.PickedRightTab({ tab: tab === "comments" ? "comments" : tab === "history" ? "history" : "design" }),
+				onChange: (tab) => FilePageMessage.PickedRightTab({ tab: tab === "comments" ? "comments" : tab === "history" ? "history" : "design" }),
 			})),
 			m.right === "design" && designPanel(),
 			m.right === "comments" && [
@@ -1345,7 +1346,7 @@ export const FilePageNoDeps = Html.component({
 					current: m.viewing,
 					open: m.openRuns,
 					now: p.now,
-					onPick: (id) => FilePageMessage.PickedVersion({ id }),
+					onCurrentChange: (id) => FilePageMessage.PickedVersion({ id }),
 					onToggleRun: (first) => FilePageMessage.ToggledVersionRun({ first }),
 					...(!phone && { onRestore: (id: string) => FilePageMessage.ClickedRestore({ id }) }),
 				}),
@@ -1370,7 +1371,7 @@ export const FilePageNoDeps = Html.component({
 							...(m.layout !== "desktop" ? [{ _tag: "Separator" as const }, { _tag: "Radio" as const, group: "page", label: "Pages", value: m.page, options: m.pages.map((pg) => ({ value: pg.id, label: pg.name })) }] : []),
 						],
 					},
-					onEmit: (event) => (event._tag === "Picked" ? FilePageMessage.PickedFileMenu({ value: event.value }) : event._tag === "PickedRadio" ? FilePageMessage.PickedPage({ page: event.value }) : undefined),
+					onEmit: (event) => (event._tag === "RequestedPick" ? FilePageMessage.PickedFileMenu({ value: event.value }) : event._tag === "RequestedPickRadio" ? FilePageMessage.PickedPage({ page: event.value }) : undefined),
 				}),
 				h.div.attrs(sx(styles.file)).children(
 					h.span.attrs(sx(styles.fileName)).children(file.name),
@@ -1378,7 +1379,7 @@ export const FilePageNoDeps = Html.component({
 				),
 				h.div.attrs(sx(styles.spacer)),
 				// on a tablet the toolbar keeps its tools, and the mode moves up here
-				m.layout === "tablet" && SegmentedControl(h, { key: "mode-top", label: "Mode", size: "sm", value: m.mode, options: [{ value: "design", label: "Design" }, { value: "prototype", label: "Prototype" }, { value: "inspect", label: "Inspect" }], onPick: (mode) => FilePageMessage.PickedMode({ mode: mode === "prototype" ? "prototype" : mode === "inspect" ? "inspect" : "design" }) }),
+				m.layout === "tablet" && SegmentedControl(h, { key: "mode-top", label: "Mode", size: "sm", value: m.mode, options: [{ value: "design", label: "Design" }, { value: "prototype", label: "Prototype" }, { value: "inspect", label: "Inspect" }], onChange: (mode) => FilePageMessage.PickedMode({ mode: mode === "prototype" ? "prototype" : mode === "inspect" ? "inspect" : "design" }) }),
 				h.div.attrs({ role: "group", "aria-label": "People in this file", ...sx(styles.faces) }).children(
 					[...file.collaborators, file.me].map((c) => h.span.key(c.id).attrs({ title: c.name, ...sx(styles.face) }).children(Avatar(h, { id: c.id, name: c.name }, 24))),
 				),
@@ -1564,10 +1565,10 @@ const agentStyles = stylex.create({
 const runStatus = (run: AgentRun, tick: number) => {
 	if (run.status === "working") {
 		const building = run.frames.find((f) => f.id === run.building)
-		if (building !== undefined) return `Drawing ${building.name} · ${new Intl.NumberFormat("en-US").format(run.layers)} ${run.layers === 1 ? "layer" : "layers"}`
+		if (building !== undefined) return `Drawing ${building.name} · ${formatNumber(run.layers, "en-US")} ${run.layers === 1 ? "layer" : "layers"}`
 		return run.frames.length > 0 ? `Placing ${run.frames.length} frames` : run.log[run.log.length - 1] ?? "Thinking"
 	}
-	const frames = run.frames.length === 1 ? "1 frame" : `${new Intl.NumberFormat("en-US").format(run.frames.length)} frames`
+	const frames = run.frames.length === 1 ? "1 frame" : `${formatNumber(run.frames.length, "en-US")} frames`
 	return run.status === "stopped" ? `Stopped after ${workedFor(run, tick)} · ${frames}` : `Worked for ${workedFor(run, tick)} · ${frames}`
 }
 

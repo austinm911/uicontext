@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { posix } from "node:path"
 import { describe, expect, it } from "vitest"
-import { catalog } from "../scripts/catalog.ts"
+import { catalog, whenInstead } from "../scripts/catalog.ts"
+import { splitUsage } from "../www/src/exampleText.ts"
 import { exampleMetaOf } from "../www/examples.plugin.ts"
 
 // The docs find examples by folder (www/src/examples/<slug>/), so a misnamed folder or file would
@@ -60,5 +61,26 @@ describe("example folders", () => {
 		expect(meta).toEqual({ example: { title: "Sizes", description: "Small and large", order: 2, stage: "fill" }, imports: ["../_shared/issues.ts", "./rows.ts"] })
 		expect(() => exampleMetaOf('export const example = { title: "A", color: "red" }', "a.ts")).toThrow(/doesn't take color/u)
 		expect(() => exampleMetaOf("export const example = { order: 1 }", "a.ts")).toThrow(/title/u)
+	})
+})
+
+describe("the catalog", () => {
+	it("keeps about a dozen groups", () => {
+		expect(Object.keys(catalog).length).toBeLessThanOrEqual(13)
+	})
+
+	it("names, for every piece, the piece to use instead and when", () => {
+		for (const slug of slugs) {
+			const entry = whenInstead[slug]
+			expect(entry, `${slug} has no whenInstead`).toBeDefined()
+			expect(slugs.has(entry![0]), `${slug} points at ${entry![0]}`).toBe(true)
+		}
+	})
+
+	it("keeps each usage short: the snippet under its imports fits in 30 lines", () => {
+		for (const folder of folders.filter((name) => existsSync(posix.join(root, name, "usage.ts")))) {
+			const { snippet } = splitUsage(readFileSync(posix.join(root, folder, "usage.ts"), "utf8"))
+			expect(snippet.split("\n").length, `examples/${folder}/usage.ts`).toBeLessThanOrEqual(30)
+		}
 	})
 })

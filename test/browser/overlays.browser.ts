@@ -27,8 +27,7 @@ const SheetHost = Html.component({
 			Sheet(h, {
 				open: model.open,
 				title: "Filters",
-				onRequestedOpen: SheetMessage.RequestedOpen(),
-				onRequestedClose: SheetMessage.RequestedClose(),
+				onOpenChange: (open) => (open ? SheetMessage.RequestedOpen() : SheetMessage.RequestedClose()),
 				trigger: (sheet) => sheet.trigger(h.button).attr("id", "open-filters").children("Filters"),
 				children: [h.input.attrs({ id: "assignee", "aria-label": "Assignee" })],
 				footer: [h.button.attr("id", "apply").children("Apply")],

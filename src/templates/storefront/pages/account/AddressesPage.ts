@@ -5,9 +5,9 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog } from "../../../../Dialog.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -129,7 +129,7 @@ export const AddressesPageNoDeps = Html.component({
 			),
 			AsyncResult.isSuccess(h.queries.addresses)
 				? addresses.length === 0
-					? Empty(h, { heading: "h3", title: "No saved addresses", hint: "Save one to check out faster next time.", actions: [Button(h, { tone: "primary" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address")] })
+					? EmptyState(h, { heading: "h3", title: "No saved addresses", hint: "Save one to check out faster next time.", actions: [Button(h, { tone: "primary" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address")] })
 					: h.ul.key("list").attrs({ "aria-label": "Saved addresses", ...sx(styles.list) }).children(addresses.map((a) =>
 						h.li.key(a.id).attrs(sx(styles.card)).children(
 							h.div.children(
@@ -144,10 +144,10 @@ export const AddressesPageNoDeps = Html.component({
 						)))
 				: SkeletonGroup(h, { label: "Loading addresses" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
 			Dialog(h, {
-				key: "address", open: draft !== null, labelledBy: "address-title", onClose: AddressesPageMessage.ClickedClose(),
-				children: draft === null ? [] : [h.form.attrs({ novalidate: "", "aria-busy": model.busy ? "true" : undefined }).on("submit", AddressesPageMessage.SubmittedAddress(), { preventDefault: true }).children(
-					DialogHeader(h, { title: draft.id === null ? "Add an address" : "Edit address", titleId: "address-title" }),
-					h.div.attrs(sx(styles.body)).children(
+				key: "address", open: draft !== null, onOpenChange: () => AddressesPageMessage.ClickedClose(),
+				title: draft === null || draft.id === null ? "Add an address" : "Edit address",
+				onSubmit: AddressesPageMessage.SubmittedAddress(),
+				children: draft === null ? [] : [h.div.attrs(sx(styles.body)).children(
 						FormField(h, { id: "address-label", label: "Name this address", optional: true, description: "Home, Studio, Mum’s" }, (attrs) =>
 							Input(h).attrs({ ...attrs, autocomplete: "off" }).value(draft.label).on("input", ({ value }) => AddressesPageMessage.UpdatedLabel({ label: value }))),
 						AddressFields(h, {
@@ -157,21 +157,18 @@ export const AddressesPageNoDeps = Html.component({
 						}),
 						Checkbox(h, { key: "default", checked: draft.isDefault, label: "Use as my default address", onToggle: (checked) => AddressesPageMessage.ToggledDefault({ checked }) }),
 						model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-					),
-					DialogFooter(h, [
+					)],
+					footer: [
 						Button(h, {}).on("click", AddressesPageMessage.ClickedClose()).children("Cancel"),
 						Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Saving…" : "Save address"),
-					]),
-				)],
+					],
 			}),
 			Dialog(h, {
-				key: "delete", open: deleting !== undefined, alert: true, size: "sm", labelledBy: "delete-title", onClose: AddressesPageMessage.ClickedCancelDelete(),
-				children: [
-					DialogHeader(h, { title: `Delete ${deleting?.label ?? "this address"}?`, titleId: "delete-title", ...(deleting?.isDefault === true ? { description: "Your next address becomes the default." } : {}) }),
-					DialogFooter(h, [
-						Button(h, {}).on("click", AddressesPageMessage.ClickedCancelDelete()).children("Keep it"),
-						Button(h, { tone: "danger" }).on("click", AddressesPageMessage.ClickedConfirmDelete()).children("Delete"),
-					]),
+				key: "delete", open: deleting !== undefined, alert: true, size: "sm", title: `Delete ${deleting?.label ?? "this address"}?`, onOpenChange: () => AddressesPageMessage.ClickedCancelDelete(),
+				children: [],
+				footer: [
+					Button(h, {}).on("click", AddressesPageMessage.ClickedCancelDelete()).children("Keep it"),
+					Button(h, { tone: "danger" }).on("click", AddressesPageMessage.ClickedConfirmDelete()).children("Delete"),
 				],
 			}),
 		])

@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Prose } from "../../../../src/kit/Prose.ts"
+import { Prose } from "../../../../src/Prose.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 // What a stranger might paste into a support ticket: raw HTML stays text, a `javascript:` link loses
 // its target but keeps its words, and a very long address wraps instead of widening the page.
@@ -14,7 +14,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 	},
 })
 

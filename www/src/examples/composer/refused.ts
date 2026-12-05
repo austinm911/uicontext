@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
+import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -33,18 +33,18 @@ export const RefusedComposer = Html.component({
 				key: "archived",
 				props: { agentId: "composer:refused", label: "Message #launch-review", placeholder: "Write a message and press Enter", outcome },
 				onEmit: {
-					Sent: ({ request }) => Message.SentToArchived({ request }),
-					Attached: () => undefined,
+					RequestedSend: ({ request }) => Message.SentToArchived({ request }),
+					RequestedAttach: () => undefined,
 					RequestedStop: () => undefined,
-					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-					Drafted: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+					RequestedDraft: () => undefined,
 				},
 			}),
 			// a limit known in advance disables sending and says why
 			Composer(h, {
 				key: "limit",
 				props: { agentId: "composer:limit", label: "Message Scout", placeholder: "Ask Scout…", disabledReason: "You've used this week's 500 agent messages. They reset on Monday." },
-				onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { RequestedSend: () => undefined, RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 			}),
 		),
 })

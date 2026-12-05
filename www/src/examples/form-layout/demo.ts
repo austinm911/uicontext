@@ -5,10 +5,10 @@ import { Effect, Option, Schema } from "effect"
 import { FormField, inGroup, Input, InputGroup, Select, Textarea } from "../../../../src/FormControls.ts"
 import { fieldId, focusField, make } from "../../../../src/forms/Form.ts"
 import { ErrorSummary, FieldGrid, FormBody, FormSection, LeaveDialog, LeaveGuard, SaveBar, type SaveState } from "../../../../src/forms/FormLayout.ts"
-import { ShowText } from "../../../../src/kit/ShowText.ts"
+import { ShowText } from "../../../../src/ShowText.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Switch } from "../../../../src/Switch.ts"
-import { color, font, radius, space, density } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
 
 // A workspace's settings page: sections with their heading beside the fields on a wide screen and
 // above them on a phone, two fields to a row where they fit, and a bar that rises once something
@@ -105,7 +105,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.app,
 	},
 	outer: { containerType: "inline-size", inlineSize: "100%" },
@@ -125,7 +125,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		minBlockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.muted,
 		fontSize: font.sm,
 		textDecorationLine: "none",
@@ -138,7 +138,7 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.015em" },
 	lead: { margin: 0, marginBlockStart: space.xs, fontSize: font.sm, color: color.muted },
 	other: { margin: 0, fontSize: font.sm, color: color.muted },
-	card: { display: "grid", gap: space.lg, padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md, backgroundColor: color.panel },
+	card: { display: "grid", gap: space.lg, padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control, backgroundColor: color.panel },
 })
 
 const FORM = "settings"

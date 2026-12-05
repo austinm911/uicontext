@@ -2,7 +2,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
-import { AccountMenu } from "../../src/kit/AccountMenu.ts"
+import { AccountMenu } from "../../src/AccountMenu.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Host = Html.component({

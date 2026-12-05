@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
-import { Block, plainText } from "../../src/kit/Blocks.ts"
-import { Editor } from "../../src/kit/Editor.ts"
-import { BlocksView } from "../../src/kit/EditorBlocks.ts"
+import { Block, plainText } from "../../src/Blocks.ts"
+import { Editor } from "../../src/Editor.ts"
+import { BlocksView } from "../../src/EditorBlocks.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // Columns in a real browser: a run of blocks with a column sits side by side, in the editor and
@@ -30,13 +30,13 @@ const Host = Html.component({ name: "ColumnsHost", model: Schema.Struct({ blocks
 					key: "doc",
 					props: { id: "doc", label: "Page", blocks: model.blocks },
 					onEmit: {
-						Changed: ({ blocks }) => HostMessage.Edited({ blocks }),
-						ChoseCommand: () => undefined,
-						QueriedMention: () => undefined,
+						RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
+						RequestedChooseCommand: () => undefined,
+						RequestedQueryMention: () => undefined,
 						RequestedAction: () => undefined,
-						OpenedLink: () => undefined,
-						OpenedMention: () => undefined,
-						OpenedComment: () => undefined,
+						RequestedOpenLink: () => undefined,
+						RequestedOpenMention: () => undefined,
+						RequestedOpenComment: () => undefined,
 						Blurred: () => undefined,
 						RequestedUpload: () => undefined,
 					},

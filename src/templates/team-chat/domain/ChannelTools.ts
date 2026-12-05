@@ -1,5 +1,6 @@
 import { Schema } from "effect"
-import { Block } from "../../../kit/Blocks.ts"
+import { Block } from "../../../Blocks.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // What sits beside a channel's talk: its Canvas (one doc the channel writes together) and its List
 // (a small tracker: tasks with a status, a priority, an owner and a due date).
@@ -65,5 +66,5 @@ export const isOverdue = (item: ListItem, now: string) => item.due !== null && i
 /** "Dec 3" for a YYYY-MM-DD day. */
 export const formatDue = (due: string) => {
 	const date = new Date(`${due}T00:00:00.000Z`)
-	return Number.isNaN(date.getTime()) ? due : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" }).format(date)
+	return Number.isNaN(date.getTime()) ? due : formatTime(date, {}, { month: "short", day: "numeric", timeZone: "UTC" })
 }

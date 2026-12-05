@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Search, type SearchResult } from "../../../../src/kit/Search.ts"
+import { Search, type SearchResult } from "../../../../src/Search.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedSearch: { query: Schema.String },

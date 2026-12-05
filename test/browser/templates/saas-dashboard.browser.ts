@@ -1,6 +1,6 @@
 import { Layer } from "effect"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { DashboardTemplate } from "../../../src/templates/saas-dashboard/App.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
@@ -41,10 +41,10 @@ describe("SaaS dashboard template", () => {
 		const root = start()
 		const help = await find<HTMLButtonElement>(root, '[data-shell-region="status"] [data-shell-help]')
 		await userEvent.click(help)
-		const dialog = await find(document, '[role="dialog"][aria-label="Keyboard shortcuts"]')
-		await until(() => dialog.checkVisibility(), "the shortcuts show")
+		const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" })
+		await expect.element(dialog).toBeVisible()
 		await userEvent.keyboard("{Escape}")
-		await until(() => !dialog.checkVisibility(), "Escape closes them")
+		await expect.element(dialog).not.toBeInTheDocument()
 	})
 
 	it("closes the drawer when a picked account opens the sheet on a phone", async () => {

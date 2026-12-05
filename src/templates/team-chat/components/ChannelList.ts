@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
-import { formatCount } from "../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, priority, space, status as statusInk, stroke } from "../../../tokens.stylex.ts"
@@ -451,7 +451,7 @@ export const ChannelList = Html.component({
 				return h.section.key(status).attrs({ "aria-label": `${statusLabel[status]}, ${formatCount(items.length, "item")}`, ...sx(styles.lane), style: `background-color:${tint(ink, 9)}` }).children(
 					h.div.attrs({ ...sx(styles.laneHead), style: `color:${ink}` }).children(
 						h.span.children(statusLabel[status]),
-						h.span.attrs(sx(styles.laneCount)).children(new Intl.NumberFormat().format(items.length)),
+						h.span.attrs(sx(styles.laneCount)).children(formatNumber(items.length)),
 					),
 					...items.map((item) => {
 						const owner = nameOf(item.owner)

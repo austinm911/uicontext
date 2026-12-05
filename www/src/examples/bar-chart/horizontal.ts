@@ -15,7 +15,7 @@ export const UsagePerSeat = <M>(h: Html.H<M>) =>
 			format: { style: "unit", unit: "hour", digits: 0 },
 			height: 280,
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Sideways", description: "Ranked bars with long names and values at the tips. Up and Down step through them." }

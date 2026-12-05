@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { Attribution, attributionText } from "../src/kit/Attribution.ts"
-import { CiteChip, CitedProse, CiteList, splitCitations } from "../src/kit/Cite.ts"
+import { Attribution, attributionText } from "../src/Attribution.ts"
+import { CiteChip, CitedProse, CiteList, splitCitations } from "../src/Cite.ts"
 import { serverHtml } from "./kitHarness.ts"
 
 const forecast = { id: "s1", label: "1", title: "Q3 forecast.xlsx", source: "Drive", href: "/files/q3", kind: "file" }

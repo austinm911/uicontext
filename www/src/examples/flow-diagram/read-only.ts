@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { FlowDiagram } from "../../../../src/kit/FlowDiagram.ts"
+import { FlowDiagram } from "../../../../src/FlowDiagram.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { leadSteps } from "./steps.ts"
 

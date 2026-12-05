@@ -12,18 +12,19 @@ import { PromptSuggestions, promptOf } from "../../../../chat/PromptSuggestions.
 import { speak } from "../../../../chat/ReadAloud.ts"
 import { ShareConversation } from "../../../../chat/ShareConversation.ts"
 import { VoiceInput } from "../../../../chat/VoiceInput.ts"
-import { Dialog, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog } from "../../../../Dialog.ts"
 import { type ChatModel, Rating } from "../../../../domain/Chat.ts"
-import { ArtifactPanel } from "../../../../kit/Artifact.ts"
-import { Citation, SourceList } from "../../../../kit/Cite.ts"
-import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { type ConversationMessage, ConversationView, type MessageAction, type MessageArtifact } from "../../../../kit/Conversation.ts"
-import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { ArtifactPanel } from "../../../../Artifact.ts"
+import { Citation, SourceList } from "../../../../Cite.ts"
+import { Composer, ComposerFile } from "../../../../Composer.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { type ConversationMessage, ConversationView, type MessageAction, type MessageArtifact } from "../../../../Conversation.ts"
+import { ConversationViewport } from "../../../../ConversationViewport.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { ProjectHome } from "../../components/ProjectHome.ts"
 import { chatType } from "../../components/typography.ts"
 import {
@@ -36,6 +37,8 @@ import { AiChatRoute, homeHref, projectHref } from "../../routes.ts"
 import { Chats, ChatsLive } from "../../services/Chats.ts"
 import { assistant, me, suggestions } from "../../services/seed.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/`, `/p/:id` and `/c/:id`: one chat. An empty chat greets the person and offers prompts that each
 // run a real answer; in a project, it opens on the project's home, with its chats and knowledge.
@@ -548,7 +551,7 @@ const Spark = <M>(h: Html.H<M>) =>
 
 /** "Good morning", by the hour `now` falls on where the reader is. */
 export const greetingAt = (now: string, timeZone?: string) => {
-	const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", ...(timeZone === undefined ? {} : { timeZone }) }).format(Date.parse(now)))
+	const hour = Number(formatTime(Date.parse(now), { locale: "en-US" }, { hour: "numeric", hourCycle: "h23", ...(timeZone === undefined ? {} : { timeZone }) }))
 	return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
 }
 
@@ -730,7 +733,7 @@ export const ChatPageNoDeps = Html.component({
 		const missing = AsyncResult.isFailure(result) && model.working === null
 		if (missing) {
 			return h.div.attrs(sx(frame.page)).children(
-				Empty(h, { heading: "h2", title: "This chat doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a new chat")] }),
+				EmptyState(h, { heading: "h2", title: "This chat doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a new chat")] }),
 			)
 		}
 		const loading = !isFresh && conversation === undefined && model.working === null
@@ -802,11 +805,11 @@ export const ChatPageNoDeps = Html.component({
 				hints: false,
 			},
 			onEmit: {
-				Sent: ({ text, files }) => ChatPageMessage.SentComposer({ text, files: files ?? [] }),
-				Attached: () => undefined,
+				RequestedSend: ({ text, files }) => ChatPageMessage.SentComposer({ text, files: files ?? [] }),
+				RequestedAttach: () => undefined,
 				RequestedStop: () => ChatPageMessage.RequestedStopComposer(),
-				RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-				Drafted: () => undefined,
+				RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+				RequestedDraft: () => undefined,
 			},
 			slots: {
 				tools: [
@@ -818,11 +821,11 @@ export const ChatPageNoDeps = Html.component({
 						})),
 						models.length > 0 && ModelPicker(h, {
 							props: { models, value: current, defaultModel: settingsResult?.settings.defaultModel ?? current, side: "top", agentId: "ai-chat-model" },
-							onEmit: { Picked: ({ model: picked }) => ChatPageMessage.PickedModel({ model: picked }), RequestedDefault: ({ model: picked }) => ChatPageMessage.RequestedDefaultModel({ model: picked }) },
+							onEmit: { RequestedChange: ({ model: picked }) => ChatPageMessage.PickedModel({ model: picked }), RequestedDefault: ({ model: picked }) => ChatPageMessage.RequestedDefaultModel({ model: picked }) },
 						}),
 						thinks && EffortPicker(h, {
 							props: { value: model.effort, agentId: "ai-chat-effort" },
-							onEmit: { Picked: ({ effort }) => ChatPageMessage.PickedEffort({ effort }) },
+							onEmit: { RequestedChange: ({ effort }) => ChatPageMessage.PickedEffort({ effort }) },
 						}),
 						VoiceInput(h, {
 							props: { transcript: model.heard, disabled: running },
@@ -830,7 +833,7 @@ export const ChatPageNoDeps = Html.component({
 								Started: () => undefined,
 								Spoke: ({ audio, seconds }) => ChatPageMessage.SpokeVoice({ audio, seconds }),
 								Finished: ({ audio, seconds }) => ChatPageMessage.FinishedVoice({ audio, seconds }),
-								Cancelled: () => ChatPageMessage.CancelledVoice(),
+								RequestedCancel: () => ChatPageMessage.CancelledVoice(),
 							},
 						}),
 					),
@@ -859,8 +862,8 @@ export const ChatPageNoDeps = Html.component({
 				return h.aside.key("sources").attrs({ "aria-label": "Sources", ...sx(styles.panel) }).children(
 					h.section.attrs(sx(styles.sources)).children(
 						h.header.attrs(sx(styles.sourcesHead)).children(
-							h.h2.attrs(sx(styles.sourcesTitle)).children(citations.length === 1 ? "1 source" : `${citations.length.toLocaleString()} sources`),
-							h.button.attrs({ type: "button", "aria-label": "Close sources", title: "Close", ...sx(styles.close) }).on("click", ChatPageMessage.ClickedClosePanel()).children(TemplateIcon(h, "close", 16)),
+							h.h2.attrs(sx(styles.sourcesTitle)).children(citations.length === 1 ? "1 source" : `${formatNumber(citations.length)} sources`),
+							h.button.attrs({ type: "button", "aria-label": "Close sources", title: "Close", ...sx(styles.close) }).on("click", ChatPageMessage.ClickedClosePanel()).children(FrameIcon(h, "close", 16)),
 						),
 						h.div.attrs(sx(styles.sourcesBody)).children(SourceList(h, { citations })),
 					),
@@ -890,7 +893,7 @@ export const ChatPageNoDeps = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => ChatPageMessage.RequestedViewPanel({ view }),
-						ChoseVersion: ({ version: picked }) => ChatPageMessage.ChoseVersionPanel({ version: picked }),
+						RequestedChooseVersion: ({ version: picked }) => ChatPageMessage.ChoseVersionPanel({ version: picked }),
 						RequestedClose: () => ChatPageMessage.RequestedClosePanel(),
 					},
 				}),
@@ -908,10 +911,10 @@ export const ChatPageNoDeps = Html.component({
 				!empty && conversation !== undefined && Button(h, { emphasis: "ghost", size: "sm" })
 					.attrs({ "aria-label": "Share chat", title: "Share" })
 					.on("click", ChatPageMessage.ClickedShare())
-					.children(TemplateIcon(h, "upload"), h.span.attrs(sx(frame.hideNarrow)).children("Share")),
+					.children(FrameIcon(h, "upload"), h.span.attrs(sx(frame.hideNarrow)).children("Share")),
 			),
 			loading
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the chat", shape: "rows", count: 5 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the chat", shape: "rows", count: 5 }))
 				: empty && project !== undefined
 					? h.div.key("project").attrs(sx(styles.projectHero)).children(
 						ProjectHome(h, { key: project, props: { project, now }, slots: { composer: h.div.children(notice, composer) } }),
@@ -965,11 +968,11 @@ export const ChatPageNoDeps = Html.component({
 			}),
 			Dialog(h, {
 				open: model.preview !== null,
-				onClose: ChatPageMessage.ClickedClosePreview(),
-				label: "Preview",
+				onOpenChange: () => ChatPageMessage.ClickedClosePreview(),
+				title: "Preview",
+				description: "The code runs in a sandbox with no access to this page.",
 				size: "lg",
 				children: [
-					DialogHeader(h, { title: "Preview", description: "The code runs in a sandbox with no access to this page." }),
 					model.preview !== null && h.iframe.attrs({ title: "Preview", sandbox: "allow-scripts", srcdoc: model.preview.code, ...sx(styles.frameBox) }),
 				],
 			}),

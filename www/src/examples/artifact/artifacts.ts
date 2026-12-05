@@ -1,5 +1,5 @@
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import type { ArtifactContent } from "../../../../src/kit/Artifact.ts"
+import type { ArtifactContent } from "../../../../src/Artifact.ts"
 
 // What a coding agent handed back after fixing checkout retries: a patch, its test, and a summary.
 

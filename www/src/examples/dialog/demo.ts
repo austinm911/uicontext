@@ -1,18 +1,12 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Button } from "../../../../src/Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../src/Dialog.ts"
+import { Button, buttonStyle } from "../../../../src/Button.ts"
+import { Dialog } from "../../../../src/Dialog.ts"
 import { sx } from "../../../../src/Sx.ts"
 
-const styles = stylex.create({
-	body: { display: "grid", gap: 20 },
-})
-
 const Message = UiSchema.TaggedEnum({
-	ClickedArchive: {},
-	ClickedCancel: {},
+	ChangedOpen: { open: Schema.Boolean },
 	ClickedConfirm: {},
 })
 
@@ -23,35 +17,28 @@ export const ArchiveDialog = Html.component({
 }).make({
 	init: () => ({ open: false, archived: false }),
 	update: {
-		ClickedArchive: ($) => $.evolve({ open: true }),
-		ClickedCancel: ($) => $.evolve({ open: false }),
+		ChangedOpen: ($, { open }) => $.evolve({ open }),
 		ClickedConfirm: ($) => $.evolve({ open: false, archived: true }),
 	},
 	view: (h, { open, archived }) =>
-		h.div.children(
-			Button(h, { emphasis: "outline" }).on("click", Message.ClickedArchive()).children(archived ? "Archived" : "Archive project…"),
-			Dialog(h, {
-				open,
-				onClose: Message.ClickedCancel(),
-				labelledBy: "archive-title",
-				describedBy: "archive-description",
-				size: "sm",
-				children: [
-					h.div.attrs(sx(styles.body)).children(
-						DialogHeader(h, {
-							title: "Archive this project?",
-							titleId: "archive-title",
-							description: "Its issues and run history stay available to search. You can restore it any time.",
-							descriptionId: "archive-description",
-						}),
-						DialogFooter(h, [
-							Button(h, { emphasis: "outline" }).on("click", Message.ClickedCancel()).children("Cancel"),
-							Button(h, { tone: "danger" }).on("click", Message.ClickedConfirm()).children("Archive"),
-						]),
-					),
-				],
-			}),
-		),
+		Dialog(h, {
+			open,
+			onOpenChange: (open) => Message.ChangedOpen({ open }),
+			title: "Archive this project?",
+			description: "Its issues and run history stay available to search. You can restore it any time.",
+			size: "sm",
+			// the trigger opens it and takes focus back when it closes
+			trigger: (dialog) =>
+				dialog
+					.trigger(h.button)
+					.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline" })) })
+					.children(archived ? "Archived" : "Archive project…"),
+			children: [],
+			footer: [
+				Button(h, { emphasis: "outline" }).on("click", Message.ChangedOpen({ open: false })).children("Cancel"),
+				Button(h, { tone: "danger" }).on("click", Message.ClickedConfirm()).children("Archive"),
+			],
+		}),
 })
 
 export const example = { title: "Confirm an action" }

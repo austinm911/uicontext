@@ -8,7 +8,7 @@ import { Checkbox } from "../../../src/Checkbox.ts"
 import { FormField, Input } from "../../../src/FormControls.ts"
 import { Sheet, SheetPreview } from "../../../src/Sheet.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 const styles = stylex.create({
@@ -24,7 +24,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 36,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: font.base,
@@ -82,8 +82,7 @@ export const SheetSection = Html.component({
 						open: model.open === "filters",
 						title: "Filters",
 						description: "Narrow the issues on this board.",
-						onRequestedOpen: Message.RequestedOpen({ which: "filters" }),
-						onRequestedClose: Message.RequestedClose({ which: "filters" }),
+						onOpenChange: (open) => (open ? Message.RequestedOpen({ which: "filters" }) : Message.RequestedClose({ which: "filters" })),
 						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Filters"),
 						children: [FiltersBody(h, model.labels, "", (label, checked) => Message.ToggledLabel({ label, checked }))],
 						footer: [
@@ -96,8 +95,7 @@ export const SheetSection = Html.component({
 						open: model.open === "details",
 						side: "bottom",
 						title: "ENG-142 · Invoices fail for annual plans",
-						onRequestedOpen: Message.RequestedOpen({ which: "details" }),
-						onRequestedClose: Message.RequestedClose({ which: "details" }),
+						onOpenChange: (open) => (open ? Message.RequestedOpen({ which: "details" }) : Message.RequestedClose({ which: "details" })),
 						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Bottom sheet"),
 						children: [
 							h.dl.attrs(sx(styles.props)).children(
@@ -116,8 +114,7 @@ export const SheetSection = Html.component({
 						side: "start",
 						size: "sm",
 						title: "Acme",
-						onRequestedOpen: Message.RequestedOpen({ which: "menu" }),
-						onRequestedClose: Message.RequestedClose({ which: "menu" }),
+						onOpenChange: (open) => (open ? Message.RequestedOpen({ which: "menu" }) : Message.RequestedClose({ which: "menu" })),
 						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Start sheet"),
 						children: [
 							h.nav.attrs({ "aria-label": "Workspace", ...sx(styles.menu) }).children(

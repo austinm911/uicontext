@@ -13,7 +13,7 @@ import {
 	type InboxView,
 	inboxRows,
 	snoozed,
-} from "../kit/Inbox.core.ts"
+} from "../Inbox.core.ts"
 import { hints, tone, windowAround } from "./tone.ts"
 
 // The inbox in a terminal, as an issue list: the same rows, views and keys as the browser's. j and k

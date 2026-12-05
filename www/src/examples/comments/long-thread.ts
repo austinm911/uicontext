@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import type { Comment } from "../../../../src/kit/Comments.ts"
-import { Comments } from "../../../../src/kit/Comments.ts"
+import type { Comment } from "../../../../src/Comments.ts"
+import { Comments } from "../../../../src/Comments.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { ada, ben, members, mira, now, scout } from "../_shared/team.ts"
 

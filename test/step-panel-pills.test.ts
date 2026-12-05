@@ -2,7 +2,7 @@ import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, it } from "vitest"
-import { encodeConditions, StepPanel, StepPanelEvents, type StepPanelProps } from "../src/kit/StepPanel.ts"
+import { encodeConditions, StepPanel, StepPanelEvents, type StepPanelProps } from "../src/StepPanel.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 

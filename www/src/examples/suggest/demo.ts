@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Suggest, SuggestStatus } from "../../../../src/kit/Suggest.ts"
+import { Suggest, SuggestStatus } from "../../../../src/Suggest.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
@@ -27,7 +27,7 @@ const Message = UiSchema.TaggedEnum({
 	UndidProject: {},
 })
 
-const silent = { RequestedUndo: () => undefined, OpenedWhy: () => undefined, RequestedAction: () => undefined }
+const silent = { RequestedUndo: () => undefined, RequestedOpenWhy: () => undefined, RequestedAction: () => undefined }
 
 export const IssueSuggestions = Html.component({
 	name: "IssueSuggestions",

@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import type { FormConfig } from "../../../../src/domain/Record.ts"
-import { FormView } from "../../../../src/kit/FormView.ts"
-import { Value } from "../../../../src/kit/Property.ts"
+import { FormView } from "../../../../src/FormView.ts"
+import { Value } from "../../../../src/Property.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
 // The app can turn a response down. The form keeps every answer, shows the reason, and lets the
