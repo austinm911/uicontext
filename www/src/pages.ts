@@ -9,9 +9,9 @@ import { themeNames, themeValues } from "../../src/themeValues.ts"
 export const siteUrl = "https://uicontext.com"
 export const siteName = "UiContext"
 export const repository = "https://github.com/checkfu/uicontext"
-export const homeTitle = "UiContext — Components for whole apps with Effect UI"
+export const homeTitle = "UiContext — Components for Effect UI"
 export const siteDescription =
-	"Editable components and app templates for Effect UI and StyleX: data grids, boards, threads, approvals and run history that share one domain language. Install the source with the shadcn CLI."
+	"Components and app templates for Effect UI and StyleX, from a button to a whole app. Install the source with the shadcn CLI."
 export const ogImage = { path: "/og.png", width: 1200, height: 630, alt: "UiContext — Components for Effect UI and StyleX" }
 
 export type Crumb = { readonly name: string; readonly path: string }
