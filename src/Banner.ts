@@ -103,7 +103,7 @@ export interface BannerOptions<M> {
 	/** What's happening, in one short sentence: "Your trial ends in 3 days." */
 	readonly title: string
 	/** More, when it helps: "Scheduled maintenance Sunday 02:00–03:00 UTC." */
-	readonly body?: View.Content<M>
+	readonly body?: string | View.Content<M>
 	readonly action?: BannerAction<M>
 	/** Leave it out while the state still holds (a failed payment); give it for news. */
 	readonly onDismiss?: M
