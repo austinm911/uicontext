@@ -24,6 +24,7 @@
     "test:layout-shift": "bun scripts/verify-layout-shift.ts",
     "test:landing-layout": "bun scripts/verify-landing-layout.ts",
     "test:touch": "bun scripts/verify-touch-targets.ts",
+    "test:safari": "bun scripts/safari/verify.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && bun scripts/typecheck.ts",
     "lint": "eslint .",
