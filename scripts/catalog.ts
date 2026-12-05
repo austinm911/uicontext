@@ -9,6 +9,7 @@ type CatalogEntry = readonly [title: string, description: string, ...sources: st
  * sends readers to the new one.
  */
 export const renamed: Readonly<Record<string, string>> = {
+	"button-family": "toggle",
 	"tool-palette": "toolbar",
 	canvas: "flow-diagram",
 	mapper: "step-panel",
@@ -73,8 +74,8 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		layout: ["Layout", "Page frames, breadcrumbs and empty states for simple screens.", "src/Layout.ts"],
 	},
 	Primitives: {
-		button: ["Button", "A button and a matching link in default, outline, ghost and destructive styles.", "registry/button.ts"],
-		"button-family": ["Toggle", "Buttons in every tone and emphasis, and a toggle that stays pressed.", "src/Button.ts"],
+		button: ["Button", "A button and a link that looks like one, in every tone and emphasis and three sizes.", "src/Button.ts"],
+		toggle: ["Toggle", "A button that stays pressed, such as Bold or Pin.", "src/Toggle.ts"],
 		"toggle-group": ["Toggle Group", "Buttons that stay pressed and share one value: text styles, or the columns a report shows.", "src/ToggleGroup.ts"],
 		"form-controls": ["Input", "Text inputs, selects and textareas in a labeled field with a hint and an error.", "src/FormControls.ts"],
 		status: ["Status", "Status badges, tags and inline notices for runs and records.", "src/kit/Status.ts"],
