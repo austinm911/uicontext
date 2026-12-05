@@ -34,7 +34,6 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"form-controls": ["src/kit/ShowText.ts"],
 	"page-header": ["button"],
 	popover: ["button"],
-	"tailwind-theme": ["button"],
 	themes: ["segmented-control"],
 	// a toolbar's arrow and indent icons turn around in right-to-left text
 	"toggle-group": ["src/Direction.ts"],
@@ -42,7 +41,7 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 
 /**
  * Files the importing item installs itself rather than through the item that lists them: the tokens
- * every component reads, which the Tailwind theme also lists.
+ * every component reads, which an item may also list.
  */
 const carried = new Set(["src/tokens.stylex.ts"])
 
