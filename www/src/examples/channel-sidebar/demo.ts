@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { ChannelSidebar, SidebarSection } from "../../../../src/kit/ChannelSidebar.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, radius, space } from "../../../../src/tokens.stylex.ts"
-import { sections } from "../_shared/chat.ts"
+import { sections } from "../_shared/chat-sidebar.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -72,4 +72,4 @@ export const ConversationList = Html.component({
 		})),
 })
 
-export const example = { title: "Channel sidebar" }
+export const example = { title: "Channel sidebar", uses: "domain" }

@@ -13,13 +13,14 @@ import { Stat } from "../../../charts/Stat.ts"
 import { DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../DateRangePicker.ts"
 import { Empty } from "../../../kit/States.ts"
+import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, TemplateIcon } from "../../shared/Frame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
-import { atRisk, company, type Customer, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
+import { atRisk, type Customer, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
 import { ListCustomers } from "../queries/ListCustomers.ts"
 import { DashboardRoute } from "../routes.ts"
@@ -220,7 +221,7 @@ export const OverviewPageNoDeps = Html.component({
 								h.p.attrs(sx(styles.featureFact, tone === "up" && styles.up, tone === "down" && styles.down)).children(fact(c)),
 							),
 						),
-						Button(h, { size: "sm", style: styles.pressable }).key("view").attrs({ "aria-label": `View ${c.name}` }).on("click", pick(c.id)).children("View account"),
+						Button(h, { size: "sm", style: styles.pressable }).key("view").on("click", pick(c.id)).children(...Spoken(h, `View account, ${c.name}`, "View account")),
 					],
 			)
 		const failed = data?.failed ?? []
@@ -233,7 +234,6 @@ export const OverviewPageNoDeps = Html.component({
 				),
 			)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: company.name, href: DashboardRoute.print(DashboardRoute.Overview()) }, { label: "Overview" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.intro)).children(
 					h.div.attrs(sx(styles.introText)).children(

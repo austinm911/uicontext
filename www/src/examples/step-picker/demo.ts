@@ -40,4 +40,5 @@ export const AddAStep = Html.component({
 export const example = {
 	title: "Choose an action",
 	description: "Search apps and what they do, browse by category, or open an app. Unavailable apps stay listed with the reason.",
+	uses: "step-panel",
 }

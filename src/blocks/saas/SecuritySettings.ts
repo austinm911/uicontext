@@ -22,7 +22,7 @@ import { Icon } from "./Icons.ts"
 export const Session = Schema.Struct({
 	id: Schema.String,
 	device: Schema.Literals(["laptop", "phone", "globe"]),
-	/** "Browser on a laptop" */
+	/** the browser or app and its system: "Safari on macOS" */
 	name: Schema.String,
 	/** "Lisbon, Portugal · 85.240.12.4" */
 	where: Schema.String,

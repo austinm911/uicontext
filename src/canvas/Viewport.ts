@@ -719,7 +719,8 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		if (bounds === null || size.w === 0) return null
 		// a tall, narrow viewport fits a wide board by its width
 		const narrow = size.w < 560 && size.h > size.w && bounds.w / bounds.h > size.w / size.h
-		if (target === "all" && narrow) return fitWidth(bounds, size, { maxZoom: 1 })
+		// …but not below half size: a wide board fitted whole on a phone is too small to read
+		if (target === "all" && narrow) return fitWidth(bounds, size, { maxZoom: 1, minZoom: 0.5 })
 		return fitBounds(bounds, size, { maxZoom: target === "all" ? 1 : 8, padding: Math.min(64, size.w / 8) })
 	}
 	const fit = (target: string): Camera | null => {
@@ -1861,7 +1862,9 @@ export const CanvasViewport = Html.component({
 		const drop = gesture._tag === "Moving" && gesture.started ? gesture.drop : null
 		const dropShape = drop === null ? undefined : index.byId.get(drop)
 
-		const allBounds = props.minimap === true ? union(top.map((s) => boundsOf(index, s))) : null
+		// the minimap shows only once part of the board is out of view: with everything on screen it is chrome with nothing to say
+		const content = props.minimap === true ? union(top.map((s) => boundsOf(index, s))) : null
+		const allBounds = content !== null && (content.x < view.x || content.y < view.y || content.x + content.w > view.x + view.w || content.y + content.h > view.y + view.h) ? content : null
 		const mini = allBounds === null ? null : minimapFrame(allBounds)
 		const miniScale = mini === null ? 1 : Math.min(176 / mini.w, 120 / mini.h)
 

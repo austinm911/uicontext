@@ -5,7 +5,8 @@ import { Schema } from "effect"
 import { ActivityFilter, ActivityInbox, ActivityItem } from "../../../../src/kit/ActivityInbox.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, radius } from "../../../../src/tokens.stylex.ts"
-import { activity, now } from "../_shared/chat.ts"
+import { activity } from "../_shared/chat-activity.ts"
+import { now } from "../_shared/chat.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 44rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },

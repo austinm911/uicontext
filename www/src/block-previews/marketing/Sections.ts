@@ -3,11 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { EmailCapture } from "../../../../src/blocks/marketing/EmailCapture.ts"
 import { FooterLarge, FooterSimple } from "../../../../src/blocks/marketing/Footer.ts"
-import { LogoCloud, Quote, Stats, Testimonials } from "../../../../src/blocks/marketing/Proof.ts"
+import { LogoCloud, Stats, Testimonials } from "../../../../src/blocks/marketing/Proof.ts"
 import { Comparison, CtaBanner, Faq, Integrations, Newsletter, Team } from "../../../../src/blocks/marketing/Sections.ts"
-import { Pricing } from "../../../../src/blocks/saas/Pricing.ts"
 import { accepted, Outcome, pending } from "../../../../src/domain/Outcome.ts"
-import { plans } from "../saas/Billing.ts"
 import { Settle } from "../saas/sample.ts"
 import { brand, customers, demo, faq, footerColumns, legal, start, stats, still, testimonials, worstCase } from "./sample.ts"
 
@@ -15,13 +13,11 @@ export const TestimonialGridPreview = still("TestimonialGridPreview", (h) =>
 	Testimonials(h, {
 		title: "Teams that switched, in their words",
 		lede: "From studios of five to product groups of five hundred.",
+		featured: testimonials[0]!,
 		testimonials: worstCase
-			? [...testimonials, { quote: "Yes.", name: "Bo", role: "CTO" }, { quote: testimonials[4]!.quote, name: "Maximiliane Oyelaran-Featherstonehaugh", role: "Vice President of Customer Operations, Consolidated Logistics Holdings" }]
-			: testimonials,
+			? [...testimonials.slice(1), { quote: "Yes.", name: "Bo", role: "CTO" }, { quote: testimonials[4]!.quote, name: "Maximiliane Oyelaran-Featherstonehaugh", role: "Vice President of Customer Operations, Consolidated Logistics Holdings" }]
+			: testimonials.slice(1),
 	}))
-
-export const TestimonialQuotePreview = still("TestimonialQuotePreview", (h) =>
-	Quote(h, { testimonial: testimonials[0]!, muted: true }))
 
 export const LogoCloudPreview = still("LogoCloudPreview", (h) =>
 	LogoCloud(h, { title: "1,200 teams plan and ship here", lede: "Studios, startups and product groups at companies you know.", logos: customers }))
@@ -33,18 +29,6 @@ export const StatsPreview = still("StatsPreview", (h) =>
 		lede: "Measured across teams that moved their work to Tidewater in 2025 and 2026.",
 		stats: worstCase ? [...stats.slice(0, 3), { value: "12,840,000,000", label: "Events processed", detail: "Every field change, comment and run step since launch." }] : stats,
 	}))
-
-const PricingMessage = UiSchema.TaggedEnum({ RequestedPlan: { plan: Schema.String } })
-
-export const PricingSectionPreview = Html.component({ name: "PricingSectionPreview", model: Schema.Struct({}), message: PricingMessage }).make({
-	init: () => ({}),
-	update: { RequestedPlan: ($) => $.model },
-	view: (h) =>
-		Pricing(h, {
-			props: { level: 2, title: "Pricing that grows with your team", lede: "Start free. Pay per person when you need more projects, automations or control.", currency: "USD", plans },
-			onEmit: { RequestedPlan: ({ plan }) => PricingMessage.RequestedPlan({ plan }) },
-		}),
-})
 
 const FaqMessage = UiSchema.TaggedEnum({ ToggledFaq: { open: Schema.Array(Schema.String) } })
 
@@ -64,7 +48,7 @@ export const FaqPreview = Html.component({ name: "FaqPreview", model: Schema.Str
 
 export const CtaBannerPreview = still("CtaBannerPreview", (h) =>
 	CtaBanner(h, {
-		ink: true,
+		brand: true,
 		title: "Move your team over this week",
 		lede: "Import from a spreadsheet or another tracker. We’ll help with the first project.",
 		primary: start,

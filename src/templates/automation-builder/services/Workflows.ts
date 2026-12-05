@@ -5,7 +5,7 @@ import type { ConversationMessage } from "../../../kit/Conversation.ts"
 import { roundTrip } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
-	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HistoryEntry, holds, NeverPublished, NotReadyToPublish,
+	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
 	numbering, outputOf, problemOf, problemsOf, publishProblemsOf, resolve, type RunRecord, type RunSettings, type Step, type StepTest, type TaskUsage, titleOf, type Version,
 	type Workflow, WorkflowNotFound, type WorkflowSummary, type WorkflowTemplate,
 } from "../domain/Workflow.ts"
@@ -242,7 +242,7 @@ export class Workflows extends Context.Service<Workflows, {
 				runs: history.length, lastRun: last === undefined ? null : { status: last.status, startedAt: last.startedAt },
 				apps: [...new Set(flatten(workflow.steps).flatMap((step) => appOf(step.app)?.name ?? []))],
 				problems: problemsOf(workflow.steps, accounts).length,
-				failing: history.filter((r) => r.status === "failed" && r.test !== true && (r.replayCount ?? 0) === 0).length,
+				failing: history.filter(needsLook).length,
 				tasks: taskCount(history),
 			}
 		}

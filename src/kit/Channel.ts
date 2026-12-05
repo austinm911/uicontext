@@ -1218,7 +1218,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					.children(AddReactionIcon(h)),
 			),
 			m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
-				channel.replies(h.button.attrs({ type: "button", "aria-label": `${formatCount(m.replies.count, "reply", "replies", props.locale)}, open thread`, ...sx(styles.replies) }), m.id)
+				channel.replies(h.button.attrs({ type: "button", ...sx(styles.replies) }), m.id)
 					.children(...RepliesLine(h, m.replies, { ...format, now: ctx.now })),
 		),
 		actionable(m) && editing === null && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, open !== null && open !== "sheet" && styles.toolsOpen) }).children(

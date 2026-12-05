@@ -11,6 +11,7 @@ export const example = {
 	title: "Research and effort in the composer",
 	description: "Research stays pressed for the next message. Effort sets how long a reasoning model thinks; each level says what it's for.",
 	order: 1,
+	uses: "composer",
 }
 
 const Message = UiSchema.TaggedEnum({ ToggledResearch: {}, PickedEffort: { effort: Effort }, Sent: { text: Schema.String } })
