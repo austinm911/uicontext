@@ -164,22 +164,20 @@ const styles = stylex.create({
 		overflow: "hidden",
 		position: "relative",
 	},
+	// the sidebar sits on the app's canvas, and the page is an inset card beside it, as in every
+	// other template's frame; a phone shows one or the other, edge to edge
 	side: {
 		display: "flex",
 		flexDirection: "column",
 		minWidth: 0,
 		minBlockSize: 0,
-		backgroundColor: color.raised,
-		borderInlineEndWidth: stroke.hairline,
-		borderInlineEndStyle: "solid",
-		borderInlineEndColor: color.line,
 	},
 	sideHidden: { display: { default: "flex", [phone]: "none" } },
-	brand: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: 52, paddingInline: space.lg, borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
+	brand: { display: "flex", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: 52, paddingInline: space.lg },
 	brandLink: { display: "flex", alignItems: "center", alignSelf: { default: null, "@media (pointer: coarse)": "stretch" }, gap: space.md, flexGrow: 1, minWidth: 0, color: color.fg, textDecoration: "none", fontSize: font.base, fontWeight: 600, borderRadius: `calc(${corner.control} - 2px)`, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
 	mark: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.tag, backgroundColor: color.fg, color: color.panel },
 	list: { flexGrow: 1, minBlockSize: 0, overflowY: "auto", overscrollBehavior: "contain", paddingInline: space.sm, paddingBlock: space.md },
-	footer: { display: "flex", flexDirection: "column", gap: space.xxs, flexShrink: 0, padding: space.sm, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	footer: { display: "flex", flexDirection: "column", gap: space.xxs, flexShrink: 0, padding: space.sm },
 	footLink: {
 		display: "flex",
 		alignItems: "center",
@@ -200,7 +198,13 @@ const styles = stylex.create({
 	who: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0, paddingInline: space.md, paddingBlock: space.xs, fontSize: font.sm },
 	avatar: { display: "grid", placeItems: "center", flexShrink: 0, inlineSize: 24, blockSize: 24, borderRadius: corner.pill, backgroundColor: color.selected, fontSize: font.xs, fontWeight: 600 },
 	whoName: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: color.fg, fontWeight: 500 },
-	main: { display: "flex", flexDirection: "column", minWidth: 0, minBlockSize: 0, backgroundColor: color.panel },
+	main: {
+		display: "flex", flexDirection: "column", minWidth: 0, minBlockSize: 0, overflow: "hidden", backgroundColor: color.panel,
+		marginBlock: { default: space.md, [phone]: 0 }, marginInlineEnd: { default: space.md, [phone]: 0 },
+		borderRadius: { default: `calc(${corner.card} + 4px)`, [phone]: 0 },
+		borderWidth: { default: stroke.hairline, [phone]: 0 }, borderStyle: "solid", borderColor: color.line,
+		boxShadow: { default: elevation.card, [phone]: "none" },
+	},
 	mainHidden: { display: { default: "flex", [phone]: "none" } },
 	notice: {
 		position: "absolute",
