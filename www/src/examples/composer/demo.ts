@@ -85,4 +85,4 @@ export const AskAgent = Html.component({
 		),
 })
 
-export const example = { title: "Modes and files" }
+export const example = { title: "Modes and files", uses: "conversation" }

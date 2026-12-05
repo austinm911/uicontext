@@ -266,4 +266,5 @@ export const example = {
 	title: "Onboarding",
 	description: "Continue checks only the step you're on. Skip the invites, then go back to them from the review. Reload: it picks up where you left off.",
 	order: 1,
+	uses: "domain form form-controls form-layout repeating-fields",
 }

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ChannelSidebar } from "../../../../src/kit/ChannelSidebar.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, radius, space } from "../../../../src/tokens.stylex.ts"
-import { sections } from "../_shared/chat.ts"
+import { sections } from "../_shared/chat-sidebar.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 17rem)", padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.raised },
@@ -16,4 +16,4 @@ export const UnreadsOnly = <M>(h: Html.H<M>) =>
 		onEmit: { RequestedToggleSection: () => undefined, RequestedUnreadsOnly: () => undefined, RequestedMove: () => undefined, RequestedOpen: () => undefined },
 	}))
 
-export const example = { title: "Unreads only" }
+export const example = { title: "Unreads only", uses: "domain" }

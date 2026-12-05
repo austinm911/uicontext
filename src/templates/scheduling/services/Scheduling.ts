@@ -2,9 +2,9 @@ import { Context, Effect, Layer, Ref } from "effect"
 import { addDays, wallTime } from "../../../dates/DateMath.ts"
 import { type Availability, computeSlots, rangesProblem } from "../../../schedule/Availability.ts"
 import { eventOf, expandEvents, findOccurrence, millis, moveInSeries, removeInSeries, saveInSeries, type ScheduleEvent, type SeriesScope } from "../../../schedule/Events.ts"
-import { sampleClock, timeZone } from "../../shared/clock.ts"
+import { sampleClock } from "../../shared/clock.ts"
 import { roundTrip } from "../../shared/sample.ts"
-import { type Booking, type EventTypeRecord, me, type NewBooking, type Person, SchedulingNotFound, SchedulingRefused } from "../domain/Scheduling.ts"
+import { type Booking, type EventTypeRecord, me, type NewBooking, type Person, SchedulingNotFound, SchedulingRefused, timeZone } from "../domain/Scheduling.ts"
 import { emptyState, type SchedulingState, seedState, worstState } from "./seed.ts"
 
 // Every read and write the scheduling app makes goes through this service; queries and Commands

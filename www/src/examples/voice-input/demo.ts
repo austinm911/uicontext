@@ -11,6 +11,7 @@ export const example = {
 	title: "Talk to the assistant",
 	description: "Tap the mic and talk, then Send or Escape; or hold it and let go to send. This demo writes a sample transcript in place of a speech-to-text service.",
 	order: 1,
+	uses: "composer",
 }
 
 const words = "Draft a reply to Dana saying the export fix ships Thursday and thank her for the logs".split(" ")

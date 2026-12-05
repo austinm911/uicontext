@@ -71,6 +71,36 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["arrowleft", "arrowright"], does: "Move between tags and back to the field" },
 		{ keys: ["escape"], does: "Close the suggestions" },
 	],
+	"multi-select": [
+		{ keys: ["letters"], does: "Filter the options" },
+		{ keys: ["arrowdown", "arrowup"], does: "Open the list, then move through it" },
+		{ keys: ["enter"], does: "Pick the highlighted option, or unpick it" },
+		{ keys: ["backspace"], does: "In an empty field, remove the last pick" },
+		{ keys: ["arrowleft", "arrowright"], does: "Move between picks and back to the field" },
+		{ keys: ["escape"], does: "Close the list" },
+	],
+	"context-menu": [
+		{ keys: ["shift+f10"], does: "On a focused area, open its menu" },
+		{ keys: ["arrowdown", "arrowup"], does: "Move between items" },
+		{ keys: ["enter", "space"], does: "Pick the item, or check it" },
+		{ keys: ["arrowright", "arrowleft"], does: "Open or close a submenu" },
+		{ keys: ["letters"], does: "Jump to the next item that starts with what’s typed" },
+		{ keys: ["escape", "tab"], does: "Close the menu and put focus back" },
+	],
+	"toggle-group": [
+		{ keys: ["arrowright", "arrowleft"], does: "Move to the next or the previous button" },
+		{ keys: ["home", "end"], does: "Go to the first or the last button" },
+		{ keys: ["space", "enter"], does: "Press or release the button", native: true },
+	],
+	"tree-view": [
+		{ keys: ["arrowdown", "arrowup"], does: "Move between rows" },
+		{ keys: ["arrowright"], does: "Open a folder, or move into it" },
+		{ keys: ["arrowleft"], does: "Close it, or move to its folder" },
+		{ keys: ["home", "end"], does: "Go to the first or the last row" },
+		{ keys: ["enter", "space"], does: "Select the row" },
+		{ keys: ["*"], does: "Open every folder beside this one" },
+		{ keys: ["letters"], does: "Jump to the next row that starts with what’s typed" },
+	],
 	"command-menu": [
 		{ keys: ["mod+k"], does: "Open the menu from anywhere on the page" },
 		{ keys: ["letters"], does: "Search commands" },
@@ -95,6 +125,10 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 	accordion: [
 		{ keys: ["tab", "shift+tab"], does: "Move between section headings", native: true },
 		{ keys: ["enter", "space"], does: "Open or close the focused section" },
+	],
+	rating: [
+		{ keys: ["arrowright", "arrowleft"], does: "Give one star more or less", native: true },
+		{ keys: ["tab"], does: "Reach the stars once, on the score given", native: true },
 	],
 	slider: [
 		{ keys: ["arrowright", "arrowup"], does: "Increase by a step" },

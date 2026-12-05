@@ -60,4 +60,4 @@ export const ConversationWithApproval = Html.component({
 		),
 })
 
-export const example = { title: "With an approval", description: "An agent asks before it acts, and the thread keeps the answer.", order: 1 }
+export const example = { title: "With an approval", description: "An agent asks before it acts, and the thread keeps the answer.", order: 1, uses: "approval" }

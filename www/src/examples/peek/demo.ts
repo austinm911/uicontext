@@ -77,4 +77,4 @@ export const PeekIssues = Html.component({
 		),
 })
 
-export const example = { title: "Backlog" }
+export const example = { title: "Backlog", uses: "list" }
