@@ -60,7 +60,7 @@ describe("task manager template", () => {
 			await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
 			// the list is long and only draws what's on screen, so the toast and the count say it's there
 			await until(() => (document.body.textContent ?? "").includes("Created WEB-69"), "the new issue is announced")
-			expect(text(root)).toContain("112 records")
+			expect(text(root)).toContain("112 issues")
 		} finally {
 			await commands.throttleCpu(1)
 		}

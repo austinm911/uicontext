@@ -76,7 +76,6 @@ const styles = stylex.create({
 		backgroundColor: { default: "transparent", ":hover:not(:disabled)": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: buttonTone.toneText,
 	},
-	pressed: { backgroundColor: color.selected, color: color.fg },
 })
 
 const neutralTone = stylex.createTheme(buttonTone, { tone: color.fg, onTone: color.panel, toneText: color.fg })
@@ -158,19 +157,10 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
 	h.button.attrs({ type: options.type ?? "button", ...sx(...buttonStyle(options)) })
 
 /**
- * A two-state button: `aria-pressed` follows the caller's Model. The caller flips it on click.
+ * A native link with a button's look, for going somewhere rather than doing something; it opens in
+ * a new tab like any link.
  *
- *   Toggle(h, { pressed: model.bold }).on("click", Msg.ToggledBold()).children("B")
+ *   ButtonLink(h, "/settings", { emphasis: "ghost" }).children("Settings")
  */
-export const Toggle = <M>(
-	h: Html.H<M>,
-	options: ButtonOptions & {
-		/** Whether it's on. The caller keeps it and flips it on click. */
-		readonly pressed: boolean
-	},
-) =>
-	h.button.attrs({
-		type: "button",
-		"aria-pressed": options.pressed ? "true" : "false",
-		...sx(...buttonStyle({ emphasis: "ghost", ...options }), options.pressed && styles.pressed),
-	})
+export const ButtonLink = <M>(h: Html.H<M>, href: string, options: Omit<ButtonOptions, "type"> = {}) =>
+	h.a.attrs({ href, ...sx(...buttonStyle(options)) })

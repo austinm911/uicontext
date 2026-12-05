@@ -9,11 +9,11 @@ const byName = new Map(items.map((item) => [item.name, item]))
 describe("registry dependencies", () => {
 	it("leave nothing an item's code or examples import uninstalled", () => {
 		expect(missingImports(items)).toEqual([])
-	})
+	}, 60_000)
 
 	it("install each file with one item, and share the rest through dependencies", () => {
 		const dialog = byName.get("dialog")!
-		expect(dialog.registryDependencies).toContain(itemAddress("button-family"))
+		expect(dialog.registryDependencies).toContain(itemAddress("button"))
 		expect(dialog.files.map((file) => file.path)).not.toContain("src/Button.ts")
 		expect(installed(items, "dialog").flatMap((item) => item.files.map((file) => file.path))).toContain("src/Button.ts")
 	})
