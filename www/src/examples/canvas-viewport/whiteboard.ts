@@ -39,4 +39,4 @@ export const RetroBoard = Html.component({
 		),
 })
 
-export const example = { title: "A whiteboard", description: "Notes, ink, shapes and connectors with the board's tools, and a minimap.", order: 2, stage: "fill" }
+export const example = { title: "A whiteboard", description: "Notes, ink, shapes and connectors with the board's tools, and a minimap.", order: 2, stage: "fill", uses: "style-panel toolbar" }

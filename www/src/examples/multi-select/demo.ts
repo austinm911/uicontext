@@ -34,4 +34,4 @@ export const IssueAssignees = Html.component({
 		),
 })
 
-export const example = { title: "Assignees" }
+export const example = { title: "Assignees", uses: "avatar" }

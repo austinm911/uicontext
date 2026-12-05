@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { ConversationView } from "../../../../src/kit/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { worstMessages } from "../_shared/worst-case.ts"
+import { worstMessages } from "../_shared/worst-messages.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)" } })
 

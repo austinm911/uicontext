@@ -53,4 +53,4 @@ export const ProjectTabs = Html.component({
 		),
 })
 
-export const example = { title: "Panels" }
+export const example = { title: "Panels", uses: "form-controls" }

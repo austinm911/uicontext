@@ -1,0 +1,305 @@
+import { parse } from "@babel/parser"
+import { traverseFast } from "@babel/types"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { posix } from "node:path"
+import { blocks } from "./blocks.ts"
+import { catalog, renamed } from "./catalog.ts"
+import { hostFolders, hostTitles, multiHost } from "./hosts.ts"
+import { starters } from "./starters.ts"
+import { exampleMetaOf } from "../www/examples.plugin.ts"
+import packageJson from "../package.json" with { type: "json" }
+
+// Builds every registry item from its source files. An item installs its own files and the files they
+// import that no other item owns; a file another item owns comes with that item, through
+// registryDependencies, so two items never install the same file.
+
+const runtimeVersions: Readonly<Record<string, string>> = packageJson.dependencies
+const developmentVersions: Readonly<Record<string, string>> = packageJson.devDependencies
+
+/** How the CLI addresses an item of this registry, here and in a dependency. */
+export const itemAddress = (name: string) => `checkfu/uicontext/${name}`
+
+/**
+ * What an item installs beside its own files because using it needs it: another item by name, or a
+ * file by path. A dialog without buttons has no way to answer, and a form from a schema needs inputs.
+ * An example that needs more says so in its `uses`, which its Code tab shows as an install line.
+ */
+export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
+	"agent-list": ["domain"],
+	blocks: ["src/kit/EditorBlocks.ts"],
+	"conversation-viewport": ["conversation"],
+	dialog: ["button-family"],
+	"file-field": ["form-controls"],
+	form: ["form-controls"],
+	// a textarea shows its controlled value through ShowText
+	"form-controls": ["src/kit/ShowText.ts"],
+	"page-header": ["button-family"],
+	popover: ["button-family"],
+	"tailwind-theme": ["button-family"],
+	themes: ["segmented-control"],
+	// a toolbar's arrow and indent icons turn around in right-to-left text
+	"toggle-group": ["src/Direction.ts"],
+}
+
+/**
+ * Files the importing item installs itself rather than through the item that lists them: the tokens
+ * every component reads, which the Tailwind theme also lists.
+ */
+const carried = new Set(["src/tokens.stylex.ts"])
+
+type Imports = { readonly local: readonly string[]; readonly packages: readonly string[] }
+const modules = new Map<string, Imports>()
+
+export const getImports = (file: string): Imports => {
+	const cached = modules.get(file)
+	if (cached) return cached
+	// configuration and stylesheets import nothing the registry needs to follow
+	if (!/\.[cm]?ts$/u.test(file)) return { local: [], packages: [] }
+	const source = readFileSync(file, "utf8")
+	const ast = parse(source, {
+		sourceType: "module",
+		sourceFilename: file,
+		plugins: ["typescript"],
+		createImportExpressions: true,
+	})
+	const specifiers = new Set<string>()
+	traverseFast(ast.program, (node) => {
+		if (node.type === "ImportDeclaration" || node.type === "ExportAllDeclaration" || node.type === "ExportNamedDeclaration") {
+			if (node.source) specifiers.add(node.source.value)
+		}
+		if (node.type === "TSImportType") specifiers.add(node.argument.value)
+		if (node.type === "ImportExpression") {
+			if (node.source.type !== "StringLiteral") throw new Error(`Use a literal module specifier for dynamic imports in ${file}.`)
+			specifiers.add(node.source.value)
+		}
+	})
+	for (const reference of source.matchAll(/^\s*\/\/\/\s*<reference\s+types="([^"]+)"/gmu)) {
+		if (reference[1]) specifiers.add(reference[1])
+	}
+	const imports = {
+		local: [...specifiers].filter((name) => name.startsWith(".")).map((name) => posix.join(posix.dirname(file), name)),
+		packages: [...specifiers].filter((name) => !name.startsWith(".") && !name.startsWith("node:")).map((name) =>
+			name.split("/").slice(0, name.startsWith("@") ? 2 : 1).join("/"),
+		),
+	}
+	modules.set(file, imports)
+	return imports
+}
+
+const publishedRoot = "~/src/ui/uicontext"
+// App setup files go where the app's tools look for them. Every other file installs under
+// publishedRoot. `~/` is the directory that holds the app's components.json (the --cwd package in a
+// monorepo), so these paths don't depend on its aliases.
+const appTargets: Readonly<Record<string, string>> = {
+	"registry/app-setup/vite.config.ts": "~/vite.config.ts",
+	"registry/app-setup/tsconfig.uicontext.json": "~/tsconfig.uicontext.json",
+	"registry/app-setup/base.css": "~/src/base.css",
+	"registry/app-setup/uicontext-lock.ts": "~/scripts/uicontext-lock.ts",
+}
+const targetFor = (file: string) =>
+	appTargets[file] ??
+	`${publishedRoot}/${file.startsWith("src/") ? `components/${file.slice(4)}` : file.replace(/^registry\//u, "")}`
+
+export interface RegistryItem {
+	readonly name: string
+	readonly type: string
+	readonly title: string
+	readonly description: string
+	readonly dependencies?: ReadonlyArray<string>
+	readonly devDependencies?: ReadonlyArray<string>
+	readonly registryDependencies?: ReadonlyArray<string>
+	readonly files: ReadonlyArray<{ readonly path: string; readonly type: string; readonly target: string }>
+}
+
+const catalogEntries = Object.values(catalog).flatMap((group) => Object.entries(group))
+
+/**
+ * The item that installs each file another item imports: of the catalog items that list it, the one
+ * that lists the fewest files (Avatar.ts belongs to avatar, not to the items it shares with).
+ */
+const owners = (() => {
+	const found = new Map<string, { readonly name: string; readonly size: number }>()
+	for (const [name, [, , ...roots]] of catalogEntries) {
+		for (const root of roots) {
+			if (carried.has(root)) continue
+			const current = found.get(root)
+			if (current === undefined || roots.length < current.size) found.set(root, { name, size: roots.length })
+		}
+	}
+	return new Map([...found].map(([file, { name }]) => [file, name]))
+})()
+
+/** The item that installs a file, if one does. */
+export const ownerOf = (file: string) => owners.get(file)
+
+const makeItem = (
+	name: string,
+	title: string,
+	description: string,
+	roots: readonly string[],
+	options: { readonly type?: string; readonly standalone?: boolean; readonly extra?: ReadonlyArray<string> } = {},
+): RegistryItem => {
+	const paths = new Set<string>()
+	const packages = new Set<string>()
+	const needs = new Set<string>(options.extra ?? [])
+	const own = new Set(roots)
+	const collect = (path: string) => {
+		if (paths.has(path)) return
+		if (!/^(src|registry)\//u.test(path)) throw new Error(`Registry item ${name} imports ${path} from outside the source tree.`)
+		const owner = options.standalone || own.has(path) ? undefined : owners.get(path)
+		if (owner !== undefined && owner !== name) {
+			needs.add(owner)
+			return
+		}
+		paths.add(path)
+		const imports = getImports(path)
+		imports.local.forEach(collect)
+		imports.packages.forEach((dependency) => packages.add(dependency))
+	}
+	roots.forEach(collect)
+	paths.add("LICENSE")
+	const files = [...paths].sort().map((path) => ({ path, type: "registry:file", target: targetFor(path) }))
+	if (new Set(files.map(({ target }) => target.toLowerCase())).size !== files.length) {
+		throw new Error(`Registry item ${name} has overlapping install paths.`)
+	}
+	const dependencies: string[] = []
+	const devDependencies: string[] = []
+	for (const dependency of [...packages].sort()) {
+		const runtime = runtimeVersions[dependency]
+		const development = developmentVersions[dependency]
+		if (runtime) dependencies.push(`${dependency}@${runtime}`)
+		else if (development) devDependencies.push(`${dependency}@${development}`)
+		else throw new Error(`Registry item ${name} uses unlisted package ${dependency}.`)
+	}
+	needs.delete(name)
+	return {
+		name,
+		type: options.type ?? "registry:item",
+		title,
+		description,
+		...(dependencies.length ? { dependencies } : {}),
+		...(devDependencies.length ? { devDependencies } : {}),
+		...(needs.size ? { registryDependencies: [...needs].sort().map(itemAddress) } : {}),
+		files,
+	}
+}
+
+const sourceFilesIn = (root: string) => readdirSync(root, { recursive: true, withFileTypes: true })
+	.filter((file) => file.isFile() && file.name.endsWith(".ts"))
+	.map((file) => posix.join(file.parentPath, file.name))
+	.sort()
+
+export const buildItems = (): ReadonlyArray<RegistryItem> => {
+	const sourceFiles = sourceFilesIn("src")
+		.filter((path) => !path.startsWith("src/blocks/") && !path.startsWith("src/templates/") && !hostFolders.some((folder) => path.startsWith(folder)))
+		.sort()
+	const items = catalogEntries.map(([name, [title, description, ...roots]]) => {
+		const extra = companions[name] ?? []
+		const files = extra.filter((entry) => entry.includes("/"))
+		return makeItem(name, title, description, [...roots, ...files], { extra: extra.filter((entry) => !entry.includes("/")) })
+	})
+	// An old install name installs what its new name does, so links and scripts written before a rename work.
+	for (const [old, now] of Object.entries(renamed)) {
+		const entry = catalogEntries.find(([name]) => name === now)?.[1]
+		const block = Object.hasOwn(blocks, now) ? blocks[now as keyof typeof blocks] : undefined
+		if (entry !== undefined) {
+			const [title, description] = entry
+			items.push(makeItem(old, title, `${description} Renamed to ${now}.`, [], { extra: [now] }))
+		} else if (block !== undefined) {
+			items.push(makeItem(old, block.title, `${block.description} Renamed to ${now}.`, [], { type: "registry:block", extra: [now] }))
+		} else {
+			throw new Error(`renamed.${old} points at ${now}, which isn't in the catalog or the blocks.`)
+		}
+	}
+	// The domain's schemas (actors, records, messages, run status, outcomes, permissions, time). Every
+	// item that imports one installs the file with it; this item installs them all on their own.
+	const domainFiles = sourceFiles.filter((path) => path.startsWith("src/domain/"))
+	items.push(makeItem("domain", "Domain", "The shared schemas every piece speaks: actors, records, messages, run status, outcomes, permissions and time.", domainFiles, { standalone: true }))
+	items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", ["registry/button.ts", ...sourceFiles], { standalone: true }))
+	// A piece that runs beyond the browser installs its core alone, or with one host's view (scripts/hosts.ts).
+	for (const [name, { title, core, views }] of Object.entries(multiHost)) {
+		items.push(makeItem(`${name}-core`, `${title} core`, `The ${title.toLowerCase()}'s Model, messages and update, with no host: write a view for any host.`, [core]))
+		for (const [host, files] of Object.entries(views)) {
+			const where = hostTitles[host as keyof typeof hostTitles]
+			items.push(makeItem(`${name}-${host}`, `${title} for the ${where}`, `The ${title.toLowerCase()} on the ${where} host: its core and a ${where} view.`, [core, ...files]))
+		}
+	}
+	items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
+		makeItem(name, title, description, [source], { type: "registry:block" }),
+	))
+	// A template installs every file in its folder (pages, services, the browser entry), and what they
+	// import, but not template.ts, which registers it with this site.
+	const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`).filter((path) => path !== `src/templates/${dir}/template.ts`)
+	items.push(...Object.entries(starters).map(([name, { title, description, dir }]) =>
+		makeItem(name, title, description, [...templateFiles(dir), "src/themes.stylex.ts"], { type: "registry:block" }),
+	))
+	const names = items.map((item) => item.name)
+	if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")
+	for (const item of items) {
+		for (const dependency of item.registryDependencies ?? []) {
+			if (!names.includes(dependency.slice(itemAddress("").length))) throw new Error(`${item.name} depends on ${dependency}, which isn't an item.`)
+		}
+	}
+	return items
+}
+
+/** Every item an install of `name` brings: the item and its registryDependencies, through cycles. */
+export const installed = (items: ReadonlyArray<RegistryItem>, name: string): ReadonlyArray<RegistryItem> => {
+	const byName = new Map(items.map((item) => [item.name, item]))
+	const seen = new Map<string, RegistryItem>()
+	const visit = (next: string) => {
+		const item = byName.get(next)
+		if (item === undefined || seen.has(next)) return
+		seen.set(next, item)
+		for (const dependency of item.registryDependencies ?? []) visit(dependency.slice(itemAddress("").length))
+	}
+	visit(name)
+	return [...seen.values()]
+}
+
+const examplesRoot = "www/src/examples"
+
+/** The items an example names in its `uses`, which install beside its own item. */
+export const usesOf = (file: string): ReadonlyArray<string> =>
+	exampleMetaOf(readFileSync(file, "utf8"), file).example?.uses?.split(" ").filter(Boolean) ?? []
+
+/**
+ * What an install of each item leaves out: a file or package that the item's files, or the examples
+ * on its docs page, import but the install doesn't bring.
+ */
+export const missingImports = (items: ReadonlyArray<RegistryItem>): ReadonlyArray<string> => {
+	const problems: string[] = []
+	const names = new Set(items.map((item) => item.name))
+	const check = (name: string, label: string, starts: ReadonlyArray<string>, uses: ReadonlyArray<string> = []) => {
+		for (const use of uses) if (!names.has(use)) problems.push(`${label} uses ${use}, which isn't an item.`)
+		const brought = [name, ...uses].flatMap((each) => installed(items, each))
+		const files = new Set(brought.flatMap((item) => item.files.map((file) => file.path)))
+		const packages = new Set(brought.flatMap((item) => [...item.dependencies ?? [], ...item.devDependencies ?? []])
+			.map((dependency) => dependency.slice(0, dependency.indexOf("@", 1))))
+		const seen = new Set<string>()
+		const visit = (file: string) => {
+			if (seen.has(file)) return
+			seen.add(file)
+			const imports = getImports(file)
+			for (const dependency of imports.packages) {
+				if (!packages.has(dependency)) problems.push(`${label} imports ${dependency}, which ${name} doesn't install.`)
+			}
+			for (const local of imports.local) {
+				// an example's own data files are shown beside it and copied with it
+				if (local.startsWith(`${examplesRoot}/`)) visit(local)
+				else if (!files.has(local)) problems.push(`${label} imports ${local}, which ${name} doesn't install.`)
+			}
+		}
+		starts.forEach(visit)
+	}
+	for (const item of items) {
+		const own = item.files.map((file) => file.path).filter((path) => /\.[cm]?ts$/u.test(path))
+		check(item.name, `${item.name}'s files`, own)
+		const dir = `${examplesRoot}/${item.name}`
+		if (!existsSync(dir)) continue
+		for (const file of readdirSync(dir).filter((file) => file.endsWith(".ts") && !file.endsWith(".still.ts")).sort()) {
+			check(item.name, `examples/${item.name}/${file}`, [`${dir}/${file}`], usesOf(`${dir}/${file}`))
+		}
+	}
+	return [...new Set(problems)]
+}

@@ -28,6 +28,8 @@ export const color = stylex.defineVars({
 	done: "light-dark(#4f46e5, #a5b4fc)",
 	neutral: "light-dark(#66666f, #a1a1aa)",
 	agent: "light-dark(#6d3fd6, #c4b5fd)",
+	brand: "light-dark(#4353d6, #929dff)",
+	brandFg: "light-dark(#ffffff, #0b0c10)",
 })
 
 export const status = stylex.defineVars({
@@ -146,7 +148,7 @@ export const family = stylex.defineVars({
 export const typography = stylex.defineVars({
 	displayFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	displaySize: "32px",
-	displayWeight: "600",
+	displayWeight: "700",
 	displayLineHeight: "38px",
 	displayTracking: "-0.8px",
 	pageTitleFamily: "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",

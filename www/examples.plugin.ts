@@ -15,6 +15,8 @@ export interface ExampleInfo {
 	readonly order?: number
 	/** "fill" stretches the preview across the stage, for grids, boards and other wide views */
 	readonly stage?: "center" | "fill"
+	/** other items the example needs beside its own, as install names separated by spaces: "button-family form-controls" */
+	readonly uses?: string
 }
 
 export interface ExampleFileMeta {
@@ -52,18 +54,19 @@ export const exampleMetaOf = (source: string, file: string): ExampleFileMeta => 
 			example = {}
 			for (const property of init.properties) {
 				if (property.type !== "ObjectProperty" || property.key.type !== "Identifier") {
-					throw new Error(`${file}: \`example\` takes plain properties: title, description, order and stage.`)
+					throw new Error(`${file}: \`example\` takes plain properties: title, description, order, stage and uses.`)
 				}
 				example[property.key.name] = literal(property.value, file, property.key.name)
 			}
 		}
 	}
 	if (example !== null) {
-		const { title, description, order, stage, ...rest } = example
+		const { title, description, order, stage, uses, ...rest } = example
 		if (typeof title !== "string" || title === "") throw new Error(`${file}: \`example.title\` is required.`)
 		if (description !== undefined && typeof description !== "string") throw new Error(`${file}: \`example.description\` is a string.`)
 		if (order !== undefined && typeof order !== "number") throw new Error(`${file}: \`example.order\` is a number.`)
 		if (stage !== undefined && stage !== "center" && stage !== "fill") throw new Error(`${file}: \`example.stage\` is "center" or "fill".`)
+		if (uses !== undefined && (typeof uses !== "string" || !/^[a-z][a-z\d-]*( [a-z][a-z\d-]*)*$/u.test(uses))) throw new Error(`${file}: \`example.uses\` is install names separated by spaces.`)
 		const unknown = Object.keys(rest)
 		if (unknown.length > 0) throw new Error(`${file}: \`example\` doesn't take ${unknown.join(", ")}.`)
 	}

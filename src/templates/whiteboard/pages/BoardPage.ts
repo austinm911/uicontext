@@ -367,7 +367,8 @@ const drawingTools: ReadonlySet<string> = new Set(["rect", "ellipse", "diamond",
 const fileName = (name: string, format: ExportFormat) => `${name.trim().toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "") || "board"}.${format}`
 
 const hints: Record<string, string> = {
-	select: "Drag to select. Hold Alt and drag to duplicate. Double-click a shape to label it.",
+	// Select is where the board rests: no tip under the toolbar until a tool is picked
+	select: "",
 	hand: "Drag to move around the board.",
 	rect: "Drag to draw. Hold Shift for a square.",
 	diamond: "Drag to draw a decision.",

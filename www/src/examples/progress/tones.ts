@@ -18,4 +18,5 @@ export const example = {
 	title: "Limits and tones",
 	description: "The tone says how close a limit is. Words carry the value when a percentage isn't the clearest.",
 	order: 1,
+	uses: "domain",
 }

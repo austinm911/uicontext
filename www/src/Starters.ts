@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { BlockSource, templateFiles } from "./BlockSource.ts"
 import { Fixture, PreviewData, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
-import { BlockBack, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.ts"
+import { BlockBack, BlockMode, BlockTabs, PreviewBack, FullBlockPreview } from "./BlockTabs.ts"
 import { installCommand } from "./components.ts"
 import { CommandBlock } from "./Docs.ts"
 import { Icon } from "./icons.ts"
@@ -12,6 +12,7 @@ import { PageActions } from "./PageActions.ts"
 import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { sx } from "../../src/Sx.ts"
 import { templateThemes } from "../../tokens/source.ts"
+import { appName } from "./landing/apps.ts"
 import { templateRoots } from "./templateRoots.ts"
 import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
@@ -204,8 +205,8 @@ export const StandaloneStarter = Html.component({
 	update: ({ model }) => model,
 	view: (h) => {
 		const { slug, fixture } = h.props
-		return h.div.attr("class", "blocks-shell block-standalone").children(
-			BlockBack(h, blockHref(slug), `Back to ${starterOf(slug).title}`),
+		return h.div.attr("class", "blocks-shell block-standalone block-standalone--app").children(
+			PreviewBack(h, blockHref(slug), appName(slug)),
 			h.div.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), insetFreeClass("starter-viewport")), "data-theme": templateTheme(slug) }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
 		)
 	},

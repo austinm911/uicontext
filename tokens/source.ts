@@ -77,6 +77,10 @@ export const semantic = {
 		done: pair("#4f46e5", "#a5b4fc"),
 		neutral: pair("#66666f", "#a1a1aa"),
 		agent: pair("#6d3fd6", "#c4b5fd"),
+		// The product's own color, where a marketing page wants one: an eyebrow's dot, a link, the plan
+		// to pick, a call-to-action band. Text-safe on every surface. A theme's brand is its accent.
+		brand: pair("#4353d6", "#929dff"),
+		brandFg: pair("#ffffff", "#0b0c10"),
 	},
 	// A record's workflow status, as an issue tracker shows it. Record status is data the app defines
 	// (a select field's choices); these are the colors its choices start from. Text-safe: each reads
@@ -235,7 +239,7 @@ export const roles = {
 	},
 	family: { sans: semantic.font.sans, mono: semantic.font.mono, serif },
 	typography: {
-		display: typeRole("sans", 32, 600, 38, -0.8),
+		display: typeRole("sans", 32, 700, 38, -0.8),
 		pageTitle: typeRole("sans", 24, 600, 30, -0.5),
 		section: typeRole("sans", 18, 600, 26, -0.2),
 		cardTitle: typeRole("sans", 15, 600, 22),
@@ -311,6 +315,9 @@ const paint = (p: Palette, color: Partial<Record<keyof typeof semantic.color, Pa
 		accent: p.accent,
 		accentFg: p.accentInk,
 		focusRing: p.focus,
+		// a language's brand is its accent, as text, unless it names its own
+		brand: color.accent ?? p.accent,
+		brandFg: color.accentFg ?? p.accentInk,
 		...color,
 	},
 	surface: {
@@ -464,25 +471,25 @@ export const themes = {
 	/** white cards on a cool canvas, a vivid violet, figures first */
 	slate: {
 		label: "Slate",
-		summary: "White cards on a cool gray canvas, a vivid violet, slate-tinted shadows and big tabular figures.",
+		summary: "White cards on a cool gray canvas (a neutral one in the dark), a vivid violet, slate-tinted shadows and big tabular figures.",
 		signature: "balance-card",
 		scheme: "light",
 		...paint({
-			canvas: pair("#f5f7fb", "#0a1120"),
-			sidebar: pair("#ffffff", "#0d1526"),
-			card: pair("#ffffff", "#111a2e"),
-			raised: pair("#f8fafc", "#14203a"),
-			elevated: pair("#ffffff", "#17233d"),
-			subtle: pair("#eef2f8", "#18243f"),
-			selected: pair("#ecf0f6", "#1f2c4a"),
-			hairline: pair("#e3e8f0", "#1f2b45"),
-			lineStrong: pair("#d5dce8", "#2a3858"),
-			controlLine: pair("#7f8aa0", "#7886a3"),
-			ink: pair("#0e1a2e", "#eef2f9"),
-			inkMuted: pair("#4f5b72", "#a3aec4"),
-			faint: pair("#58647b", "#97a3ba"),
+			canvas: pair("#f5f7fb", "#0b0b0d"),
+			sidebar: pair("#ffffff", "#0e0e11"),
+			card: pair("#ffffff", "#131316"),
+			raised: pair("#f8fafc", "#17171a"),
+			elevated: pair("#ffffff", "#1a1a1e"),
+			subtle: pair("#eef2f8", "#1c1c20"),
+			selected: pair("#ecf0f6", "#232328"),
+			hairline: pair("#e3e8f0", "#242429"),
+			lineStrong: pair("#d5dce8", "#303036"),
+			controlLine: pair("#7f8aa0", "#80808a"),
+			ink: pair("#0e1a2e", "#f4f4f5"),
+			inkMuted: pair("#4f5b72", "#a6a6af"),
+			faint: pair("#58647b", "#9b9ba4"),
 			accent: pair("#5a45e0", "#a59cff"),
-			accentInk: pair("#ffffff", "#0a1120"),
+			accentInk: pair("#ffffff", "#0b0b0d"),
 			focus: pair("#5a45e0", "#a59cff"),
 		}),
 		typography: {

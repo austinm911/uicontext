@@ -21,6 +21,8 @@ interface RegistryFile {
 interface RegistryItem {
 	readonly name: string
 	readonly files: ReadonlyArray<RegistryFile>
+	/** the items it installs with it: "checkfu/uicontext/button-family" */
+	readonly registryDependencies?: ReadonlyArray<string>
 }
 interface LockItem {
 	readonly ref: string
@@ -68,8 +70,14 @@ const record = async (cwd: string, ref: string, names: ReadonlyArray<string>, re
 	const items = await loadRegistry(registry ?? `https://raw.githubusercontent.com/${REPOSITORY}/${ref}/registry.json`)
 	const lock = readLock(cwd)
 	const next: Record<string, LockItem> = { ...lock.items }
-	for (const name of names) {
+	// an item installs the items it depends on, so the lock records those too
+	const installed = [...names]
+	for (const name of installed) {
 		const item = items.find((candidate) => candidate.name === name) ?? fail(`No item named ${name} in the registry at ${ref}.`)
+		for (const dependency of item.registryDependencies ?? []) {
+			const needed = dependency.slice(dependency.lastIndexOf("/") + 1)
+			if (!installed.includes(needed)) installed.push(needed)
+		}
 		const files: Record<string, string> = {}
 		for (const file of item.files) {
 			const path = local(file.target)
@@ -79,7 +87,7 @@ const record = async (cwd: string, ref: string, names: ReadonlyArray<string>, re
 		next[name] = { ref, files: sorted(files) }
 	}
 	writeLock(cwd, { registry: lock.registry, items: next })
-	console.log(`Recorded ${names.join(", ")} at ${ref} in ${LOCK}.`)
+	console.log(`Recorded ${installed.join(", ")} at ${ref} in ${LOCK}.`)
 }
 
 interface Change {

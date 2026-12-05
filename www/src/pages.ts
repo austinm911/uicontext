@@ -2,16 +2,16 @@
 // description and breadcrumb trail, plus the list of pages to prerender and put in the sitemap.
 // Plain data, so the Vite config and the server entry can both import it.
 import { blocks } from "../../scripts/blocks.ts"
-import { catalog } from "../../scripts/catalog.ts"
+import { catalog, renamed } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 
 export const siteUrl = "https://uicontext.com"
 export const siteName = "UiContext"
 export const repository = "https://github.com/checkfu/uicontext"
-export const homeTitle = "UiContext — Components for whole apps with Effect UI"
+export const homeTitle = "UiContext — UI Kit for Effect UI"
 export const siteDescription =
-	"Editable components and app templates for Effect UI and StyleX: data grids, boards, threads, approvals and run history that share one domain language. Install the source with the shadcn CLI."
+	"Components and app templates for Effect UI and StyleX, from a button to a whole app. Install the source with the shadcn CLI."
 export const ogImage = { path: "/og.png", width: 1200, height: 630, alt: "UiContext — Components for Effect UI and StyleX" }
 
 export type Crumb = { readonly name: string; readonly path: string }
@@ -51,7 +51,15 @@ const blockEntry = (slug: string) =>
 		: Object.hasOwn(blocks, slug) ? { ...blocks[slug as keyof typeof blocks], starter: false }
 		: undefined
 
+/** Blocks merged into another: their old pages show the new one, which is the page to index. */
+const movedBlocks = Object.entries(renamed).filter(([, now]) => Object.hasOwn(blocks, now))
+
 const blockPage = (slug: string): Page | undefined => {
+	const moved = movedBlocks.find(([old]) => old === slug)?.[1]
+	if (moved !== undefined) {
+		const page = blockPage(moved)
+		return page === undefined ? undefined : { ...page, index: false }
+	}
 	const entry = blockEntry(slug)
 	if (entry === undefined) return undefined
 	return {
@@ -229,7 +237,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/themes",
 	"/themes/editor",
 	...themeNames.map((name) => `/themes/${name}`),
-	...[...Object.keys(starters), ...Object.keys(blocks)].flatMap((slug) => [`/blocks/${slug}`, `/blocks/${slug}/preview`]),
+	...[...Object.keys(starters), ...Object.keys(blocks), ...movedBlocks.map(([old]) => old)].flatMap((slug) => [`/blocks/${slug}`, `/blocks/${slug}/preview`]),
 	...Object.entries(starters).flatMap(([slug, starter]) => (starter.preview?.fixtures ?? []).map((fixture) => `/blocks/${slug}/preview/${fixture}`)),
 ]
 
