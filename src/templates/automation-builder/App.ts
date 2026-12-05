@@ -127,7 +127,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				] },
 				...(open === undefined ? [] : [{ label: openWorkflow?.title ?? "Workflow", items: [
 					{ id: "editor", label: "Editor", href: workflowHref(open), icon: "flow" as const },
-					{ id: "run-history", label: "Its runs", href: runsHref(open), icon: "clock" as const, count: openWorkflow?.runs },
+					{ id: "runs", label: "Its runs", href: runsHref(open), icon: "clock" as const, count: openWorkflow?.runs },
 				] }]),
 				{ label: "Folders", items: folders.map((f) => ({
 					id: `folder:${f.id}`, label: f.name, href: folderHref(f.id), icon: "folder" as const, count: workflows.filter((w) => w.folder === f.id).length,
