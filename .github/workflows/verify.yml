@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# a new push to a pull request stops its older run, so stale runs don't hold runners; runs on main all finish
+concurrency:
+  group: verify-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Every check runs side by side where it can: the site is built once, from the pieces' sizes measured in
 # three jobs, and the jobs that load it share that build.
 jobs:
@@ -208,17 +213,49 @@ jobs:
           browser: "true"
       - run: bun run test:browser --shard=${{ matrix.shard }}/3
 
+  safari:
+    name: Safari
+    # the system WebKit, which Safari uses; Playwright's WebKit is a newer build than Safari ships
+    needs: site
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/safari
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: website
+          path: www/dist
+      - name: Load the site in Safari's engine
+        run: bun scripts/safari/verify.ts
+        timeout-minutes: 5
+        env:
+          SAFARI_SHOTS: ${{ runner.temp }}/safari
+      - name: Save the screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: safari-screenshots
+          path: ${{ runner.temp }}/safari
+          if-no-files-found: ignore
+          retention-days: 7
+
   verify:
     name: verify
     if: always()
-    needs: [checks, install, pieces, site, site-checks, layout-shift, a11y, browser]
+    needs: [checks, install, pieces, site, site-checks, layout-shift, a11y, browser, safari]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Every check passed
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: jq -e 'length == 8 and all(.[]; .result == "success")' <<< "$NEEDS"
+        run: jq -e 'length == 9 and all(.[]; .result == "success")' <<< "$NEEDS"
 
   registry:
     name: Commit the registry
