@@ -67,5 +67,5 @@ export const FormattingToolbar = Html.component({
 export const example = {
 	title: "Toolbar",
 	description: "Hover one button and wait: its tip shows. Move along the row and the next tips show at once, without the delay or the fade.",
-	uses: "button-family",
+	uses: "button",
 }

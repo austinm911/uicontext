@@ -42,5 +42,5 @@ export const example = {
 	title: "Invite by email",
 	description: "Addresses are checked as they're added, and a long one shortens in its chip. Try pasting “sam@northwind.example, not-an-email”.",
 	order: 1,
-	uses: "button-family",
+	uses: "button",
 }
