@@ -1,0 +1,387 @@
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Schema } from "effect"
+import { formatCount, formatNumber } from "./domain/Format.ts"
+import { sx } from "./Sx.ts"
+import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+
+// EvalCompare: two or three versions of a prompt, a model or an agent run on the same test cases,
+// side by side: what each answered, whether its checks passed, its score, how long it took. The
+// head sums each version up (pass rate, mean score, latency, and the cases people judged it better
+// on); the filter narrows to the cases that matter: where versions disagree, where any failed, or
+// that nobody has judged yet. Judging a case is a radio group per case, so a reviewer can work
+// down the list by keyboard: Tab to a case's choice, arrows to pick.
+//
+//   EvalCompare(h, { props: { label: "Support replies: prompt v7 vs v8", variants, cases,
+//     value: run.verdicts },
+//     onEmit: { RequestedChange: ({ value }) => Msg.Judged({ verdicts: value }) } })
+//
+// `variantSummary` gives the same numbers for a report or a CI check.
+
+export const EvalVariant = Schema.Struct({
+	id: Schema.String,
+	/** "Prompt v8" */
+	name: Schema.String,
+	/** What sets it apart, in a few words: "temperature 0.2, with examples". */
+	detail: Schema.optional(Schema.String),
+})
+export type EvalVariant = typeof EvalVariant.Type
+
+export const EvalOutput = Schema.Struct({
+	text: Schema.String,
+	/** Whether its checks passed; leave out when there are none. */
+	pass: Schema.optional(Schema.Boolean),
+	/** 0 to 1, from a grader. */
+	score: Schema.optional(Schema.Number),
+	latencyMs: Schema.optional(Schema.Number),
+	/** The check that failed, said plainly: "Promised a refund". */
+	reason: Schema.optional(Schema.String),
+})
+export type EvalOutput = typeof EvalOutput.Type
+
+export const EvalCase = Schema.Struct({
+	id: Schema.String,
+	input: Schema.String,
+	/** What a good answer does, when the case says. */
+	expected: Schema.optional(Schema.String),
+	/** By variant id. */
+	outputs: Schema.Record(Schema.String, EvalOutput),
+})
+export type EvalCase = typeof EvalCase.Type
+
+/** A case's verdict: the id of the better variant, or "tie". */
+export type Verdicts = Readonly<Record<string, string>>
+
+export interface VariantSummary {
+	readonly id: string
+	readonly passed: number
+	readonly checked: number
+	readonly meanScore: number | null
+	readonly meanLatencyMs: number | null
+	readonly wins: number
+}
+
+const mean = (xs: ReadonlyArray<number>) => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length)
+
+/** Each variant's passes, mean score, mean latency and the cases judged in its favor. */
+export const variantSummary = (variants: ReadonlyArray<EvalVariant>, cases: ReadonlyArray<EvalCase>, verdicts: Verdicts): ReadonlyArray<VariantSummary> =>
+	variants.map((v) => {
+		const outs = cases.map((c) => c.outputs[v.id]).filter((o): o is EvalOutput => o !== undefined)
+		const checked = outs.filter((o) => o.pass !== undefined)
+		return {
+			id: v.id,
+			passed: checked.filter((o) => o.pass === true).length,
+			checked: checked.length,
+			meanScore: mean(outs.flatMap((o) => (o.score === undefined ? [] : [o.score]))),
+			meanLatencyMs: mean(outs.flatMap((o) => (o.latencyMs === undefined ? [] : [o.latencyMs]))),
+			wins: cases.filter((c) => verdicts[c.id] === v.id).length,
+		}
+	})
+
+export const EvalFilter = Schema.Literals(["all", "differ", "failing", "unjudged"])
+export type EvalFilter = typeof EvalFilter.Type
+
+/** Whether a case belongs under a filter: versions passing differently, any failing, or no verdict yet. */
+export const caseShown = (c: EvalCase, variants: ReadonlyArray<EvalVariant>, verdicts: Verdicts, filter: EvalFilter): boolean => {
+	const outs = variants.map((v) => c.outputs[v.id])
+	switch (filter) {
+		case "all": return true
+		case "failing": return outs.some((o) => o?.pass === false)
+		case "unjudged": return verdicts[c.id] === undefined
+		case "differ": return new Set(outs.map((o) => o?.pass)).size > 1
+	}
+}
+
+export const EvalCompareProps = Schema.Struct({
+	/** What's being compared: "Support replies: prompt v7 vs v8". */
+	label: Schema.String,
+	/** Two or three, left to right. */
+	variants: Schema.Array(EvalVariant),
+	cases: Schema.Array(EvalCase),
+	/** Verdicts so far, by case id. */
+	value: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+	/** The filter to start on; "all" by default. */
+	filter: Schema.optional(EvalFilter),
+	/** Starts the ids inside it, unique on the page; "eval" by default. */
+	id: Schema.optional(Schema.String),
+	/** For the numbers; the browser's by default. */
+	locale: Schema.optional(Schema.String),
+})
+export type EvalCompareProps = typeof EvalCompareProps.Type
+
+export const EvalCompareEvents = UiSchema.TaggedEnum({
+	/** A case was judged: every verdict so far, by case id. */
+	RequestedChange: { value: Schema.Record(Schema.String, Schema.String) },
+})
+
+const EvalCompareMessage = UiSchema.TaggedEnum({
+	ChoseFilter: { filter: EvalFilter },
+	Judged: { caseId: Schema.String, verdict: Schema.String },
+	ClickedClear: { caseId: Schema.String },
+})
+
+const cardIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
+
+const styles = stylex.create({
+	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size" },
+	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
+	summary: {
+		display: "grid",
+		// side by side while each column has room to read, one under another when not
+		gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))",
+		gap: space.md,
+		margin: 0,
+		padding: 0,
+		listStyle: "none",
+	},
+	tile: { display: "grid", gap: space.sm, padding: space.md, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
+	tileHead: { display: "grid", gap: 2 },
+	variantName: { fontSize: font.sm, fontWeight: 600, color: color.fg },
+	variantDetail: { fontSize: font.xs, color: color.muted },
+	stats: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: space.sm, margin: 0 },
+	stat: { display: "grid", gap: 0, minInlineSize: 0 },
+	statTerm: { fontSize: font.xs, color: color.muted },
+	statValue: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg, fontVariantNumeric: "tabular-nums" },
+	best: { color: color.success },
+	passBar: { display: "flex", blockSize: 4, borderRadius: corner.pill, overflow: "hidden", backgroundColor: `color-mix(in srgb, ${color.danger} 35%, ${color.raised})` },
+	passFill: { blockSize: "100%", backgroundColor: color.success },
+	filters: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.xs },
+	filter: {
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 44 },
+		paddingInline: space.md,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":is([aria-pressed=true])": color.fg },
+		borderRadius: corner.pill,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":is([aria-pressed=true])": color.fg },
+		color: { default: color.fg, ":is([aria-pressed=true])": color.panel },
+		fontFamily: "inherit",
+		fontSize: font.sm,
+		fontWeight: 500,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, color, transform",
+		transitionDuration: motion.fast,
+	},
+	count: { fontVariantNumeric: "tabular-nums", opacity: 0.7 },
+	cases: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none" },
+	case: {
+		display: "grid",
+		gap: space.md,
+		padding: space.md,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: corner.card,
+		backgroundColor: color.panel,
+		animationName: { default: cardIn, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: motion.base,
+		animationTimingFunction: motion.easeOut,
+	},
+	prompt: { display: "grid", gap: space.xs },
+	caseId: { fontSize: font.xs, color: color.muted, fontFamily: font.mono },
+	input: { margin: 0, fontSize: font.sm, fontWeight: 500, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	expected: { margin: 0, fontSize: font.xs, color: color.muted },
+	outputs: {
+		display: "grid",
+		// side by side while each column has room to read, one under another when not
+		gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))",
+		gap: space.sm,
+	},
+	output: {
+		display: "grid",
+		alignContent: "start",
+		gap: space.sm,
+		padding: space.sm,
+		borderRadius: corner.control,
+		backgroundColor: color.app,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: "transparent",
+	},
+	outputWon: { borderColor: color.success },
+	outputHead: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, fontSize: font.xs, color: color.muted },
+	outputName: { fontWeight: 600, color: color.fg },
+	badge: { display: "inline-flex", alignItems: "center", gap: 4, paddingInline: space.xs, borderRadius: corner.tag, fontSize: font.xs, fontWeight: 600 },
+	pass: { color: color.success, backgroundColor: `color-mix(in srgb, ${color.success} 12%, transparent)` },
+	fail: { color: color.danger, backgroundColor: `color-mix(in srgb, ${color.danger} 6%, transparent)` },
+	metric: { fontVariantNumeric: "tabular-nums" },
+	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+	reason: { margin: 0, fontSize: font.xs, color: color.danger },
+	missing: { margin: 0, fontSize: font.sm, color: color.muted, fontStyle: "italic" },
+	judge: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },
+	legend: { float: "inline-start", paddingInlineEnd: space.sm, fontSize: font.xs, fontWeight: 500, color: color.muted },
+	choice: {
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		gap: space.xs,
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 44 },
+		paddingInline: space.sm,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: { default: color.line, ":has(input:checked)": color.fg },
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover }, ":has(input:checked)": color.raised },
+		fontSize: font.sm,
+		color: color.fg,
+		cursor: "pointer",
+		outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+	},
+	radio: { margin: 0, accentColor: color.fg },
+	clear: {
+		position: "relative",
+		minInlineSize: { default: null, "@media (pointer: coarse)": 44 },
+		minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": 44 },
+		paddingInline: space.sm,
+		borderWidth: 0,
+		backgroundColor: "transparent",
+		color: color.muted,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		cursor: "pointer",
+		textDecorationLine: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	empty: { margin: 0, padding: space.lg, textAlign: "center", fontSize: font.sm, color: color.muted, borderWidth: stroke.hairline, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.card },
+})
+
+const filters: ReadonlyArray<EvalFilter> = ["all", "differ", "failing", "unjudged"]
+const filterNames: Record<EvalFilter, string> = { all: "All", differ: "Disagree", failing: "Failing", unjudged: "Not judged" }
+
+/** Versions of a prompt or model on the same cases, side by side, with pass rates, scores and a verdict per case. */
+export const EvalCompare = Html.component({
+	name: "EvalCompare",
+	props: EvalCompareProps,
+	model: Schema.Struct({ verdicts: Schema.Record(Schema.String, Schema.String), filter: Schema.NullOr(EvalFilter) }),
+	message: EvalCompareMessage,
+	events: EvalCompareEvents,
+}).make({
+	init: ({ props }) => ({ verdicts: props.value ?? {}, filter: null }),
+	update: {
+		ChoseFilter: ($, { filter }) => $.evolve({ filter }),
+		Judged: ($, { caseId, verdict }) => {
+			const verdicts = { ...$.model.verdicts, [caseId]: verdict }
+			return $.evolve({ verdicts }).emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
+		},
+		ClickedClear: ($, { caseId }) => {
+			const { [caseId]: _, ...verdicts } = $.model.verdicts
+			return $.evolve({ verdicts }).emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
+		},
+	},
+	view: (h, model) => {
+		const props = h.props
+		const base = props.id ?? "eval"
+		const variants = props.variants
+		const verdicts = model.verdicts
+		const filter = model.filter ?? props.filter ?? "all"
+		const summary = variantSummary(variants, props.cases, verdicts)
+		const bestPass = Math.max(...summary.map((s) => (s.checked === 0 ? 0 : s.passed / s.checked)))
+		const bestScore = Math.max(...summary.map((s) => s.meanScore ?? 0))
+		const shown = props.cases.filter((c) => caseShown(c, variants, verdicts, filter))
+		const ms = (n: number) => (n >= 1000 ? `${formatNumber(n / 1000, props.locale, { maximumFractionDigits: 1 })} s` : `${formatNumber(n, props.locale, { maximumFractionDigits: 0 })} ms`)
+		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
+			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
+			h.ul.attrs({ "aria-label": "Summary", ...sx(styles.summary) }).children(
+				variants.map((v, i) => {
+					const s = summary[i]!
+					const rate = s.checked === 0 ? null : s.passed / s.checked
+					return h.li.key(v.id).attrs(sx(styles.tile)).children(
+						h.div.attrs(sx(styles.tileHead)).children(
+							h.span.attrs(sx(styles.variantName)).children(v.name),
+							v.detail === undefined ? null : h.span.attrs(sx(styles.variantDetail)).children(v.detail),
+						),
+						rate === null
+							? null
+							: h.div.attrs({ "aria-hidden": "true", ...sx(styles.passBar) }).children(h.span.attrs(sx(styles.passFill)).style({ inlineSize: `${(rate * 100).toFixed(1)}%` })),
+						h.dl.attrs(sx(styles.stats)).children(
+							h.div.attrs(sx(styles.stat)).children(
+								h.dt.attrs(sx(styles.statTerm)).children("Passed"),
+								h.dd.attrs(sx(styles.statValue, rate !== null && rate === bestPass && variants.length > 1 && styles.best)).children(rate === null ? "—" : `${s.passed}/${s.checked}`),
+							),
+							h.div.attrs(sx(styles.stat)).children(
+								h.dt.attrs(sx(styles.statTerm)).children("Mean score"),
+								h.dd.attrs(sx(styles.statValue, s.meanScore !== null && s.meanScore === bestScore && variants.length > 1 && styles.best)).children(s.meanScore === null ? "—" : formatNumber(s.meanScore, props.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+							),
+							h.div.attrs(sx(styles.stat)).children(
+								h.dt.attrs(sx(styles.statTerm)).children("Mean latency"),
+								h.dd.attrs(sx(styles.statValue)).children(s.meanLatencyMs === null ? "—" : ms(s.meanLatencyMs)),
+							),
+							h.div.attrs(sx(styles.stat)).children(
+								h.dt.attrs(sx(styles.statTerm)).children("Judged better"),
+								h.dd.attrs(sx(styles.statValue)).children(String(s.wins)),
+							),
+						),
+					)
+				}),
+			),
+			h.div.attrs({ role: "group", "aria-label": "Show cases", ...sx(styles.filters) }).children(
+				filters.map((f) => {
+					const count = props.cases.filter((c) => caseShown(c, variants, verdicts, f)).length
+					return h.button
+						.key(f)
+						.attrs({ type: "button", "aria-pressed": filter === f ? "true" : "false", ...sx(styles.filter) })
+						.on("click", EvalCompareMessage.ChoseFilter({ filter: f }))
+						.children(filterNames[f], h.span.attrs(sx(styles.count)).children(formatNumber(count, props.locale)))
+				}),
+			),
+			shown.length === 0
+				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(filter === "unjudged" ? "Every case is judged." : `No cases ${filter === "failing" ? "fail" : "disagree"}.`)
+				: h.ol.attrs({ "aria-label": formatCount(shown.length, "case", undefined, props.locale), ...sx(styles.cases) }).children(
+					shown.map((c) => {
+						const verdict = verdicts[c.id]
+						const group = `${base}-${c.id}-verdict`
+						const option = (value: string, text: string) =>
+							h.label.key(value).attrs(sx(styles.choice)).children(
+								h.input
+									.attrs({ type: "radio", name: group, value, ...sx(styles.radio) })
+									.checked(verdict === value)
+									.on("change", EvalCompareMessage.Judged({ caseId: c.id, verdict: value })),
+								text,
+							)
+						return h.li.key(c.id).attrs({ "aria-labelledby": `${base}-${c.id}-input`, ...sx(styles.case) }).children(
+							h.div.attrs(sx(styles.prompt)).children(
+								h.span.attrs(sx(styles.caseId)).children(c.id),
+								h.p.attrs({ id: `${base}-${c.id}-input`, ...sx(styles.input) }).children(c.input),
+								c.expected === undefined ? null : h.p.attrs(sx(styles.expected)).children(`Expected: ${c.expected}`),
+							),
+							h.div.attrs(sx(styles.outputs)).children(
+								variants.map((v) => {
+									const o = c.outputs[v.id]
+									return h.div.key(v.id).attrs({ role: "group", "aria-label": v.name, ...sx(styles.output, verdict === v.id && styles.outputWon) }).children(
+										h.div.attrs(sx(styles.outputHead)).children(
+											h.span.attrs(sx(styles.outputName)).children(v.name),
+											o?.pass === undefined ? null : h.span.attrs(sx(styles.badge, o.pass ? styles.pass : styles.fail)).children(o.pass ? "Pass" : "Fail"),
+											o?.score === undefined ? null : h.span.attrs(sx(styles.metric)).children(`Score ${formatNumber(o.score, props.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`),
+											o?.latencyMs === undefined ? null : h.span.attrs(sx(styles.metric)).children(ms(o.latencyMs)),
+										),
+										o === undefined ? h.p.attrs(sx(styles.missing)).children("No output") : h.p.attrs(sx(styles.text)).children(o.text),
+										o?.reason === undefined ? null : h.p.attrs(sx(styles.reason)).children(o.reason),
+									)
+								}),
+							),
+							h.fieldset.attrs(sx(styles.judge)).children(
+								h.legend.attrs(sx(styles.legend)).children("Better answer"),
+								...variants.map((v) => option(v.id, v.name)),
+								option("tie", "Tie"),
+								verdict === undefined
+									? null
+									: h.button.attrs({ type: "button", "aria-label": `Clear the verdict on ${c.id}`, ...sx(styles.clear) }).on("click", EvalCompareMessage.ClickedClear({ caseId: c.id })).children("Clear"),
+							),
+						)
+					}),
+				),
+			h.p.attrs({ role: "status", ...sx(styles.variantDetail) }).children(
+				`${formatNumber(Object.keys(verdicts).length, props.locale)} of ${formatCount(props.cases.length, "case", undefined, props.locale)} judged`,
+			),
+		)
+	},
+})
