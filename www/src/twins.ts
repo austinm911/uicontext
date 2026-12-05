@@ -147,7 +147,7 @@ const tailwindTwin = () =>
 		fence(tailwindInstall, "sh"),
 		`Then set up Vite and your stylesheet so Tailwind's utilities sit above the components' styles: ${mdLink("Using Tailwind", "/docs/installation")}.`,
 		"## Theme variables",
-		"Each class reads a token's public name, so it changes wherever a theme does. Colors also work as text-, border- and ring-; heights also as w-, p- and size-.",
+		"Each class reads a token, so it changes with the theme. Colors also work as text-, border- and ring-. Heights also work as w-, p- and size-.",
 		...tailwindGroups.map((group) => [`### ${group.title}`, table(["Class", "Reads"], group.variables.map(({ name, token }) => [code(utilityOf(name), true), code(token, true)]))].join("\n\n")),
 	)
 
