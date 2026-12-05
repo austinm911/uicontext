@@ -21,7 +21,7 @@ export interface DescriptionItem<M> {
 	/** The label: "Status", "Billing email". */
 	readonly term: string
 	/** What it is: text, a badge, a link, a person. */
-	readonly value: View.Content<M>
+	readonly value: string | View.Content<M>
 	/** Adds a Copy button that puts this text on the clipboard. */
 	readonly copy?: string
 	/** A quieter line under the value: "Renews on 4 March". */

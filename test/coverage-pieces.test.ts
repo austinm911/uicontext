@@ -79,7 +79,7 @@ describe("multi-select", () => {
 })
 
 const page = (view: (h: Html.H<never>) => unknown) =>
-	Html.component({ name: "Page", model: Schema.Struct({}) }).make({ init: () => ({}), view: (h) => view(h as never) as never })
+	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({ init: () => ({}), update: ($) => $.model, view: (h) => view(h as never) as never })
 
 describe("markup", () => {
 	it("gives a tree its roles, levels and one Tab stop", async () => {

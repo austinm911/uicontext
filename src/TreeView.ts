@@ -272,7 +272,7 @@ export const TreeView = Html.component({
 						"aria-level": String(row.level),
 						"aria-setsize": String(row.siblings),
 						"aria-posinset": String(row.position),
-						"aria-expanded": row.open === null ? undefined : String(row.open),
+						"aria-expanded": row.open === null ? undefined : row.open ? "true" : "false",
 						"aria-selected": node.id === props.selected ? "true" : "false",
 						"aria-disabled": node.disabled === true ? "true" : undefined,
 						"aria-busy": row.loading ? "true" : undefined,

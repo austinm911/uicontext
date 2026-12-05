@@ -68,7 +68,7 @@ const styles = stylex.create({
 /** Makes an `a` builder a link that opens the card, with the id `state.target` will hold. */
 export type HoverCardLink = <B extends View.PartTarget<"a">>(builder: B, id: string, style?: Style) => ReturnType<B["attr"]>
 
-export interface HoverCardOptions<M, C extends View.Children<M>> {
+export interface HoverCardOptions<M, C extends View.Content<M>> {
 	/** Names the card among others in the same view; needed for more than one. */
 	readonly key?: string
 	readonly state: HoverCardState
@@ -86,7 +86,7 @@ export interface HoverCardOptions<M, C extends View.Children<M>> {
 }
 
 /** A card that previews what links lead to. */
-export const HoverCard = <M, C extends View.Children<M>>(h: Html.H<M>, options: HoverCardOptions<M, C>) => {
+export const HoverCard = <M, C extends View.Content<M>>(h: Html.H<M>, options: HoverCardOptions<M, C>) => {
 	const { state } = options
 	return PreviewCard(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
