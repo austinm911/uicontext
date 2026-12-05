@@ -149,6 +149,15 @@ export const pageAt = (path: string): Page => {
 				kind: "doc",
 				index: true,
 			}
+		case "quality":
+			return {
+				title: "Quality",
+				description: "What every UiContext piece must pass before the site deploys: lints, accessibility, touch, layout shift and install checks, with each piece's size and tests measured in CI.",
+				path: "/quality",
+				crumbs: [docs, { name: "Quality", path: "/quality" }],
+				kind: "doc",
+				index: true,
+			}
 		case "docs/components":
 			return {
 				title: "Effect UI components",
@@ -213,6 +222,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs/tailwind",
 	"/docs/ai-interfaces",
 	"/docs/agents",
+	"/quality",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),
 	"/blocks",
