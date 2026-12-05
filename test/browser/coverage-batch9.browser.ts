@@ -20,7 +20,10 @@ it("moves between swatches with the arrow keys and chooses as it goes", async ()
 	await userEvent.keyboard("{ArrowRight}")
 	const violet = await find<HTMLInputElement>(m.root, "input[aria-label='Violet']")
 	await until(() => violet.checked && document.activeElement === violet, "Right chooses the next swatch")
-	await until(() => m.root.querySelector<HTMLElement>("p span span")?.style.backgroundColor === "rgb(124, 58, 237)", "the preview takes the color")
+	await until(() => {
+		const preview = m.root.querySelector("p span span")
+		return preview !== null && getComputedStyle(preview).backgroundColor === "rgb(124, 58, 237)"
+	}, "the preview takes the color")
 	await userEvent.click(m.root.querySelector("input[aria-label='Red']")!)
 	await until(() => m.root.querySelector<HTMLInputElement>("input[aria-label='Red']")!.checked, "a click chooses too")
 })
