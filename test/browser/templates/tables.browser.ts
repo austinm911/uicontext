@@ -1,7 +1,7 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { Tables } from "../../../src/templates/tables/App.ts"
 import { TablesRoute } from "../../../src/templates/tables/routes.ts"
 import { find, mount, until } from "../harness.ts"
@@ -13,8 +13,9 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: TablesRoute) => {
-	const mounted = mount(Tables, route === undefined ? {} : { route }, { width: 1280, height: 760, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: TablesRoute, outage = false) => {
+	const layer = Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, outage))
+	const mounted = mount(Tables, route === undefined ? {} : { route }, { width: 1280, height: 760, layer })
 	dispose = mounted.dispose
 	return mounted.root
 }
@@ -29,6 +30,16 @@ describe("database template", () => {
 		await userEvent.click(await find(root, 'a[href="/tables/contacts/views/engaged"]'))
 		await until(() => (root.querySelector('a[href="/tables/contacts/views/engaged"]')?.getAttribute("aria-current")) === "page", "the view is current")
 		expect(text(root)).toContain("Most engaged")
+	})
+
+	it("says so when the records can't load, instead of loading forever", async () => {
+		const root = start(undefined, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load companies") === true, "the failure shows")
+		expect(root.querySelector('[aria-busy="true"]')).toBeNull()
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
 	})
 
 	it("deep-links to a record page with the records it links to", async () => {

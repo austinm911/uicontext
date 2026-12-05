@@ -3,7 +3,7 @@ import type { Actor } from "../../../domain/Actor.ts"
 import { type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
 import { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import { ConversationMessage } from "../../../Conversation.ts"
-import { roundTrip, type SampleTime, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, type SampleTime, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	applyEdit, asValue, compute, crmAssistant, crmMe, type Data, fieldsWithLinks, linkCompanies, linksOf, noun, RecordNotFound, RecordRefused,
 	type RecordDetail, refusal, removeRecords, type TableName, type ViewDraft,
@@ -34,16 +34,16 @@ const freshDates = (records: ReadonlyArray<Item>, fields: ReadonlyArray<Property
 }
 
 export class Base extends Context.Service<Base, {
-	readonly records: (table: TableName) => Effect.Effect<ReadonlyArray<Item>>
+	readonly records: (table: TableName) => Effect.Effect<ReadonlyArray<Item>, Unreachable>
 	readonly record: (table: TableName, id: string) => Effect.Effect<RecordDetail, RecordNotFound>
 	readonly create: (table: TableName, record: { readonly title: string; readonly values: Readonly<Record<string, unknown>> }) => Effect.Effect<Item>
 	readonly update: (table: TableName, edit: { readonly id: string; readonly key: string; readonly value: Value }) => Effect.Effect<Item, RecordRefused | RecordNotFound>
 	readonly remove: (table: TableName, ids: ReadonlyArray<string>) => Effect.Effect<void>
 	/** a table's fields, with each relation's choices read from the records it links to */
-	readonly fields: (table: TableName) => Effect.Effect<ReadonlyArray<Property>>
+	readonly fields: (table: TableName) => Effect.Effect<ReadonlyArray<Property>, Unreachable>
 	readonly saveField: (table: TableName, field: Property) => Effect.Effect<Property>
 	readonly deleteField: (table: TableName, key: string) => Effect.Effect<void>
-	readonly views: (table: TableName) => Effect.Effect<ReadonlyArray<SavedView>>
+	readonly views: (table: TableName) => Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (table: TableName, draft: ViewDraft) => Effect.Effect<SavedView>
 	readonly deleteView: (table: TableName, id: string) => Effect.Effect<void>
 	readonly assistant: Effect.Effect<AssistantState>
@@ -82,7 +82,7 @@ export class Base extends Context.Service<Base, {
 			? "The proposals below cover what I found. Accept the ones you agree with."
 			: `${all.Companies.filter((c) => c.values["stage"] === "negotiation").length} companies are in negotiation; the biggest is Wayfinder at $240,000.`
 		return Base.of({
-			records: (table) => roundTrip(Effect.map(Ref.get(data), (all) => all[table])),
+			records: (table) => read(Effect.map(Ref.get(data), (all) => all[table])),
 			record: (table, id) => roundTrip(Effect.gen(function* () {
 				const record = yield* find(table, id)
 				return { record, links: linksOf(yield* Ref.get(data), table, record) }
@@ -107,7 +107,7 @@ export class Base extends Context.Service<Base, {
 				return changed[table].find((r) => r.id === id)!
 			})),
 			remove: (table, ids) => roundTrip(Ref.update(data, (d) => removeRecords(d, table, ids))),
-			fields: (table) => roundTrip(Effect.gen(function* () {
+			fields: (table) => read(Effect.gen(function* () {
 				return fieldsWithLinks((yield* Ref.get(fields))[table], yield* Ref.get(data))
 			})),
 			saveField: (table, field) => roundTrip(Effect.as(Ref.update(fields, (all) => ({
@@ -115,7 +115,7 @@ export class Base extends Context.Service<Base, {
 				[table]: all[table].some((f) => f.key === field.key) ? all[table].map((f) => (f.key === field.key ? field : f)) : [...all[table], field],
 			})), field)),
 			deleteField: (table, key) => roundTrip(Ref.update(fields, (all) => ({ ...all, [table]: all[table].filter((f) => f.key !== key) }))),
-			views: (table) => roundTrip(Effect.map(Ref.get(views), (all) => all[table])),
+			views: (table) => read(Effect.map(Ref.get(views), (all) => all[table])),
 			saveView: (table, { id, label, view }) => roundTrip(Effect.gen(function* () {
 				const all = (yield* Ref.get(views))[table]
 				const existing = id === null ? undefined : all.find((v) => v.id === id)

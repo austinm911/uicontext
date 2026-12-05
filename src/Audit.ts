@@ -12,6 +12,7 @@ import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
+import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
@@ -458,7 +459,6 @@ const styles = stylex.create({
 	},
 	reason: { color: color.muted, fontSize: font.xs },
 	detail: { display: "block", color: color.faint, fontSize: font.xs, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
-	more: { display: "flex", justifyContent: "center" },
 	count: { margin: 0, color: color.faint, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
 	mark: {
 		display: "inline-flex",
@@ -686,16 +686,7 @@ export const AuditLog = Html.component({
 								h.tbody.children(...rows),
 							),
 						),
-			props.hasMore === true &&
-				h.div
-					.attrs(sx(styles.more))
-					.children(
-						Button(h, { size: "sm" })
-							.disabled(props.loadingMore === true)
-							.attrs({ "aria-controls": `${base}-table` })
-							.on("click", AuditLogMessage.ClickedMore())
-							.children(props.loadingMore === true ? "Loading…" : "Load older entries"),
-					),
+			LoadMore(h, { hasMore: props.hasMore, loadingMore: props.loadingMore, onMore: AuditLogMessage.ClickedMore(), label: "Load older entries", controls: `${base}-table` }),
 		)
 	},
 })

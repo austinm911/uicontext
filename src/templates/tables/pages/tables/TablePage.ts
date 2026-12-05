@@ -17,6 +17,7 @@ import { filterItems, ViewToolbar } from "../../../../Filter.ts"
 import { FormView } from "../../../../FormView.ts"
 import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Table } from "../../../../Table.ts"
@@ -39,6 +40,7 @@ import { Base, BaseLive } from "../../services/Base.ts"
 // posts a toast.
 
 export const TablePageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	SearchedRecords: { query: Schema.String },
 	RequestedView: { view: View },
 	SelectedView: { view: Schema.String },
@@ -72,6 +74,10 @@ type TablePageMessage = typeof TablePageMessage.Type
 export const TablePageEvents = UiSchema.TaggedEnum({ RequestedToggleAssistant: {} })
 
 const settle = (outcomes: ReadonlyArray<Outcome>, outcome: Outcome) => [...outcomes.filter((o) => o.request !== outcome.request).slice(-40), outcome]
+
+/** Asks again for what the page shows, after a load failed. */
+const ReloadTable = Command.make("tables/ReloadTable", { args: { table: TableName } }, ({ table }) =>
+	Effect.as(Effect.all([ListRecords.invalidate({ table }), ListFields.invalidate({ table }), ListViews.invalidate({ table })]), Component.noop))
 
 export class UpdateRecord extends Command.Service<UpdateRecord>()("tables/UpdateRecord", {
 	args: { table: TableName, request: Schema.String, id: Schema.String, key: Schema.String, value: Value },
@@ -285,6 +291,7 @@ export const TablePageNoDeps = Html.component({
 		},
 		SucceededCreateRecord: ($) => $.evolve({ creating: null, draft: "", query: "" }),
 		ClickedAssistant: ($) => $.emit(TablePageEvents.RequestedToggleAssistant()),
+		ClickedRetry: ($) => $.run(ReloadTable.make({ table: $.props.table })),
 	},
 	view: (h, model) => {
 		const { table } = h.props
@@ -295,7 +302,7 @@ export const TablePageNoDeps = Html.component({
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const saved = savedView(views, h.props.view)
 		const view = draftOf(model, h.props) ?? saved?.view
-		const loading = !AsyncResult.isSuccess(h.queries.records) || !AsyncResult.isSuccess(h.queries.fields) || !AsyncResult.isSuccess(h.queries.views)
+		const loaded = AsyncResult.all({ records: h.queries.records, fields: h.queries.fields, views: h.queries.views })
 		const needle = query.trim().toLowerCase()
 		const records = needle === "" ? all : all.filter((r) => r.title.toLowerCase().includes(needle))
 		const one = noun[table][0]
@@ -311,8 +318,14 @@ export const TablePageNoDeps = Html.component({
 		}
 		const key = `${table}:${saved?.id ?? "unsaved"}:${view?.layout ?? "none"}`
 		const agentId = `tables:${key}`
-		const recordView = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${noun[table][1]}`, shape: "rows", count: 9 }))
+		const recordView = () => QueryView(h, loaded, {
+			label: `Loading ${noun[table][1]}`,
+			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${noun[table][1]}`, shape: "rows", count: 9 })),
+			copy: { Unreachable: `Couldn’t load ${noun[table][1]}.` },
+			retry: TablePageMessage.ClickedRetry(),
+			ready: () => readyView(),
+		})
+		const readyView = () => {
 			if (view === undefined) return EmptyState(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view above." })
 			switch (view.layout) {
 				case "board":

@@ -1,0 +1,83 @@
+import type { View } from "effect/ui"
+import type { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Option } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Button } from "./Button.ts"
+import { SkeletonList } from "./Skeleton.ts"
+import { EmptyState, type RejectionCopy, sentenceOf } from "./States.ts"
+import { sx } from "./Sx.ts"
+import { space } from "./tokens.stylex.ts"
+
+// A query's four states, each drawn from the kit's own pieces: a skeleton while it loads, the failure
+// in words with a way to try again, an empty state when it came back with nothing, and the content.
+// A failure never looks like loading or like empty. Several queries: combine them with
+// `AsyncResult.all({ records, fields })` and pass the result.
+
+const styles = stylex.create({
+	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
+})
+
+export interface QueryViewOptions<A, E, M> {
+	/** what's loading, read once to a screen reader: "Loading deals" */
+	readonly label: string
+	/** the placeholder while nothing has arrived; rows of a SkeletonList by default */
+	readonly loading?: () => View.Input<M>
+	/** whether a value counts as nothing to show; with `empty`, that's what shows instead */
+	readonly isEmpty?: (value: A) => boolean
+	readonly empty?: () => View.Input<M>
+	/** the app's words for its failures, by rejection tag, as `sentenceOf` takes them */
+	readonly copy?: Readonly<Record<string, string | RejectionCopy>>
+	/** draws the failure yourself; the default says what failed and offers `retry` */
+	readonly failure?: (error: Option.Option<E>) => View.Input<M>
+	/** sent by the default failure's Try again button; without it there's no button */
+	readonly retry?: M
+	/** the content; `refreshing` is true while a newer value is on its way */
+	readonly ready: (value: A, state: { readonly refreshing: boolean }) => View.Input<M>
+}
+
+/** A query's loading, failed, empty and ready states, so a failure is never shown as loading or as empty. */
+export const QueryView = <M, A, E>(h: Html.H<M>, result: AsyncResult.AsyncResult<A, E>, options: QueryViewOptions<A, E, M>): View.Input<M> => {
+	if (AsyncResult.isSuccess(result)) {
+		const value = result.value
+		if (options.empty !== undefined && options.isEmpty?.(value) === true) return options.empty()
+		return options.ready(value, { refreshing: result.waiting })
+	}
+	if (AsyncResult.isFailure(result)) {
+		const error = AsyncResult.error(result)
+		if (options.failure !== undefined) return options.failure(error)
+		return h.div.attrs({ role: "alert" }).children(EmptyState(h, {
+			title: sentenceOf(options.copy ?? {}, Option.getOrUndefined(error), "Couldn't load this."),
+			hint: "Check your connection, then try again.",
+			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children("Try again")] }),
+		}))
+	}
+	return options.loading?.() ?? SkeletonList(h, { label: options.label, shape: "rows", count: 6 })
+}
+
+export interface LoadMoreOptions<M> {
+	/** more exist past what's shown: without it, nothing renders */
+	readonly hasMore: boolean | undefined
+	/** they're on their way: the button shows busy and sends nothing */
+	readonly loadingMore?: boolean | undefined
+	/** sent on click; collection pieces emit `RequestedMore` from it */
+	readonly onMore: M
+	/** the button's words: "Load older runs"; "Load more" by default */
+	readonly label?: string
+	/** the id of the list it adds to, for `aria-controls` */
+	readonly controls?: string
+}
+
+/**
+ * The one way a list asks for more: `hasMore` and `loadingMore` props in, a `RequestedMore` event
+ * out, and this button at the end of the list.
+ */
+export const LoadMore = <M>(h: Html.H<M>, options: LoadMoreOptions<M>) =>
+	options.hasMore === true &&
+	h.div.key("more").attrs(sx(styles.more)).children(
+		Button(h, { size: "sm", emphasis: "ghost" })
+			.attrs({ "aria-controls": options.controls, "aria-busy": options.loadingMore === true ? "true" : undefined })
+			.disabled(options.loadingMore === true)
+			.on("click", options.onMore)
+			.children(options.loadingMore === true ? "Loading…" : (options.label ?? "Load more")),
+	)
