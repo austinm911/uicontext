@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { BookingCancel } from "../../../../schedule/Booking.ts"
 import { millis } from "../../../../schedule/Events.ts"
@@ -11,6 +12,7 @@ import { BookingTag, CalendarTag } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { publicStyles } from "../book/BookPage.ts"
@@ -22,6 +24,7 @@ export const CancelPageMessage = UiSchema.TaggedEnum({
 	RequestedCancel: { request: Schema.String, reason: Schema.String },
 	SucceededCancel: { request: Schema.String },
 	FailedCancel: { request: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class CancelBooking extends Command.Service<CancelBooking>()("scheduling/CancelBooking", {
@@ -53,9 +56,10 @@ export const CancelPageNoDeps = Html.component({
 		RequestedCancel: ($, { request, reason }) => $.evolve({ outcome: pending(request) }).run(CancelBooking.make({ request, id: $.props.id, reason }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededCancel: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		FailedCancel: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
 	},
 	view: (h, model) => {
-		const loaded = AsyncResult.isSuccess(h.queries.bookings) && AsyncResult.isSuccess(h.queries.types) && AsyncResult.isSuccess(h.queries.people)
+		const loaded = AsyncResult.all({ bookings: h.queries.bookings, types: h.queries.types, people: h.queries.people })
 		const booking = AsyncResult.getOrElse(h.queries.bookings, () => []).find((b) => b.id === h.props.id)
 		const type = AsyncResult.getOrElse(h.queries.types, () => []).find((t) => t.id === booking?.type)
 		const host = AsyncResult.getOrElse(h.queries.people, () => []).find((p) => p.id === booking?.host)
@@ -63,9 +67,12 @@ export const CancelPageNoDeps = Html.component({
 		const closed = booking === undefined || settled ? undefined
 			: booking.status === "cancelled" ? "It's already cancelled."
 				: millis(booking.end) < millis(h.props.now) ? "This meeting already happened." : undefined
-		const content = !loaded
-			? h.p.attrs({ role: "status" }).children("Loading…")
-			: booking === undefined || type === undefined || host === undefined
+		const content = QueryView(h, loaded, {
+			label: "Loading the booking",
+			loading: () => h.p.attrs({ role: "status" }).children("Loading…"),
+			copy: { Unreachable: "Couldn’t load this booking." },
+			retry: CancelPageMessage.ClickedRetry(),
+			ready: () => booking === undefined || type === undefined || host === undefined
 				? EmptyState(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
 				: BookingCancel(h, {
 					key: `cancel-${booking.id}`,
@@ -81,7 +88,8 @@ export const CancelPageNoDeps = Html.component({
 						locale: "en-US",
 					},
 					onEmit: { RequestedCancel: (c) => CancelPageMessage.RequestedCancel(c) },
-				})
+				}),
+		})
 		return h.main.attrs(sx(publicStyles.page)).children(h.div.attrs(sx(publicStyles.inner)).children(content))
 	},
 })

@@ -10,6 +10,7 @@ import { addDays, addMonths, epochDay, firstDayOfWeek, IsoDate, isoInstant, wall
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
 import { Calendar } from "../../../Calendar.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { Dialog } from "../../../Dialog.ts"
 import { Popover, PopoverTrigger } from "../../../Popover.ts"
@@ -30,6 +31,7 @@ import type { Availability } from "../../../schedule/Availability.ts"
 import { ListAvailability } from "../queries/ListAvailability.ts"
 import { ListEvents } from "../queries/ListEvents.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
+import { ReloadScheduling } from "../queries/ReloadScheduling.ts"
 import { SchedulingRoute, SIDEBAR } from "../routes.ts"
 import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
 import { iconStroke } from "../../../IconStroke.ts"
@@ -77,6 +79,7 @@ export const CalendarPageMessage = UiSchema.TaggedEnum({
 	FailedRemoveEvent: { reason: Schema.String },
 	PressedUndoKey: {},
 	CompletedUndo: {},
+	ClickedRetry: {},
 })
 type CalendarPageMessage = typeof CalendarPageMessage.Type
 
@@ -393,15 +396,16 @@ export const CalendarPageNoDeps = Html.component({
 				return last === undefined ? $.model : $.evolve({ undo: (u) => u.slice(0, -1) }).run(UndoChange.make({ key: last }).pipe(Command.afterRefetch("3 seconds")))
 			},
 			CompletedUndo: () => $.model,
+			ClickedRetry: () => $.run(ReloadScheduling.make()),
 		})
 	},
 	view: (h, model) => {
 		const now = h.props.now
-		const eventsResult = h.queries.events
-		const events = AsyncResult.getOrElse(eventsResult, () => [])
+		const loaded = AsyncResult.all({ events: h.queries.events, people: h.queries.people, availability: h.queries.availability })
+		const events = AsyncResult.getOrElse(h.queries.events, () => [])
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const availability: Readonly<Record<string, Availability | undefined>> = AsyncResult.getOrElse(h.queries.availability, () => ({}))
-		const loading = !AsyncResult.isSuccess(eventsResult)
+		const loading = !AsyncResult.isSuccess(loaded)
 		const shown = events.filter((e) => e.calendar === undefined || model.people.includes(e.calendar))
 		const w = windowOf(model.date, model.view)
 		const occurrences = expandEvents(shown, w.from, w.to)
@@ -431,9 +435,12 @@ export const CalendarPageNoDeps = Html.component({
 		const peopleLabel = model.people.length === 1 ? (personOf(model.people[0]!)?.name.split(" ")[0] ?? "People") : `${model.people.length} people`
 		const { records, fields } = monthRecords(occurrences, timeZone)
 
-		const body = loading
-			? h.div.attrs({ role: "status", ...sx(frame.hint, styles.body) }).children("Loading the calendar…")
-			: model.view === "month"
+		const body = QueryView(h, loaded, {
+			label: "Loading the calendar",
+			loading: () => h.div.attrs({ role: "status", ...sx(frame.hint, styles.body) }).children("Loading the calendar…"),
+			copy: { Unreachable: "Couldn’t load the calendar." },
+			retry: CalendarPageMessage.ClickedRetry(),
+			ready: () => model.view === "month"
 				? h.div.attrs(sx(styles.monthBody)).children(Calendar(h, {
 					key: "month",
 					props: { label: "Events", records, fields, view: { start: "start" }, chip: ["color"], month: model.date.slice(0, 7), controls: false, today, outcomes: model.outcomes, locale: "en-US", agentId: "scheduling-month", perDay: 4 },
@@ -480,7 +487,8 @@ export const CalendarPageNoDeps = Html.component({
 							RequestedDelete: ({ occurrence }) => CalendarPageMessage.RequestedDeleteGrid({ occurrence }),
 							RequestedOpen: ({ occurrence }) => CalendarPageMessage.RequestedOpenEvent({ occurrence }),
 						},
-					})
+					}),
+		})
 
 		return h.div.attrs(sx(frame.page, styles.page)).onMount(TrackWidth({ at: 600 }).pipe(Mount.map((wide) => CalendarPageMessage.ChangedWidth({ wide })))).children(
 			h.header.attrs(sx(styles.bar)).children(

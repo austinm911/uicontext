@@ -3,7 +3,7 @@ import { addDays, wallTime } from "../../../dates/DateMath.ts"
 import { type Availability, computeSlots, rangesProblem } from "../../../schedule/Availability.ts"
 import { eventOf, expandEvents, findOccurrence, millis, moveInSeries, removeInSeries, saveInSeries, type ScheduleEvent, type SeriesScope } from "../../../schedule/Events.ts"
 import { sampleClock } from "../../shared/clock.ts"
-import { roundTrip } from "../../shared/sample.ts"
+import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { type Booking, type EventTypeRecord, me, type NewBooking, type Person, SchedulingNotFound, SchedulingRefused, timeZone } from "../domain/Scheduling.ts"
 import { emptyState, type SchedulingState, seedState, worstState } from "./seed.ts"
 
@@ -19,8 +19,8 @@ export const SchedulingFixture: Context.Reference<"sample" | "worst" | "empty"> 
 })
 
 export class Scheduling extends Context.Service<Scheduling, {
-	readonly people: Effect.Effect<ReadonlyArray<Person>>
-	readonly events: Effect.Effect<ReadonlyArray<ScheduleEvent>>
+	readonly people: Effect.Effect<ReadonlyArray<Person>, Unreachable>
+	readonly events: Effect.Effect<ReadonlyArray<ScheduleEvent>, Unreachable>
 	/** adds an event, or replaces the one with its id */
 	readonly saveEvent: (event: ScheduleEvent) => Effect.Effect<ScheduleEvent, SchedulingRefused>
 	/**
@@ -34,11 +34,11 @@ export class Scheduling extends Context.Service<Scheduling, {
 	readonly saveOccurrence: (occurrence: string, event: ScheduleEvent, scope: SeriesScope) => Effect.Effect<string, SchedulingRefused | SchedulingNotFound>
 	/** puts the events a change touched back as they were: an Undo */
 	readonly undo: (key: string) => Effect.Effect<void, SchedulingNotFound>
-	readonly availability: Effect.Effect<Readonly<Record<string, Availability>>>
+	readonly availability: Effect.Effect<Readonly<Record<string, Availability>>, Unreachable>
 	readonly setAvailability: (person: string, value: Availability) => Effect.Effect<Availability, SchedulingRefused>
-	readonly types: Effect.Effect<ReadonlyArray<EventTypeRecord>>
+	readonly types: Effect.Effect<ReadonlyArray<EventTypeRecord>, Unreachable>
 	readonly saveType: (type: EventTypeRecord) => Effect.Effect<EventTypeRecord, SchedulingRefused>
-	readonly bookings: Effect.Effect<ReadonlyArray<Booking>>
+	readonly bookings: Effect.Effect<ReadonlyArray<Booking>, Unreachable>
 	readonly book: (booking: NewBooking) => Effect.Effect<Booking, SchedulingRefused | SchedulingNotFound>
 	readonly reschedule: (id: string, start: string, end: string, reason: string) => Effect.Effect<Booking, SchedulingRefused | SchedulingNotFound>
 	readonly cancel: (id: string, reason: string) => Effect.Effect<Booking, SchedulingRefused | SchedulingNotFound>
@@ -95,8 +95,8 @@ export class Scheduling extends Context.Service<Scheduling, {
 				.some((slot) => millis(slot.start) === millis(start))
 		}
 		return Scheduling.of({
-			people: roundTrip(Effect.map(get, (s) => s.people)),
-			events: roundTrip(Effect.map(get, (s) => s.events)),
+			people: read(Effect.map(get, (s) => s.people)),
+			events: read(Effect.map(get, (s) => s.events)),
 			saveEvent: (event) => roundTrip(Effect.gen(function* () {
 				if (event.title.trim() === "") return yield* new SchedulingRefused({ reason: "Give the event a title." })
 				if (event.allDay !== true && millis(event.end) <= millis(event.start)) return yield* new SchedulingRefused({ reason: "An event ends after it starts." })
@@ -129,14 +129,14 @@ export class Scheduling extends Context.Service<Scheduling, {
 				yield* Ref.update(history, (h) => Object.fromEntries(Object.entries(h).filter(([k]) => k !== key)))
 				yield* Ref.update(state, (s) => ({ ...s, events: [...s.events.filter((e) => !entry.ids.includes(e.id)), ...entry.before] }))
 			})),
-			availability: roundTrip(Effect.map(get, (s) => s.availability)),
+			availability: read(Effect.map(get, (s) => s.availability)),
 			setAvailability: (person, value) => roundTrip(Effect.gen(function* () {
 				const problem = value.weekly.map(rangesProblem).find((p) => p !== null)
 				if (problem !== undefined && problem !== null) return yield* new SchedulingRefused({ reason: `Fix the hours first: ${problem}` })
 				yield* Ref.update(state, (s) => ({ ...s, availability: { ...s.availability, [person]: value } }))
 				return value
 			})),
-			types: roundTrip(Effect.map(get, (s) => s.types)),
+			types: read(Effect.map(get, (s) => s.types)),
 			saveType: (type) => roundTrip(Effect.gen(function* () {
 				if (type.title.trim() === "") return yield* new SchedulingRefused({ reason: "Give the page a title." })
 				const slug = type.slug.trim().toLowerCase()
@@ -147,7 +147,7 @@ export class Scheduling extends Context.Service<Scheduling, {
 				yield* Ref.update(state, (st) => ({ ...st, types: st.types.some((t) => t.id === saved.id) ? st.types.map((t) => (t.id === saved.id ? saved : t)) : [...st.types, saved] }))
 				return saved
 			})),
-			bookings: roundTrip(Effect.map(get, (s) => s.bookings)),
+			bookings: read(Effect.map(get, (s) => s.bookings)),
 			book: (booking) => roundTrip(Effect.gen(function* () {
 				const type = yield* findType(booking.type)
 				if (!type.active) return yield* new SchedulingRefused({ reason: "This page isn't taking bookings right now." })

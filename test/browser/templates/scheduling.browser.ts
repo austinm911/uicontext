@@ -4,7 +4,7 @@ import { userEvent } from "vitest/browser"
 import { SchedulingTemplate } from "../../../src/templates/scheduling/App.ts"
 import { SchedulingRoute } from "../../../src/templates/scheduling/routes.ts"
 import { SchedulingFixture } from "../../../src/templates/scheduling/services/Scheduling.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, spokenName, until } from "../harness.ts"
 
 // The scheduling template as a whole app on its in-memory Router: an event opens beside itself and
@@ -14,9 +14,9 @@ import { find, mount, spokenName, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: SchedulingRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280) => {
+const start = (route?: SchedulingRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280, outage = false) => {
 	const mounted = mount(SchedulingTemplate, route === undefined ? {} : { route }, {
-		width, height: 860, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SchedulingFixture, fixture)),
+		width, height: 860, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SchedulingFixture, fixture), Layer.succeed(SampleOutage, outage)),
 	})
 	dispose = mounted.dispose
 	return mounted.root
@@ -24,6 +24,16 @@ const start = (route?: SchedulingRoute, fixture: "sample" | "worst" | "empty" = 
 const text = (root: HTMLElement) => root.textContent ?? ""
 
 describe("scheduling template", () => {
+	it("says so when the calendar can't load, and keeps the frame", async () => {
+		const root = start(undefined, "sample", 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load the calendar") === true, "the failure shows")
+		expect(text(root)).toContain("Find a time")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
 	it("opens an event's details beside it, edits it, and deletes one occurrence of a repeat with Undo", async () => {
 		const root = start()
 		const focus = await find<HTMLButtonElement>(root, '[data-tg-occurrence="focus"]')

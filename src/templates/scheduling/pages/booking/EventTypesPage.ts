@@ -17,9 +17,11 @@ import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { BookingTag, EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 
@@ -38,6 +40,7 @@ export const EventTypesPageMessage = UiSchema.TaggedEnum({
 	PickedColor: { value: Schema.String },
 	SubmittedType: {},
 	ClosedEditor: {},
+	ClickedRetry: {},
 	SucceededSaveType: { title: Schema.String },
 	FailedSaveType: { reason: Schema.String },
 })
@@ -146,13 +149,13 @@ export const EventTypesPageNoDeps = Html.component({
 				return $.evolve({ editing: { ...editing, tried: true, busy: true, error: null } }).run(SaveType.make({ type: editing.draft }).pipe(Command.afterRefetch("3 seconds")))
 			},
 			ClosedEditor: () => $.evolve({ editing: null }),
+			ClickedRetry: () => $.run(ReloadScheduling.make()),
 			SucceededSaveType: ({ title }) => editing === null ? $.model : $.evolve({ editing: null }).send(ToastProvider, showToast({ id: `type|${title}`, title: `Saved “${title}”`, variant: "success" })),
 			FailedSaveType: ({ reason }) => (editing === null ? $.send(ToastProvider, showToast({ id: `type-failed|${reason}`, title: reason, variant: "danger" })) : $.evolve({ editing: { ...editing, busy: false, error: reason } })),
 		})
 	},
 	view: (h, model) => {
-		const result = h.queries.types
-		const types = AsyncResult.getOrElse(result, () => [])
+		const types = AsyncResult.getOrElse(h.queries.types, () => [])
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const origin = typeof location === "undefined" ? "" : location.origin
 		const card = (t: EventTypeRecord) => {
@@ -181,17 +184,21 @@ export const EventTypesPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Booking pages" }], actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children(FrameIcon(h, "plus"), "New page")] }),
 			h.div.attrs(sx(styles.body)).children(
-				!AsyncResult.isSuccess(result)
-					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")
-					: types.length === 0
-						? EmptyState(h, { heading: "h2", title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] })
-						: [
-							h.h2.key("mine-h").attrs(sx(styles.heading)).children("Yours"),
-							mine.length === 0 ? h.p.key("mine-empty").attrs(sx(styles.meta)).children("None yet.") : h.ul.key("mine").attrs(sx(styles.list)).children(mine.map(card)),
-							team.length > 0 && h.h2.key("team-h").attrs(sx(styles.heading)).children("Your team's"),
-							team.length > 0 && h.ul.key("team").attrs(sx(styles.list)).children(team.map(card)),
-							h.p.key("hours").attrs(sx(styles.meta)).children("Times come from your ", h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.Availability()) }).children("availability"), " and your calendar."),
-						],
+				QueryView(h, AsyncResult.all({ types: h.queries.types, people: h.queries.people }), {
+					label: "Loading booking pages",
+					loading: () => h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…"),
+					isEmpty: ({ types }) => types.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] }),
+					copy: { Unreachable: "Couldn’t load your booking pages." },
+					retry: EventTypesPageMessage.ClickedRetry(),
+					ready: () => [
+						h.h2.key("mine-h").attrs(sx(styles.heading)).children("Yours"),
+						mine.length === 0 ? h.p.key("mine-empty").attrs(sx(styles.meta)).children("None yet.") : h.ul.key("mine").attrs(sx(styles.list)).children(mine.map(card)),
+						team.length > 0 && h.h2.key("team-h").attrs(sx(styles.heading)).children("Your team's"),
+						team.length > 0 && h.ul.key("team").attrs(sx(styles.list)).children(team.map(card)),
+						h.p.key("hours").attrs(sx(styles.meta)).children("Times come from your ", h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.Availability()) }).children("availability"), " and your calendar."),
+					],
+				}),
 			),
 			editing !== null && Dialog(h, {
 				key: "type-editor", open: true, onOpenChange: () => EventTypesPageMessage.ClosedEditor(), title: editing.draft.id === "" ? "New booking page" : "Edit booking page",
