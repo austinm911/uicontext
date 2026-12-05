@@ -6,7 +6,7 @@ import { AspectImage } from "../src/AspectRatio.ts"
 import { Masonry, masonryLayout } from "../src/Masonry.ts"
 import { NavigationMenu } from "../src/NavigationMenu.ts"
 import { SelectedIssues } from "../www/src/examples/action-toolbar/bulk.ts"
-import { WorkspaceSettings } from "../www/src/examples/input-addons/demo.ts"
+import { WorkspaceSettings } from "../www/src/examples/input-group/demo.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
 const page = (view: (h: Html.H<never>) => unknown) =>

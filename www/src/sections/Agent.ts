@@ -168,9 +168,9 @@ export const AgentSection = Html.component({
 	},
 	view: (h, model) =>
 		Section(h, {
-			title: h.props.example === "agent-editor" ? "Edit an agent" : "Agent tools",
+			title: h.props.example === "agent-settings" ? "Edit an agent" : "Agent tools",
 			children: [
-				h.props.example !== "agent-editor" &&
+				h.props.example !== "agent-settings" &&
 					h.div.attrs(sx(styles.cards)).children(
 						AgentCard(h, {
 							key: "research",
@@ -226,7 +226,7 @@ export const AgentSection = Html.component({
 							},
 						}),
 					),
-				h.props.example !== "agent-editor" &&
+				h.props.example !== "agent-settings" &&
 					h.section.attrs({ "aria-label": "What an agent sees", ...sx(styles.agent) }).children(
 						h.div.attrs(sx(styles.agentHead)).children(
 							h.h3.attrs(sx(styles.agentTitle)).children("What an agent sees"),
@@ -254,7 +254,7 @@ export const AgentSection = Html.component({
 							),
 						model.agentNote !== null && h.p.attrs({ role: "status", ...sx(styles.muted) }).children(model.agentNote),
 					),
-				h.props.example === "agent-editor" &&
+				h.props.example === "agent-settings" &&
 					!model.deleted &&
 					AgentEditor(h, {
 						props: {

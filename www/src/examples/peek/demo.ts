@@ -3,14 +3,14 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { List } from "../../../../src/List.ts"
+import { RecordList } from "../../../../src/RecordList.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
 
-// Peek is built into List, Board and Data Grid: Space on a focused row, or the eye on a hovered row,
+// Peek is built into RecordList, Board and Data Grid: Space on a focused row, or the eye on a hovered row,
 // opens the issue in a side sheet with every field. j and k step to the next and previous issue
 // without closing it, Mod+Enter opens its page (RequestedOpen), and Escape closes it and puts focus
 // back on the row it came from. Edits made in the sheet are the view's usual RequestedEdit.
@@ -43,7 +43,7 @@ export const PeekIssues = Html.component({
 	view: (h, { records, outcomes, opened }) =>
 		h.div.attrs(sx(styles.stack)).children(
 			h.div.attrs(sx(styles.frame)).children(
-				List(h, {
+				RecordList(h, {
 					props: {
 						label: "Backlog",
 						records,
@@ -77,4 +77,4 @@ export const PeekIssues = Html.component({
 		),
 })
 
-export const example = { title: "Backlog", uses: "list" }
+export const example = { title: "Backlog", uses: "record-list" }

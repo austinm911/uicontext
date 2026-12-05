@@ -65,8 +65,8 @@ describe("Keyboard tables", () => {
 
 	it("share the record views' legend", () => {
 		const does = (slug: string) => (keyboardOf(slug) ?? []).map((row) => row.does)
-		expect(does("list")).toContain("Next record")
-		expect(does("table")).toContain("Fill down from the range's top row, or from the row above")
-		expect(keyboardOf("data-table")).toBe(keyboardOf("table"))
+		expect(does("record-list")).toContain("Next record")
+		expect(does("data-grid")).toContain("Fill down from the range's top row, or from the row above")
+		expect(keyboardOf("table")).toBe(keyboardOf("data-grid"))
 	})
 })

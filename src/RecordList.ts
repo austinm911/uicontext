@@ -72,7 +72,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 
-// List: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
+// RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
 //
 //   j / ArrowDown, k / ArrowUp   next and previous row (Shift extends the selection)
@@ -95,7 +95,7 @@ import { Spoken } from "./Spoken.ts"
 // posts a Toast through the nearest ToastProvider, when there is one.
 
 /** Where a row shows a field: before the title (a status ring) or after it, and how densely. */
-export const ListColumn = Schema.Struct({
+export const RecordListColumn = Schema.Struct({
 	key: Schema.String,
 	at: Schema.optional(Schema.Literals(["start", "end"])),
 	/** only the value's glyph, as in a dense row */
@@ -105,9 +105,9 @@ export const ListColumn = Schema.Struct({
 	/** the slot's width in pixels; a number, rollup or formula field fits its widest value by default */
 	width: Schema.optional(Schema.Number),
 })
-export type ListColumn = typeof ListColumn.Type
+export type RecordListColumn = typeof RecordListColumn.Type
 
-export const ListProps = Schema.Struct({
+export const RecordListProps = Schema.Struct({
 	/** the list's accessible name: "Issues" */
 	label: Schema.String,
 	/** this list's id for agents, unique on the page; `list:<label>` by default */
@@ -119,7 +119,7 @@ export const ListProps = Schema.Struct({
 	/** how the records show: its filter, sort, groupBy, hidden and order */
 	view: Schema.optional(ViewInput),
 	/** where each shown field sits in a row; every shown field, after the title, by default */
-	columns: Schema.optional(Schema.Array(ListColumn)),
+	columns: Schema.optional(Schema.Array(RecordListColumn)),
 	/** single keys that open a field's picker on the focused or selected rows: `{ key: "s", field: "status" }` */
 	shortcuts: Schema.optional(Schema.Array(FieldShortcut)),
 	/** shows a checkbox per row and the action bar; true by default */
@@ -151,11 +151,11 @@ export const ListProps = Schema.Struct({
 	/** records the app just added, tinted until it takes them off the list */
 	fresh: Schema.optional(Schema.Array(Schema.String)),
 })
-export type ListProps = typeof ListProps.Type
+export type RecordListProps = typeof RecordListProps.Type
 
 const Focus = Schema.Struct({ item: Schema.String, key: Schema.String })
 
-export const ListModel = Schema.Struct({
+export const RecordListModel = Schema.Struct({
 	/** request prefix reserved for this instance */
 	nonce: Schema.String,
 	seq: Schema.Number,
@@ -177,9 +177,9 @@ export const ListModel = Schema.Struct({
 	/** the record the Peek sheet shows */
 	peek: Schema.NullOr(Schema.String),
 })
-export type ListModel = typeof ListModel.Type
+export type RecordListModel = typeof RecordListModel.Type
 
-export const ListMessage = UiSchema.TaggedEnum({
+export const RecordListMessage = UiSchema.TaggedEnum({
 	FocusedCell: { item: Schema.String, key: Schema.String },
 	ClickedCell: { item: Schema.String, key: Schema.String },
 	PressedKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean, mod: Schema.Boolean },
@@ -212,11 +212,11 @@ export const ListMessage = UiSchema.TaggedEnum({
 	CompletedFocus: { found: Schema.Boolean, item: Schema.String, key: Schema.String, retry: Schema.Number },
 	CompletedWaitForPaint: { item: Schema.String, key: Schema.String, retry: Schema.Number },
 })
-export type ListMessage = typeof ListMessage.Type
+export type RecordListMessage = typeof RecordListMessage.Type
 
 /** The record views' shared events. A list never changes its own view, so it never emits `RequestedView`. */
-export const ListEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
-export type ListEvents = typeof ListEvents.Type
+export const RecordListEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
+export type RecordListEvents = typeof RecordListEvents.Type
 
 const NONE = ":none"
 const DRAG_TYPE = "application/x-list-row"
@@ -240,7 +240,7 @@ interface Layout {
 	readonly order: ReadonlyArray<Item>
 	/** the ids of the rows drawn now, in order: a collapsed group's rows left out */
 	readonly rows: ReadonlyArray<string>
-	readonly columns: ReadonlyArray<{ readonly column: ListColumn; readonly property: Property }>
+	readonly columns: ReadonlyArray<{ readonly column: RecordListColumn; readonly property: Property }>
 	/** cell keys in the order arrows visit them */
 	readonly cells: ReadonlyArray<string>
 	readonly grouped: Property | undefined
@@ -258,10 +258,10 @@ const groupKey = (value: string) => `g:${value}`
 // thousands of rows on each keystroke would be wasteful, so the last one is kept per records array.
 const layouts = new WeakMap<
 	ReadonlyArray<Item>,
-	{ readonly key: string; readonly fields: ListProps["fields"]; readonly layout: Layout }
+	{ readonly key: string; readonly fields: RecordListProps["fields"]; readonly layout: Layout }
 >()
 
-const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout => {
+const layoutOf = (props: RecordListProps, collapsed: ReadonlyArray<string>): Layout => {
 	const cacheKey = JSON.stringify([props.view, props.columns, collapsed, props.locale])
 	const cached = layouts.get(props.records)
 	if (cached !== undefined && cached.key === cacheKey && cached.fields === props.fields) {
@@ -269,7 +269,7 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 	}
 	const view = viewOf(props.view, "list")
 	const shown = visibleFields(props.fields, view)
-	const columns = (props.columns ?? shown.map((p): ListColumn => ({ key: p.key }))).flatMap((column) => {
+	const columns = (props.columns ?? shown.map((p): RecordListColumn => ({ key: p.key }))).flatMap((column) => {
 		const property = shown.find((p) => p.key === column.key)
 		return property === undefined ? [] : [{ column, property }]
 	})
@@ -329,7 +329,7 @@ const layoutOf = (props: ListProps, collapsed: ReadonlyArray<string>): Layout =>
 	return layout
 }
 
-const effectiveFocus = (layout: Layout, focus: ListModel["focus"]): ListModel["focus"] => {
+const effectiveFocus = (layout: Layout, focus: RecordListModel["focus"]): RecordListModel["focus"] => {
 	const index = focus === null ? undefined : layout.at.get(focus.item)
 	if (focus !== null && index !== undefined) {
 		const key = layout.entries[index]?._tag === "Row" && layout.cells.includes(focus.key) ? focus.key : TITLE
@@ -341,10 +341,10 @@ const effectiveFocus = (layout: Layout, focus: ListModel["focus"]): ListModel["f
 		: { item: first._tag === "Group" ? groupKey(first.group.value) : first.item.id, key: TITLE }
 }
 
-const propertyOf = (props: ListProps, key: string) => props.fields.find((p) => p.key === key)
+const propertyOf = (props: RecordListProps, key: string) => props.fields.find((p) => p.key === key)
 
 /** Why a cell can't be edited, or undefined when it can. */
-const lockedReason = (props: ListProps, item: Item, key: string): string | undefined => {
+const lockedReason = (props: RecordListProps, item: Item, key: string): string | undefined => {
 	if (key === TITLE) return "The title is edited on the item's page."
 	const property = propertyOf(props, key)
 	if (property === undefined) return `There's no property ${key}.`
@@ -352,12 +352,12 @@ const lockedReason = (props: ListProps, item: Item, key: string): string | undef
 }
 
 /** What a cell shows now: the asked-for value while a request is out, else the app's. */
-const shownValue = (model: ListModel, props: ListProps, item: Item, key: string): Value => {
+const shownValue = (model: RecordListModel, props: RecordListProps, item: Item, key: string): Value => {
 	const shown = shownEdit(model.pending, props.outcomes, item, key)
 	return shown._tag === "Pending" ? shown.value : readValue(item, key)
 }
 
-const visibleSelection = (model: ListModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
+const visibleSelection = (model: RecordListModel, layout: Layout) => model.selected.filter((id) => layout.byId.has(id))
 
 /** Whether a menu choice is the value a record holds now. */
 const holds = (value: Value, choice: string) =>
@@ -365,12 +365,12 @@ const holds = (value: Value, choice: string) =>
 
 // --- update helpers ----------------------------------------------------------------------------------
 
-const Cell = Html.ref("List.cell", "div")
-const Editor = Html.ref("List.editor", "input")
+const Cell = Html.ref("RecordList.cell", "div")
+const Editor = Html.ref("RecordList.editor", "input")
 const cellRef = (item: string, key: string) => Cell.at(`${item}\u0001${key}`)
 
 const focusCell = (item: string, key: string, retry = 0) =>
-	HtmlCommand.focus(cellRef(item, key), ({ found }) => ListMessage.CompletedFocus({ found, item, key, retry }))
+	HtmlCommand.focus(cellRef(item, key), ({ found }) => RecordListMessage.CompletedFocus({ found, item, key, retry }))
 
 const silent = () => Component.noop
 
@@ -387,10 +387,10 @@ const range = (layout: Layout, from: string | null, to: string): ReadonlyArray<s
 const SNAPSHOT_ROWS = 12
 
 const ListAgent = Agent.contract({
-	component: "List",
-	message: ListMessage,
-	id: (props: ListProps) => props.agentId ?? `list:${props.label}`,
-	label: (_model: ListModel, props) => props.label,
+	component: "RecordList",
+	message: RecordListMessage,
+	id: (props: RecordListProps) => props.agentId ?? `list:${props.label}`,
+	label: (_model: RecordListModel, props) => props.label,
 	snapshot: {
 		schema: Schema.Struct({
 			/** the records shown, after the view's filter */
@@ -942,7 +942,7 @@ const widestValue = (records: ReadonlyArray<Item>, property: Property, locale: s
  * A numeric slot's width: the column's own `width`, or room for its widest value, between the kind's
  * usual width and 200px. Digits are tabular, so a character is about `1ch`.
  */
-const numericWidth = (column: ListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
+const numericWidth = (column: RecordListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
 	if (column.width !== undefined) return styles.sized(`${Math.max(28, column.width)}px`)
 	if (column.compact === true || !MEASURED.has(property.kind)) return null
 	const chars = widestValue(records, property, locale)
@@ -983,7 +983,7 @@ const widestChip = (records: ReadonlyArray<Item>, property: Property, locale: st
  * every record leaves empty keeps a 28px target to set it, and a label fits its longest value, up to
  * the kind's usual width or 200px for a label.
  */
-const contentWidth = (column: ListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
+const contentWidth = (column: RecordListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
 	if (column.compact === true || property.kind === "checkbox") return null
 	const chars = LABELLED.has(property.kind) ? widestChip(records, property, locale) : records.some((item) => !isEmpty(item.values[property.key])) ? -1 : 0
 	if (chars === 0) return styles.sized("28px")
@@ -1022,12 +1022,12 @@ const PeekGlyph = <M>(h: Html.H<M>) =>
 			h.circle.attrs({ cx: "8", cy: "8", r: "2", ...sx(styles.peekStroke) }),
 		)
 
-export const List = Html.component({
-	name: "List",
-	props: ListProps,
-	model: ListModel,
-	message: ListMessage,
-	events: ListEvents,
+export const RecordList = Html.component({
+	name: "RecordList",
+	props: RecordListProps,
+	model: RecordListModel,
+	message: RecordListMessage,
+	events: RecordListEvents,
 	reads: { toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({
 		...model,
@@ -1062,7 +1062,7 @@ export const List = Html.component({
 	subscriptions: ($) => [
 		ListAgent($),
 		RefusalToasts(untoasted($.model.pending, $.props.records, $.props.outcomes, $.model.toasted), (requests) =>
-			ListMessage.RefusedEdits({ requests }),
+			RecordListMessage.RefusedEdits({ requests }),
 		),
 	],
 	update: ($, message) => {
@@ -1092,7 +1092,7 @@ export const List = Html.component({
 				}
 			}
 			let step = $.evolve({ ...closed, seq, pending: [...pending, ...asks] })
-			for (const ask of asks) step = step.emit(ListEvents.RequestedEdit(ask))
+			for (const ask of asks) step = step.emit(RecordListEvents.RequestedEdit(ask))
 			return refocus ? step.run(focusBack()) : step
 		}
 
@@ -1144,7 +1144,7 @@ export const List = Html.component({
 		const changeSelection = (selected: ReadonlyArray<string>, anchor: string | null) => {
 			const next = [...new Set(selected)]
 			const step = $.evolve({ selected: next, anchor, pending })
-			return sameValue(next, model.selected) ? step : step.emit(ListEvents.Selected({ items: next }))
+			return sameValue(next, model.selected) ? step : step.emit(RecordListEvents.Selected({ items: next }))
 		}
 
 		const toggleOne = (itemId: string, shift: boolean) => {
@@ -1180,7 +1180,7 @@ export const List = Html.component({
 				const next = [...new Set([...model.selected, ...span])]
 				return step
 					.evolve({ selected: next, anchor: model.anchor ?? model.focus?.item ?? itemId })
-					.emit(ListEvents.Selected({ items: next }))
+					.emit(RecordListEvents.Selected({ items: next }))
 					.run(focusCell(itemId, cellKey))
 			}
 			return step.run(focusCell(itemId, cellKey))
@@ -1188,7 +1188,7 @@ export const List = Html.component({
 
 		const reorder = (itemId: string, before: string | null) => {
 			if (props.reorderable !== true || itemId === before) return $.evolve({ dragging: null })
-			return $.evolve({ dragging: null }).emit(ListEvents.RequestedReorder({ item: itemId, before }))
+			return $.evolve({ dragging: null }).emit(RecordListEvents.RequestedReorder({ item: itemId, before }))
 		}
 
 		const peekAt = (itemId: string) =>
@@ -1211,7 +1211,7 @@ export const List = Html.component({
 			)
 		}
 
-		return ListMessage.match(message, {
+		return RecordListMessage.match(message, {
 			FocusedCell: ({ item, key }) => {
 				if (model.focus?.item === item && model.focus.key === key) return $.model
 				// the focused row left (an edit moved it out of the view) and focus fell to the next row's
@@ -1255,7 +1255,7 @@ export const List = Html.component({
 				}
 				const keyed = mod || alt || shift || onGroup ? undefined : actionFor(props.actions, key)
 				if (keyed !== undefined && entry._tag === "Row") {
-					return $.emit(ListEvents.RequestedAction({ action: keyed.id, items: shortcutTargets(entry.item.id, visibleSelection(model, layout)) }))
+					return $.emit(RecordListEvents.RequestedAction({ action: keyed.id, items: shortcutTargets(entry.item.id, visibleSelection(model, layout)) }))
 				}
 				switch (key) {
 					case "ArrowDown":
@@ -1302,7 +1302,7 @@ export const List = Html.component({
 							})
 						}
 						if (focus.key === TITLE) {
-							return key === "Enter" ? $.emit(ListEvents.RequestedOpen({ item: entry.item.id })) : $.model
+							return key === "Enter" ? $.emit(RecordListEvents.RequestedOpen({ item: entry.item.id })) : $.model
 						}
 						return edit(entry.item.id, focus.key)
 					case "a":
@@ -1332,7 +1332,7 @@ export const List = Html.component({
 				const items = visibleSelection(model, layout)
 				return items.length === 0 || !(props.actions ?? []).some((a) => a.id === action)
 					? $.model
-					: $.emit(ListEvents.RequestedAction({ action, items }))
+					: $.emit(RecordListEvents.RequestedAction({ action, items }))
 			},
 			ToggledGroup: ({ group }) =>
 				$.evolve({
@@ -1340,7 +1340,7 @@ export const List = Html.component({
 						? model.collapsed.filter((g) => g !== group)
 						: [...model.collapsed, group],
 				}),
-			ActivatedRow: ({ item }) => (layout.byId.has(item) ? $.emit(ListEvents.RequestedOpen({ item })) : $.model),
+			ActivatedRow: ({ item }) => (layout.byId.has(item) ? $.emit(RecordListEvents.RequestedOpen({ item })) : $.model),
 			CommittedEdit: ({ item, key, value }) => commitMany(key, [item], () => value, false),
 			UpdatedDraft: ({ text }) => $.evolve({ draft: text }),
 			SubmittedDraft: () => {
@@ -1396,12 +1396,12 @@ export const List = Html.component({
 					pending: pending.filter((e) => e.request !== request),
 				}),
 			ClickedCreate: ({ group }) => {
-				if (group === undefined) return $.emit(ListEvents.RequestedCreate({}))
+				if (group === undefined) return $.emit(RecordListEvents.RequestedCreate({}))
 				// a sub-group's + starts the record in its group and its sub-group
 				const [top = "", sub] = group.split(SUB)
 				return sub === undefined || layout.subGrouped === undefined
-					? $.emit(ListEvents.RequestedCreate({ group }))
-					: $.emit(ListEvents.RequestedCreate({ group: top, values: { [layout.subGrouped.key]: sub === "" ? null : sub } }))
+					? $.emit(RecordListEvents.RequestedCreate({ group }))
+					: $.emit(RecordListEvents.RequestedCreate({ group: top, values: { [layout.subGrouped.key]: sub === "" ? null : sub } }))
 			},
 			ClickedPeek: ({ item }) => peekAt(item),
 			ClosedPeek: closePeek,
@@ -1420,7 +1420,7 @@ export const List = Html.component({
 			OpenedPeekRecord: () =>
 				model.peek === null || !layout.byId.has(model.peek)
 					? $.model
-					: $.evolve({ peek: null }).emit(ListEvents.RequestedOpen({ item: model.peek })),
+					: $.evolve({ peek: null }).emit(RecordListEvents.RequestedOpen({ item: model.peek })),
 			RefusedEdits: ({ requests }) => {
 				const step = $.evolve({ toasted: [...model.toasted, ...requests].slice(-50) })
 				const [first, ...rest] = refusalToasts(requests, model.pending, props.records, props.fields, props.outcomes)
@@ -1441,7 +1441,7 @@ export const List = Html.component({
 				// a jump far down renders its row a frame later: try again once it's painted
 				found || retry >= 3
 					? $.model
-					: $.run(HtmlCommand.waitForPaint(() => ListMessage.CompletedWaitForPaint({ item, key, retry: retry + 1 }))),
+					: $.run(HtmlCommand.waitForPaint(() => RecordListMessage.CompletedWaitForPaint({ item, key, retry: retry + 1 }))),
 			CompletedWaitForPaint: ({ item, key, retry }) => $.run(focusCell(item, key, retry)),
 		})
 	},
@@ -1504,12 +1504,12 @@ export const List = Html.component({
 										}),
 									),
 								})
-								.on("click", ListMessage.ClickedAction({ action: a.id }))
+								.on("click", RecordListMessage.ClickedAction({ action: a.id }))
 								.children(a.label),
 						),
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
-							.on("click", ListMessage.ClickedClearSelection())
+							.on("click", RecordListMessage.ClickedClearSelection())
 							.children("Clear"),
 						props.notice !== null &&
 							props.notice !== undefined &&
@@ -1541,7 +1541,7 @@ export const List = Html.component({
 					h.div.attrs(sx(styles.bar)).children(
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) })
-							.on("click", ListMessage.ClickedCreate({}))
+							.on("click", RecordListMessage.ClickedCreate({}))
 							.children(props.empty.create),
 					),
 			)
@@ -1561,9 +1561,9 @@ export const List = Html.component({
 				shown: (record, key) => shownValue(model, props, record, key),
 				...(peekIndex < 0 ? {} : { position: { index: peekIndex, count: layout.rows.length } }),
 				locale: props.locale,
-				onClose: ListMessage.ClosedPeek(),
-				onOpen: ListMessage.OpenedPeekRecord(),
-				onStep: (by) => ListMessage.SteppedPeek({ by }),
+				onClose: RecordListMessage.ClosedPeek(),
+				onOpen: RecordListMessage.OpenedPeekRecord(),
+				onStep: (by) => RecordListMessage.SteppedPeek({ by }),
 			}),
 			Menu(h, {
 				props: {
@@ -1578,14 +1578,14 @@ export const List = Html.component({
 				},
 				onEmit: {
 					RequestedOpen: () => undefined,
-					RequestedClose: () => ListMessage.RequestedCloseEditor(),
-					RequestedQuery: ({ query }) => ListMessage.RequestedEditorQuery({ query }),
-					Picked: ({ value, checked }) => ListMessage.PickedEditorOption({ value, checked }),
+					RequestedClose: () => RecordListMessage.RequestedCloseEditor(),
+					RequestedQuery: ({ query }) => RecordListMessage.RequestedEditorQuery({ query }),
+					Picked: ({ value, checked }) => RecordListMessage.PickedEditorOption({ value, checked }),
 					Highlighted: () => undefined,
 					Settled: () => undefined,
 				},
 				view: (menu) => {
-					const cellView = (item: Item, column: ListColumn, property: Property, trailing: boolean) => {
+					const cellView = (item: Item, column: RecordListColumn, property: Property, trailing: boolean) => {
 						const key = property.key
 						const compact = column.compact === true
 						const shown = shownEdit(model.pending, props.outcomes, item, key)
@@ -1611,7 +1611,7 @@ export const List = Html.component({
 								: editing && editor === "input"
 									? h.form
 											.attrs(sx(styles.form))
-											.on("submit", ListMessage.SubmittedDraft())
+											.on("submit", RecordListMessage.SubmittedDraft())
 											.children(
 												h.input
 													.ref(Editor)
@@ -1621,13 +1621,13 @@ export const List = Html.component({
 														...sx(styles.input),
 													})
 													.value(model.draft)
-													.on("input", ({ value }) => ListMessage.UpdatedDraft({ text: value }))
+													.on("input", ({ value }) => RecordListMessage.UpdatedDraft({ text: value }))
 													.on(
 														"keydown",
-														({ key }) => (key === "Escape" ? ListMessage.PressedEditorEscape() : undefined),
+														({ key }) => (key === "Escape" ? RecordListMessage.PressedEditorEscape() : undefined),
 														{ preventDefault: true },
 													)
-													.on("blur", ListMessage.BlurredEditor()),
+													.on("blur", RecordListMessage.BlurredEditor()),
 											)
 									: editor === "toggle"
 										? h.input
@@ -1639,7 +1639,7 @@ export const List = Html.component({
 													...sx(styles.check),
 												})
 												.checked(value === true)
-												.on("click", ListMessage.ClickedCell({ item: item.id, key }))
+												.on("click", RecordListMessage.ClickedCell({ item: item.id, key }))
 										: display
 						const cell = h.div
 							.key(trailing ? "cell" : key)
@@ -1666,8 +1666,8 @@ export const List = Html.component({
 									shown._tag === "Refused" && styles.cellRefused,
 								),
 							})
-							.on("focusin", ListMessage.FocusedCell({ item: item.id, key }))
-							.on("click", ListMessage.ClickedCell({ item: item.id, key }))
+							.on("focusin", RecordListMessage.FocusedCell({ item: item.id, key }))
+							.on("click", RecordListMessage.ClickedCell({ item: item.id, key }))
 							.children(...((compact || trailing) && !editing ? Spoken(h, name, content) : [content]), hint !== undefined && note !== undefined && CellHint(h, hint, note))
 						return trailing
 							? h.div
@@ -1702,8 +1702,8 @@ export const List = Html.component({
 							.key(TITLE)
 							.ref(cellRef(item.id, TITLE))
 							.attrs({ role: "gridcell", tabindex: titleFocus ? "0" : "-1", "data-title-cell": "", ...sx(styles.cell, styles.title, reserves[Math.min(firstLine, reserves.length - 1)]) })
-							.on("focusin", ListMessage.FocusedCell({ item: item.id, key: TITLE }))
-							.on("click", ListMessage.ClickedCell({ item: item.id, key: TITLE }))
+							.on("focusin", RecordListMessage.FocusedCell({ item: item.id, key: TITLE }))
+							.on("click", RecordListMessage.ClickedCell({ item: item.id, key: TITLE }))
 							.children(
 								(item.depth ?? 0) > 0 &&
 									h.span.attrs({
@@ -1722,7 +1722,7 @@ export const List = Html.component({
 												...sx(styles.check),
 											})
 											.checked(isSelected)
-											.on("click", ({ shift }) => ListMessage.ClickedSelect({ item: item.id, shift })),
+											.on("click", ({ shift }) => RecordListMessage.ClickedSelect({ item: item.id, shift })),
 									),
 								h.span.attrs(sx(styles.titleStack)).children(
 									item.prefix !== undefined && h.span.attrs(sx(styles.prefix)).children(item.prefix),
@@ -1742,7 +1742,7 @@ export const List = Html.component({
 												.children(`${propertyOf(props, r.key)?.label ?? r.key}: ${r.message}`),
 											h.button
 												.attrs({ type: "button", tabindex: "-1", "aria-label": "Dismiss", ...sx(styles.dismiss) })
-												.on("click", ListMessage.ClickedDismissRefusal({ request: r.request }))
+												.on("click", RecordListMessage.ClickedDismissRefusal({ request: r.request }))
 												.children("×"),
 										),
 								),
@@ -1760,7 +1760,7 @@ export const List = Html.component({
 										title: "Peek (Space)",
 										...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.peekButton })),
 									})
-									.on("click", ListMessage.ClickedPeek({ item: item.id }))
+									.on("click", RecordListMessage.ClickedPeek({ item: item.id }))
 									.children(PeekGlyph(h)),
 							)
 						const row = element
@@ -1787,13 +1787,13 @@ export const List = Html.component({
 						return props.reorderable === true
 							? row
 									.draggable({ [DRAG_TYPE]: item.id })
-									.on("dragstart", ListMessage.StartedDrag({ item: item.id }))
-									.on("dragend", ListMessage.EndedDrag())
+									.on("dragstart", RecordListMessage.StartedDrag({ item: item.id }))
+									.on("dragend", RecordListMessage.EndedDrag())
 									.dropTarget({ accepts: [DRAG_TYPE], dropEffect: "move" })
 									.on("drop", ({ data, y, height }) =>
 										data[DRAG_TYPE] === undefined
 											? undefined
-											: ListMessage.DroppedRow({ item: data[DRAG_TYPE], on: item.id, below: y > height / 2 }),
+											: RecordListMessage.DroppedRow({ item: data[DRAG_TYPE], on: item.id, below: y > height / 2 }),
 									)
 							: row
 					}
@@ -1807,8 +1807,8 @@ export const List = Html.component({
 								h.div
 									.ref(cellRef(id, TITLE))
 									.attrs({ role: "gridcell", tabindex: isFocus ? "0" : "-1", ...sx(stylex.defaultMarker(), styles.group, entry.depth === 2 && styles.subGroup) })
-									.on("focusin", ListMessage.FocusedCell({ item: id, key: TITLE }))
-									.on("click", ListMessage.ToggledGroup({ group: entry.group.value }))
+									.on("focusin", RecordListMessage.FocusedCell({ item: id, key: TITLE }))
+									.on("click", RecordListMessage.ToggledGroup({ group: entry.group.value }))
 									.children(
 										h.span
 											.attrs({ "aria-hidden": "true", ...sx(styles.chevron, entry.collapsed && styles.chevronClosed) })
@@ -1825,7 +1825,7 @@ export const List = Html.component({
 													title: `${props.create} in ${entry.group.label}`,
 													...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.groupAdd })),
 												})
-												.on("click", ListMessage.ClickedCreate({ group: entry.group.value }))
+												.on("click", RecordListMessage.ClickedCreate({ group: entry.group.value }))
 												.children("+"),
 									),
 							)
@@ -1855,7 +1855,7 @@ export const List = Html.component({
 												"keydown",
 												({ key, shift, alt, ctrl, meta, editable }) =>
 													!editable && handled.has(key)
-														? ListMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
+														? RecordListMessage.PressedKey({ key, shift, alt, mod: ctrl || meta })
 														: undefined,
 												{ preventDefault: true },
 											)

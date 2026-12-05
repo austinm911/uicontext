@@ -9,7 +9,7 @@ import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Input, Select } from "../../../../FormControls.ts"
 import { Kbd } from "../../../../Kbd.ts"
-import { List } from "../../../../List.ts"
+import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../RecordKeys.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -273,7 +273,7 @@ export const QueuePageNoDeps = Html.component({
 		const bulk = model.bulk
 		const stage = () => {
 			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading tickets", shape: "rows", count: 10 }))
-			return List(h, {
+			return RecordList(h, {
 				key: `queue:${view}`,
 				props: {
 					label: `${label.label} tickets`, agentId: `helpdesk-queue-list:${view}`, records: model.compact ? records.map(({ prefix: _, note: __, ...item }) => item) : records,

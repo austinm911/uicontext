@@ -106,5 +106,5 @@ export const example = {
 		"Ana's deals that are won or worth $50,000 or more, sorted by stage, then amount. Add a group from Filter, and more sort levels from Sort.",
 	order: 2,
 	stage: "fill",
-	uses: "table",
+	uses: "data-grid",
 }

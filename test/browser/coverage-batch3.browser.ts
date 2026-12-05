@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { CommentFormatting } from "../../www/src/examples/action-toolbar/demo.ts"
-import { WorkspaceSettings } from "../../www/src/examples/input-addons/demo.ts"
+import { WorkspaceSettings } from "../../www/src/examples/input-group/demo.ts"
 import { NavigationMenu } from "../../src/NavigationMenu.ts"
 import { find, mount, until } from "./harness.ts"
 

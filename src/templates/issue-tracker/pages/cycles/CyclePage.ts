@@ -7,7 +7,7 @@ import { Button } from "../../../../Button.ts"
 import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { defaultView, Value } from "../../../../domain/Record.ts"
-import { List } from "../../../../List.ts"
+import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -169,7 +169,7 @@ export const CyclePageNoDeps = Html.component({
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }).children("All cycles")] })
 			}
 			return h.div.attrs(sx(styles.split)).children(
-				h.div.attrs(sx(styles.list)).children(List(h, {
+				h.div.attrs(sx(styles.list)).children(RecordList(h, {
 					key: `cycle:${id}`,
 					props: {
 						label: `${cycleName(cycle)} issues`, agentId: `issue-tracker-cycle:${id}`, records, fields, view: cycleView, shortcuts: issueShortcuts, outcomes: model.outcomes,

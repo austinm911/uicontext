@@ -30,7 +30,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Renders a native `<button>` (type `button` unless you set it), so Enter and Space press it and it shows a focus ring on keyboard focus. `ButtonLink` renders a real `<a>` with the same look.",
 		"An icon-only button needs an `aria-label`.",
 	],
-	"form-controls": [
+	input: [
 		"Each field connects its label, hint and error to the control with `for`, `aria-describedby` and `aria-invalid`.",
 		"Errors are announced as they appear. Forms set `novalidate`, so your validation decides what to show.",
 	],
@@ -59,7 +59,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"An answer applies only to the action named by `digest`: an agent can't answer a different action than the one it read.",
 		"After an answer the card says who answered and when, and its buttons go away.",
 	],
-	table: [
+	"data-grid": [
 		"A grid: arrow keys move between cells and headers, Enter or F2 edits, typing starts an edit, Escape cancels, Tab saves and moves on.",
 		"Mod+C copies the selected cells, and pasting tab-separated text fills a block.",
 		"Shift+F10 on a header opens its column actions; Alt+Left and Alt+Right resize a column.",
@@ -71,7 +71,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Every move is announced, and a refused move puts the card back with the reason.",
 		"A locked card says why when it has focus or is tapped, and screen readers read the reason as its description.",
 	],
-	list: [
+	"record-list": [
 		"A tree grid: arrows move between rows and cells, Enter edits or opens, Space or X selects, Shift extends the selection, Mod+A selects all.",
 		"A locked cell, a refused edit or a note on a value shows its reason when the cell has focus or is tapped, and is read as the cell's description.",
 	],
@@ -83,7 +83,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	timeline: [
 		"Each bar is focusable and says its dates and what blocks it. A locked bar says why when it has focus or is tapped.",
 	],
-	detail: [
+	"record-detail": [
 		"Each field is a button that opens its editor; Escape closes it without saving.",
 		"A read-only field says why when it has focus or is tapped, read as its description, and a refused edit restores the old value.",
 	],
@@ -110,7 +110,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Insert data opens a searchable list of earlier steps' outputs; the arrows and Enter insert one at the caret.",
 		"A text field sends its value when you leave it, so typing never sends a request per key. The test result is announced when it arrives.",
 	],
-	routine: [
+	routines: [
 		"Each routine is a labelled card; its schedule, time zone and next run are a description list, and every time is a `<time>`.",
 		"Editing a schedule is a form: the app's reading of it and its next runs are announced as you type.",
 		"Deleting asks first, and agents must name the routine they end.",
@@ -124,7 +124,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"A row waiting on the app is marked busy, and a refusal is announced under it.",
 		"A read-only list says why once, above it.",
 	],
-	scope: [
+	"inherited-settings": [
 		"The setting is a fieldset with radios for a few options or a select for many; where its value comes from is tied to it with `aria-describedby`.",
 		"Locked options stay in the list and say why they can't be chosen.",
 		"The tree is a `nav` of links, the scope being edited marked `aria-current=\"page\"`.",
@@ -134,17 +134,17 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Removing someone asks first, inline; the invite link is copied with a button that says whether it worked.",
 		"Refusals are announced, and agents must name the person they remove.",
 	],
-	connect: [
+	connections: [
 		"Each connector is a labelled group; its status is text, never color alone.",
 		"Disconnecting asks first and says what stops.",
 		"The catalog's search is a `search` landmark, and its count of results is announced as you filter.",
 	],
-	secret: [
+	secrets: [
 		"The value is a masked input with a Show button (`aria-pressed`); nothing typed is kept after it's sent.",
 		"Saved secrets show their name and who saved them, never their value.",
 		"A value shown once is selected when focused, and copying it says whether it worked.",
 	],
-	audit: [
+	"audit-log": [
 		"The log is a captioned table; each time is a `<time>` in the reader's time zone.",
 		"Filters are native selects inside a `search` landmark, and loading older entries is announced.",
 	],
@@ -152,10 +152,10 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Usage is a native `<meter>` whose text says the figures, and near or at the limit is said in words too.",
 		"The limit editor is a form with a labelled number input; an invalid limit is announced and marked `aria-invalid`.",
 	],
-	gate: [
+	"upgrade-prompt": [
 		"The prompt is a note beside the feature, or a named region over a screen, with its next step as a real button or link.",
 	],
-	runs: [
+	"run-history": [
 		"The history is a captioned table with times in the reader's time zone.",
 		"Replaying a run that has side effects, and deleting runs, ask first.",
 		"Agents must name the runs they replay or delete.",
@@ -178,15 +178,15 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"`VisuallyHidden` holds text for screen readers only.",
 		"The confirm dialog is a modal that names what goes; Escape and Cancel back out.",
 	],
-	glyph: [
+	glyphs: [
 		"A ring or bars glyph is an image named by its `label`, so a screen reader hears \"In progress\" or \"High priority\", not a shape.",
 		"An avatar shows initials, or a picture with empty `alt`, and carries the name as a tooltip; say the name in text beside it where it matters. A swatch is decoration only.",
 	],
-	callout: [
+	alert: [
 		"A danger callout is an `alert`, announced when it appears; any other is a polite `status`. The tone's dot is hidden from screen readers.",
 		"The words must carry the meaning; the tone only colors it.",
 	],
-	states: [
+	"empty-state": [
 		"An empty state's title can be an `h2` or `h3` when it stands for a whole page.",
 		"An error banner is an `alert`, or a polite `status` with `urgent: false`; its next step is a real button or link and its dismiss button is labelled.",
 		"Agents read the banner's sentence, next step and action, and can take the next step or dismiss it, as a person would.",
@@ -237,7 +237,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The trigger is a real button, and the popover is a `dialog`; give it a `label` when its content has no heading.",
 		"Escape, a click outside or another popover opening closes it, and focus goes back to the trigger.",
 	],
-	picker: [
+	combobox: [
 		"The trigger is a button that names the field and its value, such as \"Status: In progress\". Opening it puts focus in a filter field over the list.",
 		"Typing filters, the arrow keys move, Enter picks and Escape closes; the chosen option is marked checked.",
 		"Agents read the current value and the choices, and pick one by value.",
@@ -253,7 +253,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Each × is named for its tab (“Close Billing”) and left out of the Tab order, since Delete does the same; a tab with unsaved changes reads “(edited)”.",
 		"Agents read the tabs and show, close or move one by id.",
 	],
-	nav: [
+	sidebar: [
 		"A `nav` landmark whose sections are each a WAI-ARIA tree and one Tab stop: Up and Down move, Right opens or moves in, Left closes or moves out, Home and End jump, and typing jumps to an item.",
 		"Enter follows the link, and the current page is `aria-current=\"page\"`. Shift+F10 opens an item's actions; Alt with the arrow keys moves a movable item.",
 		"Counts and attention dots are read as words. Agents read the visible items and open one by id.",
@@ -262,7 +262,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The title is a heading (`h1` unless you set `headingLevel`); with `focus`, it takes focus after navigation so screen readers start there.",
 		"The breadcrumb is a `nav` landmark named Breadcrumb.",
 	],
-	"route-nav": [
+	"route-tabs": [
 		"A `nav` landmark named by its `label`, holding real links; the current page is `aria-current=\"page\"`.",
 	],
 	"account-menu": [
@@ -275,7 +275,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The source filters are toggle buttons (`aria-pressed`), the result count is a status, and the AI answer is a live region that says when it's still being written.",
 		"Agents search, filter, open a result, and ask for or stop an answer.",
 	],
-	"data-table": [
+	table: [
 		"A native table with a `caption`; column headers have `scope=\"col\"` and row headers `scope=\"row\"`.",
 		"With no rows, it says so in one cell across the table.",
 	],
@@ -288,11 +288,11 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"A modal dialog named by the record, opened with Space on a focused row or card; Escape closes it and focus goes back to the row.",
 		"J and K or Up and Down move to the next or previous record, and the position is announced. Mod+Enter opens the record's page.",
 	],
-	property: [
+	fields: [
 		"Every value reads as words: a rating is an image named like \"4 of 5\", an empty value says what's missing (\"No assignee\"), and a broken formula reads its error.",
 		"The marks beside a value say who filled it, whether it's still being filled and whether its inputs changed, as named images with the same words in a tooltip.",
 	],
-	filter: [
+	"view-toolbar": [
 		"The filter bar is a `search` landmark named for its records; saved views are a `nav` of links with the open one marked `aria-current`, and an unsaved view says so.",
 		"Each filter chip is a button named for the whole condition (\"Status is Done: edit filter\") with a Remove button beside it; a rating value is a radio group.",
 		"The count of matching records is a status, so it's announced as filters change. Sort, group and fields are menus.",
@@ -310,11 +310,11 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Problems and refusals are alerts, and the preview is announced as it changes. Deleting a field asks first, inline.",
 		"Agents rename, change the kind, save or delete; deleting is marked as consequential.",
 	],
-	blocks: [
+	"document-blocks": [
 		"Headings are real `h2` to `h4`, code is `pre` and `code`, quotes are `blockquote`, and links are real links.",
 		"A to-do's box is a disabled checkbox named Done, so screen readers say whether it's checked. Nothing in it is editable or focusable except its links.",
 	],
-	prose: [
+	markdown: [
 		"Markdown becomes real paragraphs, headings, lists, quotes and code blocks, so screen readers can move by them.",
 		"Links open in a new tab. Raw HTML and syntax it doesn't know show as plain text, never as markup.",
 	],
@@ -323,7 +323,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Each change has Accept and Reject buttons that name the line they apply to, and a decided change says so as a status.",
 		"Agents accept or reject one change by its key, or all of them; with `final`, accepting is marked as consequential.",
 	],
-	cite: [
+	citations: [
 		"A chip is named for what it points to (\"Source 2: Q3 forecast\"), not only its number, and shows the quote or title as a tooltip.",
 		"It's a link when the source has one and a button when the app opens it; a source that's gone is plain text that says so.",
 		"The list of sources is an ordered list named Sources.",
@@ -334,7 +334,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"While editing, Escape cancels and Mod+Enter saves. A refused post puts the draft back with the reason as an alert.",
 		"Agents post, edit, delete, resolve and stop, only on comments the reader owns; deleting is marked as consequential.",
 	],
-	activity: [
+	"activity-feed": [
 		"The history is an ordered list in a named section, and each time is a `<time>` with the full date as a tooltip.",
 		"Restore is a real button; when restoring is off, the reason is tied to it as its description.",
 		"Agents read the entries, who acted for whom, and must name the entry they restore.",
@@ -343,7 +343,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The line is plain text: what happened, who did it, who for and who approved it, with the time as a `<time>`.",
 		"The compact mark is an image named with that whole sentence. Agents, routines and integrations have their own mark, so an agent never reads as a person.",
 	],
-	share: [
+	sharing: [
 		"Opens as a modal dialog or sits inline, titled either way. Adding someone is a form with labelled selects for the person and the role.",
 		"Each person has a role select and a Remove button named for them; roles above your own access are disabled, and locked entries say why.",
 		"Removing someone and widening general access ask first, inline. Copying a link, a pending change and a refusal are announced.",
@@ -358,7 +358,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The stat is one image named in words, \"297 lines added, 2 removed\", so color is never the only signal.",
 		"Numbers use tabular figures and never shorten, so a column of stats lines up.",
 	],
-	"diff-review": [
+	"code-review": [
 		"Every changed file is a diff with line numbers; Tab reaches one comment button and the arrow keys move it from line to line.",
 		"A comment box takes focus as it opens: Mod+Enter adds the comment and Escape closes it. Each comment says whether it's a draft, sent or addressed in words.",
 		"The drafts bar is a named region with one Send button. Agents read the comments and can write one on a named line.",
@@ -372,7 +372,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The fold is a button with `aria-expanded`; the calls are an ordered list, each saying what it did in words, past tense once done.",
 		"A running call has a spinner named Running, and a failed one says Failed with its output beside it. Reduced motion stops the spinner.",
 	],
-	"change-summary": [
+	"changed-files": [
 		"The card is a section named by its heading, \"Edited 6 files\"; Review and each file are real buttons.",
 		"+N more is a button with `aria-expanded`. A new or deleted file says so in words.",
 	],
@@ -380,7 +380,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"While the turn runs the footer is a status that says Working and for how long. The finish time is a `<time>` element.",
 		"The file chips are a named group of buttons, each titled with the full path.",
 	],
-	checks: [
+	"ci-checks": [
 		"The counts are a description list; each check says its status in words beside its mark.",
 		"Re-run is a button named for its check, and the switches are labelled. Auto-merge is consequential for agents: a person confirms.",
 	],
@@ -393,7 +393,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Scrolling up stops following new messages; Jump to latest scrolls to the end and moves focus back to the conversation.",
 		"If the app already owns the scroll region, mount `AttachConversationViewport` on that same named, focusable element. Keep the growing content in its first child and use the mount's `canJump` state to render the Jump to latest button.",
 	],
-	stream: [
+	"streaming-text": [
 		"Screen readers hear the end state, not every word: the footer is a status that says Writing, then done, stopped (and by whom) or failed (and why).",
 		"The message is marked busy while it runs, and Stop is a real button.",
 		"The agent's reasoning folds into a `<details>` that opens with Enter or Space.",
@@ -422,7 +422,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Once answered, the card says the answer and who gave it, and the choices go away.",
 		"Agents read the question and whether it's answered, and must answer with one of its options.",
 	],
-	suggest: [
+	suggestions: [
 		"Accept and Dismiss are buttons, and Why opens a popover with the reason that closes with Escape.",
 		"Accepting, undoing and a refusal are announced as they happen.",
 		"Agents see the field, the value and why it's suggested; accepting or dismissing must name the suggestion they read.",
@@ -467,7 +467,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Filters are toggle buttons with their unread counts. Each row is a link that says who did what where, with its time and Mark read.",
 		"Mark all read applies to what the filter shows; the empty state says what lands here.",
 	],
-	presence: [
+	"status-and-presence": [
 		"The status form names its field and its Clear after select; suggestions are buttons. Away is a toggle button, and paused notifications are announced with when they resume.",
 		"A profile card names the person and reads their presence, status and local time as text; Message is a link and Call a button.",
 	],
@@ -480,12 +480,12 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Nothing is allowed until the app's allow list names it, and every action goes through the same controls and checks a person's click does.",
 		"A consequential action names the exact state it applies to, and a person confirms it before it runs.",
 	],
-	"agent-confirm": [
+	"tool-confirmation": [
 		"The request shows in a modal alert dialog that says what the agent wants to do, on what, and the exact values it applies to.",
 		"Deny has focus first, and Escape denies. A step nobody answers in time is refused.",
 		"An action that can be undone can be allowed for the rest of the session; one that can't is asked every time. Agents can't answer it.",
 	],
-	"agent-editor": [
+	"agent-settings": [
 		"The settings are a labelled form: name, description and instructions are fields, and model, tools and knowledge are fieldsets with legends.",
 		"The primary star is a toggle button (`aria-pressed`), and a disabled control says why.",
 		"Deleting asks first, and can ask you to type the agent's name. Agents can edit, save and publish, and must name the agent they delete.",
@@ -495,7 +495,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"When the agent needs you, an alert says so with a Take over button. Taking control from a working agent asks first, and Hand back returns it.",
 		"Agents can take or return control and run its actions, and must name the computer when a step can't be undone.",
 	],
-	shell: [
+	terminal: [
 		"The file tree is a `nav`: folders open and close as disclosures, and the open file is marked `aria-current`.",
 		"The terminal is a focusable `log`, so new lines are announced and the keyboard can scroll it.",
 		"The editor is a labelled text area; Mod+S saves. The pane switcher is a row of toggle buttons (`aria-pressed`).",
@@ -515,7 +515,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The answer is announced as it's written. Escape stops it while it runs, and discards the proposal after.",
 		"Keeping text in the document is consequential, so an agent must name what it keeps.",
 	],
-	summary: [
+	"ai-summary": [
 		"The summary is a region named by its title, marked busy while it's written; why it's out of date is said in words.",
 		"Show more says whether it's expanded, and its sources are a disclosure of numbered citations.",
 		"Agents can generate, regenerate or stop it.",
@@ -525,12 +525,12 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"E marks a row done and moves to the next, U toggles read, and S snoozes. Each row says whether it's unread or needs you.",
 		"A row that waits on you carries its answers as buttons. Agents must name the row they answer.",
 	],
-	rules: [
+	"agent-permissions": [
 		"Each tool is a fieldset whose modes are radio buttons; a mode that can't be chosen says why, read as its description.",
 		"A read-only list says why above it, and a refused change is announced.",
 		"Plain-language rules are a list with a labelled field to add one, and each Remove button names its rule. Agents must name the rule or tool they change.",
 	],
-	"chart-foundation": [
+	"chart-foundations": [
 		"Every chart is a named figure with a hidden table of its data, and View as table shows that table instead of the plot.",
 		"The legend's entries are toggle buttons (`aria-pressed`). A hidden series keeps its color when it comes back.",
 		"Loading is a status, a failure is an alert with Retry, and both keep the plot's height so nothing moves.",
@@ -550,17 +550,17 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"combo-chart": [
 		"Each axis is titled with the series it measures, and every value is announced in its own format as the arrow keys move.",
 	],
-	"pie-chart": [
+	"donut-chart": [
 		"Tab to the donut, then the arrow keys read each slice's value and share of the total. Enter selects it.",
 		"The total in the middle is part of the chart's name, and the table lists every slice, including those folded into Other.",
 	],
-	"radial-chart": [
+	"progress-ring": [
 		"Each ring is a `meter` with its value, maximum and a spoken value such as “72 of 100, 72%”.",
 	],
 	sparkline: [
 		"A sparkline is one image whose name says where the trend went: from, to, low and high.",
 	],
-	heatmap: [
+	"activity-heatmap": [
 		"Tab to the calendar: Left and Right move a week, Up and Down a day, and each day is announced with its count.",
 		"The shade is never the only cue: the tooltip, the announcement and the table give every day's number.",
 	],

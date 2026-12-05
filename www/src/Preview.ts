@@ -35,7 +35,7 @@ export const preloadPreview = (slug: string): Promise<void> => {
 		case "button":
 		case "toggle":
 		case "dialog": return Promise.resolve()
-		case "prose": return ProsePreview.preload()
+		case "markdown": return ProsePreview.preload()
 		default: return ControlPreview.preload()
 	}
 }
@@ -104,7 +104,7 @@ export const Preview = Html.component({
 							],
 						}),
 					])
-				case "prose":
+				case "markdown":
 					return ProsePreview(h, { fallback })
 				default:
 					return ControlPreview(h, { key: slug, props: { slug }, fallback })

@@ -11,7 +11,7 @@ import { Input } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { Board } from "../../../Board.ts"
 import { filterItems, ViewToolbar } from "../../../Filter.ts"
-import { List } from "../../../List.ts"
+import { RecordList } from "../../../RecordList.ts"
 import { Edit } from "../../../Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../RecordKeys.ts"
 import { EmptyState } from "../../../States.ts"
@@ -376,7 +376,7 @@ export const IssuesPageNoDeps = Html.component({
 				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", locale: "en-US" },
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
-				: List(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],
+				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],
 					create: "New issue", rowHeight: 40, locale: "en-US",
 					empty: { title: needle === "" ? "No issues match this view" : `No issues match “${query.trim()}”`, hint: "Change the filter or clear the search.", create: "New issue" } },
 				onEmit: common })

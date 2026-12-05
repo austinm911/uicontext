@@ -200,7 +200,7 @@ export const ControlPreview = Html.component({
 							StatusBadge(h, { tone: "danger", label: "Failed" }),
 						]),
 					)
-			case "data-table":
+			case "table":
 				return h.div.attr("class", "preview-wide").children(
 					DataTable(h, {
 						caption: "Projects",
@@ -223,7 +223,7 @@ export const ControlPreview = Html.component({
 						actions: Button(h, { tone: "primary" }).children("New project"),
 					}),
 				)
-			case "form-controls":
+			case "input":
 				return h.div.attr("class", "preview-stack").children(
 					FormField(h, { id: "preview-name", label: "Name" }, (attrs) =>
 						Input(h).attrs({ ...attrs, placeholder: "Website refresh" }),
@@ -248,7 +248,7 @@ export const ControlPreview = Html.component({
 					// the popover as it looks open, drawn in place while it's closed; the button opens the real one
 					!model.popover && h.div.attrs({ inert: "", "aria-hidden": "true", "data-still": "", ...sx(tokenStyles.surface) }).children(ShareContent(h)),
 				)
-			case "picker":
+			case "combobox":
 				return h.div.attrs(sx(tokenStyles.overlayStage)).children(
 					Picker(h, {
 						props: {
@@ -277,14 +277,14 @@ export const ControlPreview = Html.component({
 					h.code.children("acme.app/join/7KQ2"),
 					CopyButton(h, { props: { value: "https://acme.app/join/7KQ2", label: "Copy link", accessibleName: "Copy invite link" } }),
 				])
-			case "callout":
+			case "alert":
 				return h.div
 					.attr("class", "preview-stack")
 					.children(
 						Callout(h, { title: "Runs every weekday" }, "This workflow starts at 9:00 in the workspace’s time zone."),
 						Callout(h, { tone: "danger", title: "Couldn’t reach the API" }, "Check the connection’s key in Settings, then run it again."),
 					)
-			case "glyph":
+			case "glyphs":
 				return h.div.attr("class", "preview-stack").children(
 					glyphRows.map((glyphs, i) =>
 						h.div.key(String(i)).attr("class", "preview-row").children(

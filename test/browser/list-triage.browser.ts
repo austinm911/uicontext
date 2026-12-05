@@ -5,7 +5,7 @@ import { expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
 import { Item, type Property, Value } from "../../src/domain/Record.ts"
-import { List } from "../../src/List.ts"
+import { RecordList } from "../../src/RecordList.ts"
 import { Toaster } from "../../src/Toast.ts"
 import { find, mount, spokenName, until } from "./harness.ts"
 
@@ -66,7 +66,7 @@ const Host = Html.component({
 			Toaster(h, {
 				children: [
 					h.div.attrs({ style: "height: 400px; display: flex; flex-direction: column" }).children(
-						List(h, {
+						RecordList(h, {
 							props: {
 								label: "Backlog",
 								records: model.records,

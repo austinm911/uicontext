@@ -12,7 +12,7 @@ export const example = {
 	title: "Read a reply aloud",
 	description: "The voice skips the code block and the table's markup. Press again to stop.",
 	order: 1,
-	uses: "button prose",
+	uses: "button markdown",
 }
 
 const reply = "Raise the link lifetime to **30 minutes**:\n\n```ts\nexport const LINK_TTL = Duration.minutes(30)\n```\n\nThen add a test that delivers the email 20 minutes late and still signs in."

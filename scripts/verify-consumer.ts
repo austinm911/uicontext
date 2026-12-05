@@ -46,23 +46,23 @@ type Smoke = {
 	run: (options: { page: Page; baseURL: string }) => Promise<{ journeys: Journey[] }>
 }
 
-const form: Case = { name: "form-controls", items: ["form-controls"] }
+const form: Case = { name: "form-controls", items: ["input"] }
 const webMcp = ["@w3c/webmcp-polyfill@0.2.0"]
 const builtIn: ReadonlyArray<Case> = [
 	form,
-	{ name: "picker", items: ["picker"] },
+	{ name: "picker", items: ["combobox"] },
 	{ name: "editor", items: ["editor"] },
-	{ name: "route-nav", items: ["route-nav"] },
+	{ name: "route-nav", items: ["route-tabs"] },
 	{ name: "tabs", items: ["tabs"] },
 	{ name: "conversation-viewport", items: ["conversation-viewport"] },
 	{ name: "composer", items: ["composer"] },
-	{ name: "menu-dialog", items: ["detail", "dialog"] },
+	{ name: "menu-dialog", items: ["record-detail", "dialog"] },
 	{ name: "primitives-overlays", items: ["switch", "checkbox", "menu", "toast", "sheet"] },
-	{ name: "agent-table", items: ["agent-tools", "agent-confirm", "table"], platform: webMcp },
-	{ name: "contracts", items: ["editor", "table", "agent-tools", "agent-confirm"], platform: webMcp },
+	{ name: "agent-table", items: ["agent-tools", "tool-confirmation", "data-grid"], platform: webMcp },
+	{ name: "contracts", items: ["editor", "data-grid", "agent-tools", "tool-confirmation"], platform: webMcp },
 	{
 		name: "app-bootstrap",
-		items: ["app-setup", "app-bootstrap", "app-shell", "session"],
+		items: ["app-setup", "app-bootstrap", "app-shell", "sign-in-form"],
 		cwd: "apps/web",
 		overwrite: true,
 		lock: true,
@@ -70,7 +70,7 @@ const builtIn: ReadonlyArray<Case> = [
 	{ name: "issue-tracker-template", items: ["issue-tracker"], platform: webMcp },
 	// one item, then its docs page's examples: the install brings what they import, through its dependencies
 	{ name: "dialog-examples", items: ["dialog"], examples: "dialog" },
-	{ name: "list-examples", items: ["list"], examples: "list" },
+	{ name: "list-examples", items: ["record-list"], examples: "list" },
 ]
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
 const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])

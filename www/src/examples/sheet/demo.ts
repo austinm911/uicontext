@@ -85,4 +85,4 @@ export const FilterSheet = Html.component({
 		),
 })
 
-export const example = { title: "Filters", uses: "checkbox form-controls" }
+export const example = { title: "Filters", uses: "checkbox input" }

@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Item, type Property } from "../../src/domain/Record.ts"
-import { List } from "../../src/List.ts"
+import { RecordList } from "../../src/RecordList.ts"
 import { find, mount, until } from "./harness.ts"
 
 // K-LIST action keys: `e` runs the Done action on the focused row, or on the selection that holds it,
@@ -31,7 +31,7 @@ const Host = Html.component({
 	},
 	view: (h, model) => h.div.children(
 		h.output.attrs({ "data-opened": model.opened ?? "" }),
-		List(h, {
+		RecordList(h, {
 			key: "list",
 			props: { label: "Backlog", records: model.records, fields, columns: [{ key: "priority", at: "start", compact: true }], actions: [{ id: "done", label: "Done", key: "e" }] },
 			onEmit: {

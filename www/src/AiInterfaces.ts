@@ -13,8 +13,8 @@ export const patterns = [
 			["Conversation", componentHref("conversation"), "Saved messages and their actions."],
 			["Conversation Viewport", componentHref("conversation-viewport"), "Follows new replies, and brings people back to the latest."],
 			["Composer", componentHref("composer"), "Collect a message and its attachments."],
-			["Streaming Text", componentHref("stream"), "Show the current reply and tool activity as it arrives."],
-			["Citations", componentHref("cite"), "Links claims in a reply to their sources."],
+			["Streaming Text", componentHref("streaming-text"), "Show the current reply and tool activity as it arrives."],
+			["Citations", componentHref("citations"), "Links claims in a reply to their sources."],
 		],
 	},
 	{
@@ -24,7 +24,7 @@ export const patterns = [
 		links: [
 			["Question", componentHref("question"), "Collect an answer before the work continues."],
 			["Approval", componentHref("approval"), "Present a proposed action and show the recorded decision."],
-			["Tool Confirmation", componentHref("agent-confirm"), "Confirms an agent’s action before it changes anything."],
+			["Tool Confirmation", componentHref("tool-confirmation"), "Confirms an agent’s action before it changes anything."],
 			["Inbox", componentHref("inbox"), "Questions and approvals from background work, in one place."],
 		],
 	},
@@ -33,8 +33,8 @@ export const patterns = [
 		title: "Follow work and review outputs",
 		description: "Show whether work is queued, running, waiting or done, and what it changed.",
 		links: [
-			["Run History", componentHref("runs"), "List runs and link to their details."],
-			["AI Summary", componentHref("summary"), "The result, with any follow-up actions."],
+			["Run History", componentHref("run-history"), "List runs and link to their details."],
+			["AI Summary", componentHref("ai-summary"), "The result, with any follow-up actions."],
 			["Artifact", componentHref("artifact"), "Open a file or other output from the work."],
 			["Diff", componentHref("diff"), "Review added and removed lines before applying a change."],
 		],
@@ -45,7 +45,7 @@ export const patterns = [
 		description: "Let people see what an agent knows and correct it. Your app owns access, storage and outcomes.",
 		links: [
 			["Memory", componentHref("memory"), "Review, correct, forget, or reset saved context."],
-			["Agent Settings", componentHref("agent-editor"), "Edit an agent’s instructions and settings."],
+			["Agent Settings", componentHref("agent-settings"), "Edit an agent’s instructions and settings."],
 			["Agent Tools", componentHref("agent-tools"), "Let agents use the page actions your app allows."],
 		],
 	},
