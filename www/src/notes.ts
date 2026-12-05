@@ -27,7 +27,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The title is a button that turns into a field; Enter keeps the new name and Escape cancels.",
 	],
 	button: [
-		"Renders a native `<button>`, so Enter and Space press it and it joins the tab order. `ButtonLink` renders a real `<a>` with the same look.",
+		"Renders a native `<button>` (type `button` unless you set it), so Enter and Space press it and it shows a focus ring on keyboard focus. `ButtonLink` renders a real `<a>` with the same look.",
 		"An icon-only button needs an `aria-label`.",
 	],
 	"form-controls": [
@@ -168,9 +168,9 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The page sits in a `main` landmark and each page is a `section` with a `header`.",
 		"A sidebar link to the current page is `aria-current=\"page\"`, and the `›` between crumbs is hidden from screen readers.",
 	],
-	"button-family": [
-		"Renders a native `<button>` (type `button` unless you set it), so Enter and Space press it and it shows a focus ring on keyboard focus.",
-		"`Toggle` sets `aria-pressed`, so screen readers say whether it's on. An icon-only button needs an `aria-label`.",
+	toggle: [
+		"Renders a native `<button>` with `aria-pressed`, so Enter and Space press it and screen readers say whether it's on.",
+		"An icon-only toggle needs an `aria-label`.",
 	],
 	status: [
 		"A status badge's dot is hidden from screen readers; its words carry the status.",

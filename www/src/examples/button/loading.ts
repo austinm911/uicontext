@@ -1,7 +1,7 @@
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
-import { Button } from "../../../../registry/button.ts"
+import { Button } from "../../../../src/Button.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ClickedPublish: {},
@@ -23,7 +23,7 @@ export const PublishButton = Html.component({
 		CompletedPublish: ($) => $.evolve({ state: "published" }),
 	},
 	view: (h, { state }) =>
-		Button(h)
+		Button(h, { tone: "primary" })
 			.attrs({ "aria-busy": state === "publishing" ? "true" : undefined })
 			.disabled(state === "publishing")
 			.on("click", Message.ClickedPublish())
