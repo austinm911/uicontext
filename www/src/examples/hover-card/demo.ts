@@ -57,4 +57,4 @@ export const MentionPreview = Html.component({
 		}),
 })
 
-export const example = { title: "People in a comment" }
+export const example = { title: "People in a comment", uses: "avatar" }

@@ -11,6 +11,7 @@ export const example = {
 	title: "In the composer",
 	description: "The composer's tools slot holds the picker beside the attach button; the list opens upward from the bottom of the screen.",
 	order: 2,
+	uses: "composer",
 }
 
 const Message = UiSchema.TaggedEnum({ PickedModel: { model: Schema.String } })

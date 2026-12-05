@@ -17,8 +17,8 @@ export const ChangelogPreview = still("ChangelogPreview", (h) =>
 		subscribe: { label: "Get it by email", href: "#newsletter" },
 		entries: [
 			{
-				id: "2026-11-28",
-				date: "2026-11-28",
+				id: "2026-11-26",
+				date: "2026-11-26",
 				version: "4.12",
 				title: "Replay a run from the step that failed",
 				body: "A failed automation run now shows each step’s input and output, and a Replay button that starts again from the failed step with the same data.",
@@ -30,8 +30,8 @@ export const ChangelogPreview = still("ChangelogPreview", (h) =>
 				],
 			},
 			{
-				id: "2026-11-14",
-				date: "2026-11-14",
+				id: "2026-11-12",
+				date: "2026-11-12",
 				version: "4.11",
 				title: "Saved views for everyone",
 				body: "Anyone can save a filter and sort as a view, and pin it to the sidebar. Views you share update for everyone when you change them.",
@@ -41,8 +41,8 @@ export const ChangelogPreview = still("ChangelogPreview", (h) =>
 				],
 			},
 			{
-				id: "2026-10-31",
-				date: "2026-10-31",
+				id: "2026-10-29",
+				date: "2026-10-29",
 				version: "4.10",
 				title: worstCase ? "A very long release title that keeps going to check how the heading wraps at narrow widths without breaking the layout" : "Faster imports",
 				body: "Imports from a CSV now run in the background, so you can keep working while 50,000 rows come in. We email you when they’re done.",

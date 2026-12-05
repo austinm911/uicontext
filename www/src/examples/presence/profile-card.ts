@@ -31,4 +31,4 @@ export const ProfileCards = <M>(h: Html.H<M>) =>
 		})),
 	)
 
-export const example = { title: "Profile card" }
+export const example = { title: "Profile card", uses: "domain" }

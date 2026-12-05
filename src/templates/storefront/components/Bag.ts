@@ -35,6 +35,8 @@ const styles = stylex.create({
 	},
 	variant: { color: color.muted, fontSize: font.sm },
 	total: { fontVariantNumeric: "tabular-nums", fontWeight: 500, whiteSpace: "nowrap" },
+	// a sale line: the total, and what it was under it
+	lineTotal: { flexDirection: "column", alignItems: "flex-end", rowGap: 2 },
 	controls: { gridColumn: "2", display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	remove: {
 		borderWidth: 0, backgroundColor: "transparent", padding: 0, minBlockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control }, paddingInline: space.xs,
@@ -89,9 +91,13 @@ export const BagLines = <M>(h: Html.H<M>, options: LinesOptions<M>) =>
 				h.div.attrs(sx(styles.info)).children(
 					h.a.attrs({ href: link, ...sx(styles.title) }).children(line.title),
 					label !== "" && h.span.attrs(sx(styles.variant)).children(label),
-					Price(h, { price: line.price, compareAt: line.compareAt, style: styles.variant }),
+					// one price per line: the unit price only once there's more than one
+					line.quantity > 1 && h.span.attrs(sx(styles.variant)).children(`${money(line.price)} each`),
 				),
-				h.span.attrs(sx(styles.total)).children(h.span.attrs(sx(srOnly)).children("Line total "), money(line.price * line.quantity)),
+				h.span.attrs(sx(styles.total)).children(
+					h.span.attrs(sx(srOnly)).children("Line total "),
+					Price(h, { price: line.price * line.quantity, compareAt: line.compareAt == null ? null : line.compareAt * line.quantity, style: styles.lineTotal }),
+				),
 			),
 			h.div.attrs(sx(styles.controls)).children(
 				options.onQuantity !== undefined && QuantityStepper(h, {

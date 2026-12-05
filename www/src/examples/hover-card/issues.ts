@@ -57,4 +57,5 @@ export const example = {
 	title: "Issues in release notes",
 	description: "A shorter `delay` suits a list of links people scan. Moving to the next link moves the open card at once.",
 	order: 1,
+	uses: "badge",
 }

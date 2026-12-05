@@ -49,6 +49,7 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	RequestedUnreadsOnlySidebar: { on: Schema.Boolean },
 	RequestedMoveSidebar: { row: Schema.String, section: Schema.String, index: Schema.Number },
 	RequestedCommandSwitcher: { id: Schema.String },
+	SearchedSwitcher: { query: Schema.String },
 	ToggledStatusPopover: { open: Schema.Boolean },
 	RequestedMuteCall: { muted: Schema.Boolean },
 	RequestedVideoCall: { on: Schema.Boolean },
@@ -105,6 +106,8 @@ const TeamChatModel = Schema.Struct({
 	call: Schema.Struct({ muted: Schema.Boolean, video: Schema.Boolean, sharing: Schema.Boolean, layout: CallLayout }),
 	/** what the side panel summarizes, or null when it's closed */
 	recap: Schema.NullOr(Recap),
+	/** what's typed in the ⌘K switcher, so it can offer to search messages for it */
+	jump: Schema.String,
 })
 type TeamChatModel = typeof TeamChatModel.Type
 
@@ -223,7 +226,7 @@ export const TeamChatNoDeps = Html.component({
 		const route = $.props.route ?? TeamChatRoute.Home()
 		return {
 			route, now: clockStart, last: conversationOf(route) ?? "general", collapsed: [], unreadsOnly: null, moves: [], statusOpen: false,
-			call: { muted: false, video: false, sharing: false, layout: "bar" as const }, recap: null,
+			call: { muted: false, video: false, sharing: false, layout: "bar" as const }, recap: null, jump: "",
 		}
 	},
 	subscriptions: ($) => [
@@ -242,6 +245,7 @@ export const TeamChatNoDeps = Html.component({
 		RequestedOpenSidebar: ($, { href }) => Option.match(TeamChatRoute.parse(href), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
 		RequestedOpenConversation: ($, { id }) => $.run(push(TeamChatRoute.Conversation({ params: { id: id.replace(/^#/u, "") } }))),
 		RequestedCommandSwitcher: ($, { id }) => Option.match(TeamChatRoute.parse(id), { onNone: () => $.model, onSome: (route) => $.run(push(route)) }),
+		SearchedSwitcher: ($, { query }) => $.evolve({ jump: query }),
 		RequestedToggleSectionSidebar: ($, { section, collapsed }) =>
 			$.evolve({ collapsed: (all) => [...all.filter((c) => c.section !== section), { section, collapsed }] }).run(ToggleSection.make({ section, collapsed })),
 		RequestedUnreadsOnlySidebar: ($, { on }) => $.evolve({ unreadsOnly: on }).run(SetUnreadsOnly.make({ on })),
@@ -321,6 +325,8 @@ export const TeamChatNoDeps = Html.component({
 			{ id: activityHref, label: "Activity", group: "Go to" },
 			{ id: searchHref(), label: "Search messages", group: "Go to", shortcut: ["/"] },
 			{ id: youHref, label: "Set a status", group: "Go to" },
+			// whatever's typed, the last row searches messages for it, so the switcher is never a dead end
+			...(model.jump.trim() === "" ? [] : [{ id: searchHref(model.jump.trim()), label: `Search messages for “${model.jump.trim()}”`, group: "Search", keywords: [model.jump.trim()] }]),
 		]
 		const dmSections = sections.filter((s) => s.id === "dms")
 		const sidebar = (only: ReadonlyArray<SidebarSection> | undefined, key: string) => ChannelSidebar(h, {
@@ -459,9 +465,9 @@ export const TeamChatNoDeps = Html.component({
 				props: { commands, label: "Jump to", placeholder: "Jump to a conversation or person", agentId: "team-chat-switcher" },
 				onEmit: {
 					RequestedCommand: ({ id }) => TeamChatMessage.RequestedCommandSwitcher({ id }),
-					Searched: () => undefined,
+					Searched: ({ query }) => TeamChatMessage.SearchedSwitcher({ query }),
 					Opened: () => undefined,
-					Closed: () => undefined,
+					Closed: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
 				},
 			}),
 		)

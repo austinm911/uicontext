@@ -89,6 +89,7 @@ export const blockStyles = stylex.create({
 	bullet0: { "::before": { content: '"•"', transform: "scale(1.4)" } },
 	bullet1: { "::before": { content: '"◦"', transform: "scale(1.4)" } },
 	bullet2: { "::before": { content: '"▪"', transform: "scale(0.9)" } },
+	iconBullet: { "::before": { content: '""' } },
 	number: { "::before": { content: 'attr(data-number) "."', fontVariantNumeric: "tabular-nums" } },
 	marker: {
 		position: "absolute",
@@ -473,6 +474,12 @@ const tints = stylex.create({
 const colorStyle = (block: Block): Style | false =>
 	block.color !== undefined && (block.type === "callout" ? tints[block.color] : blockStyles[block.color])
 
+/** A bullet that is only a link to a page with an icon: the icon is its marker, so it draws no bullet. */
+const iconItem = (block: Block) => {
+	const parts = block.content.filter((i) => i.mention !== undefined || i.text.trim() !== "")
+	return block.type === "bulleted" && parts.length === 1 && parts[0]!.mention?.icon !== undefined
+}
+
 /** Whether the block's marker is drawn by CSS (bullets, numbers) or is a control (check box, toggle). */
 const hasMarker = (block: Block) => isListLike(block.type)
 
@@ -487,7 +494,7 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 		block.type === "heading2" && blockStyles.h2,
 		block.type === "heading3" && blockStyles.h3,
 		(block.type === "bulleted" || block.type === "numbered") && blockStyles.list,
-		block.type === "bulleted" && bullets[d % 3],
+		block.type === "bulleted" && (iconItem(block) ? blockStyles.iconBullet : bullets[d % 3]),
 		block.type === "numbered" && blockStyles.number,
 		block.type === "quote" && blockStyles.quote,
 		block.type === "callout" && blockStyles.callout,

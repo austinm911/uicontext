@@ -89,4 +89,5 @@ export const MembersLoading = Html.component({
 export const example = {
 	title: "Match the real layout",
 	description: "Build the skeleton from the row it stands in for: the same grid and gaps, a text line at each font size, a circle for the avatar. Flip the switch: nothing moves.",
+	uses: "avatar switch",
 }

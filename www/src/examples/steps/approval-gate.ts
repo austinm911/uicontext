@@ -11,6 +11,7 @@ export const example = {
 	title: "A step that waits for approval",
 	description: "The run stops at a step that needs a person. The approval sits under that step; once answered, the step runs or is refused.",
 	order: 2,
+	uses: "approval domain",
 }
 
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
