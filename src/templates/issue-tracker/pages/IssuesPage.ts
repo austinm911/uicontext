@@ -392,7 +392,7 @@ export const IssuesPageNoDeps = Html.component({
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true,
-					count: { shown: filterItems(records, view.filter, fields).length, total: issues.length }, locale: "en-US" },
+					count: { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => IssuesPageMessage.RequestedView({ view }),
 					SelectedView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
