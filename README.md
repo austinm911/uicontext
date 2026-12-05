@@ -30,7 +30,7 @@ Then add items from your app:
 
 ```sh
 npx shadcn@latest add checkfu/uicontext/app-setup
-npx shadcn@latest add checkfu/uicontext/data-table
+npx shadcn@latest add checkfu/uicontext/data-grid
 ```
 
 Start a whole app from a template:

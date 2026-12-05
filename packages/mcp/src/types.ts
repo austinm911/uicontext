@@ -43,6 +43,8 @@ export interface Piece {
 	readonly source?: string
 	/** an old install name: the piece it now installs */
 	readonly renamedTo?: string
+	/** the piece to use instead, and when */
+	readonly instead?: readonly [name: string, when: string]
 }
 
 export interface App {

@@ -12,7 +12,7 @@ const instructions = `UiContext is a registry of editable Effect UI and StyleX c
 - New app: call get_setup first, then install pieces.
 - Looking for a piece: search_pieces with what it should do, in plain words; then get_piece for its install command, API and smallest example.
 - Building a whole product (tracker, chat, CRM, docs, workflow builder, agent console, whiteboard): get_app shows a template to install and adapt.
-Use the install commands as given; they pin the CLI version.`
+Use the install commands as given.`
 
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] })
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }

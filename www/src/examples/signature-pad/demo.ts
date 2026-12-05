@@ -40,4 +40,4 @@ export const SignContract = Html.component({
 		),
 })
 
-export const example = { title: "Sign a contract", uses: "button-family" }
+export const example = { title: "Sign a contract", uses: "toggle" }

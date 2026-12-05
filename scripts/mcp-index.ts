@@ -12,7 +12,7 @@ import { installation } from "../www/src/guides.ts"
 import { piecesOf } from "../www/templates.plugin.ts"
 import { buildApi, type ApiRow } from "./api-reference.ts"
 import { blockCategories, blocks } from "./blocks.ts"
-import { catalog, renamed } from "./catalog.ts"
+import { catalog, renamed, whenInstead } from "./catalog.ts"
 import { starters } from "./starters.ts"
 import { buildItems } from "./registry-items.ts"
 
@@ -129,6 +129,7 @@ export const buildIndex = (): McpIndex => {
 			api: apiOf(slug),
 			...examplesOf(slug),
 			...(now === undefined ? {} : { renamedTo: now }),
+			...(whenInstead[slug] === undefined ? {} : { instead: whenInstead[slug] }),
 		}
 	})
 

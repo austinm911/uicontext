@@ -307,6 +307,7 @@ export const formatPiece = (index: McpIndex, piece: Piece): string => {
 		piece.description,
 		piece.renamedTo === undefined ? "" : `This is an old install name. It installs \`${piece.renamedTo}\`; use that name.`,
 		`${piece.kind === "block" ? "Block" : piece.kind === "bundle" ? "Bundle" : "Component"} in ${piece.category}. Docs: ${piece.url}`,
+		piece.instead === undefined ? "" : `Use \`${piece.instead[0]}\` instead when ${piece.instead[1]}.`,
 		"## Install",
 		fence(piece.install, "sh"),
 		[

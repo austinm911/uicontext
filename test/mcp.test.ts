@@ -85,6 +85,7 @@ describe("the MCP server", () => {
 		expect(piece).toContain("ConversationList(h, {")
 		expect(piece).toContain("`ai-chat` (Chat)")
 		expect(piece).toContain("RequestedRename")
+		expect(piece).toContain("Use `agent-list` instead when the list is of agents, not chats.")
 		const app = textOf(await client.callTool({ name: "get_app", arguments: { slug: "issue-tracker" } }))
 		expect(app).toContain("npx shadcn@latest add checkfu/uicontext/issue-tracker")
 		expect(app).toContain("services/Issues.ts")
