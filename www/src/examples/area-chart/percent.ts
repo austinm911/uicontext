@@ -14,7 +14,7 @@ export const SignupMix = <M>(h: Html.H<M>) =>
 			x: { kind: "time", unit: "week", label: "Week of" },
 			curve: "smooth",
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Share of 100%", description: "Stacked as percentages, smoothed. Hide a plan and the rest fill the whole again." }

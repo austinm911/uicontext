@@ -537,11 +537,11 @@ export const BotPageNoDeps = Html.component({
 								mentionables: others.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
 							},
 							onEmit: {
-								Sent: ({ text, request, mentions }) => BotPageMessage.SentComposer({
+								RequestedSend: ({ text, request, mentions }) => BotPageMessage.SentComposer({
 									text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }),
 								}),
-								Attached: () => undefined,
-								RequestedStop: () => BotPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+								RequestedAttach: () => undefined,
+								RequestedStop: () => BotPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 							},
 						}),
 					),

@@ -52,7 +52,7 @@ describe("PageTree", () => {
 			s.send(PageTreeMessage.DraggedOver({ key: "workspace:product/research", y: 15, height: 30 }))
 			expect(s.model.drop).toEqual({ key: "workspace:product/research", place: "inside" })
 			s.resolve(WaitBeforeExpand, PageTreeMessage.CompletedHoverWait({ key: "workspace:product/research" }))
-			s.emitted(PageTreeEvents.Expanded({ page: "research" }))
+			s.emitted(PageTreeEvents.RequestedExpand({ page: "research" }))
 			expect(s.model.expanded).toContain("workspace:product/research")
 		}))
 

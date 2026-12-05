@@ -40,7 +40,7 @@ type NewIssueDialogMessage = typeof NewIssueDialogMessage.Type
 
 export const NewIssueDialogEvents = UiSchema.TaggedEnum({
 	/** an issue was created; `more` when the dialog stays open for the next */
-	Created: { id: Schema.String, more: Schema.Boolean },
+	RequestedCreate: { id: Schema.String, more: Schema.Boolean },
 	RequestedClose: {},
 })
 
@@ -114,7 +114,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		SucceededCreateDraftIssue: ($, { id }) => {
 			const posted = $.evolve({ creating: false, title: "", description: "" })
 				.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
-				.emit(NewIssueDialogEvents.Created({ id, more: $.model.createMore }))
+				.emit(NewIssueDialogEvents.RequestedCreate({ id, more: $.model.createMore }))
 			return $.model.createMore ? posted.run(FocusTitle.make()) : posted
 		},
 		FailedCreateDraftIssue: ($, { reason }) => $.evolve({ creating: false, error: reason }),
@@ -168,9 +168,9 @@ const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>,
 			}],
 		},
 		onEmit: {
-			Picked: () => undefined,
-			Toggled: () => undefined,
-			PickedRadio: ({ group, value }) => NewIssueDialogMessage.PickedChipValue({ key: group, value }),
+			RequestedPick: () => undefined,
+			RequestedToggle: () => undefined,
+			RequestedPickRadio: ({ group, value }) => NewIssueDialogMessage.PickedChipValue({ key: group, value }),
 		},
 	})
 }
@@ -185,9 +185,9 @@ const LabelsChip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Prop
 		key: "chip:labels",
 		props: { label: names.length === 0 ? "Labels" : `Labels: ${names.join(", ")}`, size: "sm", entries },
 		onEmit: {
-			Picked: () => undefined,
-			PickedRadio: () => undefined,
-			Toggled: ({ value, checked }) => NewIssueDialogMessage.ToggledLabel({ value, checked }),
+			RequestedPick: () => undefined,
+			RequestedPickRadio: () => undefined,
+			RequestedToggle: ({ value, checked }) => NewIssueDialogMessage.ToggledLabel({ value, checked }),
 		},
 	})
 }

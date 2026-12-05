@@ -65,7 +65,7 @@ export const CatalogCategories = Html.component({
 				props: { label: "Categories", nodes: model.nodes, expanded: model.expanded, selected: model.selected, plain: true },
 				onEmit: {
 					RequestedExpanded: ({ expanded }) => Message.ChangedExpanded({ expanded }),
-					Selected: ({ id }) => Message.Selected({ id }),
+					RequestedSelect: ({ id }) => Message.Selected({ id }),
 				},
 			}),
 		),

@@ -375,9 +375,9 @@ const SiteNoDeps = Html.component({
 								},
 								onEmit: {
 									RequestedCommand: ({ id }) => Message.PickedSearchResult({ href: id }),
-									Searched: () => undefined,
-									Opened: () => undefined,
-									Closed: () => undefined,
+									RequestedSearch: () => undefined,
+									RequestedOpen: () => undefined,
+									RequestedClose: () => undefined,
 								},
 							}),
 						),

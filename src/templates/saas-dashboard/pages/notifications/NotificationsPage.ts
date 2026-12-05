@@ -115,7 +115,7 @@ export const NotificationsPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.tools)).children(
 					SegmentedControl(h, { label: "Show", size: "sm", value: model.filter,
 						options: [{ value: "all", label: "All" }, { value: "unread", label: unread === 0 ? "Unread" : `Unread ${unread}` }, { value: "mentions", label: "Mentions" }],
-						onPick: (filter) => NotificationsPageMessage.PickedFilter({ filter }) }),
+						onChange: (filter) => NotificationsPageMessage.PickedFilter({ filter }) }),
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ disabled: unread === 0 ? "" : undefined }).on("click", NotificationsPageMessage.ClickedMarkAll()).children("Mark all read"),
 				),
 				!AsyncResult.isSuccess(result)

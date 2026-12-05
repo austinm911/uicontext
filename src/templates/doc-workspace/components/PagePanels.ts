@@ -147,8 +147,8 @@ export const PageHistoryNoDeps = Html.component({
 						key: picked.id,
 						props: { id: `version-${picked.id}`, label: `Version of ${when(picked.at)}`, blocks: picked.blocks, readOnly: true, compact: true, handles: false },
 						onEmit: {
-							Changed: () => undefined, ChoseCommand: () => undefined, QueriedMention: () => undefined, RequestedAction: () => undefined, OpenedLink: () => undefined,
-							OpenedMention: () => undefined, Blurred: () => undefined, OpenedComment: () => undefined, RequestedUpload: () => undefined,
+							RequestedChange: () => undefined, RequestedChooseCommand: () => undefined, RequestedQueryMention: () => undefined, RequestedAction: () => undefined, RequestedOpenLink: () => undefined,
+							RequestedOpenMention: () => undefined, Blurred: () => undefined, RequestedOpenComment: () => undefined, RequestedUpload: () => undefined,
 						},
 					})),
 				),

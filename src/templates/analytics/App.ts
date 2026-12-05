@@ -139,8 +139,8 @@ export const AnalyticsNoDeps = Html.component({
 		const home = AnalyticsRoute.print(AnalyticsRoute.Overview())
 		const report = { range, compare: model.compare, segment: model.segment, now }
 		const drills = {
-			DrilledToDay: ({ date }: { readonly date: string }) => AnalyticsMessage.DrilledToDay({ date }),
-			DrilledToValue: ({ dimension, value }: { readonly dimension: Dimension; readonly value: string }) => AnalyticsMessage.DrilledToValue({ dimension, value }),
+			RequestedDrillToDay: ({ date }: { readonly date: string }) => AnalyticsMessage.DrilledToDay({ date }),
+			RequestedDrillToValue: ({ dimension, value }: { readonly dimension: Dimension; readonly value: string }) => AnalyticsMessage.DrilledToValue({ dimension, value }),
 		}
 		const reportPage = <const C extends View.Input<AnalyticsMessage, unknown>>(title: string, content: C) => h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: project.name, href: home }, { label: title }] }),
@@ -149,7 +149,7 @@ export const AnalyticsNoDeps = Html.component({
 					key: "period",
 					props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: "en-US", offerCompare: true, compare: model.compare,
 						presets: ["today", "last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"] },
-					onEmit: { Picked: ({ value, compare }) => AnalyticsMessage.PickedRange({ range: value, compare: compare !== null }) },
+					onEmit: { RequestedChange: ({ value, compare }) => AnalyticsMessage.PickedRange({ range: value, compare: compare !== null }) },
 				})),
 				SegmentBar(h, {
 					segment: model.segment,

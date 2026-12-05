@@ -222,7 +222,7 @@ const CreateDialog = (h: H, model: DiscountsModel) => {
 				RadioGroup(h, {
 					id: "discount-kind", label: "Type", value: d.kind, orientation: "horizontal",
 					options: [{ value: "percent", label: "Percentage" }, { value: "fixed", label: "Amount off" }, { value: "shipping", label: "Free shipping" }],
-					onPick: (kind) => DiscountsPageMessage.PickedKind({ kind }),
+					onChange: (kind) => DiscountsPageMessage.PickedKind({ kind }),
 				}),
 				FieldGrid(h, [
 					d.kind !== "shipping" && FormField(h, { id: "discount-value", label: d.kind === "percent" ? "Percent off" : "Amount off", required: true, ...(err("value") === undefined ? {} : { error: err("value")! }) }, (attrs) =>

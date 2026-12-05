@@ -186,7 +186,7 @@ const Editor = (h: H, article: Article, model: ArticlePageModel, now: string, ti
 		}),
 		h.div.key("switch").attrs(sx(frame.tools, styles.paneSwitch)).children(SegmentedControl(h, {
 			label: "Show", size: "sm", value: model.pane, options: [{ value: "write", label: "Write" }, { value: "preview", label: "Preview" }],
-			onPick: (pane) => ArticlePageMessage.PickedPane({ pane }),
+			onChange: (pane) => ArticlePageMessage.PickedPane({ pane }),
 		})),
 		h.div.key("body").attrs(sx(styles.body)).onMount(SaveArticleOnLeave({ id: article.id, draft: unsaved ? draft : null })).children(
 			h.div.attrs(sx(styles.pane, !showWrite && styles.hide)).children(

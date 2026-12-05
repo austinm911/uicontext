@@ -210,7 +210,7 @@ export const ApiKeys = Html.component({
 											Input(h, { invalid: nameProblem !== undefined }).ref(NameInput).attrs({ ...attrs, name: "name", autocomplete: "off", maxlength: "60" }).value(model.name).on("input", ({ value }) => ApiKeysMessage.UpdatedName({ name: value })),
 										),
 										FormField(h, { id: "api-key-access", label: "Access", group: true }, (field) =>
-											RadioGroup(h, { id: "api-key-access-option", value: model.access, options: accessOptions, onPick: (access) => ApiKeysMessage.PickedAccess({ access }), field }),
+											RadioGroup(h, { id: "api-key-access-option", value: model.access, options: accessOptions, onChange: (access) => ApiKeysMessage.PickedAccess({ access }), field }),
 										),
 										FormField(h, { id: "api-key-expires", label: "Expires after" }, (attrs) =>
 											Select(h).attrs({ ...attrs, name: "expires" }).on("change", ({ value }) => ApiKeysMessage.ChoseExpiry({ expires: value })).children(

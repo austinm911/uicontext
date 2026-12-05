@@ -31,7 +31,7 @@ export const AddAStep = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			StepPicker(h, {
 				props: { apps: catalog, for: "action", recent: ["chat", "crm"], agentId: "step-picker-demo" },
-				onEmit: { Picked: ({ app, event }) => Message.Picked({ app, event }), RequestedClose: () => Message.Closed() },
+				onEmit: { RequestedChange: ({ app, event }) => Message.Picked({ app, event }), RequestedClose: () => Message.Closed() },
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.picked) }).children(picked === null ? "Search “send”, or open an app." : `Chose ${picked}`),
 		),

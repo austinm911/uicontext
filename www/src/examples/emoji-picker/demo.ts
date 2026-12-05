@@ -28,7 +28,7 @@ export const PickAnEmoji = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			h.div.attrs(sx(styles.panel)).children(EmojiPicker(h, {
 				props: { mine: model.mine },
-				onEmit: { Picked: ({ emoji, on }) => Message.PickedEmoji({ emoji, on }) },
+				onEmit: { RequestedChange: ({ emoji, on }) => Message.PickedEmoji({ emoji, on }) },
 			})),
 			h.p.attrs({ role: "status", ...sx(styles.picked) }).children(model.mine.length === 0 ? "Nothing picked" : `Yours: ${model.mine.join(" ")}`),
 		),

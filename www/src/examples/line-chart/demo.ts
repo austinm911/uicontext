@@ -19,7 +19,7 @@ export const LatencyChart = <M>(h: Html.H<M>) =>
 				format: { style: "unit", unit: "millisecond", digits: 0 },
 				height: 260,
 			},
-			onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+			onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 		}),
 	)
 

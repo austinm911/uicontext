@@ -60,7 +60,7 @@ const ApprovalMessage = UiSchema.TaggedEnum({
 
 export const ApprovalEvents = UiSchema.TaggedEnum({
 	/** the person picked one of `choices`, by its id */
-	Chose: { choice: Schema.String },
+	RequestedChoose: { choice: Schema.String },
 })
 
 /** The choice ⌘↵ picks: the one marked primary. */
@@ -263,7 +263,7 @@ export const Approval = Html.component({
 		/** the time zone for the answer's time; the reader's own when left out */
 		timeZone: Schema.optional(Schema.String),
 		/**
-		 * The app's answer to `Chose`, by this approval's `id`. Pending holds the buttons while the answer
+		 * The app's answer to `RequestedChoose`, by this approval's `id`. Pending holds the buttons while the answer
 		 * travels; Refused shows the reason and lets the person answer again. Accepted needs nothing:
 		 * pass the new `state`.
 		 */
@@ -280,12 +280,12 @@ export const Approval = Html.component({
 		// a second press while the first answer travels does nothing
 		ClickedChoice: ($, { choice }) =>
 			answerable($.props) && $.props.choices.some((c) => c.id === choice)
-				? $.evolve({ chosen: choice }).emit(ApprovalEvents.Chose({ choice }))
+				? $.evolve({ chosen: choice }).emit(ApprovalEvents.RequestedChoose({ choice }))
 				: $.model,
 		PressedShortcut: ($, { key }) => {
 			if (!answerable($.props)) return $.model
 			const choice = key === "escape" ? dismissChoice($.props.choices) : primaryChoice($.props.choices)
-			return choice === undefined ? $.model : $.evolve({ chosen: choice.id }).emit(ApprovalEvents.Chose({ choice: choice.id }))
+			return choice === undefined ? $.model : $.evolve({ chosen: choice.id }).emit(ApprovalEvents.RequestedChoose({ choice: choice.id }))
 		},
 	},
 	view: (h, model) => {

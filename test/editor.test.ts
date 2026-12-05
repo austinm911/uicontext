@@ -121,7 +121,7 @@ describe("K-EDITOR", () => {
 			s.send(EditorMessage.PressedMenuKey({ key: "Escape" }))
 			expect(s.model.trigger).toBeNull()
 			s.send(EditorMessage.Triggered({ trigger: { kind: "mention", block: "b2", from: 12, query: "an" } })).emitted(
-				EditorEvents.QueriedMention({ id: "page", query: "an" }),
+				EditorEvents.RequestedQueryMention({ id: "page", query: "an" }),
 			)
 			expect(line.id).toBe("b2")
 		}))
@@ -129,10 +129,10 @@ describe("K-EDITOR", () => {
 	it("inserts a picked mention and puts the caret after it", () =>
 		story({ ...props, blocks: [{ id: "a", type: "paragraph", content: [{ text: "Ask @an" }] }] }, (s) => {
 			s.send(EditorMessage.Triggered({ trigger: { kind: "mention", block: "a", from: 4, query: "an" } })).emitted(
-				EditorEvents.QueriedMention({ id: "page", query: "an" }),
+				EditorEvents.RequestedQueryMention({ id: "page", query: "an" }),
 			)
 			s.send(EditorMessage.PressedMenuKey({ key: "Enter" })).emitted(
-				EditorEvents.Changed({
+				EditorEvents.RequestedChange({
 					id: "page",
 					blocks: [
 						{
@@ -156,7 +156,7 @@ describe("K-EDITOR", () => {
 			const range = { anchor: { block: "b2", offset: 6 }, focus: { block: "b2", offset: 11 } }
 			s.send(EditorMessage.MovedSelection({ selection: range }))
 			s.send(EditorMessage.ClickedMark({ mark: "bold" })).emitted(
-				EditorEvents.Changed({
+				EditorEvents.RequestedChange({
 					id: "page",
 					blocks: [doc[0]!, { ...doc[1]!, content: [{ text: "Hello " }, { text: "world", marks: ["bold"] }] }, doc[2]!],
 				}),
@@ -172,7 +172,7 @@ describe("K-EDITOR", () => {
 		story({ ...props, sync: { revision: 2 } }, (s) => {
 			const change = { session: "native-editor", sequence: 7, revision: 2 }
 			s.send(EditorMessage.EditedBlocks({ blocks: doc, selection: null, change })).emitted(
-				EditorEvents.Changed({ id: "page", blocks: doc, change }),
+				EditorEvents.RequestedChange({ id: "page", blocks: doc, change }),
 			)
 		}))
 
@@ -197,13 +197,13 @@ const Page = Html.component({ name: "Page", model: Schema.Struct({ blocks: Schem
 			Editor(h, {
 				props: { ...props, blocks: model.blocks },
 				onEmit: {
-					Changed: ({ blocks }) => PageMessage.Edited({ blocks }),
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: ({ blocks }) => PageMessage.Edited({ blocks }),
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},
@@ -259,13 +259,13 @@ const SharePage = Html.component({ name: "SharePage", model: Schema.Struct({ ask
 					],
 				},
 				onEmit: {
-					Changed: () => undefined,
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: () => undefined,
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: ({ action, text }) => ShareMessage.Asked({ action, text }),
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},

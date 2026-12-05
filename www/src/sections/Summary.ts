@@ -32,7 +32,7 @@ const silent = {
 	RequestedGenerate: () => undefined,
 	RequestedRegenerate: () => undefined,
 	RequestedStop: () => undefined,
-	OpenedSource: () => undefined,
+	RequestedOpenSource: () => undefined,
 }
 
 export const SummarySection = Html.component({

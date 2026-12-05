@@ -99,10 +99,10 @@ describe("K-DIFF", () => {
 				Effect.gen(function* () {
 					const s = yield* Story.make(Diff, { id: "d", before, after, perHunk: true, context: 2 })
 					s.send(DiffMessage.ClickedAccept({ hunk: "1-1" })).emitted(
-						DiffEvents.Decided({ id: "d", hunk: "1-1", decision: "accepted" }),
+						DiffEvents.RequestedDecide({ id: "d", hunk: "1-1", decision: "accepted" }),
 					)
 					s.send(DiffMessage.ClickedAccept({ hunk: "nope" }))
-					s.send(DiffMessage.ClickedRejectAll()).emitted(DiffEvents.DecidedAll({ id: "d", decision: "rejected" }))
+					s.send(DiffMessage.ClickedRejectAll()).emitted(DiffEvents.RequestedDecideAll({ id: "d", decision: "rejected" }))
 					s.send(DiffMessage.ClickedExpand({ gap: 1 }))
 					expect(s.model.revealed["1"]?.start).toBeGreaterThan(1000)
 					const stale = yield* Story.make(Diff, { id: "d", before, after, perHunk: true, stale: true })
@@ -125,7 +125,7 @@ const page = (final: boolean) =>
 			h.div.children(
 				Diff(h, {
 					props: { id: "change", before, after, perHunk: true, context: 2, decisions: model.decisions, final },
-					onEmit: { Decided: ({ hunk, decision }) => PageMessage.Decided({ hunk, decision }), DecidedAll: () => undefined, RequestedComment: () => undefined, OpenedComment: () => undefined },
+					onEmit: { RequestedDecide: ({ hunk, decision }) => PageMessage.Decided({ hunk, decision }), RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined },
 				}),
 			),
 	})
@@ -245,7 +245,7 @@ describe("K-DIFF line comments", () => {
 				Effect.gen(function* () {
 					const s = yield* Story.make(Diff, props)
 					s.send(DiffMessage.ClickedAddComment({ side: "after", line: 2 })).emitted(DiffEvents.RequestedComment({ id: "c", side: "after", line: 2 }))
-					s.send(DiffMessage.ClickedComment({ comment: "t1" })).emitted(DiffEvents.OpenedComment({ id: "c", comment: "t1" }))
+					s.send(DiffMessage.ClickedComment({ comment: "t1" })).emitted(DiffEvents.RequestedOpenComment({ id: "c", comment: "t1" }))
 					s.send(DiffMessage.ClickedComment({ comment: "nope" }))
 					const readOnly = yield* Story.make(Diff, { ...props, can: [] })
 					readOnly.send(DiffMessage.ClickedAddComment({ side: "after", line: 2 }))

@@ -42,10 +42,10 @@ export const ProposedEdit = Html.component({
 					decisions: model.decisions,
 				},
 				onEmit: {
-					Decided: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
-					DecidedAll: ({ decision }) => Message.DecidedAll({ decision }),
+					RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
+					RequestedDecideAll: ({ decision }) => Message.DecidedAll({ decision }),
 					RequestedComment: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenComment: () => undefined,
 				},
 			}),
 		),

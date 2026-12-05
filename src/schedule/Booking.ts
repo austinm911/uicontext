@@ -544,7 +544,7 @@ export const BookingPage = Html.component({
 					h.div.attrs(sx(styles.zone)).children(TimeZonePicker(h, {
 						key: "zone",
 						props: { label: "Time zone", value: zone, now: props.now, ...(props.locale === undefined ? {} : { locale: props.locale }), localZone: zoneOf(props) },
-						onEmit: { Picked: ({ value }) => BookingPageMessage.PickedZone({ value }) },
+						onEmit: { RequestedChange: ({ value }) => BookingPageMessage.PickedZone({ value }) },
 					})),
 				),
 				model.day !== null && h.div.attrs({ role: "region", "aria-labelledby": "booking-slots", ...sx(styles.slots) }).children(

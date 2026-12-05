@@ -34,11 +34,11 @@ export const ComposerControlsDemo = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Composer(h, {
 				props: { label: "Message", placeholder: model.research ? "What should I research?" : "How can I help today?", attachments: true, hints: false },
-				onEmit: { Sent: ({ text }) => Message.Sent({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { RequestedSend: ({ text }) => Message.Sent({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 				slots: {
 					tools: [
 						ResearchToggle(h, { on: model.research, onToggle: Message.ToggledResearch() }),
-						EffortPicker(h, { props: { value: model.effort }, onEmit: { Picked: ({ effort }) => Message.PickedEffort({ effort }) } }),
+						EffortPicker(h, { props: { value: model.effort }, onEmit: { RequestedChange: ({ effort }) => Message.PickedEffort({ effort }) } }),
 					],
 				},
 			}),

@@ -222,7 +222,7 @@ export const ProfileSettings = Html.component({
 							),
 							TimeZonePicker(h, {
 								props: { label: "Time zone", value: draft.zone, now: props.now, description: "Dates, times and reminders follow this zone." },
-								onEmit: { Picked: ({ value }) => ProfileSettingsMessage.PickedZone({ zone: value }) },
+								onEmit: { RequestedChange: ({ value }) => ProfileSettingsMessage.PickedZone({ zone: value }) },
 							}),
 						)],
 					}),

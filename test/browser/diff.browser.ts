@@ -23,10 +23,10 @@ const Host = Html.component({
 		Diff(h, {
 			props: { id: "letters", title: "letters.txt", before, after, perHunk: true, context: 1, decisions: model.decisions },
 			onEmit: {
-				Decided: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
-				DecidedAll: () => undefined,
+				RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
+				RequestedDecideAll: () => undefined,
 				RequestedComment: () => undefined,
-				OpenedComment: () => undefined,
+				RequestedOpenComment: () => undefined,
 			},
 		}),
 })

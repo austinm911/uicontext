@@ -26,7 +26,7 @@ describe("StepPicker", () => {
 		scoped(Effect.gen(function* () {
 			const s = yield* Story.make(StepPicker, { apps, for: "action" })
 			s.send({ _tag: "UpdatedQuery", query: "send dir" })
-			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.Picked({ app: "chat", event: "dm" }))
+			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.RequestedChange({ app: "chat", event: "dm" }))
 		})))
 
 	it("lists events first when the search names one, even if an app's description matches too", () =>
@@ -34,7 +34,7 @@ describe("StepPicker", () => {
 			const described = apps.map((a) => (a.id === "chat" ? { ...a, description: "Channels and direct messages." } : a))
 			const s = yield* Story.make(StepPicker, { apps: described, for: "action" })
 			s.send({ _tag: "UpdatedQuery", query: "channel message" })
-			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.Picked({ app: "chat", event: "send" }))
+			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.RequestedChange({ app: "chat", event: "send" }))
 		})))
 
 	it("opens an app, skips disabled events, and backs out with Escape before asking to close", () =>
@@ -44,7 +44,7 @@ describe("StepPicker", () => {
 			expect(s.model.app).toBe("billing")
 			s.resolve(HtmlCommand.Focus, { found: true })
 			s.send({ _tag: "ClickedEvent", app: "billing", event: "invoice" })
-			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.Picked({ app: "billing", event: "refund" }))
+			s.send({ _tag: "PressedKey", key: "Enter" }).emitted(StepPickerEvents.RequestedChange({ app: "billing", event: "refund" }))
 			s.send({ _tag: "UpdatedQuery", query: "zzz" })
 			s.send({ _tag: "PressedKey", key: "Escape" })
 			expect(s.model.query).toBe("")
@@ -58,7 +58,7 @@ describe("StepPicker", () => {
 			const s = yield* Story.make(StepPicker, { apps, for: "action" })
 			s.send({ _tag: "ClickedApp", app: "warehouse" })
 			expect(s.model.app).toBe(null)
-			s.send({ _tag: "ClickedApp", app: "filter" }).emitted(StepPickerEvents.Picked({ app: "filter", event: "only-if" }))
+			s.send({ _tag: "ClickedApp", app: "filter" }).emitted(StepPickerEvents.RequestedChange({ app: "filter", event: "only-if" }))
 		})))
 
 	it("offers triggers only for the first step, and lists blocked apps with the reason", () =>

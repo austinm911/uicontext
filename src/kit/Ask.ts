@@ -15,13 +15,13 @@ import { iconStroke } from "../IconStroke.ts"
 
 // K-ASK: the agent needs something from a person to go on, and waits. It asks one question, says
 // why, and takes the answer as a choice, several choices, or text the card checks before sending:
-// a number in range, an email, a URL, a date, a length or a pattern. The app gets `Answered` with a
+// a number in range, an email, a URL, a date, a length or a pattern. The app gets `RequestedAnswer` with a
 // request id and settles it through `outcome`; a refusal shows its reason and keeps what was typed.
 // Once answered, the card shows the answer and who gave it.
 //
 //   Ask(h, { props: { id: "budget", question: "What's the monthly budget?", actor: scout,
 //     input: { kind: "number", min: 100, max: 5000, unit: "USD" }, can: ["answer"], outcome },
-//     onEmit: { Answered: ({ value, request }) => Message.AnsweredBudget({ value, request }) } })
+//     onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredBudget({ value, request }) } })
 
 export const AskOption = Schema.Struct({
 	value: Schema.String,
@@ -72,7 +72,7 @@ export const AskProps = Schema.Struct({
 	closed: Schema.optional(Schema.String),
 	/** "Expires in 10 min", under the question while it waits */
 	expires: Schema.optional(Schema.String),
-	/** the app's answer to the last `Answered` request */
+	/** the app's answer to the last `RequestedAnswer` request */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** "answer" when this person may answer */
 	can: Can(["answer"]),
@@ -109,7 +109,7 @@ export const AskEvents = UiSchema.TaggedEnum({
 	 * The person answered: an option's value, the picked values joined by ", " (with `values`), or
 	 * what they typed. Settle `request` through `outcome`.
 	 */
-	Answered: { value: Schema.String, values: Schema.optional(Schema.Array(Schema.String)), request: Schema.String },
+	RequestedAnswer: { value: Schema.String, values: Schema.optional(Schema.Array(Schema.String)), request: Schema.String },
 })
 
 const Field = Html.ref("Ask.field", "input")
@@ -332,7 +332,7 @@ export const Ask = Html.component({
 		ChoseOption: ($, { value }) =>
 			!ready($.props) || !($.props.options ?? []).some((o) => o.value === value)
 				? $.model
-				: $.evolve({ sent: (n) => n + 1 }).emit(AskEvents.Answered({ value, request: request($.props, $.model) })),
+				: $.evolve({ sent: (n) => n + 1 }).emit(AskEvents.RequestedAnswer({ value, request: request($.props, $.model) })),
 		ToggledOption: ($, { value, on }) =>
 			!ready($.props) || !($.props.options ?? []).some((o) => o.value === value)
 				? $.model
@@ -342,7 +342,7 @@ export const Ask = Html.component({
 			// in the options' order, not the order they were ticked
 			const values = ($.props.options ?? []).map((o) => o.value).filter((v) => $.model.picked.includes(v))
 			return $.evolve({ sent: (n) => n + 1 }).emit(
-				AskEvents.Answered({ value: values.join(", "), values, request: request($.props, $.model) }),
+				AskEvents.RequestedAnswer({ value: values.join(", "), values, request: request($.props, $.model) }),
 			)
 		},
 		ClickedOther: ($) =>
@@ -357,7 +357,7 @@ export const Ask = Html.component({
 			}
 			const value = kindOf($.props) === "number" ? String(Number($.model.text.trim().replaceAll(",", ""))) : $.model.text.trim()
 			// the draft stays until the app accepts, so a refusal can be fixed and sent again
-			return $.evolve({ sent: (n) => n + 1, tried: false }).emit(AskEvents.Answered({ value, request: request($.props, $.model) }))
+			return $.evolve({ sent: (n) => n + 1, tried: false }).emit(AskEvents.RequestedAnswer({ value, request: request($.props, $.model) }))
 		},
 	},
 	view: (h, model) => {

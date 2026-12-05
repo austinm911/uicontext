@@ -142,7 +142,7 @@ export const ProfileNoDeps = Html.component({
 		const log = (company: string | null, people: ReadonlyArray<string>, deal: string | null) => LogTouch(h, {
 			key: `log:${model.logged}`,
 			props: { deal, company, people, error: model.logError, busy: model.logBusy },
-			onEmit: { Submitted: ({ touch }) => ProfileMessage.SubmittedLog({ touch }) },
+			onEmit: { RequestedSubmit: ({ touch }) => ProfileMessage.SubmittedLog({ touch }) },
 		})
 		const onEmit = { RequestedOpen: () => undefined, RequestedEdit: (e: Edit) => ProfileMessage.RequestedEdit(e), RequestedAction: () => undefined }
 		const company = (detail: CompanyDetail) => {

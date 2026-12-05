@@ -973,9 +973,9 @@ export const FlowDiagram = Html.component({
 								key: `menu-${s.id}`,
 								props: { label: `Actions for ${name(s)}`, entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
 								onEmit: {
-									Picked: ({ value }) => FlowDiagramMessage.PickedStepMenu({ step: s.id, value }),
-									Toggled: () => undefined,
-									PickedRadio: () => undefined,
+									RequestedPick: ({ value }) => FlowDiagramMessage.PickedStepMenu({ step: s.id, value }),
+									RequestedToggle: () => undefined,
+									RequestedPickRadio: () => undefined,
 								},
 							}),
 					),

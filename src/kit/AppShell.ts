@@ -158,11 +158,11 @@ type ShellMessage = typeof ShellMessage.Type
 
 export const AppShellEvents = UiSchema.TaggedEnum({
 	/** the sidebar was collapsed or expanded: save it to start from next time */
-	ToggledSidebar: { collapsed: Schema.Boolean },
+	RequestedToggleSidebar: { collapsed: Schema.Boolean },
 	/** a drag or the arrow keys on its edge finished resizing the sidebar: save the width */
-	ResizedSidebar: { width: Schema.Number },
+	RequestedResizeSidebar: { width: Schema.Number },
 	/** the end panel was resized: save the width */
-	ResizedPanel: { width: Schema.Number },
+	RequestedResizePanel: { width: Schema.Number },
 	/** the panel's close button, Escape over the page, or the sheet's backdrop asked to close it */
 	RequestedClosePanel: {},
 	/** ⌘. asked to show or hide the panel: flip `panelOpen` */
@@ -902,14 +902,14 @@ export const AppShellComponent = Html.component({
 		RequestedToggleSidebar: ($) => {
 			if ($.model.narrow) return $.evolve({ drawer: !$.model.drawer })
 			const collapsed = !$.model.collapsed
-			return $.evolve({ collapsed }).emit(AppShellEvents.ToggledSidebar({ collapsed })).run(...toggledSidebar($, collapsed))
+			return $.evolve({ collapsed }).emit(AppShellEvents.RequestedToggleSidebar({ collapsed })).run(...toggledSidebar($, collapsed))
 		},
 		// the button pressed disappears with what it hid, so focus moves to the one that brings it back
 		ClickedSidebarToggle: ($, { place }) => {
 			if ($.model.narrow) return $.evolve({ drawer: !$.model.drawer })
 			const collapsed = !$.model.collapsed
 			return $.evolve({ collapsed })
-				.emit(AppShellEvents.ToggledSidebar({ collapsed }))
+				.emit(AppShellEvents.RequestedToggleSidebar({ collapsed }))
 				.run(HtmlCommand.focus(place === "rail" ? SidebarToggle : RailToggle, () => Component.noop), ...toggledSidebar($, collapsed))
 		},
 		ToggledDrawer: ($, { open }) => $.evolve({ drawer: open && $.model.narrow }),
@@ -923,7 +923,7 @@ export const AppShellComponent = Html.component({
 			if (!done) return next
 			const settled = clamp(side, width)
 			return next
-				.emit(side === "sidebar" ? AppShellEvents.ResizedSidebar({ width: settled }) : AppShellEvents.ResizedPanel({ width: settled }))
+				.emit(side === "sidebar" ? AppShellEvents.RequestedResizeSidebar({ width: settled }) : AppShellEvents.RequestedResizePanel({ width: settled }))
 				.run(...saved($.props, { ...$.model, ...resize(side, width) }))
 		},
 		PressedResizerKey: ($, { side, key: pressed }) => {
@@ -945,14 +945,14 @@ export const AppShellComponent = Html.component({
 				if (key === "Enter" && side === "sidebar" && !$.model.narrow) {
 					// the edge goes with the sidebar, so focus moves to the button that brings it back
 					return $.evolve({ collapsed: true })
-						.emit(AppShellEvents.ToggledSidebar({ collapsed: true }))
+						.emit(AppShellEvents.RequestedToggleSidebar({ collapsed: true }))
 						.run(HtmlCommand.focus(RailToggle, () => Component.noop), ...toggledSidebar($, true))
 				}
 				return $.model
 			}
 			const settled = clamp(side, width)
 			return $.evolve(resize(side, settled))
-				.emit(side === "sidebar" ? AppShellEvents.ResizedSidebar({ width: settled }) : AppShellEvents.ResizedPanel({ width: settled }))
+				.emit(side === "sidebar" ? AppShellEvents.RequestedResizeSidebar({ width: settled }) : AppShellEvents.RequestedResizePanel({ width: settled }))
 				.run(...saved($.props, { ...$.model, ...resize(side, settled) }))
 		},
 		ClickedClosePanel: ($) => $.emit(AppShellEvents.RequestedClosePanel()),
@@ -963,7 +963,7 @@ export const AppShellComponent = Html.component({
 				case "sidebar": {
 					if ($.model.narrow) return $.evolve({ drawer: !$.model.drawer })
 					const collapsed = !$.model.collapsed
-					return $.evolve({ collapsed }).emit(AppShellEvents.ToggledSidebar({ collapsed })).run(...toggledSidebar($, collapsed))
+					return $.evolve({ collapsed }).emit(AppShellEvents.RequestedToggleSidebar({ collapsed })).run(...toggledSidebar($, collapsed))
 				}
 				case "panel":
 					return $.emit(AppShellEvents.RequestedTogglePanel())
@@ -981,7 +981,7 @@ export const AppShellComponent = Html.component({
 		RestoredLayout: ($, { kept }) => {
 			const collapsed = kept.collapsed
 			const next = $.evolve({ sidebar: clamp("sidebar", kept.sidebar), panel: clamp("panel", kept.panel), collapsed })
-			return collapsed === $.model.collapsed ? next : next.emit(AppShellEvents.ToggledSidebar({ collapsed }))
+			return collapsed === $.model.collapsed ? next : next.emit(AppShellEvents.RequestedToggleSidebar({ collapsed }))
 		},
 	},
 	view: (h, model) => {

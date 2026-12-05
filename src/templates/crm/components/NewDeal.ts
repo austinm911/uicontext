@@ -34,7 +34,7 @@ const NewDealMessage = UiSchema.TaggedEnum({
 })
 
 export const NewDealEvents = UiSchema.TaggedEnum({
-	Submitted: { deal: NewDeal },
+	RequestedSubmit: { deal: NewDeal },
 	RequestedClose: {},
 })
 
@@ -107,7 +107,7 @@ export const NewDealDialog = Html.component({
 			const typed = m.company.trim()
 			const existing = $.props.companies.find((c) => c.name.toLowerCase() === typed.toLowerCase())
 			const amount = parseAmount(m.amount)
-			return $.evolve({ tried: true }).emit(NewDealEvents.Submitted({ deal: {
+			return $.evolve({ tried: true }).emit(NewDealEvents.RequestedSubmit({ deal: {
 				name: m.name.trim(),
 				company: existing === undefined ? { _tag: "New", name: typed } : { _tag: "Existing", id: existing.id },
 				stage: m.stage,
@@ -140,7 +140,7 @@ export const NewDealDialog = Html.component({
 									.value(model.amount).on("input", ({ value }) => NewDealMessage.UpdatedAmount({ value })))),
 							FormField(h, { id: "new-deal-close", label: "Expected close", ...error(shown.closeDate) }, (attrs) =>
 								DatePicker(h, { key: "close", props: { label: "Expected close", hideLabel: true, value: isIsoDate(model.closeDate) ? model.closeDate : null, today: h.props.today, locale: "en-US", id: attrs.id },
-									onEmit: { Picked: ({ value }) => NewDealMessage.UpdatedCloseDate({ value: value ?? "" }) } })),
+									onEmit: { RequestedChange: ({ value }) => NewDealMessage.UpdatedCloseDate({ value: value ?? "" }) } })),
 						),
 						h.div.attrs(sx(styles.pair)).children(
 							FormField(h, { id: "new-deal-stage", label: "Stage" }, (attrs) =>

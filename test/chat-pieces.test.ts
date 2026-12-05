@@ -59,7 +59,7 @@ describe("K-ARTIFACT panel", () => {
 		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
 			const s = yield* Story.make(ArtifactPanel, panel)
 			s.send(ArtifactPanelMessage.ClickedView({ view: "code" })).emitted(ArtifactPanelEvents.RequestedView({ id: "a1", view: "code" }))
-			s.send(ArtifactPanelMessage.ClickedVersion({ direction: "previous" })).emitted(ArtifactPanelEvents.ChoseVersion({ id: "a1", version: "1" }))
+			s.send(ArtifactPanelMessage.ClickedVersion({ direction: "previous" })).emitted(ArtifactPanelEvents.RequestedChooseVersion({ id: "a1", version: "1" }))
 			// the newest has no next
 			s.send(ArtifactPanelMessage.ClickedVersion({ direction: "next" }))
 			s.send(ArtifactPanelMessage.ClickedClose()).emitted(ArtifactPanelEvents.RequestedClose({ id: "a1" }))
@@ -125,7 +125,7 @@ describe("composer controls and project knowledge", () => {
 	it("picks an effort level once, and only a real one", () =>
 		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
 			const s = yield* Story.make(EffortPicker, { value: "medium" })
-			s.send({ _tag: "PickedEffort", value: "high" } as never).emitted(EffortPickerEvents.Picked({ effort: "high" }))
+			s.send({ _tag: "PickedEffort", value: "high" } as never).emitted(EffortPickerEvents.RequestedChange({ effort: "high" }))
 			s.send({ _tag: "PickedEffort", value: "medium" } as never)
 			s.send({ _tag: "PickedEffort", value: "extreme" } as never)
 		}))))

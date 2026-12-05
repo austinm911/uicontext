@@ -354,7 +354,7 @@ export const PageTreeEvents = UiSchema.TaggedEnum({
 	/** copy a link to this page */
 	RequestedCopyLink: { page: Schema.String },
 	/** opened: load its subpages if they aren't there yet */
-	Expanded: { page: Schema.String },
+	RequestedExpand: { page: Schema.String },
 })
 
 const pageOfKey = (key: string) => key.slice(key.lastIndexOf("/") + 1).replace(/^[a-z]+:/u, "")
@@ -715,7 +715,7 @@ export const PageTree = Html.component({
 				if (row === undefined) return $.model
 				return row.expanded
 					? $.evolve(shutting($.model, row.key))
-					: $.evolve(opened($.model, row.key)).emit(PageTreeEvents.Expanded({ page: row.page.id }))
+					: $.evolve(opened($.model, row.key)).emit(PageTreeEvents.RequestedExpand({ page: row.page.id }))
 			}
 			case "ClickedAddInside": {
 				const row = rowOf(message.key)
@@ -752,7 +752,7 @@ export const PageTree = Html.component({
 					case "End":
 						return moveTo(rows.at(-1))
 					case "ArrowRight":
-						if (row.expandable && !row.expanded) return $.evolve({ ...opened($.model, row.key), typed: "" }).emit(PageTreeEvents.Expanded({ page: page.id }))
+						if (row.expandable && !row.expanded) return $.evolve({ ...opened($.model, row.key), typed: "" }).emit(PageTreeEvents.RequestedExpand({ page: page.id }))
 						return row.expanded ? moveTo(rows[index + 1]?.parentKey === row.key ? rows[index + 1] : undefined) : $.model
 					case "ArrowLeft":
 						if (row.expanded) return $.evolve({ ...shutting($.model, row.key), typed: "" })
@@ -864,7 +864,7 @@ export const PageTree = Html.component({
 				const row = $.model.drop?.key === message.key && $.model.drop.place === "inside" ? rowOf(message.key) : undefined
 				return row === undefined || row.expanded
 					? $.model
-					: $.evolve(opened($.model, row.key)).emit(PageTreeEvents.Expanded({ page: row.page.id }))
+					: $.evolve(opened($.model, row.key)).emit(PageTreeEvents.RequestedExpand({ page: row.page.id }))
 			}
 			case "LeftDrop":
 				return $.model.drop?.key === message.key ? $.evolve({ drop: null }) : $.model
@@ -990,9 +990,9 @@ export const PageTree = Html.component({
 											// the row opens it with Shift+F10, so the tree stays one Tab stop
 											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
 											onEmit: {
-												Picked: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
-												Toggled: () => undefined,
-												PickedRadio: () => undefined,
+												RequestedPick: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
+												RequestedToggle: () => undefined,
+												RequestedPickRadio: () => undefined,
 											},
 										}),
 									),

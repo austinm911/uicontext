@@ -413,7 +413,7 @@ export const HistoryPageNoDeps = Html.component({
 							{ value: "daily", label: "Once a day", description: "A summary at 09:00 of the day’s failed runs." },
 							{ value: "off", label: "Never", description: "Failed runs still show in the history." },
 						],
-						onPick: (notify) => HistoryPageMessage.PickedNotify({ notify }),
+						onChange: (notify) => HistoryPageMessage.PickedNotify({ notify }),
 					}),
 					Switch(h, { key: "chat", checked: settings.chatAlerts, label: "Also post failed runs in #automation-alerts", onToggle: (on) => HistoryPageMessage.ToggledChatAlerts({ on }) }),
 					Switch(h, { key: "autoreplay-sheet", checked: settings.autoreplay, label: "Autoreplay", onToggle: (on) => HistoryPageMessage.ToggledAutoreplay({ on }) }),

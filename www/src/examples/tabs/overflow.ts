@@ -44,7 +44,7 @@ export const WorkflowSections = Html.component({
 				value: section,
 				items: sections,
 				panelMode: "shared",
-				onSelect: (section) => Message.SelectedSection({ section }),
+				onChange: (section) => Message.SelectedSection({ section }),
 				panel: (section) => h.p.attrs(sx(styles.panel)).children(`${labels[section]}: the Invoice sync workflow`),
 			}),
 		),

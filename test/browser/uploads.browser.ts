@@ -47,7 +47,7 @@ const DropHost = Html.component({ name: "DropHost", model: Log, message: Message
 					accept: { types: ["image/png", "image/jpeg", "image/svg+xml"], typeLabel: "PNG, JPG or SVG", typeNoun: "an image we can show", maxSize: 1024 * 1024, maxFiles: 3 },
 				},
 				onEmit: {
-					Picked: ({ files }) => Message.Picked({ names: files.map((f) => f.name) }),
+					RequestedPick: ({ files }) => Message.Picked({ names: files.map((f) => f.name) }),
 					Refused: ({ refused }) => Message.Refused({ messages: refused.map((r) => r.message) }),
 				},
 			}),
@@ -192,7 +192,7 @@ const FieldHost = Html.component({ name: "FieldHost", model: Log, message: Messa
 					accept: { types: [".pdf"], typeLabel: "PDF", typeNoun: "a PDF", maxFiles: 2 },
 				},
 				onEmit: {
-					Picked: ({ files }) => Message.Picked({ names: files.map((f) => f.name) }),
+					RequestedPick: ({ files }) => Message.Picked({ names: files.map((f) => f.name) }),
 					Refused: ({ refused }) => Message.Refused({ messages: refused.map((r) => r.message) }),
 					RequestedRemove: () => undefined,
 					RequestedRetry: () => undefined,

@@ -322,7 +322,7 @@ export const StatusPicker = Html.component({
 						onOpenChange: (open) => StatusPickerMessage.ToggledEmojiPicker({ open }),
 						label: "Pick a status emoji",
 						style: styles.popover,
-						children: [model.picking && EmojiPicker(h, { props: {}, onEmit: { Picked: ({ emoji }) => StatusPickerMessage.PickedEmoji({ emoji }) } })],
+						children: [model.picking && EmojiPicker(h, { props: {}, onEmit: { RequestedChange: ({ emoji }) => StatusPickerMessage.PickedEmoji({ emoji }) } })],
 					}),
 					h.input.attrs({ type: "text", "aria-label": "Status", placeholder: "What’s your status?", maxlength: "100", ...sx(styles.input) })
 						.value(draft.text)

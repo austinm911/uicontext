@@ -163,7 +163,7 @@ export const TeamspacePageNoDeps = Html.component({
 						owner && outside.length > 0 && Menu(h, {
 							key: "add",
 							props: { label: "Add member", size: "sm", align: "end", entries: outside.map((p) => ({ _tag: "Item" as const, value: p.id, label: p.name })) },
-							onEmit: { Picked: ({ value }) => TeamspacePageMessage.AddedMember({ person: value }), Toggled: () => undefined, PickedRadio: () => undefined },
+							onEmit: { RequestedPick: ({ value }) => TeamspacePageMessage.AddedMember({ person: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 						}),
 					),
 					Members(h, {

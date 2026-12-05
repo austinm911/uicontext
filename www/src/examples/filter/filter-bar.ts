@@ -35,8 +35,8 @@ export const BugFilter = Html.component({
 			FilterBar(h, {
 				props: { label: "Issues", properties: filterable, filter, saveAs: false, count: { shown: shown.length, total: issues.length } },
 				onEmit: {
-					ChangedFilter: ({ filter }) => Message.ChangedFilter({ filter }),
-					SelectedView: () => undefined,
+					RequestedChangeFilter: ({ filter }) => Message.ChangedFilter({ filter }),
+					RequestedSelectView: () => undefined,
 					RequestedSaveView: () => undefined,
 					RequestedDeleteView: () => undefined,
 				},

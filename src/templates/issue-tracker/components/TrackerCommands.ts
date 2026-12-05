@@ -19,5 +19,5 @@ export const TrackerCommands = <M>(h: Html.H<M>, options: {
 			context: options.context ?? null,
 			commands: options.commands,
 		},
-		onEmit: { RequestedCommand: ({ id }) => options.onCommand(id), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+		onEmit: { RequestedCommand: ({ id }) => options.onCommand(id), RequestedSearch: () => undefined, RequestedOpen: () => undefined, RequestedClose: () => undefined },
 	})

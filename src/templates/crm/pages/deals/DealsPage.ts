@@ -231,7 +231,7 @@ export const DealsPageNoDeps = Html.component({
 					count: { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
-					SelectedView: ({ view }) => DealsPageMessage.SelectedView({ view }),
+					RequestedSelectView: ({ view }) => DealsPageMessage.SelectedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => DealsPageMessage.RequestedSaveView({ view, label, config }),
 					RequestedDeleteView: ({ view }) => DealsPageMessage.RequestedDeleteView({ view }),
 					RequestedRenameView: ({ view: id, label }) => {
@@ -246,7 +246,7 @@ export const DealsPageNoDeps = Html.component({
 				DateRangePicker(h, {
 					props: { label: "Close date", hideLabel: true, value: model.range, today, locale: "en-US", placeholder: "Any close date",
 						presets: ["this-month", "last-month", "this-quarter", "last-quarter", "last-30"] },
-					onEmit: { Picked: ({ value }) => DealsPageMessage.PickedRange({ range: value }) },
+					onEmit: { RequestedChange: ({ value }) => DealsPageMessage.PickedRange({ range: value }) },
 				}),
 				model.range !== null && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Clear close dates ${formatRange(model.range, "en-US")}` })
 					.on("click", DealsPageMessage.ClearedRange()).children("Clear"),
@@ -283,7 +283,7 @@ export const DealsPageNoDeps = Html.component({
 			creating !== null && NewDealDialog(h, {
 				key: `new-deal:${creating.key}`,
 				props: { stage: "lead", companies: companies.map((c) => ({ id: c.id, name: c.name })), closeDate: addDays(today, 30), today, owner: me.id, error: creating.error, busy: creating.busy },
-				onEmit: { Submitted: ({ deal }) => DealsPageMessage.SubmittedNewDeal({ deal }), RequestedClose: () => DealsPageMessage.ClosedNewDeal() },
+				onEmit: { RequestedSubmit: ({ deal }) => DealsPageMessage.SubmittedNewDeal({ deal }), RequestedClose: () => DealsPageMessage.ClosedNewDeal() },
 			}),
 		)
 	},

@@ -395,7 +395,7 @@ export const IssuesPageNoDeps = Html.component({
 					count: { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => IssuesPageMessage.RequestedView({ view }),
-					SelectedView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
+					RequestedSelectView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => IssuesPageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => IssuesPageMessage.RequestedDeleteView({ view }),
 					// a rename saves the view under its new name, as it was saved

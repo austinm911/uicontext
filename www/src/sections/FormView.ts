@@ -247,7 +247,7 @@ export const FormViewSection = Html.component({
 								{ value: "submitted", label: "Submitted" },
 								{ value: "closed", label: "Closed" },
 							],
-							onPick: (value) => Message.PickedPreviewState({ value }),
+							onChange: (value) => Message.PickedPreviewState({ value }),
 						}),
 						Switch(h, {
 							size: "sm",

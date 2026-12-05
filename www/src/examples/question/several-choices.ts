@@ -40,7 +40,7 @@ export const SeveralChoices = Html.component({
 					answer: answer === null ? null : { value: answer, actor: omar },
 					can: ["answer"],
 				},
-				onEmit: { Answered: ({ value }) => Message.AnsweredChannels({ value }) },
+				onEmit: { RequestedAnswer: ({ value }) => Message.AnsweredChannels({ value }) },
 			}),
 		),
 })

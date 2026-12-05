@@ -20,7 +20,7 @@ export const PageTreeWorstCase = <M>(h: Html.H<M>) =>
 				RequestedDuplicate: () => undefined,
 				RequestedDelete: () => undefined,
 				RequestedCopyLink: () => undefined,
-				Expanded: () => undefined,
+				RequestedExpand: () => undefined,
 			},
 		}),
 	)

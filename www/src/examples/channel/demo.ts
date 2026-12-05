@@ -105,12 +105,12 @@ export const TeamChannel = Html.component({
 				renderBody: (message) => message.id !== "c4" ? undefined : Approval(h, {
 					key: "move",
 					props: { ...moveApproval, actor: scout, can: ["answer"], state: move, timeZone: "UTC", expires: "Expires in 30 min" },
-					onEmit: { Chose: ({ choice }) => Message.ChoseMove({ choice }) },
+					onEmit: { RequestedChoose: ({ choice }) => Message.ChoseMove({ choice }) },
 				}),
 			}),
 			h.div.attrs(sx(styles.composer)).children(Composer(h, {
 				props: { label: "Message #triage", placeholder: "Message #triage… @ to mention", mentionables: members, editLast: true },
-				onEmit: { Sent: ({ text }) => Message.SentMessage({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => Message.RequestedEditLast(), Drafted: () => undefined },
+				onEmit: { RequestedSend: ({ text }) => Message.SentMessage({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => Message.RequestedEditLast(), RequestedDraft: () => undefined },
 			})),
 		),
 })

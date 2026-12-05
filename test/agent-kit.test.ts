@@ -66,9 +66,9 @@ describe("AgentCreate", () => {
 			s.send({ _tag: "SubmittedForm" })
 			s.send({ _tag: "UpdatedName", value: " Scout " })
 			s.send({ _tag: "PickedColor", color: "teal" })
-			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.Submitted({ name: "Scout", persona: { shape: "circle", color: "teal" } }))
+			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.RequestedSubmit({ name: "Scout", persona: { shape: "circle", color: "teal" } }))
 			s.send({ _tag: "ClickedSuggestion", id: "night" })
-			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.Submitted({
+			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.RequestedSubmit({
 				name: "Night Shift", persona: { shape: "hexagon", color: "orange" }, job: "Works overnight and preps your morning digest.",
 			}))
 			s.props({ ...create, outcome: { _tag: "Pending", request: "create" } })

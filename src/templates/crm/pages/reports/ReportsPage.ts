@@ -138,7 +138,7 @@ export const ReportsPageNoDeps = Html.component({
 		}) }]
 		const money0 = { style: "currency", currency: "USD", digits: 0 } as const
 		const chartStatus = loading ? "loading" as const : "ready" as const
-		const noop = { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined }
+		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -149,7 +149,7 @@ export const ReportsPageNoDeps = Html.component({
 					),
 					DateRangePicker(h, {
 						props: { label: "Closed between", hideLabel: true, value: range, today, locale: "en-US", max: today, presets: ["this-month", "last-month", "this-quarter", "last-quarter"] },
-						onEmit: { Picked: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
+						onEmit: { RequestedChange: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
 					}),
 				),
 				!loading && deals.length === 0
@@ -168,7 +168,7 @@ export const ReportsPageNoDeps = Html.component({
 								h.div.attrs(sx(styles.cardHead)).children(
 									h.h2.attrs({ id: "won-lost", ...sx(styles.cardTitle) }).children("Won and lost by month"),
 									SegmentedControl(h, { label: "Measure", size: "sm", value: model.measure, options: [{ value: "amount", label: "Amount" }, { value: "count", label: "Deals" }],
-										onPick: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
+										onChange: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
 								),
 								Chart(h, { key: `won-lost:${model.measure}`, props: { type: "bar", label: "Won and lost by month", series: outcomeSeries, status: chartStatus, height: 260,
 									...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),

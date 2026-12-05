@@ -76,7 +76,7 @@ export const SummaryProps = Schema.Struct({
 	can: Schema.optional(Can(["regenerate", "stop"])),
 	/** what a run costs, said before it runs: "Uses 1 credit" */
 	usage: Schema.optional(Schema.String),
-	/** the app opens sources itself (`OpenedSource`) instead of following their links */
+	/** the app opens sources itself (`RequestedOpenSource`) instead of following their links */
 	openSourcesInApp: Schema.optional(Schema.Boolean),
 	/** what shows while nothing has arrived: "Searching…" (default "Summarizing…") */
 	waitingLabel: Schema.optional(Schema.String),
@@ -104,7 +104,7 @@ export const SummaryEvents = UiSchema.TaggedEnum({
 	/** the person stopped the run */
 	RequestedStop: { id: Schema.String },
 	/** the person opened a source, when `openSourcesInApp` is set */
-	OpenedSource: { id: Schema.String, source: Schema.String },
+	RequestedOpenSource: { id: Schema.String, source: Schema.String },
 })
 
 /** "2 hours ago" when the app passes `now` (a date from a week away), else the date and time. */
@@ -249,7 +249,7 @@ export const Summary = Html.component({
 		ToggledExpanded: ($) => $.evolve({ expanded: (e) => !e }),
 		ClickedSource: ($, { id }) =>
 			$.props.sources.some((s) => s.id === id)
-				? $.emit(SummaryEvents.OpenedSource({ id: $.props.id, source: id }))
+				? $.emit(SummaryEvents.RequestedOpenSource({ id: $.props.id, source: id }))
 				: $.model,
 	},
 	view: (h, model) => {

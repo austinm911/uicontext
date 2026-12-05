@@ -21,7 +21,7 @@ import { choice, color, corner, font, space, stroke } from "../tokens.stylex.ts"
 //   while you choose, and hands over a `ScheduleDraft` on submit.
 //
 //   ScheduledTaskCard(h, { task, now, timeZone, onPause: (on) => ..., onRunNow: ..., onDelete: ... })
-//   ScheduleForm(h, { props: { initial: { title, instruction } }, onEmit: { Submitted: ({ draft }) => ..., Cancelled: () => ... } })
+//   ScheduleForm(h, { props: { initial: { title, instruction } }, onEmit: { RequestedSubmit: ({ draft }) => ..., RequestedCancel: () => ... } })
 
 export const ScheduleRepeat = Schema.Literals(["once", "daily", "weekdays", "weekly", "monthly"])
 export type ScheduleRepeat = typeof ScheduleRepeat.Type
@@ -256,8 +256,8 @@ export const ScheduleFormMessage = UiSchema.TaggedEnum({
 })
 
 export const ScheduleFormEvents = UiSchema.TaggedEnum({
-	Submitted: { draft: ScheduleDraft },
-	Cancelled: {},
+	RequestedSubmit: { draft: ScheduleDraft },
+	RequestedCancel: {},
 })
 
 const scheduleOf = (model: ScheduleFormModel): Schedule => ({
@@ -328,11 +328,11 @@ export const ScheduleForm = Html.component({
 			if ($.props.saving === true) return $.model
 			const found = problems($.model)
 			if (Object.values(found).some((p) => p !== undefined)) return $.evolve({ tried: true })
-			return $.evolve({ tried: true }).emit(ScheduleFormEvents.Submitted({
+			return $.evolve({ tried: true }).emit(ScheduleFormEvents.RequestedSubmit({
 				draft: { title: $.model.title.trim(), instruction: $.model.instruction.trim(), schedule: scheduleOf($.model) },
 			}))
 		},
-		ClickedCancel: ($) => $.emit(ScheduleFormEvents.Cancelled()),
+		ClickedCancel: ($) => $.emit(ScheduleFormEvents.RequestedCancel()),
 	},
 	view: (h, model) => {
 		const shown = model.tried ? problems(model) : { title: undefined, instruction: undefined, date: undefined, time: undefined }

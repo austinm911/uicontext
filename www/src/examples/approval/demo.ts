@@ -45,7 +45,7 @@ export const RefundApproval = Html.component({
 					expires: "Expires in 30 minutes",
 					state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, actor: me, at: "2026-12-01T09:45:00Z" },
 				},
-				onEmit: { Chose: ({ choice }) => Message.ChoseRefund({ choice }) },
+				onEmit: { RequestedChoose: ({ choice }) => Message.ChoseRefund({ choice }) },
 			}),
 		),
 })

@@ -59,8 +59,8 @@ export const AssistantBrowser = Html.component({
 		return h.div.attrs(sx(styles.frame)).children(BrowserPanel(h, {
 			label: "Accounts' browser",
 			tabs: model.tabs.map(tabOf),
-			active: model.active ?? undefined,
-			onSelect: (tab) => Message.PickedTab({ tab }),
+			current: model.active ?? undefined,
+			onCurrentChange: (tab) => Message.PickedTab({ tab }),
 			onClose: (tab) => Message.ClosedTab({ tab }),
 			onNew: Message.ClickedNewTab(),
 			canBack: false,

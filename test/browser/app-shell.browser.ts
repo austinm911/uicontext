@@ -29,7 +29,7 @@ const Host = Html.component({
 			AppShell(h, {
 				props: { label: "Workspace" },
 				onEmit: (event) =>
-					event._tag === "ResizedSidebar" ? HostMessage.Heard({ event: `sidebar:${event.width}` }) : undefined,
+					event._tag === "RequestedResizeSidebar" ? HostMessage.Heard({ event: `sidebar:${event.width}` }) : undefined,
 				slots: {
 					sidebar: [
 						!h.props.headerAction && action,

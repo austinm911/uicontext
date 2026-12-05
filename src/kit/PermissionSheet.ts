@@ -95,7 +95,7 @@ export const PermissionList = <M>(h: Html.H<M>, options: {
 				? h.span.attrs(sx(styles.off)).children("Not connected")
 				: h.div.attrs(sx(styles.control)).children(SegmentedControl(h, {
 					key: app.id, label: `${app.name}: what the agent may do`, value: app.access, size: "sm", fullWidth: true,
-					options: choices, onPick: (value) => options.onChange(app.id, value === "always" || value === "never" ? value : "ask"),
+					options: choices, onChange: (value) => options.onChange(app.id, value === "always" || value === "never" ? value : "ask"),
 				})),
 		))),
 	)

@@ -16,8 +16,8 @@ export const AppCommands = (h: Html.H<typeof Message.Type>) =>
 		},
 		onEmit: {
 			RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-			Searched: () => undefined,
-			Opened: () => undefined,
-			Closed: () => undefined,
+			RequestedSearch: () => undefined,
+			RequestedOpen: () => undefined,
+			RequestedClose: () => undefined,
 		},
 	})

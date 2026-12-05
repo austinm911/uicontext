@@ -19,6 +19,6 @@ export const Schedules = (h: Html.H<typeof Message.Type>, task: ScheduledTask, n
 	}),
 	ScheduleForm(h, {
 		props: { initial: { title: "Monthly board metrics", schedule: { repeat: "monthly", day: 1, time: "09:00" } } },
-		onEmit: { Submitted: ({ draft }) => Message.CreatedSchedule({ draft }), Cancelled: () => Message.CancelledSchedule() },
+		onEmit: { RequestedSubmit: ({ draft }) => Message.CreatedSchedule({ draft }), RequestedCancel: () => Message.CancelledSchedule() },
 	}),
 ]

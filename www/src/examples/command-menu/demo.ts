@@ -49,9 +49,9 @@ export const IssueCommands = Html.component({
 				props: { commands, context: "ENG-142 Sign-in link expires early", trigger: "Search or run a command" },
 				onEmit: {
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-					Searched: () => undefined,
-					Opened: () => undefined,
-					Closed: () => undefined,
+					RequestedSearch: () => undefined,
+					RequestedOpen: () => undefined,
+					RequestedClose: () => undefined,
 				},
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.ran) }).children(ran === null ? "Press ⌘K, or click the button." : `Ran “${commands.find((command) => command.id === ran)?.label ?? ran}”`),

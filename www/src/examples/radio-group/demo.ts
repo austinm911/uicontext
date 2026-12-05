@@ -25,7 +25,7 @@ export const PlanPicker = Html.component({
 			value: plan,
 			options: plans,
 			name: "plan",
-			onPick: (value) => Message.PickedPlan({ value }),
+			onChange: (value) => Message.PickedPlan({ value }),
 		}),
 })
 

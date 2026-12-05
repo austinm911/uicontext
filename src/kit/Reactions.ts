@@ -11,8 +11,8 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 // chip asks to add or take back theirs. The app owns the counts: chips and the picker only report
 // what was asked, `onToggle(emoji, on)`.
 //
-//   Reactions(h, { reactions: message.reactions, onToggle: (emoji, on) => Msg.Reacted({ emoji, on }),
-//     picker: { id: `react-${message.id}`, open, onToggle: (open) => Msg.ToggledPicker({ open }) } })
+//   Reactions(h, { reactions: message.reactions, onOpenChange: (emoji, on) => Msg.Reacted({ emoji, on }),
+//     picker: { id: `react-${message.id}`, open, onOpenChange: (open) => Msg.ToggledPicker({ open }) } })
 
 export const Reaction = Schema.Struct({
 	emoji: Schema.String,
@@ -266,7 +266,7 @@ export interface ReactionPickerOptions<M> {
 	/** whether the grid shows */
 	readonly open: boolean
 	/** the browser opened or closed it (its button, Escape, a click outside) */
-	readonly onToggle: (open: boolean) => M
+	readonly onOpenChange: (open: boolean) => M
 	/** the reader picked an emoji: add theirs, or take it back if it's already theirs */
 	readonly onPick: (emoji: string, on: boolean) => M
 	/** what the reader has already reacted with, shown chosen */
@@ -283,7 +283,7 @@ export const ReactionPicker = <M>(h: Html.H<M>, options: ReactionPickerOptions<M
 	Popover(h, {
 		id: options.id,
 		open: options.open,
-		onOpenChange: options.onToggle,
+		onOpenChange: options.onOpenChange,
 		label: "Pick a reaction",
 		placement: "top-start",
 		style: styles.popover,

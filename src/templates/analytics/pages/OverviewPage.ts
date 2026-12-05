@@ -29,9 +29,9 @@ import { AnalyticsLive } from "../services/Analytics.ts"
 
 export const OverviewPageEvents = UiSchema.TaggedEnum({
 	/** a chart's day was picked: narrow the period to it */
-	DrilledToDay: { date: Schema.String },
+	RequestedDrillToDay: { date: Schema.String },
 	/** a table's row was picked: narrow the segment to it */
-	DrilledToValue: { dimension: Dimension, value: Schema.String },
+	RequestedDrillToValue: { dimension: Dimension, value: Schema.String },
 })
 
 const OverviewPageMessage = UiSchema.TaggedEnum({
@@ -119,9 +119,9 @@ export const OverviewPageNoDeps = Html.component({
 		PickedMetric: ($, { metric }) => $.evolve({ metric: Schema.is(Metric)(metric) ? metric : "revenue" }),
 		SelectedDay: ($, { x }) => {
 			const date = typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10)
-			return $.emit(OverviewPageEvents.DrilledToDay({ date }))
+			return $.emit(OverviewPageEvents.RequestedDrillToDay({ date }))
 		},
-		ClickedSource: ($, { source }) => $.emit(OverviewPageEvents.DrilledToValue({ dimension: "source", value: source })),
+		ClickedSource: ($, { source }) => $.emit(OverviewPageEvents.RequestedDrillToValue({ dimension: "source", value: source })),
 		ClickedExport: ($) => {
 			if (!AsyncResult.isSuccess($.queries.overview)) return $.model
 			const { days } = $.queries.overview.value
@@ -160,7 +160,7 @@ export const OverviewPageNoDeps = Html.component({
 				points: data.previous.slice(0, data.days.length).map((d, i) => ({ x: data.days[i]!.date, y: d[key] })) }] : []),
 		]
 		const metricLabel = { revenue: "Revenue", visitors: "Visitors", signups: "Signups" }[model.metric]
-		const onChart = { Highlighted: () => undefined, Selected: ({ x }: { readonly x: string | number }) => OverviewPageMessage.SelectedDay({ x }), Toggled: () => undefined, RequestedRetry: () => undefined }
+		const onChart = { Highlighted: () => undefined, RequestedSelect: ({ x }: { readonly x: string | number }) => OverviewPageMessage.SelectedDay({ x }), RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const maxSource = Math.max(1, ...(data?.sources ?? []).map((s) => s.visitors))
 		const maxPage = Math.max(1, ...(data?.pages ?? []).map((p) => p.visitors))
 		return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -177,7 +177,7 @@ export const OverviewPageNoDeps = Html.component({
 						h.h2.attrs({ id: "main-chart", ...sx(styles.cardTitle) }).children(metricLabel),
 						SegmentedControl(h, { label: "Metric", size: "sm", value: model.metric,
 							options: [{ value: "revenue", label: "Revenue" }, { value: "visitors", label: "Visitors" }, { value: "signups", label: "Signups" }],
-							onPick: (metric) => OverviewPageMessage.PickedMetric({ metric }) }),
+							onChange: (metric) => OverviewPageMessage.PickedMetric({ metric }) }),
 					),
 					Chart(h, { key: `main:${model.metric}`, props: { type: "area", label: `${metricLabel} by ${single ? "hour" : "day"}`, series: seriesOf(model.metric, metricLabel), x: { kind: "time", unit: single ? "hour" : "day" },
 						...(model.metric === "revenue" ? { format: usd } : {}), status, height: 280, empty: "Nothing recorded in this period.", locale: "en-US" }, onEmit: onChart }),

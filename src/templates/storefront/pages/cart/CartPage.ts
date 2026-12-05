@@ -165,7 +165,7 @@ export const CartPageNoDeps = Html.component({
 						RadioGroup(h, {
 							id: "estimate-delivery", label: "Delivery", value: delivery.id,
 							options: options.map((o) => ({ value: o.id, label: `${o.label} · ${o.price === 0 ? "Free" : money(o.price)}`, description: `Arrives ${arrival(today, o.days)}` })),
-							onPick: (value) => CartPageMessage.PickedDelivery({ delivery: value }),
+							onChange: (value) => CartPageMessage.PickedDelivery({ delivery: value }),
 						}),
 					),
 					Summary(h, { totals, code: promo?.problem === null ? promo.code : null, itemCount: itemCount(cart) }),

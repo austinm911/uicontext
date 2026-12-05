@@ -11,7 +11,7 @@ import { iconStroke } from "./IconStroke.ts"
 // workspace setup. Each step is complete, current, upcoming, or has an error to fix; optional steps
 // say so. Steps already reached are buttons that go back to them.
 //
-//   Stepper(h, { steps, current: model.step, onSelect: (id) => Msg.PickedStep({ id }) })
+//   Stepper(h, { steps, current: model.step, onCurrentChange: (id) => Msg.PickedStep({ id }) })
 //   Stepper(h, { steps, current: "invite", orientation: "vertical", content: (step) => panels[step.id] })
 //
 // Horizontal steps sit in a row and, in a narrow container, keep only the current step's title so the
@@ -142,7 +142,7 @@ export interface StepperOptions<M, S extends Step> {
 	/** `horizontal` for a wizard's header, `vertical` for a checklist; `horizontal` by default. */
 	readonly orientation?: "horizontal" | "vertical"
 	/** Go back to a step already reached (complete, or with an error). Without it the steps are plain text. */
-	readonly onSelect?: (id: string) => M
+	readonly onCurrentChange?: (id: string) => M
 	/** Vertical only: what the current step shows under its title. */
 	readonly content?: (step: S) => View.Content<M>
 	/** Names the list; "Progress" by default. */
@@ -166,7 +166,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 		h.ol.attrs(sx(styles.list, vertical ? styles.vertical : styles.horizontal)).children(
 			options.steps.map((step, index) => {
 				const status = statuses[index]!
-				const reachable = options.onSelect !== undefined && (status === "complete" || status === "error")
+				const reachable = options.onCurrentChange !== undefined && (status === "complete" || status === "error")
 				const isLast = index === total - 1
 				// what the step shows, in order, then where it stands
 				const words = `Step ${index + 1} of ${total}: ${step.title}${step.optional === true ? " · Optional" : ""}${step.description === undefined ? "" : `, ${step.description}`}, ${statusWords[status]}`
@@ -184,7 +184,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 				)
 				const headStyle = [styles.head, !vertical && styles.headH, reachable && styles.headButton]
 				const head = reachable
-					? h.button.attrs({ type: "button", "aria-label": words, ...sx(...headStyle) }).on("click", options.onSelect!(step.id)).children(marker, text)
+					? h.button.attrs({ type: "button", "aria-label": words, ...sx(...headStyle) }).on("click", options.onCurrentChange!(step.id)).children(marker, text)
 					: h.div.attrs(sx(...headStyle)).children(h.span.attrs(sx(styles.hidden)).children(words), marker, text)
 				const done = status === "complete"
 				return h.li

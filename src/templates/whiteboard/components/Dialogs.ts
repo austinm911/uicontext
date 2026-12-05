@@ -89,7 +89,7 @@ export const ShareDialog = <M>(h: Html.H<M>, options: {
 				SegmentedControl(h, {
 					key: "access", label: "People with the link", size: "sm", value: options.access,
 					options: [{ value: "edit", label: "Can edit" }, { value: "view", label: "Can view" }, { value: "off", label: "No access" }],
-					onPick: (value) => options.onAccess(value as LinkAccess),
+					onChange: (value) => options.onAccess(value as LinkAccess),
 				}),
 			),
 			h.form.key("invite").attrs(sx(styles.field)).on("submit", options.onInvite, { preventDefault: true }).children(
@@ -152,7 +152,7 @@ export const ExportDialog = <M>(h: Html.H<M>, options: {
 					options.hasSelection && toggle("only", "Only selected", options.selectedOnly, options.onSelectedOnly),
 					h.div.key("scale").attrs(sx(styles.toggle)).children(
 						h.span.children("Scale"),
-						SegmentedControl(h, { key: "scale", label: "Scale", size: "sm", value: String(options.scale), options: [{ value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "3", label: "3×" }], onPick: (v) => options.onScale(Number(v)) }),
+						SegmentedControl(h, { key: "scale", label: "Scale", size: "sm", value: String(options.scale), options: [{ value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "3", label: "3×" }], onChange: (v) => options.onScale(Number(v)) }),
 					),
 					px !== "" && h.p.key("px").attrs(sx(styles.size)).children(`PNG size ${px}`),
 				),

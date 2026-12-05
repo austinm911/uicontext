@@ -287,7 +287,7 @@ export const WorkspaceSetup = Html.component({
 								id: "workspace-use-option",
 								value: model.useCase,
 								options: props.useCases,
-								onPick: (value) => WorkspaceSetupMessage.PickedUseCase({ value }),
+								onChange: (value) => WorkspaceSetupMessage.PickedUseCase({ value }),
 								field,
 							}),
 						),

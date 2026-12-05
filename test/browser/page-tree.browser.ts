@@ -47,7 +47,7 @@ const Movable = Html.component({ name: "PageTreeMoveHost", model: Schema.Struct(
 				RequestedDuplicate: () => undefined,
 				RequestedDelete: () => undefined,
 				RequestedCopyLink: () => undefined,
-				Expanded: () => undefined,
+				RequestedExpand: () => undefined,
 			},
 		}),
 })

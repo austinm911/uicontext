@@ -55,7 +55,7 @@ const formatCount = (count: { readonly shown: number; readonly total: number; re
 // any), so the app can send it to its query or use `filterItems` on the client. The bar shows each
 // condition as a chip that opens its editor in a native popover; "Filter" adds one. Saved views
 // sit above as buttons; a view whose filter was changed here offers Save, Save as new and Reset.
-// Changing the filter is view state: `ChangedFilter` carries the new one, nothing is saved until
+// Changing the filter is view state: `RequestedChangeFilter` carries the new one, nothing is saved until
 // the person asks. A saved view keeps a whole View: pass the rest of it as `current`, and a save
 // asks for `config`, that view with this filter.
 //
@@ -305,7 +305,7 @@ export const FilterBarProps = Schema.Struct({
 	agentId: Schema.optional(Schema.String),
 	/** the properties a person can filter on */
 	properties: Schema.Array(Property),
-	/** the conditions applied now; every change comes back as `ChangedFilter` */
+	/** the conditions applied now; every change comes back as `RequestedChangeFilter` */
 	filter: Filter,
 	/** the rest of the view this filter belongs to (layout, sort, grouping); a saved view keeps all of it */
 	current: Schema.optional(ViewInput),
@@ -376,9 +376,9 @@ export type FilterBarMessage = typeof FilterBarMessage.Type
 
 export const FilterBarEvents = UiSchema.TaggedEnum({
 	/** the person changed the filter here; keep it as view state and pass it back as `filter` */
-	ChangedFilter: { filter: Filter },
+	RequestedChangeFilter: { filter: Filter },
 	/** show this saved view; pass its id back as `view` */
-	SelectedView: { view: Schema.String },
+	RequestedSelectView: { view: Schema.String },
 	/** save `config` (the current view with this filter) to the view (null: a new view named `label`) */
 	RequestedSaveView: {
 		view: Schema.NullOr(Schema.String),
@@ -750,7 +750,7 @@ export const FilterBar = Html.component({
 		const model = $.model
 		const { filter } = props
 		const change = (next: Filter) =>
-			sameFilter(next, filter) ? $.model : $.emit(FilterBarEvents.ChangedFilter({ filter: next }))
+			sameFilter(next, filter) ? $.model : $.emit(FilterBarEvents.RequestedChangeFilter({ filter: next }))
 		const groups = filter.groups ?? []
 		/** the filter with the conditions of the top level (no group) or of one group changed */
 		const withConditions = (group: number | undefined, f: (cs: ReadonlyArray<Condition>) => ReadonlyArray<Condition>): Filter =>
@@ -777,7 +777,7 @@ export const FilterBar = Html.component({
 				const count = group === undefined ? filter.conditions.length : groups[group]!.conditions.length
 				// the new chip opens, so its value is the next thing to set
 				return $.evolve({ open: popoverOf(group, count), query: "" }).emit(
-					FilterBarEvents.ChangedFilter({ filter: withConditions(group, (cs) => [...cs, condition]) }),
+					FilterBarEvents.RequestedChangeFilter({ filter: withConditions(group, (cs) => [...cs, condition]) }),
 				)
 			},
 			ChangedOperator: ({ index, op, group }) => at(index, group, (c) => ({ ...c, op })),
@@ -802,7 +802,7 @@ export const FilterBar = Html.component({
 					: change({ ...filter, groups: groups.map((g, i) => (i === group ? { ...g, match } : g)) }),
 			AddedGroup: () =>
 				$.evolve({ open: `gadd${groups.length}`, query: "" }).emit(
-					FilterBarEvents.ChangedFilter({ filter: { ...filter, groups: [...groups, { conditions: [], match: "any" }] } }),
+					FilterBarEvents.RequestedChangeFilter({ filter: { ...filter, groups: [...groups, { conditions: [], match: "any" }] } }),
 				),
 			RemovedGroup: ({ group }) => (groups[group] === undefined ? $.model : change(withoutGroup(filter, group))),
 			SetFilter: ({ filter: next }) => (checkFilterOn(props.properties, next) === undefined ? change(next) : $.model),
@@ -810,7 +810,7 @@ export const FilterBar = Html.component({
 			ClickedView: ({ view }) =>
 				view === props.view || !(props.views ?? []).some((v) => v.id === view)
 					? $.model
-					: $.emit(FilterBarEvents.SelectedView({ view })),
+					: $.emit(FilterBarEvents.RequestedSelectView({ view })),
 			ClickedSaveView: () =>
 				active === undefined || props.locked !== undefined
 					? $.model
@@ -1229,7 +1229,7 @@ export const FilterBar = Html.component({
 //
 //   ViewToolbar(h, { props: { label: "Deals", fields, view: model.view, views, active: model.active,
 //     layouts: ["table", "board", "calendar"], count: { shown: 12, total: 48 }, can: ["editFields"] },
-//     onEmit: { RequestedView: ({ view }) => ..., SelectedView: ({ view }) => ..., ... } })
+//     onEmit: { RequestedView: ({ view }) => ..., RequestedSelectView: ({ view }) => ..., ... } })
 
 const layoutNames: Record<ViewLayout, string> = {
 	table: "Table",
@@ -1383,7 +1383,7 @@ export const ViewToolbarEvents = UiSchema.TaggedEnum({
 	/** the person changed the view (layout, filter, sort, grouping, fields); pass it back as `view` */
 	RequestedView: { view: View },
 	/** show this saved view */
-	SelectedView: { view: Schema.String },
+	RequestedSelectView: { view: Schema.String },
 	/** save `config` to the view (null: a new view named `label`) */
 	RequestedSaveView: {
 		view: Schema.NullOr(Schema.String),
@@ -1865,7 +1865,7 @@ export const ViewToolbar = Html.component({
 			ClickedView: ({ view: id }) =>
 				id === props.active || !(props.views ?? []).some((v) => v.id === id)
 					? $.model
-					: $.emit(ViewToolbarEvents.SelectedView({ view: id })),
+					: $.emit(ViewToolbarEvents.RequestedSelectView({ view: id })),
 			PickedLayout: ({ layout }) =>
 				offeredLayouts(props).includes(layout) ? change({ ...view, layout }) : $.model,
 			PickedSortField: ({ key }) =>
@@ -2031,15 +2031,15 @@ export const ViewToolbar = Html.component({
 		const unsorted = sortable_.filter((f) => !view.sort.some((s) => s.key === f.key))
 
 		const menuEvents = (handlers: {
-			readonly Picked?: (value: string) => ViewToolbarMessage | undefined
-			readonly Toggled?: (value: string, checked: boolean) => ViewToolbarMessage | undefined
-			readonly PickedRadio?: (group: string, value: string) => ViewToolbarMessage | undefined
+			readonly RequestedPick?: (value: string) => ViewToolbarMessage | undefined
+			readonly RequestedToggle?: (value: string, checked: boolean) => ViewToolbarMessage | undefined
+			readonly RequestedPickRadio?: (group: string, value: string) => ViewToolbarMessage | undefined
 		}) => ({
-			Picked: ({ value }: { readonly value: string }) => handlers.Picked?.(value),
-			Toggled: ({ value, checked }: { readonly value: string; readonly checked: boolean }) =>
-				handlers.Toggled?.(value, checked),
-			PickedRadio: ({ group, value }: { readonly group: string; readonly value: string }) =>
-				handlers.PickedRadio?.(group, value),
+			RequestedPick: ({ value }: { readonly value: string }) => handlers.RequestedPick?.(value),
+			RequestedToggle: ({ value, checked }: { readonly value: string; readonly checked: boolean }) =>
+				handlers.RequestedToggle?.(value, checked),
+			RequestedPickRadio: ({ group, value }: { readonly group: string; readonly value: string }) =>
+				handlers.RequestedPickRadio?.(group, value),
 		})
 
 		const sortEntries: ReadonlyArray<MenuEntry> = [
@@ -2200,7 +2200,7 @@ export const ViewToolbar = Html.component({
 					],
 				},
 				onEmit: menuEvents({
-					Picked: (value) =>
+					RequestedPick: (value) =>
 						value === "delete-view"
 							? ViewToolbarMessage.PickedDeleteView({ view: active.id })
 							: value === "rename-view"
@@ -2311,7 +2311,7 @@ export const ViewToolbar = Html.component({
 						size: "sm",
 						value: view.layout,
 						options: layouts.map((layout) => ({ value: layout, label: layoutNames[layout], icon: layoutGlyph[layout] })),
-						onPick: (value) => ViewToolbarMessage.PickedLayout({ layout: value as ViewLayout }),
+						onChange: (value) => ViewToolbarMessage.PickedLayout({ layout: value as ViewLayout }),
 					}),
 				),
 				h.div.key("layout-narrow").attrs(sx(alone ? bar.narrowAlone : bar.narrow)).children(
@@ -2333,7 +2333,7 @@ export const ViewToolbar = Html.component({
 							],
 						},
 						onEmit: menuEvents({
-							PickedRadio: (_group, value) => ViewToolbarMessage.PickedLayout({ layout: value as ViewLayout }),
+							RequestedPickRadio: (_group, value) => ViewToolbarMessage.PickedLayout({ layout: value as ViewLayout }),
 						}),
 					}),
 				),
@@ -2429,8 +2429,8 @@ export const ViewToolbar = Html.component({
 							...(props.locale === undefined ? {} : { locale: props.locale }),
 						},
 						onEmit: {
-							ChangedFilter: ({ filter }) => ViewToolbarMessage.ChangedFilterChips({ filter }),
-							SelectedView: () => undefined,
+							RequestedChangeFilter: ({ filter }) => ViewToolbarMessage.ChangedFilterChips({ filter }),
+							RequestedSelectView: () => undefined,
 							RequestedSaveView: () => undefined,
 							RequestedDeleteView: () => undefined,
 						},
@@ -2533,7 +2533,7 @@ export const ViewToolbar = Html.component({
 								entries: groupEntries,
 							},
 							onEmit: menuEvents({
-								PickedRadio: (_group, value) => ViewToolbarMessage.PickedGroup({ key: value === "none" ? null : value }),
+								RequestedPickRadio: (_group, value) => ViewToolbarMessage.PickedGroup({ key: value === "none" ? null : value }),
 							}),
 						}),
 					props.display !== true &&
@@ -2547,11 +2547,11 @@ export const ViewToolbar = Html.component({
 							entries: fieldEntries,
 						},
 						onEmit: menuEvents({
-							Toggled: (value, checked) =>
+							RequestedToggle: (value, checked) =>
 								value.startsWith("field:")
 									? ViewToolbarMessage.ToggledField({ key: value.slice("field:".length), shown: checked })
 									: undefined,
-							Picked: (value) =>
+							RequestedPick: (value) =>
 								value === "show-all"
 									? ViewToolbarMessage.PickedShowAllFields()
 									: value === "hide-all"

@@ -43,12 +43,12 @@ const Page = Html.component({
 							? { _tag: "Pending" }
 							: { _tag: "Answered", choice: model.chosen, actor: { id: "u1", name: "Ada", kind: "person" }, at: "2026-03-12T10:30:00Z" },
 				},
-				onEmit: { Chose: ({ choice }) => PageMessage.Chose({ choice }) },
+				onEmit: { RequestedChoose: ({ choice }) => PageMessage.Chose({ choice }) },
 			}),
 			Composer(h, {
 				key: "composer",
 				props: { label: "Message" },
-				onEmit: { Sent: ({ text }) => PageMessage.Sent({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+				onEmit: { RequestedSend: ({ text }) => PageMessage.Sent({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 			}),
 			h.output.children(`chosen=${model.chosen ?? "-"} sent=${model.sent.join("|")}`),
 		),

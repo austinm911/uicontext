@@ -32,7 +32,7 @@ const Host = Html.component({ name: "Host", model: Schema.Struct({}), message: S
 					can: ["answer"],
 					state: { _tag: "Pending" },
 				},
-				onEmit: { Chose: () => undefined },
+				onEmit: { RequestedChoose: () => undefined },
 			}),
 			h.p.key("after").attrs({ style: "margin: 0; height: 60px" }).children("After"),
 		),

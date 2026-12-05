@@ -511,7 +511,7 @@ export const ViewToolbarSection = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => Message.RequestedViewToolbar({ view }),
-						SelectedView: ({ view }) => Message.SelectedViewToolbar({ view }),
+						RequestedSelectView: ({ view }) => Message.SelectedViewToolbar({ view }),
 						RequestedSaveView: (e) => Message.RequestedSaveViewToolbar(e),
 						RequestedDeleteView: ({ view }) => Message.RequestedDeleteViewToolbar({ view }),
 						RequestedRenameView: (e) => Message.RequestedRenameViewToolbar(e),
@@ -535,7 +535,7 @@ export const ViewToolbarSection = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => Message.RequestedViewPlainToolbar({ view }),
-						SelectedView: () => undefined,
+						RequestedSelectView: () => undefined,
 						RequestedSaveView: () => undefined,
 						RequestedDeleteView: () => undefined,
 						RequestedRenameView: () => undefined,

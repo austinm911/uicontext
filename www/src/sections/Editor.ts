@@ -127,11 +127,11 @@ export const EditorSection = Html.component({
 		const q = model.query.toLowerCase()
 		const options = people.filter((p) => p.label.toLowerCase().includes(q))
 		const silent = {
-			ChoseCommand: () => undefined,
+			RequestedChooseCommand: () => undefined,
 			RequestedAction: () => undefined,
-			OpenedLink: () => undefined,
-			OpenedMention: () => undefined,
-			OpenedComment: () => undefined,
+			RequestedOpenLink: () => undefined,
+			RequestedOpenMention: () => undefined,
+			RequestedOpenComment: () => undefined,
 			Blurred: () => undefined,
 			RequestedUpload: () => undefined,
 		}
@@ -175,8 +175,8 @@ export const EditorSection = Html.component({
 							},
 							onEmit: {
 								...silent,
-								Changed: ({ blocks, change }) => Message.EditedDoc({ blocks, change }),
-								QueriedMention: ({ query }) => Message.QueriedMention({ query }),
+								RequestedChange: ({ blocks, change }) => Message.EditedDoc({ blocks, change }),
+								RequestedQueryMention: ({ query }) => Message.QueriedMention({ query }),
 							},
 						}),
 					),
@@ -194,8 +194,8 @@ export const EditorSection = Html.component({
 							},
 							onEmit: {
 								...silent,
-								Changed: ({ blocks }) => Message.EditedNote({ blocks }),
-								QueriedMention: () => undefined,
+								RequestedChange: ({ blocks }) => Message.EditedNote({ blocks }),
+								RequestedQueryMention: () => undefined,
 							},
 						}),
 					),

@@ -32,5 +32,5 @@ export const AppearancePicker = (h: Html.H<typeof Message.Type>, scheme: SchemeC
 			{ value: "dark", label: "Dark" },
 			{ value: "system", label: "System" },
 		],
-		onPick: (value) => Message.PickedScheme({ scheme: value === "light" || value === "dark" ? value : "system" }),
+		onChange: (value) => Message.PickedScheme({ scheme: value === "light" || value === "dark" ? value : "system" }),
 	})

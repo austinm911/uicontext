@@ -21,8 +21,8 @@ export const ProjectMenu = (h: Html.H<typeof Message.Type>, pinned: boolean) =>
 			],
 		},
 		onEmit: {
-			Picked: ({ value }) => Message.PickedAction({ value }),
-			Toggled: ({ checked }) => Message.ToggledPinned({ pinned: checked }),
-			PickedRadio: () => undefined,
+			RequestedPick: ({ value }) => Message.PickedAction({ value }),
+			RequestedToggle: ({ checked }) => Message.ToggledPinned({ pinned: checked }),
+			RequestedPickRadio: () => undefined,
 		},
 	})

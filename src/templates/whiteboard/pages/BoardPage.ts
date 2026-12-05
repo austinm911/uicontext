@@ -637,7 +637,7 @@ export const BoardPageNoDeps = Html.component({
 						return pickTool(e.tool)
 					case "RequestedSelect":
 						return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids }, styleOpen: e.ids.length === 0 ? false : m.styleOpen })
-					case "MovedCamera":
+					case "RequestedMoveCamera":
 						// moving the view yourself stops following
 						return $.set({ ...m, camera: e.camera, following: e.camera.zoom === m.camera.zoom && m.following !== null && m.presenting === null ? m.following : m.following })
 					case "RequestedLink":
@@ -928,7 +928,7 @@ export const BoardPageNoDeps = Html.component({
 					{ _tag: "Item", value: "help", label: "Keyboard shortcuts", shortcut: "?" },
 				],
 			},
-			onEmit: (event) => event._tag === "Picked" ? BoardPageMessage.PickedMainMenu({ value: event.value }) : event._tag === "Toggled" ? BoardPageMessage.ToggledMainMenu({ value: event.value, checked: event.checked }) : undefined,
+			onEmit: (event) => event._tag === "RequestedPick" ? BoardPageMessage.PickedMainMenu({ value: event.value }) : event._tag === "RequestedToggle" ? BoardPageMessage.ToggledMainMenu({ value: event.value, checked: event.checked }) : undefined,
 		})
 		const boardMenu = Menu(h, {
 			key: "board-menu",
@@ -944,7 +944,7 @@ export const BoardPageNoDeps = Html.component({
 					{ _tag: "Item", value: "new", label: "New blank board" },
 				],
 			},
-			onEmit: (event) => event._tag === "PickedRadio" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : event._tag === "Picked" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : undefined,
+			onEmit: (event) => event._tag === "RequestedPickRadio" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : event._tag === "RequestedPick" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : undefined,
 		})
 		const nameControl = m.renaming
 			? h.input.key("name-input").attrs({ "aria-label": "Board name", autofocus: "autofocus", ...sx(styles.name, styles.nameInput) }).value(m.name)

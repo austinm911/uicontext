@@ -223,7 +223,7 @@ export const CheckoutPageNoDeps = Html.component({
 				case "delivery": return RadioGroup(h, {
 					id: "checkout-delivery", label: `Delivery to ${rules.name}`, value: delivery.id,
 					options: options.map((o) => ({ value: o.id, label: `${o.label} · ${o.price === 0 || promo?.kind === "shipping" ? "Free" : money(o.price)}`, description: `Arrives ${arrival(today, o.days)}` })),
-					onPick: (value) => CheckoutPageMessage.PickedDelivery({ delivery: value }),
+					onChange: (value) => CheckoutPageMessage.PickedDelivery({ delivery: value }),
 				})
 				case "payment": return h.div.attrs(sx(styles.stack)).children(
 					// your provider mounts its card fields here; the shop never sees the card

@@ -17,7 +17,7 @@ const Message = UiSchema.TaggedEnum({
 
 const silent = {
 	RequestedUndo: () => undefined,
-	OpenedWhy: () => undefined,
+	RequestedOpenWhy: () => undefined,
 	RequestedAction: () => undefined,
 }
 

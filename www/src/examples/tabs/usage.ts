@@ -15,6 +15,6 @@ export const IssueTabs = (h: Html.H<typeof Message.Type>, tab: typeof Tab.Type) 
 			{ value: "activity", label: "Activity" },
 			{ value: "comments", label: "Comments" },
 		],
-		onSelect: (tab) => Message.SelectedTab({ tab }),
+		onChange: (tab) => Message.SelectedTab({ tab }),
 		panel: (tab) => h.p.children(tab === "activity" ? "Grace moved this to In Review." : "No comments yet."),
 	})

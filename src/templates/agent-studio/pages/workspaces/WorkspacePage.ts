@@ -766,8 +766,8 @@ export const WorkspacePageNoDeps = Html.component({
 					},
 					onEmit: (event) => {
 						switch (event._tag) {
-							case "Sent": return WorkspacePageMessage.SentComposer({ text: event.text, files: (event.files ?? []).map((f) => f.id), paths: [...(event.paths ?? [])] })
-							case "Attached": return (event.added ?? []).length === 0 ? undefined : WorkspacePageMessage.AttachedComposer({ added: [...(event.added ?? [])] })
+							case "RequestedSend": return WorkspacePageMessage.SentComposer({ text: event.text, files: (event.files ?? []).map((f) => f.id), paths: [...(event.paths ?? [])] })
+							case "RequestedAttach": return (event.added ?? []).length === 0 ? undefined : WorkspacePageMessage.AttachedComposer({ added: [...(event.added ?? [])] })
 							case "RequestedStop": return WorkspacePageMessage.RequestedStopComposer()
 							default: return undefined
 						}

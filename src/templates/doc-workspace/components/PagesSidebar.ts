@@ -169,7 +169,7 @@ export const PagesSidebarNoDeps = Html.component({
 				RequestedDuplicate: ({ page }) => PagesSidebarMessage.RequestedDuplicatePage({ page }),
 				RequestedDelete: ({ page }) => PagesSidebarMessage.RequestedTrashPage({ page }),
 				RequestedCopyLink: ({ page }) => PagesSidebarMessage.RequestedCopyPageLink({ page }),
-				Expanded: () => undefined,
+				RequestedExpand: () => undefined,
 			},
 		}),
 	}),

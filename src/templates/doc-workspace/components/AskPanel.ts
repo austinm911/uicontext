@@ -354,7 +354,7 @@ export const AskPanelNoDeps = Html.component({
 						Menu(h, {
 							key: "scope",
 							props: { label: scopeLabel, entries, emphasis: "ghost", size: "sm" },
-							onEmit: { Picked: () => undefined, Toggled: () => undefined, PickedRadio: ({ value }) => AskPanelMessage.PickedScope({ value }) },
+							onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => AskPanelMessage.PickedScope({ value }) },
 						}),
 						h.button.attrs({ type: "button", "aria-label": "Send", disabled: model.draft.trim() === "" || model.pending !== null ? "" : undefined, ...sx(styles.send) })
 							.on("click", AskPanelMessage.ClickedSend())

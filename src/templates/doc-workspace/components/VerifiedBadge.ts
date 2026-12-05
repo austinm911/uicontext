@@ -195,7 +195,7 @@ export const VerifiedBadge = Html.component({
 						label: `Owner: ${nameOf(owner)}`, emphasis: "ghost", size: "sm",
 						entries: [{ _tag: "Radio", group: "owner", label: "Owner", value: owner, options: people.filter((p) => p.kind === "person").map((p) => ({ value: p.id, label: p.name })) }],
 					},
-					onEmit: { Picked: () => undefined, Toggled: () => undefined, PickedRadio: ({ value }) => VerifiedBadgeMessage.PickedOwner({ person: value }) },
+					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => VerifiedBadgeMessage.PickedOwner({ person: value }) },
 				}),
 			),
 		)

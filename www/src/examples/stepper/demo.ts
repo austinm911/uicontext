@@ -70,7 +70,7 @@ export const ImportWizard = Html.component({
 				current: step,
 				errors,
 				completed: order.slice(0, reached),
-				onSelect: (id) => Message.PickedStep({ id }),
+				onCurrentChange: (id) => Message.PickedStep({ id }),
 			}),
 			h.p.attrs(sx(styles.body)).children(step === "review" && skipped ? "3 rows skipped. 1,281 contacts ready." : bodies[step]),
 			h.div.attrs(sx(styles.actions)).children(

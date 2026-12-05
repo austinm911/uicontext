@@ -77,7 +77,7 @@ const TicketReplyNoDeps = Html.component({
 			}),
 			Dropzone(h, {
 				props: { label: "Attach files", size: "sm", accept: { maxSize: 25 * 1024 * 1024 } },
-				onEmit: { Picked: ({ files }) => Message.PickedAttachments({ files }), Refused: () => undefined },
+				onEmit: { RequestedPick: ({ files }) => Message.PickedAttachments({ files }), Refused: () => undefined },
 			}),
 			h.div.attrs(sx(styles.foot)).children(
 				h.p.attrs({ role: "status", ...sx(styles.status) }).children(

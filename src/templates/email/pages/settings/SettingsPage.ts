@@ -235,7 +235,7 @@ const Signatures = (h: Html.H<SettingsPageMessage>, s: Settings) => [
 		children: [FormField(h, { id: "default-signature", label: "Signature", group: true }, (field) => RadioGroup(h, {
 			id: "default-signature", value: s.defaultSignature ?? "none", field,
 			options: [...s.signatures.map((x) => ({ value: x.id, label: x.name || "Untitled" })), { value: "none", label: "None" }],
-			onPick: (id) => SettingsPageMessage.PickedDefaultSignature({ id }),
+			onChange: (id) => SettingsPageMessage.PickedDefaultSignature({ id }),
 		}))],
 	}),
 ]
@@ -280,9 +280,9 @@ const Vacation = (h: Html.H<SettingsPageMessage>, s: Settings, today: string) =>
 			aside: [Switch(h, { checked: v.on, ariaLabel: "Vacation reply", onToggle: (on) => SettingsPageMessage.ToggledVacation({ on }) })],
 			children: [h.div.attrs(sx(styles.fields)).children(
 				h.div.attrs(sx(styles.pair)).children(
-					DatePicker(h, { key: "start", props: { label: "First day", value: v.start as never, today: today as never, id: "vacation-start", clearable: false }, onEmit: { Picked: ({ value }) => SettingsPageMessage.PickedVacationStart({ value }) } }),
+					DatePicker(h, { key: "start", props: { label: "First day", value: v.start as never, today: today as never, id: "vacation-start", clearable: false }, onEmit: { RequestedChange: ({ value }) => SettingsPageMessage.PickedVacationStart({ value }) } }),
 					DatePicker(h, { key: "end", props: { label: "Last day", value: v.end as never, today: today as never, id: "vacation-end", min: v.start as never, description: "Leave it empty to reply until you turn it off.",
-						...(v.end !== null && v.end < v.start ? { error: "The last day is before the first day." } : {}) }, onEmit: { Picked: ({ value }) => SettingsPageMessage.PickedVacationEnd({ value }) } }),
+						...(v.end !== null && v.end < v.start ? { error: "The last day is before the first day." } : {}) }, onEmit: { RequestedChange: ({ value }) => SettingsPageMessage.PickedVacationEnd({ value }) } }),
 				),
 				FormField(h, { id: "vacation-subject", label: "Subject" }, (attrs) =>
 					Input(h).attrs(attrs).value(v.subject).on("input", ({ value }) => SettingsPageMessage.EditedVacation({ field: "subject", value }))),

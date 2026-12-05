@@ -14,5 +14,5 @@ export const NewAgent = (h: Html.H<typeof Message.Type>, outcome: Outcome | null
 			suggestions: [{ id: "night-shift", name: "Night Shift", job: "Works overnight and preps your morning digest.", persona: { shape: "hexagon", color: "orange" } }],
 			outcome,
 		},
-		onEmit: { Submitted: ({ name, persona, job }) => Message.SubmittedAgent({ name, persona, ...(job === undefined ? {} : { job }) }) },
+		onEmit: { RequestedSubmit: ({ name, persona, job }) => Message.SubmittedAgent({ name, persona, ...(job === undefined ? {} : { job }) }) },
 	})

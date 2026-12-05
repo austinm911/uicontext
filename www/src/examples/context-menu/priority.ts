@@ -64,7 +64,7 @@ export const BoardCards = Html.component({
 			entries: [
 				{ _tag: "Radio", group: "priority", label: "Priority", value: target?.priority ?? null, options: priorities },
 			],
-			onSelect: (event, issue) => (event._tag === "PickedRadio" ? Message.SetPriority({ issue, priority: event.value }) : undefined),
+			onSelect: (event, issue) => (event._tag === "RequestedPickRadio" ? Message.SetPriority({ issue, priority: event.value }) : undefined),
 			view: (area) =>
 				h.div.attrs({ role: "list", "aria-label": "In progress", ...sx(styles.column) }).children(
 					model.issues.map((issue) =>

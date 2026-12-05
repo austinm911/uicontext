@@ -123,8 +123,8 @@ export const ComputerSection = Html.component({
 							{ id: "asleep", label: "Asleep" },
 							{ id: "offline", label: "Connection lost" },
 						],
-						selected: scene,
-						onSelect: (id) => Message.ChoseScene({ scene: id as Scene }),
+						current: scene,
+						onCurrentChange: (id) => Message.ChoseScene({ scene: id as Scene }),
 					}),
 				),
 				h.div.attrs(sx(gallery.column)).children(

@@ -202,7 +202,7 @@ export const SearchModalNoDeps = Html.component({
 			Menu(h, {
 				key: group,
 				props: { label, emphasis: "ghost", size: "sm", entries: [{ _tag: "Radio", group, value, options }] satisfies ReadonlyArray<MenuEntry> },
-				onEmit: { Picked: () => undefined, Toggled: () => undefined, PickedRadio: ({ group, value }) => SearchModalMessage.PickedFilter({ group, value }) },
+				onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ group, value }) => SearchModalMessage.PickedFilter({ group, value }) },
 			})
 		const teamspace = workspace?.teamspaces.find((t) => t.id === filters.teamspace)
 		const typeLabels: Record<string, string> = { page: "Pages", wiki: "Wiki pages", database: "Databases" }

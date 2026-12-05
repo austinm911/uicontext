@@ -76,10 +76,10 @@ export const AskAgent = Html.component({
 				},
 				onEmit: {
 					// `mentions` lists who the message names, to notify them or start the agent
-					Sent: ({ text, files, request }) =>
+					RequestedSend: ({ text, files, request }) =>
 						Message.SentMessage({ text, files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })), request }),
-					Attached: () => undefined,
-					RequestedStop: () => Message.RequestedStopScout(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+					RequestedAttach: () => undefined,
+					RequestedStop: () => Message.RequestedStopScout(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 				},
 			}),
 		),

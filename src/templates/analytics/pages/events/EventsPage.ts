@@ -25,8 +25,8 @@ import { AnalyticsLive } from "../../services/Analytics.ts"
 // occurrences. A day on the chart or a row of a breakdown narrows every report to it.
 
 export const EventsPageEvents = UiSchema.TaggedEnum({
-	DrilledToDay: { date: Schema.String },
-	DrilledToValue: { dimension: Dimension, value: Schema.String },
+	RequestedDrillToDay: { date: Schema.String },
+	RequestedDrillToValue: { dimension: Dimension, value: Schema.String },
 })
 
 const EventsPageMessage = UiSchema.TaggedEnum({
@@ -110,8 +110,8 @@ export const EventsPageNoDeps = Html.component({
 	subscriptions: ($) => [EventsAgent($)],
 	update: {
 		SearchedEvents: ($, { query }) => $.evolve({ query }),
-		SelectedDay: ($, { x }) => $.emit(EventsPageEvents.DrilledToDay({ date: typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10) })),
-		ClickedBreakdown: ($, { dimension, value }) => $.emit(EventsPageEvents.DrilledToValue({ dimension, value })),
+		SelectedDay: ($, { x }) => $.emit(EventsPageEvents.RequestedDrillToDay({ date: typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10) })),
+		ClickedBreakdown: ($, { dimension, value }) => $.emit(EventsPageEvents.RequestedDrillToValue({ dimension, value })),
 	},
 	view: (h, model) => {
 		const { compare, range } = h.props
@@ -161,7 +161,7 @@ export const EventsPageNoDeps = Html.component({
 									{ id: "count", label: "This period", points: value.days.map((d) => ({ x: d.date, y: d.count })) },
 									...(compare && !single ? [{ id: "previous", label: "Period before", color: "quiet" as const, points: value.days.map((d) => ({ x: d.date, y: d.previous })) }] : []),
 								],
-							}, onEmit: { Highlighted: () => undefined, Selected: ({ x }) => EventsPageMessage.SelectedDay({ x }), Toggled: () => undefined, RequestedRetry: () => undefined } }),
+							}, onEmit: { Highlighted: () => undefined, RequestedSelect: ({ x }) => EventsPageMessage.SelectedDay({ x }), RequestedToggle: () => undefined, RequestedRetry: () => undefined } }),
 						),
 						h.section.attrs({ "aria-label": "Breakdown", ...sx(styles.card, styles.breakdowns) }).children(value.breakdown.map((b) => h.div.key(b.dimension).attrs(sx(styles.breakdown)).children(
 							h.h3.attrs(sx(styles.breakdownTitle)).children(`By ${dimensionLabel(b.dimension).toLowerCase()}`),

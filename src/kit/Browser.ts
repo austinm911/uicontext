@@ -12,8 +12,8 @@ import { choice, color, corner, density, font, motion, space, stroke } from "../
 // The caller owns the tabs: a press asks (`onSelect`, `onClose`, `onBack`...) and the app answers by
 // passing the new tabs. Leave a handler out and its control is hidden or disabled.
 //
-//   BrowserPanel(h, { label: "Accounts' browser", tabs, active: "remit",
-//     onSelect: (id) => Msg.PickedTab({ id }), onClose: (id) => Msg.ClosedTab({ id }),
+//   BrowserPanel(h, { label: "Accounts' browser", tabs, current: "remit",
+//     onCurrentChange: (id) => Msg.PickedTab({ id }), onClose: (id) => Msg.ClosedTab({ id }),
 //     children: Page(h, page) })
 
 export const SiteTone = ["gray", "red", "orange", "yellow", "green", "blue", "indigo", "purple"] as const
@@ -35,8 +35,8 @@ export interface BrowserPanelOptions<M, C extends View.Children<M>> {
 	readonly label: string
 	readonly tabs: ReadonlyArray<BrowserTab>
 	/** the shown tab's id */
-	readonly active: string | undefined
-	readonly onSelect?: (id: string) => M
+	readonly current: string | undefined
+	readonly onCurrentChange?: (id: string) => M
 	readonly onClose?: (id: string) => M
 	readonly onNew?: M
 	readonly onBack?: M
@@ -129,7 +129,7 @@ export const splitAddress = (url: string) => {
 
 /** An agent's browser: tabs, navigation, the address, and the page. */
 export const BrowserPanel = <M, C extends View.Children<M>>(h: Html.H<M>, options: BrowserPanelOptions<M, C>) => {
-	const active = options.tabs.find((tab) => tab.id === options.active) ?? options.tabs[0]
+	const active = options.tabs.find((tab) => tab.id === options.current) ?? options.tabs[0]
 	const address = active === undefined ? undefined : splitAddress(active.url)
 	const nav = (name: "back" | "forward" | "reload", label: string, message: M | undefined, enabled: boolean) =>
 		h.button.key(name).attrs({ type: "button", "aria-label": label, title: label, ...sx(styles.iconButton) })
@@ -146,7 +146,7 @@ export const BrowserPanel = <M, C extends View.Children<M>>(h: Html.H<M>, option
 						.children((tab.mark?.letter ?? splitAddress(tab.url).host.charAt(0)).toUpperCase())
 				return h.div.key(tab.id).attrs(sx(styles.tab, on && styles.tabOn)).children(
 					h.button.attrs({ type: "button", "aria-current": on ? "true" : undefined, title: tab.title, ...sx(styles.tabButton) })
-						.on("click", () => options.onSelect?.(tab.id))
+						.on("click", () => options.onCurrentChange?.(tab.id))
 						.children(mark, h.span.attrs(sx(styles.tabTitle)).children(tab.title)),
 					options.onClose !== undefined && h.button.attrs({ type: "button", "aria-label": `Close ${tab.title}`, title: "Close tab", ...sx(styles.iconButton, styles.close) })
 						.on("click", options.onClose(tab.id))

@@ -157,7 +157,7 @@ export const ScheduledPageNoDeps = Html.component({
 					DialogBody(h, [ScheduleForm(h, {
 						key: "new",
 						props: { saving: model.saving, error: model.error, timeZone, today: now.slice(0, 10) },
-						onEmit: { Submitted: ({ draft }) => ScheduledPageMessage.SubmittedScheduleForm({ draft }), Cancelled: () => ScheduledPageMessage.CancelledScheduleForm() },
+						onEmit: { RequestedSubmit: ({ draft }) => ScheduledPageMessage.SubmittedScheduleForm({ draft }), RequestedCancel: () => ScheduledPageMessage.CancelledScheduleForm() },
 					})]),
 				] : [],
 			}),

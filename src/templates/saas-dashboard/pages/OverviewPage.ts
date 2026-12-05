@@ -43,9 +43,9 @@ const retentionTrend = (days: ReadonlyArray<{ readonly mrr: number; readonly new
 
 export const OverviewPageEvents = UiSchema.TaggedEnum({
 	/** show this account in the side panel */
-	Selected: { id: Schema.String },
+	RequestedSelect: { id: Schema.String },
 	/** report on another period */
-	PickedRange: { range: DateRange },
+	RequestedPickRange: { range: DateRange },
 })
 
 const SortKey = Schema.Literals(["name", "plan", "mrr", "health", "lastActive"])
@@ -175,7 +175,7 @@ export const OverviewPageNoDeps = Html.component({
 	init: () => ({ sort: "mrr", descending: true, retrying: false }),
 	subscriptions: ($) => [OverviewAgent($)],
 	update: {
-		ClickedCustomer: ($, { id }) => $.emit(OverviewPageEvents.Selected({ id })),
+		ClickedCustomer: ($, { id }) => $.emit(OverviewPageEvents.RequestedSelect({ id })),
 		ClickedSort: ($, { key }) => $.evolve({ sort: key, descending: $.model.sort === key ? !$.model.descending : key !== "name" && key !== "plan" }),
 		ClickedRetryAll: ($) => {
 			if ($.model.retrying || !AsyncResult.isSuccess($.queries.overview)) return $.model
@@ -189,7 +189,7 @@ export const OverviewPageNoDeps = Html.component({
 				variant: failed.length === 0 ? "success" : recovered === 0 ? "danger" : "neutral",
 				...(failed.length === 0 ? {} : { description: failed.join(" ") }),
 			})),
-		PickedRange: ($, { range }) => $.emit(OverviewPageEvents.PickedRange({ range })),
+		PickedRange: ($, { range }) => $.emit(OverviewPageEvents.RequestedPickRange({ range })),
 	},
 	view: (h, model) => {
 		const { range, today, now, selected } = h.props
@@ -244,7 +244,7 @@ export const OverviewPageNoDeps = Html.component({
 						key: "period",
 						props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: "en-US",
 							presets: ["last-7", "last-30", "this-month", "last-month", "this-quarter"] },
-						onEmit: { Picked: ({ value }) => OverviewPageMessage.PickedRange({ range: value }) },
+						onEmit: { RequestedChange: ({ value }) => OverviewPageMessage.PickedRange({ range: value }) },
 					}),
 				),
 				h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading || refreshing ? "true" : undefined, ...sx(styles.stats) }).children(

@@ -155,9 +155,9 @@ export const SavedPageNoDeps = Html.component({
 								],
 							},
 							onEmit: {
-								Picked: ({ value }) => value === "unsave" ? SavedPageMessage.ClickedUnsave({ message: x.message.id }) : SavedPageMessage.PickedReminderMenu({ message: x.message.id, value }),
-								Toggled: () => undefined,
-								PickedRadio: () => undefined,
+								RequestedPick: ({ value }) => value === "unsave" ? SavedPageMessage.ClickedUnsave({ message: x.message.id }) : SavedPageMessage.PickedReminderMenu({ message: x.message.id, value }),
+								RequestedToggle: () => undefined,
+								RequestedPickRadio: () => undefined,
 							},
 						}),
 					)

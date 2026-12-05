@@ -51,7 +51,7 @@ export const TaskFilters = Html.component({
 					{ value: "done", label: "Done" },
 					{ value: "archived", label: "Archived", disabled: true },
 				],
-				onSelect: (filter) => Message.SelectedFilter({ filter }),
+				onChange: (filter) => Message.SelectedFilter({ filter }),
 				panel: (filter) => {
 					const rows = shown(filter)
 					return rows.length === 0

@@ -14,5 +14,5 @@ export const Editor = (h: Html.H<typeof Message.Type>, event: ScheduleEvent, now
 	EventEditor(h, {
 		key: event.id,
 		props: { initial: event, isNew: false, open: true, now },
-		onEmit: { Saved: ({ event: saved }) => Message.SavedEvent({ event: saved }), RequestedClose: () => Message.ClosedEditor(), RequestedDelete: () => undefined },
+		onEmit: { RequestedSave: ({ event: saved }) => Message.SavedEvent({ event: saved }), RequestedClose: () => Message.ClosedEditor(), RequestedDelete: () => undefined },
 	})

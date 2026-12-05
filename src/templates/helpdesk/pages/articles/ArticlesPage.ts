@@ -108,7 +108,7 @@ export const ArticlesPageNoDeps = Html.component({
 					),
 					h.div.attrs(sx(styles.tools)).children(
 						SegmentedControl(h, { label: "Show", size: "sm", value: model.filter, options: [{ value: "all", label: "All" }, { value: "published", label: "Live" }, { value: "draft", label: "Drafts" }],
-							onPick: (filter) => ArticlesPageMessage.PickedFilter({ filter }) }),
+							onChange: (filter) => ArticlesPageMessage.PickedFilter({ filter }) }),
 						h.div.attrs(sx(directory.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search articles", placeholder: "Search articles…", autocomplete: "off" })
 							.value(model.query).on("input", ({ value }) => ArticlesPageMessage.SearchedArticles({ query: value }))),
 					),

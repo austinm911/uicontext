@@ -23,7 +23,7 @@ import { color, corner, density, elevation, font, icon, space, stroke } from "./
 //       { _tag: "Separator" },
 //       { _tag: "Item", value: "delete", label: "Delete", tone: "danger" },
 //     ] },
-//     onEmit: { Picked: ({ value }) => ..., Toggled: ({ value, checked }) => ..., PickedRadio: ({ group, value }) => ... },
+//     onEmit: { RequestedPick: ({ value }) => ..., RequestedToggle: ({ value, checked }) => ..., RequestedPickRadio: ({ group, value }) => ... },
 //   })
 //
 // Values name items across the whole menu, submenus included, so each is used once.
@@ -113,11 +113,11 @@ export const MenuMessage = UiSchema.TaggedEnum({
 
 export const MenuEvents = UiSchema.TaggedEnum({
 	/** an action was picked */
-	Picked: { value: Schema.String },
+	RequestedPick: { value: Schema.String },
 	/** a checkbox item asks for `checked` */
-	Toggled: { value: Schema.String, checked: Schema.Boolean },
+	RequestedToggle: { value: Schema.String, checked: Schema.Boolean },
 	/** a radio item asks for `value` in its group */
-	PickedRadio: { group: Schema.String, value: Schema.String },
+	RequestedPickRadio: { group: Schema.String, value: Schema.String },
 })
 
 // A radio option's value in the kit's list: its group and its value, so two groups can share values.
@@ -153,17 +153,17 @@ export const eventOf = (
 	for (const entry of entries) {
 		switch (entry._tag) {
 			case "Item":
-				if (entry.value === value && entry.disabled !== true) return MenuEvents.Picked({ value })
+				if (entry.value === value && entry.disabled !== true) return MenuEvents.RequestedPick({ value })
 				break
 			case "Checkbox":
 				if (entry.value === value && entry.disabled !== true) {
-					return MenuEvents.Toggled({ value, checked: checked ?? !entry.checked })
+					return MenuEvents.RequestedToggle({ value, checked: checked ?? !entry.checked })
 				}
 				break
 			case "Radio": {
 				const option = entry.options.find((o) => radioValue(entry.group, o.value) === value)
 				if (option !== undefined && option.disabled !== true) {
-					return option.value === entry.value ? undefined : MenuEvents.PickedRadio({ group: entry.group, value: option.value })
+					return option.value === entry.value ? undefined : MenuEvents.RequestedPickRadio({ group: entry.group, value: option.value })
 				}
 				break
 			}
@@ -465,7 +465,7 @@ export const Menu = Html.component({
 			const event = eventOf($.props.entries, value, checked)
 			if (event === undefined) return $.model
 			// an action closes every menu; a checkbox or a radio item leaves them open to pick again
-			return event._tag === "Picked" ? $.evolve({ open: false, submenu: null }).emit(event) : $.emit(event)
+			return event._tag === "RequestedPick" ? $.evolve({ open: false, submenu: null }).emit(event) : $.emit(event)
 		},
 	},
 	view: (h, model) => {

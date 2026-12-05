@@ -35,7 +35,7 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 
 export const NewWorkspaceEvents = UiSchema.TaggedEnum({
 	/** the workspace exists and its agent has started */
-	Created: { id: Schema.String },
+	RequestedCreate: { id: Schema.String },
 	RequestedCancel: {},
 })
 
@@ -176,7 +176,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			}))
 		},
 		ClickedCancel: ($) => $.emit(NewWorkspaceEvents.RequestedCancel()),
-		SucceededCreateWorkspace: ($, { id }) => $.evolve({ creating: false, task: "" }).emit(NewWorkspaceEvents.Created({ id })),
+		SucceededCreateWorkspace: ($, { id }) => $.evolve({ creating: false, task: "" }).emit(NewWorkspaceEvents.RequestedCreate({ id })),
 		FailedCreateWorkspace: ($, { reason }) => $.evolve({ creating: false, error: reason }),
 	},
 	view: (h, model) => {

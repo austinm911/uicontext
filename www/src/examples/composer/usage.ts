@@ -11,10 +11,10 @@ export const MessageBox = (h: Html.H<typeof Message.Type>, outcome: Outcome | nu
 	Composer(h, {
 		props: { label: "Message Scout", placeholder: "Ask anything…", outcome },
 		onEmit: {
-			Sent: ({ text, request }) => Message.SentMessage({ text, request }),
-			Attached: () => undefined,
+			RequestedSend: ({ text, request }) => Message.SentMessage({ text, request }),
+			RequestedAttach: () => undefined,
 			RequestedStop: () => undefined,
-			RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-			Drafted: () => undefined,
+			RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+			RequestedDraft: () => undefined,
 		},
 	})

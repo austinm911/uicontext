@@ -89,7 +89,7 @@ type StepPickerMessage = typeof StepPickerMessage.Type
 
 export const StepPickerEvents = UiSchema.TaggedEnum({
 	/** the person chose what the step does */
-	Picked: { app: Schema.String, event: Schema.String },
+	RequestedChange: { app: Schema.String, event: Schema.String },
 	/** Escape with nothing left to clear: close the picker */
 	RequestedClose: {},
 })
@@ -403,7 +403,7 @@ const kindGlyph: Record<StepPickerEventKind, string> = { trigger: "⚡", action:
  * Choose what a workflow step does: its app and its trigger, action or search.
  *
  *   StepPicker(h, { props: { apps, for: "action", recent: ["chat"] },
- *     onEmit: { Picked: ({ app, event }) => Msg.PickedStep({ app, event }), RequestedClose: () => Msg.ClosedPicker() } })
+ *     onEmit: { RequestedChange: ({ app, event }) => Msg.PickedStep({ app, event }), RequestedClose: () => Msg.ClosedPicker() } })
  */
 export const StepPicker = Html.component({
 	name: "StepPicker",
@@ -420,13 +420,13 @@ export const StepPicker = Html.component({
 			const events = eventsOf(p, app).filter((e) => e.disabled === undefined)
 			// one thing to do: pick it, rather than show a list of one
 			if (eventsOf(p, app).length === 1 && events.length === 1) {
-				return $.emit(StepPickerEvents.Picked({ app: app.id, event: events[0]!.id }))
+				return $.emit(StepPickerEvents.RequestedChange({ app: app.id, event: events[0]!.id }))
 			}
 			return $.evolve({ app: app.id, query: "", active: null }).run(HtmlCommand.focus(SearchRef, silent))
 		}
 		const choose = (o: Option | undefined) => {
 			if (o === undefined || o.disabled !== undefined) return $.model
-			return o.event === undefined ? openApp(o.app) : $.emit(StepPickerEvents.Picked({ app: o.app.id, event: o.event.id }))
+			return o.event === undefined ? openApp(o.app) : $.emit(StepPickerEvents.RequestedChange({ app: o.app.id, event: o.event.id }))
 		}
 		const move = (by: number) => {
 			const enabled = enabledOf($.model, p)

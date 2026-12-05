@@ -100,7 +100,7 @@ const AssistantPanelMessage = UiSchema.TaggedEnum({
 
 export const AssistantPanelEvents = UiSchema.TaggedEnum({
 	RequestedMode: { mode: AssistantMode },
-	Sent: { text: Schema.String, mode: AssistantMode, mentions: Schema.Array(Actor) },
+	RequestedSend: { text: Schema.String, mode: AssistantMode, mentions: Schema.Array(Actor) },
 	RequestedStop: {},
 	RequestedAccept: { change: Schema.String, request: Schema.String },
 	RequestedUndo: { change: Schema.String, request: Schema.String },
@@ -324,7 +324,7 @@ export const AssistantPanel = Html.component({
 					? $.emit(AssistantPanelEvents.RequestedMode({ mode: message.mode }))
 					: model
 			case "SentComposer":
-				return $.emit(AssistantPanelEvents.Sent({ text: message.text, mode: props.mode, mentions: message.mentions }))
+				return $.emit(AssistantPanelEvents.RequestedSend({ text: message.text, mode: props.mode, mentions: message.mentions }))
 			case "RequestedStopComposer":
 				return props.running === true ? $.emit(AssistantPanelEvents.RequestedStop()) : model
 			case "ClickedAccept":
@@ -385,7 +385,7 @@ export const AssistantPanel = Html.component({
 									kind: change.change.kind ?? "text",
 									context: 1,
 									stale: status !== "proposed",
-								}, onEmit: { Decided: () => undefined, DecidedAll: () => undefined, RequestedComment: () => undefined, OpenedComment: () => undefined } })
+								}, onEmit: { RequestedDecide: () => undefined, RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined } })
 							: allowed
 								// the chip's ✕ turns the suggestion down, as Dismiss would; ? shows the reason
 								? Suggest(h, { key: change.id, props: {
@@ -399,7 +399,7 @@ export const AssistantPanel = Html.component({
 									source: props.agent.name,
 								}, onEmit: {
 									RequestedDismiss: () => AssistantPanelMessage.ClickedDismiss({ change: change.id }),
-									RequestedAccept: () => undefined, RequestedUndo: () => undefined, OpenedWhy: () => undefined, RequestedAction: () => undefined,
+									RequestedAccept: () => undefined, RequestedUndo: () => undefined, RequestedOpenWhy: () => undefined, RequestedAction: () => undefined,
 								} })
 								// someone who can't apply changes reads the proposal, with nothing to press
 								: h.div.attrs(sx(styles.valueRow)).children(
@@ -431,7 +431,7 @@ export const AssistantPanel = Html.component({
 					size: "sm",
 					value: props.mode,
 					options: [{ value: "ask", label: "Ask" }, { value: "build", label: "Build" }],
-					onPick: (mode) => AssistantPanelMessage.PickedMode({ mode }),
+					onChange: (mode) => AssistantPanelMessage.PickedMode({ mode }),
 				}),
 			),
 			h.div.attrs(sx(styles.scroll)).children(ConversationViewport(h, {
@@ -478,9 +478,9 @@ export const AssistantPanel = Html.component({
 					...(props.mentionables === undefined ? {} : { mentionables: props.mentionables }),
 				},
 				onEmit: {
-					Sent: ({ text, mentions }) => AssistantPanelMessage.SentComposer({ text, mentions: mentions ?? [] }),
-					Attached: () => undefined,
-					RequestedStop: () => AssistantPanelMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+					RequestedSend: ({ text, mentions }) => AssistantPanelMessage.SentComposer({ text, mentions: mentions ?? [] }),
+					RequestedAttach: () => undefined,
+					RequestedStop: () => AssistantPanelMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 				},
 			})),
 		)

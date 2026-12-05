@@ -82,7 +82,7 @@ export const ContactImport = Html.component({ name: "ContactImport", model: Mode
 						accept: { types: [".csv", "text/csv"], typeLabel: "CSV", typeNoun: "a CSV file", maxSize: 5 * 1024 * 1024, maxFiles: 1 },
 					},
 					onEmit: {
-						Picked: ({ files }) => (files[0] === undefined ? undefined : Message.PickedCsv({ file: files[0] })),
+						RequestedPick: ({ files }) => (files[0] === undefined ? undefined : Message.PickedCsv({ file: files[0] })),
 						Refused: () => undefined,
 					},
 				}),

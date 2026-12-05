@@ -999,9 +999,9 @@ export const PaneSwitcher = <M>(
 		/** the panes to pick from, each with an optional badge: "3" */
 		readonly panes: ReadonlyArray<{ readonly id: string; readonly label: string; readonly badge?: string }>
 		/** the id of the pane showing */
-		readonly selected: string
+		readonly current: string
 		/** the message for picking a pane */
-		readonly onSelect: (id: string) => M
+		readonly onCurrentChange: (id: string) => M
 	},
 ) =>
 	h.div.attrs({ role: "group", "aria-label": options.label, ...sx(switchStyles.group) }).children(
@@ -1010,10 +1010,10 @@ export const PaneSwitcher = <M>(
 				.key(pane.id)
 				.attrs({
 					type: "button",
-					"aria-pressed": pane.id === options.selected ? "true" : "false",
-					...sx(switchStyles.button, pane.id === options.selected && switchStyles.on),
+					"aria-pressed": pane.id === options.current ? "true" : "false",
+					...sx(switchStyles.button, pane.id === options.current && switchStyles.on),
 				})
-				.on("click", options.onSelect(pane.id))
+				.on("click", options.onCurrentChange(pane.id))
 				.children(pane.label, pane.badge !== undefined && h.span.attrs(sx(switchStyles.badge)).children(pane.badge)),
 		),
 	)

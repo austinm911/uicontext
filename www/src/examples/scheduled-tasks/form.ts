@@ -33,7 +33,7 @@ export const NewSchedule = Html.component({
 		ScheduleForm(h, {
 			key: `form-${model.round}`,
 			props: { initial: { title: "Weekly pipeline review" }, timeZone: "America/New_York", today: "2026-12-03" },
-			onEmit: { Submitted: ({ draft }) => Message.Submitted({ draft }), Cancelled: () => Message.Cancelled() },
+			onEmit: { RequestedSubmit: ({ draft }) => Message.Submitted({ draft }), RequestedCancel: () => Message.Cancelled() },
 		}),
 		model.saved !== null && h.p.attrs({ role: "status", ...sx(styles.done) }).children(model.saved),
 	),

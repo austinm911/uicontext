@@ -41,7 +41,7 @@ export const FaqPreview = Html.component({ name: "FaqPreview", model: Schema.Str
 			lede: "The short answers. The docs have the long ones.",
 			items: faq,
 			open,
-			onToggle: (open) => FaqMessage.ToggledFaq({ open }),
+			onOpenChange: (open) => FaqMessage.ToggledFaq({ open }),
 			contact: { label: "Ask us anything else", href: "#contact" },
 		}),
 })

@@ -62,7 +62,7 @@ export const SummaryRecovery = Html.component({
 					RequestedGenerate: () => undefined,
 					RequestedRegenerate: () => Message.RequestedThreadSummary(),
 					RequestedStop: () => undefined,
-					OpenedSource: () => undefined,
+					RequestedOpenSource: () => undefined,
 				},
 			}),
 			Summary(h, {
@@ -88,7 +88,7 @@ export const SummaryRecovery = Html.component({
 					RequestedGenerate: () => undefined,
 					RequestedRegenerate: () => Message.RequestedMeetingSummary(),
 					RequestedStop: () => undefined,
-					OpenedSource: () => undefined,
+					RequestedOpenSource: () => undefined,
 				},
 			}),
 		),

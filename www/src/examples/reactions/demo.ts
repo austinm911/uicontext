@@ -42,7 +42,7 @@ export const ShipReactions = Html.component({
 			Reactions(h, {
 				reactions,
 				onToggle: (emoji, on) => Message.ToggledReaction({ emoji, on }),
-				picker: { id: "ship-reactions", open: picker, onToggle: (open) => Message.ToggledReactionPicker({ open }) },
+				picker: { id: "ship-reactions", open: picker, onOpenChange: (open) => Message.ToggledReactionPicker({ open }) },
 			}),
 		),
 })

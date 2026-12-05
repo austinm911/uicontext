@@ -371,7 +371,7 @@ export const AgentStudioNoDeps = Html.component({
 				children: [model.newOpen && NewWorkspace(h, {
 					key: `new:${model.newCount}`,
 					props: { autoFocus: true, cancellable: true, agentId: "agent-studio-new-workspace-dialog", ...(model.newRepo === null ? {} : { initialRepo: model.newRepo }) },
-					onEmit: { Created: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
+					onEmit: { RequestedCreate: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
 				})],
 			}),
 			(model.notice !== null || archivedTitle !== null) && h.div.attrs({ role: "status", ...sx(styles.notice) }).children(

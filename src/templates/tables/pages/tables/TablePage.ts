@@ -362,7 +362,7 @@ export const TablePageNoDeps = Html.component({
 					count: { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => TablePageMessage.RequestedView({ view }),
-					SelectedView: ({ view }) => TablePageMessage.SelectedView({ view }),
+					RequestedSelectView: ({ view }) => TablePageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => TablePageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => TablePageMessage.RequestedDeleteView({ view }),
 					// a rename saves the view under its new name, as it was saved

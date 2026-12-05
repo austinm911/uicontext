@@ -19,7 +19,7 @@ export const BrowserPreview = <M>(h: Html.H<M>, o: { readonly workspace: Workspa
 	return BrowserPanel(h, {
 		label: "Dev server preview",
 		tabs: [{ id: "dev", title: preview.title, url: preview.url, mark: { letter: "F", tone: "indigo" } }],
-		active: "dev",
+		current: "dev",
 		children: [h.img.attrs({ src: preview.image, alt: `${preview.title} on ${preview.url}`, ...sx(styles.page) })],
 	})
 }

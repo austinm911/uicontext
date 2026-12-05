@@ -35,7 +35,7 @@ describe("K-SUMMARY", () => {
 		await story(done, (s) => {
 			s.send(SummaryMessage.ClickedRegenerate()).emitted(SummaryEvents.RequestedRegenerate({ id: "discussion" }))
 			s.send(SummaryMessage.ClickedGenerate())
-			s.send(SummaryMessage.ClickedSource({ id: "c2" })).emitted(SummaryEvents.OpenedSource({ id: "discussion", source: "c2" }))
+			s.send(SummaryMessage.ClickedSource({ id: "c2" })).emitted(SummaryEvents.RequestedOpenSource({ id: "discussion", source: "c2" }))
 			s.send(SummaryMessage.ClickedSource({ id: "nope" }))
 			s.send(SummaryMessage.ToggledExpanded())
 			expect(s.model.expanded).toBe(true)
@@ -119,7 +119,7 @@ const Page = Html.component({
 					RequestedGenerate: () => PageMessage.Requested(),
 					RequestedRegenerate: () => PageMessage.Requested(),
 					RequestedStop: () => PageMessage.Stopped(),
-					OpenedSource: () => undefined,
+					RequestedOpenSource: () => undefined,
 				},
 			}),
 		),

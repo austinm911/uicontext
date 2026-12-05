@@ -15,9 +15,9 @@ export const Frame = (h: Html.H<typeof Message.Type>, agentOpen: boolean, sideba
 		props: { label: "Workspace", panelOpen: agentOpen, panelLabel: "Agent", sidebarWidth },
 		onEmit: {
 			RequestedClosePanel: () => Message.RequestedCloseAgent(),
-			ResizedSidebar: ({ width }) => Message.SavedSidebarWidth({ width }),
-			ResizedPanel: () => undefined,
-			ToggledSidebar: ({ collapsed }) => Message.ToggledSidebar({ collapsed }),
+			RequestedResizeSidebar: ({ width }) => Message.SavedSidebarWidth({ width }),
+			RequestedResizePanel: () => undefined,
+			RequestedToggleSidebar: ({ collapsed }) => Message.ToggledSidebar({ collapsed }),
 		},
 		slots: {
 			sidebar: h.nav.children("Inbox, Projects, Teams"),

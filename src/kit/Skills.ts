@@ -686,8 +686,8 @@ export const SkillLibrary = Html.component({
 					PaneSwitcher(h, {
 						label: "Scope",
 						panes: (p.scopes ?? []).map((s) => ({ id: s.id, label: s.label })),
-						selected: p.scope ?? p.scopes?.[0]?.id ?? "",
-						onSelect: (scope) => SkillLibraryMessage.ChoseScope({ scope }),
+						current: p.scope ?? p.scopes?.[0]?.id ?? "",
+						onCurrentChange: (scope) => SkillLibraryMessage.ChoseScope({ scope }),
 					}),
 				),
 			refusalOf(p.outcome) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),

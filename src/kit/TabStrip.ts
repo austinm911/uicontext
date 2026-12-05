@@ -465,7 +465,7 @@ export const TabStrip = Html.component({
 							align: "end",
 							entries: tabs.map((tab) => ({ _tag: "Item" as const, value: tab.id, label: tab.id === current ? `${tab.label} (open)` : tab.label })),
 						},
-						onEmit: { Picked: ({ value }) => TabStripMessage.PickedAllTabsItem({ id: value }), Toggled: () => undefined, PickedRadio: () => undefined },
+						onEmit: { RequestedPick: ({ value }) => TabStripMessage.PickedAllTabsItem({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 					}),
 			),
 		)

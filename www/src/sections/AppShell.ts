@@ -307,8 +307,8 @@ export const AppShellSection = Html.component({
 					RequestedMove: ({ id, into, before }) => Message.RequestedNavMove({ id, into, before }),
 					RequestedAdd: ({ section }) => Message.RequestedNavAdd({ section }),
 					// a placement's link names the page whose children to load
-					Expanded: ({ link }) => Message.ExpandedItem({ id: link }),
-					Collapsed: () => undefined,
+					RequestedExpand: ({ link }) => Message.ExpandedItem({ id: link }),
+					RequestedCollapse: () => undefined,
 				},
 			})
 		if (h.props.example === "account-menu" || h.props.example === "nav") {
@@ -336,9 +336,9 @@ export const AppShellSection = Html.component({
 						props: { label: "Workspace", panelOpen: model.panel, panelLabel: "Agent", agentId: "gallery-shell" },
 						onEmit: {
 							RequestedClosePanel: () => Message.ClosedPanel(),
-							ToggledSidebar: () => undefined,
-							ResizedSidebar: () => undefined,
-							ResizedPanel: () => undefined,
+							RequestedToggleSidebar: () => undefined,
+							RequestedResizeSidebar: () => undefined,
+							RequestedResizePanel: () => undefined,
 						},
 						slots: {
 							sidebar: [

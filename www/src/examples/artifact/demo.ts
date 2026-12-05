@@ -39,7 +39,7 @@ export const AgentDeliverables = Html.component({
 					key: a.id,
 					props: { agentId: `artifact-demo:${a.id}`, id: a.id, kind: a.kind, title: a.title, detail: a.detail, origin: { label: "Session: checkout retries" }, actions: [{ id: "download", label: "Download" }] },
 					// no `href`: opening asks the app, which shows the viewer
-					onEmit: { Opened: ({ id }) => Message.OpenedArtifact({ id }), RequestedAction: () => undefined },
+					onEmit: { RequestedOpen: ({ id }) => Message.OpenedArtifact({ id }), RequestedAction: () => undefined },
 				})),
 			Sheet(h, {
 				open: shown !== undefined,
@@ -60,7 +60,7 @@ export const AgentDeliverables = Html.component({
 							actions: [{ id: "download", label: "Download" }],
 							attribution: { actor: forge },
 						},
-						onEmit: { RequestedAction: () => undefined, ChoseVersion: ({ version }) => Message.ChoseVersion({ version }) },
+						onEmit: { RequestedAction: () => undefined, RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }) },
 					}),
 				],
 			}),

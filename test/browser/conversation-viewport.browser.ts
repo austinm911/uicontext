@@ -45,7 +45,7 @@ const Host = Html.component({
 		}),
 		Composer(h, {
 			key: "composer", props: { label: "Write a reply" },
-			onEmit: (event) => event._tag === "Sent" ? Message.Sent({ text: event.text }) : undefined,
+			onEmit: (event) => event._tag === "RequestedSend" ? Message.Sent({ text: event.text }) : undefined,
 		}),
 		h.button.attr("type", "button").on("click", Message.Grew()).children("Grow stream"),
 	),

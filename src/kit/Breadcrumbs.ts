@@ -139,9 +139,9 @@ export const Breadcrumbs = Html.component({
 									entries: hidden.map((s) => ({ _tag: "Item", value: s.id, label: s.icon === undefined ? s.label : `${s.icon} ${s.label}` })),
 								},
 								onEmit: {
-									Picked: ({ value }) => BreadcrumbsMessage.ClickedStep({ id: value }),
-									Toggled: () => undefined,
-									PickedRadio: () => undefined,
+									RequestedPick: ({ value }) => BreadcrumbsMessage.ClickedStep({ id: value }),
+									RequestedToggle: () => undefined,
+									RequestedPickRadio: () => undefined,
 								},
 							}),
 						)

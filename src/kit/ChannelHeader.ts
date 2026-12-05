@@ -318,9 +318,9 @@ export const ChannelHeader = Html.component({
 							],
 						},
 						onEmit: {
-							Picked: ({ value }) => ChannelHeaderMessage.PickedNotifyMenu({ value }),
-							Toggled: ({ value, checked }) => ChannelHeaderMessage.ToggledNotifyMenu({ value, checked }),
-							PickedRadio: ({ group, value }) => ChannelHeaderMessage.PickedNotifyLevel({ group, value }),
+							RequestedPick: ({ value }) => ChannelHeaderMessage.PickedNotifyMenu({ value }),
+							RequestedToggle: ({ value, checked }) => ChannelHeaderMessage.ToggledNotifyMenu({ value, checked }),
+							RequestedPickRadio: ({ group, value }) => ChannelHeaderMessage.PickedNotifyLevel({ group, value }),
 						},
 					}),
 				),

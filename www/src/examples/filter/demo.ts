@@ -112,7 +112,7 @@ export const IssueViews = Html.component({
 				},
 				onEmit: {
 					RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
-					SelectedView: ({ view }) => Message.SelectedSavedView({ view }),
+					RequestedSelectView: ({ view }) => Message.SelectedSavedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => Message.RequestedSaveIssueView({ view, label, config }),
 					RequestedDeleteView: ({ view }) => Message.RequestedDeleteIssueView({ view }),
 					RequestedRenameView: ({ view, label }) => Message.RequestedRenameIssueView({ view, label }),

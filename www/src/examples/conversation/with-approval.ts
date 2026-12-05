@@ -54,7 +54,7 @@ export const ConversationWithApproval = Html.component({
 							timeZone: "UTC",
 							state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, actor: ada, at: "2026-12-01T09:43:00Z" },
 						},
-						onEmit: { Chose: ({ choice }) => Message.ChoseSend({ choice }) },
+						onEmit: { RequestedChoose: ({ choice }) => Message.ChoseSend({ choice }) },
 					}),
 			}),
 		),

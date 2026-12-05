@@ -13,7 +13,7 @@ import { iconStroke } from "./IconStroke.ts"
 // from a table or an API page:
 //
 //   TreeView(h, { props: { label: "Files", nodes, expanded: model.open, selected: model.file },
-//     onEmit: { RequestedExpanded: ({ expanded }) => Msg.Opened({ expanded }), Selected: ({ id }) => Msg.Picked({ id }) } })
+//     onEmit: { RequestedExpanded: ({ expanded }) => Msg.Opened({ expanded }), RequestedSelect: ({ id }) => Msg.Picked({ id }) } })
 //
 // The keys are a tree's: Up and Down move, Right opens a folder or steps into it, Left closes it or
 // steps out to its parent (both follow reading direction), Home and End jump, Enter or Space selects,
@@ -54,7 +54,7 @@ export const TreeViewEvents = UiSchema.TaggedEnum({
 	/** The open folders asked for: store them and pass them back as `expanded`. */
 	RequestedExpanded: { expanded: Schema.Array(Schema.String) },
 	/** A row was picked with a click, Enter or Space. */
-	Selected: { id: Schema.String },
+	RequestedSelect: { id: Schema.String },
 })
 
 export const TreeViewMessage = UiSchema.TaggedEnum({
@@ -240,7 +240,7 @@ export const TreeView = Html.component({
 			const node = $.props.nodes.find((n) => n.id === id)
 			if (node === undefined || node.disabled === true) return $.model
 			const row = visibleRows($.props.nodes, $.props.expanded).find((r) => r.node.id === id)
-			const step = $.evolve({ focus: id }).emit(TreeViewEvents.Selected({ id }))
+			const step = $.evolve({ focus: id }).emit(TreeViewEvents.RequestedSelect({ id }))
 			if (row === undefined || row.open === null) return step
 			return step.emit(TreeViewEvents.RequestedExpanded({ expanded: row.open ? $.props.expanded.filter((e) => e !== id) : [...$.props.expanded, id] }))
 		},
@@ -251,7 +251,7 @@ export const TreeView = Html.component({
 			let step = $.evolve({ typed: result.typed ?? "", focus: result.focus ?? $.model.focus })
 			if (result.focus !== undefined && result.focus !== id) step = step.run(HtmlCommand.focus(Row.at(result.focus), silent))
 			if (result.expanded !== undefined) step = step.emit(TreeViewEvents.RequestedExpanded({ expanded: result.expanded }))
-			if (result.select !== undefined) step = step.emit(TreeViewEvents.Selected({ id: result.select }))
+			if (result.select !== undefined) step = step.emit(TreeViewEvents.RequestedSelect({ id: result.select }))
 			return step
 		},
 	},

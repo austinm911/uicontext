@@ -57,13 +57,13 @@ export const IssueRows = Html.component({
 					Picker(h, {
 						key: `priority:${issue.id}`,
 						props: { agentId: `priority:${issue.id}`, name: "Priority", options: priorities, selected: issue.priority, empty: priorities[0]!, compact: true },
-						onEmit: { Picked: ({ value }) => Message.PickedPriority({ id: issue.id, value }) },
+						onEmit: { RequestedChange: ({ value }) => Message.PickedPriority({ id: issue.id, value }) },
 					}),
 					h.span.attrs(sx(styles.id)).children(issue.id),
 					Picker(h, {
 						key: `status:${issue.id}`,
 						props: { agentId: `status:${issue.id}`, name: "Status", options: statuses, selected: issue.status, empty: statuses[0]!, compact: true },
-						onEmit: { Picked: ({ value }) => Message.PickedStatus({ id: issue.id, value }) },
+						onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ id: issue.id, value }) },
 					}),
 					h.span.attrs(sx(styles.title)).children(issue.title),
 				)),

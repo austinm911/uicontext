@@ -268,7 +268,7 @@ export const CanvasViewportEvents = UiSchema.TaggedEnum({
 	MovedPointer: { x: Schema.Number, y: Schema.Number },
 	LeftPointer: {},
 	/** the camera settled after a pan or zoom */
-	MovedCamera: { camera: Camera },
+	RequestedMoveCamera: { camera: Camera },
 })
 type CanvasViewportEvents = typeof CanvasViewportEvents.Type
 type ViewportEvent = CanvasViewportEvents
@@ -663,7 +663,7 @@ const newShape = (props: CanvasViewportProps, kind: ShapeKind, id: string, b: Bo
 
 type Result = { readonly model: CanvasViewportModel; readonly events: ReadonlyArray<ViewportEvent>; readonly focusDraft?: boolean; readonly fadeTrail?: boolean }
 
-const settleCamera = (model: CanvasViewportModel, camera: Camera): Result => ({ model: { ...model, camera, pendingReveal: null }, events: [CanvasViewportEvents.MovedCamera({ camera })] })
+const settleCamera = (model: CanvasViewportModel, camera: Camera): Result => ({ model: { ...model, camera, pendingReveal: null }, events: [CanvasViewportEvents.RequestedMoveCamera({ camera })] })
 
 const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message: CanvasViewportMessage): Result => {
 	const m = model
@@ -732,7 +732,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 		return fitBounds(bounds, m.size, { maxZoom: target === "all" ? 1 : 8 })
 	}
 	const zoomCenter = (zoom: number) => zoomAt(m.camera, { x: m.size.w / 2, y: m.size.h / 2 }, zoom)
-	const moved = (camera: Camera): Result => ({ model: { ...m, camera, pendingReveal: null }, events: [CanvasViewportEvents.MovedCamera({ camera })] })
+	const moved = (camera: Camera): Result => ({ model: { ...m, camera, pendingReveal: null }, events: [CanvasViewportEvents.RequestedMoveCamera({ camera })] })
 
 	switch (message._tag) {
 		case "MeasuredViewport": {
@@ -744,13 +744,13 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 			const target = first && m.pendingReveal === null && !keep ? "all" : m.pendingReveal
 			if (target === null) return { model: next, events: [] }
 			const camera = fitTo(target.split(":")[0]!, next.size)
-			return camera === null ? { model: { ...next, pendingReveal: null }, events: [] } : { model: { ...next, camera, pendingReveal: target }, events: [CanvasViewportEvents.MovedCamera({ camera })] }
+			return camera === null ? { model: { ...next, pendingReveal: null }, events: [] } : { model: { ...next, camera, pendingReveal: target }, events: [CanvasViewportEvents.RequestedMoveCamera({ camera })] }
 		}
 		case "ChangedReveal": {
 			if (message.reveal === m.revealed) return none
 			if (m.size.w === 0) return { model: { ...m, pendingReveal: message.reveal, revealed: message.reveal }, events: [] }
 			const camera = fitTo(message.reveal.split(":")[0]!, m.size)
-			return camera === null ? { model: { ...m, revealed: message.reveal }, events: [] } : { model: { ...m, camera, revealed: message.reveal, pendingReveal: message.reveal }, events: [CanvasViewportEvents.MovedCamera({ camera })] }
+			return camera === null ? { model: { ...m, revealed: message.reveal }, events: [] } : { model: { ...m, camera, revealed: message.reveal, pendingReveal: message.reveal }, events: [CanvasViewportEvents.RequestedMoveCamera({ camera })] }
 		}
 		case "ChangedFollow":
 			return m.size.w === 0 ? none : { model: { ...m, camera: centerOn(m.camera, message, m.size), pendingReveal: null }, events: [] }
@@ -957,7 +957,7 @@ const reduce = (props: CanvasViewportProps, model: CanvasViewportModel, message:
 				case "Idle":
 					return none
 				case "Panning":
-					return { model: done, events: [CanvasViewportEvents.MovedCamera({ camera: m.camera })] }
+					return { model: done, events: [CanvasViewportEvents.RequestedMoveCamera({ camera: m.camera })] }
 				case "Moving": {
 					if (!g.started) return { model: done, events: g.pick !== null ? [select([g.pick])] : [] }
 					const ids = topmost(index, g.ids)
@@ -2091,7 +2091,7 @@ export const CanvasViewport = Html.component({
 								{ _tag: "Item", value: "2", label: "200%" },
 							],
 						},
-						onEmit: (event) => (event._tag === "Picked" ? CanvasViewportMessage.PickedZoom({ value: event.value }) : undefined),
+						onEmit: (event) => (event._tag === "RequestedPick" ? CanvasViewportMessage.PickedZoom({ value: event.value }) : undefined),
 					}),
 					h.button.attrs({ type: "button", "aria-label": "Zoom in", title: "Zoom in", ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomIn()).children("+"),
 				),

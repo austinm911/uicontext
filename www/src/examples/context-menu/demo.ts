@@ -92,7 +92,7 @@ export const FileRows = Html.component({
 				onState: (menu) => Message.ChangedMenu({ menu }),
 				entries: entriesFor(model.menu.target !== null && model.starred.includes(model.menu.target)),
 				onSelect: (event, file) =>
-					event._tag === "Toggled" ? Message.Starred({ on: event.checked, file }) : Message.Picked({ value: event.value, file }),
+					event._tag === "RequestedToggle" ? Message.Starred({ on: event.checked, file }) : Message.Picked({ value: event.value, file }),
 				view: (area) =>
 					h.div.attrs({ role: "list", "aria-label": "Files in Marketing", ...sx(styles.list) }).children(
 						files.map((file) =>

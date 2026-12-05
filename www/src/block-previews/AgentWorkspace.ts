@@ -37,6 +37,6 @@ export const AgentWorkspacePreview = Html.component({
 				can: ["answer"], state,
 			},
 		},
-		onEmit: { Sent: ({ text }) => Message.Sent({ text }), Answered: ({ choice }) => Message.Answered({ choice }), RequestedMessageAction: () => undefined },
+		onEmit: { RequestedSend: ({ text }) => Message.Sent({ text }), RequestedAnswer: ({ choice }) => Message.Answered({ choice }), RequestedMessageAction: () => undefined },
 	}),
 })

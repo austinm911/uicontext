@@ -31,7 +31,7 @@ type FileFieldMessage = typeof FileFieldMessage.Type
 
 export const FileFieldEvents = UiSchema.TaggedEnum({
 	/** files that passed the rules; with one file, the new one replaces the old */
-	Picked: { files: Schema.Array(Schema.instanceOf(File)) },
+	RequestedPick: { files: Schema.Array(Schema.instanceOf(File)) },
 	/** files the rules turned away; the field says why under itself */
 	Refused: { refused: Schema.Array(UploadRefusal) },
 	RequestedRemove: { id: Schema.String },
@@ -218,7 +218,7 @@ export const FileField = Html.component({
 			const multiple = $.props.multiple === true
 			const { accepted, refused } = checkFiles(multiple ? files : files.slice(0, 1), $.props.accept, multiple ? $.props.value.length : 0, $.props.locale)
 			const step = $.evolve({ over: false, refused })
-			const picked = accepted.length > 0 ? step.emit(FileFieldEvents.Picked({ files: accepted })) : step
+			const picked = accepted.length > 0 ? step.emit(FileFieldEvents.RequestedPick({ files: accepted })) : step
 			return refused.length > 0 ? picked.emit(FileFieldEvents.Refused({ refused })) : picked
 		},
 		MovedDrag: ($, { over }) => ($.model.over === over ? $.model : $.evolve({ over: $.props.disabled === true ? false : over })),

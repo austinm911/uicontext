@@ -29,7 +29,7 @@ const Host = Html.component({
 			Reactions(h, {
 				reactions: model.reactions,
 				onToggle: (emoji, on) => Message.Toggled({ emoji, on }),
-				picker: { id: "react-keyboard", open: model.open, onToggle: (open) => Message.ToggledPicker({ open }) },
+				picker: { id: "react-keyboard", open: model.open, onOpenChange: (open) => Message.ToggledPicker({ open }) },
 			}),
 		),
 })

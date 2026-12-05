@@ -73,7 +73,7 @@ export const ThreadViewEvents = UiSchema.TaggedEnum({
 	RequestedAction: { action: Schema.String },
 	RequestedReply: { mode: ReplyMode, source: ReplySource },
 	RequestedBlock: { email: Schema.String, name: Schema.String },
-	Unsubscribed: { list: Schema.String },
+	RequestedUnsubscribe: { list: Schema.String },
 })
 
 /** Answers an invitation. */
@@ -273,7 +273,7 @@ export const ThreadViewNoDeps = Html.component({
 		ConfirmedUnsubscribe: ($) => {
 			const confirm = $.model.confirm
 			if (confirm?._tag !== "Unsubscribe") return $.model
-			return $.evolve({ confirm: null, unsubscribed: true }).run(Unsubscribe.make({ thread: $.props.id })).emit(ThreadViewEvents.Unsubscribed({ list: confirm.list }))
+			return $.evolve({ confirm: null, unsubscribed: true }).run(Unsubscribe.make({ thread: $.props.id })).emit(ThreadViewEvents.RequestedUnsubscribe({ list: confirm.list }))
 		},
 		ClosedConfirm: ($) => $.evolve({ confirm: null }),
 		PickedMore: ($, { value }) => {
@@ -338,7 +338,7 @@ export const ThreadViewNoDeps = Html.component({
 						...senders(h.queries.thread.value).slice(0, 3).map((a) => ({ _tag: "Item" as const, value: `block:${a.email}`, label: `Block ${displayName(a)}` })),
 					],
 				},
-				onEmit: { Picked: ({ value }) => ThreadViewMessage.PickedMore({ value }), Toggled: () => undefined, PickedRadio: () => undefined },
+				onEmit: { RequestedPick: ({ value }) => ThreadViewMessage.PickedMore({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 			}),
 			h.span.attrs(sx(styles.spacer)),
 			props.position !== null && h.span.attrs({ "aria-live": "polite", ...sx(styles.position) }).children(`${props.position.index + 1} of ${props.position.total.toLocaleString("en-US")}`),

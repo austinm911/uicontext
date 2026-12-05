@@ -115,8 +115,8 @@ export const FilterSection = Html.component({
 						count: { shown: shown.length, total: items.length },
 					},
 					onEmit: {
-						ChangedFilter: ({ filter }) => FilterSectionMessage.ChangedFilterSection({ filter }),
-						SelectedView: ({ view }) => FilterSectionMessage.SelectedViewSection({ view }),
+						RequestedChangeFilter: ({ filter }) => FilterSectionMessage.ChangedFilterSection({ filter }),
+						RequestedSelectView: ({ view }) => FilterSectionMessage.SelectedViewSection({ view }),
 						RequestedSaveView: (e) => FilterSectionMessage.RequestedSaveViewSection(e),
 						RequestedDeleteView: ({ view }) => FilterSectionMessage.RequestedDeleteViewSection({ view }),
 					},

@@ -88,11 +88,11 @@ export const CommandMenuEvents = UiSchema.TaggedEnum({
 	/** a command was run, by Enter, a click or an agent: the app does it */
 	RequestedCommand: { id: Schema.String },
 	/** the query changed: the app may add results for it (people, issues, pages) */
-	Searched: { query: Schema.String },
+	RequestedSearch: { query: Schema.String },
 	/** the menu opened */
-	Opened: {},
+	RequestedOpen: {},
 	/** the menu closed, after a command ran or on Escape */
-	Closed: {},
+	RequestedClose: {},
 })
 
 // --- filtering ---------------------------------------------------------------------------------------
@@ -679,10 +679,10 @@ export const CommandMenu = Html.component({
 	],
 	update: {
 		PressedOpenShortcut: ($) => {
-			if ($.model.open) return $.evolve(closed).emit(CommandMenuEvents.Closed())
+			if ($.model.open) return $.evolve(closed).emit(CommandMenuEvents.RequestedClose())
 			const first = enabledShown(shownFor($.props, [], ""))[0]
 			return $.evolve({ ...closed, open: true, active: first?.command.id ?? null })
-				.emit(CommandMenuEvents.Opened())
+				.emit(CommandMenuEvents.RequestedOpen())
 				.run(HtmlCommand.focus(Input, silent))
 		},
 		CancelledDialog: ($) => {
@@ -691,7 +691,7 @@ export const CommandMenu = Html.component({
 				const first = enabledShown(shownFor($.props, page, ""))[0]
 				return $.evolve({ page, query: "", active: first?.command.id ?? null })
 			}
-			return $.evolve(closed).emit(CommandMenuEvents.Closed())
+			return $.evolve(closed).emit(CommandMenuEvents.RequestedClose())
 		},
 		ClickedBack: ($) => {
 			const page = $.model.page.slice(0, -1)
@@ -700,7 +700,7 @@ export const CommandMenu = Html.component({
 		},
 		UpdatedQuery: ($, { query }) => {
 			const first = enabledShown(shownFor($.props, $.model.page, query))[0]
-			return $.evolve({ query, active: first?.command.id ?? null }).emit(CommandMenuEvents.Searched({ query }))
+			return $.evolve({ query, active: first?.command.id ?? null }).emit(CommandMenuEvents.RequestedSearch({ query }))
 		},
 		HoveredCommand: ($, { id }) => ($.model.active === id ? $.model : $.evolve({ active: id })),
 		PressedKey: ($, { key }) => {
@@ -732,7 +732,7 @@ export const CommandMenu = Html.component({
 						? $.evolve({ page: plan.page, query: "", active: plan.active })
 						: $.evolve(closed)
 								.emit(CommandMenuEvents.RequestedCommand({ id: active }))
-								.emit(CommandMenuEvents.Closed())
+								.emit(CommandMenuEvents.RequestedClose())
 				}
 				case "Backspace":
 					return $.model.query === "" && $.model.page.length > 0
@@ -754,7 +754,7 @@ export const CommandMenu = Html.component({
 			}
 			// an agent runs a command with the menu closed: nothing to close
 			const ran = $.evolve(closed).emit(CommandMenuEvents.RequestedCommand({ id }))
-			return $.model.open ? ran.emit(CommandMenuEvents.Closed()) : ran
+			return $.model.open ? ran.emit(CommandMenuEvents.RequestedClose()) : ran
 		},
 	},
 	view: (h, model) => {

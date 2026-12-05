@@ -90,7 +90,7 @@ export const WorkspacePages = Html.component({
 						RequestedDuplicate: () => undefined,
 						RequestedDelete: ({ page }) => Message.TrashedPage({ page }),
 						RequestedCopyLink: () => undefined,
-						Expanded: () => undefined,
+						RequestedExpand: () => undefined,
 					},
 				}),
 			),

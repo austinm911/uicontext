@@ -31,7 +31,7 @@ export const TeamAgenda = Html.component({
 	},
 	view: (h, { selected, range }) =>
 		h.div.attrs(sx(styles.frame)).children(
-			SegmentedControl(h, { label: "Range", size: "sm", value: range, options: [{ value: "week", label: "This week" }, { value: "january", label: "January" }], onPick: (value) => Message.PickedRange({ range: value }) }),
+			SegmentedControl(h, { label: "Range", size: "sm", value: range, options: [{ value: "week", label: "This week" }, { value: "january", label: "January" }], onChange: (value) => Message.PickedRange({ range: value }) }),
 			Agenda(h, {
 				occurrences: expandEvents(teamEvents, "2026-12-01T00:00:00Z", "2027-02-01T00:00:00Z").filter((o) => range === "week" || o.repeats !== true),
 				from: range === "week" ? today : "2027-01-01",

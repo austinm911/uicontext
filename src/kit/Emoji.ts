@@ -9,11 +9,11 @@ import type { ButtonBuilder } from "./Reactions.ts"
 // Emoji: the set a team picks from, by name, and a picker with a search field and categories. The
 // same names drive the composer's ":emoji" suggestions, so ":tada" finds 🎉 in both.
 //
-// `EmojiPicker` is a component that keeps its own search and category and reports `Picked`.
+// `EmojiPicker` is a component that keeps its own search and category and reports `RequestedChange`.
 // `EmojiPanel` is the same picker as a view function, for a component that keeps the search in its
 // own Model and binds each part itself (Channel's reaction popover does):
 //
-//   EmojiPicker(h, { props: { mine: ["🎉"] }, onEmit: { Picked: ({ emoji, on }) => Msg.Reacted({ emoji, on }) } })
+//   EmojiPicker(h, { props: { mine: ["🎉"] }, onEmit: { RequestedChange: ({ emoji, on }) => Msg.Reacted({ emoji, on }) } })
 
 export interface EmojiEntry {
 	readonly emoji: string
@@ -369,7 +369,7 @@ const EmojiPickerMessage = UiSchema.TaggedEnum({
 
 export const EmojiPickerEvents = UiSchema.TaggedEnum({
 	/** the reader picked an emoji: add it (`on`), or take back one they'd used */
-	Picked: { emoji: Schema.String, on: Schema.Boolean },
+	RequestedChange: { emoji: Schema.String, on: Schema.Boolean },
 })
 export type EmojiPickerEvents = typeof EmojiPickerEvents.Type
 
@@ -387,7 +387,7 @@ export const EmojiPicker = Html.component({
 		ChangedQuery: ($, { query }) => $.evolve({ query }),
 		ClickedCategory: ($, { category }) => $.evolve({ category }),
 		// a pick clears the search, so the picker opens fresh next time
-		ClickedEmoji: ($, { emoji, on }) => $.evolve({ query: "" }).emit(EmojiPickerEvents.Picked({ emoji, on })),
+		ClickedEmoji: ($, { emoji, on }) => $.evolve({ query: "" }).emit(EmojiPickerEvents.RequestedChange({ emoji, on })),
 	},
 	view: (h, model) => {
 		const mine = h.props.mine ?? []

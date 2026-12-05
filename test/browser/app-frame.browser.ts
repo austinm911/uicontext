@@ -52,7 +52,7 @@ const Host = Html.component({
 				onEmit: {
 					RequestedTogglePanel: () => Message.ToggledPanel(),
 					RequestedClosePanel: () => Message.ClosedPanel(),
-					ToggledSidebar: ({ collapsed }) => Message.Heard({ event: `collapsed:${collapsed}` }),
+					RequestedToggleSidebar: ({ collapsed }) => Message.Heard({ event: `collapsed:${collapsed}` }),
 				},
 				slots: {
 					rail: WorkspaceRail(h, {

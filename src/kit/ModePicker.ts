@@ -43,9 +43,9 @@ export const ModePicker = <M>(h: Html.H<M>, options: ModePickerOptions<M>) => {
 			}],
 		},
 		onEmit: {
-			PickedRadio: ({ value }) => options.onPick(value),
-			Picked: () => undefined,
-			Toggled: () => undefined,
+			RequestedPickRadio: ({ value }) => options.onPick(value),
+			RequestedPick: () => undefined,
+			RequestedToggle: () => undefined,
 		},
 	})
 }

@@ -29,7 +29,7 @@ import { formatNumber } from "../domain/Format.ts"
 //     moves it into the item above, and Alt+Left moves it out of its parent.
 // A drag does the same: in a `reorderable` section, a drop on a row's top or bottom edge places the
 // item before or after it, and a drop on its middle (an item that `accepts`) moves it inside.
-// Children may load lazily: an item with `hasChildren` and no children yet reports `Expanded`, and
+// Children may load lazily: an item with `hasChildren` and no children yet reports `RequestedExpand`, and
 // shows `loading` until the app adds them. The app owns the data and every change: actions and drops
 // are requests (`RequestedAction`, `RequestedMove`), and a refused move simply leaves the tree as it
 // was, with the app's notice.
@@ -179,9 +179,9 @@ export const NavEvents = UiSchema.TaggedEnum({
 		before: Schema.optional(Schema.NullOr(Schema.String)),
 	},
 	/** opened: load its children (for `link`) if they aren't there yet */
-	Expanded: { id: Schema.String, link: Schema.String },
+	RequestedExpand: { id: Schema.String, link: Schema.String },
 	/** an item was closed */
-	Collapsed: { id: Schema.String, link: Schema.String },
+	RequestedCollapse: { id: Schema.String, link: Schema.String },
 })
 
 const linkOf = (item: NavItem) => item.link ?? item.id
@@ -793,8 +793,8 @@ export const Nav = Html.component({
 			const link = linkOf(found.item)
 			const open = openItems($.props, $.model).includes(id)
 			return open
-				? $.evolve(close($.model, id)).emit(NavEvents.Collapsed({ id, link }))
-				: $.evolve(open_($.model, id)).emit(NavEvents.Expanded({ id, link }))
+				? $.evolve(close($.model, id)).emit(NavEvents.RequestedCollapse({ id, link }))
+				: $.evolve(open_($.model, id)).emit(NavEvents.RequestedExpand({ id, link }))
 		},
 		ActivatedItem: ($, { id }) => {
 			const found = findItem($.props, id)
@@ -825,12 +825,12 @@ export const Nav = Html.component({
 					return moveTo(rows.at(-1))
 				case "ArrowRight":
 					if (row.expandable && !row.expanded) {
-						return $.evolve({ ...open_($.model, id), typed: "" }).emit(NavEvents.Expanded({ id, link }))
+						return $.evolve({ ...open_($.model, id), typed: "" }).emit(NavEvents.RequestedExpand({ id, link }))
 					}
 					return row.expanded ? moveTo(rows[index + 1]?.parent === id ? rows[index + 1] : undefined) : $.model
 				case "ArrowLeft":
 					if (row.expanded) {
-						return $.evolve({ ...close($.model, id), typed: "" }).emit(NavEvents.Collapsed({ id, link }))
+						return $.evolve({ ...close($.model, id), typed: "" }).emit(NavEvents.RequestedCollapse({ id, link }))
 					}
 					return moveTo(rows.find((r) => r.item.id === row.parent))
 				case "Enter":

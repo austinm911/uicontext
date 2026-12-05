@@ -78,9 +78,9 @@ export const CommandMenuSection = Html.component({
 							},
 							onEmit: {
 								RequestedCommand: ({ id }) => Message.RanCommand({ id }),
-								Searched: ({ query }) => Message.Searched({ query }),
-								Opened: () => undefined,
-								Closed: () => undefined,
+								RequestedSearch: ({ query }) => Message.Searched({ query }),
+								RequestedOpen: () => undefined,
+								RequestedClose: () => undefined,
 							},
 						}),
 					),

@@ -93,14 +93,14 @@ export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 			entries: pluginMenuEntries(options), ...(options.disabled === true ? { disabled: true } : {}),
 		},
 		onEmit: {
-			Picked: ({ value }) => {
+			RequestedPick: ({ value }) => {
 				if (value === "manage") return options.onManage
 				if (value === "files") return options.onFiles
 				const [kind, plugin, name] = value.split(":")
 				return kind === "command" && plugin !== undefined && name !== undefined ? options.onCommand(plugin, name) : undefined
 			},
-			Toggled: ({ value, checked }) => (value.startsWith("connector:") ? options.onConnector(value.slice("connector:".length), checked) : undefined),
-			PickedRadio: () => undefined,
+			RequestedToggle: ({ value, checked }) => (value.startsWith("connector:") ? options.onConnector(value.slice("connector:".length), checked) : undefined),
+			RequestedPickRadio: () => undefined,
 		},
 	})
 

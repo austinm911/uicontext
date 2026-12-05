@@ -37,7 +37,7 @@ export const NotificationGroups = Html.component({
 				open,
 				multiple: true,
 				boxed: true,
-				onToggle: (next) => Message.ToggledGroups({ open: next }),
+				onOpenChange: (next) => Message.ToggledGroups({ open: next }),
 				panel: (group) =>
 					h.div.attrs(sx(styles.list)).children(
 						group.events.map((event) =>

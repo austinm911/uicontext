@@ -235,7 +235,7 @@ export const ImportPageNoDeps = Html.component({
 				case "upload": return h.div.attrs(sx(styles.panel)).children(
 					Dropzone(h, {
 						props: { label: "Upload a CSV of contacts", prompt: model.reading ? "Reading the file…" : "Drop a CSV here or choose one", accept: { types: [".csv", "text/csv"], typeLabel: "CSV", typeNoun: "a CSV file", maxSize: 5_000_000, maxFiles: 1 }, multiple: false, locale: "en-US" },
-						onEmit: { Picked: ({ files }) => (files[0] === undefined ? undefined : ImportPageMessage.PickedFile({ file: files[0] })), Refused: () => undefined },
+						onEmit: { RequestedPick: ({ files }) => (files[0] === undefined ? undefined : ImportPageMessage.PickedFile({ file: files[0] })), Refused: () => undefined },
 					}),
 					errorLine,
 					h.div.attrs(sx(styles.row)).children(

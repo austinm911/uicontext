@@ -13,9 +13,9 @@ export const ProposedChange = (
 	Diff(h, {
 		props: { id: "checkout", title: "src/checkout.ts", before: change.before, after: change.after, perHunk: true, decisions: change.decisions },
 		onEmit: {
-			Decided: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
-			DecidedAll: () => undefined,
+			RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
+			RequestedDecideAll: () => undefined,
 			RequestedComment: () => undefined,
-			OpenedComment: () => undefined,
+			RequestedOpenComment: () => undefined,
 		},
 	})

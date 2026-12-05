@@ -12,7 +12,7 @@ export const AddStep = (h: Html.H<typeof Message.Type>, apps: ReadonlyArray<Step
 	StepPicker(h, {
 		props: { apps, for: "action" },
 		onEmit: {
-			Picked: ({ app, event }) => Message.PickedStep({ app, event }),
+			RequestedChange: ({ app, event }) => Message.PickedStep({ app, event }),
 			RequestedClose: () => Message.ClosedPicker(),
 		},
 	})

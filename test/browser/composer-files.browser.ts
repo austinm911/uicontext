@@ -44,10 +44,10 @@ const Host = Html.component({
 					],
 				},
 				onEmit: {
-					Sent: ({ text, files, command }) =>
+					RequestedSend: ({ text, files, command }) =>
 						Message.Sent({ text, files: (files ?? []).map((f) => f.name), command: command ?? null }),
-					Attached: ({ added }) => Message.Attached({ added: (added ?? []).map((a) => `${a.file.name}:${a.file.size}`) }),
-					RequestedStop: () => Message.Stopped(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+					RequestedAttach: ({ added }) => Message.Attached({ added: (added ?? []).map((a) => `${a.file.name}:${a.file.size}`) }),
+					RequestedStop: () => Message.Stopped(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 				},
 			}),
 			h.output.attrs({ "data-sent": model.sent.join("\n"), "data-added": model.added.join(","), "data-stops": String(model.stops) }),

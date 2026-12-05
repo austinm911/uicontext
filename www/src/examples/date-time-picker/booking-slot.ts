@@ -53,7 +53,7 @@ export const BookingSlot = Html.component({
 					max: "2027-02-26",
 					unavailable: { weekdays: [0, 6], dates: ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"] },
 				},
-				onEmit: { Picked: (picked) => Message.PickedSlot(picked) },
+				onEmit: { RequestedChange: (picked) => Message.PickedSlot(picked) },
 			}),
 			h.p.attrs(sx(styles.summary)).children(
 				slot === null

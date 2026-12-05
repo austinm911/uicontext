@@ -1086,7 +1086,7 @@ export const TimeGrid = Html.component({
 					size: "sm",
 					value: props.view,
 					options: TimeGridView.literals.map((value) => ({ value, label: viewLabels[value] })),
-					onPick: (value) => TimeGridMessage.PickedView({ view: value as TimeGridView }),
+					onChange: (value) => TimeGridMessage.PickedView({ view: value as TimeGridView }),
 				})),
 			)
 

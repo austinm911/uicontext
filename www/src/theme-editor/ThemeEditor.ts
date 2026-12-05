@@ -926,7 +926,7 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 					{ value: "source", label: "Token source" },
 					{ value: "install", label: "Install" },
 				],
-				onSelect: (tab) => M.PickedExportTab({ tab }),
+				onChange: (tab) => M.PickedExportTab({ tab }),
 				panel: (tab) =>
 					h.div.attrs(sx(styles.exportBody)).children(
 						tab === "stylex"
@@ -1115,7 +1115,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 							{ value: "screens", label: "Screens" },
 							{ value: "sheet", label: "Spec sheet" },
 						],
-						onPick: (value) => M.PickedShow({ show: value === "sheet" ? "sheet" : "screens" }),
+						onChange: (value) => M.PickedShow({ show: value === "sheet" ? "sheet" : "screens" }),
 					}),
 					SegmentedControl(h, {
 						key: "view",
@@ -1127,7 +1127,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 							{ value: "light", label: "Light" },
 							{ value: "dark", label: "Dark" },
 						],
-						onPick: (value) => M.PickedView({ view: value === "light" || value === "dark" ? value : "both" }),
+						onChange: (value) => M.PickedView({ view: value === "light" || value === "dark" ? value : "both" }),
 					}),
 				),
 				h.div.attrs(sx(styles.stagesFrame)).children(

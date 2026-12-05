@@ -94,9 +94,9 @@ const PeopleSearchNoDeps = Html.component({
 				},
 				onEmit: {
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-					Searched: ({ query }) => Message.Searched({ query }),
-					Opened: () => undefined,
-					Closed: () => undefined,
+					RequestedSearch: ({ query }) => Message.Searched({ query }),
+					RequestedOpen: () => undefined,
+					RequestedClose: () => undefined,
 				},
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.ran) }).children(

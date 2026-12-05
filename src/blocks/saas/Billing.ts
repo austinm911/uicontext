@@ -343,7 +343,7 @@ export const Billing = Html.component({
 							h.li.children("Restart any time from this page, and pick up where you left off."),
 						),
 						FormField(h, { id: "cancel-reason", label: "Why are you cancelling? (optional)", group: true }, (field) =>
-							RadioGroup(h, { id: "cancel-reason-option", value: model.reason, options: cancelReasons, onPick: (reason) => BillingMessage.PickedReason({ reason }), field }),
+							RadioGroup(h, { id: "cancel-reason-option", value: model.reason, options: cancelReasons, onChange: (reason) => BillingMessage.PickedReason({ reason }), field }),
 						),
 						model.reason !== null && FormField(h, { id: "cancel-note", label: model.reason === "features" ? "What’s missing?" : "Anything else? (optional)" }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3", maxlength: "1000" }).value(model.note).on("input", ({ value }) => BillingMessage.UpdatedNote({ note: value })),

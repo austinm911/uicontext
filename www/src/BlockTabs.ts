@@ -46,7 +46,7 @@ export const BlockTabs = <M>(
 		label: "Block view",
 		value: options.mode,
 		items,
-		onSelect: options.select,
+		onChange: options.select,
 		actions: options.actions,
 		style: styles.root,
 		toolbarStyle: styles.toolbar,

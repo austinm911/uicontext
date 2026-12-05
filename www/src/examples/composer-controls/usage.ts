@@ -7,5 +7,5 @@ const Message = UiSchema.TaggedEnum({ ToggledResearch: {}, PickedEffort: { effor
 // both go in the composer's `tools` slot; the chat keeps the values
 export const ChatControls = (h: Html.H<typeof Message.Type>, research: boolean, effort: Effort) => [
 	ResearchToggle(h, { on: research, onToggle: Message.ToggledResearch() }),
-	EffortPicker(h, { props: { value: effort }, onEmit: { Picked: ({ effort: picked }) => Message.PickedEffort({ effort: picked }) } }),
+	EffortPicker(h, { props: { value: effort }, onEmit: { RequestedChange: ({ effort: picked }) => Message.PickedEffort({ effort: picked }) } }),
 ]

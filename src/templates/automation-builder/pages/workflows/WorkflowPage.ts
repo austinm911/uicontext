@@ -787,7 +787,7 @@ export const WorkflowPageNoDeps = Html.component({
 										outcomes: panel.outcomes, running: panel.asking },
 									onEmit: {
 										RequestedMode: ({ mode }) => WorkflowPageMessage.PickedAssistantMode({ mode }),
-										Sent: ({ text }) => WorkflowPageMessage.SentAssistant({ text }),
+										RequestedSend: ({ text }) => WorkflowPageMessage.SentAssistant({ text }),
 										RequestedStop: () => undefined,
 										RequestedAccept: ({ change, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "accept", changes: [change], request }),
 										RequestedAcceptAll: ({ changes, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "accept", changes, request }),

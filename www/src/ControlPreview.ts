@@ -267,7 +267,7 @@ export const ControlPreview = Html.component({
 							empty: statuses[0],
 							compact: false,
 						},
-						onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
+						onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 					}),
 					// its list as it looks open, drawn in place; the button above opens the real one
 					h.div.attrs({ inert: "", "aria-hidden": "true", "data-still": "", ...sx(tokenStyles.surface, tokenStyles.list) }).children(

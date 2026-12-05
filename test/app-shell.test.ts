@@ -30,9 +30,9 @@ const Host = Html.component({
 					panelHeader: h.props.ownHeader !== true,
 				},
 				onEmit: {
-					ToggledSidebar: ({ collapsed }) => HostMessage.Heard({ event: `collapsed:${collapsed}` }),
-					ResizedSidebar: ({ width }) => HostMessage.Heard({ event: `sidebar:${width}` }),
-					ResizedPanel: ({ width }) => HostMessage.Heard({ event: `panel:${width}` }),
+					RequestedToggleSidebar: ({ collapsed }) => HostMessage.Heard({ event: `collapsed:${collapsed}` }),
+					RequestedResizeSidebar: ({ width }) => HostMessage.Heard({ event: `sidebar:${width}` }),
+					RequestedResizePanel: ({ width }) => HostMessage.Heard({ event: `panel:${width}` }),
 					RequestedClosePanel: () => HostMessage.Heard({ event: "close-panel" }),
 				},
 				slots: {

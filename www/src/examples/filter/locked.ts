@@ -44,7 +44,7 @@ export const GuestToolbar = Html.component({
 			},
 			onEmit: {
 				RequestedView: ({ view }) => Message.RequestedGuestView({ view }),
-				SelectedView: ({ view }) => Message.SelectedGuestView({ view }),
+				RequestedSelectView: ({ view }) => Message.SelectedGuestView({ view }),
 				RequestedSaveView: () => undefined,
 				RequestedDeleteView: () => undefined,
 				RequestedRenameView: () => undefined,

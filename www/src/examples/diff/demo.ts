@@ -118,7 +118,7 @@ export const PullRequestReview = Html.component({
 				onEmit: {
 					RequestedLayout: ({ layout }) => Message.ChangedLayout({ layout }),
 					RequestedComment: ({ path, side, line }) => Message.RequestedComment({ path, side, line }),
-					OpenedComment: ({ path, comment }) => Message.OpenedComment({ path, comment }),
+					RequestedOpenComment: ({ path, comment }) => Message.OpenedComment({ path, comment }),
 				},
 				slots: {
 					thread: h.div.attrs(sx(styles.thread)).children(

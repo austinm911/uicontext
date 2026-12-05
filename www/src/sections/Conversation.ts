@@ -194,7 +194,7 @@ export const ConversationSection = Html.component({
 								answer: model.answer === null ? null : { value: model.answer, actor: { ...me, name: "Ada" } },
 								can: ["answer"],
 							},
-							onEmit: { Answered: ({ value }) => Message.Answered({ value }) },
+							onEmit: { RequestedAnswer: ({ value }) => Message.Answered({ value }) },
 						}),
 					example === "approval" &&
 						Approval(h, {
@@ -223,7 +223,7 @@ export const ConversationSection = Html.component({
 										? { _tag: "Pending" }
 										: { _tag: "Answered", choice: model.approval, actor: { ...me, name: "Ada" }, at: at(46) },
 							},
-							onEmit: { Chose: ({ choice }) => Message.Chose({ choice }) },
+							onEmit: { RequestedChoose: ({ choice }) => Message.Chose({ choice }) },
 						}),
 					composerExample && h.div.attrs(sx(gallery.row)).children(
 						h.label.attrs(sx(gallery.row)).children(
@@ -251,9 +251,9 @@ export const ConversationSection = Html.component({
 								attachments: composerExample,
 							},
 							onEmit: {
-								Sent: ({ text, request }) => Message.Sent({ text, request }),
-								Attached: () => undefined,
-								RequestedStop: () => Message.ClickedStop(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+								RequestedSend: ({ text, request }) => Message.Sent({ text, request }),
+								RequestedAttach: () => undefined,
+								RequestedStop: () => Message.ClickedStop(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 							},
 						}),
 					composerExample &&

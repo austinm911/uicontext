@@ -19,6 +19,6 @@ export const ThreadSummary = (
 			RequestedGenerate: () => Message.RequestedThreadSummary(),
 			RequestedRegenerate: () => Message.RequestedThreadSummary(),
 			RequestedStop: () => Message.RequestedStopThreadSummary(),
-			OpenedSource: () => undefined,
+			RequestedOpenSource: () => undefined,
 		},
 	})

@@ -200,7 +200,7 @@ export const ThemeGallery = Html.component({
 							{ value: "team", label: "Team" },
 							{ value: "business", label: "Business" },
 						],
-						onPick: (plan) => Message.PickedPlan({ plan }),
+						onChange: (plan) => Message.PickedPlan({ plan }),
 					}),
 					FormField(h, { id: h.id("seats"), label: "Seats", description: "Billed monthly per member." }, (attrs) =>
 						Input(h).attrs({ ...attrs, type: "number", inputmode: "numeric", min: "1", value: model.seats }).on("input", ({ value }) => Message.UpdatedSeats({ value }))),

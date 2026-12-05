@@ -365,9 +365,9 @@ export const InlineDatabase = Html.component({
 									size: "sm",
 								},
 								onEmit: {
-									Picked: () => undefined,
-									Toggled: () => undefined,
-									PickedRadio: ({ value }) => InlineDatabaseMessage.PickedViewMenu({ view: value }),
+									RequestedPick: () => undefined,
+									RequestedToggle: () => undefined,
+									RequestedPickRadio: ({ value }) => InlineDatabaseMessage.PickedViewMenu({ view: value }),
 								},
 							}),
 						),

@@ -56,7 +56,7 @@ export const AnalyticsPeriod = Html.component({
 				h.h3.attrs(sx(styles.heading)).children("Growth"),
 				DateRangePicker(h, {
 					props: { label: "Period", hideLabel: true, value: period, today, locale: "en-US", offerCompare: true, compare, max: today },
-					onEmit: { Picked: ({ value, compare: against }) => Message.PickedPeriod({ value, compare: against !== null }) },
+					onEmit: { RequestedChange: ({ value, compare: against }) => Message.PickedPeriod({ value, compare: against !== null }) },
 				}),
 			),
 			h.div.attrs(sx(styles.stats)).children(

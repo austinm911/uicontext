@@ -18,7 +18,7 @@ export const ChooseATrigger = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			StepPicker(h, {
 				props: { apps: catalog, for: "trigger", agentId: "step-picker-trigger", label: "Search triggers" },
-				onEmit: { Picked: () => undefined, RequestedClose: () => undefined },
+				onEmit: { RequestedChange: () => undefined, RequestedClose: () => undefined },
 			}),
 		),
 })

@@ -14,5 +14,5 @@ export const MessageReactions = (h: Html.H<typeof Message.Type>, reactions: Read
 	Reactions(h, {
 		reactions,
 		onToggle: (emoji, on) => Message.ToggledReaction({ emoji, on }),
-		picker: { id: "message-42-reactions", open: pickerOpen, onToggle: (open) => Message.ToggledPicker({ open }) },
+		picker: { id: "message-42-reactions", open: pickerOpen, onOpenChange: (open) => Message.ToggledPicker({ open }) },
 	})

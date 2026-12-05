@@ -90,16 +90,16 @@ export const CodingComposer = Html.component({
 					outcome: model.outcome,
 				},
 				onEmit: {
-					Sent: ({ text, command, files, queued, request }) =>
+					RequestedSend: ({ text, command, files, queued, request }) =>
 						Message.SentComposer({
 							sent: { text, command: command ?? null, files: files ?? [], queued },
 							...(request === undefined ? {} : { request }),
 						}),
 					// a real app uploads the new files here, keyed by their ids
-					Attached: () => undefined,
+					RequestedAttach: () => undefined,
 					RequestedStop: () => Message.RequestedStopComposer(),
-					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-					Drafted: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+					RequestedDraft: () => undefined,
 				},
 			}),
 		),

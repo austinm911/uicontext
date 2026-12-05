@@ -17,7 +17,7 @@ import { iconStroke } from "../IconStroke.ts"
 // are the app's (controlled), and with `final` an agent's decision is consequential.
 //
 //   Diff(h, { key: "change", props: { id: "step-3", before, after, title: "Step 3: Filter" },
-//     onEmit: { Decided: ..., DecidedAll: ... } })
+//     onEmit: { RequestedDecide: ..., RequestedDecideAll: ... } })
 //
 // `InlineDiff(h, { before, after })` is the word-level view on its own, for prose (an AI rewrite).
 
@@ -705,13 +705,13 @@ const MeasureWidth = Mount.makeStream("Diff.MeasureWidth", {}, (node: HTMLElemen
 
 export const DiffEvents = UiSchema.TaggedEnum({
 	/** the person accepted or rejected one hunk */
-	Decided: { id: Schema.String, hunk: Schema.String, decision: Decision },
+	RequestedDecide: { id: Schema.String, hunk: Schema.String, decision: Decision },
 	/** the person accepted or rejected every hunk at once */
-	DecidedAll: { id: Schema.String, decision: Decision },
+	RequestedDecideAll: { id: Schema.String, decision: Decision },
 	/** start a discussion on a line: open a comment box there (`openComment` and the `thread` slot) */
 	RequestedComment: { id: Schema.String, side: DiffSide, line: Schema.Number },
 	/** a line's comment marker was clicked: show its thread */
-	OpenedComment: { id: Schema.String, comment: Schema.String },
+	RequestedOpenComment: { id: Schema.String, comment: Schema.String },
 })
 
 /** A thread opened under a line takes focus, so the person types the comment at once. */
@@ -1021,18 +1021,18 @@ export const Diff = Html.component({
 	update: {
 		ClickedAccept: ($, { hunk }) =>
 			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
-				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "accepted" }))
+				? $.emit(DiffEvents.RequestedDecide({ id: $.props.id, hunk, decision: "accepted" }))
 				: $.model,
 		ClickedReject: ($, { hunk }) =>
 			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
-				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision: "rejected" }))
+				? $.emit(DiffEvents.RequestedDecide({ id: $.props.id, hunk, decision: "rejected" }))
 				: $.model,
 		PressedDecision: ($, { hunk, decision }) =>
 			open($.props) && computed($.props).hunks.some((h) => h.key === hunk)
-				? $.emit(DiffEvents.Decided({ id: $.props.id, hunk, decision })).run(afterDecision($.props, hunk, decision))
+				? $.emit(DiffEvents.RequestedDecide({ id: $.props.id, hunk, decision })).run(afterDecision($.props, hunk, decision))
 				: $.model,
-		ClickedAcceptAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "accepted" })) : $.model),
-		ClickedRejectAll: ($) => (open($.props) ? $.emit(DiffEvents.DecidedAll({ id: $.props.id, decision: "rejected" })) : $.model),
+		ClickedAcceptAll: ($) => (open($.props) ? $.emit(DiffEvents.RequestedDecideAll({ id: $.props.id, decision: "accepted" })) : $.model),
+		ClickedRejectAll: ($) => (open($.props) ? $.emit(DiffEvents.RequestedDecideAll({ id: $.props.id, decision: "rejected" })) : $.model),
 		ClickedExpand: ($, { gap }) => $.evolve({ revealed: revealIn($.model, gap, () => ({ start: Number.MAX_SAFE_INTEGER, end: 0 })) }),
 		ClickedExpandUp: ($, { gap }) => $.evolve({ revealed: revealIn($.model, gap, (r) => ({ start: r.start, end: r.end + EXPAND_STEP })) }),
 		ClickedExpandDown: ($, { gap }) => $.evolve({ revealed: revealIn($.model, gap, (r) => ({ start: r.start + EXPAND_STEP, end: r.end })) }),
@@ -1044,7 +1044,7 @@ export const Diff = Html.component({
 		ClickedAddComment: ($, ref) =>
 			canComment($.props) ? $.evolve({ cursor: lineKey(ref) }).emit(DiffEvents.RequestedComment({ id: $.props.id, ...ref })) : $.model,
 		ClickedComment: ($, { comment }) =>
-			($.props.comments ?? []).some((c) => c.id === comment) ? $.emit(DiffEvents.OpenedComment({ id: $.props.id, comment })) : $.model,
+			($.props.comments ?? []).some((c) => c.id === comment) ? $.emit(DiffEvents.RequestedOpenComment({ id: $.props.id, comment })) : $.model,
 		// one comment button takes Tab; the arrows move it from line to line
 		PressedCommentKey: ($, { key, side, line }) => {
 			const targets = commentTargets($.props, $.model)
@@ -1406,7 +1406,7 @@ export const ChangedFilesEvents = UiSchema.TaggedEnum({
 	/** start a discussion on a file's line: open a comment box there with `openComment` */
 	RequestedComment: { id: Schema.String, path: Schema.String, side: DiffSide, line: Schema.Number },
 	/** a comment marker was clicked: show its thread */
-	OpenedComment: { id: Schema.String, path: Schema.String, comment: Schema.String },
+	RequestedOpenComment: { id: Schema.String, path: Schema.String, comment: Schema.String },
 })
 
 const treeNarrow = "@container files (max-width: 760px)"
@@ -1609,7 +1609,7 @@ export const ChangedFiles = Html.component({
 		ClickedLayout: ($, { layout }) => ((($.props.layout ?? "unified") === layout) ? $.model : $.emit(ChangedFilesEvents.RequestedLayout({ id: $.props.id, layout }))),
 		ToggledTree: ($) => $.evolve({ treeOpen: (o) => !o }),
 		RequestedCommentFile: ($, { path, side, line }) => $.emit(ChangedFilesEvents.RequestedComment({ id: $.props.id, path, side, line })),
-		OpenedCommentFile: ($, { path, comment }) => $.emit(ChangedFilesEvents.OpenedComment({ id: $.props.id, path, comment })),
+		OpenedCommentFile: ($, { path, comment }) => $.emit(ChangedFilesEvents.RequestedOpenComment({ id: $.props.id, path, comment })),
 	},
 	view: (h, model) => {
 		const p = h.props
@@ -1714,10 +1714,10 @@ export const ChangedFiles = Html.component({
 													: null,
 										},
 										onEmit: {
-											Decided: () => undefined,
-											DecidedAll: () => undefined,
+											RequestedDecide: () => undefined,
+											RequestedDecideAll: () => undefined,
 											RequestedComment: ({ side, line }) => ChangedFilesMessage.RequestedCommentFile({ path: file.path, side, line }),
-											OpenedComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
+											RequestedOpenComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
 										},
 										slots: {
 											thread: p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path ? h.slots.thread : false,

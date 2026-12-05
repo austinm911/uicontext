@@ -23,5 +23,5 @@ export const OwnerQuestion = (h: Html.H<typeof Message.Type>, outcome: Outcome |
 			outcome,
 		},
 		// send the answer to the agent, then pass back an Outcome with the same request
-		onEmit: { Answered: ({ value, request }) => Message.AnsweredOwner({ value, request }) },
+		onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredOwner({ value, request }) },
 	})

@@ -84,9 +84,9 @@ export const MenuSection = Html.component({
 			},
 		]
 		const on = {
-			Picked: ({ value }: { readonly value: string }) => Message.Picked({ value }),
-			Toggled: ({ value, checked }: { readonly value: string; readonly checked: boolean }) => Message.Toggled({ value, checked }),
-			PickedRadio: ({ group, value }: { readonly group: string; readonly value: string }) => Message.PickedRadio({ group, value }),
+			RequestedPick: ({ value }: { readonly value: string }) => Message.Picked({ value }),
+			RequestedToggle: ({ value, checked }: { readonly value: string; readonly checked: boolean }) => Message.Toggled({ value, checked }),
+			RequestedPickRadio: ({ group, value }: { readonly group: string; readonly value: string }) => Message.PickedRadio({ group, value }),
 		}
 		return Section(h, {
 			title: "Menu",

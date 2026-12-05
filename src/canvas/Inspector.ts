@@ -333,7 +333,7 @@ export const SizingControl = <M>(h: Html.H<M>, options: {
 			fullWidth: true,
 			value: options.value,
 			options: (["fixed", "hug", "fill"] as const).map((v) => ({ value: v, label: v === "fixed" ? "Fixed" : v === "hug" ? "Hug" : "Fill", disabled: !options.allow.includes(v) })),
-			onPick: (value) => options.onPick(value as Sizing),
+			onChange: (value) => options.onPick(value as Sizing),
 		}),
 	)
 
@@ -520,7 +520,7 @@ export const TypeControls = <M>(h: Html.H<M>, options: {
 			value: v.align,
 			disabled: options.disabled === true,
 			options: [{ value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }],
-			onPick: (value) => options.onAlign(value as TextStyle["align"]),
+			onChange: (value) => options.onAlign(value as TextStyle["align"]),
 		}),
 	)
 }

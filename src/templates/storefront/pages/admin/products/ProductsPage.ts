@@ -108,7 +108,7 @@ export const ProductsPageNoDeps = Html.component({
 			PageBar(h, { trail: [{ label: "Products" }], actions: Button(h, { tone: "primary", size: "sm" }).on("click", ProductsPageMessage.ClickedNew()).children("Add product") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				h.div.attrs(sx(styles.tools)).children(
-					SegmentedControl(h, { label: "Status", size: "sm", value: model.status, onPick: (status) => ProductsPageMessage.PickedStatus({ status }),
+					SegmentedControl(h, { label: "Status", size: "sm", value: model.status, onChange: (status) => ProductsPageMessage.PickedStatus({ status }),
 						options: [{ value: "all", label: `All ${n("all")}` }, { value: "active", label: `Active ${n("active")}` }, { value: "draft", label: `Draft ${n("draft")}` }, { value: "archived", label: `Archived ${n("archived")}` }] }),
 					Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search products", placeholder: "Title, type or SKU", autocomplete: "off" })
 						.value(model.q).on("input", ({ value }) => ProductsPageMessage.UpdatedSearch({ q: value })),

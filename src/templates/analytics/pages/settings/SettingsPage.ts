@@ -193,7 +193,7 @@ export const SettingsPageNoDeps = Html.component({
 				label: "Settings",
 				value: tab,
 				items: [{ value: "team", label: "Team" }, { value: "keys", label: "API keys" }, { value: "billing", label: "Billing" }],
-				onSelect: (tab) => SettingsPageMessage.SelectedTab({ tab }),
+				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),
 		)

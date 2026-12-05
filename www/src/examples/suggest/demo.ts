@@ -27,7 +27,7 @@ const Message = UiSchema.TaggedEnum({
 	UndidProject: {},
 })
 
-const silent = { RequestedUndo: () => undefined, OpenedWhy: () => undefined, RequestedAction: () => undefined }
+const silent = { RequestedUndo: () => undefined, RequestedOpenWhy: () => undefined, RequestedAction: () => undefined }
 
 export const IssueSuggestions = Html.component({
 	name: "IssueSuggestions",

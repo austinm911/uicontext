@@ -51,11 +51,11 @@ const Host = Html.component({
 					outcome: h.props.tracked ? model.outcome : undefined,
 				},
 				onEmit: {
-					Sent: ({ text, queued, request }) => Message.Sent({ text, queued, request }),
-					Attached: () => undefined,
+					RequestedSend: ({ text, queued, request }) => Message.Sent({ text, queued, request }),
+					RequestedAttach: () => undefined,
 					RequestedStop: () => undefined,
-					RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-					Drafted: () => undefined,
+					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+					RequestedDraft: () => undefined,
 				},
 			}),
 			h.output.attrs({

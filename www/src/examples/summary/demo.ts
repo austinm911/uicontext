@@ -61,7 +61,7 @@ export const IncidentSummary = Html.component({
 					RequestedGenerate: () => Message.RequestedSummary(),
 					RequestedRegenerate: () => Message.RequestedSummary(),
 					RequestedStop: () => Message.StoppedSummary(),
-					OpenedSource: () => undefined,
+					RequestedOpenSource: () => undefined,
 				},
 			}),
 		),

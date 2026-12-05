@@ -117,7 +117,7 @@ export const TriageThread = Html.component({
 					composer: Composer(h, {
 						key: "reply",
 						props: { label: "Reply in thread", agentId: "thread-pane-demo:reply", placeholder: "Reply…", mentionables: members, hints: false },
-						onEmit: { Sent: ({ text }) => Message.SentReply({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+						onEmit: { RequestedSend: ({ text }) => Message.SentReply({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 					}),
 				},
 			}),

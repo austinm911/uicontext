@@ -51,7 +51,7 @@ export const RepositoryFiles = Html.component({
 					props: { label: "Files", nodes: files, expanded: model.expanded, selected: model.selected },
 					onEmit: {
 						RequestedExpanded: ({ expanded }) => Message.ChangedExpanded({ expanded }),
-						Selected: ({ id }) => Message.Selected({ id }),
+						RequestedSelect: ({ id }) => Message.Selected({ id }),
 					},
 				}),
 			),

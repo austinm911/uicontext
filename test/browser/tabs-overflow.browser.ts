@@ -26,7 +26,7 @@ const Host = Html.component({
 			value: model.value,
 			items: values.map((value) => ({ value, label: value[0]!.toUpperCase() + value.slice(1) })),
 			panelMode: "shared",
-			onSelect: (value) => Message.Selected({ value }),
+			onChange: (value) => Message.Selected({ value }),
 			panel: (value) => h.p.attr("id", "panel").children(value),
 		}),
 })

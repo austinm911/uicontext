@@ -59,7 +59,7 @@ export const SuggestProps = Schema.Struct({
 	alternatives: Schema.optional(Schema.Array(SuggestValue)),
 	/** where it stands: processing, pending, accepted, auto-applied, dismissed, undone, stale or unavailable */
 	status: SuggestStatus,
-	/** the model's reason; leave out until loaded (the chip reports `OpenedWhy`) */
+	/** the model's reason; leave out until loaded (the chip reports `RequestedOpenWhy`) */
 	reason: Schema.optional(Schema.String),
 	/** the reason is being fetched: Why shows a placeholder */
 	reasonLoading: Schema.optional(Schema.Boolean),
@@ -106,7 +106,7 @@ export const SuggestEvents = UiSchema.TaggedEnum({
 	/** undo an auto-applied value: the app clears or restores the property */
 	RequestedUndo: { id: Schema.String },
 	/** the reason was asked for; load it if `reason` is missing */
-	OpenedWhy: { id: Schema.String },
+	RequestedOpenWhy: { id: Schema.String },
 	/** the person picked one of a card's `actions` */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 })
@@ -292,7 +292,7 @@ export const Suggest = Html.component({
 				: $.model,
 		ToggledWhy: ($, { open }) =>
 			open && !$.model.whyOpen
-				? $.evolve({ whyOpen: true }).emit(SuggestEvents.OpenedWhy({ id: $.props.id }))
+				? $.evolve({ whyOpen: true }).emit(SuggestEvents.RequestedOpenWhy({ id: $.props.id }))
 				: $.evolve({ whyOpen: open }),
 		ClickedAction: ($, { action }) =>
 			($.props.actions ?? []).some((a) => a.id === action)

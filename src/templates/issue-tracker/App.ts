@@ -339,7 +339,7 @@ export const IssueTrackerNoDeps = Html.component({
 					key: `new:${model.creating.opened}`,
 					props: { initialValues: model.creating.values },
 					onEmit: {
-						Created: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
+						RequestedCreate: ({ id, more }) => IssueTrackerMessage.CreatedNewIssue({ id, more }),
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),
 					},
 				}),

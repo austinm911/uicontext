@@ -41,8 +41,8 @@ const Host = Html.component({
 					outcome: h.props.trackSave ? model.outcome : undefined,
 				},
 				onEmit: {
-					ChangedFilter: () => undefined,
-					SelectedView: () => undefined,
+					RequestedChangeFilter: () => undefined,
+					RequestedSelectView: () => undefined,
 					RequestedSaveView: ({ label, request }) => Message.Saved({ label, request }),
 					RequestedDeleteView: () => undefined,
 				},
@@ -157,7 +157,7 @@ const ToolbarHost = Html.component({
 				},
 				onEmit: {
 					RequestedView: ({ view }) => ToolbarMessage.RequestedViewToolbar({ view }),
-					SelectedView: () => undefined,
+					RequestedSelectView: () => undefined,
 					RequestedSaveView: () => undefined,
 					RequestedDeleteView: () => undefined,
 					RequestedRenameView: () => undefined,

@@ -57,13 +57,13 @@ export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
 // K-EDITOR: a block editor for documents, descriptions, comments and instructions. One native
 // contenteditable run by a Mount (EditorMount.ts); blocks are plain data (Blocks.ts) and controlled:
-// the app keeps them and the editor reports every change as `Changed`. Type `/` for the block menu,
-// `@` for mentions (the app answers `QueriedMention` with `mentionOptions`), Markdown at the start of
+// the app keeps them and the editor reports every change as `RequestedChange`. Type `/` for the block menu,
+// `@` for mentions (the app answers `RequestedQueryMention` with `mentionOptions`), Markdown at the start of
 // a line (`# `, `- `, `1. `, `[] `, `> `, ```` ``` ````, `---`) or around words (`**bold**`), and
 // select text for the toolbar: marks, link, turn into, and the app's own actions such as "Ask AI".
 //
 //   Editor(h, { key: "body", props: { id: "page-1", label: "Page", blocks: model.blocks },
-//     onEmit: { Changed: ({ blocks }) => Msg.EditedBody({ blocks }), ... } })
+//     onEmit: { RequestedChange: ({ blocks }) => Msg.EditedBody({ blocks }), ... } })
 //
 // Before the Mount runs (on the server, in tests, while a read-only person views it) the same blocks
 // render as plain elements with the same styles, so the page doesn't move when it goes live.
@@ -78,7 +78,7 @@ export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 // A `database` block is a view of the app's records: the app draws it in the `databases` slot, as
 // an element with `data-database-for` set to the block's id (InlineDatabase does), and the editor
 // places it over the block. Comments on a range (`comments`) are highlighted, each with a bubble in
-// the right margin; clicking either reports `OpenedComment`.
+// the right margin; clicking either reports `RequestedOpenComment`.
 
 export const SlashCommand = Schema.Struct({
 	id: Schema.String,
@@ -148,7 +148,7 @@ export const EditorProps = Schema.Struct({
 	emptyPlaceholder: Schema.optional(Schema.String),
 	/** the block types the menu offers (default: every type but embed) */
 	blockTypes: Schema.optional(Schema.Array(BlockType)),
-	/** the app's own `/` commands, sent as `ChoseCommand` */
+	/** the app's own `/` commands, sent as `RequestedChooseCommand` */
 	commands: Schema.optional(Schema.Array(SlashCommand)),
 	/** `@` opens the mention menu */
 	mentions: Schema.optional(Schema.Boolean),
@@ -249,21 +249,21 @@ export type EditorMessage = typeof EditorMessage.Type
 
 export const EditorEvents = UiSchema.TaggedEnum({
 	/** Keep blocks immediately. Native edits include an acknowledgement token in revisioned mode. */
-	Changed: { id: Schema.String, blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
+	RequestedChange: { id: Schema.String, blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
 	/** one of the app's `/` commands; the `/query` is already gone from the line */
-	ChoseCommand: { id: Schema.String, command: Schema.String, block: Schema.String },
+	RequestedChooseCommand: { id: Schema.String, command: Schema.String, block: Schema.String },
 	/** the person typed after `@`: answer with `mentionOptions` */
-	QueriedMention: { id: Schema.String, query: Schema.String },
+	RequestedQueryMention: { id: Schema.String, query: Schema.String },
 	/** a toolbar action on the selection */
 	RequestedAction: { id: Schema.String, action: Schema.String, range: Range, text: Schema.String, markdown: Schema.String },
 	/** Mod+click on a link, or a click on a card */
-	OpenedLink: { id: Schema.String, href: Schema.String },
+	RequestedOpenLink: { id: Schema.String, href: Schema.String },
 	/** a click on a mention of a person, agent or page: open it */
-	OpenedMention: { id: Schema.String, mention: MentionRef },
+	RequestedOpenMention: { id: Schema.String, mention: MentionRef },
 	/** focus left the editor and its parts: a good time to save */
 	Blurred: { id: Schema.String },
 	/** a comment's highlight or bubble was clicked: show its thread */
-	OpenedComment: { id: Schema.String, comment: Schema.String },
+	RequestedOpenComment: { id: Schema.String, comment: Schema.String },
 	/**
 	 * A picture was pasted, dropped or chosen. Its block shows the local `preview` while uploading;
 	 * store the file (fetch it from `preview`), then send the block back with its address and without
@@ -1125,7 +1125,7 @@ export const Editor = Html.component({
 	subscriptions: ($) => [EditorAgent($)],
 	update: ($, message) => {
 		const p = $.props
-		const changed = (blocks: ReadonlyArray<Block>) => EditorEvents.Changed({ id: p.id, blocks })
+		const changed = (blocks: ReadonlyArray<Block>) => EditorEvents.RequestedChange({ id: p.id, blocks })
 		const putBack = (range: Range) => ({ range, nonce: $.model.nonce + 1 })
 		const recentList = () => [...(p.recent ?? []), ...$.model.recent.filter((k) => !(p.recent ?? []).includes(k))]
 		const caretAt = (id: string, blocks: ReadonlyArray<Block>) => {
@@ -1159,7 +1159,7 @@ export const Editor = Html.component({
 					recent: remember(item),
 				})
 					.emit(changed(cleared.blocks))
-					.emit(EditorEvents.ChoseCommand({ id: p.id, command: item.command.id, block: trigger.block }))
+					.emit(EditorEvents.RequestedChooseCommand({ id: p.id, command: item.command.id, block: trigger.block }))
 			}
 			const edit =
 				item.item.columns === undefined
@@ -1202,7 +1202,7 @@ export const Editor = Html.component({
 				return $.evolve({ selection: message.selection }).emit(
 					change === undefined
 						? changed(message.blocks)
-						: EditorEvents.Changed({ id: p.id, blocks: message.blocks, change }),
+						: EditorEvents.RequestedChange({ id: p.id, blocks: message.blocks, change }),
 				)
 			}
 			case "MovedSelection":
@@ -1214,7 +1214,7 @@ export const Editor = Html.component({
 				const next = message.trigger
 				const query =
 					next !== null && next.kind !== "slash" && next.query !== $.model.trigger?.query
-						? [EditorEvents.QueriedMention({ id: p.id, query: next.query })]
+						? [EditorEvents.RequestedQueryMention({ id: p.id, query: next.query })]
 						: []
 				const evolved = $.evolve({ trigger: next, active: 0 })
 				return query.length > 0 ? evolved.emit(query[0]!) : evolved
@@ -1243,7 +1243,7 @@ export const Editor = Html.component({
 			case "ChoseBlocks":
 				return $.evolve({ chosen: message.blocks })
 			case "ClickedComment":
-				return $.emit(EditorEvents.OpenedComment({ id: p.id, comment: message.comment }))
+				return $.emit(EditorEvents.RequestedOpenComment({ id: p.id, comment: message.comment }))
 			case "ClickedAddBlock": {
 				// "+" opens the `/` menu on a fresh line below the block (or on the block, when it's empty)
 				const id = $.model.hovered
@@ -1314,11 +1314,11 @@ export const Editor = Html.component({
 				if (message.shortcut === "link") return openLinkForm()
 				return showToolbar($.model, p) ? $.run(HtmlCommand.focus(TurnSelect, silent)) : $.model
 			case "ClickedLink":
-				return $.emit(EditorEvents.OpenedLink({ id: p.id, href: message.href }))
+				return $.emit(EditorEvents.RequestedOpenLink({ id: p.id, href: message.href }))
 			case "AddedImage":
 				return $.emit(EditorEvents.RequestedUpload({ id: p.id, block: message.block, ...message.file }))
 			case "ClickedMention":
-				return $.emit(EditorEvents.OpenedMention({ id: p.id, mention: message.mention }))
+				return $.emit(EditorEvents.RequestedOpenMention({ id: p.id, mention: message.mention }))
 			case "MovedFocus":
 				if (message.within) return $.evolve({ focused: true })
 				return $.evolve({ focused: false, trigger: null, toolbar: "auto" }).emit(EditorEvents.Blurred({ id: p.id }))
@@ -1336,7 +1336,7 @@ export const Editor = Html.component({
 			case "ClickedOpenLink": {
 				const range = $.model.selection
 				const link = range === null ? undefined : linkAt(p.blocks, range.focus)
-				return link === undefined ? $.model : $.emit(EditorEvents.OpenedLink({ id: p.id, href: link.href }))
+				return link === undefined ? $.model : $.emit(EditorEvents.RequestedOpenLink({ id: p.id, href: link.href }))
 			}
 			case "UpdatedLinkDraft":
 				return $.evolve({ linkDraft: message.value, linkError: false })
@@ -1556,9 +1556,9 @@ export const Editor = Html.component({
 											size: "xs",
 										},
 										onEmit: {
-											Picked: ({ value }) => EditorMessage.PickedBlockAction({ value }),
-											Toggled: () => undefined,
-											PickedRadio: ({ group, value }) => EditorMessage.PickedBlockOption({ group, value }),
+											RequestedPick: ({ value }) => EditorMessage.PickedBlockAction({ value }),
+											RequestedToggle: () => undefined,
+											RequestedPickRadio: ({ group, value }) => EditorMessage.PickedBlockOption({ group, value }),
 										},
 									}),
 								),

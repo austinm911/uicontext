@@ -72,7 +72,7 @@ const ExpenseReceiptsNoDeps = Html.component({
 					page: true,
 				},
 				onEmit: {
-					Picked: ({ files }) => Message.PickedReceipts({ files }),
+					RequestedPick: ({ files }) => Message.PickedReceipts({ files }),
 					Refused: () => undefined,
 				},
 			}),

@@ -134,7 +134,7 @@ export const Timeline = Html.component({
 						{ value: "meeting", label: "Meetings" },
 						{ value: "note", label: "Notes" },
 					],
-					onPick: (value) => TimelineMessage.PickedFilter({ filter: value }),
+					onChange: (value) => TimelineMessage.PickedFilter({ filter: value }),
 				}),
 				h.span.attrs(sx(styles.total)).children(count(matching.length, "entry", "entries")),
 			),
@@ -183,7 +183,7 @@ const LogTouchMessage = UiSchema.TaggedEnum({
 
 export const LogTouchEvents = UiSchema.TaggedEnum({
 	/** log this; re-key the composer once it's logged to start the next one empty */
-	Submitted: { touch: NewTouch },
+	RequestedSubmit: { touch: NewTouch },
 })
 
 const placeholders = {
@@ -220,7 +220,7 @@ export const LogTouch = Html.component({
 			if ($.props.busy === true) return $.model
 			if (subject.trim() === "" && body.trim() === "") return $.evolve({ problem: "Write what happened first." })
 			const length = Number.parseInt(minutes, 10)
-			return $.emit(LogTouchEvents.Submitted({ touch: {
+			return $.emit(LogTouchEvents.RequestedSubmit({ touch: {
 				kind, deal: $.props.deal, company: $.props.company, people: $.props.people, subject, body,
 				...(Number.isFinite(length) && length > 0 && (kind === "call" || kind === "meeting") ? { minutes: length } : {}),
 			} }))
@@ -237,7 +237,7 @@ export const LogTouch = Html.component({
 				SegmentedControl(h, {
 					label: "Kind", size: "sm", value: model.kind,
 					options: [{ value: "note", label: "Note" }, { value: "call", label: "Call" }, { value: "email", label: "Email" }, { value: "meeting", label: "Meeting" }],
-					onPick: (kind) => LogTouchMessage.PickedKind({ kind }),
+					onChange: (kind) => LogTouchMessage.PickedKind({ kind }),
 				}),
 				h.div.attrs(sx(styles.composerRow)).children(
 					h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "Subject", placeholder: subjectHint, autocomplete: "off" })

@@ -287,7 +287,7 @@ export const PipelinePageNoDeps = Html.component({
 					owner: model.owner === "all" ? me.id : model.owner, error: creating.error, busy: creating.busy,
 				},
 				onEmit: {
-					Submitted: ({ deal }) => PipelinePageMessage.SubmittedNewDeal({ deal }),
+					RequestedSubmit: ({ deal }) => PipelinePageMessage.SubmittedNewDeal({ deal }),
 					RequestedClose: () => PipelinePageMessage.ClosedNewDeal(),
 				},
 			}),

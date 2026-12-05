@@ -17,7 +17,7 @@ import { personaColor } from "./persona.stylex.ts"
 // press fills in the face, the name and the job, and Get started sends the job as the agent's first
 // message. There's no setup form: the job is set in the conversation.
 //
-// The draft is the pane's own. `Submitted` hands the app the name, the face and the job; the app
+// The draft is the pane's own. `RequestedSubmit` hands the app the name, the face and the job; the app
 // answers through `outcome` (request "create"): pending while it makes the agent, refused with why.
 
 export const AgentSuggestion = Schema.Struct({
@@ -58,7 +58,7 @@ export const AgentCreateMessage = UiSchema.TaggedEnum({
 })
 
 export const AgentCreateEvents = UiSchema.TaggedEnum({
-	Submitted: { name: Schema.String, persona: Persona, job: Schema.optional(Schema.String) },
+	RequestedSubmit: { name: Schema.String, persona: Persona, job: Schema.optional(Schema.String) },
 })
 
 const fallback: Persona = { shape: "circle", color: "blue" }
@@ -140,7 +140,7 @@ const submit = (model: AgentCreateModel, props: AgentCreateProps) => {
 	const name = model.name.trim()
 	if (name === "" || pendingOf(props.outcome) !== null) return undefined
 	const job = props.suggestions.find((s) => s.id === model.suggestion)?.job
-	return AgentCreateEvents.Submitted({ name, persona: faceOf(model, props), ...(job === undefined ? {} : { job }) })
+	return AgentCreateEvents.RequestedSubmit({ name, persona: faceOf(model, props), ...(job === undefined ? {} : { job }) })
 }
 
 export const AgentCreate = Html.component({
@@ -172,7 +172,7 @@ export const AgentCreate = Html.component({
 			if (name.trim() === "" || pendingOf($.props.outcome) !== null) return $.model
 			const persona = { shape: shape ?? faceOf($.model, $.props).shape, color: color ?? faceOf($.model, $.props).color }
 			return $.evolve({ name, shape: persona.shape, color: persona.color })
-				.emit(AgentCreateEvents.Submitted({ name: name.trim(), persona, ...(job === undefined ? {} : { job }) }))
+				.emit(AgentCreateEvents.RequestedSubmit({ name: name.trim(), persona, ...(job === undefined ? {} : { job }) }))
 		},
 	},
 	view: (h, model) => {

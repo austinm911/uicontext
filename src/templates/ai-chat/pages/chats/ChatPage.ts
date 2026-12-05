@@ -803,11 +803,11 @@ export const ChatPageNoDeps = Html.component({
 				hints: false,
 			},
 			onEmit: {
-				Sent: ({ text, files }) => ChatPageMessage.SentComposer({ text, files: files ?? [] }),
-				Attached: () => undefined,
+				RequestedSend: ({ text, files }) => ChatPageMessage.SentComposer({ text, files: files ?? [] }),
+				RequestedAttach: () => undefined,
 				RequestedStop: () => ChatPageMessage.RequestedStopComposer(),
-				RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined,
-				Drafted: () => undefined,
+				RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
+				RequestedDraft: () => undefined,
 			},
 			slots: {
 				tools: [
@@ -819,11 +819,11 @@ export const ChatPageNoDeps = Html.component({
 						})),
 						models.length > 0 && ModelPicker(h, {
 							props: { models, value: current, defaultModel: settingsResult?.settings.defaultModel ?? current, side: "top", agentId: "ai-chat-model" },
-							onEmit: { Picked: ({ model: picked }) => ChatPageMessage.PickedModel({ model: picked }), RequestedDefault: ({ model: picked }) => ChatPageMessage.RequestedDefaultModel({ model: picked }) },
+							onEmit: { RequestedChange: ({ model: picked }) => ChatPageMessage.PickedModel({ model: picked }), RequestedDefault: ({ model: picked }) => ChatPageMessage.RequestedDefaultModel({ model: picked }) },
 						}),
 						thinks && EffortPicker(h, {
 							props: { value: model.effort, agentId: "ai-chat-effort" },
-							onEmit: { Picked: ({ effort }) => ChatPageMessage.PickedEffort({ effort }) },
+							onEmit: { RequestedChange: ({ effort }) => ChatPageMessage.PickedEffort({ effort }) },
 						}),
 						VoiceInput(h, {
 							props: { transcript: model.heard, disabled: running },
@@ -831,7 +831,7 @@ export const ChatPageNoDeps = Html.component({
 								Started: () => undefined,
 								Spoke: ({ audio, seconds }) => ChatPageMessage.SpokeVoice({ audio, seconds }),
 								Finished: ({ audio, seconds }) => ChatPageMessage.FinishedVoice({ audio, seconds }),
-								Cancelled: () => ChatPageMessage.CancelledVoice(),
+								RequestedCancel: () => ChatPageMessage.CancelledVoice(),
 							},
 						}),
 					),
@@ -891,7 +891,7 @@ export const ChatPageNoDeps = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => ChatPageMessage.RequestedViewPanel({ view }),
-						ChoseVersion: ({ version: picked }) => ChatPageMessage.ChoseVersionPanel({ version: picked }),
+						RequestedChooseVersion: ({ version: picked }) => ChatPageMessage.ChoseVersionPanel({ version: picked }),
 						RequestedClose: () => ChatPageMessage.RequestedClosePanel(),
 					},
 				}),

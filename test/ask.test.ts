@@ -65,7 +65,7 @@ describe("Ask", () => {
 				s.send({ _tag: "ChangedText", text: "1,200" }).send({ _tag: "SubmittedText" })
 				const [answered] = s.current.emitted
 				// a number is sent without its separators
-				expect(answered).toMatchObject({ _tag: "Answered", value: "1200" })
+				expect(answered).toMatchObject({ _tag: "RequestedAnswer", value: "1200" })
 				expect(typeof (answered as { readonly request: string }).request).toBe("string")
 				s.emitted(answered!)
 				while (s.current.pending.length > 0) s.resolve(HtmlCommand.Focus, { found: true })

@@ -98,7 +98,7 @@ export const CycleProgress = <M>(h: Html.H<M>, options: { readonly cycle: Cycle;
 					{ id: "target", label: "Target", color: 7, line: "dashed", points: target(cycle, totals.scope) },
 				],
 			},
-			onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+			onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 		}),
 	]
 }

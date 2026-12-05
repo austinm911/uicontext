@@ -34,7 +34,7 @@ export const ModelPickerDemo = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			ModelPicker(h, {
 				props: { models: chatModels, value: model.model, defaultModel: model.fallback },
-				onEmit: { Picked: ({ model: picked }) => Message.PickedModel({ model: picked }), RequestedDefault: ({ model: picked }) => Message.SavedDefault({ model: picked }) },
+				onEmit: { RequestedChange: ({ model: picked }) => Message.PickedModel({ model: picked }), RequestedDefault: ({ model: picked }) => Message.SavedDefault({ model: picked }) },
 			}),
 			h.p.attrs(sx(styles.note)).children(`New chats start with ${chatModels.find((m) => m.id === model.fallback)?.name ?? "—"}.`),
 		),

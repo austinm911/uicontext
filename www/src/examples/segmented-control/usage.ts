@@ -14,5 +14,5 @@ export const RangeControl = (h: Html.H<typeof Message.Type>, range: string) =>
 			{ value: "week", label: "Week" },
 			{ value: "month", label: "Month" },
 		],
-		onPick: (value) => Message.PickedRange({ value }),
+		onChange: (value) => Message.PickedRange({ value }),
 	})

@@ -52,7 +52,7 @@ export const ScheduleOffer = Html.component({
 				RequestedAccept: () => Message.AnsweredOffer({ status: "accepted" }),
 				RequestedDismiss: () => Message.AnsweredOffer({ status: "dismissed" }),
 				RequestedUndo: () => undefined,
-				OpenedWhy: () => undefined,
+				RequestedOpenWhy: () => undefined,
 				RequestedAction: () => undefined,
 			},
 			// the change itself, for the person to check before accepting

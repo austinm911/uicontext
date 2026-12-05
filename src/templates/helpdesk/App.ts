@@ -165,7 +165,7 @@ export const HelpdeskNoDeps = Html.component({
 			Ticket: (r) => TicketPage(h, {
 				key: `ticket:${r.params.id}`,
 				props: { id: r.params.id, view: r.search.view ?? null, now, drafts: drafts.filter((d) => d.ticket === r.params.id) },
-				onEmit: { Drafted: (draft) => HelpdeskMessage.DraftedPost(draft) },
+				onEmit: { RequestedDraft: (draft) => HelpdeskMessage.DraftedPost(draft) },
 			}),
 			Customers: () => CustomersPage(h, { key: "customers", props: { now } }),
 			Customer: (r) => CustomerPage(h, { key: HelpdeskRoute.printPath(r), props: { id: r.params.id, now } }),
@@ -227,7 +227,7 @@ export const HelpdeskNoDeps = Html.component({
 				CommandMenu(h, {
 					key: "commands",
 					props: { label: "Jump to", agentId: "helpdesk-commands", placeholder: "Jump to a ticket, view, customer or article…", commands },
-					onEmit: { RequestedCommand: ({ id }) => HelpdeskMessage.RequestedCommand({ id }), Searched: () => undefined, Opened: () => undefined, Closed: () => undefined },
+					onEmit: { RequestedCommand: ({ id }) => HelpdeskMessage.RequestedCommand({ id }), RequestedSearch: () => undefined, RequestedOpen: () => undefined, RequestedClose: () => undefined },
 				}),
 			],
 		}))

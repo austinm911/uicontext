@@ -46,7 +46,7 @@ describe("K-ARTIFACT", () => {
 			Effect.scoped(
 				Effect.gen(function* () {
 					const s = yield* Story.make(ArtifactCard, card)
-					s.send(ArtifactCardMessage.ClickedOpen()).emitted(ArtifactEvents.Opened({ id: "f1" }))
+					s.send(ArtifactCardMessage.ClickedOpen()).emitted(ArtifactEvents.RequestedOpen({ id: "f1" }))
 					s.send(ArtifactCardMessage.ToggledMenu({ open: true }))
 					s.send(ArtifactCardMessage.ClickedAction({ action: "delete" })).emitted(
 						ArtifactEvents.RequestedAction({ id: "f1", action: "delete" }),
@@ -100,7 +100,7 @@ describe("K-ARTIFACT", () => {
 			Effect.scoped(
 				Effect.gen(function* () {
 					const s = yield* Story.make(ArtifactViewer, { ...viewer, notice: { tone: "info", text: "x", actions: [{ id: "reload", label: "Reload" }] } })
-					s.send(ArtifactViewerMessage.ChoseVersion({ version: "v1" })).emitted(ArtifactViewerEvents.ChoseVersion({ id: "f1", version: "v1" }))
+					s.send(ArtifactViewerMessage.ChoseVersion({ version: "v1" })).emitted(ArtifactViewerEvents.RequestedChooseVersion({ id: "f1", version: "v1" }))
 					s.send(ArtifactViewerMessage.ChoseVersion({ version: "v2" }))
 					s.send(ArtifactViewerMessage.ClickedAction({ action: "reload" })).emitted(
 						ArtifactViewerEvents.RequestedAction({ id: "f1", action: "reload" }),
@@ -120,7 +120,7 @@ const Page = Html.component({ name: "Page", model: Schema.Struct({ status: Artif
 			ArtifactCard(h, {
 				props: { ...card, status: model.status },
 				onEmit: {
-					Opened: () => undefined,
+					RequestedOpen: () => undefined,
 					RequestedAction: ({ action }) => (action === "delete" ? PageMessage.Deleted() : undefined),
 				},
 			}),

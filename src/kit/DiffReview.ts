@@ -270,7 +270,7 @@ export const DiffReview = Html.component({
 				onEmit: {
 					RequestedLayout: ({ layout }) => DiffReviewMessage.RequestedLayoutFiles({ layout }),
 					RequestedComment: ({ path, side, line }) => DiffReviewMessage.RequestedCommentFiles({ path, side, line }),
-					OpenedComment: ({ path, comment }) => DiffReviewMessage.OpenedCommentFiles({ path, comment }),
+					RequestedOpenComment: ({ path, comment }) => DiffReviewMessage.OpenedCommentFiles({ path, comment }),
 				},
 				slots: {
 					thread: h.div.attrs(sx(styles.thread)).children(

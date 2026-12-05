@@ -53,7 +53,7 @@ export const MigrationQuestion = Html.component({
 					can: ["answer"],
 					outcome,
 				},
-				onEmit: { Answered: ({ value, request }) => Message.AnsweredDatabase({ value, request }) },
+				onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredDatabase({ value, request }) },
 			}),
 		),
 })

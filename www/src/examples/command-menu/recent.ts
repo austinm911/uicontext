@@ -41,9 +41,9 @@ export const RecentCommands = Html.component({
 				props: { agentId: "command-menu:recent", commands, recent, trigger: "Jump to…", shortcut: false },
 				onEmit: {
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-					Searched: () => undefined,
-					Opened: () => undefined,
-					Closed: () => undefined,
+					RequestedSearch: () => undefined,
+					RequestedOpen: () => undefined,
+					RequestedClose: () => undefined,
 				},
 			}),
 			h.p.attrs(sx(styles.ran)).children("Try “gtr” for Go to roadmap, or “csv”."),

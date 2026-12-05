@@ -291,7 +291,7 @@ export const ChannelPageNoDeps = Html.component({
 				props: { ...approval, actor: scout, can: model.answering ? [] : ["answer"],
 					whoMayAnswer: model.answering ? "Recording your decision…" : undefined,
 					expires: approval.state._tag === "Pending" ? `Expires ${since(new Date(Date.parse(m.at) + approvalWindow).toISOString(), now)}` : undefined },
-				onEmit: { Chose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
+				onEmit: { RequestedChoose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
 			})
 		}
 		const threadResult = h.queries.thread
@@ -338,9 +338,9 @@ export const ChannelPageNoDeps = Html.component({
 									running,
 								},
 								onEmit: {
-									Sent: ({ text, mentions }) => ChannelPageMessage.SentComposer({ text, mentions: mentions ?? [] }),
-									Attached: () => undefined,
-									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+									RequestedSend: ({ text, mentions }) => ChannelPageMessage.SentComposer({ text, mentions: mentions ?? [] }),
+									RequestedAttach: () => undefined,
+									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 								},
 							}),
 						),
@@ -360,7 +360,7 @@ export const ChannelPageNoDeps = Html.component({
 							composer: thread !== null && Composer(h, {
 								key: `reply:${thread}`,
 								props: { label: "Reply in thread", agentId: `team-assistant-reply:${thread}`, placeholder: "Reply…", mentionables: members, hints: false },
-								onEmit: { Sent: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+								onEmit: { RequestedSend: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 							}),
 						},
 					}),

@@ -832,7 +832,7 @@ export const Comments = Html.component({
 				picker: {
 					id: pickerId,
 					open: model.picker === comment.id,
-					onToggle: (open) => CommentsMessage.ToggledPicker({ comment: comment.id, open }),
+					onOpenChange: (open) => CommentsMessage.ToggledPicker({ comment: comment.id, open }),
 				},
 			})
 			// with no reactions yet, "Add a reaction" sits with the comment's tools instead of holding an

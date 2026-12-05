@@ -199,7 +199,7 @@ export const ThemePage = Html.component({
 						size: "sm",
 						value: model.mode,
 						options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
-						onPick: (value) => ThemePageMessage.PickedMode({ mode: value === "dark" ? "dark" : "light" }),
+						onChange: (value) => ThemePageMessage.PickedMode({ mode: value === "dark" ? "dark" : "light" }),
 					}),
 				),
 			),
@@ -224,7 +224,7 @@ export const ThemePage = Html.component({
 						{ value: "css", label: "CSS variables" },
 						{ value: "json", label: "Tokens (JSON)" },
 					],
-					onSelect: (tab) => ThemePageMessage.PickedTab({ tab }),
+					onChange: (tab) => ThemePageMessage.PickedTab({ tab }),
 					panel: (tab) =>
 						h.div.attrs(sx(styles.panel)).children(
 							tab === "stylex"

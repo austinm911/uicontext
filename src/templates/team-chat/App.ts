@@ -466,9 +466,9 @@ export const TeamChatNoDeps = Html.component({
 				props: { commands, label: "Jump to", placeholder: "Jump to a conversation or person", agentId: "team-chat-switcher" },
 				onEmit: {
 					RequestedCommand: ({ id }) => TeamChatMessage.RequestedCommandSwitcher({ id }),
-					Searched: ({ query }) => TeamChatMessage.SearchedSwitcher({ query }),
-					Opened: () => undefined,
-					Closed: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
+					RequestedSearch: ({ query }) => TeamChatMessage.SearchedSwitcher({ query }),
+					RequestedOpen: () => undefined,
+					RequestedClose: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
 				},
 			}),
 		)

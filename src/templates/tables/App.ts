@@ -198,7 +198,7 @@ export const TablesNoDeps = Html.component({
 						outcomes: assistant.outcomes, running: assistant.asking },
 					onEmit: {
 						RequestedMode: ({ mode }) => TablesMessage.PickedAssistantMode({ mode }),
-						Sent: ({ text }) => TablesMessage.SentAssistant({ text }),
+						RequestedSend: ({ text }) => TablesMessage.SentAssistant({ text }),
 						RequestedStop: () => undefined,
 						RequestedAccept: ({ change, request }) => TablesMessage.AcceptedAssistantChanges({ changes: [change], request }),
 						RequestedAcceptAll: ({ changes, request }) => TablesMessage.AcceptedAssistantChanges({ changes, request }),

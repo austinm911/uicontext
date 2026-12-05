@@ -350,7 +350,7 @@ export const ArtifactCardProps = Schema.Struct({
 	kind: Schema.String,
 	/** the artifact's name: "Q3 planning deck" */
 	title: Schema.String,
-	/** where it opens: a real link. Without one, opening asks the app (`Opened`). */
+	/** where it opens: a real link. Without one, opening asks the app (`RequestedOpen`). */
 	href: Schema.optional(Schema.String),
 	/** generating, ready, draft, failed, blocked, deleted or unavailable; "ready" by default */
 	status: Schema.optional(ArtifactStatus),
@@ -386,7 +386,7 @@ export const ArtifactCardMessage = UiSchema.TaggedEnum({
 
 export const ArtifactEvents = UiSchema.TaggedEnum({
 	/** the person opened an artifact that has no `href` */
-	Opened: { id: Schema.String },
+	RequestedOpen: { id: Schema.String },
 	/** the person picked one of `actions` */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 })
@@ -436,7 +436,7 @@ const actionMenu = <M>(
 		readonly title: string
 		readonly actions: ReadonlyArray<ArtifactAction>
 		readonly open: boolean
-		readonly onToggle: (open: boolean) => M
+		readonly onOpenChange: (open: boolean) => M
 		readonly onAction: (action: string) => M
 	},
 ) => {
@@ -448,7 +448,7 @@ const actionMenu = <M>(
 		Popover(h, {
 			id: menuId,
 			open: options.open,
-			onOpenChange: options.onToggle,
+			onOpenChange: options.onOpenChange,
 			placement: "bottom-end",
 			label: `Actions for ${options.title}`,
 			children: [
@@ -479,7 +479,7 @@ export const ArtifactCard = Html.component({
 	init: () => ({ menuOpen: false }),
 	subscriptions: ($) => [ArtifactCardAgent($)],
 	update: {
-		ClickedOpen: ($) => (openable($.props) ? $.emit(ArtifactEvents.Opened({ id: $.props.id })) : $.model),
+		ClickedOpen: ($) => (openable($.props) ? $.emit(ArtifactEvents.RequestedOpen({ id: $.props.id })) : $.model),
 		ClickedAction: ($, { action }) =>
 			(($.props.actions ?? []).some((a) => a.id === action) && !gone($.props.status ?? "ready"))
 				? $.evolve({ menuOpen: false }).emit(ArtifactEvents.RequestedAction({ id: $.props.id, action }))
@@ -531,7 +531,7 @@ export const ArtifactCard = Html.component({
 				title: p.title,
 				actions: p.actions ?? [],
 				open: model.menuOpen,
-				onToggle: (open) => ArtifactCardMessage.ToggledMenu({ open }),
+				onOpenChange: (open) => ArtifactCardMessage.ToggledMenu({ open }),
 				onAction: (action) => ArtifactCardMessage.ClickedAction({ action }),
 			})
 		const progress =
@@ -629,7 +629,7 @@ export const ArtifactViewerEvents = UiSchema.TaggedEnum({
 	/** the person picked an action, a notice's action, Save or Discard */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 	/** the person picked another version from `versions` */
-	ChoseVersion: { id: Schema.String, version: Schema.String },
+	RequestedChooseVersion: { id: Schema.String, version: Schema.String },
 })
 
 const SAVE: ArtifactAction = { id: "save", label: "Save", tone: "accent" }
@@ -708,7 +708,7 @@ export const ArtifactViewer = Html.component({
 				: $.evolve({ menuOpen: false }),
 		ChoseVersion: ($, { version }) =>
 			($.props.versions ?? []).some((v) => v.id === version) && version !== $.props.version
-				? $.emit(ArtifactViewerEvents.ChoseVersion({ id: $.props.id, version }))
+				? $.emit(ArtifactViewerEvents.RequestedChooseVersion({ id: $.props.id, version }))
 				: $.model,
 		ToggledMenu: ($, { open }) => $.evolve({ menuOpen: open }),
 	},
@@ -806,7 +806,7 @@ export const ArtifactViewer = Html.component({
 						title: p.title,
 						actions: rest.slice(2),
 						open: model.menuOpen,
-						onToggle: (open) => ArtifactViewerMessage.ToggledMenu({ open }),
+						onOpenChange: (open) => ArtifactViewerMessage.ToggledMenu({ open }),
 						onAction: (action) => ArtifactViewerMessage.ClickedAction({ action }),
 					}),
 				primary !== undefined && button(primary, "solid"),
@@ -1015,7 +1015,7 @@ export const ArtifactPanelEvents = UiSchema.TaggedEnum({
 	/** show the preview or the code */
 	RequestedView: { id: Schema.String, view: Schema.Literals(["preview", "code"]) },
 	/** show another version */
-	ChoseVersion: { id: Schema.String, version: Schema.String },
+	RequestedChooseVersion: { id: Schema.String, version: Schema.String },
 	RequestedClose: { id: Schema.String },
 })
 
@@ -1159,7 +1159,7 @@ export const ArtifactPanel = Html.component({
 		ClickedVersion: ($, { direction }) => {
 			const { versions, index } = versionAt($.props)
 			const next = versions[index + (direction === "previous" ? -1 : 1)]
-			return next === undefined ? $.model : $.emit(ArtifactPanelEvents.ChoseVersion({ id: $.props.id, version: next.id }))
+			return next === undefined ? $.model : $.emit(ArtifactPanelEvents.RequestedChooseVersion({ id: $.props.id, version: next.id }))
 		},
 		ClickedClose: ($) => $.emit(ArtifactPanelEvents.RequestedClose({ id: $.props.id })),
 	},
@@ -1203,7 +1203,7 @@ export const ArtifactPanel = Html.component({
 						size: "sm",
 						value: view,
 						options: [{ value: "preview", label: "Preview" }, { value: "code", label: "Code" }],
-						onPick: (value) => ArtifactPanelMessage.ClickedView({ view: value === "code" ? "code" : "preview" }),
+						onChange: (value) => ArtifactPanelMessage.ClickedView({ view: value === "code" ? "code" : "preview" }),
 					}),
 				h.button
 					.attrs({ type: "button", "aria-label": `Close ${p.title}`, title: "Close", ...sx(panelStyles.iconButton) })

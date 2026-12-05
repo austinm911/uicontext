@@ -23,14 +23,14 @@ import { ownKeys } from "./PageKeys.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
 // line. Typing "@" offers the people and agents in `mentionables`, and the files in `paths`; the
-// picked name shows as a chip in the text, and `Sent` lists who and which files the message mentions. Attached files show as previews (a thumbnail
+// picked name shows as a chip in the text, and `RequestedSend` lists who and which files the message mentions. Attached files show as previews (a thumbnail
 // for an image) until the message is sent. While the agent runs (`running`), the send button turns
 // into Stop until the person writes again; while it's busy, a message is queued instead (where the
 // product queues). When the person can't send (a usage limit, no access), the composer says why
 // instead of failing on send.
 //
 // In a chat, "#" offers the channels in `channels` and ":" offers emoji by name (":tada" → 🎉), Up in
-// an empty field asks to edit the person's last message (`RequestedEditLast`), and `Drafted` reports
+// an empty field asks to edit the person's last message (`RequestedEditLast`), and `RequestedDraft` reports
 // the text as it changes, so the app can keep a draft per channel and hand it back as `initialDraft`.
 // In a thread, `broadcast` adds a checkbox that sends the reply to the channel too.
 
@@ -97,7 +97,7 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 /** What the composer asks of the app. */
 export const ComposerEvents = UiSchema.TaggedEnum({
 	/** the person sent what they wrote, with the chosen mode; `queued` while the agent is busy */
-	Sent: {
+	RequestedSend: {
 		text: Schema.String,
 		mode: Schema.NullOr(Schema.String),
 		queued: Schema.Boolean,
@@ -115,9 +115,9 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 	},
 	/**
 	 * The attachments changed: picked, pasted, dropped or removed. `files` is the list now, and
-	 * `added` hands over the new `File`s, to upload or keep until `Sent` names them.
+	 * `added` hands over the new `File`s, to upload or keep until `RequestedSend` names them.
 	 */
-	Attached: {
+	RequestedAttach: {
 		names: Schema.Array(Schema.String),
 		files: Schema.optional(Schema.Array(ComposerFile)),
 		added: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, file: Schema.instanceOf(File) }))),
@@ -127,7 +127,7 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 	/** Up in an empty field: open the person's last message for editing */
 	RequestedEditLast: {},
 	/** the text changed, by typing, a pick or a send that emptied it: keep it as the draft */
-	Drafted: { text: Schema.String },
+	RequestedDraft: { text: Schema.String },
 	/**
 	 * With `schedule`: send this later. `preset` is the id of one of `schedule`, or "custom" for a
 	 * time the app asks for. The field empties, as on a send.
@@ -138,7 +138,7 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 		mentions: Schema.optional(Schema.Array(Actor)),
 	},
 	/** With `shortcuts`: one of them was picked from the lightning-bolt menu */
-	PickedShortcut: { id: Schema.String },
+	RequestedPickShortcut: { id: Schema.String },
 })
 
 /** When a message can go later: "Later today at 13:00". The composer adds "Custom time…" itself. */
@@ -724,7 +724,7 @@ const extensionOf = (name: string) => {
 	return dot <= 0 ? "FILE" : name.slice(dot + 1, dot + 5).toUpperCase()
 }
 
-/** New files join the list with ids of their own; the app gets their `File`s once, in `Attached`. */
+/** New files join the list with ids of their own; the app gets their `File`s once, in `RequestedAttach`. */
 const addFiles = (
 	$: { readonly model: ComposerModel },
 	files: ReadonlyArray<{ readonly file: File; readonly preview: string | null }>,
@@ -741,7 +741,7 @@ const addFiles = (
 	const all = [...$.model.files, ...added.map(({ file: _, ...meta }) => meta)]
 	return {
 		fields: { files: all, fileSequence: start + added.length, dropping: false },
-		event: ComposerEvents.Attached({
+		event: ComposerEvents.RequestedAttach({
 			names: all.map((f) => f.name),
 			files: all,
 			added: added.map(({ id, file }) => ({ id, file })),
@@ -853,7 +853,7 @@ const ComposerDef = Html.component({
 		editLast: Schema.optional(Schema.Boolean),
 		/** ":" offers emoji by name */
 		emoji: Schema.optional(Schema.Boolean),
-		/** the text the field starts with: the draft the app kept from `Drafted` (read once, as it mounts) */
+		/** the text the field starts with: the draft the app kept from `RequestedDraft` (read once, as it mounts) */
 		initialDraft: Schema.optional(Schema.String),
 		/** in a thread: the label of a checkbox that sends the reply to the channel too, "Also send to #general" */
 		broadcast: Schema.optional(Schema.String),
@@ -861,7 +861,7 @@ const ComposerDef = Html.component({
 		schedule: Schema.optional(Schema.Array(ComposerSchedule)),
 		/** an "Aa" button that shows a formatting toolbar; Mod+B, Mod+I, Mod+Shift+X and Mod+Shift+C work either way */
 		formatting: Schema.optional(Schema.Boolean),
-		/** workflows and forms a lightning-bolt menu offers (`PickedShortcut`) */
+		/** workflows and forms a lightning-bolt menu offers (`RequestedPickShortcut`) */
 		shortcuts: Schema.optional(Schema.Array(ComposerShortcut)),
 		/** show the keyboard hints beside the send button (on by default where there's room) */
 		hints: Schema.optional(Schema.Boolean),
@@ -896,7 +896,7 @@ const formatted = (format: string, start: number, end: number) => ComposerDef.up
 	if (known === undefined || isSending($.model) || ($.props.disabledReason ?? null) !== null) return $.model
 	const next = applyFormat($.model.draft, start, end, known)
 	return $.evolve({ draft: next.text, caret: next.start, end: next.end, mention: null })
-		.emit(ComposerEvents.Drafted({ text: next.text }))
+		.emit(ComposerEvents.RequestedDraft({ text: next.text }))
 		.run(HtmlCommand.focus(Draft, silent))
 		.run(HtmlCommand.select(Draft, silent, { start: next.start, end: next.end }))
 })
@@ -922,7 +922,7 @@ export const Composer = ComposerDef.make({
 	},
 	update: {
 		ChangedDraft: ($, { text, caret, end }) =>
-			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }).emit(ComposerEvents.Drafted({ text })),
+			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text })),
 		ClickedFormatting: ($) => $.evolve({ formatting: $.model.formatting !== true }),
 		ClickedFormat: ($, { format }) =>
 			$.combine(formatted(format, $.model.caret ?? $.model.draft.length, $.model.end ?? $.model.caret ?? $.model.draft.length)),
@@ -934,18 +934,18 @@ export const Composer = ComposerDef.make({
 			const mentions = $.props.mentionables === undefined ? undefined : [...mentionsIn(text, $.props.mentionables)]
 			return $.evolve({ draft: "", caret: null, end: null, files: [], broadcast: false })
 				.emit(ComposerEvents.RequestedSchedule({ preset: value, text, ...(mentions === undefined ? {} : { mentions }) }))
-				.emit(ComposerEvents.Drafted({ text: "" }))
+				.emit(ComposerEvents.RequestedDraft({ text: "" }))
 				.run(HtmlCommand.focus(Draft, silent))
 		},
 		PickedShortcutMenu: ($, { value }) =>
-			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.PickedShortcut({ id: value })) : $.model,
+			($.props.shortcuts ?? []).some((s) => s.id === value) ? $.emit(ComposerEvents.RequestedPickShortcut({ id: value })) : $.model,
 		PressedEditLastKey: ($) => $.model.draft === "" && !isSending($.model) ? $.emit(ComposerEvents.RequestedEditLast()) : $.model,
 		ToggledBroadcast: ($, { checked }) => $.evolve({ broadcast: checked }),
 		PickedPath: ($, { path }) => {
 			if (isSending($.model) || !($.props.paths ?? []).includes(path)) return $.model
 			const next = insertMention($.model.draft, $.model.caret, pathActor(path))
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.emit(ComposerEvents.Drafted({ text: next.text }))
+				.emit(ComposerEvents.RequestedDraft({ text: next.text }))
 				.run(HtmlCommand.focus(Draft, silent))
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
@@ -953,7 +953,7 @@ export const Composer = ComposerDef.make({
 			if (isSending($.model)) return $.model
 			const next = insertChannel($.model.draft, $.model.caret, name)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.emit(ComposerEvents.Drafted({ text: next.text }))
+				.emit(ComposerEvents.RequestedDraft({ text: next.text }))
 				.run(HtmlCommand.focus(Draft, silent))
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
@@ -961,7 +961,7 @@ export const Composer = ComposerDef.make({
 			if (isSending($.model)) return $.model
 			const next = insertEmoji($.model.draft, $.model.caret, emoji)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.emit(ComposerEvents.Drafted({ text: next.text }))
+				.emit(ComposerEvents.RequestedDraft({ text: next.text }))
 				.run(HtmlCommand.focus(Draft, silent))
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
@@ -991,7 +991,7 @@ export const Composer = ComposerDef.make({
 			if (isSending($.model) || index < 0 || index >= $.model.files.length) return $.model
 			const files = $.model.files.filter((_, i) => i !== index)
 			return $.evolve({ files })
-				.emit(ComposerEvents.Attached({ names: files.map((f) => f.name), files, added: [] }))
+				.emit(ComposerEvents.RequestedAttach({ names: files.map((f) => f.name), files, added: [] }))
 				.run(HtmlCommand.focus(Draft, silent))
 		},
 		PressedMentionKey: ($, { key }) => {
@@ -1005,7 +1005,7 @@ export const Composer = ComposerDef.make({
 			if (key === "Escape") return $.evolve({ mention: null })
 			const next = pickChoice($.model, choices, index)
 			return $.evolve({ draft: next.text, caret: next.caret, mention: 0 })
-				.emit(ComposerEvents.Drafted({ text: next.text }))
+				.emit(ComposerEvents.RequestedDraft({ text: next.text }))
 				.run(HtmlCommand.select(Draft, silent, { start: next.caret }))
 		},
 		PickedCommand: ($, { name }) => {
@@ -1047,13 +1047,13 @@ export const Composer = ComposerDef.make({
 			}
 			if (submission === undefined) {
 				return $.evolve({ draft: "", caret: null, files: [], broadcast: false })
-					.emit(ComposerEvents.Sent(sent))
-					.emit(ComposerEvents.Drafted({ text: "" }))
+					.emit(ComposerEvents.RequestedSend(sent))
+					.emit(ComposerEvents.RequestedDraft({ text: "" }))
 			}
 			const request = `${submission.nonce}.${submission.sequence}`
 			return $.evolve({
 				submission: { ...submission, sequence: submission.sequence + 1, request, refusal: null },
-			}).emit(ComposerEvents.Sent({ ...sent, request }))
+			}).emit(ComposerEvents.RequestedSend({ ...sent, request }))
 		},
 		SettledSubmission: ($, { outcome }) => {
 			const { submission } = $.model
@@ -1061,7 +1061,7 @@ export const Composer = ComposerDef.make({
 			const settled = { ...submission, request: null, refusal: refusalOf(outcome) }
 			return outcome._tag === "Accepted"
 				? $.evolve({ draft: "", caret: null, files: [], broadcast: false, submission: { ...settled, accepted: outcome.request } })
-					.emit(ComposerEvents.Drafted({ text: "" }))
+					.emit(ComposerEvents.RequestedDraft({ text: "" }))
 				: $.evolve({ submission: settled })
 		},
 	},
@@ -1314,9 +1314,9 @@ export const Composer = ComposerDef.make({
 								],
 							},
 							onEmit: {
-								Picked: ({ value }) => ComposerMessage.PickedShortcutMenu({ value }),
-								Toggled: () => undefined,
-								PickedRadio: () => undefined,
+								RequestedPick: ({ value }) => ComposerMessage.PickedShortcutMenu({ value }),
+								RequestedToggle: () => undefined,
+								RequestedPickRadio: () => undefined,
 							},
 						}),
 					h.slots.tools,
@@ -1385,9 +1385,9 @@ export const Composer = ComposerDef.make({
 									],
 								},
 								onEmit: {
-									Picked: ({ value }) => ComposerMessage.PickedScheduleMenu({ value }),
-									Toggled: () => undefined,
-									PickedRadio: () => undefined,
+									RequestedPick: ({ value }) => ComposerMessage.PickedScheduleMenu({ value }),
+									RequestedToggle: () => undefined,
+									RequestedPickRadio: () => undefined,
 								},
 							}),
 						),

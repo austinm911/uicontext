@@ -62,7 +62,7 @@ export const BigDeals = Html.component({
 				},
 				onEmit: {
 					RequestedView: ({ view }) => Message.RequestedPipelineView({ view }),
-					SelectedView: () => undefined,
+					RequestedSelectView: () => undefined,
 					RequestedSaveView: () => undefined,
 					RequestedDeleteView: () => undefined,
 					RequestedRenameView: () => undefined,

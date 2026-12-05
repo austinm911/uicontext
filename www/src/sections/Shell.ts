@@ -113,8 +113,8 @@ export const ShellSection = Html.component({
 							{ id: "editor", label: "Editor" },
 							{ id: "readonly", label: "Read-only file" },
 						],
-						selected: model.pane,
-						onSelect: (pane) => Message.ChosePane({ pane }),
+						current: model.pane,
+						onCurrentChange: (pane) => Message.ChosePane({ pane }),
 					}),
 					model.pane === "shell"
 						? h.div

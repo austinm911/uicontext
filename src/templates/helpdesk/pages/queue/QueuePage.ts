@@ -334,7 +334,7 @@ export const QueuePageNoDeps = Html.component({
 						? Picker(h, {
 							key: "bulk-assignee",
 							props: { name: "Assignee", selected: bulk.assignee, empty: { value: "", label: "Pick someone", glyph: { _tag: "Ring", color: "#a1a1aa", progress: 0, dashed: true, label: "Nobody" } }, options: team.map((t) => ({ value: t.id, label: t.id === me.id ? `${t.name} (you)` : t.name, glyph: { _tag: "Person", id: t.id, name: t.name, agent: false } })) },
-							onEmit: { Picked: ({ value }) => QueuePageMessage.PickedBulkAssignee({ value }) },
+							onEmit: { RequestedChange: ({ value }) => QueuePageMessage.PickedBulkAssignee({ value }) },
 						})
 						: h.div.attrs(sx(styles.bulk)).children(
 							TagInput(h, {

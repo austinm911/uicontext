@@ -214,11 +214,11 @@ export const FindTimePageNoDeps = Html.component({
 					),
 					h.div.attrs(sx(styles.group)).children(
 						h.span.attrs(sx(styles.groupLabel)).children("How long"),
-						SegmentedControl(h, { key: "duration", label: "How long", size: "sm", value: String(model.duration), options: [{ value: "30", label: "30 min" }, { value: "45", label: "45 min" }, { value: "60", label: "1 hour" }], onPick: (minutes) => FindTimePageMessage.PickedDuration({ minutes }) }),
+						SegmentedControl(h, { key: "duration", label: "How long", size: "sm", value: String(model.duration), options: [{ value: "30", label: "30 min" }, { value: "45", label: "45 min" }, { value: "60", label: "1 hour" }], onChange: (minutes) => FindTimePageMessage.PickedDuration({ minutes }) }),
 					),
 					h.div.attrs(sx(styles.group)).children(
 						h.span.attrs(sx(styles.groupLabel)).children("When"),
-						SegmentedControl(h, { key: "week", label: "When", size: "sm", value: String(model.week), options: [{ value: "0", label: "This week" }, { value: "1", label: "Next week" }], onPick: (week) => FindTimePageMessage.PickedWeek({ week }) }),
+						SegmentedControl(h, { key: "week", label: "When", size: "sm", value: String(model.week), options: [{ value: "0", label: "This week" }, { value: "1", label: "Next week" }], onChange: (week) => FindTimePageMessage.PickedWeek({ week }) }),
 					),
 				),
 				loading
@@ -268,7 +268,7 @@ export const FindTimePageNoDeps = Html.component({
 			model.editing !== null && EventEditor(h, {
 				key: `find-editor-${model.editing.key}`,
 				props: { initial: model.editing.initial, isNew: true, open: true, now, locale: "en-US", error: model.editing.error, people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })) },
-				onEmit: { Saved: ({ event }) => FindTimePageMessage.SavedEvent({ event }), RequestedClose: () => FindTimePageMessage.ClosedEditor(), RequestedDelete: () => undefined },
+				onEmit: { RequestedSave: ({ event }) => FindTimePageMessage.SavedEvent({ event }), RequestedClose: () => FindTimePageMessage.ClosedEditor(), RequestedDelete: () => undefined },
 			}),
 		)
 	},

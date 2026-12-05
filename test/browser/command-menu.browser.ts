@@ -34,9 +34,9 @@ const Host = Html.component({
 				props: { commands, trigger: "Search" },
 				onEmit: {
 					RequestedCommand: ({ id }) => HostMessage.Heard({ event: `run:${id}` }),
-					Searched: () => undefined,
-					Opened: () => HostMessage.Heard({ event: "opened" }),
-					Closed: () => HostMessage.Heard({ event: "closed" }),
+					RequestedSearch: () => undefined,
+					RequestedOpen: () => HostMessage.Heard({ event: "opened" }),
+					RequestedClose: () => HostMessage.Heard({ event: "closed" }),
 				},
 			}),
 			h.output.children(model.heard.join(" ")),

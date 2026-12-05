@@ -91,7 +91,7 @@ type TicketPageMessage = typeof TicketPageMessage.Type
 
 export const TicketPageEvents = UiSchema.TaggedEnum({
 	/** the reply or the note changed: keep it until it's sent */
-	Drafted: { ticket: Schema.String, kind: Mode, text: Schema.String },
+	RequestedDraft: { ticket: Schema.String, kind: Mode, text: Schema.String },
 })
 
 // --- commands ----------------------------------------------------------------------------------------
@@ -344,7 +344,7 @@ export const TicketPageNoDeps = Html.component({
 		ToggledSheet: ($, { open }) => $.evolve({ sheet: open }),
 		PickedMode: ($, { mode }) => $.evolve({ mode, afterSend: null }),
 		PressedModeKey: ($, { mode }) => $.evolve({ mode, afterSend: mode === $.model.mode ? $.model.afterSend : null }).run(FocusComposer.make()),
-		DraftedComposer: ($, { text }) => $.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: $.model.mode, text })),
+		DraftedComposer: ($, { text }) => $.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text })),
 		PickedAfterSend: ($, { value }) => $.evolve({ afterSend: Schema.is(AfterSend)(value) ? value : null }),
 		SentComposer: ($, { text, request, files }) => {
 			const next = send($, text, files, request ?? `send:${$.model.seq}`)
@@ -360,7 +360,7 @@ export const TicketPageNoDeps = Html.component({
 			const solved = $.model.afterSend === "solved"
 			// a sent reply starts the next one fresh: back to the default status, no macro tags
 			return $.evolve({ send: accepted(request), sending: null, seed: null, macroTags: [], afterSend: null, suggestion: (s) => (s === "pending" ? "stale" : s) })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: $.model.mode, text: "" }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text: "" }))
 				.send(ToastProvider, showToast({ id: `sent:${request}`, title: solved ? `Replied and solved #${$.props.id}` : $.model.mode === "note" ? "Note added" : "Reply sent", variant: "success" }))
 		},
 		FailedPost: ($, { request, reason }) => ($.model.send?.request === request ? $.evolve({ send: refused(request, reason), sending: null }) : $.model),
@@ -370,7 +370,7 @@ export const TicketPageNoDeps = Html.component({
 			if (detail === undefined || macro === undefined) return $.model
 			const text = append(currentText($.model, $.props), fillMacro(macro.body, { customer: detail.requester.name, org: detail.org?.name ?? null, agent: me.name, ticket: detail.ticket.id }))
 			return $.evolve({ mode: "reply", seed: { mode: "reply", text }, version: (v) => v + 1, macroTags: macro.tags, afterSend: macro.status === null || macro.status === "new" ? $.model.afterSend : macro.status })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: "reply", text }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: "reply", text }))
 				.run(FocusComposer.make())
 		},
 		PickedArticle: ($, { id }) => {
@@ -378,7 +378,7 @@ export const TicketPageNoDeps = Html.component({
 			if (article === undefined) return $.model
 			const text = append(currentText($.model, $.props), `[${article.title}](${articleUrl(article)})`)
 			return $.evolve({ seed: { mode: $.model.mode, text }, version: (v) => v + 1 })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: $.model.mode, text }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text }))
 				.run(FocusComposer.make())
 		},
 		AnsweredSuggestion: ($, { status }) => {
@@ -387,7 +387,7 @@ export const TicketPageNoDeps = Html.component({
 			if (suggestion == null) return $.model
 			// the draft goes into the reply box, to read and change before it's sent
 			return $.evolve({ suggestion: "accepted", mode: "reply", seed: { mode: "reply", text: suggestion.body }, version: (v) => v + 1 })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: "reply", text: suggestion.body }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: "reply", text: suggestion.body }))
 				.run(FocusComposer.make())
 		},
 		RequestedEdit: ($, { key, value }) => {
@@ -562,7 +562,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				state: model.duplicate === "merged" ? { _tag: "Answered", choice: "merge", actor: { id: me.id, name: me.name, kind: "person" }, at: now } : { _tag: "Pending" },
 				locale: "en-US",
 			},
-			onEmit: { Chose: ({ choice: picked }) => TicketPageMessage.ChoseDuplicate({ choice: picked }) },
+			onEmit: { RequestedChoose: ({ choice: picked }) => TicketPageMessage.ChoseDuplicate({ choice: picked }) },
 		}),
 	]
 	const satisfaction = ticket.satisfaction
@@ -594,7 +594,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 		onEmit: {
 			RequestedAccept: () => TicketPageMessage.AnsweredSuggestion({ status: "accepted" }),
 			RequestedDismiss: () => TicketPageMessage.AnsweredSuggestion({ status: "dismissed" }),
-			RequestedUndo: () => undefined, OpenedWhy: () => undefined, RequestedAction: () => undefined,
+			RequestedUndo: () => undefined, RequestedOpenWhy: () => undefined, RequestedAction: () => undefined,
 		},
 		slots: {
 			detail: h.div.attrs(sx(styles.suggestion)).children(
@@ -609,16 +609,16 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...ownKeys, ...sx(styles.reply, note && styles.replyNote) }).children(h.div.attrs(sx(styles.replyInner)).children(
 		h.div.attrs(sx(styles.replyBar)).children(
 			SegmentedControl(h, { label: "Reply or note", size: "sm", value: model.mode, options: [{ value: "reply", label: "Reply" }, { value: "note", label: "Internal note" }],
-				onPick: (mode) => TicketPageMessage.PickedMode({ mode: mode === "note" ? "note" : "reply" }) }),
+				onChange: (mode) => TicketPageMessage.PickedMode({ mode: mode === "note" ? "note" : "reply" }) }),
 			Menu(h, {
 				key: "macros",
 				props: { label: "Macros", size: "sm", entries: extra.macros.length === 0 ? [{ _tag: "Label", label: "No macros yet" }] : extra.macros.map((m) => ({ _tag: "Item" as const, value: m.id, label: m.name })) },
-				onEmit: { Picked: ({ value }) => TicketPageMessage.PickedMacro({ id: value }), Toggled: () => undefined, PickedRadio: () => undefined },
+				onEmit: { RequestedPick: ({ value }) => TicketPageMessage.PickedMacro({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 			}),
 			h.span.attrs(sx(styles.hideNarrow)).children(Menu(h, {
 				key: "articles",
 				props: { label: "Link article", size: "sm", entries: extra.articles.length === 0 ? [{ _tag: "Label", label: "No published articles" }] : extra.articles.map((a) => ({ _tag: "Item" as const, value: a.id, label: a.title })) },
-				onEmit: { Picked: ({ value }) => TicketPageMessage.PickedArticle({ id: value }), Toggled: () => undefined, PickedRadio: () => undefined },
+				onEmit: { RequestedPick: ({ value }) => TicketPageMessage.PickedArticle({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 			})),
 			replying.length > 0
 				? h.span.attrs({ role: "status", ...sx(styles.replyHint, styles.viewers) }).children(h.span.attrs(sx(styles.pulse)), h.span.attrs(sx(styles.typing)).children(`${replying.map((v) => firstName(v.name)).join(" and ")} ${replying.length === 1 ? "is" : "are"} replying`))
@@ -639,9 +639,9 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				...(note ? { mentionables: team.filter((t) => t.id !== me.id).map((t) => ({ id: t.id, name: t.name, kind: "person" as const })) } : {}),
 			},
 			onEmit: {
-				Sent: ({ text, request, files }) => TicketPageMessage.SentComposer({ text, files: files ?? [], ...(request === undefined ? {} : { request }) }),
-				Drafted: ({ text }) => TicketPageMessage.DraftedComposer({ text }),
-				Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined,
+				RequestedSend: ({ text, request, files }) => TicketPageMessage.SentComposer({ text, files: files ?? [], ...(request === undefined ? {} : { request }) }),
+				RequestedDraft: ({ text }) => TicketPageMessage.DraftedComposer({ text }),
+				RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined,
 			},
 			slots: {
 				tools: h.label.attrs(sx(styles.afterLabel)).children(

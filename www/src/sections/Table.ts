@@ -382,7 +382,7 @@ export const TableSection = Html.component({
 							{ value: "stage", label: "Stage" },
 							{ value: "owner", label: "Owner" },
 						],
-						onPick: (group) => TableSectionMessage.ChoseTableGrouping({ group }),
+						onChange: (group) => TableSectionMessage.ChoseTableGrouping({ group }),
 					}),
 					model.view.hidden.length > 0 &&
 						Button(h, { size: "sm", emphasis: "ghost" })

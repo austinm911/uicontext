@@ -1914,7 +1914,7 @@ export const StepPanel = Html.component({
 										autoFocus: model.changing || p.autoFocus === true,
 									},
 									onEmit: {
-										Picked: ({ app, event }) => StepPanelMessage.PickedStepPicker({ app, event }),
+										RequestedChange: ({ app, event }) => StepPanelMessage.PickedStepPicker({ app, event }),
 										RequestedClose: () => StepPanelMessage.RequestedCloseStepPicker(),
 									},
 								}),

@@ -26,7 +26,7 @@ export const Sidebar = (h: Html.H<typeof Message.Type>, current: string) =>
 			RequestedAction: () => undefined,
 			RequestedMove: () => undefined,
 			RequestedAdd: () => undefined,
-			Expanded: () => undefined,
-			Collapsed: () => undefined,
+			RequestedExpand: () => undefined,
+			RequestedCollapse: () => undefined,
 		},
 	})

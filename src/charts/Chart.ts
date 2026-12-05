@@ -113,9 +113,9 @@ export const ChartEvents = UiSchema.TaggedEnum({
 	/** the x being read changed, by pointer or keyboard; null when reading stops */
 	Highlighted: { x: Schema.NullOr(ChartX) },
 	/** a click, a tap or Enter on a point */
-	Selected: { x: ChartX },
+	RequestedSelect: { x: ChartX },
 	/** the legend asked to hide or show a series */
-	Toggled: { id: Schema.String, hidden: Schema.Boolean },
+	RequestedToggle: { id: Schema.String, hidden: Schema.Boolean },
 	RequestedRetry: {},
 })
 export type ChartEvents = typeof ChartEvents.Type
@@ -641,7 +641,7 @@ export const Chart = Html.component({
 			if (key === "Escape") return $.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(ChartEvents.Highlighted({ x: null }))
 			if (key === "Enter" || key === " ") {
 				const x = $.model.active === null ? undefined : layout.keys[$.model.active]
-				return x === undefined ? $.model : $.emit(ChartEvents.Selected({ x }))
+				return x === undefined ? $.model : $.emit(ChartEvents.RequestedSelect({ x }))
 			}
 			const sideways = $.props.horizontal === true && $.props.type === "bar"
 			const next = stepFor(key, $.model.active, n, sideways ? "y" : "x")
@@ -651,21 +651,21 @@ export const Chart = Html.component({
 		ClickedPlot: ($) => {
 			const layout = chartLayout($.props, $.model.width || fallbackWidth, hiddenOf($.props, $.model))
 			const x = $.model.active === null ? undefined : layout.keys[$.model.active]
-			return x === undefined ? $.model : $.emit(ChartEvents.Selected({ x }))
+			return x === undefined ? $.model : $.emit(ChartEvents.RequestedSelect({ x }))
 		},
 		ClickedLegend: ($, { id }) => {
 			const hidden = hiddenOf($.props, $.model)
 			const hide = !hidden.includes(id)
-			const event = ChartEvents.Toggled({ id, hidden: hide })
+			const event = ChartEvents.RequestedToggle({ id, hidden: hide })
 			if ($.props.hidden !== undefined) return $.emit(event)
 			return $.evolve({ hidden: hide ? [...hidden, id] : hidden.filter((h) => h !== id), active: null }).emit(event)
 		},
 		ClickedShowAll: ($) => {
 			const hidden = hiddenOf($.props, $.model)
 			if ($.props.hidden !== undefined) {
-				return hidden.reduce((step, id) => step.emit(ChartEvents.Toggled({ id, hidden: false })), $.evolve({}))
+				return hidden.reduce((step, id) => step.emit(ChartEvents.RequestedToggle({ id, hidden: false })), $.evolve({}))
 			}
-			return hidden.reduce((step, id) => step.emit(ChartEvents.Toggled({ id, hidden: false })), $.evolve({ hidden: [] }))
+			return hidden.reduce((step, id) => step.emit(ChartEvents.RequestedToggle({ id, hidden: false })), $.evolve({ hidden: [] }))
 		},
 		ClickedTableToggle: ($) => $.evolve({ table: (t) => !t, active: null }),
 		ClickedRetry: ($) => $.emit(ChartEvents.RequestedRetry()),

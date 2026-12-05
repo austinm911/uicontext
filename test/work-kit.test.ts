@@ -83,7 +83,7 @@ describe("K-SCHEDULED-TASKS", () => {
 			s.send(ScheduleFormMessage.UpdatedInstruction({ value: "Refresh the sheet" }))
 			s.send(ScheduleFormMessage.PickedRepeat({ value: "monthly" }))
 			s.send(ScheduleFormMessage.PickedDay({ value: "31" }))
-			s.send(ScheduleFormMessage.SubmittedForm()).emitted(ScheduleFormEvents.Submitted({
+			s.send(ScheduleFormMessage.SubmittedForm()).emitted(ScheduleFormEvents.RequestedSubmit({
 				draft: { title: "Pipeline review", instruction: "Refresh the sheet", schedule: { repeat: "monthly", time: "09:00", day: 28 } },
 			}))
 		}))))

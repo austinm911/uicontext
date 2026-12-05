@@ -300,7 +300,7 @@ export const ListSection = Html.component({
 							size: "sm",
 							value: model.group,
 							options: groupings,
-							onPick: (group) => ListSectionMessage.PickedGrouping({ group }),
+							onChange: (group) => ListSectionMessage.PickedGrouping({ group }),
 						}),
 					),
 					h.div.attrs(sx(styles.tools)).children(

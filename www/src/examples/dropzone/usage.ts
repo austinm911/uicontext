@@ -13,7 +13,7 @@ export const ReceiptDrop = (h: Html.H<typeof Message.Type>) =>
 			accept: { types: ["image/*", ".pdf"], typeLabel: "photos or PDFs", typeNoun: "a receipt we can read", maxSize: 10 * 1024 * 1024 },
 		},
 		onEmit: {
-			Picked: ({ files }) => Message.PickedReceipts({ files }),
+			RequestedPick: ({ files }) => Message.PickedReceipts({ files }),
 			Refused: () => undefined,
 		},
 	})

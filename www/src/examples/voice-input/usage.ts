@@ -17,6 +17,6 @@ export const Dictation = (h: Html.H<typeof Message.Type>, heard: string) =>
 			Started: () => undefined,
 			Spoke: ({ audio, seconds }) => Message.SpokeVoice({ audio, seconds }),
 			Finished: ({ audio, seconds }) => Message.FinishedVoice({ audio, seconds }),
-			Cancelled: () => Message.CancelledVoice(),
+			RequestedCancel: () => Message.CancelledVoice(),
 		},
 	})

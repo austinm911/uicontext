@@ -60,7 +60,7 @@ export const LargeWorkspace = Html.component({
 					RequestedDuplicate: () => undefined,
 					RequestedDelete: () => undefined,
 					RequestedCopyLink: () => undefined,
-					Expanded: () => undefined,
+					RequestedExpand: () => undefined,
 				},
 			}),
 		),

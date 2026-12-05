@@ -61,7 +61,7 @@ export const ArtifactPanelDemo = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => Message.RequestedView({ view }),
-						ChoseVersion: ({ version }) => Message.ChoseVersion({ version }),
+						RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }),
 						RequestedClose: () => Message.RequestedClose(),
 					},
 				}),

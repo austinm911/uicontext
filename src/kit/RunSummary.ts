@@ -14,7 +14,7 @@ import { Spoken } from "../Spoken.ts"
 // Whether it's open is the caller's: pass `open` and `onToggle`. Left out, it shows open while the
 // run works and folded once it's done.
 //
-//   RunSummary(h, { seconds: 150, running: false, receipts, open: model.open, onToggle: (open) => Msg.ToggledRun({ open }) })
+//   RunSummary(h, { seconds: 150, running: false, receipts, open: model.open, onOpenChange: (open) => Msg.ToggledRun({ open }) })
 
 /** What a receipt touched, for its icon. */
 export type ReceiptKind = "browser" | "computer" | "file" | "connector" | "search" | "sheet" | "document" | "slides" | "mail" | "think"
@@ -138,7 +138,7 @@ export interface RunSummaryOptions<M> {
 	readonly current?: string
 	/** open: the receipts show. Left out: open while running. */
 	readonly open?: boolean
-	readonly onToggle?: (open: boolean) => M
+	readonly onOpenChange?: (open: boolean) => M
 	readonly style?: Style
 }
 
@@ -156,7 +156,7 @@ export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {
 		h.span.attrs(sx(styles.chevron, open && styles.chevronOpen)).children(Glyph(h, "M9 6l6 6-6 6", 13)),
 	)
 	const details = h.details.attrs(sx(styles.root, options.style)).open(open)
-	return (options.onToggle === undefined ? details : details.on("toggle", ({ open: now }) => (now === open ? undefined : options.onToggle?.(now)))).children(
+	return (options.onOpenChange === undefined ? details : details.on("toggle", ({ open: now }) => (now === open ? undefined : options.onOpenChange?.(now)))).children(
 		summary,
 		options.receipts.length === 0
 			? h.p.attrs(sx(styles.empty, styles.list)).children(options.running ? "Getting started…" : "No steps.")

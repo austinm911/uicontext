@@ -24,7 +24,7 @@ describe("API reference", () => {
 		// type parameters read as their constraint, and the message type as Message
 		expect(type("layout", "AppFrame", "sidebar")).toBe("View.Children")
 		expect(type("dialog", "Dialog", "onSubmit")).toBe("Message")
-		expect(type("tabs", "Tabs", "onSelect")).toBe("(value: string) => Message")
+		expect(type("tabs", "Tabs", "onChange")).toBe("(value: string) => Message")
 		// an `…Options` interface a function takes isn't listed again on its own
 		expect(api["form-controls"]?.entries.map((entry) => entry.name)).toEqual(["Input", "Select", "Textarea", "InputGroup", "FormField"])
 	}, 30_000)

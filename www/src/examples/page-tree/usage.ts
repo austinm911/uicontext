@@ -20,6 +20,6 @@ export const Pages = (h: Html.H<typeof Message.Type>, pages: ReadonlyArray<TreeP
 			RequestedDuplicate: () => undefined,
 			RequestedDelete: () => undefined,
 			RequestedCopyLink: () => undefined,
-			Expanded: () => undefined,
+			RequestedExpand: () => undefined,
 		},
 	})

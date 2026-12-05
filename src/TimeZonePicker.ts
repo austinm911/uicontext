@@ -17,7 +17,7 @@ import { iconStroke } from "./IconStroke.ts"
 //
 //   TimeZonePicker(h, {
 //     props: { label: "Time zone", value: model.zone, now: model.now },
-//     onEmit: { Picked: ({ value }) => Msg.PickedZone({ value }) },
+//     onEmit: { RequestedChange: ({ value }) => Msg.PickedZone({ value }) },
 //   })
 
 const styles = stylex.create({
@@ -138,7 +138,7 @@ type TimeZonePickerMessage = typeof TimeZonePickerMessage.Type
 
 export const TimeZonePickerEvents = UiSchema.TaggedEnum({
 	/** a zone was picked: store it and pass it back as `value` */
-	Picked: { value: TimeZoneId },
+	RequestedChange: { value: TimeZoneId },
 })
 
 const idOf = (props: TimeZonePickerProps) => props.id ?? `zone-${props.label.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
@@ -201,7 +201,7 @@ export const TimeZonePicker = Html.component({
 			case "PickedZone":
 				return message.value === null || message.value === $.props.value || !isTimeZone(message.value)
 					? $.evolve({ open: false, query: "" })
-					: $.evolve({ open: false, query: "" }).emit(TimeZonePickerEvents.Picked({ value: message.value }))
+					: $.evolve({ open: false, query: "" }).emit(TimeZonePickerEvents.RequestedChange({ value: message.value }))
 			case "RequestedQuery":
 				return $.evolve({ query: message.query })
 		}

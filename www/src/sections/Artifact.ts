@@ -33,7 +33,7 @@ const styles = stylex.create({
 	viewer: { maxWidth: 820 },
 })
 
-const silent = { Opened: () => undefined, RequestedAction: () => undefined }
+const silent = { RequestedOpen: () => undefined, RequestedAction: () => undefined }
 
 export const ArtifactSection = Html.component({
 	name: "ArtifactSection",
@@ -77,7 +77,7 @@ export const ArtifactSection = Html.component({
 							actions,
 							status: model.deleted ? "deleted" : "ready",
 						},
-						onEmit: { Opened: () => undefined, RequestedAction: ({ action }) => Message.Acted({ action }) },
+						onEmit: { RequestedOpen: () => undefined, RequestedAction: ({ action }) => Message.Acted({ action }) },
 					}),
 					ArtifactCard(h, {
 						key: "model",
@@ -205,7 +205,7 @@ export const ArtifactSection = Html.component({
 						},
 						onEmit: {
 							RequestedAction: ({ action }) => Message.Acted({ action }),
-							ChoseVersion: ({ version }) => Message.ChoseVersion({ version }),
+							RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }),
 						},
 					}),
 				),

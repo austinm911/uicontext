@@ -223,7 +223,7 @@ const CreateWorkspaceFormNoDeps = Html.component({
 						options: regions,
 						field,
 						readOnly: model.submitting,
-						onPick: (value) => Message.UpdatedField({ name: "region", value }),
+						onChange: (value) => Message.UpdatedField({ name: "region", value }),
 					})),
 				FormActions(h, [
 					Button(h, { tone: "primary", type: "submit" })

@@ -232,8 +232,8 @@ export const DashboardNoDeps = Html.component({
 		const home = DashboardRoute.print(DashboardRoute.Overview())
 		const main = DashboardRoute.match(route, {
 			Overview: () => OverviewPage(h, { key: "overview", props: { range, today, now, selected: model.selected },
-				onEmit: { Selected: selectCustomer, PickedRange: ({ range }) => DashboardMessage.PickedRange({ range }) } }),
-			Customers: () => CustomersPage(h, { key: "customers", props: { selected: model.selected }, onEmit: { Selected: selectCustomer } }),
+				onEmit: { RequestedSelect: selectCustomer, RequestedPickRange: ({ range }) => DashboardMessage.PickedRange({ range }) } }),
+			Customers: () => CustomersPage(h, { key: "customers", props: { selected: model.selected }, onEmit: { RequestedSelect: selectCustomer } }),
 			Customer: (r) => CustomerPage(h, { id: r.params.id, name: tabLabel(`customer:${r.params.id}`, customers), now }),
 			Billing: () => BillingPage(h, { key: "billing", props: { selected: model.selected } }),
 			Search: () => SearchPage(h, { key: "search" }),
@@ -310,7 +310,7 @@ export const DashboardNoDeps = Html.component({
 						emphasis: "ghost",
 						entries: [{ _tag: "Radio", group: "list", label: "Show in the sidebar", value: model.list, options: List.literals.map((list) => ({ value: list, label: lists[list] })) }],
 					},
-					onEmit: { Picked: () => undefined, Toggled: () => undefined, PickedRadio: ({ value }) => DashboardMessage.PickedList({ list: value }) },
+					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => DashboardMessage.PickedList({ list: value }) },
 				})),
 				sidebar,
 				tabs: TabStrip(h, {

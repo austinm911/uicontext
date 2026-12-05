@@ -12,7 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 // form. The caller owns the value: pass `value`, store what `onPick` asks for.
 //
 //   RadioGroup(h, { id: "plan", label: "Plan", value: model.plan, options: plans,
-//     onPick: (value) => Msg.PickedPlan({ value }) })
+//     onChange: (value) => Msg.PickedPlan({ value }) })
 //
 // Inside a FormField (with `group: true`), leave `label` out and pass `field`.
 
@@ -100,7 +100,7 @@ export interface RadioGroupOptions<M> {
 	/** The choices, each with a value, a label and an optional description. */
 	readonly options: ReadonlyArray<RadioOption>
 	/** what a pick asks for: the value to store and pass back as `value` */
-	readonly onPick: (value: string) => M
+	readonly onChange: (value: string) => M
 	/** a visible name above the options; leave it out inside a FormField */
 	readonly label?: string
 	/** the accessible name when there's no visible label */
@@ -135,7 +135,7 @@ export const RadioGroup = <M>(h: Html.H<M>, options: RadioGroupOptions<M>) => {
 			invalid,
 			...(options.name === undefined ? {} : { name: options.name }),
 		},
-		onEmit: { Picked: ({ value }) => options.onPick(value) },
+		onEmit: { Picked: ({ value }) => options.onChange(value) },
 		view: (radioGroup) =>
 			radioGroup
 				.root(h.div)

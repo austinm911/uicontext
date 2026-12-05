@@ -17,7 +17,7 @@ export const LoadingCatalog = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			StepPicker(h, {
 				props: { apps: [], for: "action", status: "loading", agentId: "step-picker-loading" },
-				onEmit: { Picked: () => undefined, RequestedClose: () => undefined },
+				onEmit: { RequestedChange: () => undefined, RequestedClose: () => undefined },
 			}),
 		),
 })

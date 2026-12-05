@@ -882,7 +882,7 @@ const MailView = MailPageDef.view((h, model) => {
 				RequestedAction: ({ action }) => MailPageMessage.RequestedThreadAction({ action }),
 				RequestedReply: ({ mode, source }) => MailPageMessage.RepliedThread({ mode, source }),
 				RequestedBlock: ({ email, name }) => MailPageMessage.RequestedBlock({ email, name }),
-				Unsubscribed: ({ list }) => MailPageMessage.UnsubscribedThread({ list }),
+				RequestedUnsubscribe: ({ list }) => MailPageMessage.UnsubscribedThread({ list }),
 			},
 		}))
 
@@ -900,7 +900,7 @@ const MailView = MailPageDef.view((h, model) => {
 					? DateTimePicker(h, {
 						key: "snooze-when",
 						props: { label: "Snooze until", hideLabel: true, value: snoozing.value as never, now, timeZone, step: 30, id: "snooze-when" },
-						onEmit: { Picked: ({ value, instant }) => MailPageMessage.PickedSnoozeTime({ value, instant }) },
+						onEmit: { RequestedChange: ({ value, instant }) => MailPageMessage.PickedSnoozeTime({ value, instant }) },
 					})
 					: h.ul.attrs(sx(styles.presets)).children(
 						presets.map((p) => h.li.key(p.id).children(h.button.attrs({ type: "button", ...sx(styles.preset) }).on("click", MailPageMessage.PickedSnoozePreset({ at: p.at })).children(

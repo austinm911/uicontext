@@ -152,7 +152,7 @@ export const InboxPageNoDeps = Html.component({
 					.value(model.query).on("input", ({ value }) => InboxPageMessage.SearchedEmails({ query: value })),
 				SegmentedControl(h, { label: "Folder", size: "sm", fullWidth: true, value: model.folder,
 					options: [{ value: "all", label: "All" }, { value: "in", label: "Received" }, { value: "out", label: "Sent" }],
-					onPick: (folder) => InboxPageMessage.PickedFolder({ folder }) }),
+					onChange: (folder) => InboxPageMessage.PickedFolder({ folder }) }),
 			),
 			loading
 				? h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading emails", shape: "rows", count: 8 }))

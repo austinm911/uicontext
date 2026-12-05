@@ -416,7 +416,7 @@ export const CalendarPageNoDeps = Html.component({
 			label: "View", size: "sm",
 			value: phone && model.view === "week" ? "day" : model.view,
 			options: [{ value: "day", label: "Day" }, ...(phone ? [] : [{ value: "week", label: "Week" }]), { value: "month", label: "Month" }, { value: "agenda", label: "Agenda" }],
-			onPick: (view) => CalendarPageMessage.PickedView({ view }),
+			onChange: (view) => CalendarPageMessage.PickedView({ view }),
 		})
 		const shift = (by: number) => model.view === "month" ? addMonths(model.date, by) : model.view === "agenda" ? addDays(model.date, by * 14) : addDays(model.date, by * step)
 		const today = wallTime(millis(now), timeZone).date
@@ -500,7 +500,7 @@ export const CalendarPageNoDeps = Html.component({
 						)),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.divider) }),
 						h.div.attrs(sx(styles.person)).children(Checkbox(h, { key: "second-zone", checked: model.secondZone !== null, label: "Second time zone", onToggle: (checked) => CalendarPageMessage.ToggledSecondZone({ checked }) })),
-						model.secondZone !== null && TimeZonePicker(h, { key: "second-zone-picker", props: { label: "Second time zone", hideLabel: true, value: model.secondZone, now }, onEmit: { Picked: ({ value }) => CalendarPageMessage.PickedSecondZone({ zone: value }) } }),
+						model.secondZone !== null && TimeZonePicker(h, { key: "second-zone-picker", props: { label: "Second time zone", hideLabel: true, value: model.secondZone, now }, onEmit: { RequestedChange: ({ value }) => CalendarPageMessage.PickedSecondZone({ zone: value }) } }),
 					)],
 				}),
 				h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.FindTime()), ...sx(...buttonStyleOf()) }).children(TemplateIcon(h, "search"), h.span.attrs(sx(styles.label)).children("Find a time")),
@@ -526,7 +526,7 @@ export const CalendarPageNoDeps = Html.component({
 					people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })),
 				},
 				onEmit: {
-					Saved: ({ event }) => CalendarPageMessage.SavedEvent({ event }),
+					RequestedSave: ({ event }) => CalendarPageMessage.SavedEvent({ event }),
 					RequestedClose: () => CalendarPageMessage.ClosedEditor(),
 					RequestedDelete: ({ event }) => CalendarPageMessage.RequestedDeleteSeries({ event }),
 				},

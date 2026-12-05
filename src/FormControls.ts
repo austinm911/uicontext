@@ -280,7 +280,7 @@ export type FieldControlAttrs = {
  *   FormField(h, { id: "digest", label: "Weekly digest", layout: "inline-end" }, (field) =>
  *     Switch(h, { checked: model.digest, onToggle: (checked) => Msg.ToggledDigest({ checked }), field }))
  *   FormField(h, { id: "plan", label: "Plan", group: true }, (field) =>
- *     RadioGroup(h, { id: "plan", value: model.plan, options, onPick: (value) => Msg.PickedPlan({ value }), field }))
+ *     RadioGroup(h, { id: "plan", value: model.plan, options, onChange: (value) => Msg.PickedPlan({ value }), field }))
  */
 export const FormField = <M, C extends View.Input<M, unknown>>(
 	h: Pick<Html.H<M>, "div" | "label" | "p" | "span" | "svg" | "path" | "circle">,

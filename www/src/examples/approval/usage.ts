@@ -22,5 +22,5 @@ export const DeployApproval = (h: Html.H<typeof Message.Type>, state: typeof App
 			// your app keeps the state: Pending, then Answered once it records the choice
 			state,
 		},
-		onEmit: { Chose: ({ choice }) => Message.AnsweredApproval({ choice }) },
+		onEmit: { RequestedChoose: ({ choice }) => Message.AnsweredApproval({ choice }) },
 	})

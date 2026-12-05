@@ -38,12 +38,12 @@ export const SupportHours = Html.component({
 				TimePicker(h, {
 					key: "opens",
 					props: { label: "Opens", value: opens, step: 30, locale: "en-US", name: "opens" },
-					onEmit: { Picked: ({ value }) => Message.PickedOpens({ value }) },
+					onEmit: { RequestedChange: ({ value }) => Message.PickedOpens({ value }) },
 				}),
 				TimePicker(h, {
 					key: "closes",
 					props: { label: "Closes", value: closes, step: 30, locale: "en-US", name: "closes", error: backwards ? "Closing time comes after opening time." : null },
-					onEmit: { Picked: ({ value }) => Message.PickedCloses({ value }) },
+					onEmit: { RequestedChange: ({ value }) => Message.PickedCloses({ value }) },
 				}),
 			),
 			h.p.attrs(sx(styles.summary)).children(

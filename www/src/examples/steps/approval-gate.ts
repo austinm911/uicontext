@@ -71,7 +71,7 @@ export const GatedRun = Html.component({
 									state: model.state,
 									timeZone: "UTC",
 								},
-								onEmit: { Chose: ({ choice }) => Message.ChoseDeploy({ choice }) },
+								onEmit: { RequestedChoose: ({ choice }) => Message.ChoseDeploy({ choice }) },
 							})
 						: undefined,
 			}),

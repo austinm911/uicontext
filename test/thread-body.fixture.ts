@@ -77,7 +77,7 @@ export const ThreadBodyHost = Html.component({
 						RequestedGenerate: () => undefined,
 						RequestedRegenerate: () => undefined,
 						RequestedStop: () => undefined,
-						OpenedSource: () => undefined,
+						RequestedOpenSource: () => undefined,
 					},
 				})
 			},

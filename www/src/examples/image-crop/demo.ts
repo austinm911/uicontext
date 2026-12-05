@@ -52,7 +52,7 @@ export const CoverImage = Html.component({
 				label: "Frame",
 				value: model.shape,
 				options: shapes.map((s) => ({ value: s.value, label: s.label })),
-				onPick: (shape) => Message.PickedShape({ shape }),
+				onChange: (shape) => Message.PickedShape({ shape }),
 			}),
 			ImageCrop(h, {
 				key: model.shape,

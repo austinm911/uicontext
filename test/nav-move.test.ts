@@ -55,8 +55,8 @@ const Host = Html.component({
 					RequestedAdd: () => undefined,
 					RequestedMove: ({ id, into, before }) =>
 						HostMessage.Heard({ event: `move:${id}>${into}${before === undefined ? "" : `^${before}`}` }),
-					Expanded: ({ id, link }) => HostMessage.Heard({ event: `expanded:${id}=${link}` }),
-					Collapsed: ({ id, link }) => HostMessage.Heard({ event: `collapsed:${id}=${link}` }),
+					RequestedExpand: ({ id, link }) => HostMessage.Heard({ event: `expanded:${id}=${link}` }),
+					RequestedCollapse: ({ id, link }) => HostMessage.Heard({ event: `collapsed:${id}=${link}` }),
 				},
 			}),
 			h.output.children(model.heard.join(" ")),

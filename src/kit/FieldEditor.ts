@@ -963,7 +963,7 @@ export const FieldEditor = Html.component({
 							{ value: "percent", label: "Percent" },
 							{ value: "currency", label: "Currency" },
 						],
-						onPick: (value) =>
+						onChange: (value) =>
 							FieldEditorMessage.PickedNumberStyle({
 								style: value === "integer" || value === "percent" || value === "currency" ? value : "number",
 							}),
@@ -1244,7 +1244,7 @@ export const FieldEditor = Html.component({
 								value: draft.result,
 								disabled: busy,
 								options: ResultKind.literals.map((r) => ({ value: r, label: resultLabels[r] })),
-								onPick: (value) =>
+								onChange: (value) =>
 									FieldEditorMessage.PickedResult({ result: ResultKind.literals.find((r) => r === value) ?? "text" }),
 							}),
 						),
@@ -1293,9 +1293,9 @@ export const FieldEditor = Html.component({
 										disabled: busy,
 									},
 									onEmit: {
-										Picked: () => undefined,
-										Toggled: () => undefined,
-										PickedRadio: ({ value }) => {
+										RequestedPick: () => undefined,
+										RequestedToggle: () => undefined,
+										RequestedPickRadio: ({ value }) => {
 											const kind = fieldKinds.find((k) => k === value)
 											return kind === undefined ? undefined : FieldEditorMessage.PickedKind({ kind })
 										},

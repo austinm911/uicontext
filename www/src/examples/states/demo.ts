@@ -70,7 +70,7 @@ export const RunStates = Html.component({
 					{ value: "failed", label: "Failed" },
 					{ value: "refused", label: "No access" },
 				],
-				onPick: (value) => Message.PickedState({ state: value === "loading" || value === "failed" || value === "refused" ? value : "empty" }),
+				onChange: (value) => Message.PickedState({ state: value === "loading" || value === "failed" || value === "refused" ? value : "empty" }),
 			}),
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
 				state === "loading"

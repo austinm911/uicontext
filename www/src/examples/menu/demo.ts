@@ -54,9 +54,9 @@ export const IssueActions = Html.component({
 			Menu(h, {
 				props: { label: "Issue actions", entries },
 				onEmit: {
-					Picked: ({ value }) => Message.Picked({ value }),
-					Toggled: ({ value, checked }) => Message.Toggled({ value, checked }),
-					PickedRadio: () => undefined,
+					RequestedPick: ({ value }) => Message.Picked({ value }),
+					RequestedToggle: ({ value, checked }) => Message.Toggled({ value, checked }),
+					RequestedPickRadio: () => undefined,
 				},
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.status) }).children(

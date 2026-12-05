@@ -53,9 +53,9 @@ export const DashboardEvents = UiSchema.TaggedEnum({
 	RequestedRange: { range: DashboardRange },
 	RequestedRetry: {},
 	/** a month on the revenue chart was clicked: open its report */
-	SelectedMonth: { x: Schema.Union([Schema.String, Schema.Number]) },
+	RequestedSelectMonth: { x: Schema.Union([Schema.String, Schema.Number]) },
 	/** a plan on the donut was clicked: filter customers by it */
-	SelectedPlan: { id: Schema.String },
+	RequestedSelectPlan: { id: Schema.String },
 })
 export type DashboardEvents = typeof DashboardEvents.Type
 
@@ -129,8 +129,8 @@ export const Dashboard = Html.component({
 	update: {
 		PickedRange: ($, { range }) => (range === $.props.range ? $.model : $.emit(DashboardEvents.RequestedRange({ range }))),
 		RetriedChart: ($) => $.emit(DashboardEvents.RequestedRetry()),
-		SelectedRevenueMonth: ($, { x }) => $.emit(DashboardEvents.SelectedMonth({ x })),
-		SelectedPlan: ($, { id }) => $.emit(DashboardEvents.SelectedPlan({ id })),
+		SelectedRevenueMonth: ($, { x }) => $.emit(DashboardEvents.RequestedSelectMonth({ x })),
+		SelectedPlan: ($, { id }) => $.emit(DashboardEvents.RequestedSelectPlan({ id })),
 	},
 	view: (h) => {
 		const props = h.props
@@ -147,7 +147,7 @@ export const Dashboard = Html.component({
 					options: ranges,
 					fullWidth: true,
 					style: styles.range,
-					onPick: (value) => DashboardMessage.PickedRange({ range: Schema.is(DashboardRange)(value) ? value : "quarter" }),
+					onChange: (value) => DashboardMessage.PickedRange({ range: Schema.is(DashboardRange)(value) ? value : "quarter" }),
 				}),
 			),
 			h.div.attrs(sx(styles.kpis)).children(
@@ -172,10 +172,10 @@ export const Dashboard = Html.component({
 						key: "revenue",
 						props: { type: "area", stacked: "stacked", label: `Recurring revenue by source, ${span.toLowerCase()}`, series: props.revenue, x: { kind: "time", unit: "month" }, format: usd, status, locale, height: 240 },
 						onEmit: {
-							Selected: ({ x }) => DashboardMessage.SelectedRevenueMonth({ x }),
+							RequestedSelect: ({ x }) => DashboardMessage.SelectedRevenueMonth({ x }),
 							RequestedRetry: () => DashboardMessage.RetriedChart(),
 							Highlighted: () => undefined,
-							Toggled: () => undefined,
+							RequestedToggle: () => undefined,
 						},
 					}),
 				),
@@ -183,10 +183,10 @@ export const Dashboard = Html.component({
 					PieChart(h, {
 						props: { label: "Active customers by plan", data: props.plans, center: "customers", size: 168, status, locale },
 						onEmit: {
-							Selected: ({ id }) => DashboardMessage.SelectedPlan({ id }),
+							RequestedSelect: ({ id }) => DashboardMessage.SelectedPlan({ id }),
 							RequestedRetry: () => DashboardMessage.RetriedChart(),
 							Highlighted: () => undefined,
-							Toggled: () => undefined,
+							RequestedToggle: () => undefined,
 						},
 					}),
 				),
@@ -194,7 +194,7 @@ export const Dashboard = Html.component({
 					Chart(h, {
 						key: "tickets",
 						props: { type: "bar", stacked: "stacked", label: "Support tickets by status, last 7 days", series: props.tickets, status, locale, height: 200 },
-						onEmit: { RequestedRetry: () => DashboardMessage.RetriedChart(), Selected: () => undefined, Highlighted: () => undefined, Toggled: () => undefined },
+						onEmit: { RequestedRetry: () => DashboardMessage.RetriedChart(), RequestedSelect: () => undefined, Highlighted: () => undefined, RequestedToggle: () => undefined },
 					}),
 				),
 			),

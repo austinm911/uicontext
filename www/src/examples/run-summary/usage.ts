@@ -12,5 +12,5 @@ export const Run = (h: Html.H<typeof Message.Type>, open: boolean) =>
 		running: false,
 		receipts: [{ id: "r1", kind: "browser", text: "Opened the pricing page", actions: ["Navigate to URL", "Click"] }],
 		open,
-		onToggle: (isOpen) => Message.ToggledRun({ id: "run-1", open: isOpen }),
+		onOpenChange: (isOpen) => Message.ToggledRun({ id: "run-1", open: isOpen }),
 	})

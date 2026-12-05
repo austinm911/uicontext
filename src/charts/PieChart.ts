@@ -50,8 +50,8 @@ const PieChartMessage = UiSchema.TaggedEnum({
 
 export const PieChartEvents = UiSchema.TaggedEnum({
 	Highlighted: { id: Schema.NullOr(Schema.String) },
-	Selected: { id: Schema.String },
-	Toggled: { id: Schema.String, hidden: Schema.Boolean },
+	RequestedSelect: { id: Schema.String },
+	RequestedToggle: { id: Schema.String, hidden: Schema.Boolean },
 	RequestedRetry: {},
 })
 export type PieChartEvents = typeof PieChartEvents.Type
@@ -152,23 +152,23 @@ export const PieChart = Html.component({
 		PressedKey: ($, { key }) => {
 			const shown = pieSlices($.props.data).filter((d) => !hiddenOf($.props, $.model).includes(d.id) && d.value > 0)
 			if (key === "Escape") return $.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(PieChartEvents.Highlighted({ id: null }))
-			if (key === "Enter" || key === " ") return $.model.active === null ? $.model : $.emit(PieChartEvents.Selected({ id: $.model.active }))
+			if (key === "Enter" || key === " ") return $.model.active === null ? $.model : $.emit(PieChartEvents.RequestedSelect({ id: $.model.active }))
 			const at = shown.findIndex((d) => d.id === $.model.active)
 			// physical arrows: slices run clockwise in every direction, and Right turns the way they are drawn
 			const step = stepFor(key === "ArrowDown" ? "ArrowRight" : key === "ArrowUp" ? "ArrowLeft" : key, at < 0 ? null : at, shown.length)
 			const next = step === undefined ? undefined : shown[step]
 			return next === undefined ? $.model : $.evolve({ active: next.id, keyboard: true }).emit(PieChartEvents.Highlighted({ id: next.id }))
 		},
-		ClickedSlice: ($, { id }) => $.emit(PieChartEvents.Selected({ id })),
+		ClickedSlice: ($, { id }) => $.emit(PieChartEvents.RequestedSelect({ id })),
 		ClickedLegend: ($, { id }) => {
 			const hidden = hiddenOf($.props, $.model)
 			const hide = !hidden.includes(id)
-			const event = PieChartEvents.Toggled({ id, hidden: hide })
+			const event = PieChartEvents.RequestedToggle({ id, hidden: hide })
 			return $.props.hidden !== undefined ? $.emit(event) : $.evolve({ hidden: hide ? [...hidden, id] : hidden.filter((h) => h !== id), active: null }).emit(event)
 		},
 		ClickedShowAll: ($) => {
 			const hidden = hiddenOf($.props, $.model)
-			return hidden.reduce((step, id) => step.emit(PieChartEvents.Toggled({ id, hidden: false })), $.props.hidden !== undefined ? $.evolve({}) : $.evolve({ hidden: [] }))
+			return hidden.reduce((step, id) => step.emit(PieChartEvents.RequestedToggle({ id, hidden: false })), $.props.hidden !== undefined ? $.evolve({}) : $.evolve({ hidden: [] }))
 		},
 		ClickedTableToggle: ($) => $.evolve({ table: (t) => !t, active: null }),
 		ClickedRetry: ($) => $.emit(PieChartEvents.RequestedRetry()),

@@ -14,6 +14,6 @@ export const Faq = (h: Html.H<typeof Message.Type>, open: ReadonlyArray<string>)
 	Accordion(h, {
 		items: questions,
 		open,
-		onToggle: (next) => Message.ToggledQuestions({ open: next }),
+		onOpenChange: (next) => Message.ToggledQuestions({ open: next }),
 		panel: (q) => h.p.children(q.answer),
 	})

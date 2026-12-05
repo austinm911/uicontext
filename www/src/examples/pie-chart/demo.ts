@@ -7,7 +7,7 @@ import { customersByPlan } from "../_shared/metrics.ts"
 export const CustomersByPlan = <M>(h: Html.H<M>) =>
 	PieChart(h, {
 		props: { label: "Active customers by plan", data: customersByPlan, center: "customers" },
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Customers by plan" }

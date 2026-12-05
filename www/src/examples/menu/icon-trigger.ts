@@ -50,9 +50,9 @@ export const FileRowActions = Html.component({
 						],
 					},
 					onEmit: {
-						Picked: ({ value }) => Message.Picked({ file: file.name, action: value }),
-						Toggled: () => undefined,
-						PickedRadio: () => undefined,
+						RequestedPick: ({ value }) => Message.Picked({ file: file.name, action: value }),
+						RequestedToggle: () => undefined,
+						RequestedPickRadio: () => undefined,
 					},
 				}),
 			))),

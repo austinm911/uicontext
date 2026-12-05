@@ -35,7 +35,7 @@ export const FinishedRun = Html.component({
 	init: () => ({ open: false }),
 	update: { ToggledRun: ($, { open }) => $.evolve({ open }) },
 	view: (h, model) => h.div.attrs(sx(styles.frame)).children(
-		RunSummary(h, { seconds: 150, running: false, receipts, open: model.open, onToggle: (open) => Message.ToggledRun({ open }) }),
+		RunSummary(h, { seconds: 150, running: false, receipts, open: model.open, onOpenChange: (open) => Message.ToggledRun({ open }) }),
 		h.p.attrs(sx(styles.reply)).children("Done — I added an executive-ready forecast slide as slide 8, in the deck's own style."),
 	),
 })

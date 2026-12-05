@@ -113,7 +113,7 @@ export const WorkflowAssistant = Html.component({
 				props: { agent: relay, me: ada.id, mode, messages, changes, outcomes, context: "New lead intake" },
 				onEmit: {
 					RequestedMode: ({ mode }) => Message.PickedAssistantMode({ mode }),
-					Sent: ({ text }) => Message.SentAssistant({ text }),
+					RequestedSend: ({ text }) => Message.SentAssistant({ text }),
 					RequestedStop: () => undefined,
 					RequestedAccept: ({ change, request }) => Message.AcceptedChanges({ changes: [change], request }),
 					RequestedAcceptAll: ({ changes, request }) => Message.AcceptedChanges({ changes, request }),

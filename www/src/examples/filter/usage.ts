@@ -12,7 +12,7 @@ export const TaskToolbar = (h: Html.H<typeof Message.Type>, fields: ReadonlyArra
 		props: { label: "Tasks", fields, view, layouts: ["list", "board", "table"] },
 		onEmit: {
 			RequestedView: ({ view }) => Message.ChangedView({ view }),
-			SelectedView: () => undefined,
+			RequestedSelectView: () => undefined,
 			RequestedSaveView: () => undefined,
 			RequestedDeleteView: () => undefined,
 			RequestedRenameView: () => undefined,

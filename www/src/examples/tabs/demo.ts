@@ -37,7 +37,7 @@ export const ProjectTabs = Html.component({
 					// keeps a half-typed name while another tab is open
 					{ value: "settings", label: "Settings", keepMounted: true },
 				],
-				onSelect: (tab) => Message.SelectedTab({ tab }),
+				onChange: (tab) => Message.SelectedTab({ tab }),
 				panel: (tab) => {
 					switch (tab) {
 						case "overview":

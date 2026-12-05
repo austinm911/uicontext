@@ -22,7 +22,7 @@ export const AssigneeSuggestion = (h: Html.H<typeof Message.Type>, status: Sugge
 			RequestedAccept: ({ value }) => Message.RequestedAssignee({ value }),
 			RequestedDismiss: () => Message.DismissedAssignee(),
 			RequestedUndo: () => undefined,
-			OpenedWhy: () => undefined,
+			RequestedOpenWhy: () => undefined,
 			RequestedAction: () => undefined,
 		},
 	})

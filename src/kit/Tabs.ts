@@ -138,7 +138,7 @@ export const Tabs = <
 		/** The tabs, each with a value, a label and an optional glyph. */
 		readonly items: ReadonlyArray<TabItem<V>>
 		/** The message for a tab the person selected, by click or arrow keys. */
-		readonly onSelect: (value: V) => M
+		readonly onChange: (value: V) => M
 		/** Draws the panel for a tab's value. */
 		readonly panel: (value: V) => P
 		/** `shared` keeps one panel mounted across tabs, for tabs that change the data of one continuing view; otherwise each tab has its own panel. */
@@ -171,7 +171,7 @@ export const Tabs = <
 		onEmit: {
 			Selected: ({ value }) => {
 				const item = options.items.find((item) => item.value === value)
-				return item === undefined ? undefined : options.onSelect(item.value)
+				return item === undefined ? undefined : options.onChange(item.value)
 			},
 		},
 		view: (tabs) => {

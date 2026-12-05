@@ -23,7 +23,7 @@ import { DashboardLive } from "../../services/Dashboard.ts"
 // the side panel; its name is a link that opens it in a tab of its own.
 
 export const CustomersPageEvents = UiSchema.TaggedEnum({
-	Selected: { id: Schema.String },
+	RequestedSelect: { id: Schema.String },
 })
 
 const Show = Schema.Literals(["all", "risk", "trial"])
@@ -99,7 +99,7 @@ export const CustomersPageNoDeps = Html.component({
 		UpdatedSearch: ($, { query }) => $.evolve({ query }),
 		PickedShow: ($, { show }) => $.evolve({ show: Schema.is(Show)(show) ? show : "all" }),
 		RequestedViewTable: ($, { view }) => $.evolve({ view }),
-		RequestedOpenTable: ($, { item }) => $.emit(CustomersPageEvents.Selected({ id: item })),
+		RequestedOpenTable: ($, { item }) => $.emit(CustomersPageEvents.RequestedSelect({ id: item })),
 	},
 	view: (h, model) => {
 		const result = h.queries.customers
@@ -111,7 +111,7 @@ export const CustomersPageNoDeps = Html.component({
 					.value(model.query).on("input", ({ value }) => CustomersPageMessage.UpdatedSearch({ query: value })),
 				SegmentedControl(h, { label: "Show", size: "sm", value: model.show,
 					options: [{ value: "all", label: `All ${all.length}` }, { value: "risk", label: `At risk ${all.filter(atRisk).length}` }, { value: "trial", label: `Trials ${all.filter((c) => c.status === "trial").length}` }],
-					onPick: (show) => CustomersPageMessage.PickedShow({ show }) }),
+					onChange: (show) => CustomersPageMessage.PickedShow({ show }) }),
 			),
 			h.div.attrs(sx(styles.grid)).children(Table(h, {
 				props: {

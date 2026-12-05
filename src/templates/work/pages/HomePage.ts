@@ -171,8 +171,8 @@ export const HomePageNoDeps = Html.component({
 						),
 					},
 					onEmit: {
-						Sent: ({ text, request, command }) => HomePageMessage.SentComposer({ text, ...(request === undefined ? {} : { request }), ...(command === undefined ? {} : { command }) }),
-						Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, Drafted: () => undefined,
+						RequestedSend: ({ text, request, command }) => HomePageMessage.SentComposer({ text, ...(request === undefined ? {} : { request }), ...(command === undefined ? {} : { command }) }),
+						RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedDraft: () => undefined,
 					},
 				}),
 				h.section.attrs({ "aria-labelledby": "work-commands" }).children(
