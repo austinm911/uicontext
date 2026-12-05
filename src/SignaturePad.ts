@@ -130,7 +130,8 @@ const styles = stylex.create({
 	label: { padding: 0, fontSize: font.sm, fontWeight: 500, color: color.fg },
 	modes: { display: "inline-flex", padding: 2, gap: 2, borderRadius: corner.control, backgroundColor: color.raised },
 	mode: {
-		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 36 },
+		minBlockSize: { default: `calc(${density.control} - 8px)`, "@media (pointer: coarse)": 44 },
+		minInlineSize: { default: 0, "@media (pointer: coarse)": 56 },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,

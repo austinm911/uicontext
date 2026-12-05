@@ -38,7 +38,7 @@ describe("treemap", () => {
 
 	it("names each tile with its value and share", async () => {
 		const html = await ssr(CloudSpend, {})
-		expect(html).toContain('aria-label="Instances, Compute: $18,420.00, 29.8%"')
+		expect(textOf(html)).toContain("Instances, Compute: $18,420.00, 29.8%")
 		expect(textOf(html)).toContain("Total $61,800.00")
 		expect(html).toMatch(/style="[^"]*--w:[0-9.]+%/)
 	})
@@ -120,8 +120,8 @@ describe("virtual card grid", () => {
 
 	it("draws only the first rows on the server, each card with its place", async () => {
 		const html = await ssr(PhotoLibrary, {})
-		expect(html).toContain('aria-posinset="1"')
-		expect(html).toContain('aria-setsize="4800"')
-		expect(html).not.toContain('aria-posinset="4800"')
+		expect(html).toContain('data-card="1"')
+		expect(html).toContain('aria-rowcount="1200"')
+		expect(html).not.toContain('data-card="4800"')
 	})
 })

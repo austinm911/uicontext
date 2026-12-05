@@ -152,7 +152,9 @@ const styles = stylex.create({
 	value: {
 		display: { default: "none", "@container (min-width: 56px) and (min-height: 44px)": "block" },
 		fontSize: font.xs,
-		color: color.muted,
+		// muted gray falls under 4.5:1 on the tinted tiles
+		color: color.fg,
+		opacity: 0.85,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
 	},
@@ -206,7 +208,11 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 				return h.li.key(tile.item.id).attrs(sx(styles.cell, slotOf(c, index))).style({ "--x": pct(tile.x), "--y": pct(tile.y), "--w": pct(tile.w), "--h": pct(tile.h) }).children(
 					onSelect === undefined
 						? h.div.attrs({ title: name, ...sx(styles.tile) }).children(h.span.attrs(sx(frameStyles.srOnly)).children(name), ...inner.map((n) => n.attrs({ "aria-hidden": "true" })))
-						: h.button.attrs({ type: "button", title: name, "aria-label": name, ...sx(styles.tile, styles.button) }).on("click", onSelect(tile.item.id)).children(...inner),
+						: h.button
+								// a tile's area is its value, so a small one stays small; the keyboard reaches every one
+								.attrs({ type: "button", title: name, "data-small-target": "a tile's area is its value", ...sx(styles.tile, styles.button) })
+								.on("click", onSelect(tile.item.id))
+								.children(h.span.attrs(sx(frameStyles.srOnly)).children(name), ...inner.map((n) => n.attrs({ "aria-hidden": "true" }))),
 				)
 			}),
 		),

@@ -28,6 +28,8 @@ const styles = stylex.create({
 	detail: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	button: {
 		paddingBlock: space.xs,
+		minBlockSize: { default: 0, "@media (pointer: coarse)": 44 },
+		minInlineSize: { default: 0, "@media (pointer: coarse)": 44 },
 		paddingInline: space.sm,
 		borderWidth: stroke.control,
 		borderStyle: "solid",

@@ -31,9 +31,7 @@ const items = [
 	{ id: "cdn", label: "CDN", value: 2_870, group: "network" },
 	{ id: "egress", label: "Egress", value: 3_440, group: "network" },
 	{ id: "lb", label: "Load balancers", value: 1_150, group: "network" },
-	{ id: "logs", label: "Logs", value: 2_260, group: "other" },
-	{ id: "secrets", label: "Secrets", value: 140, group: "other" },
-	{ id: "dns", label: "DNS", value: 60, group: "other" },
+	{ id: "logs", label: "Logs and secrets", value: 2_460, group: "other" },
 ]
 
 const Message = UiSchema.TaggedEnum({ Picked: { id: Schema.String } })

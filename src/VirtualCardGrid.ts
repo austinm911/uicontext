@@ -15,8 +15,8 @@ import { color, corner, space, stroke } from "./tokens.stylex.ts"
 //     onResize: (width) => Msg.Resized({ width }), item: (i) => PhotoCard(h, photos[i]) })
 //
 // The caller keeps the measured width in its model, so the column count is part of its state and a
-// server render draws a sensible first screen. The cards are a list: each says its place, "12 of
-// 4,800", and a focused card stays drawn as the grid scrolls.
+// server render draws a sensible first screen. The cards are a table's cells: a screen reader says
+// the row and column of each out of the whole set, and a focused card stays drawn as the grid scrolls.
 
 /** How many columns of at least `minWidth` fit in `width` with `gap` between them; at least one. */
 export const columnsFor = (width: number, minWidth: number, gap: number) => Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
@@ -84,15 +84,15 @@ export const VirtualCardGrid = <M>(h: Html.H<M>, options: VirtualCardGridOptions
 			},
 			view: (grid) =>
 				grid.viewport(h.div).attrs({ "aria-label": options.label, ...sx(styles.viewport, styles.height(options.height ?? "480px"), options.style) }).children(
-					grid.grid(h.div).attrs({ role: "list", "aria-label": `${options.label}, ${total}`, ...sx(styles.grid) }).children(
-						grid.body(h.div).attrs({ role: "presentation" }).children(
+					grid.grid(h.div).attrs({ "aria-label": `${options.label}, ${total}`, ...sx(styles.grid) }).children(
+						grid.body(h.div).children(
 							grid.rows.map((row) =>
-								grid.row({ element: h.div.key(String(row)).attrs({ role: "presentation" }), index: row }).children(
+								grid.row({ element: h.div.key(String(row)), index: row }).children(
 									grid.columns.map((column) => {
 										const index = row * columns + column
-										if (index >= options.count) return grid.cell({ element: h.div.key(String(column)).attrs({ role: "presentation", ...sx(styles.cell) }), index: column })
+										if (index >= options.count) return grid.cell({ element: h.div.key(String(column)).attrs(sx(styles.cell)), index: column })
 										return grid.cell({
-											element: h.div.key(String(column)).attrs({ role: "listitem", "aria-setsize": String(options.count), "aria-posinset": String(index + 1), ...sx(styles.cell) }),
+											element: h.div.key(String(column)).attrs({ "data-card": String(index + 1), ...sx(styles.cell) }),
 											index: column,
 										}).children(options.item(index))
 									}),

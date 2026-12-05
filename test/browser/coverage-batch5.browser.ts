@@ -73,9 +73,9 @@ it("signs with a drag, takes it back with Undo, and types a name instead", async
 it("draws only the cards in view and jumps to the last", async () => {
 	const m = mount(PhotoLibrary, {}, { width: 900 })
 	mounted.push(m)
-	await find(m.root, "[aria-posinset='1']")
-	await until(() => m.root.querySelectorAll("[role=listitem]").length > 0 && m.root.querySelectorAll("[role=listitem]").length < 60, "a window of cards")
+	await find(m.root, "[data-card='1']")
+	await until(() => m.root.querySelectorAll("[data-card]").length > 0 && m.root.querySelectorAll("[data-card]").length < 60, "a window of cards")
 	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => b.textContent === "Last")!)
-	await find(m.root, "[aria-posinset='4800']")
-	expect(m.root.querySelector("[aria-posinset='1']")).toBeNull()
+	await find(m.root, "[data-card='4800']")
+	expect(m.root.querySelector("[data-card='1']")).toBeNull()
 })
