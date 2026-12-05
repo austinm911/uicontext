@@ -31,7 +31,7 @@ import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts
 
 const contractSources: Readonly<Record<ContractSlug, string>> = {
 	editor: editorSource,
-	table: tableSource,
+	"data-grid": tableSource,
 	composer: composerSource,
 	"agent-tools": toolsSource,
 }
