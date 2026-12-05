@@ -39,8 +39,8 @@ export const RowMenu = <M>(
 			entries: options.items.map((item) => ({ _tag: "Item" as const, value: item.value, label: item.label, ...(item.tone === undefined ? {} : { tone: item.tone }) })),
 		},
 		onEmit: {
-			Picked: ({ value }) => options.picked(value),
-			Toggled: () => undefined,
-			PickedRadio: () => undefined,
+			RequestedPick: ({ value }) => options.picked(value),
+			RequestedToggle: () => undefined,
+			RequestedPickRadio: () => undefined,
 		},
 	})
