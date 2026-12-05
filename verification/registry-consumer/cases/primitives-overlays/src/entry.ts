@@ -57,8 +57,7 @@ const Body = Html.component({
 			Sheet(h, {
 				open: model.sheet,
 				title: "Filters",
-				onRequestedOpen: BodyMessage.OpenedSheet(),
-				onRequestedClose: BodyMessage.ClosedSheet(),
+				onOpenChange: (open) => open ? BodyMessage.OpenedSheet() : BodyMessage.ClosedSheet(),
 				trigger: (sheet) => sheet.trigger(h.button).children("Open filters"),
 				children: [h.p.children("Pick filters.")],
 			}),

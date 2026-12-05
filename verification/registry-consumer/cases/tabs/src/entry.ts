@@ -24,7 +24,7 @@ const App = Html.component({
 		label: "Views",
 		value,
 		items,
-		onSelect: (value) => Message.Selected({ value }),
+		onChange: (value) => Message.Selected({ value }),
 		panelMode: params.get("panel") === "shared" ? "shared" : undefined,
 		actions: h.button.attr("type", "button").children("Add view"),
 		panel: (value) => h.div.children(
