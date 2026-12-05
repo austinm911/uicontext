@@ -311,7 +311,7 @@ export const AppShellSection = Html.component({
 					RequestedCollapse: () => undefined,
 				},
 			})
-		if (h.props.example === "account-menu" || h.props.example === "nav") {
+		if (h.props.example === "account-menu" || h.props.example === "sidebar") {
 			const isMenu = h.props.example === "account-menu"
 			return Section(h, {
 				title: isMenu ? "Switch workspace" : "Workspace navigation",

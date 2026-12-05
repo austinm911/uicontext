@@ -11,7 +11,7 @@ export const example = {
 	title: "A conversation with an agent",
 	description: "Bubbles from one side sit close, a divider marks the morning, a file comes as a card, and while the agent works one shimmering line says what it's on.",
 	order: 1,
-	uses: "file-list persona stream",
+	uses: "files persona-avatar streaming-text",
 }
 
 const styles = stylex.create({

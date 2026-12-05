@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
-import { List } from "../../../../src/List.ts"
+import { RecordList } from "../../../../src/RecordList.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
@@ -40,7 +40,7 @@ export const IssueList = Html.component({
 	view: (h, { records, outcomes, view }) =>
 		h.div.attrs(sx(styles.stack)).children(
 			h.div.attrs(sx(styles.frame)).children(
-				List(h, {
+				RecordList(h, {
 					props: {
 						label: "Issues",
 						records,

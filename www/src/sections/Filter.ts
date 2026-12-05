@@ -5,7 +5,7 @@ import { defaultView, View } from "../../../src/domain/Record.ts"
 import { Filter, FilterBar, filterItems, SavedView } from "../../../src/Filter.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
-import { sampleItems, sampleProperties } from "./List.ts"
+import { sampleItems, sampleProperties } from "./RecordList.ts"
 import { RecordPreview } from "./ViewToolbar.ts"
 
 // View Toolbar over five thousand issues, filtered on the client with `filterItems`. Saved views are

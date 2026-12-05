@@ -19,24 +19,24 @@ export const componentOf = (slug: string) => components.find((item) => item.slug
 
 const previewAliases: Readonly<Record<string, string>> = {
 	"account-menu": "app-shell",
-	"agent-editor": "agent",
-	"app-bootstrap": "session",
+	"agent-settings": "agent",
+	"app-bootstrap": "sign-in-form",
 	"app-setup": "themes",
 	"agent-tools": "agent",
 	approval: "conversation",
 	question: "conversation",
 	attribution: "provenance",
-	blocks: "editor",
+	"document-blocks": "editor",
 	calendar: "records",
-	cite: "provenance",
+	citations: "provenance",
 	composer: "conversation",
 	"conversation-viewport": "conversation",
 	gallery: "records",
-	nav: "app-shell",
-	property: "records",
+	sidebar: "app-shell",
+	fields: "records",
 	"setting-list": "settings",
 	"agent-plan": "conversation",
-	stream: "conversation",
+	"streaming-text": "conversation",
 }
 
 export const previewOf = (slug: string) => Object.hasOwn(previewAliases, slug) ? previewAliases[slug] ?? slug : slug
@@ -44,7 +44,7 @@ export const previewOf = (slug: string) => Object.hasOwn(previewAliases, slug) ?
 export function pathForGalleryHash(hash: string) {
 	if (componentOf(hash) !== undefined) return componentHref(hash)
 	if (hash === "catalog" || hash === "previews") return componentIndex
-	if (hash === "native-controls") return componentHref("form-controls")
+	if (hash === "native-controls") return componentHref("input")
 	const item = isSectionSlug(hash) ? components.find(({ slug }) => previewOf(slug) === hash) : undefined
 	return item === undefined ? undefined : componentHref(item.slug)
 }

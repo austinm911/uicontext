@@ -9,7 +9,7 @@ export const example = {
 	title: "An assistant's live plan",
 	description: "The job in one sentence, then the plan in plain verbs: done steps step back, the current one is bold with an open ring, and one shimmering line says what it's on.",
 	order: 3,
-	uses: "stream",
+	uses: "streaming-text",
 }
 
 const styles = stylex.create({

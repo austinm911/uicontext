@@ -40,7 +40,7 @@ export const allow: AllowList = {
 		"IssueTracker.*",
 		"IssuesPage.*",
 		"AppShell.*",
-		"List.*",
+		"RecordList.*",
 		"Board.*",
 		"Timeline.*",
 		"ViewToolbar.*",

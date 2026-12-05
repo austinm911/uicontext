@@ -5,7 +5,7 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { List, ListEvents, ListMessage, type ListProps } from "../src/List.ts"
+import { RecordList, RecordListEvents, RecordListMessage, type RecordListProps } from "../src/RecordList.ts"
 import { Item, Outcome, type Property, Value } from "../src/Property.ts"
 
 // K-LIST: its logic as Stories, its server-rendered HTML, and its agent contract on TestHost.
@@ -35,7 +35,7 @@ const item = (n: number, status: string): Item => ({
 
 const items = [item(1, "todo"), item(2, "doing"), item(3, "todo"), item(4, "done")]
 
-const props = (extra: Partial<ListProps> = {}): ListProps => ({
+const props = (extra: Partial<RecordListProps> = {}): RecordListProps => ({
 	label: "Tasks",
 	records: items,
 	fields: properties,
@@ -49,12 +49,12 @@ const props = (extra: Partial<ListProps> = {}): ListProps => ({
 
 describe("List logic", () => {
 	it("edits a select cell through its menu and asks the app", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.ClickedCell({ item: "i1", key: "status" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.ClickedCell({ item: "i1", key: "status" }))
 		expect(s.model.editing).toEqual({ item: "i1", key: "status" })
-		s.send(ListMessage.PickedEditorOption({ value: "doing" }))
+		s.send(RecordListMessage.PickedEditorOption({ value: "doing" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(ListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "doing" }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "doing" }))
 		expect(s.model.editing).toBeNull()
 		expect(s.model.pending).toEqual([{ request, item: "i1", key: "status", value: "doing" }])
 		// closing the editor gives focus back to the cell
@@ -62,96 +62,96 @@ describe("List logic", () => {
 	})
 
 	it("won't edit a read-only cell, or a title", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.ClickedCell({ item: "i1", key: "points" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.ClickedCell({ item: "i1", key: "points" }))
 		expect(s.model.editing).toBeNull()
-		s.send(ListMessage.CommittedEdit({ item: "i1", key: "points", value: 9 }))
+		s.send(RecordListMessage.CommittedEdit({ item: "i1", key: "points", value: 9 }))
 		expect(s.model.pending).toEqual([])
 	})
 
 	it("sends nothing when the value doesn't change", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.CommittedEdit({ item: "i1", key: "status", value: "todo" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.CommittedEdit({ item: "i1", key: "status", value: "todo" }))
 		expect(s.model.pending).toEqual([])
 		expect(s.current.emitted).toEqual([])
 	})
 
 	it("selects with x, extends with Shift, selects all with Mod+A, and clears with Escape", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
-		s.send(ListMessage.PressedKey({ key: "x", shift: false, alt: false, mod: false }))
-		s.emitted(ListEvents.Selected({ items: ["i1"] }))
-		s.send(ListMessage.ClickedSelect({ item: "i3", shift: true }))
-		s.emitted(ListEvents.Selected({ items: ["i1", "i2", "i3"] }))
-		s.send(ListMessage.PressedKey({ key: "a", shift: false, alt: false, mod: true }))
-		s.emitted(ListEvents.Selected({ items: ["i1", "i2", "i3", "i4"] }))
-		s.send(ListMessage.ClickedAction({ action: "trash" }))
-		s.emitted(ListEvents.RequestedAction({ action: "trash", items: ["i1", "i2", "i3", "i4"] }))
-		s.send(ListMessage.PressedKey({ key: "Escape", shift: false, alt: false, mod: false }))
-		s.emitted(ListEvents.Selected({ items: [] }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.FocusedCell({ item: "i1", key: "title" }))
+		s.send(RecordListMessage.PressedKey({ key: "x", shift: false, alt: false, mod: false }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1"] }))
+		s.send(RecordListMessage.ClickedSelect({ item: "i3", shift: true }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1", "i2", "i3"] }))
+		s.send(RecordListMessage.PressedKey({ key: "a", shift: false, alt: false, mod: true }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1", "i2", "i3", "i4"] }))
+		s.send(RecordListMessage.ClickedAction({ action: "trash" }))
+		s.emitted(RecordListEvents.RequestedAction({ action: "trash", items: ["i1", "i2", "i3", "i4"] }))
+		s.send(RecordListMessage.PressedKey({ key: "Escape", shift: false, alt: false, mod: false }))
+		s.emitted(RecordListEvents.Selected({ items: [] }))
 	})
 
 	it("moves focus by row and cell with the arrow keys", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
-		s.send(ListMessage.PressedKey({ key: "ArrowDown", shift: false, alt: false, mod: false }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.FocusedCell({ item: "i1", key: "title" }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowDown", shift: false, alt: false, mod: false }))
 		expect(s.model.focus).toEqual({ item: "i2", key: "title" })
 		s.resolve(HtmlCommand.Focus, { found: true })
-		s.send(ListMessage.PressedKey({ key: "ArrowRight", shift: false, alt: false, mod: false }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowRight", shift: false, alt: false, mod: false }))
 		expect(s.model.focus).toEqual({ item: "i2", key: "estimate" })
 		s.resolve(HtmlCommand.Focus, { found: true })
-		s.send(ListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
 		s.resolve(HtmlCommand.Focus, { found: true })
-		s.send(ListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
 		expect(s.model.focus).toEqual({ item: "i2", key: "status" })
 		s.resolve(HtmlCommand.Focus, { found: true })
-		s.send(ListMessage.PressedKey({ key: "Enter", shift: false, alt: false, mod: false }))
+		s.send(RecordListMessage.PressedKey({ key: "Enter", shift: false, alt: false, mod: false }))
 		expect(s.model.editing).toEqual({ item: "i2", key: "status" })
 	})
 
 	it("opens a row with Enter on its title", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.FocusedCell({ item: "i3", key: "title" }))
-		s.send(ListMessage.PressedKey({ key: "Enter", shift: false, alt: false, mod: false }))
-		s.emitted(ListEvents.RequestedOpen({ item: "i3" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.FocusedCell({ item: "i3", key: "title" }))
+		s.send(RecordListMessage.PressedKey({ key: "Enter", shift: false, alt: false, mod: false }))
+		s.emitted(RecordListEvents.RequestedOpen({ item: "i3" }))
 	})
 
 	it("edits text in place: Enter submits, the value is parsed for its kind", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.ClickedCell({ item: "i2", key: "estimate" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.ClickedCell({ item: "i2", key: "estimate" }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.draft).toBe("2")
-		s.send(ListMessage.UpdatedDraft({ text: " 5 " })).send(ListMessage.SubmittedDraft())
+		s.send(RecordListMessage.UpdatedDraft({ text: " 5 " })).send(RecordListMessage.SubmittedDraft())
 		const request = s.model.pending[0]!.request
-		s.emitted(ListEvents.RequestedEdit({ request, item: "i2", key: "estimate", value: 5 }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i2", key: "estimate", value: 5 }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 	})
 
 	it("collapses a group with ArrowLeft and hides its rows", () => {
-		const s = Story.start(List, props({ view: { groupBy: "status" } }))
-		s.send(ListMessage.FocusedCell({ item: "g:todo", key: "title" }))
-		s.send(ListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
+		const s = Story.start(RecordList, props({ view: { groupBy: "status" } }))
+		s.send(RecordListMessage.FocusedCell({ item: "g:todo", key: "title" }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowLeft", shift: false, alt: false, mod: false }))
 		expect(s.model.collapsed).toEqual(["todo"])
-		s.send(ListMessage.PressedKey({ key: "ArrowRight", shift: false, alt: false, mod: false }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowRight", shift: false, alt: false, mod: false }))
 		expect(s.model.collapsed).toEqual([])
 	})
 
 	it("reorders with Alt+Arrow when the list is reorderable", () => {
-		const s = Story.start(List, props({ reorderable: true }))
-		s.send(ListMessage.FocusedCell({ item: "i2", key: "title" }))
-		s.send(ListMessage.PressedKey({ key: "ArrowDown", shift: false, alt: true, mod: false }))
-		s.emitted(ListEvents.RequestedReorder({ item: "i2", before: "i4" }))
-		s.send(ListMessage.PressedKey({ key: "ArrowUp", shift: false, alt: true, mod: false }))
-		s.emitted(ListEvents.RequestedReorder({ item: "i2", before: "i1" }))
+		const s = Story.start(RecordList, props({ reorderable: true }))
+		s.send(RecordListMessage.FocusedCell({ item: "i2", key: "title" }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowDown", shift: false, alt: true, mod: false }))
+		s.emitted(RecordListEvents.RequestedReorder({ item: "i2", before: "i4" }))
+		s.send(RecordListMessage.PressedKey({ key: "ArrowUp", shift: false, alt: true, mod: false }))
+		s.emitted(RecordListEvents.RequestedReorder({ item: "i2", before: "i1" }))
 	})
 })
 
-const key = (k: string, shift = false) => ListMessage.PressedKey({ key: k, shift, alt: false, mod: false })
+const key = (k: string, shift = false) => RecordListMessage.PressedKey({ key: k, shift, alt: false, mod: false })
 
 describe("List triage keys", () => {
 	it("moves with j and k, and extends the selection with Shift+J", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.FocusedCell({ item: "i1", key: "title" }))
 		s.send(key("j"))
 		expect(s.model.focus).toEqual({ item: "i2", key: "title" })
 		s.resolve(HtmlCommand.Focus, { found: true })
@@ -161,72 +161,72 @@ describe("List triage keys", () => {
 		expect(s.model.focus).toEqual({ item: "i2", key: "title" })
 		s.resolve(HtmlCommand.Focus, { found: true })
 		s.send(key("J", true))
-		s.emitted(ListEvents.Selected({ items: ["i2", "i3"] }))
+		s.emitted(RecordListEvents.Selected({ items: ["i2", "i3"] }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 	})
 
 	it("selects with x, and Shift+x selects the range from the anchor", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.FocusedCell({ item: "i1", key: "title" }))
 		s.send(key("x"))
-		s.emitted(ListEvents.Selected({ items: ["i1"] }))
-		s.send(ListMessage.FocusedCell({ item: "i3", key: "title" }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1"] }))
+		s.send(RecordListMessage.FocusedCell({ item: "i3", key: "title" }))
 		s.send(key("X", true))
-		s.emitted(ListEvents.Selected({ items: ["i1", "i2", "i3"] }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1", "i2", "i3"] }))
 		s.send(key("x"))
-		s.emitted(ListEvents.Selected({ items: ["i1", "i2"] }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1", "i2"] }))
 	})
 
 	it("peeks with Space, steps with j and k inside, and gives focus back to the row on close", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.FocusedCell({ item: "i2", key: "title" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.FocusedCell({ item: "i2", key: "title" }))
 		s.send(key(" "))
 		expect(s.model.peek).toBe("i2")
 		expect(s.current.emitted).toEqual([])
-		s.send(ListMessage.SteppedPeek({ by: 1 }))
+		s.send(RecordListMessage.SteppedPeek({ by: 1 }))
 		expect(s.model.peek).toBe("i3")
 		expect(s.model.focus).toEqual({ item: "i3", key: "title" })
-		s.send(ListMessage.ClosedPeek())
+		s.send(RecordListMessage.ClosedPeek())
 		expect(s.model.peek).toBeNull()
 		s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true })
 		expect(s.model.focus).toEqual({ item: "i3", key: "title" })
 		// the hover action peeks too, and Enter in the peek opens the record
-		s.send(ListMessage.ClickedPeek({ item: "i4" }))
+		s.send(RecordListMessage.ClickedPeek({ item: "i4" }))
 		expect(s.model.peek).toBe("i4")
-		s.send(ListMessage.OpenedPeekRecord())
-		s.emitted(ListEvents.RequestedOpen({ item: "i4" }))
+		s.send(RecordListMessage.OpenedPeekRecord())
+		s.emitted(RecordListEvents.RequestedOpen({ item: "i4" }))
 		expect(s.model.peek).toBeNull()
 	})
 
 	it("toggles a checkbox cell with Space instead of peeking", () => {
 		const flag: Property = { key: "flag", label: "Flagged", kind: "checkbox" }
 		const s = Story.start(
-			List,
+			RecordList,
 			props({ fields: [...properties, flag], columns: [{ key: "flag", at: "start" }, { key: "status" }] }),
 		)
-		s.send(ListMessage.FocusedCell({ item: "i1", key: "flag" }))
+		s.send(RecordListMessage.FocusedCell({ item: "i1", key: "flag" }))
 		s.send(key(" "))
 		expect(s.model.peek).toBeNull()
 		const request = s.model.pending[0]!.request
-		s.emitted(ListEvents.RequestedEdit({ request, item: "i1", key: "flag", value: true }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "flag", value: true }))
 	})
 
 	it("opens a field's picker with its shortcut and applies the pick to every selected row, one request each", () => {
-		const s = Story.start(List, props({ shortcuts: [{ key: "s", field: "status" }] }))
-		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
+		const s = Story.start(RecordList, props({ shortcuts: [{ key: "s", field: "status" }] }))
+		s.send(RecordListMessage.FocusedCell({ item: "i1", key: "title" }))
 		s.send(key("x"))
-		s.emitted(ListEvents.Selected({ items: ["i1"] }))
-		s.send(ListMessage.ClickedSelect({ item: "i3", shift: false }))
-		s.emitted(ListEvents.Selected({ items: ["i1", "i3"] }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1"] }))
+		s.send(RecordListMessage.ClickedSelect({ item: "i3", shift: false }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1", "i3"] }))
 		s.send(key("s"))
 		expect(s.model.editing).toEqual({ item: "i1", key: "status" })
 		expect(s.model.targets).toEqual(["i1", "i3"])
-		s.send(ListMessage.PickedEditorOption({ value: "done" }))
+		s.send(RecordListMessage.PickedEditorOption({ value: "done" }))
 		const [first, second] = s.model.pending
 		expect(first!.request).not.toBe(second!.request)
 		s.emitted(
-			ListEvents.RequestedEdit({ request: first!.request, item: "i1", key: "status", value: "done" }),
-			ListEvents.RequestedEdit({ request: second!.request, item: "i3", key: "status", value: "done" }),
+			RecordListEvents.RequestedEdit({ request: first!.request, item: "i1", key: "status", value: "done" }),
+			RecordListEvents.RequestedEdit({ request: second!.request, item: "i3", key: "status", value: "done" }),
 		)
 		expect(s.model.editing).toBeNull()
 		expect(s.model.targets).toEqual([])
@@ -234,29 +234,29 @@ describe("List triage keys", () => {
 	})
 
 	it("applies a shortcut to the focused row alone when it isn't selected", () => {
-		const s = Story.start(List, props({ shortcuts: [{ key: "s", field: "status" }] }))
-		s.send(ListMessage.RequestedSelection({ items: ["i1", "i3"] }))
-		s.emitted(ListEvents.Selected({ items: ["i1", "i3"] }))
-		s.send(ListMessage.FocusedCell({ item: "i2", key: "title" }))
+		const s = Story.start(RecordList, props({ shortcuts: [{ key: "s", field: "status" }] }))
+		s.send(RecordListMessage.RequestedSelection({ items: ["i1", "i3"] }))
+		s.emitted(RecordListEvents.Selected({ items: ["i1", "i3"] }))
+		s.send(RecordListMessage.FocusedCell({ item: "i2", key: "title" }))
 		s.send(key("s"))
 		expect(s.model.targets).toEqual([])
-		s.send(ListMessage.PickedEditorOption({ value: "todo" }))
+		s.send(RecordListMessage.PickedEditorOption({ value: "todo" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(ListEvents.RequestedEdit({ request, item: "i2", key: "status", value: "todo" }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i2", key: "status", value: "todo" }))
 		s.resolve(HtmlCommand.Focus, { found: true })
 	})
 
 	it("asks to create in a group, and without one from the empty state", () => {
-		const s = Story.start(List, props({ view: { groupBy: "status" }, create: "New task" }))
-		s.send(ListMessage.ClickedCreate({ group: "doing" }))
-		s.emitted(ListEvents.RequestedCreate({ group: "doing" }))
-		s.send(ListMessage.ClickedCreate({}))
-		s.emitted(ListEvents.RequestedCreate({}))
+		const s = Story.start(RecordList, props({ view: { groupBy: "status" }, create: "New task" }))
+		s.send(RecordListMessage.ClickedCreate({ group: "doing" }))
+		s.emitted(RecordListEvents.RequestedCreate({ group: "doing" }))
+		s.send(RecordListMessage.ClickedCreate({}))
+		s.emitted(RecordListEvents.RequestedCreate({}))
 	})
 
 	it("follows the view: sorted, filtered, and without hidden fields", () => {
 		const s = Story.start(
-			List,
+			RecordList,
 			props({
 				columns: undefined,
 				view: {
@@ -266,25 +266,25 @@ describe("List triage keys", () => {
 				},
 			}),
 		)
-		s.send(ListMessage.FocusedCell({ item: "i3", key: "title" }))
+		s.send(RecordListMessage.FocusedCell({ item: "i3", key: "title" }))
 		s.send(key("j"))
 		expect(s.model.focus).toEqual({ item: "i2", key: "title" })
 		s.resolve(HtmlCommand.Focus, { found: true })
 		// i4 is done: filtered out; points is hidden: no cell
-		s.send(ListMessage.FocusedCell({ item: "i1", key: "title" }))
+		s.send(RecordListMessage.FocusedCell({ item: "i1", key: "title" }))
 		s.send(key("End"))
 		expect(s.model.focus).toEqual({ item: "i1", key: "estimate" })
 		s.resolve(HtmlCommand.Focus, { found: true })
 	})
 
 	it("remembers a refusal it posted as a toast, so it's posted once", () => {
-		const s = Story.start(List, props())
-		s.send(ListMessage.CommittedEdit({ item: "i1", key: "status", value: "done" }))
+		const s = Story.start(RecordList, props())
+		s.send(RecordListMessage.CommittedEdit({ item: "i1", key: "status", value: "done" }))
 		const request = s.model.pending[0]!.request
-		s.emitted(ListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "done" }))
+		s.emitted(RecordListEvents.RequestedEdit({ request, item: "i1", key: "status", value: "done" }))
 		s.props((p) => ({ ...p, outcomes: [{ _tag: "Refused", request, reason: "Done needs an estimate." }] }))
 		expect(s.current.subscriptions().some((k) => k.includes("refusal-toasts"))).toBe(true)
-		s.send(ListMessage.RefusedEdits({ requests: [request] }))
+		s.send(RecordListMessage.RefusedEdits({ requests: [request] }))
 		expect(s.model.toasted).toEqual([request])
 		expect(s.current.subscriptions().some((k) => k.includes("refusal-toasts"))).toBe(false)
 	})
@@ -327,7 +327,7 @@ const Page = Html.component({
 	},
 	view: (h, model) =>
 		h.div.children(
-			List(h, {
+			RecordList(h, {
 				props: {
 					...props({ records: model.items, outcomes: model.outcomes, view: { groupBy: h.props.groupBy } }),
 					agentId: "tasks",
@@ -354,7 +354,7 @@ const setup = (refuse: boolean, policy: "allow" | "default" = "default") =>
 		const registry = Agent.makeRegistry()
 		const tools = makeTools({
 			registry,
-			allow: { actions: ["List.*"] },
+			allow: { actions: ["RecordList.*"] },
 			policy: {
 				decide: (step) => Effect.succeed(policy === "allow" ? "allow" : step.consequential ? "refuse" : "allow"),
 			},
@@ -505,7 +505,7 @@ describe("List on the server", () => {
 		]
 		const records = items.map((i, n) => ({ ...i, values: { ...i.values, project: n === 0 ? "a" : null, milestone: null } }))
 		const { html } = await Effect.runPromise(
-			HtmlServer.renderToHtml(List, props({ records, fields, columns: [{ key: "status" }, { key: "project" }, { key: "milestone" }] })),
+			HtmlServer.renderToHtml(RecordList, props({ records, fields, columns: [{ key: "status" }, { key: "project" }, { key: "milestone" }] })),
 		)
 		// "In Progress" is the longest status, "Checkout redesign" the only project
 		expect(html).toContain("calc(11 * .85ch + 28px)")

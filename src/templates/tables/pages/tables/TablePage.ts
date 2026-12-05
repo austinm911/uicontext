@@ -15,7 +15,7 @@ import { Calendar } from "../../../../Calendar.ts"
 import { FieldEditor } from "../../../../FieldEditor.ts"
 import { filterItems, ViewToolbar } from "../../../../Filter.ts"
 import { FormView } from "../../../../FormView.ts"
-import { List } from "../../../../List.ts"
+import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -319,7 +319,7 @@ export const TablePageNoDeps = Html.component({
 					return Board(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,
 						card: cards[table], create: `New ${one}` }, onEmit: common })
 				case "list":
-					return List(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,
+					return RecordList(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,
 						columns: listColumns[table], create: `New ${one}`, rowHeight: 40,
 						empty: { title: `No ${noun[table][1]} match this view`, hint: "Change the filter or clear the search." } }, onEmit: common })
 				case "calendar":

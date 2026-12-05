@@ -182,5 +182,5 @@ export const example = {
 	title: "Invoice line items",
 	description: "Amounts and totals follow each keystroke. Type “ten” as a quantity, or leave a price empty and save.",
 	order: 2,
-	uses: "form form-controls form-layout",
+	uses: "form input form-layout",
 }

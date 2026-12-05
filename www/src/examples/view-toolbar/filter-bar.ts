@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Filter } from "../../../../src/domain/Record.ts"
 import { FilterBar, filterItems } from "../../../../src/Filter.ts"
-import { List } from "../../../../src/List.ts"
+import { RecordList } from "../../../../src/RecordList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
@@ -42,7 +42,7 @@ export const BugFilter = Html.component({
 				},
 			}),
 			h.div.attrs(sx(styles.frame)).children(
-				List(h, {
+				RecordList(h, {
 					props: {
 						label: "Filtered issues",
 						records: shown,
@@ -71,5 +71,5 @@ export const example = {
 	description: "The filter on its own, over a list. It starts on bugs; add a condition for priority or assignee.",
 	order: 3,
 	stage: "fill",
-	uses: "list",
+	uses: "record-list",
 }

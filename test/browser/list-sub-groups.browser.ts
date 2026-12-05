@@ -4,10 +4,10 @@ import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import type { Item, Property } from "../../src/domain/Record.ts"
-import { List } from "../../src/List.ts"
+import { RecordList } from "../../src/RecordList.ts"
 import { find, mount, until } from "./harness.ts"
 
-// A List grouped by one field and sub-grouped by another nests a header per sub-group inside each
+// A RecordList grouped by one field and sub-grouped by another nests a header per sub-group inside each
 // group; a sub-group folds on its own, and its + starts a record with both values.
 
 const fields: ReadonlyArray<Property> = [
@@ -33,7 +33,7 @@ const Host = Html.component({
 	update: { RequestedCreateIssue: ($, { request }) => $.evolve({ created: request }) },
 	view: (h, model) => h.div.attrs({ style: "height:100%;display:flex;flex-direction:column" }).children(
 		h.output.attrs({ "data-created": model.created }),
-		List(h, {
+		RecordList(h, {
 			props: { label: "Issues", records, fields, create: "New issue", view: { groupBy: "status", subGroupBy: "priority" } },
 			onEmit: {
 				RequestedCreate: (e) => HostMessage.RequestedCreateIssue({ request: JSON.stringify(e) }),

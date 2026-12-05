@@ -44,7 +44,7 @@ export const allow: AllowList = {
 		"Gate.*",
 		"Inbox.*",
 		"InlineAi.*",
-		"List.*",
+		"RecordList.*",
 		"Members.*",
 		"MemoryViewer.*",
 		"Nav.*",

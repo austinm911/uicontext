@@ -36,7 +36,7 @@ const checks: ReadonlyArray<Check> = [
 		act: async (page, width) => {
 			// the phone keeps these links in the menu sheet
 			if (width === "phone") return
-			for (const href of ["/docs/components/table", "/blocks", "/blocks/issue-tracker"]) {
+			for (const href of ["/docs/components/data-grid", "/blocks", "/blocks/issue-tracker"]) {
 				await page.locator(`a[href="${href}"]:visible`).first().click()
 				await page.waitForURL(`**${href}`)
 				await settle(page)
@@ -61,7 +61,7 @@ const checks: ReadonlyArray<Check> = [
 	},
 	{
 		name: "table, then the theme toggle",
-		path: "/docs/components/table",
+		path: "/docs/components/data-grid",
 		still: true,
 		act: async (page) => {
 			await page.locator(".appearance-toggle").click()

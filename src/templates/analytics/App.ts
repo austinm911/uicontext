@@ -193,7 +193,7 @@ export const AnalyticsNoDeps = Html.component({
 						link("Overview", "Overview", AnalyticsRoute.Overview(), "pulse"),
 						link("Funnels", "Funnels", AnalyticsRoute.Funnels(), "funnel"),
 						link("Users", "Users", AnalyticsRoute.Users(), "people"),
-						link("Events", "Events", AnalyticsRoute.Events(), "activity"),
+						link("Events", "Events", AnalyticsRoute.Events(), "activity-feed"),
 					] },
 					{ label: "Workspace", items: [link("Settings", "Settings", AnalyticsRoute.Settings(), "settings")] },
 				],

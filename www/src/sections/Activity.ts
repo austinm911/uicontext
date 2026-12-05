@@ -5,7 +5,7 @@ import { Activity, ActivityEntry } from "../../../src/Activity.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
-import { statusOptions } from "./List.ts"
+import { statusOptions } from "./RecordList.ts"
 
 // Activity Feed: an issue's history with people, an agent acting for a person, a rule, and restorable
 // versions. "Add a change" appends one, as a live stream would.

@@ -10,7 +10,7 @@ import { defaultView, Value } from "../../../../domain/Record.ts"
 import { ago } from "../../components/ago.ts"
 import { Textarea } from "../../../../FormControls.ts"
 import { Kbd } from "../../../../Kbd.ts"
-import { List } from "../../../../List.ts"
+import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -278,7 +278,7 @@ export const ProjectPageNoDeps = Html.component({
 				),
 				h.section.attrs({ "aria-labelledby": "project-issues", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "project-issues", ...sx(styles.sectionTitle) }).children(`Issues · ${progress.done} of ${progress.issues} done`),
-					h.div.attrs(sx(styles.issues)).children(List(h, {
+					h.div.attrs(sx(styles.issues)).children(RecordList(h, {
 						key: `project:${project.id}`,
 						props: {
 							label: `${project.name} issues`, agentId: `issue-tracker-project:${project.id}`, records, fields, view: issueView, shortcuts: issueShortcuts, outcomes: model.outcomes,

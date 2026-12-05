@@ -9,7 +9,7 @@ export const contracts = {
 		],
 	},
 	table: {
-		slug: "table",
+		slug: "data-grid",
 		fixture: "contracts",
 		file: "workflows.ts",
 		guidance: [

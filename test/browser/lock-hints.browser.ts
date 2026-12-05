@@ -4,7 +4,7 @@ import { afterEach, expect, it } from "vitest"
 import type { Item, Property } from "../../src/domain/Record.ts"
 import { Board } from "../../src/Board.ts"
 import { Detail } from "../../src/Detail.ts"
-import { List } from "../../src/List.ts"
+import { RecordList } from "../../src/RecordList.ts"
 import { Timeline } from "../../src/Timeline.ts"
 import { find, mount, spokenName, until } from "./harness.ts"
 
@@ -85,7 +85,7 @@ const expectHintOnFocus = async (target: HTMLElement, other: HTMLElement) => {
 }
 
 it("a locked List cell says why on focus", async () => {
-	const mounted = mount(List, { label: "Backlog", records, fields, columns: [{ key: "status" }] })
+	const mounted = mount(RecordList, { label: "Backlog", records, fields, columns: [{ key: "status" }] })
 	dispose = mounted.dispose
 	const grid = await find(mounted.root, '[role="treegrid"]')
 	const statusCells = () => Array.from(grid.querySelectorAll<HTMLElement>('[role="gridcell"]')).filter((c) => spokenName(c).startsWith("Status:"))

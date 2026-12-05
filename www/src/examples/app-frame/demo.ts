@@ -26,4 +26,4 @@ export const SmallApp = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-export const example = { title: "A small app", stage: "fill", uses: "states" }
+export const example = { title: "A small app", stage: "fill", uses: "empty-state" }
