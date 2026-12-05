@@ -77,7 +77,7 @@ export const defaultTheme: ThemeValues = {
 		serif: "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 	},
 	typography: {
-		display: { family: "sans", size: "32px", weight: "600", lineHeight: "38px", tracking: "-0.8px" },
+		display: { family: "sans", size: "32px", weight: "700", lineHeight: "38px", tracking: "-0.8px" },
 		pageTitle: { family: "sans", size: "24px", weight: "600", lineHeight: "30px", tracking: "-0.5px" },
 		section: { family: "sans", size: "18px", weight: "600", lineHeight: "26px", tracking: "-0.2px" },
 		cardTitle: { family: "sans", size: "15px", weight: "600", lineHeight: "22px", tracking: "0px" },

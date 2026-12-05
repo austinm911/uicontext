@@ -4,11 +4,28 @@
 
 type CatalogEntry = readonly [title: string, description: string, ...sources: string[]]
 
-/** Install names that moved: the old name keeps installing the same files. */
+/**
+ * Install names that moved: the old name keeps installing the same files, and a block's old page
+ * sends readers to the new one.
+ */
 export const renamed: Readonly<Record<string, string>> = {
 	"tool-palette": "toolbar",
 	canvas: "flow-diagram",
 	mapper: "step-panel",
+	// blocks merged into one
+	"pricing-section": "pricing",
+	"not-found": "error-pages",
+	"server-error": "error-pages",
+	maintenance: "error-pages",
+	offline: "error-pages",
+	"no-access": "error-pages",
+	"nav-bar": "header",
+	"nav-mega-menu": "header",
+	"nav-mobile": "header",
+	"hero-centered": "hero",
+	"hero-email": "hero",
+	"hero-logos": "hero",
+	"testimonial-quote": "testimonial-grid",
 }
 
 export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEntry>>>> = {
