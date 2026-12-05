@@ -26,7 +26,7 @@ export const SampleOutage: Context.Reference<boolean> = Context.Reference<boolea
 
 /** A read over `roundTrip` that fails with `Unreachable` during a sample outage. */
 export const read = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | Unreachable, R> =>
-	roundTrip(Effect.flatMap(Effect.service(SampleOutage), (down) => (down ? Effect.fail(new Unreachable()) : effect)))
+	roundTrip(Effect.flatMap(Effect.service(SampleOutage), (down): Effect.Effect<A, E | Unreachable, R> => (down ? Effect.fail(new Unreachable()) : effect)))
 
 const DAY = 86_400_000
 
