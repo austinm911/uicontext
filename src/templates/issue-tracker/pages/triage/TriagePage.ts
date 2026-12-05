@@ -1,5 +1,5 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
-import { Html, HtmlKeyboard } from "effect/ui/html"
+import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -80,6 +80,9 @@ const TriagePageModel = Schema.Struct({
 type TriagePageModel = typeof TriagePageModel.Type
 
 const wide = "@container (min-width: 900px)"
+const Row = Html.ref("TriagePage.row", "li")
+const silent = () => Component.noop
+
 const styles = stylex.create({
 	split: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(320px, 440px) minmax(0, 1fr)" }, flexGrow: 1, minHeight: 0 },
 	queue: { margin: 0, padding: 0, listStyle: "none", overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, borderInlineEndWidth: { default: 0, [wide]: 1 }, borderInlineEndStyle: "solid", borderInlineEndColor: color.line },
@@ -185,7 +188,7 @@ export const TriagePageNoDeps = Html.component({
 			const queue = queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled)
 			const at = queue.findIndex((i) => i.id === focusOf($.model, queue)?.id)
 			const next = queue[Math.min(queue.length - 1, Math.max(0, at + by))]
-			return next === undefined ? $.model : $.evolve({ focus: next.id }).run(FocusRow.make({ id: next.id }))
+			return next === undefined ? $.model : $.evolve({ focus: next.id }).run(HtmlCommand.scrollIntoView(Row.at(next.id), silent, { block: "nearest" }))
 		},
 		PressedOpen: ($) => {
 			const focus = focusOf($.model, queueOf(AsyncResult.getOrElse($.queries.issues, () => []), $.model.handled))
@@ -265,7 +268,7 @@ export const TriagePageNoDeps = Html.component({
 								const team = teamOf(String(issue.values["team"]))
 								const created = String(issue.values["created"] ?? now)
 								const on = issue.id === focus?.id
-								return h.li.key(issue.id)
+								return h.li.key(issue.id).ref(Row.at(issue.id))
 									.attrs({ id: `triage-${issue.id}`, role: "option", "aria-selected": `${on}`, tabindex: on ? "0" : "-1", "data-triage-row": issue.id, ...sx(styles.row, on && styles.rowOn) })
 									.on("click", TriagePageMessage.ClickedRow({ id: issue.id }))
 									.on("dblclick", TriagePageMessage.PressedOpen())
@@ -345,11 +348,6 @@ export const TriagePageNoDeps = Html.component({
 	},
 })
 
-/** Keeps the focused row in view as j and k move through the queue. */
-const FocusRow = Command.make("TriagePage/FocusRow", { args: { id: Schema.String } }, ({ id }) => Effect.sync(() => {
-	document.querySelector<HTMLElement>(`[data-triage-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" })
-	return Component.noop
-}))
 
 export const TriagePage = TriagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(ListIssues.layer, ListViews.layer, GetWorkspace.layer, GetIssue.layer, TriageIssue.layer).pipe(Layer.provide(IssuesLive)),
