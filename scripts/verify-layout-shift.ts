@@ -5,10 +5,12 @@
 //   bun scripts/verify-layout-shift.ts                    the built site in www/dist
 //   LAYOUT_URL=http://localhost:5173 bun scripts/verify-layout-shift.ts   a running server instead
 //   bun scripts/verify-layout-shift.ts table themes       only the checks whose name contains one of these
+//   SHARD=2/3 bun scripts/verify-layout-shift.ts          every third page and width from the second, as CI splits it
 import assert from "node:assert/strict"
 import { fileURLToPath } from "node:url"
 import { type Browser, chromium, type Page } from "playwright"
 import { preview } from "vite"
+import { shard } from "./check-pages.ts"
 
 const limit = 0.05
 const filters = process.argv.slice(2)
@@ -164,20 +166,21 @@ try {
 	const executablePath = process.env["CHROME_PATH"]
 	const browser = await chromium.launch(executablePath ? { executablePath } : {})
 	try {
-		for (const check of checks.filter((c) => filters.length === 0 || filters.some((f) => c.name.includes(f) || c.path.includes(f)))) {
-			for (const width of Object.keys(widths) as Array<Width>) {
-				const label = `${check.name} (${width})`
-				try {
-					const { load, act, shifts } = await measure(browser, origin, check, width)
-					const worst = Math.max(load, act)
-					console.log(`${worst < limit ? "ok  " : "FAIL"} ${label}: load ${load.toFixed(4)}${check.act === undefined ? "" : `, after ${act.toFixed(4)}`}`)
-					if (worst >= limit) {
-						failures.push(`${label} shifted by ${worst.toFixed(4)}:\n${shifts.filter((s) => s.value >= 0.001).map((s) => `  ${s.t}ms ${s.phase} ${s.value.toFixed(4)}${s.input ? " (after input)" : ""}\n${s.sources.map((x) => `    ${x}`).join("\n")}`).join("\n")}`)
-					}
-				} catch (error) {
-					failures.push(`${label}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`)
-					console.log(`FAIL ${label}`)
+		const runs = shard(checks
+			.filter((c) => filters.length === 0 || filters.some((f) => c.name.includes(f) || c.path.includes(f)))
+			.flatMap((check) => (Object.keys(widths) as Array<Width>).map((width) => ({ check, width }))))
+		for (const { check, width } of runs) {
+			const label = `${check.name} (${width})`
+			try {
+				const { load, act, shifts } = await measure(browser, origin, check, width)
+				const worst = Math.max(load, act)
+				console.log(`${worst < limit ? "ok  " : "FAIL"} ${label}: load ${load.toFixed(4)}${check.act === undefined ? "" : `, after ${act.toFixed(4)}`}`)
+				if (worst >= limit) {
+					failures.push(`${label} shifted by ${worst.toFixed(4)}:\n${shifts.filter((s) => s.value >= 0.001).map((s) => `  ${s.t}ms ${s.phase} ${s.value.toFixed(4)}${s.input ? " (after input)" : ""}\n${s.sources.map((x) => `    ${x}`).join("\n")}`).join("\n")}`)
 				}
+			} catch (error) {
+				failures.push(`${label}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`)
+				console.log(`FAIL ${label}`)
 			}
 		}
 	} finally {
