@@ -20,11 +20,12 @@ const styles = stylex.create({
 	backdrop: {
 		position: "fixed",
 		// an app's frame names itself --app-frame (frame.root in the templates): an overlay covers that
-		// box, so an app shown inside a page keeps its overlays inside it. With no frame, the screen
-		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame top, 0px)" },
-		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame bottom, 0px)" },
-		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame start, 0px)" },
-		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame end, 0px)" },
+		// box, so an app shown inside a page keeps its overlays inside it, and never past the screen's
+		// edges when the frame runs past them. With no frame, the whole screen.
+		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame top, 0px))" },
+		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame bottom, 0px))" },
+		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame end, 0px))" },
 		backgroundColor: "rgb(0 0 0 / 0.4)",
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		transitionProperty: "opacity",
@@ -35,10 +36,10 @@ const styles = stylex.create({
 	// at the bottom, full width, where a thumb reaches its actions.
 	viewport: {
 		position: "fixed",
-		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame top, 0px)" },
-		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame bottom, 0px)" },
-		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame start, 0px)" },
-		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame end, 0px)" },
+		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame top, 0px))" },
+		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame bottom, 0px))" },
+		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame end, 0px))" },
 		display: "grid",
 		// one definite cell, so the window's height can be a share of the frame's
 		gridTemplateRows: "minmax(0, 1fr)",
