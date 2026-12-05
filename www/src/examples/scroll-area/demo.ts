@@ -32,4 +32,4 @@ export const ChannelMembers = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-export const example = { title: "A long list in a short box", uses: "avatar" }
+export const example = { title: "A long list in a short box" }
