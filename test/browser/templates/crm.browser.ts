@@ -4,7 +4,7 @@ import { userEvent } from "vitest/browser"
 import { CrmTemplate } from "../../../src/templates/crm/App.ts"
 import { CrmRoute } from "../../../src/templates/crm/routes.ts"
 import { CrmFixture } from "../../../src/templates/crm/services/Crm.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The CRM as a whole app on its in-memory Router: the pipeline moves a deal and takes it back, a
@@ -13,9 +13,9 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: CrmRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280) => {
+const start = (route?: CrmRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280, outage = false) => {
 	const mounted = mount(CrmTemplate, route === undefined ? {} : { route }, {
-		width, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(CrmFixture, fixture)),
+		width, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(CrmFixture, fixture), Layer.succeed(SampleOutage, outage)),
 	})
 	dispose = mounted.dispose
 	return mounted.root
@@ -26,6 +26,25 @@ const column = (root: HTMLElement, label: string) =>
 const mod = navigator.platform.includes("Mac") ? "Meta" : "Control"
 
 describe("crm template", () => {
+	it("says so when the pipeline can't load, and keeps the sidebar", async () => {
+		const root = start(undefined, "sample", 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load the pipeline") === true, "the failure shows")
+		expect(text(root)).toContain("Import contacts")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
+	it("tells a deal that can't load from one that isn't there", async () => {
+		const root = start(CrmRoute.Deal({ params: { id: "d1" } }), "sample", 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load this deal") === true, "the failure shows")
+		await dispose()
+		const missing = start(CrmRoute.Deal({ params: { id: "nope" } }))
+		await until(() => text(missing).includes("This deal doesn’t exist"), "a missing deal says so")
+		expect(missing.querySelector('[role="alert"]')).toBeNull()
+	})
+
 	it("shows each stage's total and the forecast, moves a deal with the keyboard, and undoes the move", async () => {
 		const root = start()
 		await until(() => column(root, "Lead")?.querySelector("[draggable]") != null, "the pipeline loads")

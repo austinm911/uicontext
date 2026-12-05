@@ -1,13 +1,14 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
 import { Detail } from "../../../Detail.ts"
 import { Edit } from "../../../Property.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
@@ -28,6 +29,7 @@ import {
 import { GetCompany } from "../queries/GetCompany.ts"
 import { GetPerson } from "../queries/GetPerson.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
+import { ReloadCrm } from "../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { localDate, money } from "./format.ts"
@@ -46,6 +48,7 @@ export const ProfileMessage = UiSchema.TaggedEnum({
 	FailedLog: { reason: Schema.String },
 	ToggledTask: { id: Schema.String, done: Schema.Boolean },
 	CompletedToggleTask: {},
+	ClickedRetry: {},
 })
 
 const reasonOf = (error: { readonly _tag: string; readonly reason?: string }) =>
@@ -129,6 +132,7 @@ export const ProfileNoDeps = Html.component({
 		FailedLog: ($, { reason }) => $.evolve({ logBusy: false, logError: reason }),
 		ToggledTask: ($, { id, done }) => $.run(ToggleProfileTask.make({ id, done }).pipe(Command.afterRefetch("3 seconds"))),
 		CompletedToggleTask: ($) => $.model,
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const { kind, now } = h.props
@@ -220,20 +224,31 @@ export const ProfileNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: noun, href: listHref }, { label: title }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				kind === "company"
-					? AsyncResult.match(h.queries.company, {
-						onInitial: () => SkeletonList(h, { label: "Loading company", shape: "text", count: 8 }),
-						onFailure: () => EmptyState(h, { heading: "h2", title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] }),
-						onSuccess: ({ value }) => company(value),
-					})
-					: AsyncResult.match(h.queries.person, {
-						onInitial: () => SkeletonList(h, { label: "Loading person", shape: "text", count: 8 }),
-						onFailure: () => EmptyState(h, { heading: "h2", title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] }),
-						onSuccess: ({ value }) => person(value),
-					}),
+					? missing(h.queries.company)
+						? EmptyState(h, { heading: "h2", title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] })
+						: QueryView(h, h.queries.company, {
+							label: "Loading company",
+							loading: () => SkeletonList(h, { label: "Loading company", shape: "text", count: 8 }),
+							copy: { Unreachable: "Couldn’t load this company." },
+							retry: ProfileMessage.ClickedRetry(),
+							ready: company,
+						})
+					: missing(h.queries.person)
+						? EmptyState(h, { heading: "h2", title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] })
+						: QueryView(h, h.queries.person, {
+							label: "Loading person",
+							loading: () => SkeletonList(h, { label: "Loading person", shape: "text", count: 8 }),
+							copy: { Unreachable: "Couldn’t load this person." },
+							retry: ProfileMessage.ClickedRetry(),
+							ready: person,
+						}),
 			)),
 		)
 	},
 })
+
+/** The record isn't there, as opposed to not loading: it gets its own words and a way back. */
+const missing = (result: AsyncResult.AsyncResult<unknown, { readonly _tag: string }>) => Option.exists(AsyncResult.error(result), (e) => e._tag === "CrmNotFound")
 
 const Figure = <M>(h: Html.H<M>, label: string, value: string) =>
 	h.div.attrs(sx(styles.figure)).children(h.span.attrs(sx(styles.figureLabel)).children(label), h.span.attrs(sx(styles.figureValue)).children(value))

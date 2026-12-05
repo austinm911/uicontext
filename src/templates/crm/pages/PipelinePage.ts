@@ -12,6 +12,7 @@ import { type Item, Value } from "../../../domain/Record.ts"
 import { Select } from "../../../FormControls.ts"
 import { Board } from "../../../Board.ts"
 import { Edit } from "../../../Property.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
@@ -22,6 +23,7 @@ import { NewDealDialog } from "../components/NewDeal.ts"
 import { CrmTag, type Deal, dealFields, dealItem, isOpen, me, NewDeal, Stage, stageLabel, team, weighted } from "../domain/Crm.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
+import { ReloadCrm } from "../queries/ReloadCrm.ts"
 import { CrmRoute, dealHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { pageKeys } from "../../../PageKeys.ts"
@@ -46,6 +48,7 @@ export const PipelinePageMessage = UiSchema.TaggedEnum({
 	PickedOwner: { owner: Schema.String },
 	/** an agent moves a deal to a stage by the deal's id */
 	RequestedMoveDeal: { deal: Schema.String, stage: Stage },
+	ClickedRetry: {},
 })
 
 export class MoveDeal extends Command.Service<MoveDeal>()("crm/MoveDeal", {
@@ -192,6 +195,7 @@ export const PipelinePageNoDeps = Html.component({
 			.evolve({ creating: null }),
 		FailedCreateDeal: ($, { reason }) => $.evolve({ creating: (c) => (c === null ? c : { ...c, busy: false, error: reason }) }),
 		PickedOwner: ($, { owner }) => $.evolve({ owner }),
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
@@ -225,6 +229,38 @@ export const PipelinePageNoDeps = Html.component({
 		const wonThisMonth = live.filter((d) => d.stage === "won" && d.closeDate >= monthStart)
 		const fields = dealFields(companies)
 		const creating = model.creating
+		const pipeline = () => h.div.attrs(sx(frame.page)).children(
+			h.div.attrs({ role: "group", "aria-label": "Pipeline summary", ...sx(styles.stats) }).children(
+				// one label loading or loaded: a count added on arrival wrapped it to a second line on a
+				// phone and pushed the board down; the sidebar's Deals link counts the open deals
+				Stat(h, { label: "Open pipeline", value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+				Stat(h, { label: "Weighted forecast", value: loading ? null : Math.round(sum(open, weighted)), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+				Stat(h, { label: "Closing this month", value: loading ? null : sum(closingThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+				Stat(h, { label: "Won this month", value: loading ? null : sum(wonThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+			),
+			h.div.attrs({ "data-pipeline-board": "", ...sx(styles.stage) }).children(Board(h, {
+				key: `board:${model.owner}`,
+				props: {
+					label: "Pipeline",
+					agentId: "crm-board",
+					records,
+					fields,
+					view: { groupBy: "stage", sort: [{ key: "closeDate", direction: "asc" }] },
+					card: [{ key: "amount" }, { key: "closeDate" }, { key: "owner", at: "corner" }],
+					total: "amount",
+					create: "New deal",
+					shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }],
+					outcomes: model.outcomes,
+					loading,
+					locale: "en-US",
+				},
+				onEmit: only({
+					RequestedEdit: (e) => PipelinePageMessage.RequestedEdit(e),
+					RequestedOpen: ({ item }) => PipelinePageMessage.RequestedOpen({ item }),
+					RequestedCreate: ({ group }) => PipelinePageMessage.RequestedNewDeal(group === undefined ? {} : { stage: group }),
+				}),
+			})),
+		)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Sales" }, { label: "Pipeline" }],
@@ -236,47 +272,22 @@ export const PipelinePageNoDeps = Html.component({
 						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New deal")),
 				],
 			}),
-			!loading && deals.length === 0
-				? EmptyState(h, {
+			QueryView(h, dealsResult, {
+				label: "Loading the pipeline",
+				loading: () => pipeline(),
+				isEmpty: (all) => !loading && all.length === 0,
+				empty: () => EmptyState(h, {
 					heading: "h2", title: "No deals yet", icon: "◎",
 					hint: "Add the first deal you’re working on, or bring in your contacts from a spreadsheet.",
 					actions: [
 						Button(h, { tone: "primary" }).on("click", PipelinePageMessage.RequestedNewDeal({})).children("Add a deal"),
 						h.a.attrs({ href: CrmRoute.print(CrmRoute.Import()) }).children("Import contacts"),
 					],
-				})
-				: h.div.attrs(sx(frame.page)).children(
-					h.div.attrs({ role: "group", "aria-label": "Pipeline summary", ...sx(styles.stats) }).children(
-						// one label loading or loaded: a count added on arrival wrapped it to a second line on a
-						// phone and pushed the board down; the sidebar's Deals link counts the open deals
-						Stat(h, { label: "Open pipeline", value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
-						Stat(h, { label: "Weighted forecast", value: loading ? null : Math.round(sum(open, weighted)), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
-						Stat(h, { label: "Closing this month", value: loading ? null : sum(closingThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
-						Stat(h, { label: "Won this month", value: loading ? null : sum(wonThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
-					),
-					h.div.attrs({ "data-pipeline-board": "", ...sx(styles.stage) }).children(Board(h, {
-						key: `board:${model.owner}`,
-						props: {
-							label: "Pipeline",
-							agentId: "crm-board",
-							records,
-							fields,
-							view: { groupBy: "stage", sort: [{ key: "closeDate", direction: "asc" }] },
-							card: [{ key: "amount" }, { key: "closeDate" }, { key: "owner", at: "corner" }],
-							total: "amount",
-							create: "New deal",
-							shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }],
-							outcomes: model.outcomes,
-							loading,
-							locale: "en-US",
-						},
-						onEmit: only({
-							RequestedEdit: (e) => PipelinePageMessage.RequestedEdit(e),
-							RequestedOpen: ({ item }) => PipelinePageMessage.RequestedOpen({ item }),
-							RequestedCreate: ({ group }) => PipelinePageMessage.RequestedNewDeal(group === undefined ? {} : { stage: group }),
-						}),
-					})),
-				),
+				}),
+				copy: { Unreachable: "Couldn’t load the pipeline." },
+				retry: PipelinePageMessage.ClickedRetry(),
+				ready: () => pipeline(),
+			}),
 			creating !== null && NewDealDialog(h, {
 				key: `new-deal:${creating.key}`,
 				props: {

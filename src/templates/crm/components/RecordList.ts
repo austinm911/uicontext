@@ -8,6 +8,7 @@ import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { type Item, Value, View, viewOf } from "../../../domain/Record.ts"
 import { Input } from "../../../FormControls.ts"
 import { Edit } from "../../../Property.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { Table } from "../../../Table.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
@@ -16,6 +17,7 @@ import { companyFields, companyItem, CrmTag, personFields, personItem, RecordKin
 import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
+import { ReloadCrm } from "../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { only } from "../../../Emit.ts"
@@ -30,6 +32,7 @@ export const RecordListMessage = UiSchema.TaggedEnum({
 	SucceededEditRecord: { request: Schema.String },
 	FailedEditRecord: { request: Schema.String, reason: Schema.String },
 	RequestedOpen: { item: Schema.String },
+	ClickedRetry: {},
 })
 
 export class EditRecord extends Command.Service<EditRecord>()("crm/EditRecord", {
@@ -75,13 +78,15 @@ export const RecordListNoDeps = Html.component({
 		SucceededEditRecord: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedEditRecord: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(CrmRoute, $.props.kind === "company" ? CrmRoute.Company({ params: { id: item } }) : CrmRoute.Person({ params: { id: item } })).pipe(Command.asNoop)),
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const { kind } = h.props
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const deals = AsyncResult.getOrElse(h.queries.deals, () => [])
-		const loading = kind === "company" ? !AsyncResult.isSuccess(h.queries.companies) : !AsyncResult.isSuccess(h.queries.people)
+		const primary: AsyncResult.AsyncResult<unknown, unknown> = kind === "company" ? h.queries.companies : h.queries.people
+		const loading = !AsyncResult.isSuccess(primary)
 		const needle = model.query.trim().toLowerCase()
 		const headcount = new Map<string, number>()
 		for (const p of people) if (p.company !== null) headcount.set(p.company, (headcount.get(p.company) ?? 0) + 1)
@@ -94,6 +99,21 @@ export const RecordListNoDeps = Html.component({
 		const fields = kind === "company" ? companyFields : personFields(companies)
 		const noun = kind === "company" ? "Companies" : "People"
 		const view = model.view ?? viewOf({ sort: [{ key: kind === "company" ? "openDeals" : "lastTouch", direction: "desc" }] })
+		const table = () => Table(h, {
+			key: kind,
+			props: {
+				label: noun, agentId: `crm-${kind}-table`, records, fields, view, outcomes: model.outcomes,
+				title: { label: kind === "company" ? "Company" : "Name", width: 240, editable: true }, openable: true, resizable: true, hideable: true,
+				rowHeight: 40, selectable: false, loading, locale: "en-US",
+				empty: needle === "" ? { title: kind === "company" ? "No companies yet" : "No people yet", hint: kind === "company" ? "Companies appear as you add deals." : "Import contacts from a spreadsheet to start." }
+					: { title: `No ${noun.toLowerCase()} match “${model.query.trim()}”`, hint: "Try a name, an email or a domain." },
+			},
+			onEmit: only({
+				RequestedEdit: (e) => RecordListMessage.RequestedEdit(e),
+				RequestedOpen: ({ item }) => RecordListMessage.RequestedOpen({ item }),
+				RequestedView: ({ view }) => RecordListMessage.RequestedView({ view }),
+			}),
+		})
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: noun }],
@@ -104,20 +124,12 @@ export const RecordListNoDeps = Html.component({
 						.children(FrameIcon(h, "upload"), h.span.attrs(sx(styles.label)).children("Import")),
 				],
 			}),
-			h.div.attrs(sx(styles.stage)).children(Table(h, {
-				key: kind,
-				props: {
-					label: noun, agentId: `crm-${kind}-table`, records, fields, view, outcomes: model.outcomes,
-					title: { label: kind === "company" ? "Company" : "Name", width: 240, editable: true }, openable: true, resizable: true, hideable: true,
-					rowHeight: 40, selectable: false, loading, locale: "en-US",
-					empty: needle === "" ? { title: kind === "company" ? "No companies yet" : "No people yet", hint: kind === "company" ? "Companies appear as you add deals." : "Import contacts from a spreadsheet to start." }
-						: { title: `No ${noun.toLowerCase()} match “${model.query.trim()}”`, hint: "Try a name, an email or a domain." },
-				},
-				onEmit: only({
-					RequestedEdit: (e) => RecordListMessage.RequestedEdit(e),
-					RequestedOpen: ({ item }) => RecordListMessage.RequestedOpen({ item }),
-					RequestedView: ({ view }) => RecordListMessage.RequestedView({ view }),
-				}),
+			h.div.attrs(sx(styles.stage)).children(QueryView(h, primary, {
+				label: `Loading ${noun.toLowerCase()}`,
+				loading: () => table(),
+				copy: { Unreachable: `Couldn’t load ${noun.toLowerCase()}.` },
+				retry: RecordListMessage.ClickedRetry(),
+				ready: () => table(),
 			})),
 		)
 	},

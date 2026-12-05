@@ -11,6 +11,7 @@ import { addMonths, DateRange, formatRange, previousPeriod, startOfMonth } from 
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Avatar } from "../../../../Avatar.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -18,6 +19,7 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, daysBetween, localDate, money, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { CrmLive } from "../../services/Crm.ts"
 import { formatTime } from "../../../../domain/Time.ts"
@@ -29,6 +31,7 @@ import { formatTime } from "../../../../domain/Time.ts"
 const ReportsPageMessage = UiSchema.TaggedEnum({
 	PickedRange: { range: DateRange },
 	PickedMeasure: { measure: Schema.String },
+	ClickedRetry: {},
 })
 
 const Measure = Schema.Literals(["amount", "count"])
@@ -102,6 +105,7 @@ export const ReportsPageNoDeps = Html.component({
 	update: {
 		PickedRange: ($, { range }) => $.evolve({ range }),
 		PickedMeasure: ($, { measure }) => $.evolve({ measure: Schema.is(Measure)(measure) ? measure : "amount" }),
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
@@ -140,6 +144,68 @@ export const ReportsPageNoDeps = Html.component({
 		const money0 = { style: "currency", currency: "USD", digits: 0 } as const
 		const chartStatus = loading ? "loading" as const : "ready" as const
 		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
+		const sections = () => h.div.attrs(sx(styles.sections)).children(
+			h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
+				Stat(h, { label: "Won", value: loading ? null : now.wonAmount, loading, format: money0, change: (() => { const c = change(now.wonAmount, before.wonAmount); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
+				Stat(h, { label: "Deals won", value: loading ? null : now.won.length, loading, change: (() => { const c = change(now.won.length, before.won.length); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
+				Stat(h, { label: "Win rate", value: now.winRate, loading, format: { style: "percent", digits: 0 },
+					change: now.winRate === null || before.winRate === null ? undefined : { value: now.winRate - before.winRate, period, as: "absolute" }, locale: "en-US" }),
+				Stat(h, { label: "Days to win", value: now.cycle, loading, format: { style: "unit", unit: "day", digits: 0 }, good: "down",
+					change: (() => { const c = change(now.cycle, before.cycle); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
+			),
+			h.div.attrs(sx(styles.grid)).children(
+				h.section.attrs({ "aria-labelledby": "won-lost", ...sx(styles.card) }).children(
+					h.div.attrs(sx(styles.cardHead)).children(
+						h.h2.attrs({ id: "won-lost", ...sx(styles.cardTitle) }).children("Won and lost by month"),
+						SegmentedControl(h, { label: "Measure", size: "sm", value: model.measure, options: [{ value: "amount", label: "Amount" }, { value: "count", label: "Deals" }],
+							onChange: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
+					),
+					Chart(h, { key: `won-lost:${model.measure}`, props: { type: "bar", label: "Won and lost by month", series: outcomeSeries, status: chartStatus, height: 260,
+						...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),
+				),
+				h.section.attrs({ "aria-labelledby": "by-stage", ...sx(styles.card) }).children(
+					h.div.attrs(sx(styles.cardHead)).children(
+						h.h2.attrs({ id: "by-stage", ...sx(styles.cardTitle) }).children("Open pipeline by stage"),
+						h.p.attrs(sx(styles.cardHint)).children(count(open.length, "open deal")),
+					),
+					Chart(h, { key: "by-stage", props: { type: "bar", horizontal: true, label: "Open pipeline by stage", series: stageSeries, format: money0, status: chartStatus, height: 260,
+						empty: "No open deals.", locale: "en-US" }, onEmit: noop }),
+				),
+				h.section.attrs({ "aria-labelledby": "win-rate", ...sx(styles.card) }).children(
+					h.h2.attrs({ id: "win-rate", ...sx(styles.cardTitle) }).children("Win rate by month"),
+					Chart(h, { key: "win-rate", props: { type: "line", label: "Win rate by month", series: [{ id: "rate", label: "Win rate", color: 3, points: quarterly }], markers: true,
+						format: { style: "percent", digits: 0 }, status: chartStatus, height: 220, legend: false, empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),
+				),
+				h.section.attrs({ "aria-labelledby": "cycle", ...sx(styles.card) }).children(
+					h.h2.attrs({ id: "cycle", ...sx(styles.cardTitle) }).children("Days to win, by deal size"),
+					Chart(h, { key: "cycle", props: { type: "bar", label: "Days to win, by deal size", series: cycleSeries, status: chartStatus, height: 220, legend: false,
+						format: { style: "unit", unit: "day", digits: 0 }, empty: "No deals won in this period.", locale: "en-US" }, onEmit: noop }),
+				),
+			),
+			h.section.attrs({ "aria-labelledby": "by-owner", ...sx(styles.card) }).children(
+				h.h2.attrs({ id: "by-owner", ...sx(styles.cardTitle) }).children("By teammate"),
+				h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
+					h.thead.children(h.tr.children(
+						h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Teammate"),
+						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Won"),
+						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Deals won"),
+						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Win rate"),
+						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Open pipeline"),
+					)),
+					h.tbody.children(team.map((t) => {
+						const s = summarize(deals.filter((d) => d.owner === t.id), range)
+						const pipe = open.filter((d) => d.owner === t.id).reduce((x, d) => x + (d.amount ?? 0), 0)
+						return h.tr.key(t.id).children(
+							h.th.attrs({ scope: "row", ...sx(styles.td) }).children(h.span.attrs(sx(styles.who)).children(Avatar(h, { id: t.id, name: t.name, size: "sm", decorative: true }), t.name)),
+							h.td.attrs(sx(styles.td)).children(money(s.wonAmount)),
+							h.td.attrs(sx(styles.td)).children(String(s.won.length)),
+							h.td.attrs(sx(styles.td)).children(s.winRate === null ? "—" : percentOf(s.winRate)),
+							h.td.attrs(sx(styles.td)).children(money(pipe)),
+						)
+					})),
+				)),
+			),
+		)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -153,70 +219,15 @@ export const ReportsPageNoDeps = Html.component({
 						onEmit: { RequestedChange: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
 					}),
 				),
-				!loading && deals.length === 0
-					? EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] })
-					: h.div.attrs(sx(styles.sections)).children(
-						h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
-							Stat(h, { label: "Won", value: loading ? null : now.wonAmount, loading, format: money0, change: (() => { const c = change(now.wonAmount, before.wonAmount); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
-							Stat(h, { label: "Deals won", value: loading ? null : now.won.length, loading, change: (() => { const c = change(now.won.length, before.won.length); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
-							Stat(h, { label: "Win rate", value: now.winRate, loading, format: { style: "percent", digits: 0 },
-								change: now.winRate === null || before.winRate === null ? undefined : { value: now.winRate - before.winRate, period, as: "absolute" }, locale: "en-US" }),
-							Stat(h, { label: "Days to win", value: now.cycle, loading, format: { style: "unit", unit: "day", digits: 0 }, good: "down",
-								change: (() => { const c = change(now.cycle, before.cycle); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
-						),
-						h.div.attrs(sx(styles.grid)).children(
-							h.section.attrs({ "aria-labelledby": "won-lost", ...sx(styles.card) }).children(
-								h.div.attrs(sx(styles.cardHead)).children(
-									h.h2.attrs({ id: "won-lost", ...sx(styles.cardTitle) }).children("Won and lost by month"),
-									SegmentedControl(h, { label: "Measure", size: "sm", value: model.measure, options: [{ value: "amount", label: "Amount" }, { value: "count", label: "Deals" }],
-										onChange: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
-								),
-								Chart(h, { key: `won-lost:${model.measure}`, props: { type: "bar", label: "Won and lost by month", series: outcomeSeries, status: chartStatus, height: 260,
-									...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),
-							),
-							h.section.attrs({ "aria-labelledby": "by-stage", ...sx(styles.card) }).children(
-								h.div.attrs(sx(styles.cardHead)).children(
-									h.h2.attrs({ id: "by-stage", ...sx(styles.cardTitle) }).children("Open pipeline by stage"),
-									h.p.attrs(sx(styles.cardHint)).children(count(open.length, "open deal")),
-								),
-								Chart(h, { key: "by-stage", props: { type: "bar", horizontal: true, label: "Open pipeline by stage", series: stageSeries, format: money0, status: chartStatus, height: 260,
-									empty: "No open deals.", locale: "en-US" }, onEmit: noop }),
-							),
-							h.section.attrs({ "aria-labelledby": "win-rate", ...sx(styles.card) }).children(
-								h.h2.attrs({ id: "win-rate", ...sx(styles.cardTitle) }).children("Win rate by month"),
-								Chart(h, { key: "win-rate", props: { type: "line", label: "Win rate by month", series: [{ id: "rate", label: "Win rate", color: 3, points: quarterly }], markers: true,
-									format: { style: "percent", digits: 0 }, status: chartStatus, height: 220, legend: false, empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),
-							),
-							h.section.attrs({ "aria-labelledby": "cycle", ...sx(styles.card) }).children(
-								h.h2.attrs({ id: "cycle", ...sx(styles.cardTitle) }).children("Days to win, by deal size"),
-								Chart(h, { key: "cycle", props: { type: "bar", label: "Days to win, by deal size", series: cycleSeries, status: chartStatus, height: 220, legend: false,
-									format: { style: "unit", unit: "day", digits: 0 }, empty: "No deals won in this period.", locale: "en-US" }, onEmit: noop }),
-							),
-						),
-						h.section.attrs({ "aria-labelledby": "by-owner", ...sx(styles.card) }).children(
-							h.h2.attrs({ id: "by-owner", ...sx(styles.cardTitle) }).children("By teammate"),
-							h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
-								h.thead.children(h.tr.children(
-									h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Teammate"),
-									h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Won"),
-									h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Deals won"),
-									h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Win rate"),
-									h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Open pipeline"),
-								)),
-								h.tbody.children(team.map((t) => {
-									const s = summarize(deals.filter((d) => d.owner === t.id), range)
-									const pipe = open.filter((d) => d.owner === t.id).reduce((x, d) => x + (d.amount ?? 0), 0)
-									return h.tr.key(t.id).children(
-										h.th.attrs({ scope: "row", ...sx(styles.td) }).children(h.span.attrs(sx(styles.who)).children(Avatar(h, { id: t.id, name: t.name, size: "sm", decorative: true }), t.name)),
-										h.td.attrs(sx(styles.td)).children(money(s.wonAmount)),
-										h.td.attrs(sx(styles.td)).children(String(s.won.length)),
-										h.td.attrs(sx(styles.td)).children(s.winRate === null ? "—" : percentOf(s.winRate)),
-										h.td.attrs(sx(styles.td)).children(money(pipe)),
-									)
-								})),
-							)),
-						),
-					),
+				QueryView(h, result, {
+					label: "Loading the report",
+					loading: () => sections(),
+					isEmpty: (all) => all.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] }),
+					copy: { Unreachable: "Couldn’t load the report." },
+					retry: ReportsPageMessage.ClickedRetry(),
+					ready: () => sections(),
+				}),
 			)),
 		)
 	},
