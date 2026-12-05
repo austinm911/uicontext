@@ -312,7 +312,8 @@ export const Lightbox = Html.component({
 		const items = props.items
 		const n = items.length
 		const item = items[model.index]
-		const near = n < 2 ? [] : [items[(model.index + 1) % n]!, items[(model.index - 1 + n) % n]!]
+		// with two pictures the next is also the previous: fetch it once
+		const near = n < 2 ? [] : n === 2 ? [items[(model.index + 1) % n]!] : [items[(model.index + 1) % n]!, items[(model.index - 1 + n) % n]!]
 		return h.div.children(
 			h.ul.attrs({ "aria-label": props.label, ...sx(styles.grid, styles.columns(`repeat(${props.columns ?? 4}, minmax(0, 1fr))`)) }).children(
 				items.map((it, i) =>
