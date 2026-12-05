@@ -876,6 +876,23 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 		write({ anchor: { block: id, offset }, focus: { block: id, offset } })
 	}
 
+	/**
+	 * Where a caret kept across a replacement goes: where it was, unless its line became a block that
+	 * holds no text (an upload that turned the line into a file card), when it goes to the start of the
+	 * next line that does, or the end of the one before.
+	 */
+	const caretBeside = (keep: Range): Range => {
+		const block = byId.get(keep.anchor.block)
+		if (!isCollapsed(keep) || block === undefined || isTextBlock(block)) return keep
+		const at = doc.findIndex((b) => b.id === block.id)
+		const after = doc.slice(at + 1).find(isTextBlock)
+		if (after !== undefined) return { anchor: { block: after.id, offset: 0 }, focus: { block: after.id, offset: 0 } }
+		const before = doc.slice(0, at).findLast(isTextBlock)
+		if (before === undefined) return keep
+		const offset = contentLength(before.content)
+		return { anchor: { block: before.id, offset }, focus: { block: before.id, offset } }
+	}
+
 	/** Moves blocks to a new document, keeping the caret or the chosen blocks. */
 	const rearrange = (next: ReadonlyArray<Block>, kind: string) => {
 		if (next === doc) return
@@ -2305,7 +2322,9 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 				if (changed) doc = ensureLine(next.blocks)
 				if (discardComposition) nodes.clear()
 				draw()
-				if (keep !== null && keep.anchor.block !== "" && byId.has(keep.anchor.block) && byId.has(keep.focus.block)) write(keep)
+				if (keep !== null && keep.anchor.block !== "" && byId.has(keep.anchor.block) && byId.has(keep.focus.block)) {
+					write(caretBeside(keep))
+				}
 			}
 		}
 		if (next.select !== null && next.select.nonce !== lastNonce) {
