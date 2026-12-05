@@ -192,6 +192,42 @@ const workspaceApp = `{
   }
 }`
 
+const tailwindVite = `import stylex from "@stylexjs/unplugin"
+import tailwindcss from "@tailwindcss/vite"
+import { defineConfig } from "vite"
+
+export default defineConfig({
+  plugins: [
+    stylex.vite({
+      devMode: "full",
+      // UiContext's styles in one layer, between Tailwind's base and its utilities
+      useCSSLayers: {
+        before: ["theme", "base"],
+        prefix: "uicontext",
+        after: ["components", "utilities"],
+      },
+      lightningcssOptions: { targets: {} },
+    }),
+    tailwindcss(),
+  ],
+})`
+
+const tailwindCss = `@layer theme, base, uicontext, components, utilities;
+
+@import "tailwindcss";
+@import "./base.css" layer(base);
+@import "./ui/uicontext/tailwind-theme.css";`
+
+const tailwindUse = `import { buttonStyle } from "./ui/uicontext/components/Button.ts"
+import { sx } from "./ui/uicontext/components/Sx.ts"
+
+// your classes follow the theme
+h.div.attr("class", "bg-surface text-muted rounded-card shadow-card p-4")
+
+// and beat a component's own styles, with no !important
+const save = sx(...buttonStyle({ tone: "primary" }))
+h.button.attrs({ ...save, class: \`\${save.class} px-6\` }).children("Save")`
+
 const monorepoTree = `acme/
 ├─ package.json            workspaces, catalog and overrides
 └─ apps/
@@ -277,6 +313,27 @@ export const installation: Guide = {
 				{ title: "Your own root", blocks: [
 					{ words: "Keep your root component and add the gate where the app starts. Your session routes go in `authPathsLayer`, or in `createApp`'s `auth.paths`." },
 					{ code: ownRoot, label: "a root with the auth gate" },
+				] },
+			] },
+		] },
+		{ id: "tailwind", title: "Using Tailwind", blocks: [
+			{ words: "UiContext runs beside Tailwind v4 in one Vite app. Your Tailwind classes take the active theme's colors, corners, shadows, heights and timing, and beat a component's own styles." },
+			{ steps: [
+				{ title: "Add the theme", blocks: [
+					{ words: "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable: `bg-surface`, `text-muted`, `rounded-control`, `shadow-menu`, `h-control`, `duration-base`." },
+					{ command: "npx shadcn@latest add checkfu/uicontext/tailwind-theme", label: "Copy the Tailwind theme command" },
+				] },
+				{ title: "Vite", blocks: [
+					{ words: "Run both plugins. StyleX puts its rules in a `uicontext` layer under Tailwind's utilities, so a utility on a component wins." },
+					{ code: tailwindVite, label: "vite.config.ts" },
+				] },
+				{ title: "Stylesheet", blocks: [
+					{ words: "Import this from your entry in place of `base.css`. The first line fixes the layer order, whichever stylesheet loads first." },
+					{ code: tailwindCss, label: "src/app.css", lang: "css" },
+				] },
+				{ title: "Use it", blocks: [
+					{ code: tailwindUse, label: "Tailwind classes on UiContext" },
+					{ links: [{ href: "/docs/tailwind", label: "Every theme variable" }] },
 				] },
 			] },
 		] },

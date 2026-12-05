@@ -8,9 +8,10 @@ import { buttonStyle } from "../../../Button.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../tokens.stylex.ts"
-import { Effort, Mode, Model, models } from "../domain/Workspace.ts"
+import { Effort, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
 import { Empty } from "../../../kit/States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
+import { ListModels } from "../queries/ListModels.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "./Pickers.ts"
@@ -134,13 +135,16 @@ const BranchGlyph = <M>(h: Html.H<M>) =>
 		stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round",
 	}))
 
+/** The model the person picked, or the provider's default when the list changed under it. */
+const pickedModel = (picked: string, list: ReadonlyArray<ModelInfo>) => (list.some((m) => m.id === picked) ? picked : list[0]?.id ?? picked)
+
 export const NewWorkspaceNoDeps = Html.component({
 	name: "NewWorkspace",
 	props: NewWorkspaceProps,
 	model: NewWorkspaceModel,
 	message: NewWorkspaceMessage,
 	events: NewWorkspaceEvents,
-	queries: { repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) } },
+	queries: { repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
 	restore: (model) => ({ ...model, creating: false, error: null }),
 }).make({
 	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, creating: false, error: null }),
@@ -158,7 +162,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			if ($.model.creating || repo === undefined) return $.model
 			if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on." })
 			return $.evolve({ creating: true, error: null }).run(CreateWorkspace.make({
-				repo: repo.id, base: $.model.base ?? repo.base, task: $.model.task, model: $.model.model, effort: $.model.effort, mode: $.model.mode,
+				repo: repo.id, base: $.model.base ?? repo.base, task: $.model.task, model: pickedModel($.model.model, models), effort: $.model.effort, mode: $.model.mode,
 			}))
 		},
 		ClickedCancel: ($) => $.emit(NewWorkspaceEvents.RequestedCancel()),
@@ -167,6 +171,7 @@ export const NewWorkspaceNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
+		const list = AsyncResult.getOrElse(h.queries.models, () => models)
 		const repo = repos.find((r) => r.id === (model.repo ?? h.props.initialRepo)) ?? repos[0]
 		const errorId = h.id("error")
 		// no repository yet: there's nothing to start a workspace in, so say where to connect one
@@ -201,7 +206,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
 				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: model.creating }),
-				PillSelect(h, { label: "Model", value: model.model, options: modelOptions(), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
+				PillSelect(h, { label: "Model", value: pickedModel(model.model, list), options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
 				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: model.creating }),
 				h.span.attrs(sx(styles.spacer)),
 				h.props.cancellable === true && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", NewWorkspaceMessage.ClickedCancel()).children("Cancel"),
@@ -212,4 +217,4 @@ export const NewWorkspaceNoDeps = Html.component({
 	},
 })
 
-export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer, GetCapabilities.layer).pipe(Layer.provide(WorkspacesLive))))
+export const NewWorkspace = NewWorkspaceNoDeps.pipe(Component.provide(Layer.mergeAll(Layer.mergeAll(CreateWorkspace.layer, ListRepos.layer, GetCapabilities.layer).pipe(Layer.provide(WorkspacesLive)), ListModels.layer)))

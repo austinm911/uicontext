@@ -6,6 +6,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import {
 	type Block,
+	headingsOf,
 	indentOf,
 	type Inline,
 	isListLike,
@@ -13,6 +14,7 @@ import {
 	type MentionRef,
 	numbering,
 	imageSrc,
+	mediaSrc,
 	plainText,
 	safeHref,
 } from "./Blocks.ts"
@@ -209,6 +211,7 @@ export const blockStyles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 	},
 	divider: { minHeight: 0, paddingBlock: "10px", cursor: "default" },
+	tocBlock: { cursor: "default", paddingBlock: "2px" },
 	rule: {
 		height: 1,
 		margin: 0,
@@ -251,6 +254,37 @@ export const blockStyles = stylex.create({
 		textTransform: "capitalize",
 	},
 	embedTitle: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" },
+	/** a table of contents: one link per heading, indented by level */
+	toc: { display: "flex", flexDirection: "column", paddingBlock: "2px" },
+	tocEmpty: { color: color.muted, fontSize: "0.9em", paddingBlock: space.xs },
+	tocLink: {
+		display: "block",
+		minHeight: `calc(${density.control} - 8px)`,
+		paddingBlock: "2px",
+		paddingInline: space.xs,
+		borderRadius: corner.control,
+		color: color.muted,
+		fontSize: "0.9em",
+		lineHeight: "20px",
+		textDecoration: "underline",
+		textDecorationColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "currentColor" } },
+		textUnderlineOffset: "3px",
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+	},
+	tocLevel2: { paddingInlineStart: "calc(1.25em + 4px)" },
+	tocLevel3: { paddingInlineStart: "calc(2.5em + 4px)" },
+	/** a video, a recording or a PDF shown in the page above its card */
+	media: {
+		display: "block",
+		width: "100%",
+		maxHeight: 480,
+		marginBlockStart: "4px",
+		borderRadius: corner.control,
+		backgroundColor: color.panel,
+	},
+	mediaPdf: { height: 520, maxHeight: "none", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line },
 	embedDetail: { color: color.faint, fontSize: font.sm, marginInlineStart: "auto", flexShrink: 0 },
 	hidden: { display: "none" },
 	// block colors: the text, or a callout's background
@@ -451,11 +485,18 @@ export const blockStyle = (block: Block, first: boolean, hidden: boolean): Reado
 		block.type === "divider" && blockStyles.divider,
 		block.type === "image" && blockStyles.figure,
 		block.type === "database" && blockStyles.database,
+		block.type === "toc" && blockStyles.tocBlock,
 		colorStyle(block),
 		first && blockStyles.first,
 		hidden && blockStyles.hidden,
 	]
 }
+
+/** A table of contents link's indent, by heading level. */
+export const tocLevels: Record<1 | 2 | 3, Style | false> = { 1: false, 2: blockStyles.tocLevel2, 3: blockStyles.tocLevel3 }
+
+/** The element id a heading is linked by. */
+export const headingAnchor = (id: string) => `heading-${id}`
 
 export const markerStyle = (_block: Block): ReadonlyArray<Style> => [blockStyles.marker]
 
@@ -606,6 +647,19 @@ export const BlocksView = <M>(
 		switch (block.type) {
 			case "divider":
 				return h.div.attrs(attrs).children(h.hr.attrs(sx(blockStyles.rule)))
+			case "toc": {
+				const headings = headingsOf(options.blocks)
+				return h.div.attrs(attrs).children(
+					h.nav
+						.attrs({ "aria-label": "Table of contents", ...sx(blockStyles.toc) })
+						.children(
+							headings.length === 0 && h.span.attrs(sx(blockStyles.tocEmpty)).children("Add headings to the page and they're listed here."),
+							...headings.map((heading) =>
+								h.a.attrs({ href: `#${headingAnchor(heading.id)}`, ...sx(blockStyles.tocLink, tocLevels[heading.level]) }).children(heading.text),
+							),
+						),
+				)
+			}
 			case "image": {
 				const picture = block.image
 				const src = picture === undefined ? undefined : imageSrc(picture.src)
@@ -632,9 +686,21 @@ export const BlocksView = <M>(
 					h.span.attrs(sx(blockStyles.embedTitle)).children(e.title),
 					e.detail !== undefined && h.span.attrs(sx(blockStyles.embedDetail)).children(e.detail),
 				]
+				const media = e.media === undefined || e.href === undefined ? undefined : mediaSrc(e.href)
+				const player =
+					e.media === undefined || media === undefined
+						? false
+						: e.media === "pdf"
+							? h.iframe.attrs({ src: media, title: e.title, loading: "lazy", ...sx(blockStyles.media, blockStyles.mediaPdf) })
+							: e.media === "video"
+								? h.video.attrs({ src: media, controls: "", preload: "metadata", "aria-label": e.title, ...sx(blockStyles.media) })
+								: h.audio.attrs({ src: media, controls: "", preload: "metadata", "aria-label": e.title, ...sx(blockStyles.media) })
 				return h.div
 					.attrs(attrs)
-					.children(href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner))
+					.children(
+						player,
+						href === undefined ? h.span.attrs(sx(blockStyles.embed)).children(...inner) : h.a.attrs({ href, ...sx(blockStyles.embed) }).children(...inner),
+					)
 			}
 			case "database": {
 				const e = block.embed
@@ -689,7 +755,9 @@ export const BlocksView = <M>(
 			default: {
 				const tag = blockTag(block)
 				const el = tag === "h2" ? h.h2 : tag === "h3" ? h.h3 : tag === "h4" ? h.h4 : tag === "blockquote" ? h.blockquote : tag === "p" ? h.p : h.div
-				return el.attrs(attrs).children(contentView(h, block))
+				// a heading has an anchor, so a table of contents links to it
+				const anchor = tag === "h2" || tag === "h3" || tag === "h4" ? { id: headingAnchor(block.id) } : {}
+				return el.attrs({ ...attrs, ...anchor }).children(contentView(h, block))
 			}
 		}
 	}
