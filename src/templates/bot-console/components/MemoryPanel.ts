@@ -1,10 +1,10 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, refused } from "../../../domain/Outcome.ts"
 import { MemoryViewer } from "../../../Memory.ts"
-import { Bot, timeZone } from "../domain/Bot.ts"
+import { QueryView } from "../../../QueryView.ts"
+import { Bot, type MemoryEntry, timeZone } from "../domain/Bot.ts"
 import { ListMemory, MemoryTag } from "../queries/ListMemory.ts"
 import { Bots, BotsLive, type MemoryChange } from "../services/Bots.ts"
 
@@ -17,6 +17,7 @@ export const MemoryPanelMessage = UiSchema.TaggedEnum({
 	RequestedMemoryChange: { action: Action, entry: Schema.optional(Schema.String), text: Schema.optional(Schema.String), request: Schema.optional(Schema.String) },
 	SucceededChangeMemory: { request: Schema.optional(Schema.String) },
 	FailedChangeMemory: { request: Schema.optional(Schema.String), reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class ChangeMemory extends Command.Service<ChangeMemory>()("bot-console/ChangeMemory", {
@@ -34,6 +35,9 @@ export class ChangeMemory extends Command.Service<ChangeMemory>()("bot-console/C
 		}))
 	}))
 }
+
+const ReloadMemory = Command.make("bot-console/ReloadMemory", { args: { bot: Schema.String } }, ({ bot }) =>
+	Effect.as(ListMemory.invalidate({ bot }), Component.noop))
 
 const MemoryPanelModel = Schema.Struct({
 	pending: Schema.NullOr(Schema.Struct({ action: Schema.String, entry: Schema.optional(Schema.String) })),
@@ -57,17 +61,17 @@ export const MemoryPanelNoDeps = Html.component({
 		}).run(ChangeMemory.make({ bot: $.props.bot.id, ...change })),
 		SucceededChangeMemory: ($, { request }) => $.evolve({ pending: null, outcome: request === undefined ? $.model.outcome : accepted(request) }),
 		FailedChangeMemory: ($, { request, reason }) => $.evolve({ pending: null, refusal: reason, outcome: request === undefined ? $.model.outcome : refused(request, reason) }),
+		ClickedRetry: ($) => $.run(ReloadMemory.make({ bot: $.props.bot.id })),
 	},
 	view: (h, model) => {
 		const { bot } = h.props
-		const result = h.queries.memory
 		const ask = (action: typeof Action.Type, entry?: string, text?: string, request?: string) =>
 			MemoryPanelMessage.RequestedMemoryChange({ action, ...(entry === undefined ? {} : { entry }), ...(text === undefined ? {} : { text }), ...(request === undefined ? {} : { request }) })
-		return MemoryViewer(h, {
+		const viewer = (entries: ReadonlyArray<typeof MemoryEntry.Type>, status: "loading" | "ready") => MemoryViewer(h, {
 			key: bot.id,
 			props: {
 				id: bot.id, label: "Memory", agentId: `bot-console-memory:${bot.id}`,
-				entries: AsyncResult.getOrElse(result, () => []), status: AsyncResult.isSuccess(result) ? "ready" : "loading",
+				entries, status,
 				can: ["correct", "forget", "approve", "reset"], timeZone, locale: "en-US",
 				empty: { title: "Nothing yet", hint: `Tell ${bot.name} something to remember, like “I only take meetings after 10.”` },
 				resetText: `Everything ${bot.name} remembers. It starts from nothing in its next conversation.`,
@@ -82,6 +86,13 @@ export const MemoryPanelNoDeps = Html.component({
 				RequestedImport: () => undefined,
 				RequestedReset: () => ask("Reset"),
 			},
+		})
+		return QueryView(h, h.queries.memory, {
+			label: `Loading what ${bot.name} remembers`,
+			loading: () => viewer([], "loading"),
+			copy: { Unreachable: "Couldn’t load memory." },
+			retry: MemoryPanelMessage.ClickedRetry(),
+			ready: (entries) => viewer(entries, "ready"),
 		})
 	},
 })

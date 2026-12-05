@@ -7,7 +7,7 @@ import {
 } from "../domain/Bot.ts"
 import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
-import { roundTrip, SampleLatency } from "../../shared/sample.ts"
+import { read as sampleRead, roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
 import { sampleClock } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
 
@@ -104,21 +104,25 @@ export interface Waiting {
 	readonly at: string
 }
 
+/** A live list that fails with `Unreachable` during a sample outage, like a read, without a read's wait. */
+const live = <A>(stream: Stream.Stream<A>): Stream.Stream<A, Unreachable> =>
+	Stream.unwrap(Effect.map(Effect.service(SampleOutage), (down) => (down ? Stream.fail(new Unreachable()) : stream)))
+
 const firstSentence = (text: string) => (/^[^.!?]*[.!?]/u.exec(text)?.[0] ?? text).trim()
 
 export class Bots extends Context.Service<Bots, {
 	/** every bot, newest activity first, live */
-	readonly bots: Stream.Stream<ReadonlyArray<Bot>>
-	readonly groups: Stream.Stream<ReadonlyArray<Group>>
+	readonly bots: Stream.Stream<ReadonlyArray<Bot>, Unreachable>
+	readonly groups: Stream.Stream<ReadonlyArray<Group>, Unreachable>
 	/** one bot's conversation and computer, live */
 	readonly session: (bot: string) => Stream.Stream<Session, BotNotFound>
 	readonly groupSession: (group: string) => Stream.Stream<GroupSession, BotNotFound>
 	/** every routine of every bot, live */
-	readonly routines: Stream.Stream<ReadonlyArray<Routine>>
+	readonly routines: Stream.Stream<ReadonlyArray<Routine>, Unreachable>
 	/** every report, newest first, live */
-	readonly reports: Stream.Stream<ReadonlyArray<Report>>
+	readonly reports: Stream.Stream<ReadonlyArray<Report>, Unreachable>
 	/** every card waiting on the person, in every bot's conversation, live */
-	readonly waiting: Stream.Stream<ReadonlyArray<Waiting>>
+	readonly waiting: Stream.Stream<ReadonlyArray<Waiting>, Unreachable>
 	readonly markReportRead: (report: string) => Effect.Effect<void>
 	/** sends a message; `mentions` are the ids of other bots it names; `about` is the report it follows up on */
 	readonly send: (bot: string, text: string, mentions: ReadonlyArray<string>, about?: string) => Effect.Effect<void, BotRefused | BotNotFound>
@@ -140,9 +144,9 @@ export class Bots extends Context.Service<Bots, {
 	/** runs a routine now, outside its schedule: it reports in the bot's conversation */
 	readonly runRoutine: (routine: string) => Effect.Effect<void, BotRefused>
 	readonly deleteRoutine: (routine: string) => Effect.Effect<void>
-	readonly memory: (bot: string) => Effect.Effect<ReadonlyArray<MemoryEntry>>
+	readonly memory: (bot: string) => Effect.Effect<ReadonlyArray<MemoryEntry>, Unreachable>
 	readonly changeMemory: (bot: string, change: MemoryChange) => Effect.Effect<void, BotRefused>
-	readonly skills: (bot: string) => Effect.Effect<ReadonlyArray<Skill>>
+	readonly skills: (bot: string) => Effect.Effect<ReadonlyArray<Skill>, Unreachable>
 	readonly changeSkill: (bot: string, change: SkillChange) => Effect.Effect<void>
 }>()("bot-console/Bots") {
 	/**
@@ -415,12 +419,12 @@ export class Bots extends Context.Service<Bots, {
 		})
 
 		return Bots.of({
-			bots: SubscriptionRef.changes(state).pipe(
+			bots: live(SubscriptionRef.changes(state).pipe(
 				Stream.map((s) => s.bots),
 				Stream.changes,
 				Stream.map((all) => [...all].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))),
-			),
-			groups: SubscriptionRef.changes(state).pipe(Stream.map((s) => s.groups), Stream.changes),
+			)),
+			groups: live(SubscriptionRef.changes(state).pipe(Stream.map((s) => s.groups), Stream.changes)),
 			session: (bot) => Stream.unwrap(Effect.map(find(bot), () =>
 				SubscriptionRef.changes(state).pipe(
 					Stream.takeWhile((s) => s.sessions[bot] !== undefined),
@@ -431,13 +435,13 @@ export class Bots extends Context.Service<Bots, {
 				s.groupSessions[group] === undefined
 					? Effect.fail(new BotNotFound({ bot: group }))
 					: Effect.succeed(SubscriptionRef.changes(state).pipe(Stream.map((x) => x.groupSessions[group]!), Stream.changes)))),
-			routines: SubscriptionRef.changes(state).pipe(Stream.map((s) => s.routines), Stream.changes),
-			reports: SubscriptionRef.changes(state).pipe(Stream.map((s) => s.reports), Stream.changes, Stream.map((all) => [...all].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)))),
-			waiting: SubscriptionRef.changes(state).pipe(
+			routines: live(SubscriptionRef.changes(state).pipe(Stream.map((s) => s.routines), Stream.changes)),
+			reports: live(SubscriptionRef.changes(state).pipe(Stream.map((s) => s.reports), Stream.changes, Stream.map((all) => [...all].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))))),
+			waiting: live(SubscriptionRef.changes(state).pipe(
 				Stream.map((s) => s.bots.flatMap((b) => (s.sessions[b.id]?.entries ?? []).flatMap((e): ReadonlyArray<Waiting> =>
 					e._tag === "Action" && e.state._tag === "Pending" ? [{ bot: b.id, entry: e.id, title: e.title, at: e.at }] : []))),
 				Stream.changesWith((a, b) => a.length === b.length && a.every((x, i) => x.entry === b[i]?.entry)),
-			),
+			)),
 			markReportRead: (report) => update((s) => (s.reports.some((r) => r.id === report && !r.read) ? { ...s, reports: s.reports.map((r) => (r.id === report ? { ...r, read: true } : r)) } : s)),
 			send: (bot, text, mentions, about) => roundTrip(Effect.gen(function* () {
 				const found = yield* find(bot)
@@ -624,7 +628,7 @@ export class Bots extends Context.Service<Bots, {
 				)))
 			})),
 			deleteRoutine: (routine) => roundTrip(update((s) => ({ ...s, routines: s.routines.filter((r) => r.id !== routine) }))),
-			memory: (bot) => roundTrip(Effect.map(read, (s) => s.memory[bot] ?? [])),
+			memory: (bot) => sampleRead(Effect.map(read, (s) => s.memory[bot] ?? [])),
 			changeMemory: (bot, change) => roundTrip(Effect.gen(function* () {
 				if (change._tag === "Correct" && change.text.trim() === "") return yield* new BotRefused({ reason: "A memory can't be empty. Forget it instead." })
 				yield* update((s) => {
@@ -635,7 +639,7 @@ export class Bots extends Context.Service<Bots, {
 					return { ...s, memory: { ...s.memory, [bot]: next } }
 				})
 			})),
-			skills: (bot) => roundTrip(Effect.map(read, (s) => s.skills[bot] ?? [])),
+			skills: (bot) => sampleRead(Effect.map(read, (s) => s.skills[bot] ?? [])),
 			changeSkill: (bot, change) => roundTrip(update((s) => {
 				const all = s.skills[bot] ?? []
 				const next = change._tag === "Delete" ? all.filter((k) => k.id !== change.skill)

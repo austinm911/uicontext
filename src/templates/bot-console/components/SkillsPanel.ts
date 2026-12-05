@@ -1,10 +1,10 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending } from "../../../domain/Outcome.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { SkillLibrary, skillRequest } from "../../../Skills.ts"
-import { Bot } from "../domain/Bot.ts"
+import { Bot, type Skill } from "../domain/Bot.ts"
 import { ListSkills, SkillsTag } from "../queries/ListSkills.ts"
 import { Bots, BotsLive, type SkillChange } from "../services/Bots.ts"
 
@@ -16,6 +16,7 @@ const Action = Schema.Literals(["Enable", "Accept", "Delete"])
 export const SkillsPanelMessage = UiSchema.TaggedEnum({
 	RequestedSkillChange: { action: Action, skill: Schema.String, on: Schema.optional(Schema.Boolean), request: Schema.String },
 	CompletedChangeSkill: { request: Schema.String },
+	ClickedRetry: {},
 })
 
 export class ChangeSkill extends Command.Service<ChangeSkill>()("bot-console/ChangeSkill", {
@@ -28,6 +29,9 @@ export class ChangeSkill extends Command.Service<ChangeSkill>()("bot-console/Cha
 		return bots.changeSkill(bot, change).pipe(Effect.as(SkillsPanelMessage.CompletedChangeSkill({ request })))
 	}))
 }
+
+const ReloadSkills = Command.make("bot-console/ReloadSkills", { args: { bot: Schema.String } }, ({ bot }) =>
+	Effect.as(ListSkills.invalidate({ bot }), Component.noop))
 
 export const SkillsPanelNoDeps = Html.component({
 	name: "SkillsPanel",
@@ -42,17 +46,17 @@ export const SkillsPanelNoDeps = Html.component({
 		RequestedSkillChange: ($, { request, ...change }) => $.evolve({ outcome: pending(request) })
 			.run(ChangeSkill.make({ bot: $.props.bot.id, request, ...change })),
 		CompletedChangeSkill: ($, { request }) => $.evolve({ outcome: accepted(request) }),
+		ClickedRetry: ($) => $.run(ReloadSkills.make({ bot: $.props.bot.id })),
 	},
 	view: (h, model) => {
 		const { bot } = h.props
-		const result = h.queries.skills
 		const ask = (action: typeof Action.Type, skill: string, on?: boolean) =>
 			SkillsPanelMessage.RequestedSkillChange({ action, skill, request: skillRequest(action.toLowerCase(), skill), ...(on === undefined ? {} : { on }) })
-		return SkillLibrary(h, {
+		const library = (skills: ReadonlyArray<typeof Skill.Type>, status: "loading" | "ready") => SkillLibrary(h, {
 			key: bot.id,
 			props: {
 				id: bot.id, label: "Skills", agentId: `bot-console-skills:${bot.id}`,
-				skills: AsyncResult.getOrElse(result, () => []), status: AsyncResult.isSuccess(result) ? "ready" : "loading",
+				skills, status,
 				can: ["enable", "accept", "delete"],
 				empty: { title: "No skills yet", hint: `Show ${bot.name} how you do something once, and it saves the steps as a skill.` },
 				outcome: model.outcome,
@@ -69,6 +73,13 @@ export const SkillsPanelNoDeps = Html.component({
 				RequestedImport: () => undefined,
 				RequestedDelete: ({ skill }) => ask("Delete", skill),
 			},
+		})
+		return QueryView(h, h.queries.skills, {
+			label: `Loading ${bot.name}’s skills`,
+			loading: () => library([], "loading"),
+			copy: { Unreachable: "Couldn’t load skills." },
+			retry: SkillsPanelMessage.ClickedRetry(),
+			ready: (skills) => library(skills, "ready"),
 		})
 	},
 })

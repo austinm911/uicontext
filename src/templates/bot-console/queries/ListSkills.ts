@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { Skill } from "../domain/Bot.ts"
+import { Unreachable } from "../../shared/sample.ts"
 import { Bots } from "../services/Bots.ts"
 
 export const SkillsTag = Query.Tag("bot-console/skills")
@@ -9,6 +10,7 @@ export const SkillsTag = Query.Tag("bot-console/skills")
 export class ListSkills extends Query.Service<ListSkills>()("bot-console/ListSkills", {
 	args: { bot: Schema.String },
 	success: Schema.Array(Skill),
+	error: Unreachable,
 	staleTime: "30 seconds",
 	tags: [SkillsTag],
 }) {
