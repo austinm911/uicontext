@@ -156,9 +156,9 @@ export const Landing = Html.component({
 		const parts = piecesOf(app.template)
 		return h.div.attr("class", "landing").children(
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
-				h.h1.attr("id", "hero-title").children("Components for Effect UI"),
+				h.h1.attr("id", "hero-title").children("UI Kit for Effect UI"),
 				h.p.attr("class", "hero-sub").children(
-					"From a button to a whole app, agents included. You install the source, so it’s yours to change.",
+					"Components and app templates for Effect UI and StyleX",
 				),
 				h.div.attr("class", "hero-actions").children(
 					h.div.attr("class", "hero-install").children(
