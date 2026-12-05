@@ -166,7 +166,7 @@ export const StarterDetail = Html.component({
 					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
 				),
 				h.ol.attr("class", "template-steps").children(
-					h.li.children(h.strong.children("Run it"), h.span.children("Load ", fileLink("main.ts"), " from your page’s script. It starts the app with ", h.code.children("createApp"), ". Inside an app that already routes, render ", h.code.children(entry), " instead. It brings its own router.")),
+					h.li.children(h.strong.children("Run it"), h.span.children("Import ", fileLink("main.ts"), " in ", h.code.children("src/entry.ts"), ", in place of your own app: ", h.code.children(`import "./ui/uicontext/components/templates/${dir}/main.ts"`), ". It starts the app with ", h.code.children("createApp"), ". Inside an app that already routes, render ", h.code.children(entry), " instead. It brings its own router.")),
 					h.li.children(h.strong.children("Connect your backend"), h.span.children("Every read and write goes through ", h.code.children(backend.service), " in ", fileLink(backend.file), ". Implement it over your API and point ", h.code.children(`${backend.service}Live`), " at your Layer.")),
 					h.li.children(h.strong.children("Make it yours"), h.span.children("Pages are one file per route. Delete the ones you don’t need, and the sample data in ", fileLink(backend.sample), ".")),
 				),
@@ -184,7 +184,7 @@ export const StarterDetail = Html.component({
 					h.h2.attr("id", "template-backend").children("Where your backend plugs in"),
 					h.p.children("Pages never call a backend. They read through the queries in ", h.code.children("queries/"), " and write through Commands. Both go through the ", h.code.children(backend.service), " service. Implement it in ", fileLink(backend.file), ", then change one line:"),
 					h.pre.attr("class", "block-code template-snippet").children(h.code.children(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`)),
-					h.p.children("Every page shares one instance. To turn on sign-in, delete ", h.code.children("auth: false"), " in ", fileLink("main.ts"), " once your backend serves the session routes."),
+					h.p.children("Every page shares one instance. To turn on sign-in, add ", h.code.children("auth: true"), " in ", fileLink("main.ts"), " once your backend serves the session routes."),
 				),
 				h.section.attrs({ class: "template-section", "aria-labelledby": "template-remove" }).children(
 					h.h2.attr("id", "template-remove").children("What to delete"),
