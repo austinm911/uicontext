@@ -1,0 +1,24 @@
+{
+  "name": "uicontext-mcp",
+  "version": "0.1.0",
+  "description": "An MCP server for coding agents: search UiContext's Effect UI and StyleX components, blocks and app templates, read their APIs and examples, and install them. Setup: https://uicontext.com/docs/agents",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://uicontext.com/docs/agents",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/checkfu/uicontext.git",
+    "directory": "packages/mcp"
+  },
+  "keywords": ["mcp", "effect", "stylex", "components", "agents"],
+  "bin": {
+    "uicontext-mcp": "dist/cli.js"
+  },
+  "files": ["dist/cli.js", "dist/index.json"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prepack": "cd ../.. && bun scripts/mcp.ts package"
+  }
+}
