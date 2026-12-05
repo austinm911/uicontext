@@ -46,6 +46,9 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
  */
 const carried = new Set(["src/tokens.stylex.ts"])
 
+/** Files every item installs: `only()`, which handles some of any piece's events. */
+const everywhere = ["src/Emit.ts"]
+
 type Imports = { readonly local: readonly string[]; readonly packages: readonly string[] }
 const modules = new Map<string, Imports>()
 
@@ -195,7 +198,7 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	const items = catalogEntries.map(([name, [title, description, ...roots]]) => {
 		const extra = companions[name] ?? []
 		const files = extra.filter((entry) => entry.includes("/"))
-		return makeItem(name, title, description, [...roots, ...files], { extra: extra.filter((entry) => !entry.includes("/")) })
+		return makeItem(name, title, description, [...roots, ...files, ...everywhere], { extra: extra.filter((entry) => !entry.includes("/")) })
 	})
 	// An old install name installs what its new name does, so links and scripts written before a rename work.
 	for (const [old, now] of Object.entries(renamed)) {
