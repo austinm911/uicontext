@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { GlyphView } from "../../../../Glyph.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -17,6 +18,7 @@ import { cycleName, cycleState, cycleTotals, type Workspace } from "../../domain
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 
@@ -26,6 +28,7 @@ import { IssuesLive } from "../../services/Issues.ts"
 
 export const CyclesPageMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
+	ClickedRetry: {},
 })
 
 const styles = stylex.create({
@@ -65,6 +68,7 @@ export const CyclesPageNoDeps = Html.component({
 }).make({
 	init: () => ({}),
 	update: {
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -79,16 +83,18 @@ export const CyclesPageNoDeps = Html.component({
 		const { now } = h.props
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const loaded = AsyncResult.isSuccess(h.queries.issues) && AsyncResult.isSuccess(h.queries.workspace)
 		const cycles = [...workspace.cycles].sort((a, b) => order[cycleState(a, now)]! - order[cycleState(b, now)]! || b.number - a.number)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
-				!loaded
-					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycles", shape: "rows", count: 3 }))
-					: cycles.length === 0
-						? EmptyState(h, { heading: "h2", title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." })
-						: h.ol.attrs({ "aria-label": "Cycles", ...sx(styles.list) }).children(...cycles.map((cycle) => {
+				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
+					label: "Loading cycles",
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycles", shape: "rows", count: 3 })),
+					isEmpty: () => cycles.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." }),
+					copy: { Unreachable: "Couldn’t load the cycles." },
+					retry: CyclesPageMessage.ClickedRetry(),
+					ready: () => h.ol.attrs({ "aria-label": "Cycles", ...sx(styles.list) }).children(...cycles.map((cycle) => {
 							const state = cycleState(cycle, now)
 							const totals = cycleTotals(cycle, issues)
 							const progress = totals.scope === 0 ? 0 : totals.completed / totals.scope
@@ -109,6 +115,7 @@ export const CyclesPageNoDeps = Html.component({
 								state === "current" && CycleProgress(h, { cycle, issues, now, height: 200 }),
 							)
 						})),
+				}),
 			)),
 			TrackerCommands(h, {
 				commands: navigationCommands(issues, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),

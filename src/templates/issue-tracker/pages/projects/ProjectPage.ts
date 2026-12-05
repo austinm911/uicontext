@@ -12,6 +12,7 @@ import { Textarea } from "../../../../FormControls.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
@@ -28,6 +29,7 @@ import { Health, healthLabel, latestUpdate, personName, projectProgress, project
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
@@ -49,6 +51,7 @@ export const ProjectPageMessage = UiSchema.TaggedEnum({
 	SucceededEditProjectIssue: { request: Schema.String },
 	FailedEditProjectIssue: { request: Schema.String, reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
+	ClickedRetry: {},
 })
 type ProjectPageMessage = typeof ProjectPageMessage.Type
 
@@ -175,6 +178,7 @@ export const ProjectPageNoDeps = Html.component({
 		FailedEditProjectIssue: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Issue({ params: { id: item } })).pipe(Command.asNoop)),
 		RequestedCreate: ($, { group }) => $.emit(PageEvents.RequestedCreate({ values: { project: $.props.id, ...(group === undefined ? {} : { milestone: group === "" ? null : group }) } })),
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -189,11 +193,9 @@ export const ProjectPageNoDeps = Html.component({
 		const { now, id } = h.props
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const loaded = AsyncResult.isSuccess(h.queries.issues) && AsyncResult.isSuccess(h.queries.workspace)
 		const project = workspace.projects.find((p) => p.id === id)
 		const fields = issueFieldsFor(workspace, all)
-		const body = () => {
-			if (!loaded) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading project", shape: "text", count: 6 }))
+		const ready = () => {
 			if (project === undefined) {
 				return EmptyState(h, { heading: "h2", title: "This project doesn’t exist", hint: "It may have been deleted.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }).children("All projects")] })
@@ -295,6 +297,13 @@ export const ProjectPageNoDeps = Html.component({
 				),
 			)
 		}
+		const body = () => QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
+			label: "Loading project",
+			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading project", shape: "text", count: 6 })),
+			copy: { Unreachable: "Couldn’t load this project." },
+			retry: ProjectPageMessage.ClickedRetry(),
+			ready,
+		})
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }, { label: project?.name ?? "Project" }] }),
 			h.div.attrs(sx(frame.scroll)).children(body()),

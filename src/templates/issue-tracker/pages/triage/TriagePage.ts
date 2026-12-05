@@ -11,6 +11,7 @@ import { Input } from "../../../../FormControls.ts"
 import { GlyphView } from "../../../../Glyph.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { BlocksView } from "../../../../EditorBlocks.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -26,6 +27,7 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
@@ -52,6 +54,7 @@ export const TriagePageMessage = UiSchema.TaggedEnum({
 	SucceededTriage: { id: Schema.String, text: Schema.String },
 	FailedTriage: { id: Schema.String, reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
+	ClickedRetry: {},
 })
 type TriagePageMessage = typeof TriagePageMessage.Type
 
@@ -228,6 +231,7 @@ export const TriagePageNoDeps = Html.component({
 		FailedTriage: ($, { id, reason }) =>
 			$.evolve({ handled: (h) => h.filter((x) => x !== id), focus: id })
 				.send(ToastProvider, showToast({ id: `triage-failed:${id}`, title: `${id} wasn’t triaged`, description: reason, variant: "danger" })),
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -258,11 +262,14 @@ export const TriagePageNoDeps = Html.component({
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "3"), "decline"),
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "enter"), "open"),
 			),
-			!AsyncResult.isSuccess(h.queries.issues)
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading triage", shape: "rows", count: 6 }))
-				: queue.length === 0
-					? EmptyState(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." })
-					: h.div.attrs(sx(styles.split)).children(
+			QueryView(h, h.queries.issues, {
+				label: "Loading triage",
+				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading triage", shape: "rows", count: 6 })),
+				isEmpty: () => queue.length === 0,
+				empty: () => EmptyState(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." }),
+				copy: { Unreachable: "Couldn’t load the triage queue." },
+				retry: TriagePageMessage.ClickedRetry(),
+				ready: () => h.div.attrs(sx(styles.split)).children(
 						h.ul.attrs({ role: "listbox", "aria-label": "Issues to triage", "aria-activedescendant": focus === undefined ? undefined : `triage-${focus.id}`, ...sx(styles.queue) }).children(
 							...queue.map((issue) => {
 								const team = teamOf(String(issue.values["team"]))
@@ -311,9 +318,10 @@ export const TriagePageNoDeps = Html.component({
 								? (detail.value.description.length === 0
 									? h.p.attrs(sx(styles.quiet)).children("No description.")
 									: BlocksView(h, { blocks: detail.value.description, compact: true, label: "Description" }))
-								: h.p.attrs(sx(styles.quiet)).children("Loading…"),
+								: h.p.attrs(sx(styles.quiet)).children(AsyncResult.isFailure(detail) ? "Couldn’t load the description." : "Loading…"),
 						]),
 					),
+			}),
 			Dialog(h, { open: model.merge !== null, title: merging === undefined ? "Mark as duplicate" : `${merging.id} duplicates…`, size: "md", onOpenChange: () => TriagePageMessage.ClosedMerge(), children: [
 				DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
 					Input(h).attrs({

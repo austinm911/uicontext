@@ -1,7 +1,7 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema, Stream } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
@@ -15,6 +15,7 @@ import { Detail } from "../../../../Detail.ts"
 import { Editor } from "../../../../Editor.ts"
 import { unsentBlocks } from "../../../../EditorMount.ts"
 import { Edit } from "../../../../Property.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { ProgressCircle } from "../../../../Progress.ts"
@@ -32,6 +33,7 @@ import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
@@ -67,6 +69,7 @@ export const IssuePageMessage = UiSchema.TaggedEnum({
 	ClickedSubscribe: { subscribed: Schema.Boolean },
 	SucceededTriageIssue: {},
 	FailedTriageIssue: { reason: Schema.String },
+	ClickedRetry: {},
 })
 type IssuePageMessage = typeof IssuePageMessage.Type
 
@@ -305,6 +308,7 @@ export const IssuePageNoDeps = Html.component({
 			return $.evolve({ outcomes: (o) => [...o.slice(-40), pending(request)] })
 				.run(EditIssue.make({ request, id: issue.id, key: "subscribers", value }).pipe(Command.afterRefetch("3 seconds")))
 		},
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			const issue = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.issue : undefined
@@ -343,11 +347,15 @@ export const IssuePageNoDeps = Html.component({
 		const position = h.props.position
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
-				onInitial: () => SkeletonList(h, { label: "Loading issue", shape: "text", count: 6 }),
-				onFailure: () => EmptyState(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
-					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] }),
-				onSuccess: ({ value: { issue, description, threads, activity } }) => {
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Option.exists(AsyncResult.error(result), (e) => e._tag === "IssueNotFound")
+				? EmptyState(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] })
+				: QueryView(h, result, {
+				label: "Loading issue",
+				loading: () => SkeletonList(h, { label: "Loading issue", shape: "text", count: 6 }),
+				copy: { Unreachable: "Couldn’t load this issue." },
+				retry: IssuePageMessage.ClickedRetry(),
+				ready: ({ issue, description, threads, activity }) => {
 					const children = issues.filter((i) => i.values["parent"] === issue.id)
 					const closed = children.filter((i) => i.values["status"] === "done" || i.values["status"] === "canceled").length
 					const subscribers = Array.isArray(issue.values["subscribers"]) ? issue.values["subscribers"] : []

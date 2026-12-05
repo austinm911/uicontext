@@ -3,10 +3,12 @@ import { Schema } from "effect"
 import { SavedView } from "../../../domain/Record.ts"
 import { ViewsTag } from "../domain/Issue.ts"
 import { Issues } from "../services/Issues.ts"
+import { Unreachable } from "../../shared/sample.ts"
 
 /** The workspace's saved views, in sidebar order. */
 export class ListViews extends Query.Service<ListViews>()("issue-tracker/ListViews", {
 	success: Schema.Array(SavedView),
+	error: Unreachable,
 	staleTime: "30 seconds",
 	tags: [ViewsTag],
 }) {

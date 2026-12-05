@@ -3,7 +3,7 @@ import type { Item, SavedView, Value } from "../../../domain/Record.ts"
 import type { ActivityEntry, ActivityValue } from "../../../Activity.ts"
 import { type Block, fromMarkdown } from "../../../Blocks.ts"
 import type { Comment, CommentThread } from "../../../Comments.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import type { Notification } from "../domain/Inbox.ts"
 import {
 	inverseRelation,
@@ -43,8 +43,8 @@ import {
 // signed in, so writes don't say who made them; the sample service writes as `meActor`.
 
 export class Issues extends Context.Service<Issues, {
-	readonly list: Effect.Effect<ReadonlyArray<Item>>
-	readonly get: (id: string) => Effect.Effect<IssueDetail, IssueNotFound>
+	readonly list: Effect.Effect<ReadonlyArray<Item>, Unreachable>
+	readonly get: (id: string) => Effect.Effect<IssueDetail, IssueNotFound | Unreachable>
 	readonly create: (issue: NewIssue) => Effect.Effect<Item, IssueRefused>
 	readonly update: (edit: IssueEdit) => Effect.Effect<Item, IssueRefused | IssueNotFound>
 	/** accept, decline or merge an issue waiting in triage */
@@ -58,14 +58,14 @@ export class Issues extends Context.Service<Issues, {
 	readonly comment: (comment: NewComment) => Effect.Effect<Comment, IssueRefused | IssueNotFound>
 	readonly editComment: (issue: string, comment: string, body: string) => Effect.Effect<void, IssueRefused | IssueNotFound>
 	readonly deleteComment: (issue: string, comment: string) => Effect.Effect<void, IssueNotFound>
-	readonly views: Effect.Effect<ReadonlyArray<SavedView>>
+	readonly views: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
 	readonly deleteView: (id: string) => Effect.Effect<void>
 	/** the cycles and projects */
-	readonly workspace: Effect.Effect<Workspace>
+	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly postUpdate: (update: NewUpdate) => Effect.Effect<ProjectUpdate, IssueRefused>
 	/** the signed-in person's notifications, newest first */
-	readonly notifications: Effect.Effect<ReadonlyArray<Notification>>
+	readonly notifications: Effect.Effect<ReadonlyArray<Notification>, Unreachable>
 	readonly markRead: (ids: ReadonlyArray<string>, read: boolean) => Effect.Effect<void>
 	/** until an ISO time, or null to wake it now */
 	readonly snooze: (id: string, until: string | null) => Effect.Effect<void>
@@ -128,8 +128,8 @@ export class Issues extends Context.Service<Issues, {
 		})
 
 		return Issues.of({
-			list: roundTrip(Ref.get(issues)),
-			get: (id) => roundTrip(Effect.gen(function* () {
+			list: read(Ref.get(issues)),
+			get: (id) => read(Effect.gen(function* () {
 				const issue = yield* find(id)
 				return {
 					issue,
@@ -251,7 +251,7 @@ export class Issues extends Context.Service<Issues, {
 					.map((t) => ({ ...t, comments: t.comments.filter((c) => c.id !== comment) }))
 					.filter((t) => t.comments.length > 0))
 			})),
-			views: roundTrip(Ref.get(views)),
+			views: read(Ref.get(views)),
 			saveView: ({ id, label, view }) => roundTrip(Effect.gen(function* () {
 				const all = yield* Ref.get(views)
 				const existing = id === null ? undefined : all.find((v) => v.id === id)
@@ -266,7 +266,7 @@ export class Issues extends Context.Service<Issues, {
 				return fresh
 			})),
 			deleteView: (id) => roundTrip(Ref.update(views, (all) => all.filter((v) => v.id !== id))),
-			workspace: roundTrip(Ref.get(workspace)),
+			workspace: read(Ref.get(workspace)),
 			postUpdate: ({ project, health, body }) => roundTrip(Effect.gen(function* () {
 				if (body.trim() === "") return yield* new IssueRefused({ reason: "Say how the project is going before you post." })
 				const { projects } = yield* Ref.get(workspace)
@@ -275,7 +275,7 @@ export class Issues extends Context.Service<Issues, {
 				yield* Ref.update(workspace, (w) => ({ ...w, projects: w.projects.map((p) => (p.id === project ? { ...p, updates: [...p.updates, update] } : p)) }))
 				return update
 			})),
-			notifications: roundTrip(Effect.map(Ref.get(inbox), (all) => [...all].sort((a, b) => b.at.localeCompare(a.at)))),
+			notifications: read(Effect.map(Ref.get(inbox), (all) => [...all].sort((a, b) => b.at.localeCompare(a.at)))),
 			markRead: (ids, read) => roundTrip(Ref.update(inbox, (all) => all.map((n) => (ids.includes(n.id) ? { ...n, read } : n)))),
 			snooze: (id, until) => roundTrip(Ref.update(inbox, (all) => all.map((n) => {
 				if (n.id !== id) return n

@@ -5,6 +5,7 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
 import type { Item, Property } from "../../../../domain/Record.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Timeline } from "../../../../Timeline.ts"
@@ -21,6 +22,7 @@ import { addDays, latestUpdate, personName, projectProgress, projectStatusLabel,
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
@@ -32,6 +34,7 @@ export const ProjectsPageMessage = UiSchema.TaggedEnum({
 	PickedLayout: { layout: Schema.Literals(["list", "timeline"]) },
 	RequestedOpen: { item: Schema.String },
 	RequestedCommand: { id: Schema.String },
+	ClickedRetry: {},
 })
 
 const narrow = "@container (max-width: 720px)"
@@ -84,6 +87,7 @@ export const ProjectsPageNoDeps = Html.component({
 	update: {
 		PickedLayout: ($, { layout }) => $.evolve({ layout }),
 		RequestedOpen: ($, { item }) => $.run(Router.push(IssueTrackerRoute, IssueTrackerRoute.Project({ params: { id: item } })).pipe(Command.asNoop)),
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -98,7 +102,6 @@ export const ProjectsPageNoDeps = Html.component({
 		const { now } = h.props
 		const issues = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const loaded = AsyncResult.isSuccess(h.queries.issues) && AsyncResult.isSuccess(h.queries.workspace)
 		const projects = workspace.projects
 		const records: ReadonlyArray<Item> = projects.map((p) => ({
 			id: p.id, title: p.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Project({ params: { id: p.id } })),
@@ -110,11 +113,14 @@ export const ProjectsPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Projects" }], actions: [h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(frame.segmented) }).children(segment("list", "List"), segment("timeline", "Timeline"))] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
-				!loaded
-					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading projects", shape: "rows", count: 3 }))
-					: projects.length === 0
-						? EmptyState(h, { heading: "h2", title: "No projects yet", hint: "A project groups issues toward one outcome and a date." })
-						: model.layout === "timeline"
+				QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
+					label: "Loading projects",
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading projects", shape: "rows", count: 3 })),
+					isEmpty: () => projects.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "No projects yet", hint: "A project groups issues toward one outcome and a date." }),
+					copy: { Unreachable: "Couldn’t load the projects." },
+					retry: ProjectsPageMessage.ClickedRetry(),
+					ready: () => model.layout === "timeline"
 							? h.div.attrs(sx(styles.timeline)).children(Timeline(h, {
 								key: "projects-timeline",
 								props: {
@@ -150,6 +156,7 @@ export const ProjectsPageNoDeps = Html.component({
 									)
 								})),
 							),
+				}),
 			)),
 			TrackerCommands(h, {
 				commands: navigationCommands(issues, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),

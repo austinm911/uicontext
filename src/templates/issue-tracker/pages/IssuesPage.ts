@@ -14,6 +14,7 @@ import { filterItems, ViewToolbar } from "../../../Filter.ts"
 import { RecordList } from "../../../RecordList.ts"
 import { Edit } from "../../../Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../RecordKeys.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Timeline } from "../../../Timeline.ts"
@@ -29,6 +30,7 @@ import { addDays, teamOf, type Workspace } from "../domain/Workspace.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { ListViews } from "../queries/ListViews.ts"
+import { ReloadIssues } from "../queries/ReloadIssues.ts"
 import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../routes.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
 import { pageKeys } from "../../../PageKeys.ts"
@@ -61,6 +63,7 @@ export const IssuesPageMessage = UiSchema.TaggedEnum({
 	RequestedTimelineScale: { scale: Schema.Literals(["day", "week", "month"]) },
 	/** j or k with focus outside the issues: move into them */
 	PressedMoveKey: {},
+	ClickedRetry: {},
 })
 type IssuesPageMessage = typeof IssuesPageMessage.Type
 
@@ -305,6 +308,7 @@ export const IssuesPageNoDeps = Html.component({
 			return $.emit(PageEvents.RequestedCreate({ values: { ...team, ...grouped, ...values } }))
 		},
 		PressedMoveKey: ($) => $.run(FocusIssues.make()),
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedTimelineRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		RequestedTimelineScale: ($, { scale }) => $.evolve({ scale }),
 		RequestedCommand: ($, { id }) => {
@@ -347,9 +351,7 @@ export const IssuesPageNoDeps = Html.component({
 			RequestedView: ({ view }: { readonly view: View }) => IssuesPageMessage.RequestedView({ view }),
 			Selected: () => undefined,
 		}
-		const loading = !AsyncResult.isSuccess(issuesResult) || !AsyncResult.isSuccess(viewsResult)
-		const stage = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading issues", shape: "rows", count: 8 }))
+		const ready = () => {
 			if (view === undefined) {
 				return EmptyState(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view in the sidebar." })
 			}
@@ -382,6 +384,13 @@ export const IssuesPageNoDeps = Html.component({
 					empty: { title: needle === "" ? "No issues match this view" : `No issues match “${query.trim()}”`, hint: "Change the filter or clear the search.", create: "New issue" } },
 				onEmit: common })
 		}
+		const stage = () => QueryView(h, AsyncResult.all({ issues: issuesResult, views: viewsResult, workspace: h.queries.workspace }), {
+			label: "Loading issues",
+			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading issues", shape: "rows", count: 8 })),
+			copy: { Unreachable: "Couldn’t load the issues." },
+			retry: IssuesPageMessage.ClickedRetry(),
+			ready,
+		})
 		return h.div.attrs(sx(frame.page)).onMount(ObserveLayout()).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: scopeName, href: scopeHref }, { label }],

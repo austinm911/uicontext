@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Inbox, type InboxItem } from "../../../../Inbox.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
@@ -18,6 +19,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListNotifications } from "../../queries/ListNotifications.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
@@ -36,6 +38,7 @@ export const InboxPageMessage = UiSchema.TaggedEnum({
 	RequestedCommand: { id: Schema.String },
 	/** j or k with focus outside the list: move into it */
 	PressedMoveKey: {},
+	ClickedRetry: {},
 })
 
 /** Writes to the inbox; the service doesn't refuse them, so they report nothing. */
@@ -125,6 +128,7 @@ export const InboxPageNoDeps = Html.component({
 		RequestedSnooze: ($, { item, until }) =>
 			$.evolve({ snoozed: (s) => ({ ...s, [item]: until }) }).run(ChangeNotifications.make({ change: { _tag: "Snooze", id: item, until } })),
 		PressedMoveKey: ($) => $.run(FocusInbox.make()),
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -143,20 +147,27 @@ export const InboxPageNoDeps = Html.component({
 		const items = notifications
 			.filter((n) => !model.cleared.includes(n.id))
 			.map((n): InboxItem => itemOf(n, byId.get(n.issue), model))
+		const list = (loading: boolean) => Inbox(h, {
+			key: "inbox",
+			props: {
+				label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: "en-US", timeZone,
+				loading, empty: "You’re all caught up.",
+			},
+			onEmit: only({
+				RequestedOpen: ({ item }) => InboxPageMessage.RequestedOpen({ item }),
+				RequestedRead: ({ items, read }) => InboxPageMessage.RequestedRead({ items, read }),
+				RequestedDone: ({ item }) => InboxPageMessage.RequestedDone({ item }),
+				RequestedSnooze: ({ item, until }) => InboxPageMessage.RequestedSnooze({ item, until }),
+			}),
+		})
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
-			h.div.attrs({ "data-inbox-list": "", ...sx(styles.body) }).children(Inbox(h, {
-				key: "inbox",
-				props: {
-					label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: "en-US", timeZone,
-					loading: !AsyncResult.isSuccess(h.queries.inbox), empty: "You’re all caught up.",
-				},
-				onEmit: only({
-					RequestedOpen: ({ item }) => InboxPageMessage.RequestedOpen({ item }),
-					RequestedRead: ({ items, read }) => InboxPageMessage.RequestedRead({ items, read }),
-					RequestedDone: ({ item }) => InboxPageMessage.RequestedDone({ item }),
-					RequestedSnooze: ({ item, until }) => InboxPageMessage.RequestedSnooze({ item, until }),
-				}),
+			h.div.attrs({ "data-inbox-list": "", ...sx(styles.body) }).children(QueryView(h, h.queries.inbox, {
+				label: "Loading inbox",
+				loading: () => list(true),
+				copy: { Unreachable: "Couldn’t load your inbox." },
+				retry: InboxPageMessage.ClickedRetry(),
+				ready: () => list(false),
 			})),
 			TrackerCommands(h, {
 				commands: navigationCommands(issues, AsyncResult.getOrElse(h.queries.views, () => []), AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), now),
