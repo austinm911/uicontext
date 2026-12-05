@@ -19,6 +19,7 @@ import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
+export const agentsHref = "/docs/agents"
 
 /** A one-line command with a copy button, for page headers. */
 export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: string): View.Content<M> =>
@@ -32,6 +33,7 @@ const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock
 const ComponentReference = Component.lazy("ComponentReference", () => import("./Reference.ts").then((m) => m.ComponentReference))
 const ContractExample = Component.lazy("ContractExample", () => import("./ContractExample.ts").then((m) => m.ContractExample))
 const KeyboardTable = Component.lazy("KeyboardTable", () => import("./KeyboardTable.ts").then((m) => m.KeyboardTable))
+const QualityStrip = Component.lazy("QualityStrip", () => import("./Quality.ts").then((m) => m.QualityStrip))
 
 export const docPages = [
 	{ href: "/docs", label: "Introduction" },
@@ -39,6 +41,8 @@ export const docPages = [
 	{ href: "/docs/updating", label: "Updating" },
 	{ href: "/docs/tailwind", label: "Tailwind" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
+	{ href: agentsHref, label: "Coding agents" },
+	{ href: "/quality", label: "Quality" },
 	{ href: componentIndex, label: "Components" },
 ] as const
 
@@ -127,10 +131,13 @@ export const Code = <M>(h: Html.H<M>, source: string, label: string, lang = "ts"
 		CodeLines(h, { lines: highlight(source), lang, numbers: false, label }),
 	)
 
+export const qualityLinks = [["totals", "Totals"], ["checks", "Checks"], ["pieces", "Every piece"]] as const
+
 /** Loads the code-split modules the page of the component `slug` renders, so it hydrates as served. */
 export const preloadComponentDocument = (slug: string): Promise<void> =>
 	Promise.all([
 		ComponentReference.preload(),
+		QualityStrip.preload(),
 		examplesOf(slug)?.demo === undefined ? preloadPreview(previewOf(slug)) : undefined,
 		examplesOf(slug) === undefined ? undefined : Promise.all([ExampleBlock.preload(), preloadExamples(slug)]),
 		contractOf(slug) === undefined ? undefined : ContractExample.preload(),
@@ -166,6 +173,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			previous,
 			next,
 		}),
+		QualityStrip(h, { key: item.slug, props: { slug: item.slug }, fallback: () => h.div.attrs({ class: "quality-strip", hidden: "" }) }),
 		h.section.attrs({ id: "preview", class: "doc-section doc-section--example", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs }).children(
 			folder?.demo === undefined
 				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })

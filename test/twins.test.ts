@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
-import { displaySource } from "../www/src/examples/index.ts"
+import { displaySource } from "../www/src/exampleText.ts"
 import { allPaths, pageAt, siteUrl, twinPath, twinPaths } from "../www/src/pages.ts"
 import { fullLimit, llmsPaths, twinFiles } from "../www/src/twins.ts"
 

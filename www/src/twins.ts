@@ -13,12 +13,14 @@ import { keysOf } from "../../src/Kbd.ts"
 import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { patterns } from "./AiInterfaces.ts"
+import { checkedBy, kb, kindLabel, report, summary } from "./Quality.ts"
 import { sourceText, templateFiles } from "./BlockSource.ts"
 import { type CatalogItem, categories, componentOf, sourceHref } from "./components.ts"
 import { type ContractSlug, contractOf } from "./ComponentContracts.ts"
-import { displaySource, examplesOf, loadText } from "./examples/index.ts"
-import { splitUsage } from "./ExampleSource.ts"
+import { examplesOf, loadText } from "./examples/index.ts"
+import { displaySource, splitUsage } from "./exampleText.ts"
 import { api } from "./generated/api.ts"
+import { mcpPackagePublished, mcpUrl } from "./agentsGuide.ts"
 import { type Guide, type GuideBlock, guides } from "./guides.ts"
 import { installCommandFor } from "./Install.ts"
 import { keyboardOf } from "./keymaps.ts"
@@ -111,6 +113,30 @@ const aiInterfacesTwin = () => {
 		header("AI interfaces", "Which pieces to use, from the first message to the result someone reviews.", page.path),
 		...patterns.map(({ title, description, links }) =>
 			[`## ${title}`, description, links.map(([label, href, detail]) => `- ${mdLink(label, href)}: ${detail}`).join("\n")].join("\n\n")),
+	)
+}
+
+const qualityTwin = () => {
+	const description = "What every piece must pass before the site deploys, and what each one measured in CI."
+	if (report === undefined) return doc(header("Quality", description, "/quality"), "This build has no measurements. CI writes them with `bun scripts/quality.ts` before it builds the site.")
+	const { totals, groups } = summary(report)
+	const rows = [...report.pieces].sort((a, b) => (b.size?.jsGzip ?? -1) - (a.size?.jsGzip ?? -1) || a.title.localeCompare(b.title))
+	return doc(
+		header("Quality", description, "/quality"),
+		"## Totals",
+		totals.map(([figure, label]) => `- ${figure} ${label}`).join("\n"),
+		`Measured on commit [${report.commit.slice(0, 7)}](${repository}/commit/${report.commit}).`,
+		"## Checks",
+		"Every push runs these. The site deploys only when all pass.",
+		...groups.map(([title, checks]) => [`### ${title}`, checks.map((check) =>
+			`- [${check.name}](${sourceHref(check.path)})${check.count === undefined ? "" : ` (${check.count})`}: ${words(check.text)}`).join("\n")].join("\n\n")),
+		"## Every piece",
+		"Sizes are minified and gzipped.",
+		table(["Piece", "Kind", "JS", "CSS", "Tests", "Checked by"], rows.map((piece) => [
+			mdLink(piece.title, piece.href), kindLabel[piece.kind],
+			piece.size === null ? "—" : kb(piece.size.jsGzip), piece.size === null ? "—" : kb(piece.size.cssGzip),
+			String(piece.tests), cell(checkedBy(piece)),
+		])),
 	)
 }
 
@@ -360,6 +386,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
 	switch (page) {
 		case "/": return homeTwin()
 		case "/docs/ai-interfaces": return aiInterfacesTwin()
+		case "/quality": return qualityTwin()
 		case tailwindHref: return tailwindTwin()
 		case "/docs/components": return componentsTwin()
 		case "/blocks": return blocksTwin()
@@ -384,7 +411,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
  * then one per component group, the templates, and one per group of blocks. Each page is in one part.
  */
 const fullParts: ReadonlyArray<{ readonly file: string; readonly title: string; readonly pages: ReadonlySet<string> }> = [
-	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", tailwindHref, "/docs/ai-interfaces", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
+	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", tailwindHref, "/docs/ai-interfaces", "/docs/agents", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
 	...categories.map(({ id, title, items }) => ({ file: `/llms-full-components-${id}.txt`, title: `Components: ${title}`, pages: new Set(items.map(({ slug }) => `/docs/components/${slug}`)) })),
 	{ file: "/llms-full-apps.txt", title: "App templates", pages: new Set(Object.keys(starters).map((slug) => `/blocks/${slug}`)) },
 	...Object.entries(blockCategories).map(([category, { title }]) => ({
@@ -440,6 +467,7 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 		`> ${siteDescription}`,
 		`Every component and block is source you own: ${code(installCommandFor("npm", "<name>"))} copies it into your app. Source: ${repository}`,
 		"Every page has a Markdown twin: add `.md` to its address. The links below point at the twins.",
+		`Coding agents can also search the catalog and read each piece's API and example through the MCP server at ${mcpUrl}${mcpPackagePublished ? ", or locally with \`npx -y uicontext-mcp\`" : ""}.`,
 		["## Full docs", fullSize === undefined
 			? parts.map(({ file, title, size: length }) => `- [${title}](${absolute(file)}): ${size(length)}`).join("\n")
 			: `- [llms-full.txt](${absolute("/llms-full.txt")}): every twin in one file, ${size(fullSize)}`],
@@ -450,6 +478,8 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 			link("Updating", "/docs/updating", pageAt("/docs/updating").description),
 			link("Tailwind", tailwindHref, pageAt(tailwindHref).description),
 			link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
+			link("Use with coding agents", "/docs/agents", pageAt("/docs/agents").description),
+			link("Quality", "/quality", pageAt("/quality").description),
 			link("Components", "/docs/components", pageAt("/docs/components").description),
 			link("Blocks", "/blocks", pageAt("/blocks").description),
 			link("Themes", "/themes", pageAt("/themes").description),
