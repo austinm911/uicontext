@@ -1,4 +1,5 @@
 import type { ArtifactKind } from "../domain/Chat.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The sample assistant's artifacts: a web page, a chart, a document and a component, each written
 // from the prompt's words, and each revised by a follow-up ("make it dark", "as a line chart",
@@ -222,7 +223,6 @@ ${withTests ? `
 // --- tests ---------------------------------------------------------------
 
 import { render, screen, fireEvent } from "@testing-library/react"
-import { formatNumber } from "../../../domain/Format.ts"
 
 test("yearly prices are ten months of the monthly price", () => {
   render(<PricingTable onPick={() => {}} />)

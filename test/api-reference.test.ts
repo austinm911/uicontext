@@ -19,7 +19,7 @@ describe("API reference", () => {
 		// a Schema of literals imported from another file
 		expect(type("button", "Button", "size")).toBe(`"sm" | "md" | "lg"`)
 		// type parameters read as their constraint, and the message type as Message
-		expect(type("app-frame", "AppFrame", "main")).toBe("Main")
+		expect(type("app-frame", "AppFrame", "main")).toBe("View.Input")
 		expect(type("dialog", "Dialog", "onSubmit")).toBe("Message")
 		expect(type("tabs", "Tabs", "onChange")).toBe("(value: string) => Message")
 		// an `…Options` interface a function takes isn't listed again on its own

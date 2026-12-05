@@ -216,7 +216,6 @@ const sendBefore = `export async function deliver(hook: Webhook, event: Event) {
 `
 const sendAfter = `import { config } from "../config"
 import { sleep } from "../time"
-import { formatTime, isoDay } from "../../../domain/Time.ts"
 
 /** Tries again on a 5xx or a network error, waiting 1s, 2s, 4s… between attempts. */
 export async function deliver(hook: Webhook, event: Event) {
@@ -249,7 +248,7 @@ const pickerBefore = `export const toDay = (iso: string) => new Date(iso).toISOS
 `
 const pickerAfter = `/** The calendar day an instant falls on, in the reader's time zone. */
 export const toDay = (iso: string, timeZone: string) =>
-  isoDay(iso, timeZone)
+  new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
 `
 
 // ---------------------------------------------------------------------------

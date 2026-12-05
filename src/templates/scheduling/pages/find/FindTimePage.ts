@@ -25,7 +25,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { SchedulingRoute } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
-import { formatTime } from "../../../../domain/Time.ts"
+import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -199,7 +199,8 @@ export const FindTimePageNoDeps = Html.component({
 			if (acc === null) return free
 			return acc.flatMap((a) => free.flatMap((b) => (Math.max(a.start, b.start) < Math.min(a.end, b.end) ? [{ start: Math.max(a.start, b.start), end: Math.min(a.end, b.end) }] : [])))
 		}, null) ?? []
-		const time = (zone: string) => ((value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone }))
+		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
 		const dayName = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 		const loading = !AsyncResult.isSuccess(result)
 		return h.div.attrs(sx(frame.page)).children(
@@ -243,7 +244,7 @@ export const FindTimePageNoDeps = Html.component({
 										h.span.attrs(sx(styles.whoName)).children(person.id === me ? "You" : person.name.split(" ")[0]),
 										h.span.attrs(sx(styles.whoZone)).children(time(person.timeZone)(millis(now))),
 									),
-									h.div.attrs({ role: "img", "aria-label": `${person.name}: free ${subtractIntervals(availableIntervals(a, dayFrom, dayTo), busy.map((b) => ({ start: millis(b.start), end: millis(b.end) }))).map((i) => time(timeZone).formatRange(i.start, i.end)).join(", ") || "no time this day"}`, ...sx(styles.track) }).children(
+									h.div.attrs({ role: "img", "aria-label": `${person.name}: free ${subtractIntervals(availableIntervals(a, dayFrom, dayTo), busy.map((b) => ({ start: millis(b.start), end: millis(b.end) }))).map((i) => span(timeZone, i.start, i.end)).join(", ") || "no time this day"}`, ...sx(styles.track) }).children(
 										availableIntervals(a, dayFrom, dayTo).map((i) => h.span.key(`h${i.start}`).attrs(sx(styles.hours, place.span(pct(i.start), width(i))))),
 										common.map((i) => h.span.key(`f${i.start}`).attrs(sx(styles.free, place.span(pct(i.start), width(i))))),
 										busy.filter((b) => millis(b.end) > dayFrom && millis(b.start) < dayTo).map((b) => h.span.key(`b${b.id}`).attrs(sx(styles.busy, place.span(pct(millis(b.start)), width({ start: millis(b.start), end: millis(b.end) }))))),

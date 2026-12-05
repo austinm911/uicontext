@@ -32,7 +32,7 @@ import { companyHref, CrmRoute, personHref } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { localDate, money } from "./format.ts"
 import { DealRows, PeopleRows, Section, TaskRows } from "./Related.ts"
-import { LogTouch, Timeline } from "./Timeline.ts"
+import { History, LogTouch } from "./History.ts"
 
 // A company's or a person's page: its fields on the side (what enrichment found says so), the
 // deals and people it's tied to, its tasks, and every touch with it, newest first.
@@ -173,7 +173,7 @@ export const ProfileNoDeps = Html.component({
 					),
 					activity: Section(h, { id: "company-activity", title: "Activity", children: [
 						log(detail.company.id, [], null),
-						Timeline(h, { key: "timeline", props: { label: `History with ${detail.company.name}`, touches, now, names, deals: dealNames } }),
+						History(h, { key: "history", props: { label: `History with ${detail.company.name}`, touches, now, names, deals: dealNames } }),
 					] }),
 				},
 				onEmit,
@@ -210,7 +210,7 @@ export const ProfileNoDeps = Html.component({
 					),
 					activity: Section(h, { id: "person-activity", title: "Activity", count: touches.length, children: [
 						log(p.company, [p.id], deals.find((d) => isOpen(d.stage))?.id ?? null),
-						Timeline(h, { key: "timeline", props: { label: `History with ${p.name}`, touches, now, names, deals: dealNames } }),
+						History(h, { key: "history", props: { label: `History with ${p.name}`, touches, now, names, deals: dealNames } }),
 					] }),
 				},
 				onEmit,
