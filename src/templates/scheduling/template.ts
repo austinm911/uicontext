@@ -4,7 +4,7 @@ export const template = {
 	slug: "scheduling",
 	order: 75,
 	title: "Scheduling",
-	description: "A team calendar and public booking pages: a week of everyone's events to drag and resize, a time that works across time zones, and links people book you on.",
+	description: "A team calendar with public booking pages. Drag events across the week, and find a time that works in every time zone.",
 	dir: "scheduling",
 	entry: "SchedulingTemplate",
 	screens: [

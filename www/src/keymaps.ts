@@ -87,6 +87,14 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["letters"], does: "Jump to the next item that starts with what’s typed" },
 		{ keys: ["escape", "tab"], does: "Close the menu and put focus back" },
 	],
+	menubar: [
+		{ keys: ["arrowright", "arrowleft"], does: "Move along the bar; in an open menu, open the next or the previous one" },
+		{ keys: ["home", "end"], does: "Go to the first or the last menu" },
+		{ keys: ["enter", "space", "arrowdown"], does: "Open the menu" },
+		{ keys: ["arrowdown", "arrowup"], does: "Move between items" },
+		{ keys: ["letters"], does: "Jump to the next item that starts with what’s typed" },
+		{ keys: ["escape"], does: "Close the menu and put focus back on its name" },
+	],
 	"toggle-group": [
 		{ keys: ["arrowright", "arrowleft"], does: "Move to the next or the previous button" },
 		{ keys: ["home", "end"], does: "Go to the first or the last button" },
@@ -187,6 +195,18 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["pageup", "pagedown"], does: "Move a month" },
 		{ keys: ["enter"], does: "Pick the start, then the end" },
 		overlayClose,
+	],
+	"action-toolbar": [
+		{ keys: ["tab"], does: "Reach the toolbar once, on the button used last" },
+		{ keys: ["arrowright", "arrowleft"], does: "Move to the next or previous button" },
+		{ keys: ["home", "end"], does: "Move to the first or last button" },
+		{ keys: ["enter", "space"], does: "Press the button" },
+	],
+	"navigation-menu": [
+		{ keys: ["arrowright", "arrowleft"], does: "Move along the bar" },
+		{ keys: ["arrowdown", "enter"], does: "Open a link's panel" },
+		{ keys: ["tab"], does: "Walk into the open panel, then on past it" },
+		{ keys: ["escape"], does: "Close the panel and go back to its link" },
 	],
 	"page-tree": [
 		{ keys: ["arrowdown", "arrowup"], does: "Move between pages" },

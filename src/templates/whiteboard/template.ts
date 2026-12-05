@@ -4,7 +4,7 @@ export const template = {
 	slug: "whiteboard",
 	order: 150,
 	title: "Whiteboard",
-	description: "Think together on an infinite board: hand-drawn shapes and arrows that stay attached, sticky notes, frames that present as slides, live cursors to follow, and an assistant that drafts diagrams.",
+	description: "Think together on an infinite board. Sketch with shapes and sticky notes, and let an assistant draft diagrams.",
 	dir: "whiteboard",
 	entry: "Whiteboard",
 	screens: [

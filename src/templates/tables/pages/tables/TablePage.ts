@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
-import { Button, Toggle } from "../../../../Button.ts"
+import { Button } from "../../../../Button.ts"
+import { Toggle } from "../../../../Toggle.ts"
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, Property, type SavedView, Value, View } from "../../../../domain/Record.ts"
@@ -358,7 +359,7 @@ export const TablePageNoDeps = Html.component({
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				key: table,
 				props: { label: table, agentId: `tables-view:${table}`, fields, view, views, active: saved?.id ?? null, layouts: ["table", "board", "list", "calendar", "form"],
-					count: { shown: filterItems(records, view.filter, fields).length, total: all.length }, can: ["editFields"], locale: "en-US" },
+					count: { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => TablePageMessage.RequestedView({ view }),
 					SelectedView: ({ view }) => TablePageMessage.SelectedView({ view }),

@@ -147,7 +147,7 @@ const tailwindTwin = () =>
 		fence(tailwindInstall, "sh"),
 		`Then set up Vite and your stylesheet so Tailwind's utilities sit above the components' styles: ${mdLink("Using Tailwind", "/docs/installation")}.`,
 		"## Theme variables",
-		"Each class reads a token's public name, so it changes wherever a theme does. Colors also work as text-, border- and ring-; heights also as w-, p- and size-.",
+		"Each class reads a token, so it changes with the theme. Colors also work as text-, border- and ring-. Heights also work as w-, p- and size-.",
 		...tailwindGroups.map((group) => [`### ${group.title}`, table(["Class", "Reads"], group.variables.map(({ name, token }) => [code(utilityOf(name), true), code(token, true)]))].join("\n\n")),
 	)
 
@@ -285,22 +285,22 @@ const templateTwin = (slug: string) => {
 	const theme = templateThemes[slug]
 	return doc(
 		header(title, description, path),
-		`An app template: a complete app with routes, typed services, sample data and agent tools.${theme === undefined ? "" : ` It starts in the ${mdLink(themeValues[theme].label, `/themes/${theme}`)} theme.`} Preview it at ${absolute(`${path}/preview`)}.`,
+		`An app template: a complete app with sample data and agent tools.${theme === undefined ? "" : ` It starts in the ${mdLink(themeValues[theme].label, `/themes/${theme}`)} theme.`} Preview it at ${absolute(`${path}/preview`)}.`,
 		"## Installation",
 		install(slug),
-		"It installs the whole app into your project: its pages, routes, services with sample data, agent tools and the browser entry. Every file is yours to edit.",
+		"It installs the whole app, with its pages, sample data and agent tools. Every file is yours to edit.",
 		["## Use it\n",
-			`1. **Run it.** Load ${code("main.ts")} from your page’s script. It builds the app with ${code("createApp")}: the browser’s router, the agent tools, an offline notice, and sign-in when you turn it on. Inside an app that already routes, render ${code(entry)}, which brings its own in-memory router.`,
+			`1. **Run it.** Load ${code("main.ts")} from your page’s script. It starts the app with ${code("createApp")}. Inside an app that already routes, render ${code(entry)} instead. It brings its own router.`,
 			`2. **Connect your backend.** Every read and write goes through ${code(backend.service)} in ${code(backend.file)}. Implement it over your API and point ${code(`${backend.service}Live`)} at your Layer.`,
 			`3. **Make it yours.** Pages are one file per route. Delete the ones you don’t need, and the sample data in ${code(backend.sample)}.`,
 		].join("\n"),
 		["## Screens", screens.map((screen) => `- **${screen.title}** (${code(screen.path)}): ${screen.description}`).join("\n")],
 		["## Where your backend plugs in",
-			`Pages never call a backend. They read through the queries in ${code("queries/")} and write through Commands kept beside the component that runs them; both capture the ${code(backend.service)} service. Implement its interface in ${code(backend.file)} over HTTP, a sync engine or a database client, then change one line:`,
+			`Pages never call a backend. They read through the queries in ${code("queries/")} and write through Commands. Both go through the ${code(backend.service)} service. Implement it in ${code(backend.file)}, then change one line:`,
 			fence(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`),
-			`Sign-in is one line: delete ${code("auth: false")} in ${code("main.ts")} once your backend serves the session routes.`],
+			`To turn on sign-in, delete ${code("auth: false")} in ${code("main.ts")} once your backend serves the session routes.`],
 		["## What to delete", remove.map((line) => `- ${line}`).join("\n"),
-			`To drop a screen, delete its file in ${code("pages/")} and its route in ${code("routes.ts")}. The agent tools are in ${code("agent.ts")}.`],
+			`To drop a screen, delete its file in ${code("pages/")} and its route in ${code("routes.ts")}. TypeScript flags any link left behind. The agent tools are in ${code("agent.ts")}.`],
 		pieces.length === 0 ? null : ["## Pieces", "The components its files import. Each installs with the template.",
 			pieces.map(itemLine).join("\n")],
 		["## Structure", `The template’s folder and the shared template files. Read any of them at ${repository}/tree/main/${templateSource(dir, "")}`, fence(fileTree(dir), "text")],
@@ -312,7 +312,7 @@ const blocksTwin = () => {
 	const line = (slug: string, title: string, description: string) => `- ${mdLink(title, `/blocks/${slug}`)}: ${description}`
 	return doc(
 		header("Blocks and app templates", page.description, page.path),
-		["## App templates", "Whole apps with routes, an app shell, typed services with sample data, and agent tools.",
+		["## App templates", "Whole apps with routes, sample data and agent tools.",
 			Object.entries(starters).map(([slug, template]) => line(slug, template.title, template.description)).join("\n")],
 		...Object.entries(blockCategories).map(([category, { title, intro }]) => [`## ${title}`, intro,
 			Object.entries(blocks).filter(([, block]) => block.category === category).map(([slug, block]) => line(slug, block.title, block.description)).join("\n")].join("\n\n")),

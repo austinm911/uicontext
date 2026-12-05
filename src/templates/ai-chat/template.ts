@@ -4,7 +4,7 @@ export const template = {
 	slug: "ai-chat",
 	order: 10,
 	title: "Chat",
-	description: "An assistant people talk to all day: answers that stream, cite their sources and open what they make beside the chat, projects with their own files, and a link to share.",
+	description: "An assistant for everyday work. Its answers cite their sources, and what it makes opens beside the chat.",
 	dir: "ai-chat",
 	entry: "AiChat",
 	screens: [

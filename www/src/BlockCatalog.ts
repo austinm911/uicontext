@@ -75,7 +75,7 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 				h.a.attrs({ class: "site-action blocks-screen-jump", href: "#individual-screens" }).children("Individual screens", Icon(h, "arrow", 15)),
 			),
 		),
-		group("starters", "App templates", starters, true, "Whole apps with routes, an app shell, typed services with sample data, and agent tools. Swap in your backend and delete what you don’t need."),
+		group("starters", "App templates", starters, true, "Whole apps with routes, sample data and agent tools. Swap in your backend and delete what you don’t need."),
 		h.div.attrs({ id: "individual-screens", class: "blocks-screens" }).children(
 			Object.entries(blockCategories).map(([category, { title, intro }]) =>
 				group(`screens-${category}`, title, Object.fromEntries(Object.entries(blocks).filter(([, entry]) => entry.category === category)), false, intro)),

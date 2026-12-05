@@ -4,7 +4,7 @@ export const template = {
 	slug: "crm",
 	order: 60,
 	title: "CRM",
-	description: "Work a sales pipeline: deals by stage with totals and a weighted forecast, companies and people tied together, every touch on a timeline, and reports.",
+	description: "Work a sales pipeline. Move deals through stages toward a weighted forecast, and see every touch on a timeline.",
 	dir: "crm",
 	entry: "CrmTemplate",
 	screens: [
