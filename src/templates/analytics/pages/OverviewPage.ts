@@ -143,7 +143,8 @@ export const OverviewPageNoDeps = Html.component({
 			const value = totals?.[key] ?? null
 			const prior = before?.[key]
 			const change = compare && value !== null && prior !== undefined
-				? key === "conversion" ? { value: value - prior, period, as: "absolute" as const } : (() => { const c = changeOf(value, prior); return c === undefined ? undefined : { value: c, period } })()
+				// every change is relative, a rate's too: "−1.6%", never a difference in points
+				? (() => { const c = changeOf(value, prior); return c === undefined ? undefined : { value: c, period } })()
 				: undefined
 			return Stat(h, {
 				label, value, loading, locale: "en-US", good, ...(format === undefined ? {} : { format }), ...(change === undefined ? {} : { change }),

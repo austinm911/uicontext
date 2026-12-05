@@ -10,7 +10,7 @@ import { caretAtEnd, find, mount, until } from "./harness.ts"
 // K-EDITOR in a real browser: pasted HTML comes in as blocks with nothing of its markup, and undo and
 // redo walk back through what was typed.
 
-const HostMessage = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) }, RestoredEarlier: {} })
+const HostMessage = UiSchema.TaggedEnum({ Edited: { blocks: Schema.Array(Block) }, RestoredEarlier: {}, Uploaded: {} })
 
 const Host = Html.component({
 	name: "Host",
@@ -21,6 +21,14 @@ const Host = Html.component({
 	update: {
 		Edited: ($, { blocks }) => $.evolve({ blocks }),
 		RestoredEarlier: ($) => $.evolve({ blocks: [paragraph("b1", "StartA")] }),
+		// an upload finished: the line it was asked from became the file's card, with a line after it
+		Uploaded: ($) =>
+			$.evolve({
+				blocks: [
+					{ id: "b1", type: "embed", content: [], embed: { kind: "file", id: "f", title: "tone.wav", href: "/f" } },
+					paragraph("b2", ""),
+				],
+			}),
 	},
 	view: (h, model) =>
 		h.div.children(
@@ -41,6 +49,7 @@ const Host = Html.component({
 			}),
 			// what the app holds: each block's type and text
 			h.output.children(model.blocks.map((b) => `${b.type}:${plainText(b.content)}`).join(" | ")),
+			h.button.attrs({ type: "button", id: "uploaded" }).on("click", HostMessage.Uploaded()).children("Finish upload"),
 			h.button.attrs({ type: "button", id: "restore-earlier" }).on("click", HostMessage.RestoredEarlier()).children("Restore earlier text"),
 		),
 })
@@ -177,6 +186,17 @@ describe("K-EDITOR in the browser", () => {
 		await until(() => held() === "paragraph:StartA", "the app restores the earlier value")
 		await until(() => editor.textContent === "StartA", "the editor renders the restored value")
 		expect(document.activeElement).toBe(restore)
+	})
+
+	it("keeps typing on the line after a file card that replaced the caret's line", async () => {
+		const { editor, held, root } = await setup()
+		editor.focus()
+		caretAtEnd(editor)
+		const uploaded = await find<HTMLButtonElement>(root, "#uploaded")
+		uploaded.click()
+		await until(() => editor.querySelector("[data-embed]") !== null, "the file card is drawn")
+		await userEvent.keyboard("Next")
+		await until(() => held() === "embed: | paragraph:Next", "typing lands on the line after the card")
 	})
 
 	it("renders an external replacement that arrives during composition without emitting the unfinished text", async () => {

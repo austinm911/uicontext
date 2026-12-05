@@ -142,17 +142,5 @@ export const previewOf = (file: ExampleFile): Lazy => {
 export const loadText = (file: ExampleFile): Promise<string> =>
 	texts[`./${file}`]?.() ?? Promise.reject(new Error(`No file at examples/${file}.`))
 
-/** An example's text as you'd write it in your app: imports point where the registry installs the source. */
-export const displaySource = (source: string) =>
-	source
-		.replaceAll('"../../../../src/', '"./ui/uicontext/components/')
-		// the base stylesheet installs beside the app's entry
-		.replaceAll('"../../../../registry/app-setup/base.css"', '"./base.css"')
-		.replaceAll('"../../../../registry/', '"./ui/uicontext/')
-		.replaceAll('"../_shared/', '"./')
-		// the docs' own metadata (title, order) isn't part of the example people copy
-		.replace(/\n*^export const example = \{[^}]*\}\n?/mu, "\n")
-		.replace(/\n+$/u, "")
-
 /** The name a file's Code tab shows: "sizes.ts", "issues.ts". */
 export const tabName = (file: ExampleFile) => file.slice(file.lastIndexOf("/") + 1)
