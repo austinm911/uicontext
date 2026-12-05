@@ -87,6 +87,14 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["letters"], does: "Jump to the next item that starts with what’s typed" },
 		{ keys: ["escape", "tab"], does: "Close the menu and put focus back" },
 	],
+	menubar: [
+		{ keys: ["arrowright", "arrowleft"], does: "Move along the bar; in an open menu, open the next or the previous one" },
+		{ keys: ["home", "end"], does: "Go to the first or the last menu" },
+		{ keys: ["enter", "space", "arrowdown"], does: "Open the menu" },
+		{ keys: ["arrowdown", "arrowup"], does: "Move between items" },
+		{ keys: ["letters"], does: "Jump to the next item that starts with what’s typed" },
+		{ keys: ["escape"], does: "Close the menu and put focus back on its name" },
+	],
 	"toggle-group": [
 		{ keys: ["arrowright", "arrowleft"], does: "Move to the next or the previous button" },
 		{ keys: ["home", "end"], does: "Go to the first or the last button" },
