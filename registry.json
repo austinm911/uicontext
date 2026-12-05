@@ -7,7 +7,7 @@
       "name": "app-setup",
       "type": "registry:item",
       "title": "App Setup",
-      "description": "The build and page setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings and the WebMCP polyfill for development.",
+      "description": "The build setup an app needs: Vite with StyleX, a base stylesheet and TypeScript settings.",
       "devDependencies": [
         "@stylexjs/unplugin@0.19.2",
         "@w3c/webmcp-polyfill@0.2.0",
@@ -50,7 +50,7 @@
       "name": "app-bootstrap",
       "type": "registry:item",
       "title": "App Bootstrap",
-      "description": "Start an app from its routes: sign-in in front, the shell and pages behind it, ids, the server connection and agent tools.",
+      "description": "Starts an app from its routes, with sign-in in front and the shell and pages behind it.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -103,7 +103,7 @@
       "name": "themes",
       "type": "registry:item",
       "title": "Themes",
-      "description": "Color, type and spacing tokens, status, priority and choice colors, and light, dark and app themes you can nest.",
+      "description": "Color, type and spacing tokens, with light, dark and app themes you can nest.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -148,12 +148,12 @@
       "name": "tailwind-theme",
       "type": "registry:item",
       "title": "Tailwind Theme",
-      "description": "The tokens as Tailwind theme variables, so bg-surface, rounded-control and shadow-menu follow the active theme.",
+      "description": "The tokens as Tailwind theme variables, so classes like bg-surface follow the active theme.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -177,7 +177,7 @@
       "name": "theme-spec",
       "type": "registry:item",
       "title": "Theme Spec",
-      "description": "A design language on one sheet, drawn from its tokens: surfaces with contrast, type, a signature piece, elevation, geometry, icons and motion.",
+      "description": "A design language on one sheet, drawn from its tokens, from type and color to motion.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -287,34 +287,7 @@
       "name": "button",
       "type": "registry:item",
       "title": "Button",
-      "description": "A button and a matching link in default, outline, ghost and destructive styles.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "registry/button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/button.ts"
-        },
-        {
-          "path": "registry/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/tokens.stylex.ts"
-        }
-      ]
-    },
-    {
-      "name": "button-family",
-      "type": "registry:item",
-      "title": "Toggle",
-      "description": "Buttons in every tone and emphasis, and a toggle that stays pressed.",
+      "description": "A button, and a link that looks like one, in every tone and three sizes.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -353,10 +326,45 @@
       ]
     },
     {
+      "name": "toggle",
+      "type": "registry:item",
+      "title": "Toggle",
+      "description": "A button that stays pressed, such as Bold or Pin.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/Toggle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toggle.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "toggle-group",
       "type": "registry:item",
       "title": "Toggle Group",
-      "description": "Buttons that stay pressed and share one value: text styles, or the columns a report shows.",
+      "description": "Buttons that stay pressed and share one value, such as text styles.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -449,7 +457,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog"
       ],
       "files": [
@@ -516,9 +524,40 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
+          "path": "src/tokens.stylex.ts",
           "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "action-toolbar",
+      "type": "registry:item",
+      "title": "Action Toolbar",
+      "description": "A row of grouped buttons with one Tab stop, such as formatting toggles or bulk actions.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/kbd"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ActionToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActionToolbar.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -563,7 +602,7 @@
       "name": "banner",
       "type": "registry:item",
       "title": "Banner",
-      "description": "A band across the top about the whole product: maintenance, a trial ending, a failed payment, with one action.",
+      "description": "A band across the top about the whole product, such as a trial ending, with one action.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -605,13 +644,13 @@
       "name": "states",
       "type": "registry:item",
       "title": "Empty State",
-      "description": "What a view shows while loading, when empty, after a failure, or when access is refused.",
+      "description": "What a view shows while loading, when empty, after a failure, or without access.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -651,7 +690,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -909,7 +948,7 @@
       "name": "tag-input",
       "type": "registry:item",
       "title": "Tag Input",
-      "description": "Type, then Enter or a comma to add a tag; suggestions, checks for duplicates and emails, and pasting a list.",
+      "description": "Type, then press Enter or a comma to add a tag. Suggestions appear as you type.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -961,7 +1000,7 @@
       "name": "number-input",
       "type": "registry:item",
       "title": "Number Input",
-      "description": "A number with − and + buttons, a range, the reader's currency, unit or percent format, and a label you drag to scrub.",
+      "description": "A number field with − and + buttons, a range, and currency, unit or percent formats.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -995,10 +1034,60 @@
       ]
     },
     {
+      "name": "input-addons",
+      "type": "registry:item",
+      "title": "Input Group",
+      "description": "An input with icons, words or a button inside its frame, such as a search box or a price.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/kbd"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/InputAddons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InputAddons.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "one-time-code",
       "type": "registry:item",
       "title": "One-Time Code",
-      "description": "Boxes for a verification code that take a pasted or autofilled code whole, with Backspace across boxes.",
+      "description": "Boxes for a verification code that accept a pasted or autofilled code whole.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1030,7 +1119,7 @@
       "name": "avatar",
       "type": "registry:item",
       "title": "Avatar",
-      "description": "A person's picture or initials on their own color, an agent's mark, and a presence dot, in five sizes.",
+      "description": "A person's picture or initials, or an agent's mark, with an optional presence dot.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1109,10 +1198,74 @@
       ]
     },
     {
+      "name": "aspect-ratio",
+      "type": "registry:item",
+      "title": "Aspect Ratio",
+      "description": "A box that keeps its shape before its picture loads, such as a 16:9 video frame.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AspectRatio.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AspectRatio.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "masonry",
+      "type": "registry:item",
+      "title": "Masonry",
+      "description": "Photos or cards of different heights, packed into columns in their own order.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Masonry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Masonry.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "skeleton",
       "type": "registry:item",
       "title": "Skeleton",
-      "description": "Placeholder shapes that match the layout they stand in for, with one sweep of light that respects reduced motion.",
+      "description": "Placeholder shapes that match the layout they stand in for while it loads.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1144,7 +1297,7 @@
       "name": "slider",
       "type": "registry:item",
       "title": "Slider",
-      "description": "Pick a number or a range by dragging, with steps, marks, the keyboard and the value over the thumb.",
+      "description": "Pick a number or a range by dragging, with steps and marks.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1186,7 +1339,7 @@
       "name": "rating",
       "type": "registry:item",
       "title": "Rating",
-      "description": "Stars to give a score, with words for each, and stars that show an average with part of a star.",
+      "description": "Stars to give a score, or to show an average.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1218,7 +1371,7 @@
       "name": "accordion",
       "type": "registry:item",
       "title": "Accordion",
-      "description": "Sections under headings that open and close, one at a time or several, and a single disclosure for extra options.",
+      "description": "Sections under headings that open and close, one at a time or several at once.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1255,7 +1408,7 @@
       "name": "tooltip",
       "type": "registry:item",
       "title": "Tooltip",
-      "description": "A short hint on hover or focus: a shortcut or a cut-off name. The first waits; its neighbours show at once.",
+      "description": "A short hint on hover or focus, such as a shortcut or a cut-off name.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1287,7 +1440,7 @@
       "name": "carousel",
       "type": "registry:item",
       "title": "Carousel",
-      "description": "A row of slides you swipe, scroll or step through, with arrows, dots, the arrow keys and several in view.",
+      "description": "A row of slides you swipe, scroll or step through, one or several in view.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1329,7 +1482,7 @@
       "name": "progress",
       "type": "registry:item",
       "title": "Progress",
-      "description": "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.",
+      "description": "How far a task has got, as a bar or a ring. It sweeps while the amount is unknown.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1361,7 +1514,7 @@
       "name": "meter",
       "type": "registry:item",
       "title": "Meter",
-      "description": "How much of a fixed amount is used, such as a disk or memory, that turns amber and red near full, and a split by part.",
+      "description": "How much of a fixed amount is used, such as disk space. It turns amber, then red, near full.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1425,13 +1578,13 @@
       "name": "form",
       "type": "registry:item",
       "title": "Form",
-      "description": "A form from one Effect Schema: errors in plain words on blur and submit, an error summary, async checks, server errors on their fields, and focus on the first field to fix.",
+      "description": "A form built from one Effect Schema. Errors read in plain words, and focus goes to the first field to fix.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/form-controls"
       ],
@@ -1477,13 +1630,13 @@
       "name": "form-layout",
       "type": "registry:item",
       "title": "Form Layout",
-      "description": "Labels with hints and required or optional marks, sections that sit beside or above their fields, two-column rows, and a save bar that guards unsaved changes.",
+      "description": "Labels, hints and sections for a form, with a save bar that guards unsaved changes.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/form"
       ],
@@ -1524,13 +1677,13 @@
       "name": "repeating-fields",
       "type": "registry:item",
       "title": "Repeating Fields",
-      "description": "Rows of fields to add, remove and reorder by drag or keyboard, with a minimum and a maximum: invites, line items.",
+      "description": "Rows of fields to add, remove and reorder, such as invites or line items.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -1569,13 +1722,13 @@
       "name": "form-wizard",
       "type": "registry:item",
       "title": "Form Wizard",
-      "description": "A long form in steps: each step checks its own fields, optional steps can be skipped, a review at the end, and progress kept across reloads.",
+      "description": "A long form in steps. Each step checks its own fields, and progress survives a reload.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/stepper"
       ],
       "files": [
@@ -1610,7 +1763,7 @@
       "name": "date-field",
       "type": "registry:item",
       "title": "Date Field",
-      "description": "A date typed part by part in the reader's order, with arrow keys, paste, min and max, and an error that says what's wrong.",
+      "description": "A date typed part by part in the reader's order, with an error that says what's wrong.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1662,7 +1815,7 @@
       "name": "date-picker",
       "type": "registry:item",
       "title": "Date Picker",
-      "description": "A date field with a calendar: keyboard navigation, month and year jumps, typed words like “next fri”, and a sheet on phones.",
+      "description": "A date field with a calendar. Type words like “next fri”, or pick from the keyboard.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1722,7 +1875,7 @@
       "name": "date-range-picker",
       "type": "registry:item",
       "title": "Date Range Picker",
-      "description": "Pick a start and an end on two months, or a preset such as Last 7 days, with an optional comparison period.",
+      "description": "Pick a start and end on two months, or a preset such as Last 7 days.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1782,7 +1935,7 @@
       "name": "time-picker",
       "type": "registry:item",
       "title": "Time Picker",
-      "description": "A time typed part by part or as “930p”, on the reader's 12 or 24-hour clock, with a list of times at a step.",
+      "description": "A time typed as “930p” or picked from a list, on the reader's 12- or 24-hour clock.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1844,7 +1997,7 @@
       "name": "date-time-picker",
       "type": "registry:item",
       "title": "Date and Time Picker",
-      "description": "A day, a time and a time zone together, with daylight-saving changes handled and the time in the reader's own zone.",
+      "description": "Pick a day, a time and a time zone together. Daylight-saving changes are handled for you.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1891,7 +2044,7 @@
       "name": "time-zone-picker",
       "type": "registry:item",
       "title": "Time Zone Picker",
-      "description": "Find a time zone by city, name, abbreviation or offset, with the reader's own zone first.",
+      "description": "Find a time zone by city, name or offset, with the reader's own zone first.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1943,7 +2096,7 @@
       "name": "time-grid",
       "type": "registry:item",
       "title": "Time Grid",
-      "description": "A day, three days or a week of hours: overlapping events side by side, drag to add, move and resize, the keyboard, time zones and working hours.",
+      "description": "A day, three days or a week of hours. Drag to add, move and resize events across time zones.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2039,7 +2192,7 @@
       "name": "agenda",
       "type": "registry:item",
       "title": "Agenda",
-      "description": "What's coming, grouped by day: times, places, repeats and stays over several days.",
+      "description": "What's coming, grouped by day.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2079,14 +2232,14 @@
       "name": "event-details",
       "type": "registry:item",
       "title": "Event Details",
-      "description": "An event's details beside it, and the form that writes one: times and zone, repeat, guests, place, video link, color and notes.",
+      "description": "An event's details, and the form that creates or edits one.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/date-picker",
         "checkfu/uicontext/date-time-picker",
         "checkfu/uicontext/dialog",
@@ -2132,13 +2285,13 @@
       "name": "availability-editor",
       "type": "registry:item",
       "title": "Availability Editor",
-      "description": "Weekly hours with several ranges a day, date overrides, buffers, minimum notice and how far ahead people can book.",
+      "description": "Set weekly hours, date overrides and buffers for when people can book you.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/date-picker",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/switch",
@@ -2187,14 +2340,14 @@
       "name": "booking-page",
       "type": "registry:item",
       "title": "Booking Page",
-      "description": "The page people book a time on: open days in their zone, the times, a short form, Add to calendar, and reschedule and cancel.",
+      "description": "The page people book a time on, in their own time zone. They can reschedule or cancel later.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/tag-input",
         "checkfu/uicontext/time-grid",
@@ -2268,7 +2421,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -2308,7 +2461,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/kbd"
       ],
       "files": [
@@ -2348,13 +2501,13 @@
       "name": "context-menu",
       "type": "registry:item",
       "title": "Context Menu",
-      "description": "The menu a right click or a long press opens over rows, files and cards, with the same items as Menu.",
+      "description": "The menu a right click or long press opens over rows, files and cards.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/kbd"
       ],
       "files": [
@@ -2405,7 +2558,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -2445,7 +2598,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -2485,7 +2638,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -2514,7 +2667,7 @@
       "name": "hover-card",
       "type": "registry:item",
       "title": "Hover Card",
-      "description": "A preview of what a link leads to, on hover or focus: a person behind a mention, an issue behind its key.",
+      "description": "A preview of what a link leads to, on hover or focus, such as the person behind a mention.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2596,7 +2749,7 @@
       "name": "multi-select",
       "type": "registry:item",
       "title": "Multi-Select",
-      "description": "Pick several from a known list, shown as chips: assignees, teams, regions, with a limit.",
+      "description": "Pick several from a known list, shown as chips, such as assignees.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2672,16 +2825,6 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/kit/CommandMenu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
-        },
-        {
           "path": "src/kit/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
@@ -2697,7 +2840,7 @@
       "name": "app-shell",
       "type": "registry:item",
       "title": "App Shell",
-      "description": "The frame of an app: a rail, a sidebar, tabs, the page, a side panel and a status bar, each optional, on any screen size.",
+      "description": "The frame of an app: a sidebar, the page and an optional side panel, on any screen size.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2753,7 +2896,7 @@
       "name": "tab-strip",
       "type": "registry:item",
       "title": "Tab Strip",
-      "description": "Document tabs over the page: open, close, drag to reorder, and every tab one press away when they overflow.",
+      "description": "Document tabs over the page to open, close and drag to reorder.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2863,7 +3006,7 @@
       "name": "tree-view",
       "type": "registry:item",
       "title": "Tree View",
-      "description": "Nested rows you open and close, such as files and folders, with the keys of a tree and children that load when opened.",
+      "description": "Nested rows you open and close, such as files and folders. Children can load when opened.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2914,7 +3057,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -3063,7 +3206,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/cite",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/states"
@@ -3110,7 +3253,7 @@
       "name": "pagination",
       "type": "registry:item",
       "title": "Pagination",
-      "description": "Move through a long list a page at a time: where you are, nearby pages, previous and next, and rows per page.",
+      "description": "Move through a long list a page at a time, and choose rows per page.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3160,7 +3303,7 @@
       "name": "stepper",
       "type": "registry:item",
       "title": "Stepper",
-      "description": "Where someone is in a wizard or a setup checklist, with complete, current, error and optional steps.",
+      "description": "Where someone is in a wizard or setup checklist.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3199,10 +3342,47 @@
       ]
     },
     {
+      "name": "navigation-menu",
+      "type": "registry:item",
+      "title": "Navigation Menu",
+      "description": "An app's top links, where some open a panel of pages with a line about each.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/NavigationMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NavigationMenu.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "resizable",
       "type": "registry:item",
       "title": "Resizable Panels",
-      "description": "Panels with handles you drag or move with the keys, limits, folding on double-click, and sizes kept between visits.",
+      "description": "Panels with handles you drag or move with the keys. Sizes are kept between visits.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3280,7 +3460,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/filter",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd",
@@ -3445,7 +3625,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/filter",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd",
@@ -3552,7 +3732,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/detail",
         "checkfu/uicontext/filter",
         "checkfu/uicontext/glyph",
@@ -3847,7 +4027,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/property",
@@ -3925,7 +4105,7 @@
       "name": "property",
       "type": "registry:item",
       "title": "Fields",
-      "description": "Each field kind's value as records show it: pills, people, stars, money, dates, files and links.",
+      "description": "How each field kind's value looks in a record, from pills to dates.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3976,7 +4156,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/popover",
@@ -4041,7 +4221,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/filter",
         "checkfu/uicontext/form-controls",
@@ -4105,13 +4285,13 @@
       "name": "field-editor",
       "type": "registry:item",
       "title": "Field Editor",
-      "description": "Create or change a field: its name, kind, choices and colors, number format, link or formula.",
+      "description": "Create or change a field: its name, kind and options.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph",
@@ -4184,7 +4364,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/property",
@@ -4386,7 +4566,7 @@
       "name": "code-block",
       "type": "registry:item",
       "title": "Code Block",
-      "description": "Code to read and copy: colored, with a file name, numbered and marked lines, and long files folded.",
+      "description": "Code to read and copy, with highlighting, a file name and line numbers.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4427,7 +4607,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -4516,13 +4696,13 @@
       "name": "diff-review",
       "type": "registry:item",
       "title": "Code Review",
-      "description": "Review a change's files, leave comments on lines, and send them to an agent as one review.",
+      "description": "Review a change's files, comment on lines, and send the comments to an agent as one review.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/diff",
         "checkfu/uicontext/kbd"
       ],
@@ -4568,7 +4748,7 @@
       "name": "cite",
       "type": "registry:item",
       "title": "Citations",
-      "description": "Numbered references in text, with the source on hover, and a list of every source for a panel.",
+      "description": "Numbered references in text, with the source on hover.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4608,7 +4788,7 @@
       "name": "page-tree",
       "type": "registry:item",
       "title": "Page Tree",
-      "description": "Nested pages in favorites, workspace and private sections that you open, drag, rename and add to.",
+      "description": "Nested pages in sections that you open, drag, rename and add to.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4782,7 +4962,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/activity",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd",
         "checkfu/uicontext/prose",
@@ -4861,7 +5041,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph"
       ],
       "files": [
@@ -4972,7 +5152,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/glyph"
@@ -5030,7 +5210,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/status"
       ],
       "files": [
@@ -5090,14 +5270,14 @@
       "name": "conversation",
       "type": "registry:item",
       "title": "Conversation",
-      "description": "What a person and an assistant say to each other: each message with its actions, versions, tool calls, sources and artifacts.",
+      "description": "What a person and an assistant say to each other, with actions, sources and tool calls on each message.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/artifact",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/cite",
         "checkfu/uicontext/file-list",
         "checkfu/uicontext/glyph",
@@ -5188,7 +5368,8 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/file-list",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd",
@@ -5236,19 +5417,9 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
-          "path": "src/kit/Composer.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
-        },
-        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
-        },
-        {
-          "path": "src/kit/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -5292,7 +5463,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/conversation"
       ],
       "files": [
@@ -5333,7 +5504,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/prose"
       ],
@@ -5380,7 +5551,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/glyph"
       ],
@@ -5421,7 +5592,7 @@
       "name": "tool-call",
       "type": "registry:item",
       "title": "Tool Call",
-      "description": "What an assistant's tools did, one past-tense row each (\"Searched the web · 8 sources\"), opening to what they read; several fold under one line.",
+      "description": "What an assistant's tools did, one past-tense row each, such as \"Searched the web · 8 sources\". Each opens to what it read.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5478,7 +5649,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd"
       ],
@@ -5545,7 +5716,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/glyph"
       ],
@@ -5608,7 +5779,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/attribution",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/popover"
       ],
@@ -5649,7 +5820,7 @@
       "name": "artifact",
       "type": "registry:item",
       "title": "Artifact",
-      "description": "A document, page, chart or code an agent made: a card in the reply, and a panel beside the chat with Preview, Code, versions, Copy and Download.",
+      "description": "A document, chart or code an agent made. It shows as a card in the reply and opens in a panel beside the chat.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5657,7 +5828,7 @@
       "registryDependencies": [
         "checkfu/uicontext/attribution",
         "checkfu/uicontext/blocks",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/prose",
@@ -5715,7 +5886,7 @@
       "name": "channel",
       "type": "registry:item",
       "title": "Channel",
-      "description": "A team's timeline of people and agents, with days, threads, reactions and private replies.",
+      "description": "A team's timeline of people and agents, with threads and reactions.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5823,7 +5994,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/sheet"
       ],
       "files": [
@@ -5955,11 +6126,6 @@
           "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
-          "path": "src/kit/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
-        },
-        {
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
@@ -5975,7 +6141,7 @@
       "name": "model-picker",
       "type": "registry:item",
       "title": "Model Picker",
-      "description": "Pick the model that answers: grouped, searchable, with what each is good at, its context size and a cost hint.",
+      "description": "Pick the model that answers. Each shows what it's good at and a cost hint.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6027,7 +6193,7 @@
       "name": "conversation-list",
       "type": "registry:item",
       "title": "Conversation List",
-      "description": "Chats by Today, Yesterday and earlier, with search, pinning, projects, rename in place, share and delete.",
+      "description": "Chats grouped by day, with search, pinning and projects.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6089,7 +6255,7 @@
       "name": "voice-input",
       "type": "registry:item",
       "title": "Voice Input",
-      "description": "Talk instead of typing: tap or hold the mic, a live level meter and transcript, then send or cancel.",
+      "description": "Talk instead of typing, with a live transcript to send or cancel.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6126,13 +6292,13 @@
       "name": "context-meter",
       "type": "registry:item",
       "title": "Context Meter",
-      "description": "How full a chat's context window is, where the tokens go, and a new chat with a summary near the limit.",
+      "description": "How full a chat's context window is and where the tokens go.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/popover"
       ],
       "files": [
@@ -6256,13 +6422,13 @@
       "name": "project-knowledge",
       "type": "registry:item",
       "title": "Project Knowledge",
-      "description": "The files and custom instructions an assistant reads in every chat of a project, with Add and a drop zone.",
+      "description": "The files and instructions an assistant reads in every chat of a project.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/file-list"
       ],
       "files": [
@@ -6338,7 +6504,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/switch"
@@ -6401,7 +6567,7 @@
       "name": "workspace-rail",
       "type": "registry:item",
       "title": "Workspace Rail",
-      "description": "The narrow strip of workspaces and places at a chat app's edge, and the same places as a phone's tab bar.",
+      "description": "The narrow strip of workspaces at a chat app's edge. On a phone it becomes a tab bar.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6438,7 +6604,7 @@
       "name": "channel-sidebar",
       "type": "registry:item",
       "title": "Channel Sidebar",
-      "description": "Channels and DMs in sections you fold and reorder, with unread, mention, muted and presence states.",
+      "description": "Channels and DMs in sections you fold and reorder, with unread and mention counts.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6488,7 +6654,7 @@
       "name": "channel-header",
       "type": "registry:item",
       "title": "Channel Header",
-      "description": "A conversation's name, topic, members, call button, notification settings and tabs.",
+      "description": "A conversation's name, topic and members, with a call button and tabs.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6605,7 +6771,7 @@
       "name": "presence",
       "type": "registry:item",
       "title": "Status and Presence",
-      "description": "Set a status that clears itself, go away, pause notifications, and a person's card with their local time.",
+      "description": "Set a status that clears itself, or pause notifications. A person's card shows their local time.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6748,7 +6914,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/agent-tools",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog"
       ],
       "files": [
@@ -6789,7 +6955,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/status"
@@ -6846,13 +7012,13 @@
       "name": "computer",
       "type": "registry:item",
       "title": "Computer",
-      "description": "A live view of the computer an agent is using, full size or as a thumbnail with Take over.",
+      "description": "A live view of the computer an agent is using, with Take over.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/status"
       ],
       "files": [
@@ -6934,7 +7100,7 @@
       "name": "agent-list",
       "type": "registry:item",
       "title": "Agent List",
-      "description": "Agents as conversations, each with its face, when it spoke and its status in two lines, plus pinned faces for a phone.",
+      "description": "Agents listed like conversations, each with its face, last message time and status.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7016,7 +7182,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/persona"
       ],
@@ -7147,7 +7313,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/states",
         "checkfu/uicontext/status"
@@ -7205,7 +7371,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/states",
         "checkfu/uicontext/status"
@@ -7263,7 +7429,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/shell",
         "checkfu/uicontext/states",
@@ -7313,7 +7479,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/attribution",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/diff",
         "checkfu/uicontext/prose",
         "checkfu/uicontext/stream",
@@ -7368,7 +7534,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/attribution",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/cite",
         "checkfu/uicontext/stream"
       ],
@@ -7426,7 +7592,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/activity",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/popover"
       ],
@@ -7457,19 +7623,9 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        },
-        {
-          "path": "src/kit/Inbox.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
         },
         {
           "path": "src/kit/Inbox.ts",
@@ -7493,7 +7649,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls"
       ],
       "files": [
@@ -7553,7 +7709,7 @@
       "name": "workspace-list",
       "type": "registry:item",
       "title": "Workspace List",
-      "description": "Parallel agents' workspaces grouped by repository, each with its status, branch and change size.",
+      "description": "Parallel agents' workspaces grouped by repository, each with its status and branch.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7605,7 +7761,7 @@
       "name": "tool-call-group",
       "type": "registry:item",
       "title": "Tool Call Group",
-      "description": "An agent's tool calls folded into one line, \"Read 4 files, ran 2 commands\", that opens into each call.",
+      "description": "An agent's tool calls folded into one line, such as \"Read 4 files, ran 2 commands\".",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7666,7 +7822,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/diff-stat"
       ],
       "files": [
@@ -7711,7 +7867,7 @@
       "name": "turn-footer",
       "type": "registry:item",
       "title": "Turn Footer",
-      "description": "The line under an agent's turn: time taken, tokens, cost, Copy and the files it changed.",
+      "description": "The line under an agent's turn: time taken, cost and the files it changed.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7753,13 +7909,13 @@
       "name": "checks",
       "type": "registry:item",
       "title": "CI Checks",
-      "description": "A branch's checks with counts, failures and Re-run, plus Auto-fix and Auto-merge switches.",
+      "description": "A branch's checks with their failures and Re-run.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/pull-request",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/tool-call-group"
@@ -7811,13 +7967,13 @@
       "name": "branch-strip",
       "type": "registry:item",
       "title": "Branch Strip",
-      "description": "Where a branch merges, its size, conflicts, checks and the next step: Create PR or Merge.",
+      "description": "Where a branch stands: its size, checks and next step, such as Create PR or Merge.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checks",
         "checkfu/uicontext/diff-stat",
         "checkfu/uicontext/popover"
@@ -7859,7 +8015,7 @@
       "name": "run-summary",
       "type": "registry:item",
       "title": "Run Summary",
-      "description": "An agent's run folded into \"Worked for 2m 30s\", opening to past-tense receipts and the actions it took in each page.",
+      "description": "An agent's run folded into one line, such as \"Worked for 2m 30s\". It opens to what the agent did.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7901,13 +8057,13 @@
       "name": "deliverable",
       "type": "registry:item",
       "title": "Deliverable Viewer",
-      "description": "The file an agent hands back: a card in the conversation, and a viewer with page thumbnails, zoom, sheets, download and expand.",
+      "description": "The file an agent hands back. It shows as a card in the chat and opens in a viewer to page through and download.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/file-list"
       ],
       "files": [
@@ -7957,7 +8113,7 @@
       "name": "work-rail",
       "type": "registry:item",
       "title": "Work Rail",
-      "description": "The rail beside an agent's task: Progress as a checklist, the Outputs it made, and the Context it reaches.",
+      "description": "The rail beside an agent's task: its progress, what it made, and what it can reach.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7994,13 +8150,13 @@
       "name": "permission-sheet",
       "type": "registry:item",
       "title": "Permission Sheet",
-      "description": "What an agent may do in each app (always, ask first or never), and the moment it asks to use one.",
+      "description": "What an agent may do in each app: always, ask first or never.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/work-rail"
       ],
@@ -8031,13 +8187,13 @@
       "name": "scheduled-tasks",
       "type": "registry:item",
       "title": "Scheduled Tasks",
-      "description": "Recurring agent work in plain sentences: a card with its last and next run, and the form that makes one.",
+      "description": "Recurring agent work in plain sentences, with its last and next run.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/switch"
       ],
@@ -8078,7 +8234,7 @@
       "name": "plugin-menu",
       "type": "registry:item",
       "title": "Plugin Menu",
-      "description": "The composer's + menu of connectors and plugin commands, and the commands as cards on an empty screen.",
+      "description": "The composer's + menu of connectors and plugin commands.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8118,7 +8274,7 @@
       "name": "mode-picker",
       "type": "registry:item",
       "title": "Mode Picker",
-      "description": "How an agent takes what you write: each mode with a line on what it's for, the current one ticked.",
+      "description": "Choose how an agent treats what you write, with a line on what each mode is for.",
       "dependencies": [
         "effect@4.2.0"
       ],
@@ -8142,14 +8298,14 @@
       "name": "flow-diagram",
       "type": "registry:item",
       "title": "Flow Diagram",
-      "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps.",
+      "description": "A workflow's trigger and steps as a column, with branches and loops.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/agent-editor",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/states",
         "checkfu/uicontext/status",
@@ -8217,14 +8373,14 @@
       "name": "step-panel",
       "type": "registry:item",
       "title": "Step Panel",
-      "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from.",
+      "description": "Set up one workflow step in three stages: Setup, Configure and Test. Later steps map fields from its test output.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/agent-editor",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/status",
@@ -8344,7 +8500,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/menu",
         "checkfu/uicontext/states",
         "checkfu/uicontext/status",
@@ -8413,7 +8569,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/states",
@@ -8487,7 +8643,7 @@
       "name": "canvas-viewport",
       "type": "registry:item",
       "title": "Canvas",
-      "description": "An infinite canvas: pan and zoom, shapes, selection with resize and rotate handles, smart guides, drawing tools, cursors and comment pins.",
+      "description": "An infinite canvas to pan and zoom, with shapes, selection handles and smart guides.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8573,7 +8729,7 @@
       "name": "canvas-model",
       "type": "registry:item",
       "title": "Canvas Model",
-      "description": "The scene, camera, snapping and undo behind every canvas, as pure functions you test and run on a server.",
+      "description": "The scene, camera and undo behind every canvas, as pure functions you can test on a server.",
       "dependencies": [
         "effect@4.2.0"
       ],
@@ -8619,7 +8775,7 @@
       "name": "toolbar",
       "type": "registry:item",
       "title": "Toolbar",
-      "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.",
+      "description": "A canvas's floating toolbar, with tool flyouts and a mode switch.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8662,7 +8818,7 @@
       "name": "layer-tree",
       "type": "registry:item",
       "title": "Layer Tree",
-      "description": "A canvas's layers by stacking order: type icons, hide and lock, rename, and drag to reorder or nest.",
+      "description": "A canvas's layers in stacking order, to hide, lock, rename and reorder.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8717,7 +8873,7 @@
       "name": "number-scrubber",
       "type": "registry:item",
       "title": "Number Scrubber",
-      "description": "A number field you drag by its label, step with the arrow keys, or type maths into, with a Mixed state.",
+      "description": "A number field you drag by its label, step with arrow keys or type maths into.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8754,7 +8910,7 @@
       "name": "color-picker",
       "type": "registry:item",
       "title": "Color Picker",
-      "description": "Pick a color from a square and sliders, as hex, RGB or HSL, with the eyedropper, swatches and tokens.",
+      "description": "Pick a color from a square and sliders, as hex, RGB or HSL.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8801,7 +8957,7 @@
       "name": "inspector-controls",
       "type": "registry:item",
       "title": "Inspector Controls",
-      "description": "The properties panel's controls: align and distribute, alignment grid, padding, sizing, fills, strokes, effects and type.",
+      "description": "The controls of a design tool's properties panel, from alignment to fills and type.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8845,7 +9001,7 @@
       "name": "style-panel",
       "type": "registry:item",
       "title": "Style Panel",
-      "description": "A whiteboard's quick styles: color, fill, line, size, connector route and note color.",
+      "description": "A whiteboard's quick styles, such as color, fill and line.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8930,7 +9086,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -8970,7 +9126,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls"
       ],
       "files": [
@@ -9016,7 +9172,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -9166,7 +9322,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/states"
@@ -9229,7 +9385,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/states",
         "checkfu/uicontext/status"
@@ -9282,7 +9438,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/states"
       ],
@@ -9339,7 +9495,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/states",
@@ -9408,7 +9564,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/controls"
       ],
       "files": [
@@ -9459,7 +9615,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -9493,7 +9649,7 @@
       "name": "chart-foundation",
       "type": "registry:item",
       "title": "Chart Foundations",
-      "description": "Scales, ticks, number and date formats, the palette, legend, tooltip, table view and states every chart shares.",
+      "description": "The scales, formats, legend and tooltip every chart shares.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9550,7 +9706,7 @@
       "name": "line-chart",
       "type": "registry:item",
       "title": "Line Chart",
-      "description": "Values over time for one or many series, with dashed comparisons and forecasts, markers and 10,000-point runs.",
+      "description": "Values over time for one or many series, with dashed comparisons and forecasts.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9620,7 +9776,7 @@
       "name": "bar-chart",
       "type": "registry:item",
       "title": "Bar Chart",
-      "description": "Compare categories: grouped, stacked or sideways bars, with negative values below the line.",
+      "description": "Compare categories with grouped, stacked or sideways bars.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9926,7 +10082,7 @@
       "name": "dropzone",
       "type": "registry:item",
       "title": "Dropzone",
-      "description": "Drop, paste or choose files, checked against types, size and count, with the reason for each file turned away.",
+      "description": "Drop, paste or choose files. Each file turned away says why.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9991,7 +10147,7 @@
       "name": "upload-queue",
       "type": "registry:item",
       "title": "Upload Queue",
-      "description": "Files on their way: progress, time left, pause, cancel, retry and remove, with a transfer service that does the sending.",
+      "description": "Files on their way, with progress and time left. Pause, cancel or retry each one.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -10066,7 +10222,7 @@
       "name": "image-crop",
       "type": "registry:item",
       "title": "Image Crop",
-      "description": "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.",
+      "description": "Choose the part of a picture to keep, in a fixed frame or a circle.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -10108,13 +10264,13 @@
       "name": "avatar-upload",
       "type": "registry:item",
       "title": "Avatar Upload",
-      "description": "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.",
+      "description": "Upload, crop or remove a profile photo or logo. Initials show when there's none.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/image-crop"
@@ -10376,10 +10532,26 @@
       ]
     },
     {
+      "name": "button-family",
+      "type": "registry:item",
+      "title": "Toggle",
+      "description": "A button that stays pressed, such as Bold or Pin. Renamed to toggle.",
+      "registryDependencies": [
+        "checkfu/uicontext/toggle"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        }
+      ]
+    },
+    {
       "name": "tool-palette",
       "type": "registry:item",
       "title": "Toolbar",
-      "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch. Renamed to toolbar.",
+      "description": "A canvas's floating toolbar, with tool flyouts and a mode switch. Renamed to toolbar.",
       "registryDependencies": [
         "checkfu/uicontext/toolbar"
       ],
@@ -10395,7 +10567,7 @@
       "name": "canvas",
       "type": "registry:item",
       "title": "Flow Diagram",
-      "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps. Renamed to flow-diagram.",
+      "description": "A workflow's trigger and steps as a column, with branches and loops. Renamed to flow-diagram.",
       "registryDependencies": [
         "checkfu/uicontext/flow-diagram"
       ],
@@ -10411,7 +10583,7 @@
       "name": "mapper",
       "type": "registry:item",
       "title": "Step Panel",
-      "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from. Renamed to step-panel.",
+      "description": "Set up one workflow step in three stages: Setup, Configure and Test. Later steps map fields from its test output. Renamed to step-panel.",
       "registryDependencies": [
         "checkfu/uicontext/step-panel"
       ],
@@ -10427,7 +10599,7 @@
       "name": "pricing-section",
       "type": "registry:block",
       "title": "Pricing",
-      "description": "Help people pick a plan: monthly or yearly prices, the usual pick marked, a full comparison and common questions. Works as a page or a section. Renamed to pricing.",
+      "description": "Help people pick a plan, with monthly or yearly prices and a full comparison. Works as a page or a section. Renamed to pricing.",
       "registryDependencies": [
         "checkfu/uicontext/pricing"
       ],
@@ -10443,7 +10615,7 @@
       "name": "not-found",
       "type": "registry:block",
       "title": "Error pages",
-      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
         "checkfu/uicontext/error-pages"
       ],
@@ -10459,7 +10631,7 @@
       "name": "server-error",
       "type": "registry:block",
       "title": "Error pages",
-      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
         "checkfu/uicontext/error-pages"
       ],
@@ -10475,7 +10647,7 @@
       "name": "maintenance",
       "type": "registry:block",
       "title": "Error pages",
-      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
         "checkfu/uicontext/error-pages"
       ],
@@ -10491,7 +10663,7 @@
       "name": "offline",
       "type": "registry:block",
       "title": "Error pages",
-      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
         "checkfu/uicontext/error-pages"
       ],
@@ -10507,7 +10679,7 @@
       "name": "no-access",
       "type": "registry:block",
       "title": "Error pages",
-      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access. Renamed to error-pages.",
+      "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
         "checkfu/uicontext/error-pages"
       ],
@@ -10677,11 +10849,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -10742,24 +10909,24 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
-          "path": "registry/button.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/button.ts"
-        },
-        {
-          "path": "registry/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/tokens.stylex.ts"
-        },
-        {
           "path": "src/Accordion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Accordion.ts"
         },
         {
+          "path": "src/ActionToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActionToolbar.ts"
+        },
+        {
           "path": "src/AppTheme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/AspectRatio.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AspectRatio.ts"
         },
         {
           "path": "src/Avatar.ts",
@@ -10877,6 +11044,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/InputAddons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InputAddons.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -10885,6 +11057,11 @@
           "path": "src/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Layout.ts"
+        },
+        {
+          "path": "src/Masonry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Masonry.ts"
         },
         {
           "path": "src/Menu.ts",
@@ -10905,6 +11082,11 @@
           "path": "src/MultiSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/MultiSelect.ts"
+        },
+        {
+          "path": "src/NavigationMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NavigationMenu.ts"
         },
         {
           "path": "src/NumberInput.ts",
@@ -11035,6 +11217,11 @@
           "path": "src/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.ts"
+        },
+        {
+          "path": "src/Toggle.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Toggle.ts"
         },
         {
           "path": "src/ToggleGroup.ts",
@@ -11422,11 +11609,6 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -11622,11 +11804,6 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
-          "path": "src/kit/CommandMenu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
-        },
-        {
           "path": "src/kit/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
@@ -11635,11 +11812,6 @@
           "path": "src/kit/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Comments.ts"
-        },
-        {
-          "path": "src/kit/Composer.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
         },
         {
           "path": "src/kit/Composer.ts",
@@ -11707,11 +11879,6 @@
           "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
         },
         {
-          "path": "src/kit/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
-        },
-        {
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
@@ -11750,11 +11917,6 @@
           "path": "src/kit/Gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Gate.ts"
-        },
-        {
-          "path": "src/kit/Inbox.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
         },
         {
           "path": "src/kit/Inbox.ts",
@@ -12249,310 +12411,6 @@
       ]
     },
     {
-      "name": "command-menu-core",
-      "type": "registry:item",
-      "title": "Command Menu core",
-      "description": "The command menu's Model, messages and update, with no host: write a view for any host.",
-      "dependencies": [
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/kit/CommandMenu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
-        }
-      ]
-    },
-    {
-      "name": "command-menu-tui",
-      "type": "registry:item",
-      "title": "Command Menu for the terminal",
-      "description": "The command menu on the terminal host: its core and a terminal view.",
-      "dependencies": [
-        "@effect/ui-opentui@4.2.0",
-        "@opentui/core@0.9.12",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/kit/CommandMenu.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
-        },
-        {
-          "path": "src/tui/CommandMenu.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tui/CommandMenu.ts"
-        },
-        {
-          "path": "src/tui/tone.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tui/tone.ts"
-        }
-      ]
-    },
-    {
-      "name": "inbox-core",
-      "type": "registry:item",
-      "title": "Inbox core",
-      "description": "The inbox's Model, messages and update, with no host: write a view for any host.",
-      "dependencies": [
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/kit/Inbox.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
-        }
-      ]
-    },
-    {
-      "name": "inbox-tui",
-      "type": "registry:item",
-      "title": "Inbox for the terminal",
-      "description": "The inbox on the terminal host: its core and a terminal view.",
-      "dependencies": [
-        "@effect/ui-opentui@4.2.0",
-        "@opentui/core@0.9.12",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/domain/Time.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        },
-        {
-          "path": "src/kit/Inbox.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
-        },
-        {
-          "path": "src/tui/Inbox.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tui/Inbox.ts"
-        },
-        {
-          "path": "src/tui/tone.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tui/tone.ts"
-        }
-      ]
-    },
-    {
-      "name": "inbox-native",
-      "type": "registry:item",
-      "title": "Inbox for the native",
-      "description": "The inbox on the native host: its core and a native view.",
-      "dependencies": [
-        "@effect/ui-native@4.2.0",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Glyph.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
-        },
-        {
-          "path": "src/domain/Time.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        },
-        {
-          "path": "src/kit/Inbox.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
-        },
-        {
-          "path": "src/native/Inbox.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/native/Inbox.ts"
-        }
-      ]
-    },
-    {
-      "name": "composer-core",
-      "type": "registry:item",
-      "title": "Composer core",
-      "description": "The composer's Model, messages and update, with no host: write a view for any host.",
-      "dependencies": [
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/kit/Composer.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
-        },
-        {
-          "path": "src/kit/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
-        },
-        {
-          "path": "src/kit/Mention.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
-        },
-        {
-          "path": "src/kit/RequestNonce.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
-        }
-      ]
-    },
-    {
-      "name": "composer-tui",
-      "type": "registry:item",
-      "title": "Composer for the terminal",
-      "description": "The composer on the terminal host: its core and a terminal view.",
-      "dependencies": [
-        "@effect/ui-opentui@4.2.0",
-        "@opentui/core@0.9.12",
-        "effect@4.2.0"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "src/domain/Actor.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
-        },
-        {
-          "path": "src/domain/Message.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Message.ts"
-        },
-        {
-          "path": "src/domain/Outcome.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
-        },
-        {
-          "path": "src/domain/Time.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/domain/Time.ts"
-        },
-        {
-          "path": "src/kit/Composer.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
-        },
-        {
-          "path": "src/kit/Emoji.core.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
-        },
-        {
-          "path": "src/kit/Mention.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
-        },
-        {
-          "path": "src/kit/RequestNonce.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
-        },
-        {
-          "path": "src/tui/Composer.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tui/Composer.ts"
-        },
-        {
-          "path": "src/tui/Conversation.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tui/Conversation.ts"
-        },
-        {
-          "path": "src/tui/tone.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tui/tone.ts"
-        }
-      ]
-    },
-    {
       "name": "issue-workspace",
       "type": "registry:block",
       "title": "Issue workspace",
@@ -12743,7 +12601,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/conversation",
         "checkfu/uicontext/conversation-viewport",
@@ -12811,7 +12669,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph"
@@ -12879,7 +12737,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph"
@@ -12947,7 +12805,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph"
@@ -13015,7 +12873,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph"
       ],
@@ -13082,7 +12940,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph"
       ],
@@ -13149,7 +13007,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/form-controls",
@@ -13218,7 +13076,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/form-controls",
@@ -13287,7 +13145,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph"
       ],
       "files": [
@@ -13353,7 +13211,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph"
       ],
       "files": [
@@ -13419,7 +13277,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/radio-group"
@@ -13487,7 +13345,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -13537,7 +13395,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -13576,14 +13434,14 @@
       "name": "pricing",
       "type": "registry:block",
       "title": "Pricing",
-      "description": "Help people pick a plan: monthly or yearly prices, the usual pick marked, a full comparison and common questions. Works as a page or a section.",
+      "description": "Help people pick a plan, with monthly or yearly prices and a full comparison. Works as a page or a section.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/badge",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/segmented-control"
       ],
       "files": [
@@ -13638,13 +13496,13 @@
       "name": "checkout",
       "type": "registry:block",
       "title": "Checkout",
-      "description": "Take payment for a seat-based plan: seats, promo code, tax and total, ready for your payment provider’s card fields.",
+      "description": "Take payment for a seat-based plan, ready for your payment provider’s card fields.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/segmented-control"
@@ -13706,14 +13564,14 @@
       "name": "billing",
       "type": "registry:block",
       "title": "Billing page",
-      "description": "Let customers manage what they pay: plan, usage, payment method, invoices, and a cancel flow that says what happens.",
+      "description": "Let customers manage their plan, payment method and invoices, and cancel knowing what happens.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/badge",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph",
@@ -13778,13 +13636,13 @@
       "name": "profile-settings",
       "type": "registry:block",
       "title": "Profile",
-      "description": "Let people keep their profile current: photo, name, title and time zone, and an email change confirmed by link.",
+      "description": "Let people keep their profile current, and confirm a new email by link.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/settings",
@@ -13842,14 +13700,14 @@
       "name": "security-settings",
       "type": "registry:block",
       "title": "Account security",
-      "description": "Keep an account safe: password, two-step sign-in, passkeys, and sign-out for every device.",
+      "description": "Keep an account safe with two-step sign-in, passkeys, and sign-out on every device.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/badge",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/settings"
@@ -13964,13 +13822,13 @@
       "name": "team-settings",
       "type": "registry:block",
       "title": "Team members",
-      "description": "Manage who’s in the workspace: invite, change roles and remove people, with seats against the plan.",
+      "description": "Manage who’s in the workspace: invite people, change roles, and track seats against the plan.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/members",
         "checkfu/uicontext/settings",
         "checkfu/uicontext/usage"
@@ -14007,14 +13865,14 @@
       "name": "api-keys",
       "type": "registry:block",
       "title": "API keys",
-      "description": "Give developers access to the API: create a key with scopes and an expiry, show it once, revoke it safely.",
+      "description": "Give developers API keys with scopes and an expiry. Each key shows once and can be revoked.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/badge",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph",
@@ -14080,7 +13938,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph",
@@ -14144,7 +14002,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/segmented-control"
@@ -14191,13 +14049,13 @@
       "name": "error-pages",
       "type": "registry:block",
       "title": "Error pages",
-      "description": "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access.",
+      "description": "Tell people what went wrong and what to do next, from a missing page to an outage.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/form-controls",
         "checkfu/uicontext/glyph"
@@ -14260,7 +14118,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14305,7 +14163,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/sheet"
       ],
       "files": [
@@ -14367,7 +14225,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14428,7 +14286,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14488,7 +14346,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14543,7 +14401,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14598,7 +14456,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14653,7 +14511,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14709,7 +14567,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14765,7 +14623,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14821,7 +14679,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14878,7 +14736,7 @@
       "registryDependencies": [
         "checkfu/uicontext/accordion",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14935,7 +14793,7 @@
       "registryDependencies": [
         "checkfu/uicontext/accordion",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -14992,7 +14850,7 @@
       "registryDependencies": [
         "checkfu/uicontext/accordion",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15049,7 +14907,7 @@
       "registryDependencies": [
         "checkfu/uicontext/accordion",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15106,7 +14964,7 @@
       "registryDependencies": [
         "checkfu/uicontext/accordion",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15162,7 +15020,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15218,7 +15076,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15274,7 +15132,7 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15336,7 +15194,7 @@
       "registryDependencies": [
         "checkfu/uicontext/accordion",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15391,7 +15249,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/form-controls"
       ],
       "files": [
@@ -15457,7 +15315,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15512,7 +15370,7 @@
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15561,7 +15419,7 @@
       "name": "landing-page",
       "type": "registry:block",
       "title": "Landing page",
-      "description": "Start a marketing site from a whole page: header, hero, product tour, features, numbers, customers, pricing, questions and footer.",
+      "description": "Start a marketing site from a whole page, from hero to pricing to footer.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -15569,7 +15427,7 @@
       "registryDependencies": [
         "checkfu/uicontext/accordion",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/sheet"
       ],
       "files": [
@@ -15654,14 +15512,14 @@
       "name": "status-page",
       "type": "registry:block",
       "title": "Status page",
-      "description": "Tell customers whether the product works: each part’s uptime over 90 days, past incidents update by update, and email alerts.",
+      "description": "Tell customers whether the product works. Shows 90 days of uptime per part and every past incident.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15715,14 +15573,14 @@
       "name": "customer-story",
       "type": "registry:block",
       "title": "Customer story",
-      "description": "Show one customer’s results: what was in the way, what changed, their numbers and their words, beside the product they use.",
+      "description": "Show one customer’s results in their own numbers and words, beside the product they use.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15771,13 +15629,13 @@
       "name": "careers",
       "type": "registry:block",
       "title": "Careers",
-      "description": "Hire people who fit: how the team works, benefits in plain numbers, and open roles by team with where each is based.",
+      "description": "Hire people who fit. Shows how the team works, benefits in plain numbers, and open roles by team.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15826,13 +15684,13 @@
       "name": "security",
       "type": "registry:block",
       "title": "Security",
-      "description": "Answer a buyer’s security review: where data lives, encryption, single sign-on, audit log, subprocessors and how to report a flaw.",
+      "description": "Answer a buyer’s security review, from where data lives to how to report a flaw.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15881,14 +15739,14 @@
       "name": "legal",
       "type": "registry:block",
       "title": "Legal",
-      "description": "Publish terms and privacy people can read: a plain summary over each clause, the sections beside it, and when it last changed.",
+      "description": "Publish terms and privacy people can read, with a plain summary over each clause.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
       ],
       "registryDependencies": [
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family"
+        "checkfu/uicontext/button"
       ],
       "files": [
         {
@@ -15942,7 +15800,7 @@
       "name": "saas-dashboard",
       "type": "registry:block",
       "title": "SaaS dashboard",
-      "description": "Run a SaaS business from one frame: revenue and accounts at a glance, every customer a click away in the side panel or a tab of their own, billing, and a status bar that says when it last synced.",
+      "description": "Run a SaaS business from one screen. See revenue at a glance, and open any customer in a side panel or a tab.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -15953,7 +15811,7 @@
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/badge",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/chart-foundation",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/date-range-picker",
@@ -16220,7 +16078,7 @@
       "name": "ai-chat",
       "type": "registry:block",
       "title": "Chat",
-      "description": "An assistant people talk to all day: answers that stream, cite their sources and open what they make beside the chat, projects with their own files, and a link to share.",
+      "description": "An assistant for everyday work. Its answers cite their sources, and what it makes opens beside the chat.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -16231,7 +16089,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/artifact",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/cite",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/composer-controls",
@@ -16436,7 +16294,7 @@
       "name": "issue-tracker",
       "type": "registry:block",
       "title": "Task manager",
-      "description": "Track a product team's work by keyboard: an inbox, a triage queue, cycles with a burn-up, projects with health updates, and saved views as a list, board or timeline.",
+      "description": "Track a product team’s work from the keyboard. Triage new issues, plan cycles, and see it all as a list, board or timeline.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -16449,7 +16307,7 @@
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/blocks",
         "checkfu/uicontext/board",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/detail",
@@ -16742,7 +16600,7 @@
       "name": "doc-workspace",
       "type": "registry:block",
       "title": "Company brain",
-      "description": "A team’s pages in teamspaces, with blocks, databases and a wiki whose pages are verified by their owners, and AI that answers from it all with links to the sources.",
+      "description": "A team’s pages, databases and wiki in one place. AI answers questions from it and links to its sources.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -16755,7 +16613,7 @@
         "checkfu/uicontext/blocks",
         "checkfu/uicontext/board",
         "checkfu/uicontext/breadcrumbs",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/cite",
         "checkfu/uicontext/comments",
         "checkfu/uicontext/dialog",
@@ -17039,7 +16897,7 @@
       "name": "automation-builder",
       "type": "registry:block",
       "title": "Workflow builder",
-      "description": "Connect apps into workflows that run on their own: set up each step through Setup, Configure and Test, branch with rule-based paths, publish versions, and watch, filter and replay every run.",
+      "description": "Connect apps into workflows that run on their own. Test each step as you build, then watch and replay every run.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17048,7 +16906,7 @@
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/connect",
         "checkfu/uicontext/controls",
@@ -17070,6 +16928,7 @@
         "checkfu/uicontext/stream",
         "checkfu/uicontext/suggest",
         "checkfu/uicontext/switch",
+        "checkfu/uicontext/toggle",
         "checkfu/uicontext/usage"
       ],
       "files": [
@@ -17294,7 +17153,7 @@
       "name": "tables",
       "type": "registry:block",
       "title": "Database",
-      "description": "Linked tables in a typed grid with every field kind, saved views as a table, board, list, calendar or form, and records on their own pages.",
+      "description": "Linked tables in a typed grid. Save views as a board, calendar or form, and open any record as its own page.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17304,7 +17163,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/board",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/calendar",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/conversation",
@@ -17324,7 +17183,8 @@
         "checkfu/uicontext/stream",
         "checkfu/uicontext/suggest",
         "checkfu/uicontext/table",
-        "checkfu/uicontext/toast"
+        "checkfu/uicontext/toast",
+        "checkfu/uicontext/toggle"
       ],
       "files": [
         {
@@ -17488,7 +17348,7 @@
       "name": "crm",
       "type": "registry:block",
       "title": "CRM",
-      "description": "Work a sales pipeline: deals by stage with totals and a weighted forecast, companies and people tied together, every touch on a timeline, and reports.",
+      "description": "Work a sales pipeline. Move deals through stages toward a weighted forecast, and see every touch on a timeline.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17500,7 +17360,7 @@
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/badge",
         "checkfu/uicontext/board",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/callout",
         "checkfu/uicontext/chart-foundation",
         "checkfu/uicontext/checkbox",
@@ -17774,7 +17634,7 @@
       "name": "analytics",
       "type": "registry:block",
       "title": "Analytics dashboard",
-      "description": "See how a product is doing and why: key numbers against the period before, charts you can click into, funnels, retention, users and events, all narrowed to one segment.",
+      "description": "See how a product is doing and why. Click into charts, funnels and retention for any segment.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -17785,7 +17645,7 @@
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/badge",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/chart-foundation",
         "checkfu/uicontext/copy-button",
         "checkfu/uicontext/date-range-picker",
@@ -18032,7 +17892,7 @@
       "name": "email",
       "type": "registry:block",
       "title": "Inkwell",
-      "description": "Get to inbox zero calmly: a split inbox, triage from the keyboard, snooze, labels and search, compose windows that never lose a draft, and Undo for everything, sending included.",
+      "description": "Get to inbox zero calmly. Triage a split inbox from the keyboard, and undo anything, even a send.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18043,7 +17903,7 @@
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/blocks",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/date-picker",
         "checkfu/uicontext/date-time-picker",
@@ -18329,7 +18189,7 @@
       "name": "scheduling",
       "type": "registry:block",
       "title": "Scheduling",
-      "description": "A team calendar and public booking pages: a week of everyone's events to drag and resize, a time that works across time zones, and links people book you on.",
+      "description": "A team calendar with public booking pages. Drag events across the week, and find a time that works in every time zone.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18343,7 +18203,7 @@
         "checkfu/uicontext/avatar",
         "checkfu/uicontext/badge",
         "checkfu/uicontext/booking-page",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/calendar",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/copy-button",
@@ -18551,7 +18411,7 @@
       "name": "storefront",
       "type": "registry:block",
       "title": "Storefront",
-      "description": "A shop and its admin: browse, filter and buy with a bag that answers at once, a checkout that ships anywhere, and the orders, products and discounts behind it.",
+      "description": "A shop and the admin behind it. Customers browse and check out, and you manage orders, products and discounts.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18560,7 +18420,7 @@
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/carousel",
         "checkfu/uicontext/chart-foundation",
         "checkfu/uicontext/checkbox",
@@ -18938,7 +18798,7 @@
       "name": "helpdesk",
       "type": "registry:block",
       "title": "Helpdesk",
-      "description": "Answer customers from one queue: every ticket against its SLA, replies and internal notes, macros and a drafted reply from the knowledge base, and reports on how fast and how well.",
+      "description": "Answer customers from one queue. Every ticket shows its SLA, and the knowledge base drafts a reply.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -18950,7 +18810,7 @@
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/approval",
         "checkfu/uicontext/avatar",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/chart-foundation",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/composer",
@@ -19270,7 +19130,7 @@
       "name": "agent-studio",
       "type": "registry:block",
       "title": "Agent development environment",
-      "description": "Run several coding agents at once, each on its own branch: watch them work, review their changes with comments on lines, and ship each through checks to a merge.",
+      "description": "Run several coding agents at once, each on its own branch. Review their changes line by line, and merge once checks pass.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19282,7 +19142,7 @@
         "checkfu/uicontext/approval",
         "checkfu/uicontext/branch-strip",
         "checkfu/uicontext/browser",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/change-summary",
         "checkfu/uicontext/checks",
         "checkfu/uicontext/composer",
@@ -19513,7 +19373,7 @@
       "name": "work",
       "type": "registry:block",
       "title": "Work",
-      "description": "Hand an agent an outcome: it plans, works in your files, browser and apps, asks before anything goes out, and hands back a file you open, page through and download.",
+      "description": "Hand an agent an outcome and get back a file. It works in your files, browser and apps, and asks before anything goes out.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19525,7 +19385,7 @@
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/approval",
         "checkfu/uicontext/browser",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/conversation-viewport",
         "checkfu/uicontext/deliverable",
@@ -19708,7 +19568,7 @@
       "name": "team-assistant",
       "type": "registry:block",
       "title": "Team assistant",
-      "description": "Channels and threads where a team mentions its agent, watches it reply, approves its changes, and tunes its settings.",
+      "description": "A team’s agent in its channels and threads. Mention it, watch it reply, and approve its changes.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19718,7 +19578,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/approval",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/channel",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/form-controls",
@@ -19855,7 +19715,7 @@
       "name": "team-chat",
       "type": "registry:block",
       "title": "Team chat",
-      "description": "Channels, DMs, threads, huddles and agents for a company that talks all day: canvases and lists beside the talk, messages sent later, and summaries when you fall behind.",
+      "description": "Chat for a company that talks all day. Channels, threads and huddles, with a summary when you fall behind.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -19866,7 +19726,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/blocks",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/call",
         "checkfu/uicontext/channel",
         "checkfu/uicontext/channel-header",
@@ -20142,7 +20002,7 @@
       "name": "bot-console",
       "type": "registry:block",
       "title": "Bots",
-      "description": "Bots you make from a sentence and message like coworkers: each with a role, a schedule and tools, reporting back with charts you can follow up on.",
+      "description": "Make a bot from a sentence and message it like a coworker. Each has a role and a schedule, and reports back with charts.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20154,7 +20014,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/approval",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/composer",
         "checkfu/uicontext/computer",
@@ -20397,7 +20257,7 @@
       "name": "design-tool",
       "type": "registry:block",
       "title": "Design",
-      "description": "Design screens with people and agents on an infinite canvas: edit layers in the inspector, reuse components and variants, ask an agent for a screen and watch it draw, prototype, comment, and hand off in inspect mode.",
+      "description": "Design screens with people and agents on one infinite canvas. Ask an agent for a screen, watch it draw, then prototype and hand off.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20406,7 +20266,7 @@
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/badge",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/canvas-viewport",
         "checkfu/uicontext/color-picker",
@@ -20564,7 +20424,7 @@
       "name": "whiteboard",
       "type": "registry:block",
       "title": "Whiteboard",
-      "description": "Think together on an infinite board: hand-drawn shapes and arrows that stay attached, sticky notes, frames that present as slides, live cursors to follow, and an assistant that drafts diagrams.",
+      "description": "Think together on an infinite board. Sketch with shapes and sticky notes, and let an assistant draft diagrams.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -20572,7 +20432,7 @@
       "registryDependencies": [
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-shell",
-        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/button",
         "checkfu/uicontext/canvas-model",
         "checkfu/uicontext/canvas-viewport",
         "checkfu/uicontext/comments",
