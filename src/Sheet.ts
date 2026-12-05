@@ -25,10 +25,10 @@ const styles = stylex.create({
 		// an app's frame names itself --app-frame (frame.root in the templates): an overlay covers that
 		// box, so an app shown inside a page keeps its overlays inside it, and never past the screen's
 		// edges when the frame runs past them. With no frame, the whole screen.
-		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame top, 0px))" },
-		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame bottom, 0px))" },
-		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame start, 0px))" },
-		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame end, 0px))" },
+		insetBlockStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame top, 0px))" },
+		insetBlockEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame bottom, 0px))" },
+		insetInlineStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame end, 0px))" },
 		backgroundColor: "rgb(0 0 0 / 0.4)",
 		opacity: {
 			default: "calc(1 - var(--drawer-swipe-progress, 0))",
@@ -40,10 +40,10 @@ const styles = stylex.create({
 	},
 	viewport: {
 		position: "fixed",
-		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame top, 0px))" },
-		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame bottom, 0px))" },
-		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame start, 0px))" },
-		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame end, 0px))" },
+		insetBlockStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame top, 0px))" },
+		insetBlockEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame bottom, 0px))" },
+		insetInlineStart: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (anchor-scope: all)": "max(0px, anchor(--app-frame end, 0px))" },
 		display: "flex",
 		pointerEvents: "none",
 	},

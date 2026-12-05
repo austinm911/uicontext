@@ -85,9 +85,10 @@ const deploys = [
 	{ status: "Error", tone: "danger", title: "Move sessions to the edge store", branch: "edge-sessions", sha: "c83b55f", when: "1h ago" },
 ] as const
 
+// in the order the query asks for: most events first
 const rows = [
-	["acc_8Kd2", "lena@northwind.io", "pro", "1,204"],
 	["acc_3Pz9", "ops@harbor.dev", "pro", "18,930"],
+	["acc_8Kd2", "lena@northwind.io", "pro", "1,204"],
 	["acc_7Wq1", "sam@quill.app", "pro", "312"],
 ] as const
 
@@ -577,7 +578,7 @@ const QueryPanel = (h: H, model: ThemeSignatureModel) =>
 			),
 		),
 		h.textarea
-			.attrs({ "aria-label": "Query", spellcheck: "false", rows: "4", ...sx(styles.editor, typeStyle("code")) })
+			.attrs({ "aria-label": "Query", spellcheck: "false", rows: "5", ...sx(styles.editor, typeStyle("code")) })
 			.value(model.draft)
 			.onMount(FillDraft({ text: model.draft }))
 			.on("input", ({ value }) => M.UpdatedDraft({ draft: value }))
