@@ -18202,6 +18202,7 @@
         "checkfu/uicontext/form-wizard",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/line-chart",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/pagination",
         "checkfu/uicontext/progress",
         "checkfu/uicontext/radio-group",
