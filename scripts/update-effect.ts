@@ -10,6 +10,7 @@ export const pinFiles = [
 	"www/src/guides.ts",
 	"verification/registry-consumer/common/package.json",
 	"verification/registry-consumer/cases/app-bootstrap/package.json",
+	"verification/registry-consumer/cases/tailwind/package.json",
 ] as const
 
 const versionPin = /("effect":\s*")(\d+\.\d+\.\d+[^"]*)(")/gu

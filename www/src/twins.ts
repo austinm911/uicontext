@@ -25,6 +25,7 @@ import { installCommandFor } from "./Install.ts"
 import { keyboardOf } from "./keymaps.ts"
 import { accessibility } from "./notes.ts"
 import { absolute, pageAt, repository, siteDescription, siteName, twinPath, twinPaths } from "./pages.ts"
+import { tailwindDescription, tailwindGroups, tailwindHref, tailwindInstall, utilityOf } from "./Tailwind.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
 
 const contractSources: Readonly<Record<ContractSlug, string>> = {
@@ -137,6 +138,17 @@ const qualityTwin = () => {
 		])),
 	)
 }
+
+const tailwindTwin = () =>
+	doc(
+		header("Tailwind", tailwindDescription, tailwindHref),
+		"## Install",
+		fence(tailwindInstall, "sh"),
+		`Then set up Vite and your stylesheet so Tailwind's utilities sit above the components' styles: ${mdLink("Using Tailwind", "/docs/installation")}.`,
+		"## Theme variables",
+		"Each class reads a token's public name, so it changes wherever a theme does. Colors also work as text-, border- and ring-; heights also as w-, p- and size-.",
+		...tailwindGroups.map((group) => [`### ${group.title}`, table(["Class", "Reads"], group.variables.map(({ name, token }) => [code(utilityOf(name), true), code(token, true)]))].join("\n\n")),
+	)
 
 // —— Components ——
 
@@ -374,6 +386,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
 		case "/": return homeTwin()
 		case "/docs/ai-interfaces": return aiInterfacesTwin()
 		case "/quality": return qualityTwin()
+		case tailwindHref: return tailwindTwin()
 		case "/docs/components": return componentsTwin()
 		case "/blocks": return blocksTwin()
 		case "/themes": return themesTwin()
@@ -397,7 +410,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
  * then one per component group, the templates, and one per group of blocks. Each page is in one part.
  */
 const fullParts: ReadonlyArray<{ readonly file: string; readonly title: string; readonly pages: ReadonlySet<string> }> = [
-	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", "/docs/ai-interfaces", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
+	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", tailwindHref, "/docs/ai-interfaces", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
 	...categories.map(({ id, title, items }) => ({ file: `/llms-full-components-${id}.txt`, title: `Components: ${title}`, pages: new Set(items.map(({ slug }) => `/docs/components/${slug}`)) })),
 	{ file: "/llms-full-apps.txt", title: "App templates", pages: new Set(Object.keys(starters).map((slug) => `/blocks/${slug}`)) },
 	...Object.entries(blockCategories).map(([category, { title }]) => ({
@@ -461,6 +474,7 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 			link("Introduction", "/docs", pageAt("/docs").description),
 			link("Installation", "/docs/installation", pageAt("/docs/installation").description),
 			link("Updating", "/docs/updating", pageAt("/docs/updating").description),
+			link("Tailwind", tailwindHref, pageAt(tailwindHref).description),
 			link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 			link("Quality", "/quality", pageAt("/quality").description),
 			link("Components", "/docs/components", pageAt("/docs/components").description),

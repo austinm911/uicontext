@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Effect, Schema, SubscriptionRef } from "effect"
 import { CheckRun, checksSummary } from "../../../kit/Checks.ts"
 import { DiffSide } from "../../../kit/Diff.ts"
 import { ReviewComment } from "../../../kit/DiffReview.ts"
@@ -13,7 +13,8 @@ import type { WorkspaceStatus } from "../../../kit/WorkspaceList.ts"
 // opened with that pull request's checks.
 
 /** A model an agent can run on, and its price per million tokens in and out. */
-export interface ModelInfo { readonly id: string; readonly name: string; readonly price: { readonly input: number; readonly output: number } }
+export const ModelInfo = Schema.Struct({ id: Schema.String, name: Schema.String, price: Schema.Struct({ input: Schema.Number, output: Schema.Number }) })
+export type ModelInfo = typeof ModelInfo.Type
 
 /**
  * The models an agent can run on, first the default. These are the sample's; with a provider
@@ -26,9 +27,14 @@ export const models: Array<ModelInfo> = [
 	{ id: "ember-pro", name: "Ember Pro", price: { input: 2.5, output: 10 } },
 ]
 
-/** Replaces the model list with the provider's, in place, so everything that reads `models` sees it. An empty list is ignored. */
+/** The model list as it changes: pages that show models read it through `ListModels`, so they redraw when `setModels` runs. */
+export const modelsRef: SubscriptionRef.SubscriptionRef<ReadonlyArray<ModelInfo>> = Effect.runSync(SubscriptionRef.make<ReadonlyArray<ModelInfo>>([...models]))
+
+/** Replaces the model list with the provider's, in place, so everything that reads `models` sees it, and every page showing models redraws. An empty list is ignored. */
 export const setModels = (next: ReadonlyArray<ModelInfo>) => {
-	if (next.length > 0) models.splice(0, models.length, ...next)
+	if (next.length === 0) return
+	models.splice(0, models.length, ...next)
+	Effect.runSync(SubscriptionRef.set(modelsRef, [...next]))
 }
 
 /** A model's id, as the provider names it: "quill-4", "openrouter/anthropic/claude-sonnet-4.5". */

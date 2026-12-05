@@ -208,7 +208,7 @@ export const QualityPage = Html.component({
 			]),
 			Section(h, "checks", "Checks", [
 				h.p.children("Every push runs these. The site deploys only when all pass."),
-				groups.flatMap(([title, checks]): ReadonlyArray<View.Content<typeof Message.Type>> => [
+				...groups.flatMap(([title, checks]): ReadonlyArray<View.Content<typeof Message.Type>> => [
 					h.h3.key(title).children(title),
 					h.dl.key(`${title}-checks`).attr("class", "quality-checks").children(checks.map((check) => Check(h, check.name, check.text, check.path, check.count))),
 				]),

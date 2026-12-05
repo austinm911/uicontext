@@ -1,7 +1,7 @@
-import type { View } from "effect/ui"
+import { Mount, type View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "../../Button.ts"
 import { type Style, sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
@@ -155,7 +155,8 @@ const shotStyles = stylex.create({
 	clipLaptop: { maxBlockSize: "calc(100cqi * 720 / 1024)" },
 	clipTablet: { maxBlockSize: "calc(100cqi * 680 / 820)" },
 	// the screen laid out at the width it was designed for, then zoomed to the frame: 100cqi over
-	// that width. Zoom, unlike a transform, shrinks its box too, so the frame fits the screen.
+	// that width. Zoom, unlike a transform, shrinks its box too, so the frame fits the screen. Not
+	// every engine divides lengths this way (Safari 26 drops it), so FitScreen measures and sets it.
 	screen: { pointerEvents: "none", userSelect: "none" },
 	screenDesktop: { inlineSize: 1280, zoom: "tan(atan2(100cqi, 1280px))" },
 	screenLaptop: { inlineSize: 1024, zoom: "tan(atan2(100cqi, 1024px))" },
@@ -163,6 +164,30 @@ const shotStyles = stylex.create({
 })
 
 export type ShotSize = "desktop" | "laptop" | "tablet"
+
+const designWidth = { desktop: 1280, laptop: 1024, tablet: 820 } as const
+
+/** Zooms the screen to its frame: the frame's width over the width the screen was designed at. */
+const FitScreen = Mount.makeStream("ProductShot.FitScreen", { args: { width: Schema.Number } }, (node: HTMLElement, args) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const frame = node.parentElement
+				if (frame === null) return () => undefined
+				// only a change in width rezooms: the zoom changes the frame's height, which would call this again
+				let width = -1
+				const sized = new ResizeObserver(([entry]) => {
+					if (entry === undefined || entry.contentRect.width === width) return
+					width = entry.contentRect.width
+					node.style.zoom = String(width / args.width)
+				})
+				sized.observe(frame)
+				return () => sized.disconnect()
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	),
+)
 
 const screenSize = { desktop: shotStyles.screenDesktop, laptop: shotStyles.screenLaptop, tablet: shotStyles.screenTablet }
 const clipSize = { desktop: shotStyles.clipDesktop, laptop: shotStyles.clipLaptop, tablet: shotStyles.clipTablet }
@@ -192,7 +217,7 @@ export const ProductShot = <M, C extends View.Input<M>>(h: Html.H<M>, options: P
 	const size = options.size ?? "desktop"
 	return h.div.attrs({ role: "img", "aria-label": options.label, ...sx(shotStyles.frame, options.bare === true && shotStyles.bare, options.style) }).children(
 		h.div.attrs(sx(shotStyles.clip, clipSize[size])).children(
-			h.div.attrs({ inert: "", "aria-hidden": "true", ...sx(shotStyles.screen, screenSize[size]) }).children(options.children),
+			h.div.attrs({ inert: "", "aria-hidden": "true", ...sx(shotStyles.screen, screenSize[size]) }).onMount(FitScreen({ width: designWidth[size] })).children(options.children),
 		),
 	)
 }
