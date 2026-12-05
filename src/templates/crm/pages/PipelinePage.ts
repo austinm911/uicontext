@@ -283,7 +283,7 @@ export const PipelinePageNoDeps = Html.component({
 			creating !== null && NewDealDialog(h, {
 				key: `new-deal:${creating.key}`,
 				props: {
-					stage: creating.stage, companies: companies.map((c) => ({ id: c.id, name: c.name })), closeDate: addDays(today, 30),
+					stage: creating.stage, companies: companies.map((c) => ({ id: c.id, name: c.name })), closeDate: addDays(today, 30), today,
 					owner: model.owner === "all" ? me.id : model.owner, error: creating.error, busy: creating.busy,
 				},
 				onEmit: {

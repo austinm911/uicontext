@@ -228,7 +228,7 @@ export const DealsPageNoDeps = Html.component({
 			}),
 			view !== undefined && h.div.attrs(sx(styles.toolbar)).children(ViewToolbar(h, {
 				props: { label: "Deals", agentId: "crm-deals-view", fields, view, views, active: saved?.id ?? null, layouts: ["table"],
-					count: { shown: shown.length, total: deals.length }, locale: "en-US" },
+					count: { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
 					SelectedView: ({ view }) => DealsPageMessage.SelectedView({ view }),
@@ -282,7 +282,7 @@ export const DealsPageNoDeps = Html.component({
 				})),
 			creating !== null && NewDealDialog(h, {
 				key: `new-deal:${creating.key}`,
-				props: { stage: "lead", companies: companies.map((c) => ({ id: c.id, name: c.name })), closeDate: addDays(today, 30), owner: me.id, error: creating.error, busy: creating.busy },
+				props: { stage: "lead", companies: companies.map((c) => ({ id: c.id, name: c.name })), closeDate: addDays(today, 30), today, owner: me.id, error: creating.error, busy: creating.busy },
 				onEmit: { Submitted: ({ deal }) => DealsPageMessage.SubmittedNewDeal({ deal }), RequestedClose: () => DealsPageMessage.ClosedNewDeal() },
 			}),
 		)

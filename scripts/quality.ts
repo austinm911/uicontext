@@ -20,6 +20,7 @@ import { blocks } from "./blocks.ts"
 import { catalog } from "./catalog.ts"
 import { a11yPages, shard } from "./check-pages.ts"
 import { starters } from "./starters.ts"
+import { buildItems } from "./registry-items.ts"
 
 // The Keyboard tables import the record views' keymaps, which call StyleX; outside a build those calls
 // throw, so they get stand-ins that return what they're given.
@@ -122,7 +123,8 @@ const pieces: ReadonlyArray<Piece> = [
 ].filter((piece) => filters.length === 0 || filters.includes(piece.slug))
 if (pieces.length === 0) throw new Error(`No piece is named ${filters.join(", ")}.`)
 
-const registry = JSON.parse(read("registry.json")) as { readonly items: ReadonlyArray<{ readonly name: string; readonly files: ReadonlyArray<{ readonly path: string }> }> }
+// the items as this checkout builds them, not the committed registry.json, which CI updates after merging
+const registry = { items: buildItems() }
 const filesOf = (slug: string) => (registry.items.find((item) => item.name === slug)?.files ?? []).map((file) => file.path).filter((path) => path.endsWith(".ts"))
 
 // Tests: a test file covers a piece when it imports one of the piece's own files.
