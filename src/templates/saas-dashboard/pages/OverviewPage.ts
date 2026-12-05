@@ -13,6 +13,7 @@ import { Stat } from "../../../charts/Stat.ts"
 import { DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../DateRangePicker.ts"
 import { Empty } from "../../../kit/States.ts"
+import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -220,7 +221,7 @@ export const OverviewPageNoDeps = Html.component({
 								h.p.attrs(sx(styles.featureFact, tone === "up" && styles.up, tone === "down" && styles.down)).children(fact(c)),
 							),
 						),
-						Button(h, { size: "sm", style: styles.pressable }).key("view").attrs({ "aria-label": `View ${c.name}` }).on("click", pick(c.id)).children("View account"),
+						Button(h, { size: "sm", style: styles.pressable }).key("view").on("click", pick(c.id)).children(...Spoken(h, `View account, ${c.name}`, "View account")),
 					],
 			)
 		const failed = data?.failed ?? []
