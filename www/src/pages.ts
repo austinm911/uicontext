@@ -140,6 +140,15 @@ export const pageAt = (path: string): Page => {
 				kind: "doc",
 				index: true,
 			}
+		case "docs/agents":
+			return {
+				title: "Use with coding agents",
+				description: "Add UiContext's MCP server to your coding agent in one line, or connect to it remotely: it searches the components, reads their APIs and examples, and installs them.",
+				path: "/docs/agents",
+				crumbs: [docs, { name: "Coding agents", path: "/docs/agents" }],
+				kind: "doc",
+				index: true,
+			}
 		case "quality":
 			return {
 				title: "Quality",
@@ -212,6 +221,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs/updating",
 	"/docs/tailwind",
 	"/docs/ai-interfaces",
+	"/docs/agents",
 	"/quality",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),

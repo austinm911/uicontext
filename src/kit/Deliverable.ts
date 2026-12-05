@@ -10,6 +10,7 @@ import { direction, inlineKey } from "../Direction.ts"
 import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
+import { Spoken } from "../Spoken.ts"
 
 // K-DELIVERABLE: the finished file an agent hands back, and a viewer to read it before you take it.
 //
@@ -366,9 +367,9 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 		),
 		options.generating !== true && h.div.attrs(sx(card.actions)).children(
 			h.button.attrs({
-				type: "button", "aria-pressed": `${open}`, "aria-label": `Open ${options.name}`,
+				type: "button", "aria-pressed": `${open}`,
 				...sx(...buttonStyle({ size: "sm", emphasis: "outline", ...(options.onDownload === undefined ? {} : { style: card.split }) })),
-			}).on("click", options.onOpen).children(open ? "Opened" : "Open"),
+			}).on("click", options.onOpen).children(...Spoken(h, `Open ${options.name}`, open ? "Opened" : "Open")),
 			options.onDownload !== undefined && h.button.attrs({
 				type: "button", "aria-label": `Download ${options.name}`, title: "Download",
 				...sx(...buttonStyle({ size: "sm", emphasis: "outline", style: card.splitEnd })),
@@ -657,14 +658,14 @@ export const DeliverableViewer = Html.component({
 				model.thumbnails && pages > 1 && h.ol.attrs({ "aria-label": `${unit}s`, ...sx(viewer.thumbs) }).children(Array.from({ length: pages }, (_, i) => {
 					const on = i === model.page
 					return h.li.key(`t${i}`).children(h.button.attrs({
-						type: "button", "aria-label": `${unit} ${i + 1}${changed.has(i) ? ", new" : ""}`, "aria-current": on ? "page" : undefined, ...sx(viewer.thumb),
-					}).on("click", DeliverableViewerMessage.PickedPage({ page: i })).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(viewer.thumbNumber, on && viewer.thumbOnNumber) }).children(String(i + 1)),
-						h.span.attrs({ "aria-hidden": "true", ...sx(viewer.thumbPage, on && viewer.thumbOn) }).children(
+						type: "button", "aria-current": on ? "page" : undefined, ...sx(viewer.thumb),
+					}).on("click", DeliverableViewerMessage.PickedPage({ page: i })).children(...Spoken(h, `${unit} ${i + 1}${changed.has(i) ? ", new" : ""}`,
+						h.span.attrs(sx(viewer.thumbNumber, on && viewer.thumbOnNumber)).children(String(i + 1)),
+						h.span.attrs(sx(viewer.thumbPage, on && viewer.thumbOn)).children(
 							pageOf(h, c, i),
 							changed.has(i) && h.span.attrs(sx(viewer.fresh)).children("New"),
 						),
-					))
+					)))
 				})),
 				h.div.attrs({
 					tabindex: "0", role: "region", "aria-roledescription": c._tag === "Slides" ? "slide viewer" : "page viewer",
