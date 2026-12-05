@@ -130,6 +130,15 @@ export const pageAt = (path: string): Page => {
 				kind: "doc",
 				index: true,
 			}
+		case "docs/tailwind":
+			return {
+				title: "Tailwind",
+				description: "Use Tailwind v4 with UiContext: every token as a theme variable, so bg-surface, rounded-control and shadow-menu follow the active theme, and utilities beat component styles.",
+				path: "/docs/tailwind",
+				crumbs: [docs, { name: "Tailwind", path: "/docs/tailwind" }],
+				kind: "doc",
+				index: true,
+			}
 		case "docs/ai-interfaces":
 			return {
 				title: "Build AI interfaces with Effect UI",
@@ -200,6 +209,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs",
 	"/docs/installation",
 	"/docs/updating",
+	"/docs/tailwind",
 	"/docs/ai-interfaces",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),

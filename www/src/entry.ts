@@ -37,6 +37,28 @@ window.addEventListener("vite:preloadError", (event) => {
 	location.reload()
 })
 
+// The landing's apps are laid out at 1200px and scaled to their window. The scale is the window's
+// width over 1200, which CSS can't compute in every engine, so it's measured here as --fit.
+const fitStages = () => {
+	const sized = new ResizeObserver((entries) => {
+		for (const entry of entries) {
+			const width = entry.contentBoxSize[0]?.inlineSize ?? entry.contentRect.width
+			;(entry.target as HTMLElement).style.setProperty("--fit", String(width / 1200))
+		}
+	})
+	const seen = new WeakSet<Element>()
+	const scan = () => {
+		for (const node of document.querySelectorAll(".stage-window, .app-card-window")) {
+			if (seen.has(node)) continue
+			seen.add(node)
+			sized.observe(node)
+		}
+	}
+	scan()
+	new MutationObserver(scan).observe(document.body, { childList: true, subtree: true })
+}
+fitStages()
+
 // A page's examples are code-split. Start loading them as soon as a person points at, focuses or
 // touches a link to that page, so the page usually opens with its previews ready.
 const started = new Set<string>()

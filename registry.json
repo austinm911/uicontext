@@ -214,6 +214,32 @@
       ]
     },
     {
+      "name": "tailwind-theme",
+      "type": "registry:item",
+      "title": "Tailwind Theme",
+      "description": "The tokens as Tailwind theme variables, so bg-surface, rounded-control and shadow-menu follow the active theme.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "registry/tailwind-theme.css",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/tailwind-theme.css"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "theme-spec",
       "type": "registry:item",
       "title": "Theme Spec",
@@ -30745,6 +30771,11 @@
           "target": "~/src/ui/uicontext/components/kit/Status.ts"
         },
         {
+          "path": "src/kit/Steps.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Steps.ts"
+        },
+        {
           "path": "src/kit/ToolCallGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/ToolCallGroup.ts"
@@ -30758,6 +30789,11 @@
           "path": "src/kit/Usage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Usage.ts"
+        },
+        {
+          "path": "src/kit/WorkRail.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/WorkRail.ts"
         },
         {
           "path": "src/kit/WorkspaceList.ts",
@@ -30810,6 +30846,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/components/SplitPane.ts"
         },
         {
+          "path": "src/templates/agent-studio/components/TurnPlan.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/components/TurnPlan.ts"
+        },
+        {
           "path": "src/templates/agent-studio/domain/Workspace.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/domain/Workspace.ts"
@@ -30835,6 +30876,11 @@
           "target": "~/src/ui/uicontext/components/templates/agent-studio/pages/workspaces/WorkspacePage.ts"
         },
         {
+          "path": "src/templates/agent-studio/queries/GetBudget.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetBudget.ts"
+        },
+        {
           "path": "src/templates/agent-studio/queries/GetCapabilities.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/GetCapabilities.ts"
@@ -30848,6 +30894,11 @@
           "path": "src/templates/agent-studio/queries/ListFiles.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListFiles.ts"
+        },
+        {
+          "path": "src/templates/agent-studio/queries/ListModels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/agent-studio/queries/ListModels.ts"
         },
         {
           "path": "src/templates/agent-studio/queries/ListRepos.ts",
