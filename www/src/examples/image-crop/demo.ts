@@ -13,6 +13,7 @@ export const example = {
 	title: "A cover image",
 	description: "Drag to move, scroll or pinch to zoom, or Tab in and use the arrow keys, + and −. The area to keep is in the picture's own pixels, ready for the server.",
 	order: 1,
+	uses: "segmented-control",
 }
 
 const shapes = [

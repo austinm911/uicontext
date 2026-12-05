@@ -27,4 +27,5 @@ export const example = {
 	title: "Choose a trigger",
 	description: "For the first step, only apps with triggers are offered, and an app with one trigger picks it at once.",
 	order: 1,
+	uses: "step-panel",
 }

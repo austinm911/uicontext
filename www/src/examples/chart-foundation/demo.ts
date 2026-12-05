@@ -62,4 +62,4 @@ export const ChartStates = Html.component({
 	},
 })
 
-export const example = { title: "States" }
+export const example = { title: "States", uses: "line-chart segmented-control" }

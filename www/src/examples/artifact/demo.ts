@@ -68,4 +68,4 @@ export const AgentDeliverables = Html.component({
 	},
 })
 
-export const example = { title: "Open an agent's work" }
+export const example = { title: "Open an agent's work", uses: "sheet" }

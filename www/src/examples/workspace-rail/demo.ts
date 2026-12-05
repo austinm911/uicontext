@@ -28,4 +28,4 @@ export const ChatRail = <M>(h: Html.H<M>) =>
 		footer: Avatar(h, { id: "maya", name: "Maya Chen" }, 32),
 	}))
 
-export const example = { title: "Workspace rail" }
+export const example = { title: "Workspace rail", uses: "glyph" }

@@ -4,6 +4,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { sx } from "../../src/Sx.ts"
 import { examplesOf, previewOf, tabName } from "./examples/index.ts"
+import { CodeBlock } from "./CodeBlock.ts"
+import { componentOf, installCommand } from "./components.ts"
 import { fileSource } from "./ExampleSource.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
 import { TrackIndicator } from "./Motion.ts"
@@ -12,6 +14,8 @@ import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, 
 // One example on a component page: Preview and Code tabs, the preview staged on a clean canvas in
 // any of the registry's themes, and the example's source with the sample data it imports. The
 // preview and the code come from the same file, so what you see is what you copy.
+
+const pieces = new Intl.ListFormat("en", { type: "conjunction" })
 
 const Tab = Schema.Literals(["preview", "code"])
 const Data = Schema.Literals(["sample", "worst"])
@@ -62,6 +66,8 @@ export const ExampleBlock = Html.component({
 		const themed = sx(...previewThemes[theme])
 		const Preview = previewOf(example.file)
 		const Source = fileSource(shownFile)
+		// the items it needs beside this page's: its install line
+		const uses = example.uses?.split(" ") ?? []
 		return h.div.attrs({ class: "example", "data-example-name": name }).children(
 			h.div.attr("class", "example-bar").children(
 				h.div.attrs({ class: "line-tabs", role: "tablist", "aria-label": `${example.title} example` }).onMount(TrackIndicator({})).children(
@@ -113,6 +119,10 @@ export const ExampleBlock = Html.component({
 								.on("click", Message.ClickedFile({ file: path })).children(tabName(path)),
 						),
 					),
+				),
+				uses.length === 0 ? null : h.div.attr("class", "example-uses").children(
+					h.p.children(`This example also uses ${pieces.format(uses.map((slug) => componentOf(slug)?.title ?? "Domain"))}. Install ${uses.length === 1 ? "it" : "them"} too:`),
+					CodeBlock(h, { key: `uses:${example.uses}`, props: { source: installCommand(...uses), label: "the install command for what this example also uses", lang: "sh" } }),
 				),
 				Source(h, { key: shownFile, fallback: codeFallback }),
 			),

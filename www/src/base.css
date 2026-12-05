@@ -842,6 +842,9 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .code-card .code { padding-right: 2.5rem; }
 /* A code block with a copy button in its corner, folded behind "Expand" when long. */
 .code-block { position: relative; min-width: 0; background: var(--code); }
+/* An example that needs pieces beyond its page's item says so above its code, with their install line. */
+.example-uses { border-bottom: 1px solid var(--line); }
+.example-uses p { margin: 0; padding: .75rem 1rem 0; color: var(--muted); font-size: .8125rem; text-wrap: pretty; }
 .code-block-copy { position: absolute; top: .5rem; right: .5rem; z-index: 1; border-radius: .5rem; background: var(--code); }
 .code-block .code { padding-right: 3rem; }
 .code-block--folded .code { max-height: 22rem; overflow: hidden; }

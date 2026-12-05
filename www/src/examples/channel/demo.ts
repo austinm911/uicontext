@@ -8,7 +8,8 @@ import { Composer } from "../../../../src/kit/Composer.ts"
 import { toggleReaction } from "../../../../src/kit/Reactions.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, radius } from "../../../../src/tokens.stylex.ts"
-import { ada, ben, channel, members, moveApproval, now, scout } from "../_shared/team.ts"
+import { ada, ben, members, now, scout } from "../_shared/team.ts"
+import { channel, moveApproval } from "../_shared/triage.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -114,4 +115,4 @@ export const TeamChannel = Html.component({
 		),
 })
 
-export const example = { title: "Team channel" }
+export const example = { title: "Team channel", uses: "approval composer" }
