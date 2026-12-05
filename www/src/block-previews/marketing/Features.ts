@@ -91,7 +91,7 @@ export const FeatureTabsPreview = Html.component({
 		FeatureTabs(h, {
 			eyebrow: "A tour",
 			title: "See it before you sign up",
-			lede: "These are the real screens, with sample data.",
+			lede: "Issues, automations, reports and the agent, each doing its job on one team’s work.",
 			value: tab,
 			onSelect: (value) => Message.SelectedTab({ value }),
 			tabs: [

@@ -32,4 +32,6 @@ export const colorValues = {
 	done: { light: "#4f46e5", dark: "#a5b4fc" },
 	neutral: { light: "#66666f", dark: "#a1a1aa" },
 	agent: { light: "#6d3fd6", dark: "#c4b5fd" },
+	brand: { light: "#4353d6", dark: "#929dff" },
+	brandFg: { light: "#ffffff", dark: "#0b0c10" },
 } as const satisfies Record<string, ColorPair>
