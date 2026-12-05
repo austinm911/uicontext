@@ -11,6 +11,6 @@ export const WorkRoute = Route.union({
 })
 export type WorkRoute = typeof WorkRoute.Type
 
-export const homeHref = WorkRoute.print(WorkRoute.Home())
-export const scheduledHref = WorkRoute.print(WorkRoute.Scheduled())
+export const homeHref = () => WorkRoute.print(WorkRoute.Home())
+export const scheduledHref = () => WorkRoute.print(WorkRoute.Scheduled())
 export const taskHref = (task: string) => WorkRoute.print(WorkRoute.Task({ params: { task } }))

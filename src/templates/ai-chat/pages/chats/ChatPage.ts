@@ -733,7 +733,7 @@ export const ChatPageNoDeps = Html.component({
 		const missing = AsyncResult.isFailure(result) && model.working === null
 		if (missing) {
 			return h.div.attrs(sx(frame.page)).children(
-				EmptyState(h, { heading: "h2", title: "This chat doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a new chat")] }),
+				EmptyState(h, { heading: "h2", title: "This chat doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a new chat")] }),
 			)
 		}
 		const loading = !isFresh && conversation === undefined && model.working === null

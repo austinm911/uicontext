@@ -134,7 +134,7 @@ export const SettingsPageNoDeps = Html.component({
 		const result = h.queries.settings
 		if (!AsyncResult.isSuccess(result)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: "Assistant settings" }] }),
+				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: "Assistant settings" }] }),
 				h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading settings", shape: "block" })),
 			)
 		}
@@ -143,7 +143,7 @@ export const SettingsPageNoDeps = Html.component({
 		const settingSwitch = (field: SettingSwitch, label: string) =>
 			Switch(h, { key: field, checked: settings[field], label, onToggle: (on) => SettingsPageMessage.ToggledSetting({ field, on }) })
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: `${result.value.name} settings` }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: `${result.value.name} settings` }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.section.attrs({ "aria-label": "Identity", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.identity)).children(

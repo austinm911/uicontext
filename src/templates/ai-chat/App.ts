@@ -154,7 +154,7 @@ export const AiChatNoDeps = Html.component({
 							props: { label: "Chats", agentId: "ai-chat-shell", sidebarWidth: 272, headerToggle: true, sidebarId: SIDEBAR },
 							onEmit: () => undefined,
 							slots: {
-								sidebarHeader: h.a.attrs({ href: homeHref, ...sx(styles.brand) }).children(
+								sidebarHeader: h.a.attrs({ href: homeHref(), ...sx(styles.brand) }).children(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("✦"),
 									"Parley",
 								),
@@ -171,7 +171,7 @@ export const AiChatNoDeps = Html.component({
 									},
 								}),
 								main: chat === undefined
-									? h.div.attrs(sx(frame.page)).children(h.p.children("This page doesn't exist."), h.a.attrs({ href: homeHref }).children("Start a new chat"))
+									? h.div.attrs(sx(frame.page)).children(h.p.children("This page doesn't exist."), h.a.attrs({ href: homeHref() }).children("Start a new chat"))
 									: ChatPage(h, {
 										key: chat,
 										props: {

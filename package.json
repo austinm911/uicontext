@@ -19,6 +19,7 @@
     "test:browser": "vitest run -c vitest.browser.config.ts",
     "test:consumer": "bun scripts/verify-consumer.ts",
     "test:previews": "bun scripts/verify-site-previews.ts",
+    "test:links": "bun scripts/verify-links.ts",
     "test:a11y": "bun scripts/verify-a11y.ts",
     "quality": "bun scripts/quality.ts",
     "test:layout-shift": "bun scripts/verify-layout-shift.ts",

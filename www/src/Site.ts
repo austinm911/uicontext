@@ -44,6 +44,8 @@ export const SiteRoute = Route.union({
 	BlockPreview: Route.make("/blocks/:slug/preview", { params: { slug: Schema.String } }),
 	/** a template's full preview on its stress case or an empty workspace: `/blocks/crm/preview/worst` */
 	BlockPreviewFixture: Route.make("/blocks/:slug/preview/:fixture", { params: { slug: Schema.String, fixture: Fixture } }),
+	/** a screen inside a template's full preview, where the links of an embedded template lead: `/blocks/crm/preview/deals/42` */
+	BlockPreviewAt: Route.make("/blocks/:slug/preview/*", { params: { slug: Schema.String } }),
 	/** `?theme=` is a theme editor link from before the gallery, and opens the editor */
 	Themes: Route.make("/themes", { search: { theme: Schema.optional(Schema.String) } }),
 	ThemeEditor: Route.make("/themes/editor"),
@@ -67,7 +69,7 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 		if (item !== undefined) await preloadComponentDocument(item.slug)
 		return
 	}
-	if (route._tag !== "Block" && route._tag !== "BlockPreview" && route._tag !== "BlockPreviewFixture") return
+	if (route._tag !== "Block" && route._tag !== "BlockPreview" && route._tag !== "BlockPreviewFixture" && route._tag !== "BlockPreviewAt") return
 	const detail = route._tag === "Block"
 	const starter = starterOf(route.params.slug)
 	const block = blockOf(route.params.slug)
@@ -261,7 +263,7 @@ const SiteNoDeps = Html.component({
 		const current = SiteRoute.printPath(route)
 		const loading = SiteRoute.print(next) !== SiteRoute.print(route)
 		const item = route._tag === "Component" ? componentOf(route.params.slug) : undefined
-		const previewing = route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
+		const previewing = route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture" || route._tag === "BlockPreviewAt"
 		const starter = previewing ? starterOf(route.params.slug) : undefined
 		const block = previewing ? blockOf(route.params.slug) : undefined
 		const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
@@ -300,6 +302,10 @@ const SiteNoDeps = Html.component({
 						return StandaloneStarter(h, { key: `${starter.slug}:${route.params.fixture}`, props: { slug: starter.slug, fixture: route.params.fixture }, fallback })
 					}
 					break
+				case "BlockPreviewAt":
+					// the same page as the preview itself, so it hydrates; the app then opens this screen
+					if (starter !== undefined) return StandaloneStarter(h, { key: starter.slug, props: { slug: starter.slug, at: `/${route.params["*"]}` }, fallback })
+					break
 			}
 			return h.div.attr("class", "not-found").children(
 				h.p.attr("class", "not-found-code").children("404"),
@@ -313,7 +319,7 @@ const SiteNoDeps = Html.component({
 		}
 		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces" || route._tag === "Agents" || route._tag === "Quality"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
-		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
+		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture" || route._tag === "BlockPreviewAt"
 		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"
 		const mainLinks = () => [
 			h.a.key("docs").attrs({ href: "/docs", "aria-current": docsActive ? "page" : undefined }).children("Docs"),
@@ -323,7 +329,8 @@ const SiteNoDeps = Html.component({
 		]
 		// a full preview is the block or app alone, edge to edge: no site header or footer around it
 		const bare = route._tag === "BlockPreview" ? starter !== undefined || block !== undefined
-			: route._tag === "BlockPreviewFixture" && starter?.preview?.fixtures?.includes(route.params.fixture) === true
+			: route._tag === "BlockPreviewFixture" ? starter?.preview?.fixtures?.includes(route.params.fixture) === true
+			: route._tag === "BlockPreviewAt" && starter !== undefined
 		if (bare) {
 			return h.div.attr("class", "site site--bare").children(
 				h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined }).children(content()),

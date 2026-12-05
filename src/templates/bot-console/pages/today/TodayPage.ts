@@ -96,14 +96,14 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 		h.header.attrs(sx(styles.bar)).children(
 			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
 			h.p.attrs(sx(styles.barName)).children("Today"),
-			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
+			h.a.attrs({ href: newHref(), ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.page)).children(
 			h.header.attrs(sx(styles.hello)).children(
 				h.h1.attrs(sx(styles.title)).children("Today"),
 				h.p.attrs(sx(styles.date)).children(`${formatTime(now, format, { weekday: "long", month: "long", day: "numeric" })} · ${summary(options.waiting.length, unread.length)}`),
 			),
-			bots.length === 0 && h.p.attrs(sx(styles.allClear)).children("You have no bots yet. ", h.a.attrs({ href: newHref, ...sx(styles.start) }).children("Make one from a sentence")),
+			bots.length === 0 && h.p.attrs(sx(styles.allClear)).children("You have no bots yet. ", h.a.attrs({ href: newHref(), ...sx(styles.start) }).children("Make one from a sentence")),
 			section("input", "Needs input", options.waiting.length, options.waiting.length === 0
 				? h.p.attrs(sx(styles.empty)).children("Nothing is waiting on your OK.")
 				: h.ul.attrs(sx(styles.rows)).children(options.waiting.map((w) => {

@@ -117,7 +117,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 					onEmit: { RequestedChoose: ({ choice }) => options.onAnswer(entry.id, choice) },
 				}))
 			case "Scheduled":
-				return item(entry.id).children(h.a.attrs({ href: scheduledHref, ...sx(styles.event) }).children(
+				return item(entry.id).children(h.a.attrs({ href: scheduledHref(), ...sx(styles.event) }).children(
 					h.span.attrs(sx(styles.eventIcon)).children(FrameIcon(h, "clock", 16)),
 					h.span.attrs(sx(styles.eventText)).children("Created scheduled task: ", h.span.attrs(sx(styles.eventTitle)).children(entry.title)),
 					h.span.attrs(sx(styles.eventWhen)).children(entry.sentence),

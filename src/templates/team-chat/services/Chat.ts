@@ -17,6 +17,7 @@ import {
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import * as seed from "./seed.ts"
+import { conversationHref, dmsHref, threadHref } from "../routes.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 
@@ -338,7 +339,7 @@ const make = (initial: State, persist: boolean) => {
 			id: c.id,
 			name: c.name,
 			kind: c.kind,
-			href: `/c/${c.id}`,
+			href: conversationHref(c.id),
 			...(unread.length > 0 ? { unread: true } : {}),
 			...(count > 0 ? { mentions: count } : {}),
 			...(state.muted.includes(c.id) ? { muted: true } : {}),
@@ -360,7 +361,7 @@ const make = (initial: State, persist: boolean) => {
 				if (m.actor.id !== me.id && m.deleted !== true && mentions(m.body, me)) {
 					const id = `mention:${m.id}`
 					items.push({ id, kind: "mention", actor: personActor(m.actor), context: label, snippet: m.body, at: m.at, unread: !state.activityRead.includes(id),
-						href: parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}` })
+						href: parent === undefined ? conversationHref(c.id) : threadHref(c.id, parent) })
 				}
 				// one row per message reacted to: "Mira Patel and 2 others reacted 👀 💯", not a row per person
 				if (m.actor.id === me.id) {
@@ -372,7 +373,7 @@ const make = (initial: State, persist: boolean) => {
 						const id = `reaction:${m.id}`
 						items.push({ id, kind: "reaction", actor: { id: first.id, name: first.name, kind: first.kind }, emoji: [...new Set(reacted.map((r) => r.emoji))].join(" "),
 							...(people.length > 1 ? { others: people.length - 1 } : {}), context: label, snippet: m.body,
-							at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: `/c/${c.id}` })
+							at: new Date(Date.parse(m.at) + 7 * 60_000).toISOString(), unread: !state.activityRead.includes(id), href: conversationHref(c.id) })
 					}
 				}
 			}
@@ -387,7 +388,7 @@ const make = (initial: State, persist: boolean) => {
 				const readUpTo = mark === undefined ? -1 : replies.findIndex((r) => r.id === mark)
 				const others = new Set(after.map((r) => r.actor.id))
 				items.push({ id: `thread:${p.id}`, kind: "thread", actor: last.actor, others: others.size - 1, context: label, snippet: last.body, at: last.at,
-					unread: replies.findIndex((r) => r.id === last.id) > readUpTo, href: `/c/${c.id}/t/${p.id}` })
+					unread: replies.findIndex((r) => r.id === last.id) > readUpTo, href: threadHref(c.id, p.id) })
 			}
 		}
 		return items
@@ -418,7 +419,7 @@ const make = (initial: State, persist: boolean) => {
 	const textOf = (m: ChannelMessage) => plain(m.body || m.card?.title || "")
 	const citationOf = ({ c, m, parent }: Found): Citation => ({
 		message: m.id, author: m.actor.name, where: labelOf(c), at: m.at,
-		href: parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}`, snippet: clip(textOf(m), 140),
+		href: parent === undefined ? conversationHref(c.id) : threadHref(c.id, parent), snippet: clip(textOf(m), 140),
 	})
 	/** Every message people wrote, threads included, newest first. */
 	const everything = (): ReadonlyArray<Found> => state.conversations
@@ -674,7 +675,7 @@ const make = (initial: State, persist: boolean) => {
 					const hit = q === "" ? scoped : words.includes(q) || (terms.length >= 2 && terms.filter((t) => words.includes(t)).length >= 2)
 					if (has.includes("file") && (m.attachments ?? []).length === 0) continue
 					if (has.includes("link") && firstLink(m.body) === undefined) continue
-					const href = parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}`
+					const href = parent === undefined ? conversationHref(c.id) : threadHref(c.id, parent)
 					if (hit) {
 						results.push({ at: Date.parse(m.at), id: `message:${m.id}`, title: `${m.actor.name} in ${label(c)}`, snippet: m.body || m.card?.title || "", source: "Messages",
 							meta: formatTime(m.at, { locale: "en-US" }, { month: "short", day: "numeric" }), href })
@@ -688,12 +689,12 @@ const make = (initial: State, persist: boolean) => {
 			}
 			const channels: ReadonlyArray<SearchResult> = q === "" || scoped ? [] : state.conversations
 				.filter((c) => (c.kind === "public" || c.kind === "private") && c.name.toLowerCase().includes(q))
-				.map((c) => ({ id: `channel:${c.id}`, title: `#${c.name}`, snippet: c.topic, source: "Channels", meta: `${c.memberCount} members`, href: `/c/${c.id}` }))
+				.map((c) => ({ id: `channel:${c.id}`, title: `#${c.name}`, snippet: c.topic, source: "Channels", meta: `${c.memberCount} members`, href: conversationHref(c.id) }))
 			const people: ReadonlyArray<SearchResult> = q === "" || scoped ? [] : state.people
 				.filter((p) => p.kind === "person" && p.name.toLowerCase().includes(q))
 				.map((p) => {
 					const dm = state.conversations.find((c) => c.kind === "dm" && c.members.includes(p.id) && c.members.includes(me.id) && p.id !== me.id)
-					return { id: `person:${p.id}`, title: p.name, snippet: p.title, source: "People", href: dm === undefined ? "/dms" : `/c/${dm.id}` }
+					return { id: `person:${p.id}`, title: p.name, snippet: p.title, source: "People", href: dm === undefined ? dmsHref() : conversationHref(dm.id) }
 				})
 			const messages = results.sort((a, b) => b.at - a.at).slice(0, 30).map(({ at: _, ...r }) => r)
 			const all = [...messages, ...files.slice(0, 10), ...channels, ...people]

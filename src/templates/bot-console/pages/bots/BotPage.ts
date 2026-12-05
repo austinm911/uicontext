@@ -577,7 +577,7 @@ export const BotPageNoDeps = Html.component({
 				...(model.wide ? {} : { style: styles.sheet }),
 				children: h.props.report === undefined ? [] : [h.div.attrs(sx(styles.report)).children(
 					report === undefined
-						? EmptyState(h, { heading: "h2", title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref }).children("See all bots")] })
+						? EmptyState(h, { heading: "h2", title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref() }).children("See all bots")] })
 						: ReportBody(h, { report, bot: bots.find((b) => b.id === report.bot) ?? bot, onFollowUp: BotPageMessage.ClickedFollowUp({ report: report.id }) }),
 				)],
 			}),

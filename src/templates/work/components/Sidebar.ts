@@ -67,9 +67,9 @@ export const Sidebar = <M>(h: Html.H<M>, options: SidebarOptions<M>) => {
 	const active = (overview?.scheduled ?? []).filter((s) => !s.paused).length
 	return h.div.attrs(sx(styles.body)).children(
 		h.nav.attrs({ "aria-label": "Work", ...sx(styles.nav) }).children(
-			h.a.attrs({ href: homeHref, "aria-current": current.page === "home" ? "page" : undefined, ...sx(styles.link, styles.newTask, current.page === "home" && styles.current) })
+			h.a.attrs({ href: homeHref(), "aria-current": current.page === "home" ? "page" : undefined, ...sx(styles.link, styles.newTask, current.page === "home" && styles.current) })
 				.children(FrameIcon(h, "plus", 16), h.span.attrs(sx(styles.label)).children("New task")),
-			h.a.attrs({ href: scheduledHref, "aria-current": current.page === "scheduled" ? "page" : undefined, ...sx(styles.link, current.page === "scheduled" && styles.current) }).children(
+			h.a.attrs({ href: scheduledHref(), "aria-current": current.page === "scheduled" ? "page" : undefined, ...sx(styles.link, current.page === "scheduled" && styles.current) }).children(
 				FrameIcon(h, "clock", 16), h.span.attrs(sx(styles.label)).children("Scheduled"),
 				active > 0 && h.span.attrs({ "aria-label": `${active} active`, ...sx(styles.count) }).children(String(active)),
 			),

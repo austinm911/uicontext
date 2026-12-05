@@ -149,9 +149,9 @@ export const WorkAppNoDeps = Html.component({
 				case "Home": return HomePage(h, { key: "home", props: { apps, plugins: overview.plugins, sidebarId: SIDEBAR } })
 				case "Scheduled": return ScheduledPage(h, { key: "scheduled", props: { scheduled: overview.scheduled, now, sidebarId: SIDEBAR } })
 				case "Task": return task === undefined
-					? h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title: "This task doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a task")] }))
+					? h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title: "This task doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a task")] }))
 					: TaskPage(h, { key: task.id, props: { task, apps, now, sidebarId: SIDEBAR } })
-				case "NotFound": return h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match any page.", actions: [h.a.attrs({ href: homeHref }).children("Start a task")] }))
+				case "NotFound": return h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match any page.", actions: [h.a.attrs({ href: homeHref() }).children("Start a task")] }))
 			}
 		}
 		return h.div.attrs(sx(frame.root, styles.shell)).onMount(FollowLinks()).children(
@@ -159,7 +159,7 @@ export const WorkAppNoDeps = Html.component({
 				props: { label: "Tasks", agentId: "work-shell", sidebarWidth: 272, headerToggle: true, sidebarId: SIDEBAR },
 				onEmit: () => undefined,
 				slots: {
-					sidebarHeader: h.a.attrs({ href: homeHref, ...sx(styles.brand) }).children(
+					sidebarHeader: h.a.attrs({ href: homeHref(), ...sx(styles.brand) }).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(WorkMark(h)),
 						"Work",
 					),

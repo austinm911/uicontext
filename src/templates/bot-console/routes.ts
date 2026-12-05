@@ -21,12 +21,12 @@ export const BotsRoute = Route.union({
 })
 export type BotsRoute = typeof BotsRoute.Type
 
-export const todayHref = BotsRoute.print(BotsRoute.Today())
-export const directoryHref = BotsRoute.print(BotsRoute.Directory())
-export const scheduleHref = BotsRoute.print(BotsRoute.Schedule())
-export const newHref = BotsRoute.print(BotsRoute.New())
-export const newGroupHref = BotsRoute.print(BotsRoute.NewGroup())
-export const connectionsHref = BotsRoute.print(BotsRoute.Connections())
+export const todayHref = () => BotsRoute.print(BotsRoute.Today())
+export const directoryHref = () => BotsRoute.print(BotsRoute.Directory())
+export const scheduleHref = () => BotsRoute.print(BotsRoute.Schedule())
+export const newHref = () => BotsRoute.print(BotsRoute.New())
+export const newGroupHref = () => BotsRoute.print(BotsRoute.NewGroup())
+export const connectionsHref = () => BotsRoute.print(BotsRoute.Connections())
 export const botHref = (bot: string) => BotsRoute.print(BotsRoute.Bot({ params: { bot } }))
 export const reportHref = (bot: string, report: string) => BotsRoute.print(BotsRoute.Report({ params: { bot, report } }))
 export const routineHref = (bot: string, routine: string) => BotsRoute.print(BotsRoute.Routine({ params: { bot, routine } }))

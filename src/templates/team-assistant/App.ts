@@ -87,13 +87,13 @@ export const TeamAssistantNoDeps = Html.component({
 		const channel = (id: string, thread: string | null) => ChannelPage(h, { key: "channel", props: { channel: id, thread, now } })
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			sidebarId: SIDEBAR,
-			app: { name: "Commons", mark: "C", href: homeHref },
+			app: { name: "Commons", mark: "C", href: homeHref() },
 			agentId: "team-assistant-shell",
 			account: { name: me.name, meta: "Product team" },
 			current,
 			sections: [
 				{ label: "Channels", items: channels.map((c) => ({ id: c.id, label: `# ${c.name}`, href: channelHref(c.id), icon: "chat" as const })) },
-				{ label: "Agent", items: [{ id: "settings", label: `${name} settings`, href: settingsHref, icon: "bot" as const }] },
+				{ label: "Agent", items: [{ id: "settings", label: `${name} settings`, href: settingsHref(), icon: "bot" as const }] },
 			],
 			main: TeamAssistantRoute.match(route, {
 				Home: () => channel(first, null),
@@ -102,7 +102,7 @@ export const TeamAssistantNoDeps = Html.component({
 				Settings: () => SettingsPage(h, { key: "settings" }),
 				NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any channel or page.",
-					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")],
+					actions: [h.a.attrs({ href: homeHref() }).children("Go to the first channel")],
 				})),
 			}),
 		}))

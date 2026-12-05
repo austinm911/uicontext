@@ -13,7 +13,7 @@ export const AiChatRoute = Route.union({
 })
 export type AiChatRoute = typeof AiChatRoute.Type
 
-export const homeHref = AiChatRoute.print(AiChatRoute.Home())
+export const homeHref = () => AiChatRoute.print(AiChatRoute.Home())
 export const chatHref = (id: string) => AiChatRoute.print(AiChatRoute.Chat({ params: { id } }))
 export const projectHref = (id: string) => AiChatRoute.print(AiChatRoute.Project({ params: { id } }))
 /** the conversation list's link patterns */

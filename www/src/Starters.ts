@@ -1,6 +1,6 @@
-import { UiSchema, type View } from "effect/ui"
+import { Mount, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { BlockSource, templateFiles } from "./BlockSource.ts"
 import { Fixture, PreviewData, StarterSlug, blockHref, blocksHref } from "./BlockCatalog.ts"
@@ -13,7 +13,7 @@ import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { sx } from "../../src/Sx.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { appName } from "./landing/apps.ts"
-import { templateRoots } from "./templateRoots.ts"
+import { templateRouteAt, templateRoots } from "./templateRoots.ts"
 import { DataToggle, Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
 /** The design language a template starts in: its own, or the default. */
@@ -28,13 +28,17 @@ const starterOf = (slug: StarterSlug) => {
 
 export const preloadDemo = (slug: StarterSlug): Promise<void> => starterOf(slug).template.preload()
 
-const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture): View.Content<M> => {
+const Demo = <M>(h: Html.H<M>, slug: StarterSlug, key: string, fixture?: Fixture, route?: unknown): View.Content<M> => {
 	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 		result._tag === "Failure" ? "Couldn’t load this preview. Reload to retry." : "Loading preview…",
 	)
 	const { preview, template } = starterOf(slug)
 	// a template with a stress case or an empty workspace starts from the one asked for
-	const props = { ...preview?.props, ...(fixture !== undefined && preview?.fixtures?.includes(fixture) === true ? { fixture } : {}) }
+	const props = {
+		...preview?.props,
+		...(fixture !== undefined && preview?.fixtures?.includes(fixture) === true ? { fixture } : {}),
+		...(route === undefined ? {} : { route }),
+	}
 	return template(h, { key, props, fallback })
 }
 
@@ -194,20 +198,30 @@ export const StarterDetail = Html.component({
 
 // A full preview can start a template from its stress case or an empty workspace:
 // `/blocks/crm/preview/worst`. Each is its own prerendered page, so hydration keeps it.
+// A link inside an embedded template leads to a screen in this preview: `/blocks/crm/preview/deals/42`
+// serves the preview's own page, which hydrates as it is and then opens that screen.
+
+const Hydrated = Mount.make("StandaloneStarter.Hydrated", {}, () => Effect.void)
+const StandaloneMessage = UiSchema.TaggedEnum({ Hydrated: {} })
 
 export const StandaloneStarter = Html.component({
 	name: "StandaloneStarter",
-	props: Schema.Struct({ slug: StarterSlug, fixture: Schema.optional(Fixture) }),
-	model: Schema.Struct({}),
-	message: Schema.Never,
+	props: Schema.Struct({ slug: StarterSlug, fixture: Schema.optional(Fixture), at: Schema.optional(Schema.String) }),
+	model: Schema.Struct({ hydrated: Schema.Boolean }),
+	message: StandaloneMessage,
 }).make({
-	init: () => ({}),
-	update: ({ model }) => model,
-	view: (h) => {
-		const { slug, fixture } = h.props
+	init: () => ({ hydrated: false }),
+	update: { Hydrated: ($) => $.evolve({ hydrated: true }) },
+	view: (h, { hydrated }) => {
+		const { slug, fixture, at } = h.props
+		const route = hydrated && at !== undefined ? templateRouteAt(slug, at) : undefined
+		const key = route !== undefined ? `${slug}@${at}` : fixture === undefined ? slug : `${slug}:${fixture}`
 		return h.div.attr("class", "blocks-shell block-standalone block-standalone--app").children(
 			PreviewBack(h, blockHref(slug), appName(slug)),
-			h.div.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), insetFreeClass("starter-viewport")), "data-theme": templateTheme(slug) }).children(Demo(h, slug, fixture === undefined ? slug : `${slug}:${fixture}`, fixture)),
+			h.div
+				.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), insetFreeClass("starter-viewport")), "data-theme": templateTheme(slug) })
+				.onMount(Hydrated().pipe(Mount.map(() => StandaloneMessage.Hydrated())))
+				.children(Demo(h, slug, key, fixture, route)),
 		)
 	},
 })
