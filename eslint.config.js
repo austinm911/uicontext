@@ -262,6 +262,39 @@ const noIntl = {
 	},
 }
 
+/**
+ * `.attrs(sx(…))` sets the element's class, so on an element that already has one (a second
+ * `.attrs(sx(…))` in the chain, or a piece such as Button(h) that styles itself) it replaces it and
+ * the element loses its own styles. Pass the style to the piece (`Button(h, { style })`), or merge
+ * both into one `sx(…)` with the caller's style last.
+ */
+const oneSx = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const message = "This element already has a class, and .attrs(sx(…)) would replace it. Merge them into one sx(…), the caller's style last, or pass `style` to the piece."
+		const hasSx = (node) => {
+			if (node === null || node === undefined) return false
+			if (node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "sx") return true
+			if (node.type === "ObjectExpression") return node.properties.some((prop) => prop.type === "SpreadElement" && hasSx(prop.argument))
+			return false
+		}
+		const isAttrsWithSx = (node) =>
+			node.type === "CallExpression" && node.callee.type === "MemberExpression" && node.callee.property.type === "Identifier"
+			&& node.callee.property.name === "attrs" && node.arguments.length === 1 && hasSx(node.arguments[0])
+		return {
+			CallExpression(node) {
+				if (!isAttrsWithSx(node)) return
+				let receiver = node.callee.object
+				while (receiver.type === "CallExpression" && receiver.callee.type === "MemberExpression") {
+					if (isAttrsWithSx(receiver)) return context.report({ node, message })
+					receiver = receiver.callee.object
+				}
+				if (receiver.type === "CallExpression" && receiver.callee.type === "Identifier" && /^[A-Z]/u.test(receiver.callee.name)) context.report({ node, message })
+			},
+		}
+	},
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -271,8 +304,9 @@ export default [
 			parser: babelParser,
 			parserOptions: { requireConfigFile: false, babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript"] } } },
 		},
-		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } } },
+		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx } } },
 		rules: {
+			"styles/one-sx": "error",
 			"@stylexjs/valid-shorthands": "error",
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",

@@ -237,7 +237,7 @@ export const ControlPreview = Html.component({
 				)
 			case "popover":
 				return h.div.attrs(sx(tokenStyles.overlayStage)).children(
-					PopoverTrigger(h, { target: "preview-share" }).attrs(sx(...buttonStyle({}))).children("Share…"),
+					PopoverTrigger(h, { target: "preview-share", style: buttonStyle({}) }).children("Share…"),
 					Popover(h, {
 						id: "preview-share",
 						open: model.popover,

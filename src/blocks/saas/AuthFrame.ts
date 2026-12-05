@@ -315,5 +315,5 @@ export const TextButton = <M>(h: Html.H<M>, quiet = false) =>
 	h.button.attrs({ type: "button", ...sx(authStyles.link, quiet && authStyles.quietLink, authStyles.tap) })
 
 /** A link styled as the frame's links; `alone` when it isn't inside a sentence, for a bigger touch target. */
-export const TextLink = <M>(h: Html.H<M>, href: string, quiet = false, alone = false) =>
-	h.a.attrs({ href, ...sx(authStyles.link, quiet && authStyles.quietLink, alone && authStyles.tap) })
+export const TextLink = <M>(h: Html.H<M>, href: string, quiet = false, alone = false, style?: Style) =>
+	h.a.attrs({ href, ...sx(authStyles.link, quiet && authStyles.quietLink, alone && authStyles.tap, style) })
