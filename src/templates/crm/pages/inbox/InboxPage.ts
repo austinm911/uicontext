@@ -9,6 +9,7 @@ import { Badge } from "../../../../Badge.ts"
 import { Button } from "../../../../Button.ts"
 import { Input } from "../../../../FormControls.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -22,6 +23,7 @@ import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListEmails } from "../../queries/ListEmails.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, dealHref, emailHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 
@@ -35,6 +37,7 @@ export const InboxPageMessage = UiSchema.TaggedEnum({
 	ClickedFollowUp: { email: Schema.String },
 	SucceededFollowUp: { title: Schema.String },
 	FailedFollowUp: { reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class AddFollowUp extends Command.Service<AddFollowUp>()("crm/AddFollowUp", {
@@ -129,6 +132,7 @@ export const InboxPageNoDeps = Html.component({
 		},
 		SucceededFollowUp: ($, { title }) => $.send(ToastProvider, showToast({ id: `task:${title}`, title: "Follow-up added for tomorrow", description: title, variant: "success" })).evolve({}),
 		FailedFollowUp: ($, { reason }) => $.send(ToastProvider, showToast({ id: `task-failed:${reason}`, title: "Couldn’t add the follow-up", description: reason, variant: "danger" })).evolve({}),
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const { now, email: openId } = h.props
@@ -154,21 +158,25 @@ export const InboxPageNoDeps = Html.component({
 					options: [{ value: "all", label: "All" }, { value: "in", label: "Received" }, { value: "out", label: "Sent" }],
 					onChange: (folder) => InboxPageMessage.PickedFolder({ folder }) }),
 			),
-			loading
-				? h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading emails", shape: "rows", count: 8 }))
-				: shown.length === 0
-					? EmptyState(h, { title: emails.length === 0 ? "No emails logged yet" : "No emails match", hint: emails.length === 0 ? "Emails you log on a deal or a person show here." : "Try another word, or show all emails." })
-					: h.ul.attrs({ "aria-label": "Emails", ...sx(styles.list) }).children(shown.map((e) => {
-						const contact = contactOf(e)
-						return h.li.key(e.id).attrs(sx(styles.row)).children(h.a.attrs({ href: emailHref(e.id), "aria-current": e.id === openId ? "page" : undefined, ...sx(styles.rowLink, e.id === openId && styles.rowCurrent) }).children(
-							Avatar(h, { id: contact?.id ?? e.actor, name: e.direction === "in" ? contact?.name ?? "?" : teammateName(e.actor), size: "md", decorative: true }),
-							h.span.attrs(sx(styles.rowText)).children(
-								h.span.attrs(sx(styles.rowTop)).children(h.span.attrs(sx(styles.from)).children(fromName(e)), h.time.attrs({ datetime: e.at, ...sx(styles.time) }).children(when(e.at))),
-								h.span.attrs(sx(styles.subject)).children(e.subject),
-								h.span.attrs(sx(styles.preview)).children(e.body.replace(/\s+/gu, " ").slice(0, 140)),
-							),
-						))
-					})),
+			QueryView(h, h.queries.emails, {
+				label: "Loading emails",
+				loading: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading emails", shape: "rows", count: 8 })),
+				isEmpty: () => shown.length === 0,
+				empty: () => EmptyState(h, { title: emails.length === 0 ? "No emails logged yet" : "No emails match", hint: emails.length === 0 ? "Emails you log on a deal or a person show here." : "Try another word, or show all emails." }),
+				copy: { Unreachable: "Couldn’t load emails." },
+				retry: InboxPageMessage.ClickedRetry(),
+				ready: () => h.ul.attrs({ "aria-label": "Emails", ...sx(styles.list) }).children(shown.map((e) => {
+					const contact = contactOf(e)
+					return h.li.key(e.id).attrs(sx(styles.row)).children(h.a.attrs({ href: emailHref(e.id), "aria-current": e.id === openId ? "page" : undefined, ...sx(styles.rowLink, e.id === openId && styles.rowCurrent) }).children(
+						Avatar(h, { id: contact?.id ?? e.actor, name: e.direction === "in" ? contact?.name ?? "?" : teammateName(e.actor), size: "md", decorative: true }),
+						h.span.attrs(sx(styles.rowText)).children(
+							h.span.attrs(sx(styles.rowTop)).children(h.span.attrs(sx(styles.from)).children(fromName(e)), h.time.attrs({ datetime: e.at, ...sx(styles.time) }).children(when(e.at))),
+							h.span.attrs(sx(styles.subject)).children(e.subject),
+							h.span.attrs(sx(styles.preview)).children(e.body.replace(/\s+/gu, " ").slice(0, 140)),
+						),
+					))
+				})),
+			}),
 		)
 		const reading = open === undefined
 			? h.div.attrs(sx(styles.readPane, openId === null && styles.hideNarrow)).children(

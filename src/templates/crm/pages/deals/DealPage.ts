@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
@@ -11,6 +11,7 @@ import { Value } from "../../../../domain/Record.ts"
 import { Input } from "../../../../FormControls.ts"
 import { Detail } from "../../../../Detail.ts"
 import { Edit } from "../../../../Property.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -22,6 +23,7 @@ import { History, LogTouch } from "../../components/History.ts"
 import { type Company, type CrmNotFound, type CrmRefused, CrmTag, type DealDetail, dealFields, dealItem, isOpen, NewTouch, type Stage, stages, team } from "../../domain/Crm.ts"
 import { GetDeal } from "../../queries/GetDeal.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
@@ -50,6 +52,7 @@ export const DealPageMessage = UiSchema.TaggedEnum({
 	SubmittedTask: {},
 	SucceededTask: {},
 	FailedTask: { reason: Schema.String },
+	ClickedRetry: {},
 })
 
 const reasonOf = (error: { readonly _tag: string; readonly reason?: string }) =>
@@ -246,6 +249,7 @@ export const DealPageNoDeps = Html.component({
 		},
 		SucceededTask: ($) => $.model,
 		FailedTask: ($, { reason }) => $.evolve({ taskError: reason }),
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
@@ -253,14 +257,20 @@ export const DealPageNoDeps = Html.component({
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
 		const name = AsyncResult.isSuccess(result) ? result.value.deal.name : "Deal"
 		const dealsHref = CrmRoute.print(CrmRoute.Deals())
+		// a deal that isn't there is said plainly, with the way back; any other failure offers Try again
+		const missing = Option.exists(AsyncResult.error(result), (e) => e._tag === "CrmNotFound")
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: dealsHref }, { label: name }] }),
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
-				onInitial: () => SkeletonList(h, { label: "Loading deal", shape: "text", count: 8 }),
-				onFailure: () => EmptyState(h, { heading: "h2", title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
-					actions: [h.a.attrs({ href: dealsHref }).children("Back to deals")] }),
-				onSuccess: ({ value }) => DealView(h, value, model, today, h.props.now, companies),
-			}))),
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(missing
+				? EmptyState(h, { heading: "h2", title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+					actions: [h.a.attrs({ href: dealsHref }).children("Back to deals")] })
+				: QueryView(h, result, {
+					label: "Loading deal",
+					loading: () => SkeletonList(h, { label: "Loading deal", shape: "text", count: 8 }),
+					copy: { Unreachable: "Couldn’t load this deal." },
+					retry: DealPageMessage.ClickedRetry(),
+					ready: (value) => DealView(h, value, model, today, h.props.now, companies),
+				}))),
 		)
 	},
 })

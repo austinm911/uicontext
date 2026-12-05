@@ -10,6 +10,7 @@ import { Checkbox } from "../../../../Checkbox.ts"
 import { addDays, isIsoDate } from "../../../../dates/DateMath.ts"
 import { Input } from "../../../../FormControls.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -19,6 +20,7 @@ import { count, due, localDate } from "../../components/format.ts"
 import { CrmTag, me, type Task, teammateName } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { ListTasks } from "../../queries/ListTasks.ts"
 import { CrmRoute, dealHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
@@ -37,6 +39,7 @@ export const TasksPageMessage = UiSchema.TaggedEnum({
 	SubmittedTask: {},
 	SucceededAddTask: {},
 	FailedAddTask: { reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class SetTaskDone extends Command.Service<SetTaskDone>()("crm/SetTaskDone", {
@@ -137,6 +140,7 @@ export const TasksPageNoDeps = Html.component({
 		},
 		SucceededAddTask: ($) => $.model,
 		FailedAddTask: ($, { reason }) => $.evolve({ error: reason }),
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
@@ -191,14 +195,18 @@ export const TasksPageNoDeps = Html.component({
 					Button(h, { type: "submit" }).children("Add"),
 				),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-				!AsyncResult.isSuccess(result)
-					? SkeletonList(h, { label: "Loading tasks", shape: "rows", count: 6 })
-					: groups.length === 0
-						? EmptyState(h, { title: "You’re all caught up", hint: "Tasks you add here, or on a deal, show up on their due date.", icon: "✓" })
-						: groups.map((g) => h.section.key(g.id).attrs({ "aria-labelledby": `tasks-${g.id}`, ...sx(styles.group) }).children(
-							h.h2.attrs({ id: `tasks-${g.id}`, ...sx(styles.groupHead, g.late && styles.late) }).children(g.label, h.span.attrs(sx(styles.groupCount)).children(String(g.tasks.length))),
-							h.ul.attrs(sx(styles.list)).children(g.tasks.map(row)),
-						)),
+				QueryView(h, result, {
+					label: "Loading tasks",
+					loading: () => SkeletonList(h, { label: "Loading tasks", shape: "rows", count: 6 }),
+					isEmpty: () => groups.length === 0,
+					empty: () => EmptyState(h, { title: "You’re all caught up", hint: "Tasks you add here, or on a deal, show up on their due date.", icon: "✓" }),
+					copy: { Unreachable: "Couldn’t load tasks." },
+					retry: TasksPageMessage.ClickedRetry(),
+					ready: () => groups.map((g) => h.section.key(g.id).attrs({ "aria-labelledby": `tasks-${g.id}`, ...sx(styles.group) }).children(
+						h.h2.attrs({ id: `tasks-${g.id}`, ...sx(styles.groupHead, g.late && styles.late) }).children(g.label, h.span.attrs(sx(styles.groupCount)).children(String(g.tasks.length))),
+						h.ul.attrs(sx(styles.list)).children(g.tasks.map(row)),
+					)),
+				}),
 			)),
 		)
 	},

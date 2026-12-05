@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { Input } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
@@ -13,6 +14,7 @@ import { frame, FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
 import { count, perMonth } from "../../components/format.ts"
 import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref, DashboardRoute, settingsHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { articles } from "../docs/DocsPage.ts"
@@ -20,7 +22,7 @@ import { articles } from "../docs/DocsPage.ts"
 // `/search`: one field over every account (name, domain, contact) and every screen and help article.
 // Each result is a link, so it opens in a tab like any other.
 
-const SearchPageMessage = UiSchema.TaggedEnum({ UpdatedQuery: { query: Schema.String } })
+const SearchPageMessage = UiSchema.TaggedEnum({ UpdatedQuery: { query: Schema.String }, ClickedRetry: {} })
 
 const SearchAgent = Agent.contract({
 	component: "SearchPage",
@@ -83,9 +85,14 @@ export const SearchPageNoDeps = Html.component({
 }).make({
 	init: () => ({ query: "" }),
 	subscriptions: ($) => [SearchAgent($)],
-	update: { UpdatedQuery: ($, { query }) => $.evolve({ query }) },
+	update: {
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
+		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
+	},
 	view: (h, model) => {
 		const q = model.query.trim().toLowerCase()
+		// pages still search when the accounts can't load; the accounts say why they're missing
+		const unreachable = AsyncResult.isFailure(h.queries.customers)
 		const all = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
 		const accounts = q === "" ? [] : all.filter((c) => [c.name, c.domain, c.contact.name, c.contact.email, c.owner].some((field) => field.toLowerCase().includes(q))).slice(0, 12)
 		const screens = q === "" ? pages : pages.filter((p) => p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q))
@@ -96,7 +103,13 @@ export const SearchPageNoDeps = Html.component({
 				h.p.attrs({ id: "search-count", role: "status", ...sx(frame.hint) }).children(
 					q === "" ? "Type a name, a domain or a contact’s email." : accounts.length + screens.length === 0 ? "" : `${count(accounts.length, "account")}, ${count(screens.length, "page")}`,
 				),
-				q !== "" && accounts.length === 0 && screens.length === 0
+				unreachable && QueryView(h, h.queries.customers, {
+					label: "Loading accounts",
+					copy: { Unreachable: "Couldn’t load accounts to search." },
+					retry: SearchPageMessage.ClickedRetry(),
+					ready: () => null,
+				}),
+				!unreachable && q !== "" && accounts.length === 0 && screens.length === 0
 					? EmptyState(h, { title: `Nothing matches “${model.query.trim()}”`, hint: "Check the spelling, or search for a domain such as northwind-freight.example." })
 					: null,
 				accounts.length > 0 && h.section.attrs({ "aria-labelledby": "hits-accounts", ...sx(styles.group) }).children(

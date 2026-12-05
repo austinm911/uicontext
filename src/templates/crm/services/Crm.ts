@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Ref } from "effect"
 import type { SavedView, Value } from "../../../domain/Record.ts"
 import { addDays, epochDay } from "../../../dates/DateMath.ts"
 import { sampleClock, sampleNow, timeZone } from "../../shared/clock.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Company,
 	type CompanyDetail,
@@ -40,15 +40,15 @@ export const CrmFixture: Context.Reference<"sample" | "worst" | "empty"> = Conte
 })
 
 export class Crm extends Context.Service<Crm, {
-	readonly deals: Effect.Effect<ReadonlyArray<Deal>>
-	readonly deal: (id: string) => Effect.Effect<DealDetail, CrmNotFound>
-	readonly companies: Effect.Effect<ReadonlyArray<Company>>
-	readonly company: (id: string) => Effect.Effect<CompanyDetail, CrmNotFound>
-	readonly people: Effect.Effect<ReadonlyArray<Person>>
-	readonly person: (id: string) => Effect.Effect<PersonDetail, CrmNotFound>
+	readonly deals: Effect.Effect<ReadonlyArray<Deal>, Unreachable>
+	readonly deal: (id: string) => Effect.Effect<DealDetail, CrmNotFound | Unreachable>
+	readonly companies: Effect.Effect<ReadonlyArray<Company>, Unreachable>
+	readonly company: (id: string) => Effect.Effect<CompanyDetail, CrmNotFound | Unreachable>
+	readonly people: Effect.Effect<ReadonlyArray<Person>, Unreachable>
+	readonly person: (id: string) => Effect.Effect<PersonDetail, CrmNotFound | Unreachable>
 	/** every email logged, newest first */
-	readonly emails: Effect.Effect<ReadonlyArray<Touch>>
-	readonly tasks: Effect.Effect<ReadonlyArray<Task>>
+	readonly emails: Effect.Effect<ReadonlyArray<Touch>, Unreachable>
+	readonly tasks: Effect.Effect<ReadonlyArray<Task>, Unreachable>
 	/** changes one field of a deal, company or person */
 	readonly update: (edit: CrmEdit) => Effect.Effect<void, CrmRefused | CrmNotFound>
 	readonly createDeal: (deal: NewDeal) => Effect.Effect<Deal, CrmRefused>
@@ -57,7 +57,7 @@ export class Crm extends Context.Service<Crm, {
 	readonly setTaskDone: (id: string, done: boolean) => Effect.Effect<void, CrmNotFound>
 	/** adds people, and companies for names it doesn't know; an email already on file is skipped */
 	readonly importPeople: (rows: ReadonlyArray<ImportRow>) => Effect.Effect<ImportResult, CrmRefused>
-	readonly views: Effect.Effect<ReadonlyArray<SavedView>>
+	readonly views: Effect.Effect<ReadonlyArray<SavedView>, Unreachable>
 	readonly saveView: (draft: ViewDraft) => Effect.Effect<SavedView>
 	readonly deleteView: (id: string) => Effect.Effect<void>
 }>()("crm/Crm") {
@@ -140,8 +140,8 @@ export class Crm extends Context.Service<Crm, {
 			yield* Ref.update(state, (s) => ({ ...s, deals: s.deals.map((d) => (d.id === deal.id ? changed : d)) }))
 		})
 		return Crm.of({
-			deals: roundTrip(Effect.map(get, (s) => s.deals)),
-			deal: (id) => roundTrip(Effect.gen(function* () {
+			deals: read(Effect.map(get, (s) => s.deals)),
+			deal: (id) => read(Effect.gen(function* () {
 				const deal = yield* findDeal(id)
 				const s = yield* get
 				return {
@@ -152,8 +152,8 @@ export class Crm extends Context.Service<Crm, {
 					tasks: s.tasks.filter((t) => t.deal === id),
 				}
 			})),
-			companies: roundTrip(Effect.map(get, (s) => s.companies)),
-			company: (id) => roundTrip(Effect.gen(function* () {
+			companies: read(Effect.map(get, (s) => s.companies)),
+			company: (id) => read(Effect.gen(function* () {
 				const s = yield* get
 				const company = s.companies.find((c) => c.id === id)
 				if (company === undefined) return yield* new CrmNotFound({ kind: "company", id })
@@ -164,8 +164,8 @@ export class Crm extends Context.Service<Crm, {
 					touches: touchesOf(s, (t) => t.company === id),
 				}
 			})),
-			people: roundTrip(Effect.map(get, (s) => s.people)),
-			person: (id) => roundTrip(Effect.gen(function* () {
+			people: read(Effect.map(get, (s) => s.people)),
+			person: (id) => read(Effect.gen(function* () {
 				const s = yield* get
 				const person = s.people.find((p) => p.id === id)
 				if (person === undefined) return yield* new CrmNotFound({ kind: "person", id })
@@ -177,8 +177,8 @@ export class Crm extends Context.Service<Crm, {
 					tasks: s.tasks.filter((t) => t.person === id),
 				}
 			})),
-			emails: roundTrip(Effect.map(get, (s) => s.touches.filter((t) => t.kind === "email"))),
-			tasks: roundTrip(Effect.map(get, (s) => s.tasks)),
+			emails: read(Effect.map(get, (s) => s.touches.filter((t) => t.kind === "email"))),
+			tasks: read(Effect.map(get, (s) => s.tasks)),
 			update: ({ kind, id, key, value }) => roundTrip(Effect.gen(function* () {
 				if (kind === "deal") return yield* updateDeal(yield* findDeal(id), key, value)
 				const s = yield* get
@@ -285,7 +285,7 @@ export class Crm extends Context.Service<Crm, {
 				}
 				return { created, companies, duplicates }
 			})),
-			views: roundTrip(Effect.map(get, (s) => s.views)),
+			views: read(Effect.map(get, (s) => s.views)),
 			saveView: ({ id, label, view }) => roundTrip(Effect.gen(function* () {
 				const all = (yield* get).views
 				const existing = id === null ? undefined : all.find((v) => v.id === id)

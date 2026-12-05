@@ -8,6 +8,7 @@ import { Avatar } from "../../Avatar.ts"
 import { Spoken } from "../../Spoken.ts"
 import { addDays, DateRange } from "../../dates/DateMath.ts"
 import { HelpButton, StatusAction, StatusBar, StatusItem } from "../../AppShell.ts"
+import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { closeTab, moveTab, TabStrip } from "../../TabStrip.ts"
@@ -33,6 +34,7 @@ import { SearchPage } from "./pages/search/SearchPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { ListCustomers } from "./queries/ListCustomers.ts"
 import { ListNotices } from "./queries/ListNotices.ts"
+import { ReloadDashboard } from "./queries/ReloadDashboard.ts"
 import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
 import { pageKeys } from "../../PageKeys.ts"
@@ -69,6 +71,7 @@ export const DashboardMessage = UiSchema.TaggedEnum({
 	CompletedSync: { at: Schema.String },
 	/** `g` then a letter, or an agent: open a screen by name */
 	RequestedOpenScreen: { screen: Screen },
+	ClickedRetry: {},
 })
 type DashboardMessage = typeof DashboardMessage.Type
 
@@ -221,6 +224,7 @@ export const DashboardNoDeps = Html.component({
 		ClickedSync: ($) => $.run(SyncNow.make()),
 		CompletedSync: ($, { at }) => $.evolve({ syncedAt: at, now: at }),
 		RequestedOpenScreen: ($, { screen }) => $.run(push(screens[screen])),
+		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
 		const { route, now } = model
@@ -254,13 +258,17 @@ export const DashboardNoDeps = Html.component({
 			({ id, label, href: DashboardRoute.print(target), icon, ...extra })
 		const sidebar = h.div.attrs(sx(styles.sidebar)).children(
 			h.p.attrs({ id: "sidebar-count", ...sx(styles.count) }).children(
-				AsyncResult.isSuccess(h.queries.customers) ? `${count(shown.length, "account")}${model.list === "all" ? "" : `, ${lists[model.list].toLowerCase()}`}` : "Loading accounts…",
+				AsyncResult.isSuccess(h.queries.customers) ? `${count(shown.length, "account")}${model.list === "all" ? "" : `, ${lists[model.list].toLowerCase()}`}`
+					: AsyncResult.isFailure(h.queries.customers) ? "Accounts" : "Loading accounts…",
 			),
-			!AsyncResult.isSuccess(h.queries.customers)
-				? SkeletonList(h, { label: "Loading accounts", shape: "rows", count: 8 })
-				: shown.length === 0
-					? EmptyState(h, { title: "No accounts here", hint: "Pick another list above." })
-					: h.ul.attrs({ "aria-labelledby": "sidebar-count", ...sx(styles.list) }).children(shown.map((c) => h.li.key(c.id).children(
+			QueryView(h, h.queries.customers, {
+				label: "Loading accounts",
+				loading: () => SkeletonList(h, { label: "Loading accounts", shape: "rows", count: 8 }),
+				isEmpty: () => shown.length === 0,
+				empty: () => EmptyState(h, { title: "No accounts here", hint: "Pick another list above." }),
+				copy: { Unreachable: "Couldn’t load accounts." },
+				retry: DashboardMessage.ClickedRetry(),
+				ready: () => h.ul.attrs({ "aria-labelledby": "sidebar-count", ...sx(styles.list) }).children(shown.map((c) => h.li.key(c.id).children(
 						h.button.attrs({ type: "button", "aria-current": c.id === model.selected ? "true" : undefined, ...sx(styles.row, c.id === model.selected && styles.rowCurrent) })
 							.on("click", DashboardMessage.SelectedCustomer({ id: c.id }))
 							.children(
@@ -272,6 +280,7 @@ export const DashboardNoDeps = Html.component({
 								atRisk(c) && h.span.attrs({ role: "img", "aria-label": "At risk", title: "At risk", ...sx(styles.risk) }),
 							),
 					))),
+			}),
 		)
 		const risky = customers.filter(atRisk).length
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
@@ -340,7 +349,7 @@ export const DashboardNoDeps = Html.component({
 						StatusAction(h, { label: "Sync now", title: "Fetch every account and notification again" }).on("click", DashboardMessage.ClickedSync()),
 					),
 					end: h.span.attrs(sx(styles.statusBits)).children(
-						StatusItem(h, { label: `${count(customers.length, "account")} · ${risky} at risk` }),
+						AsyncResult.isSuccess(h.queries.customers) && StatusItem(h, { label: `${count(customers.length, "account")} · ${risky} at risk` }),
 						HelpButton(h, { label: "⌘/ Shortcuts" }),
 					),
 				}),

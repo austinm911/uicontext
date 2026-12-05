@@ -12,6 +12,7 @@ import { type Item, type SavedView, Value, View } from "../../../../domain/Recor
 import { Input } from "../../../../FormControls.ts"
 import { filterItems, ViewToolbar } from "../../../../Filter.ts"
 import { Edit } from "../../../../Property.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { Table } from "../../../../Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
@@ -24,6 +25,7 @@ import { type Company, CrmTag, type Deal, dealFields, dealItem, me, NewDeal, sta
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CrmRoute, dealHref, dealsViewRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { only } from "../../../../Emit.ts"
@@ -53,6 +55,7 @@ export const DealsPageMessage = UiSchema.TaggedEnum({
 	SucceededCreateDeal: { id: Schema.String, name: Schema.String },
 	FailedCreateDeal: { reason: Schema.String },
 	ClickedExport: {},
+	ClickedRetry: {},
 })
 
 export class UpdateDeal extends Command.Service<UpdateDeal>()("crm/UpdateDeal", {
@@ -201,6 +204,7 @@ export const DealsPageNoDeps = Html.component({
 			]))
 			return $.run(DownloadDeals.make({ name: `deals-${label.toLowerCase().replace(/[^a-z0-9]+/gu, "-")}.csv`, csv }))
 		},
+		ClickedRetry: ($) => $.run(ReloadCrm.make()),
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
@@ -215,6 +219,23 @@ export const DealsPageNoDeps = Html.component({
 		const total = shown.reduce((s, i) => s + ((i.values["amount"] as number | null) ?? 0), 0)
 		const weightedTotal = shown.reduce((s, i) => s + ((i.values["weighted"] as number | null) ?? 0), 0)
 		const creating = model.creating
+		const table = () => Table(h, {
+			key: `deals:${saved?.id ?? "unsaved"}`,
+			props: {
+				label: "Deals", agentId: "crm-deals-table", records, fields, view: view ?? {}, outcomes: model.outcomes,
+				title: { label: "Deal", width: 260, editable: true }, openable: true, resizable: true, hideable: true, create: "New deal", rowHeight: 40,
+				shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }], loading, locale: "en-US",
+				empty: model.query !== "" || model.range !== null
+					? { title: "No deals match", hint: "Clear the search or the close dates." }
+					: { title: "No deals in this view", hint: "Change the filter, or add a deal." },
+			},
+			onEmit: only({
+				RequestedEdit: (e) => DealsPageMessage.RequestedEdit(e),
+				RequestedOpen: ({ item }) => DealsPageMessage.RequestedOpen({ item }),
+				RequestedCreate: () => DealsPageMessage.RequestedNewDeal(),
+				RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
+			}),
+		})
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: CrmRoute.print(CrmRoute.Deals()) }, { label }],
@@ -254,25 +275,15 @@ export const DealsPageNoDeps = Html.component({
 					weightedTotal > 0 && h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(weightedTotal)), " weighted"),
 				),
 			),
-			h.div.attrs(sx(styles.stage)).children(view === undefined && !loading
-				? h.p.attrs(sx(frame.hint)).children("This view doesn’t exist. Pick another in the sidebar.")
-				: Table(h, {
-					key: `deals:${saved?.id ?? "unsaved"}`,
-					props: {
-						label: "Deals", agentId: "crm-deals-table", records, fields, view: view ?? {}, outcomes: model.outcomes,
-						title: { label: "Deal", width: 260, editable: true }, openable: true, resizable: true, hideable: true, create: "New deal", rowHeight: 40,
-						shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }], loading, locale: "en-US",
-						empty: model.query !== "" || model.range !== null
-							? { title: "No deals match", hint: "Clear the search or the close dates." }
-							: { title: "No deals in this view", hint: "Change the filter, or add a deal." },
-					},
-					onEmit: only({
-						RequestedEdit: (e) => DealsPageMessage.RequestedEdit(e),
-						RequestedOpen: ({ item }) => DealsPageMessage.RequestedOpen({ item }),
-						RequestedCreate: () => DealsPageMessage.RequestedNewDeal(),
-						RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
-					}),
-				})),
+			h.div.attrs(sx(styles.stage)).children(QueryView(h, AsyncResult.all({ deals: h.queries.deals, views: h.queries.views }), {
+				label: "Loading deals",
+				loading: () => table(),
+				copy: { Unreachable: "Couldn’t load deals." },
+				retry: DealsPageMessage.ClickedRetry(),
+				ready: () => view === undefined
+					? h.p.attrs(sx(frame.hint)).children("This view doesn’t exist. Pick another in the sidebar.")
+					: table(),
+			})),
 			creating !== null && NewDealDialog(h, {
 				key: `new-deal:${creating.key}`,
 				props: { stage: "lead", companies: companies.map((c) => ({ id: c.id, name: c.name })), closeDate: addDays(today, 30), today, owner: me.id, error: creating.error, busy: creating.busy },

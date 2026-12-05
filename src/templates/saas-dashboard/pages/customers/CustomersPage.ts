@@ -7,6 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { View } from "../../../../domain/Record.ts"
 import type { Item, Property } from "../../../../domain/Record.ts"
 import { Input } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { Table } from "../../../../Table.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
@@ -15,6 +16,7 @@ import { frame } from "../../../../AppFrame.ts"
 import { count } from "../../components/format.ts"
 import { atRisk, type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { only } from "../../../../Emit.ts"
@@ -34,6 +36,7 @@ const CustomersPageMessage = UiSchema.TaggedEnum({
 	PickedShow: { show: Schema.String },
 	RequestedViewTable: { view: View },
 	RequestedOpenTable: { item: Schema.String },
+	ClickedRetry: {},
 })
 
 const CustomersModel = Schema.Struct({ query: Schema.String, show: Show, view: Schema.NullOr(View) })
@@ -101,11 +104,26 @@ export const CustomersPageNoDeps = Html.component({
 		PickedShow: ($, { show }) => $.evolve({ show: Schema.is(Show)(show) ? show : "all" }),
 		RequestedViewTable: ($, { view }) => $.evolve({ view }),
 		RequestedOpenTable: ($, { item }) => $.emit(CustomersPageEvents.RequestedSelect({ id: item })),
+		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.customers
 		const all = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Customer>)
 		const shown = all.filter((c) => matches(c, model.query) && (model.show === "all" || (model.show === "risk" ? atRisk(c) : c.status === "trial")))
+		const table = () => Table(h, {
+			props: {
+				label: "Accounts", agentId: "dashboard-customers-table", records: shown.map(customerItem), fields: customerFields,
+				view: model.view ?? { sort: [{ key: "mrr", direction: "desc" }] },
+				title: { label: "Account", width: 240 }, openable: true, resizable: true, hideable: true, selectable: false, rowHeight: 40,
+				loading: !AsyncResult.isSuccess(result), locale: "en-US",
+				empty: model.query !== "" ? { title: "No accounts match", hint: "Try a name, a domain or a contact’s email." } : { title: "No accounts here", hint: "Show all accounts instead." },
+				notice: model.query === "" && model.show === "all" ? null : `${count(shown.length, "account")} shown`,
+			},
+			onEmit: only({
+				RequestedOpen: ({ item }) => CustomersPageMessage.RequestedOpenTable({ item }),
+				RequestedView: ({ view }) => CustomersPageMessage.RequestedViewTable({ view }),
+			}),
+		})
 		return h.div.attrs(sx(frame.page)).children(
 			h.div.attrs(sx(styles.tools)).children(
 				Input(h, { style: [frame.control, styles.search] }).attrs({ type: "search", "aria-label": "Search accounts", placeholder: "Search accounts…" })
@@ -114,19 +132,12 @@ export const CustomersPageNoDeps = Html.component({
 					options: [{ value: "all", label: `All ${all.length}` }, { value: "risk", label: `At risk ${all.filter(atRisk).length}` }, { value: "trial", label: `Trials ${all.filter((c) => c.status === "trial").length}` }],
 					onChange: (show) => CustomersPageMessage.PickedShow({ show }) }),
 			),
-			h.div.attrs(sx(styles.grid)).children(Table(h, {
-				props: {
-					label: "Accounts", agentId: "dashboard-customers-table", records: shown.map(customerItem), fields: customerFields,
-					view: model.view ?? { sort: [{ key: "mrr", direction: "desc" }] },
-					title: { label: "Account", width: 240 }, openable: true, resizable: true, hideable: true, selectable: false, rowHeight: 40,
-					loading: !AsyncResult.isSuccess(result), locale: "en-US",
-					empty: model.query !== "" ? { title: "No accounts match", hint: "Try a name, a domain or a contact’s email." } : { title: "No accounts here", hint: "Show all accounts instead." },
-					notice: model.query === "" && model.show === "all" ? null : `${count(shown.length, "account")} shown`,
-				},
-				onEmit: only({
-					RequestedOpen: ({ item }) => CustomersPageMessage.RequestedOpenTable({ item }),
-					RequestedView: ({ view }) => CustomersPageMessage.RequestedViewTable({ view }),
-				}),
+			h.div.attrs(sx(styles.grid)).children(QueryView(h, result, {
+				label: "Loading accounts",
+				loading: () => table(),
+				copy: { Unreachable: "Couldn’t load accounts." },
+				retry: CustomersPageMessage.ClickedRetry(),
+				ready: () => table(),
 			})),
 		)
 	},

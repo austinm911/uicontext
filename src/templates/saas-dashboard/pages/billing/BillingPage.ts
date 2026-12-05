@@ -7,7 +7,9 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Billing } from "../../../../blocks/saas/Billing.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Select } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
+import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
@@ -15,6 +17,7 @@ import { frame } from "../../../../AppFrame.ts"
 import { type Customer, CustomersTag } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
 
 // `/billing`, the Billing tab: an account's plan, usage, card and invoices, as they see it on their
@@ -28,6 +31,7 @@ const BillingPageMessage = UiSchema.TaggedEnum({
 	RequestedElsewhere: { what: Schema.String },
 	SucceededSetCancelled: { request: Schema.String, cancelled: Schema.Boolean },
 	FailedSetCancelled: { request: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 /** Sets an account to cancel at the period's end, or keeps it. */
@@ -104,6 +108,7 @@ export const BillingPageNoDeps = Html.component({
 		SucceededSetCancelled: ($, { request, cancelled }) => $.evolve({ outcome: accepted(request) })
 			.send(ToastProvider, showToast({ id: request, title: cancelled ? "Set to cancel at the period’s end" : "Plan kept", variant: "success" })),
 		FailedSetCancelled: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
 		const list = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
@@ -117,24 +122,31 @@ export const BillingPageNoDeps = Html.component({
 						list.map((c) => h.option.key(c.id).attrs({ value: c.id, selected: c.id === id ? "" : undefined }).children(c.name)),
 					),
 				),
-				AsyncResult.isSuccess(detail)
-					? Billing(h, {
-						key: `billing:${detail.value.customer.id}`,
-						props: {
-							currency: "USD", plan: detail.value.plan, card: detail.value.card, billingEmail: detail.value.customer.contact.email, invoices: detail.value.invoices,
-							usage: [{ id: "seats", label: "Seats", used: detail.value.customer.seatsUsed, limit: detail.value.customer.seats, unit: "seats" }],
-							...(detail.value.customer.trialEnds === undefined ? {} : { firstInvoice: detail.value.plan.renews }),
-							outcome: model.outcome, locale: "en-US",
-						},
-						onEmit: {
-							RequestedChangePlan: () => BillingPageMessage.RequestedElsewhere({ what: "Changing plans" }),
-							RequestedCancel: () => BillingPageMessage.RequestedCancelBilling(),
-							RequestedResume: () => BillingPageMessage.RequestedResumeBilling(),
-							RequestedUpdateCard: () => BillingPageMessage.RequestedElsewhere({ what: "Updating the card" }),
-							RequestedEditEmail: () => BillingPageMessage.RequestedElsewhere({ what: "Changing the billing email" }),
-						},
-					})
-					: SkeletonList(h, { label: "Loading billing", shape: "block" }),
+				// no account to show once the list is in: say so, rather than wait for a detail never asked for
+				id === null && AsyncResult.isSuccess(h.queries.customers)
+					? EmptyState(h, { heading: "h2", title: "No accounts yet", hint: "Billing shows here once you have an account." })
+					: QueryView(h, AsyncResult.all({ customers: h.queries.customers, detail }), {
+						label: "Loading billing",
+						loading: () => SkeletonList(h, { label: "Loading billing", shape: "block" }),
+						copy: { Unreachable: "Couldn’t load billing.", DashboardNotFound: "That account isn’t there anymore." },
+						retry: BillingPageMessage.ClickedRetry(),
+						ready: ({ detail: account }) => Billing(h, {
+							key: `billing:${account.customer.id}`,
+							props: {
+								currency: "USD", plan: account.plan, card: account.card, billingEmail: account.customer.contact.email, invoices: account.invoices,
+								usage: [{ id: "seats", label: "Seats", used: account.customer.seatsUsed, limit: account.customer.seats, unit: "seats" }],
+								...(account.customer.trialEnds === undefined ? {} : { firstInvoice: account.plan.renews }),
+								outcome: model.outcome, locale: "en-US",
+							},
+							onEmit: {
+								RequestedChangePlan: () => BillingPageMessage.RequestedElsewhere({ what: "Changing plans" }),
+								RequestedCancel: () => BillingPageMessage.RequestedCancelBilling(),
+								RequestedResume: () => BillingPageMessage.RequestedResumeBilling(),
+								RequestedUpdateCard: () => BillingPageMessage.RequestedElsewhere({ what: "Updating the card" }),
+								RequestedEditEmail: () => BillingPageMessage.RequestedElsewhere({ what: "Changing the billing email" }),
+							},
+						}),
+					}),
 			)),
 		)
 	},

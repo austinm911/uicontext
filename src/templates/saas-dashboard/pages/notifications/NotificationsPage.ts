@@ -7,6 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { dayLabel, shortTime } from "../../../../blocks/saas/NotificationCenter.ts"
 import { Button } from "../../../../Button.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
@@ -16,6 +17,7 @@ import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { company, type Notice, NoticesTag } from "../../domain/Dashboard.ts"
 import { ListNotices } from "../../queries/ListNotices.ts"
+import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute, settingsHref } from "../../routes.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
 
@@ -27,6 +29,7 @@ const NotificationsPageMessage = UiSchema.TaggedEnum({
 	ClickedNotice: { id: Schema.String },
 	ClickedDot: { id: Schema.String, read: Schema.Boolean },
 	ClickedMarkAll: {},
+	ClickedRetry: {},
 })
 
 /** Marks notices read or unread. */
@@ -94,6 +97,7 @@ export const NotificationsPageNoDeps = Html.component({
 			const unread = AsyncResult.getOrElse($.queries.notices, () => [] as ReadonlyArray<Notice>).filter((n) => !n.read).map((n) => n.id)
 			return unread.length === 0 ? $.model : $.run(MarkRead.make({ ids: unread, read: true }))
 		},
+		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
 		const { now } = h.props
@@ -118,25 +122,29 @@ export const NotificationsPageNoDeps = Html.component({
 						onChange: (filter) => NotificationsPageMessage.PickedFilter({ filter }) }),
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ disabled: unread === 0 ? "" : undefined }).on("click", NotificationsPageMessage.ClickedMarkAll()).children("Mark all read"),
 				),
-				!AsyncResult.isSuccess(result)
-					? SkeletonList(h, { label: "Loading notifications", shape: "rows", count: 5 })
-					: shown.length === 0
-						? EmptyState(h, { title: model.filter === "unread" ? "You’re all caught up" : model.filter === "mentions" ? "No mentions yet" : "Nothing yet",
-							hint: model.filter === "all" ? "Payments, mentions and account changes show here." : "Show all to see earlier notifications." })
-						: [...days.entries()].map(([label, items]) => h.section.key(label).attrs({ "aria-label": label, ...sx(styles.day) }).children(
-							h.h2.attrs(sx(styles.dayLabel)).children(label),
-							h.ul.attrs(sx(styles.list)).children(items.map((n) => h.li.key(n.id).attrs(sx(styles.row, !n.read && styles.unread)).children(
-								Avatar(h, { id: n.actor.id, name: n.actor.name, size: "sm", decorative: true }),
-								h.a.attrs({ href: n.href, ...sx(styles.link) }).on("click", NotificationsPageMessage.ClickedNotice({ id: n.id })).children(
-									h.span.attrs(sx(styles.what)).children(h.span.attrs(sx(styles.strong)).children(n.actor.name), ` ${n.action} `, h.span.attrs(sx(styles.strong)).children(n.target)),
-									n.excerpt !== undefined && h.span.attrs(sx(styles.excerpt)).children(`“${n.excerpt}”`),
-									h.time.attrs({ datetime: n.at, ...sx(styles.time) }).children(shortTime(n.at, now, { timeZone, locale: "en-US" })),
-								),
-								h.button.attrs({ type: "button", "aria-label": n.read ? "Mark unread" : "Mark read", title: n.read ? "Mark unread" : "Mark read", ...sx(styles.dot) })
-									.on("click", NotificationsPageMessage.ClickedDot({ id: n.id, read: !n.read }))
-									.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dotMark, !n.read && styles.dotOn) })),
-							))),
-						)),
+				QueryView(h, result, {
+					label: "Loading notifications",
+					loading: () => SkeletonList(h, { label: "Loading notifications", shape: "rows", count: 5 }),
+					isEmpty: () => shown.length === 0,
+					empty: () => EmptyState(h, { title: model.filter === "unread" ? "You’re all caught up" : model.filter === "mentions" ? "No mentions yet" : "Nothing yet",
+						hint: model.filter === "all" ? "Payments, mentions and account changes show here." : "Show all to see earlier notifications." }),
+					copy: { Unreachable: "Couldn’t load notifications." },
+					retry: NotificationsPageMessage.ClickedRetry(),
+					ready: () => [...days.entries()].map(([label, items]) => h.section.key(label).attrs({ "aria-label": label, ...sx(styles.day) }).children(
+						h.h2.attrs(sx(styles.dayLabel)).children(label),
+						h.ul.attrs(sx(styles.list)).children(items.map((n) => h.li.key(n.id).attrs(sx(styles.row, !n.read && styles.unread)).children(
+							Avatar(h, { id: n.actor.id, name: n.actor.name, size: "sm", decorative: true }),
+							h.a.attrs({ href: n.href, ...sx(styles.link) }).on("click", NotificationsPageMessage.ClickedNotice({ id: n.id })).children(
+								h.span.attrs(sx(styles.what)).children(h.span.attrs(sx(styles.strong)).children(n.actor.name), ` ${n.action} `, h.span.attrs(sx(styles.strong)).children(n.target)),
+								n.excerpt !== undefined && h.span.attrs(sx(styles.excerpt)).children(`“${n.excerpt}”`),
+								h.time.attrs({ datetime: n.at, ...sx(styles.time) }).children(shortTime(n.at, now, { timeZone, locale: "en-US" })),
+							),
+							h.button.attrs({ type: "button", "aria-label": n.read ? "Mark unread" : "Mark read", title: n.read ? "Mark unread" : "Mark read", ...sx(styles.dot) })
+								.on("click", NotificationsPageMessage.ClickedDot({ id: n.id, read: !n.read }))
+								.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dotMark, !n.read && styles.dotOn) })),
+						))),
+					)),
+				}),
 			)),
 		)
 	},
