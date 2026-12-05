@@ -14,6 +14,7 @@ import { fromLocalInput, timeProblem, toLocalInput, whenLabel } from "../../doma
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
+import { RowMenu } from "../../../shared/RowMenu.ts"
 
 // `/scheduled`: the reader's messages waiting to send, soonest first. Each can be edited (its text
 // and time), sent now, or cancelled. A cancel can be undone while the note shows.
@@ -164,7 +165,7 @@ export const ScheduledPageNoDeps = Html.component({
 						h.div.attrs(sx(styles.actions)).children(
 							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Edit the message to ${where}` }).on("click", ScheduledPageMessage.ClickedEdit({ id: x.id })).children("Edit"),
 							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Send the message to ${where} now` }).on("click", ScheduledPageMessage.ClickedSendNow({ id: x.id })).children("Send now"),
-							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attrs({ "aria-label": `Cancel the message to ${where}` }).on("click", ScheduledPageMessage.ClickedCancelMessage({ id: x.id })).children("Cancel"),
+							RowMenu(h, { key: `menu-${x.id}`, label: `More for the message to ${where}`, items: [{ value: "cancel", label: "Don’t send", tone: "danger" }], picked: () => ScheduledPageMessage.ClickedCancelMessage({ id: x.id }) }),
 						),
 						h.div.attrs(sx(styles.body)).children(Prose(h, x.body)),
 					)

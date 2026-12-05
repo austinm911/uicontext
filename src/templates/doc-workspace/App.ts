@@ -103,7 +103,8 @@ const styles = stylex.create({
 	label: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	kbd: { flexShrink: 0, display: { default: "inline-flex", "@media (pointer: coarse)": "none" } },
 	count: { flexShrink: 0, minWidth: 18, paddingInline: space.xs, borderRadius: corner.pill, textAlign: "center",
-		color: color.accentFg, backgroundColor: color.danger, fontSize: font.xs, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+		color: color.faint, fontSize: font.xs, fontWeight: 500, fontVariantNumeric: "tabular-nums" },
+	mention: { color: color.accentFg, backgroundColor: color.danger, fontWeight: 600 },
 	ask: { color: { default: color.agent, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.agent } } },
 })
 
@@ -148,7 +149,9 @@ export const DocWorkspaceNoDeps = Html.component({
 		RequestedCloseAsk: ($) => $.evolve({ askOpen: false }),
 	},
 	view: (h, { route, now, searchOpen, askOpen, ask }) => {
-		const inbox = AsyncResult.isSuccess(h.queries.inbox) ? h.queries.inbox.value.length : 0
+		const waiting = AsyncResult.isSuccess(h.queries.inbox) ? h.queries.inbox.value : []
+		const inbox = waiting.length
+		const mentions = waiting.filter((item) => item.kind === "mention").length
 		const current = route._tag === "Page" ? route.params.id : route._tag === "Home" ? homePage : null
 		const pageId = route._tag === "Page" ? route.params.id : route._tag === "Home" ? homePage : null
 		const askHere = route._tag === "Ask"
@@ -183,7 +186,10 @@ export const DocWorkspaceNoDeps = Html.component({
 							.on("click", DocWorkspaceMessage.ClickedAsk()).children(TemplateIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
 						link("home", homeHref(), route._tag === "Home").children(TemplateIcon(h, "doc", 16), label("Home")),
 						link("inbox", inboxHref(), route._tag === "Inbox").children(TemplateIcon(h, "inbox", 16), label("Inbox"),
-							inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
+							// red asks for you by name: only a mention gets it; the rest is a quiet number
+							mentions > 0
+								? h.span.attrs({ "aria-label": `${inbox} waiting, ${mentions} ${mentions === 1 ? "mention" : "mentions"}`, ...sx(styles.count, styles.mention) }).children(String(mentions))
+								: inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
 					),
 					PagesSidebar(h, { key: "tree", props: { current } }),
 				],

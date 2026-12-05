@@ -17,7 +17,7 @@ import { parseCsv } from "../../components/csv.ts"
 import { count } from "../../components/format.ts"
 import { CrmTag, type ImportRow } from "../../domain/Crm.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { CrmRoute } from "../../routes.ts"
+import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 
@@ -311,7 +311,7 @@ export const ImportPageNoDeps = Html.component({
 			}
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "People", href: CrmRoute.print(CrmRoute.People()) }, { label: "Import" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "People", href: CrmRoute.print(CrmRoute.People()) }, { label: "Import" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.children(
 					h.h1.attrs(sx(styles.title)).children("Import contacts"),

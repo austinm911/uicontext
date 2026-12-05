@@ -19,7 +19,7 @@ import { CrmTag, me, type Task, teammateName } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
 import { ListTasks } from "../../queries/ListTasks.ts"
-import { CrmRoute, dealHref, personHref } from "../../routes.ts"
+import { CrmRoute, dealHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 
 // `/tasks`: what to do today. Overdue first, then today, then the week ahead; each task links to
@@ -171,7 +171,7 @@ export const TasksPageNoDeps = Html.component({
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Tasks" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Tasks" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(

@@ -581,10 +581,9 @@ const styles = stylex.create({
 		height: 20,
 		boxSizing: "border-box",
 		borderRadius: corner.pill,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.panel,
+		// a quiet fill, no outline: a row of labels reads as text, not as a row of buttons; a tint of the
+		// ink, so it shows on a hovered or selected row too
+		backgroundColor: `color-mix(in srgb, ${color.fg} 6%, transparent)`,
 		fontSize: font.xs,
 		fontWeight: 500,
 		color: color.fg,
@@ -648,10 +647,9 @@ const styles = stylex.create({
 		boxSizing: "border-box",
 		paddingInline: space.sm,
 		borderRadius: corner.pill,
-		borderWidth: stroke.hairline,
-		borderStyle: "solid",
-		borderColor: color.line,
-		backgroundColor: color.panel,
+		// a quiet fill, no outline: a row of labels reads as text, not as a row of buttons; a tint of the
+		// ink, so it shows on a hovered or selected row too
+		backgroundColor: `color-mix(in srgb, ${color.fg} 6%, transparent)`,
 		fontSize: font.xs,
 		fontWeight: 500,
 		color: color.fg,

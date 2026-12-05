@@ -38,7 +38,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetTicket } from "../../queries/GetTicket.ts"
 import { ListArticles } from "../../queries/ListArticles.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { articleHref, customerHref, HelpdeskRoute, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
+import { articleHref, customerHref, HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { ownKeys, pageKeys } from "../../../../kit/PageKeys.ts"
@@ -464,7 +464,7 @@ export const TicketPageNoDeps = Html.component({
 		const ticket = AsyncResult.isSuccess(result) ? result.value.ticket : undefined
 		const closed = ticket !== undefined && (ticket.status === "solved" || ticket.mergedInto !== null)
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 1000 }).pipe(Mount.map((wide) => TicketPageMessage.Resized({ wide })))).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [
 					{ label: "Queue", href: HelpdeskRoute.print(HelpdeskRoute.Queue()) },
 					...(viewLabel === null || view === null ? [] : [{ label: viewLabel, href: HelpdeskRoute.print(viewRoute(view)) }]),

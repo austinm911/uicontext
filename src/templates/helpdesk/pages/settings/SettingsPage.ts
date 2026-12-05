@@ -20,8 +20,9 @@ import { frame, PageBar } from "../../../shared/Frame.ts"
 import { HelpdeskTag, knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { HelpdeskRoute } from "../../routes.ts"
+import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive, SettingsChange } from "../../services/Helpdesk.ts"
+import { RowMenu } from "../../../shared/RowMenu.ts"
 
 // `/settings` and `/settings/:tab`: the SLA targets each priority runs against, the macros agents
 // reply with, the team, and the channels customers write in on. Each tab is a block or a plain form;
@@ -235,7 +236,7 @@ export const SettingsPageNoDeps = Html.component({
 			}
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Settings" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
@@ -298,7 +299,7 @@ const MacroPanel = (h: H, s: Settings, model: SettingsPageModel, tags: ReadonlyA
 					),
 					h.div.attrs(sx(styles.macroActions)).children(
 						Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Edit ${m.name}` }).on("click", SettingsPageMessage.OpenedMacro({ id: m.id })).children("Edit"),
-						Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attrs({ "aria-label": `Delete ${m.name}` }).on("click", SettingsPageMessage.RequestedDeleteMacro({ id: m.id })).children("Delete"),
+						RowMenu(h, { key: `menu-${m.id}`, label: `More for ${m.name}`, items: [{ value: "delete", label: "Delete", tone: "danger" }], picked: () => SettingsPageMessage.RequestedDeleteMacro({ id: m.id }) }),
 					),
 				)))],
 		}),

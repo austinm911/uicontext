@@ -30,3 +30,6 @@ export const threadRoute = (box: string, id: string, query: string | null): Mail
 		: MailRoute.Thread({ params: { box, id } })
 export const listRoute = (box: string, query: string | null): MailRoute => (query !== null ? MailRoute.Search({ search: { q: query } }) : boxRoute(box))
 export const href = (route: MailRoute) => MailRoute.print(route)
+
+/** the sidebar's id: each page's header row draws its button on a phone */
+export const SIDEBAR = "email-sidebar"

@@ -26,7 +26,7 @@ import { agentName, knownTags, me, queueOrder, QueueView, queueViews, team, type
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { HelpdeskRoute, ticketHref, ticketRoute } from "../../routes.ts"
+import { HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 import { pageKeys } from "../../../../kit/PageKeys.ts"
 
@@ -132,7 +132,8 @@ const styles = stylex.create({
 	sort: { width: "8.5rem", flexShrink: 0 },
 	sortWrap: { display: { default: "block", "@container (max-width: 640px)": "none" } },
 	loading: { padding: space.xl },
-	footer: { flexShrink: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm,
+	// keys mean nothing to a finger: a touch screen gets no shortcuts footer
+	footer: { display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" }, flexShrink: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm,
 		display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" } },
 	summary: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: 40, paddingInline: space.xl, cursor: "pointer",
@@ -295,7 +296,7 @@ export const QueuePageNoDeps = Html.component({
 			})
 		}
 		return h.div.attrs(sx(frame.page)).onMount(TrackWidth({ at: 600 }).pipe(Mount.map((wide) => QueuePageMessage.Resized({ compact: !wide })))).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Queue", href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }, { label: label.label }],
 				actions: [h.div.attrs(sx(styles.tools)).children(
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ id: "queue-search", type: "search", "aria-label": `Search ${label.label}`, "aria-keyshortcuts": "/", placeholder: "Search tickets…", autocomplete: "off" })

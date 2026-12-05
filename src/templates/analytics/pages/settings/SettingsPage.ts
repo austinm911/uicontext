@@ -15,7 +15,7 @@ import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
 import { me, project, SettingsTag } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { AnalyticsRoute } from "../../routes.ts"
+import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
 import { Analytics, AnalyticsLive } from "../../services/Analytics.ts"
 
 // `/settings` and `/settings/:tab`: who's in the workspace, the API keys that send and read data,
@@ -188,7 +188,7 @@ export const SettingsPageNoDeps = Html.component({
 			}
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: project.name, href: AnalyticsRoute.print(AnalyticsRoute.Overview()) }, { label: "Settings" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: project.name, href: AnalyticsRoute.print(AnalyticsRoute.Overview()) }, { label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,

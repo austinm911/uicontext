@@ -16,6 +16,7 @@ import { BookingTag, me } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { SIDEBAR } from "../../routes.ts"
 
 // `/availability`: your weekly hours, date overrides and booking rules, saved as you change them.
 // Beside them, the next times a 30-minute booking would be offered, so a change shows its effect
@@ -100,7 +101,7 @@ export const AvailabilityPageNoDeps = Html.component({
 		const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })
 		const status = model.status === "saving" ? "Saving…" : model.status === "saved" ? "Saved" : model.status === "failed" ? (model.error ?? "Couldn't save") : ""
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Availability" }], actions: [h.span.attrs({ role: "status", ...sx(styles.status, model.status === "failed" && styles.failed) }).children(status)] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Availability" }], actions: [h.span.attrs({ role: "status", ...sx(styles.status, model.status === "failed" && styles.failed) }).children(status)] }),
 			value === undefined
 				? h.p.attrs({ role: "status", ...sx(styles.body, styles.status) }).children("Loading…")
 				: h.div.attrs(sx(styles.body)).children(

@@ -292,7 +292,7 @@ export const TeamChatNoDeps = Html.component({
 			if (c.kind === "public") return { _tag: "Text", text: "#" }
 			if (c.kind === "private") return { _tag: "Text", text: "", icon: "lock" }
 			const other = people.find((p) => p.id !== me.id && c.members.includes(p.id))
-			return { _tag: "Person", id: other?.id ?? c.id, name: other?.name ?? c.name, agent: c.kind === "app", ...(c.kind === "dm" && other !== undefined ? { presence: other.presence } : {}) }
+			return { _tag: "Person", id: other?.id ?? c.id, name: other?.name ?? c.name, agent: c.kind === "app" && other?.kind === "agent", app: c.kind === "app" && other?.kind !== "agent", ...(c.kind === "dm" && other !== undefined ? { presence: other.presence } : {}) }
 		}
 		const wants = (c: Conversation) => {
 			const row = rowsById.get(c.id)

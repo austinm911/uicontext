@@ -67,8 +67,9 @@ const styles = stylex.create({
 		paddingInline: space.lg,
 		borderWidth: 0,
 		borderRadius: corner.pill,
-		backgroundColor: color.danger,
-		color: "white",
+		// new messages aren't an alarm: the ink color, not red
+		backgroundColor: color.accent,
+		color: color.accentFg,
 		boxShadow: elevation.raised,
 		fontFamily: "inherit",
 		fontSize: font.sm,
