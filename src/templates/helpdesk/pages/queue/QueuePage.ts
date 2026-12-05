@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -120,10 +120,8 @@ const FocusQueue = Command.make("QueuePage/FocusQueue", {}, () => Effect.sync(()
 	stage.querySelector<HTMLElement>('[role="treegrid"] [tabindex="0"]')?.focus()
 	return Component.noop
 }))
-const FocusSearch = Command.make("QueuePage/FocusSearch", {}, () => Effect.sync(() => {
-	document.querySelector<HTMLInputElement>("#queue-search")?.focus()
-	return Component.noop
-}))
+const Search = Html.ref("QueuePage.search", "input")
+const silent = () => Component.noop
 
 const styles = stylex.create({
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
@@ -209,7 +207,7 @@ export const QueuePageNoDeps = Html.component({
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		ResizedStage: ($, { medium }) => $.evolve({ medium }),
 		PressedMoveKey: ($) => $.run(FocusQueue.make()),
-		PressedSearchKey: ($) => $.run(FocusSearch.make()),
+		PressedSearchKey: ($) => $.run(HtmlCommand.focus(Search, silent)),
 		ClickedChannels: ($) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.SettingsTab({ params: { tab: "channels" } })).pipe(Command.asNoop)),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-60), pending(request)] })
@@ -298,7 +296,7 @@ export const QueuePageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Queue", href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }, { label: label.label }],
 				actions: [h.div.attrs(sx(styles.tools)).children(
-					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ id: "queue-search", type: "search", "aria-label": `Search ${label.label}`, "aria-keyshortcuts": "/", placeholder: "Search tickets…", autocomplete: "off" })
+					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).ref(Search).attrs({ id: "queue-search", type: "search", "aria-label": `Search ${label.label}`, "aria-keyshortcuts": "/", placeholder: "Search tickets…", autocomplete: "off" })
 						.value(model.query).on("input", ({ value }) => QueuePageMessage.SearchedTickets({ query: value }))),
 					h.div.attrs(sx(styles.sortWrap)).children(Select(h, { style: [frame.control, styles.sort] }).attrs({ "aria-label": "Order" }).value(model.sort)
 						.on("change", ({ value }) => QueuePageMessage.PickedSort({ sort: value }))

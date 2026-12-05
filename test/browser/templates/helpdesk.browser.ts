@@ -37,6 +37,9 @@ describe("helpdesk template", () => {
 		expect(undo.textContent).toBe("Undo")
 		await userEvent.click(undo)
 		await until(() => rows(root).some((r) => r.includes(first)), "the ticket is back")
+		title.focus()
+		await userEvent.keyboard("/")
+		await until(() => document.activeElement?.id === "queue-search", "/ focuses search")
 	})
 
 	it("sends a reply on Mod+Enter, adds a note apart from it, and fills a macro", async () => {
