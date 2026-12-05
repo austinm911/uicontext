@@ -2,9 +2,9 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { Approval } from "../kit/Approval.ts"
-import { Composer } from "../kit/Composer.ts"
-import { ConversationMessage, ConversationView } from "../kit/Conversation.ts"
+import { Approval } from "../Approval.ts"
+import { Composer } from "../Composer.ts"
+import { ConversationMessage, ConversationView } from "../Conversation.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 
 export const AgentWorkspaceEvents = UiSchema.TaggedEnum({

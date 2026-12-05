@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { speak, speakable } from "../../../../src/chat/ReadAloud.ts"
-import { Prose } from "../../../../src/kit/Prose.ts"
+import { Prose } from "../../../../src/Prose.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

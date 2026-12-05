@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type AuditEntry, type AuditFilter, AuditLog, filterAudit } from "../../../src/kit/Audit.ts"
+import { type AuditEntry, type AuditFilter, AuditLog, filterAudit } from "../../../src/Audit.ts"
 import { Section } from "../Section.ts"
 
 // An activity log: agents named as agents and the person they acted for, admins' changes,

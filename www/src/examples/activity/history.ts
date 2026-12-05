@@ -1,5 +1,5 @@
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import type { ActivityEntry, ActivityValue } from "../../../../src/kit/Activity.ts"
+import type { ActivityEntry, ActivityValue } from "../../../../src/Activity.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 import { ada, ben, mira, scout } from "../_shared/team.ts"
 

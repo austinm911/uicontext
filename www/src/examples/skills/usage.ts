@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type Skill, SkillLibrary } from "../../../../src/kit/Skills.ts"
+import { type Skill, SkillLibrary } from "../../../../src/Skills.ts"
 
 const Message = UiSchema.TaggedEnum({
 	SavedSkill: { skill: Schema.NullOr(Schema.String), name: Schema.String, description: Schema.String, body: Schema.String },

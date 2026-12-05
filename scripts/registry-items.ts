@@ -25,13 +25,13 @@ export const itemAddress = (name: string) => `checkfu/uicontext/${name}`
  */
 export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"agent-list": ["domain"],
-	blocks: ["src/kit/EditorBlocks.ts"],
+	blocks: ["src/EditorBlocks.ts"],
 	"conversation-viewport": ["conversation"],
 	dialog: ["button"],
 	"file-field": ["form-controls"],
 	form: ["form-controls"],
 	// a textarea shows its controlled value through ShowText
-	"form-controls": ["src/kit/ShowText.ts"],
+	"form-controls": ["src/ShowText.ts"],
 	"page-header": ["button"],
 	popover: ["button"],
 	"tailwind-theme": ["button"],

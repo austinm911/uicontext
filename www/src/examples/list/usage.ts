@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Item, type Property, Value } from "../../../../src/domain/Record.ts"
-import { List } from "../../../../src/kit/List.ts"
+import { List } from "../../../../src/List.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditTask: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },

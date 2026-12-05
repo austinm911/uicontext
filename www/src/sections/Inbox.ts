@@ -3,13 +3,13 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../src/domain/Actor.ts"
-import { Inbox, InboxItem } from "../../../src/kit/Inbox.ts"
+import { Inbox, InboxItem } from "../../../src/Inbox.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { statusOptions } from "./List.ts"
 
-// K-INBOX: mentions, an agent waiting on a decision, a closed approval, and a snoozed row. The
+// Inbox: mentions, an agent waiting on a decision, a closed approval, and a snoozed row. The
 // section applies read, done and snooze to its own items, as an app's server would.
 
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }

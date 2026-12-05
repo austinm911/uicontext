@@ -4,8 +4,8 @@ import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
-import { Item, type Property, Value } from "../../src/kit/Property.ts"
-import { Table } from "../../src/kit/Table.ts"
+import { Item, type Property, Value } from "../../src/Property.ts"
+import { Table } from "../../src/Table.ts"
 import { find, mount, until } from "./harness.ts"
 
 // A pretend app that accepts every edit, so edits, pastes, fills and undo show in the cells. The

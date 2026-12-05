@@ -3,7 +3,7 @@ import { Html, HtmlServer } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { ComputerView, ComputerViewEvents, type ComputerViewProps } from "../src/kit/Computer.ts"
+import { ComputerView, ComputerViewEvents, type ComputerViewProps } from "../src/Computer.ts"
 import {
 	FileEditor,
 	FileEditorEvents,
@@ -15,7 +15,7 @@ import {
 	stripAnsi,
 	Terminal,
 	terminalText,
-} from "../src/kit/Shell.ts"
+} from "../src/Shell.ts"
 import { agentPage, run, serverHtml } from "./kitHarness.ts"
 import { textOf } from "./kit-harness.ts"
 

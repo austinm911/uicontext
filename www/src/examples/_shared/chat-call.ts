@@ -1,4 +1,4 @@
-import type { CallParticipant } from "../../../../src/kit/Call.ts"
+import type { CallParticipant } from "../../../../src/Call.ts"
 
 // Four people in a huddle: one speaking, one muted.
 

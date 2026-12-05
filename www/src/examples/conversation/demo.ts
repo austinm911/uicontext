@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Stream } from "../../../../src/kit/Stream.ts"
-import { ConversationMessage, ConversationView } from "../../../../src/kit/Conversation.ts"
+import { Stream } from "../../../../src/Stream.ts"
+import { ConversationMessage, ConversationView } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

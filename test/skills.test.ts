@@ -2,7 +2,7 @@ import { HtmlServer } from "effect/ui/html"
 import { Locator, Story, TestHost } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { SkillLibrary, SkillLibraryEvents, type SkillLibraryProps, skillMatches } from "../src/kit/Skills.ts"
+import { SkillLibrary, SkillLibraryEvents, type SkillLibraryProps, skillMatches } from "../src/Skills.ts"
 import { run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))

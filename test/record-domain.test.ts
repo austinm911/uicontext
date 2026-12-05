@@ -10,7 +10,7 @@ import {
 	viewOf,
 	visibleFields,
 } from "../src/domain/Record.ts"
-import { filterItems, newCondition, operatorsFor } from "../src/kit/Filter.ts"
+import { filterItems, newCondition, operatorsFor } from "../src/Filter.ts"
 import {
 	choicesOf,
 	choiceValue,
@@ -24,8 +24,8 @@ import {
 	kindWidth,
 	parseInput,
 	sortItems,
-} from "../src/kit/Property.ts"
-import { collectionIntent, refusalToast, shortcutTargets, usableShortcuts } from "../src/kit/RecordKeys.ts"
+} from "../src/Property.ts"
+import { collectionIntent, refusalToast, shortcutTargets, usableShortcuts } from "../src/RecordKeys.ts"
 
 // The record domain: every field kind formats, validates, parses, sorts and filters; views
 // round-trip through text; the shared keymap means the same thing in every layout.

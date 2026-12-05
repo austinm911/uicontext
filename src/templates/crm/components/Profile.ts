@@ -6,13 +6,13 @@ import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
-import { Detail } from "../../../kit/Detail.ts"
-import { Edit } from "../../../kit/Property.ts"
-import { EmptyState } from "../../../kit/States.ts"
+import { Detail } from "../../../Detail.ts"
+import { Edit } from "../../../Property.ts"
+import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../kit/AppFrame.ts"
+import { frame, PageBar } from "../../../AppFrame.ts"
 import {
 	type CompanyDetail,
 	companyFields,

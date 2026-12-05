@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Nav, type NavSection } from "../src/kit/Nav.ts"
+import { Nav, type NavSection } from "../src/Nav.ts"
 import { run, ssr } from "./kit-harness.ts"
 
 // K-NAV's `expanded`: honoured on the first render, followed when the app changes it (its data came

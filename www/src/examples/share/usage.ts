@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Share, type ShareCandidate, type ShareEntry } from "../../../../src/kit/Share.ts"
+import { Share, type ShareCandidate, type ShareEntry } from "../../../../src/Share.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedShareAdd: { id: Schema.String, role: Schema.String },

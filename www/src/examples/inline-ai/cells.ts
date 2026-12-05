@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { InlineAi, InlineAiStatus } from "../../../../src/kit/InlineAi.ts"
+import { InlineAi, InlineAiStatus } from "../../../../src/InlineAi.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

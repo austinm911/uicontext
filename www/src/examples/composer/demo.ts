@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
-import { Conversation, ConversationMessage } from "../../../../src/kit/Conversation.ts"
+import { Composer } from "../../../../src/Composer.ts"
+import { Conversation, ConversationMessage } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

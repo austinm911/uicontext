@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ActivityInbox } from "../../../../src/kit/ActivityInbox.ts"
+import { ActivityInbox } from "../../../../src/ActivityInbox.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { now } from "../_shared/chat.ts"

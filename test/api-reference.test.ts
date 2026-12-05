@@ -9,7 +9,7 @@ describe("API reference", () => {
 		expect(board?.props.map((row) => row.name)).toContain("view")
 		expect(board?.events.map((row) => row.name)).toContain("RequestedEdit")
 		expect(board?.events.map((row) => row.name)).toContain("RequestedView")
-		expect(api["board"]?.files).toContain("src/ui/uicontext/components/kit/Board.ts")
+		expect(api["board"]?.files).toContain("src/ui/uicontext/components/Board.ts")
 	})
 
 	it("shows the values a type stands for, not how it's written", () => {

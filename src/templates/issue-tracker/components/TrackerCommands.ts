@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { type CommandItem, CommandMenu } from "../../../kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu } from "../../../CommandMenu.ts"
 
 // The command menu every page mounts: Mod+K opens it, and a run command comes back to the page by
 // id. Only one page shows at a time, so there's one menu listening for Mod+K.

@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type Property, View } from "../../../../src/domain/Record.ts"
-import { ViewToolbar } from "../../../../src/kit/Filter.ts"
+import { ViewToolbar } from "../../../../src/Filter.ts"
 
 const Message = UiSchema.TaggedEnum({ ChangedView: { view: View } })
 

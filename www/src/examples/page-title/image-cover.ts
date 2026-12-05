@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { PageTitle } from "../../../../src/kit/PageTitle.ts"
+import { PageTitle } from "../../../../src/PageTitle.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // An image cover: "Reposition" turns the cover into a slider. Drag the image, or use the arrow keys,

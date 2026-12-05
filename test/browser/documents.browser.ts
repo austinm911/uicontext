@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Block, paragraph, plainText } from "../../src/kit/Blocks.ts"
-import { Editor } from "../../src/kit/Editor.ts"
-import { movePage, PageSection, PageTree, TreePage } from "../../src/kit/PageTree.ts"
+import { Block, paragraph, plainText } from "../../src/Blocks.ts"
+import { Editor } from "../../src/Editor.ts"
+import { movePage, PageSection, PageTree, TreePage } from "../../src/PageTree.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // Documents in a real browser: whole blocks from the keyboard (Escape, Alt+Shift+arrows, the

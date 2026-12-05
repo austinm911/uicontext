@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { PlainRules, RuleList, ToolRule, ToolRules } from "../../../src/kit/Rules.ts"
+import { PlainRules, RuleList, ToolRule, ToolRules } from "../../../src/Rules.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 

@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { Shape } from "../../../canvas/Scene.ts"
 import { FileVersion } from "../../../canvas/VersionHistory.ts"
 import { CanvasWire } from "../../../canvas/Viewport.ts"
-import { CommentThread } from "../../../kit/Comments.ts"
+import { CommentThread } from "../../../Comments.ts"
 import { Actor } from "../../../domain/Actor.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 

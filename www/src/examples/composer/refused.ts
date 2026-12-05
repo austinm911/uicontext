@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
+import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

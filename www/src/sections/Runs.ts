@@ -1,11 +1,11 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { RunDetail, RunHistory, type RunSummary } from "../../../src/kit/Runs.ts"
+import { RunDetail, RunHistory, type RunSummary } from "../../../src/Runs.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-RUNS: a run history grouped by version, with bulk actions, and the open run's detail.
+// Run History: a run history grouped by version, with bulk actions, and the open run's detail.
 
 const Message = UiSchema.TaggedEnum({
 	Opened: { id: Schema.String },

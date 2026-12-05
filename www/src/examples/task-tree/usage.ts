@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { TaskTree } from "../../../../src/kit/TaskTree.ts"
+import { TaskTree } from "../../../../src/TaskTree.ts"
 
 const Message = UiSchema.TaggedEnum({ ToggledStar: { assistant: Schema.String, on: Schema.Boolean } })
 

@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { StepPicker } from "../../../../src/kit/StepPicker.ts"
+import { StepPicker } from "../../../../src/StepPicker.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 26rem)" } })

@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { PageTree, type TreePage } from "../../../../src/kit/PageTree.ts"
+import { PageTree, type TreePage } from "../../../../src/PageTree.ts"
 
 const Message = UiSchema.TaggedEnum({
 	OpenedPage: { page: Schema.String },

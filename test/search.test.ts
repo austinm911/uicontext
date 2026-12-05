@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Search, SearchAnswer, SearchResult } from "../src/kit/Search.ts"
+import { Search, SearchAnswer, SearchResult } from "../src/Search.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SEARCH: a search field over its results, source filters, the AI answer, and the agent contract.

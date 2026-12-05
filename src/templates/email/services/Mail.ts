@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Ref } from "effect"
-import { toMarkdown } from "../../../kit/Blocks.ts"
+import { toMarkdown } from "../../../Blocks.ts"
 import { roundTrip, sampleTime } from "../../shared/sample.ts"
 import {
 	type Address,

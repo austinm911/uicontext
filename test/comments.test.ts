@@ -12,7 +12,7 @@ import {
 	insertMention,
 	mentionQuery,
 	mentionsIn,
-} from "../src/kit/Comments.ts"
+} from "../src/Comments.ts"
 
 // K-COMMENTS: mentions, posting as a request with a refusal that gives the draft back, own-comment
 // edits and deletes, resolve, stop, and the server-rendered thread.

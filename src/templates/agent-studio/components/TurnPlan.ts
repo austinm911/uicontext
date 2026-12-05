@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ProgressList } from "../../../kit/WorkRail.ts"
+import { ProgressList } from "../../../WorkRail.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import type { Todo } from "../domain/Workspace.ts"

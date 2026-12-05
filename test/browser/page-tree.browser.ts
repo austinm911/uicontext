@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { movePage, PageSection, PageTree, TreePage } from "../../src/kit/PageTree.ts"
+import { movePage, PageSection, PageTree, TreePage } from "../../src/PageTree.ts"
 import { find, mount, until } from "./harness.ts"
 
 // A tree of pages is one Tab stop: a row's ⋯ menu opens with Shift+F10 and gives focus back to the row.

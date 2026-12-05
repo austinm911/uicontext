@@ -15,7 +15,7 @@ import {
 	Me,
 	type SignedInMember,
 	SignOut,
-} from "../kit/Session.ts"
+} from "../Session.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, font } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"

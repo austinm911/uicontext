@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Checklist, type Step, AgentPlan } from "../../../../src/kit/AgentPlan.ts"
+import { Checklist, type Step, AgentPlan } from "../../../../src/AgentPlan.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 

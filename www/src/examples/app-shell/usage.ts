@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { AppShell } from "../../../../src/kit/AppShell.ts"
+import { AppShell } from "../../../../src/AppShell.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedCloseAgent: {},

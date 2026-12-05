@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { TabBar, WorkspaceRail } from "../../../../src/kit/WorkspaceRail.ts"
+import { TabBar, WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 
 const places = [
 	{ id: "home", label: "Home", href: "/", icon: "home" as const },

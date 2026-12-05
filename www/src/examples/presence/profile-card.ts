@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ProfileCard } from "../../../../src/kit/Presence.ts"
+import { ProfileCard } from "../../../../src/Presence.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, elevation, space } from "../../../../src/tokens.stylex.ts"
 import { now } from "../_shared/chat.ts"

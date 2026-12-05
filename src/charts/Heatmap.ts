@@ -9,7 +9,7 @@ import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, MeasureBox, navigationKeys, type TableData, Tooltip } from "./Frame.ts"
 
-// K-HEATMAP: a year of daily activity as a calendar: a column per week, a row per weekday, each day
+// Activity Heatmap: a year of daily activity as a calendar: a column per week, a row per weekday, each day
 // shaded by how much happened. Darker is more, in one hue, with a Less–More key. On a narrow screen
 // it shows the latest weeks that fit, and says which; the table has every day.
 //

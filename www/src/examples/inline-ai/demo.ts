@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../../src/kit/InlineAi.ts"
+import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../../src/InlineAi.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 

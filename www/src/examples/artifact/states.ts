@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ArtifactCard } from "../../../../src/kit/Artifact.ts"
+import { ArtifactCard } from "../../../../src/Artifact.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { forge } from "./artifacts.ts"
 

@@ -9,14 +9,14 @@ import { Checkbox } from "../../../Checkbox.ts"
 import { DateTimePicker } from "../../../DateTimePicker.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
-import { KeymapLegend } from "../../../kit/RecordKeys.ts"
-import { EmptyState } from "../../../kit/States.ts"
+import { KeymapLegend } from "../../../RecordKeys.ts"
+import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
-import { frame } from "../../../kit/AppFrame.ts"
+import { frame } from "../../../AppFrame.ts"
 import {
 	applyChange,
 	ChangeReceipt,
@@ -52,7 +52,7 @@ import { ListThreads } from "../queries/ListThreads.ts"
 import { href, listRoute, MailRoute, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
 import { formatNumber } from "../../../domain/Format.ts"
-import { pageKeys } from "../../../kit/PageKeys.ts"
+import { pageKeys } from "../../../PageKeys.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important

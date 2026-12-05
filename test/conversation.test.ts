@@ -5,8 +5,8 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { Approval } from "../src/kit/Approval.ts"
-import { Composer } from "../src/kit/Composer.ts"
+import { Approval } from "../src/Approval.ts"
+import { Composer } from "../src/Composer.ts"
 
 // The agent contracts of the conversation kit, driven through the page tools on TestHost.
 

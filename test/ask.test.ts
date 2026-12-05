@@ -2,7 +2,7 @@ import { HtmlCommand, HtmlServer } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { Ask, askProblem, type AskProps } from "../src/kit/Ask.ts"
+import { Ask, askProblem, type AskProps } from "../src/Ask.ts"
 
 // Question: the agent asks, the answer is checked before it's sent, and the app settles it.
 

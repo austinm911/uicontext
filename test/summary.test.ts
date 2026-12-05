@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Summary, SummaryEvents, SummaryMessage, type SummaryProps, SummaryStatus } from "../src/kit/Summary.ts"
+import { Summary, SummaryEvents, SummaryMessage, type SummaryProps, SummaryStatus } from "../src/Summary.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
 
 const done: SummaryProps = {

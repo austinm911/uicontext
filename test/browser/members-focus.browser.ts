@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
-import { Members, PendingInvitation } from "../../src/kit/Members.ts"
+import { Members, PendingInvitation } from "../../src/Members.ts"
 import { find, mount, until } from "./harness.ts"
 
 // Members: revoking an invitation keeps focus in the list, on the invitation that takes its place,

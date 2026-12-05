@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../../tokens.stylex.ts"
-import { frame } from "../../../kit/AppFrame.ts"
+import { frame } from "../../../AppFrame.ts"
 import { statusLabel, type WorkflowStatus } from "../domain/Workflow.ts"
 import { runsHref, workflowHref } from "../routes.ts"
 

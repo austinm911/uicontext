@@ -1,11 +1,11 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { PullRequestCard } from "../../../src/kit/PullRequest.ts"
+import { PullRequestCard } from "../../../src/PullRequest.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-PR: pull requests an agent opened, open with checks, merged, and refused.
+// Pull Request: pull requests an agent opened, open with checks, merged, and refused.
 
 const Message = UiSchema.TaggedEnum({ Reviewed: {} })
 

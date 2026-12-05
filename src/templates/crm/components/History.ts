@@ -9,7 +9,7 @@ import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { formatCount } from "../../../domain/Format.ts"
-import { Activity, type ActivityEntry } from "../../../kit/Activity.ts"
+import { Activity, type ActivityEntry } from "../../../Activity.ts"
 import { NewTouch, stageLabel, Touch } from "../domain/Crm.ts"
 import { emailHref } from "../routes.ts"
 

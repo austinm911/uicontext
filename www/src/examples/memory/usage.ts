@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type MemoryEntry, MemoryViewer } from "../../../../src/kit/Memory.ts"
+import { type MemoryEntry, MemoryViewer } from "../../../../src/Memory.ts"
 
 const Message = UiSchema.TaggedEnum({
 	CorrectedMemory: { entry: Schema.String, text: Schema.String },

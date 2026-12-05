@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
-import { AppShell } from "../../src/kit/AppShell.ts"
+import { AppShell } from "../../src/AppShell.ts"
 import { find, mount, until } from "./harness.ts"
 
 // K-SHELL in a real browser: dragging the sidebar's edge with the mouse, and the narrow frame's drawer.

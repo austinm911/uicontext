@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { EmojiPicker, emojiMatches } from "../../../../src/kit/Emoji.ts"
+import { EmojiPicker, emojiMatches } from "../../../../src/Emoji.ts"
 
 const Message = UiSchema.TaggedEnum({ Reacted: { emoji: Schema.String, on: Schema.Boolean } })
 

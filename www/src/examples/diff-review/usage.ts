@@ -2,8 +2,8 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { DiffSide } from "../../../../src/kit/Diff.ts"
-import { DiffReview, type ReviewComment, type ReviewFile } from "../../../../src/kit/DiffReview.ts"
+import { DiffSide } from "../../../../src/Diff.ts"
+import { DiffReview, type ReviewComment, type ReviewFile } from "../../../../src/DiffReview.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedAddCommentReview: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },

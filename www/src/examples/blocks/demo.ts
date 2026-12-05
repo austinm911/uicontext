@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { fromMarkdown } from "../../../../src/kit/Blocks.ts"
-import { BlocksView } from "../../../../src/kit/EditorBlocks.ts"
+import { fromMarkdown } from "../../../../src/Blocks.ts"
+import { BlocksView } from "../../../../src/EditorBlocks.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 

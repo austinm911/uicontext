@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
-import { AppShell, applyKeptLayout, StatusBar, StatusItem } from "../../src/kit/AppShell.ts"
-import { moveTab, type StripTab, TabStrip } from "../../src/kit/TabStrip.ts"
-import { WorkspaceRail } from "../../src/kit/WorkspaceRail.ts"
+import { AppShell, applyKeptLayout, StatusBar, StatusItem } from "../../src/AppShell.ts"
+import { moveTab, type StripTab, TabStrip } from "../../src/TabStrip.ts"
+import { WorkspaceRail } from "../../src/WorkspaceRail.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The full app frame in a real browser: all six regions, F6 between them, the frame's shortcuts,

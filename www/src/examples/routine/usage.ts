@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { RoutineCard } from "../../../../src/kit/Routine.ts"
+import { RoutineCard } from "../../../../src/Routine.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PausedRoutine: { id: Schema.String },

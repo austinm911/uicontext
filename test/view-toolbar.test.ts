@@ -14,8 +14,8 @@ import {
 	ViewToolbarEvents,
 	ViewToolbarMessage,
 	type ViewToolbarProps,
-} from "../src/kit/Filter.ts"
-import type { Property } from "../src/kit/Property.ts"
+} from "../src/Filter.ts"
+import type { Property } from "../src/Property.ts"
 
 // The View Toolbar: every change asks for the whole next View, saved views and their unsaved
 // changes, field editing, and its agent contract.

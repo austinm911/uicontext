@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import type { Citation } from "../../../src/kit/Cite.ts"
-import { Summary, SummaryStatus } from "../../../src/kit/Summary.ts"
+import type { Citation } from "../../../src/Cite.ts"
+import { Summary, SummaryStatus } from "../../../src/Summary.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 

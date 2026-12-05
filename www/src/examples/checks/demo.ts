@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { CheckRun, Checks, checksSummary } from "../../../../src/kit/Checks.ts"
+import { CheckRun, Checks, checksSummary } from "../../../../src/Checks.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

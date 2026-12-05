@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { Share, ShareEntry } from "../../../../src/kit/Share.ts"
+import { Share, ShareEntry } from "../../../../src/Share.ts"
 import { candidates, entries, generalOptions, link, roles } from "./people.ts"
 
 // The usual place for sharing: a Share button in the page header opens it as a dialog.

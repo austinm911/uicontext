@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { WorkRail, type WorkRailCard } from "../../../../src/kit/WorkRail.ts"
+import { WorkRail, type WorkRailCard } from "../../../../src/WorkRail.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 

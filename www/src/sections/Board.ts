@@ -3,15 +3,15 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import type { FieldShortcut } from "../../../src/domain/Record.ts"
-import { Board } from "../../../src/kit/Board.ts"
-import { Item, Outcome, type Property, type PropertyOption, Value } from "../../../src/kit/Property.ts"
-import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
+import { Board } from "../../../src/Board.ts"
+import { Item, Outcome, type Property, type PropertyOption, Value } from "../../../src/Property.ts"
+import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-BOARD: a product backlog in columns by Status. Triage it from the keyboard: j and k move, x
+// Board: a product backlog in columns by Status. Triage it from the keyboard: j and k move, x
 // selects, s, p and a change Status, Priority and Assignee on the focused card or the selection,
 // Space peeks. A pretend server answers each change after a moment and refuses one rule (Done needs
 // an estimate), so the card goes back, says why and a toast posts.

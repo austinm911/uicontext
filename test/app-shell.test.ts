@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { AppShell, layoutScript, shortcutOf, StatusBar, StatusItem } from "../src/kit/AppShell.ts"
+import { AppShell, layoutScript, shortcutOf, StatusBar, StatusItem } from "../src/AppShell.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SHELL: the frame. Its landmarks and slots on the server, the sidebar's collapse and keyboard

@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Nav } from "../../../../src/kit/Nav.ts"
+import { Nav } from "../../../../src/Nav.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedOpenPage: { id: Schema.String } })
 

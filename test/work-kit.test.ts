@@ -1,12 +1,12 @@
 import { Story } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
-import { columnLetter, type DeliverableContent, deliverableDetail, DeliverableViewer, DeliverableViewerEvents, DeliverableViewerMessage } from "../src/kit/Deliverable.ts"
-import { PermissionRequest } from "../src/kit/PermissionSheet.ts"
-import { pluginMenuEntries } from "../src/kit/PluginMenu.ts"
-import { formatWorked, RunSummary } from "../src/kit/RunSummary.ts"
-import { nextRun, ScheduleForm, ScheduleFormEvents, ScheduleFormMessage, scheduleSentence } from "../src/kit/ScheduledTasks.ts"
-import { WorkRail } from "../src/kit/WorkRail.ts"
+import { columnLetter, type DeliverableContent, deliverableDetail, DeliverableViewer, DeliverableViewerEvents, DeliverableViewerMessage } from "../src/Deliverable.ts"
+import { PermissionRequest } from "../src/PermissionSheet.ts"
+import { pluginMenuEntries } from "../src/PluginMenu.ts"
+import { formatWorked, RunSummary } from "../src/RunSummary.ts"
+import { nextRun, ScheduleForm, ScheduleFormEvents, ScheduleFormMessage, scheduleSentence } from "../src/ScheduledTasks.ts"
+import { WorkRail } from "../src/WorkRail.ts"
 import { serverHtml } from "./kitHarness.ts"
 
 // The Work kit: the deliverable viewer pages and asks, schedules read as sentences and find their

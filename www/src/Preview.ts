@@ -15,7 +15,7 @@ const ControlPreview = Component.lazy("ControlPreview", () =>
 	import("./ControlPreview.ts").then(({ ControlPreview }) => ControlPreview),
 )
 const ProsePreview = Component.lazy("ProsePreview", async () => {
-	const { Prose } = await import("../../src/kit/Prose.ts")
+	const { Prose } = await import("../../src/Prose.ts")
 	return Html.component({ name: "ProsePreview", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
 		update: ($) => $.model,

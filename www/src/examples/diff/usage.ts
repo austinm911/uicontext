@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Decision, Diff } from "../../../../src/kit/Diff.ts"
+import { Decision, Diff } from "../../../../src/Diff.ts"
 
 const Message = UiSchema.TaggedEnum({ Decided: { hunk: Schema.String, decision: Decision } })
 

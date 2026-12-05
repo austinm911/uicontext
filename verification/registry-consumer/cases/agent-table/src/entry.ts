@@ -4,7 +4,7 @@ import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AgentConfirm, layer as confirmLayer } from "./ui/uicontext/components/agent/AgentConfirm.ts"
 import { layer as pageLayer } from "./ui/uicontext/components/agent/AgentPage.ts"
-import { Table } from "./ui/uicontext/components/kit/Table.ts"
+import { Table } from "./ui/uicontext/components/Table.ts"
 import "./base.css"
 
 const Message = UiSchema.TaggedEnum({ Archived: { items: Schema.Array(Schema.String) } })

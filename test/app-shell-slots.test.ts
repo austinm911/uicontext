@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Context, Effect, Layer, Schema } from "effect"
 import { describe, expect, expectTypeOf, it } from "vitest"
-import { AppShell } from "../src/kit/AppShell.ts"
+import { AppShell } from "../src/AppShell.ts"
 import { run, ssr } from "./kit-harness.ts"
 
 // The slots take what a div's children take: a union of routed pages, as a router's `match` returns,

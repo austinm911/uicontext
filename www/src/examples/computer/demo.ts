@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { ComputerView } from "../../../../src/kit/Computer.ts"
+import { ComputerView } from "../../../../src/Computer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { screen } from "./screen.ts"
 

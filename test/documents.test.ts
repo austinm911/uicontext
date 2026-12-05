@@ -16,11 +16,11 @@ import {
 	toMarkdown,
 	updateBlock,
 	withChildren,
-} from "../src/kit/Blocks.ts"
-import { foldTrail } from "../src/kit/Breadcrumbs.ts"
-import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems } from "../src/kit/Editor.ts"
-import { ancestorsOf, dropMove, dropPlace, movePage, moveProblem, PageTree, PageTreeEvents, PageTreeMessage, sectionOf, trailOf, type TreePage } from "../src/kit/PageTree.ts"
-import { coverOf } from "../src/kit/PageTitle.ts"
+} from "../src/Blocks.ts"
+import { foldTrail } from "../src/Breadcrumbs.ts"
+import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems } from "../src/Editor.ts"
+import { ancestorsOf, dropMove, dropPlace, movePage, moveProblem, PageTree, PageTreeEvents, PageTreeMessage, sectionOf, trailOf, type TreePage } from "../src/PageTree.ts"
+import { coverOf } from "../src/PageTitle.ts"
 
 // Documents: moving whole blocks, the block menu, the `/` menu's matching, and moves in the page tree.
 

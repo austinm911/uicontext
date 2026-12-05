@@ -2,11 +2,11 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Search, SearchAnswer, type SearchResult } from "../../../src/kit/Search.ts"
+import { Search, SearchAnswer, type SearchResult } from "../../../src/Search.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Section } from "../Section.ts"
 
-// K-SEARCH over a pretend workspace: results arrive after 300 ms, sources filter them, and the AI
+// Search over a pretend workspace: results arrive after 300 ms, sources filter them, and the AI
 // answer streams in, cites its sources, and can be stopped.
 
 const corpus: ReadonlyArray<SearchResult> = [

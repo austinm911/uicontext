@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { Members } from "../../../../src/kit/Members.ts"
+import { Members } from "../../../../src/Members.ts"
 import { people, roles } from "../_shared/workspace.ts"
 
 // Mira is a member: she sees who's here and their roles, and nothing she can change.

@@ -21,7 +21,7 @@ import {
 	hunks,
 	InlineDiff,
 	visibleRows,
-} from "../src/kit/Diff.ts"
+} from "../src/Diff.ts"
 import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
 const before = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"].join("\n")

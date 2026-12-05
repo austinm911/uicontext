@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Block, type Block as BlockT, fromMarkdown, revision } from "../src/kit/Blocks.ts"
-import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, menuItems } from "../src/kit/Editor.ts"
-import { BlocksView } from "../src/kit/EditorBlocks.ts"
+import { Block, type Block as BlockT, fromMarkdown, revision } from "../src/Blocks.ts"
+import { agentRange, applyBlockType, Editor, EditorEvents, EditorMessage, type EditorProps, menuItems } from "../src/Editor.ts"
+import { BlocksView } from "../src/EditorBlocks.ts"
 import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
 const ids = () => {

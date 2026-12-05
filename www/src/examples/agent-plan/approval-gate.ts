@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Approval, ApprovalState } from "../../../../src/kit/Approval.ts"
-import { type Step, AgentPlan } from "../../../../src/kit/AgentPlan.ts"
+import { Approval, ApprovalState } from "../../../../src/Approval.ts"
+import { type Step, AgentPlan } from "../../../../src/AgentPlan.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {

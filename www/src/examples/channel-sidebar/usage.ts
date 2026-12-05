@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { ChannelSidebar, type SidebarSection } from "../../../../src/kit/ChannelSidebar.ts"
+import { ChannelSidebar, type SidebarSection } from "../../../../src/ChannelSidebar.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ToggledSection: { section: Schema.String, collapsed: Schema.Boolean },

@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Members } from "../../../../src/kit/Members.ts"
+import { Members } from "../../../../src/Members.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { worstMembers } from "../_shared/worst-members.ts"
 

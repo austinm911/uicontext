@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { PageTitle } from "../../../../src/kit/PageTitle.ts"
+import { PageTitle } from "../../../../src/PageTitle.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RenamedPage: { title: Schema.String },

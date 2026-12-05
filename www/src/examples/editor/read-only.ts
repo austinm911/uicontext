@@ -1,8 +1,8 @@
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { makeBlock } from "../../../../src/kit/Blocks.ts"
-import { Editor } from "../../../../src/kit/Editor.ts"
+import { makeBlock } from "../../../../src/Blocks.ts"
+import { Editor } from "../../../../src/Editor.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // A locked page: the same blocks, shown as plain elements that can be read and selected, not edited.

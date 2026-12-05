@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { ThreadPane } from "../../../../src/kit/ThreadPane.ts"
+import { ThreadPane } from "../../../../src/ThreadPane.ts"
 
 const Message = UiSchema.TaggedEnum({ ClosedThread: {} })
 

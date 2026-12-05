@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Activity, type ActivityEntry } from "../../../../src/kit/Activity.ts"
+import { Activity, type ActivityEntry } from "../../../../src/Activity.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedRestore: { entry: Schema.String } })
 

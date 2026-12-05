@@ -2,11 +2,11 @@ import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { AgentCreate, AgentCreateEvents, type AgentCreateProps } from "../src/kit/AgentCreate.ts"
-import { splitAddress } from "../src/kit/Browser.ts"
-import { fileKind, formatFileSize } from "../src/kit/FileList.ts"
-import { personaFor, personaShapes } from "../src/kit/Persona.ts"
-import { RoutineEditor, RoutineEditorEvents, type RoutineEditorProps } from "../src/kit/RoutineEditor.ts"
+import { AgentCreate, AgentCreateEvents, type AgentCreateProps } from "../src/AgentCreate.ts"
+import { splitAddress } from "../src/Browser.ts"
+import { fileKind, formatFileSize } from "../src/FileList.ts"
+import { personaFor, personaShapes } from "../src/Persona.ts"
+import { RoutineEditor, RoutineEditorEvents, type RoutineEditorProps } from "../src/RoutineEditor.ts"
 
 // The kit pieces of agent products: the routine editor's draft, the new-agent pane, and the small
 // helpers their views read.

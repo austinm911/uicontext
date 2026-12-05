@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Ask } from "../../../../src/kit/Ask.ts"
+import { Ask } from "../../../../src/Ask.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

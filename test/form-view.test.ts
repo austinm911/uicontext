@@ -17,7 +17,7 @@ import {
 	phaseOf,
 	responseValues,
 	shownFields,
-} from "../src/kit/FormView.ts"
+} from "../src/FormView.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const fields: ReadonlyArray<Property> = [

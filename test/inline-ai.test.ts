@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { InlineAi, InlineAiEvents, InlineAiMessage, type InlineAiProps, InlineAiStatus } from "../src/kit/InlineAi.ts"
+import { InlineAi, InlineAiEvents, InlineAiMessage, type InlineAiProps, InlineAiStatus } from "../src/InlineAi.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
 
 const base: InlineAiProps = {

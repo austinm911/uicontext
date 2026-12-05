@@ -1,6 +1,6 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { AppFrame, PageBar } from "../../../../src/kit/AppFrame.ts"
+import { AppFrame, PageBar } from "../../../../src/AppFrame.ts"
 
 // one frame for every route: the links, which one is current, and the page under its header row
 export const Frame = <M>(h: Html.H<M>, current: string, page: View.Content<M>) =>

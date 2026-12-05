@@ -2,8 +2,8 @@ import { Component } from "effect/ui"
 import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
-import { ChannelHeader, ChannelHeaderEvents, ChannelHeaderMessage, type ChannelHeaderProps, FocusTab } from "../src/kit/ChannelHeader.ts"
-import { applyFormat, Composer, ComposerEvents, ComposerMessage } from "../src/kit/Composer.ts"
+import { ChannelHeader, ChannelHeaderEvents, ChannelHeaderMessage, type ChannelHeaderProps, FocusTab } from "../src/ChannelHeader.ts"
+import { applyFormat, Composer, ComposerEvents, ComposerMessage } from "../src/Composer.ts"
 
 // The chat pieces a team chat leans on: the composer's send carrying every key typed, scheduled
 // sends, shortcuts and formatting, and the channel header's tabs and Summarize.

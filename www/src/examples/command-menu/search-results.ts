@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { type CommandItem, CommandMenu } from "../../../../src/kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 

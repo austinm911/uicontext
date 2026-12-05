@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { WorkRail, type WorkRailCard } from "../../../../src/kit/WorkRail.ts"
+import { WorkRail, type WorkRailCard } from "../../../../src/WorkRail.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ToggledCard: { card: Schema.Literals(["progress", "outputs", "context"]), open: Schema.Boolean },

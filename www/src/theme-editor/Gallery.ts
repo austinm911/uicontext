@@ -21,9 +21,9 @@ import { KpiRow } from "../examples/stat/demo.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { View as RecordView, viewOf } from "../../../src/domain/Record.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
-import { Item, Value } from "../../../src/kit/Property.ts"
-import { Table } from "../../../src/kit/Table.ts"
-import { ConversationView } from "../../../src/kit/Conversation.ts"
+import { Item, Value } from "../../../src/Property.ts"
+import { Table } from "../../../src/Table.ts"
+import { ConversationView } from "../../../src/Conversation.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../examples/_shared/issues.ts"
 
 // The screens a theme is judged on, each a working component with its sample data. The gallery has

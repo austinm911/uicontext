@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Composer, ComposerFile } from "../../../../src/kit/Composer.ts"
+import { Composer, ComposerFile } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

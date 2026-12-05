@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { StatusPicker, type UserStatus } from "../../../../src/kit/Presence.ts"
+import { StatusPicker, type UserStatus } from "../../../../src/Presence.ts"
 
 const Message = UiSchema.TaggedEnum({
 	SetStatus: { emoji: Schema.String, text: Schema.String, until: Schema.optional(Schema.String) },

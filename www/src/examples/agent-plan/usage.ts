@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type Step, AgentPlan } from "../../../../src/kit/AgentPlan.ts"
+import { type Step, AgentPlan } from "../../../../src/AgentPlan.ts"
 
 const Message = UiSchema.TaggedEnum({ ClickedRetryStep: { step: Schema.String } })
 

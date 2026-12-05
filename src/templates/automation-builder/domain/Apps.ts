@@ -1,7 +1,7 @@
 import { Schema } from "effect"
-import type { FlowStepKind } from "../../../kit/FlowDiagram.ts"
-import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../kit/StepPanel.ts"
-import type { StepPickerApp } from "../../../kit/StepPicker.ts"
+import type { FlowStepKind } from "../../../FlowDiagram.ts"
+import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../StepPanel.ts"
+import type { StepPickerApp } from "../../../StepPicker.ts"
 import { fresh, timeZone } from "../../shared/clock.ts"
 import { formatTime } from "../../../domain/Time.ts"
 

@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { type AppAccess, type AppPermission, PermissionList } from "../../../../src/kit/PermissionSheet.ts"
+import { type AppAccess, type AppPermission, PermissionList } from "../../../../src/PermissionSheet.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {

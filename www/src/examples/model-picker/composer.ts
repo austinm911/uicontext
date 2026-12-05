@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ModelPicker } from "../../../../src/chat/ModelPicker.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
+import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { chatModels } from "../_shared/ai-chat.ts"
 

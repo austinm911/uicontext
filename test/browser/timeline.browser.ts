@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import type { Item, Property } from "../../src/domain/Record.ts"
-import { Timeline } from "../../src/kit/Timeline.ts"
+import { Timeline } from "../../src/Timeline.ts"
 import { find, mount, until } from "./harness.ts"
 
 // A bar moved with the keyboard is read out, and Mod+Z asks for the dates it replaced.

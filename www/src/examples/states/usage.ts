@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { EmptyState } from "../../../../src/kit/States.ts"
+import { EmptyState } from "../../../../src/States.ts"
 
 export const IssuesBody = <M>(h: Html.H<M>, issues: ReadonlyArray<string>) =>
 	issues.length === 0

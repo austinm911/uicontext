@@ -1,5 +1,5 @@
-import type { Citation } from "../../../kit/Cite.ts"
-import type { ToolCall } from "../../../kit/ToolCall.ts"
+import type { Citation } from "../../../Cite.ts"
+import type { ToolCall } from "../../../ToolCall.ts"
 
 // The sample assistant's research: the searches and reads it does, the sources it finds and a short
 // report that cites them by number. Sources live on example domains, so nothing here points at a real

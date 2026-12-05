@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Inbox, InboxEvents, InboxItem, InboxMessage, type InboxProps } from "../src/kit/Inbox.ts"
+import { Inbox, InboxEvents, InboxItem, InboxMessage, type InboxProps } from "../src/Inbox.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
 
 // K-INBOX as the list of what waits on the person across sessions: a row's answers (Allow, Deny)

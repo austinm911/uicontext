@@ -1,6 +1,6 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
-import { Block } from "../../../kit/Blocks.ts"
+import { Block } from "../../../Blocks.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 
 // The mail client's nouns. A conversation (a thread) holds messages; where it lives (the inbox,

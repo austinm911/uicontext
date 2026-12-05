@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Property } from "../../../../src/domain/Record.ts"
-import { FieldEditor } from "../../../../src/kit/FieldEditor.ts"
+import { FieldEditor } from "../../../../src/FieldEditor.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedSaveField: { request: Schema.String, field: Property },

@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Comments } from "../../../../src/kit/Comments.ts"
+import { Comments } from "../../../../src/Comments.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { ben, mira, now } from "../_shared/team.ts"
 

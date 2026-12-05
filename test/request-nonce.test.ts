@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest"
-import { makeRequestNonce } from "../src/kit/RequestNonce.ts"
+import { makeRequestNonce } from "../src/RequestNonce.ts"
 
 it("separates request prefixes without a wall clock when randomUUID is unavailable", () => {
 	let sample = 0

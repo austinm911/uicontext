@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import { BillingPlan, Invoice } from "../../../blocks/saas/Billing.ts"
 import { Notice } from "../../../blocks/saas/NotificationCenter.ts"
 import { DateRange } from "../../../dates/DateMath.ts"
-import { Member } from "../../../kit/Members.ts"
+import { Member } from "../../../Members.ts"
 
 // The dashboard's nouns. The company sells a subscription; its customers are accounts on a plan,
 // paying a monthly amount (MRR) for seats. Every account has a health score, a timeline of what

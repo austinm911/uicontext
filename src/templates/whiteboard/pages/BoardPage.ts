@@ -12,8 +12,8 @@ import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../
 import { direction, inlineKey } from "../../../Direction.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { Avatar } from "../../../Glyph.ts"
-import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
-import { makeRequestNonce } from "../../../kit/RequestNonce.ts"
+import { Comments, CommentsEvents } from "../../../Comments.ts"
+import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
@@ -34,7 +34,7 @@ import { Board, type BoardSummary, BoardThread, LinkAccess } from "../domain/Boa
 import { Boards, BoardsLive } from "../services/Boards.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
-import { isTypingTarget } from "../../../kit/PageKeys.ts"
+import { isTypingTarget } from "../../../PageKeys.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a

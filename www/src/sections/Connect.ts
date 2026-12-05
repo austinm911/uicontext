@@ -6,7 +6,7 @@ import {
 	ConnectorCard,
 	ConnectorCatalog,
 	type ConnectorStatus,
-} from "../../../src/kit/Connect.ts"
+} from "../../../src/Connect.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 

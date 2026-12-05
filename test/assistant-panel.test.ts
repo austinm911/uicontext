@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { AssistantPanel, isValueChange, type ProposedChange } from "../src/blocks/AssistantPanel.ts"
-import { Diff, newlineDiffers } from "../src/kit/Diff.ts"
+import { Diff, newlineDiffers } from "../src/Diff.ts"
 import { renderHtml } from "./kitHarness.ts"
 
 // The Assistant Panel shows a one-line value change inline, keeps the file diff for multi-line

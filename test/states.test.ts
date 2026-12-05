@@ -12,7 +12,7 @@ import {
 	rejectionTag,
 	sentenceOf,
 	type RejectionCopy,
-} from "../src/kit/States.ts"
+} from "../src/States.ts"
 import { SkeletonList } from "../src/Skeleton.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 

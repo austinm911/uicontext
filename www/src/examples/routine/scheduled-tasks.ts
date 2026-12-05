@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { ScheduledTask, ScheduledTaskCard } from "../../../../src/kit/ScheduledTasks.ts"
+import { ScheduledTask, ScheduledTaskCard } from "../../../../src/ScheduledTasks.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 

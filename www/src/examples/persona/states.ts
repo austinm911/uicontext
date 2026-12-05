@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { PersonaAvatar, type PersonaState } from "../../../../src/kit/Persona.ts"
+import { PersonaAvatar, type PersonaState } from "../../../../src/Persona.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

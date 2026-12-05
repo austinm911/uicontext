@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { AccountMenu, type AccountMenuProps } from "../src/kit/AccountMenu.ts"
+import { AccountMenu, type AccountMenuProps } from "../src/AccountMenu.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SHELL's account menu: a menu button over the kit's menu popup, keys as the APG menu button, the app's

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Suggest, SuggestEvents, SuggestMessage, type SuggestProps, SuggestStatus } from "../src/kit/Suggest.ts"
+import { Suggest, SuggestEvents, SuggestMessage, type SuggestProps, SuggestStatus } from "../src/Suggest.ts"
 import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
 const pending: SuggestProps = {

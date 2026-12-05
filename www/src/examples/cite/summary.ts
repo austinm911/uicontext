@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Citation, CitedProse } from "../../../../src/kit/Cite.ts"
+import { type Citation, CitedProse } from "../../../../src/Cite.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 

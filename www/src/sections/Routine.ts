@@ -1,11 +1,11 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { RoutineCard, RoutineList, RoutineState, type SchedulePreview } from "../../../src/kit/Routine.ts"
+import { RoutineCard, RoutineList, RoutineState, type SchedulePreview } from "../../../src/Routine.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-ROUTINE: three routines in different states. The "app" here parses schedules with a toy rule
+// Routines: three routines in different states. The "app" here parses schedules with a toy rule
 // so the editor's preview has something to show: "every N hours" and "every day at H".
 
 const Message = UiSchema.TaggedEnum({

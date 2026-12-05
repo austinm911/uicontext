@@ -2,8 +2,8 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Block, makeBlock } from "../../../../src/kit/Blocks.ts"
-import { Editor } from "../../../../src/kit/Editor.ts"
+import { Block, makeBlock } from "../../../../src/Blocks.ts"
+import { Editor } from "../../../../src/Editor.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // Paste a screenshot, drop a picture, or type `/image`. The block shows the picture at once from a

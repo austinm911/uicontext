@@ -1,4 +1,4 @@
-import type { ChannelMessage } from "../../../kit/Channel.ts"
+import type { ChannelMessage } from "../../../Channel.ts"
 import { type AssistantSettings, kofi, type ChannelApproval, type ChannelInfo, me, sasha, scout } from "../domain/Team.ts"
 import { fresh } from "../../shared/clock.ts"
 

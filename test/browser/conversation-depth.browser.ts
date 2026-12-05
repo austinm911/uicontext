@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { AssistantPanel } from "../../src/blocks/AssistantPanel.ts"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { Approval, ApprovalState } from "../../src/kit/Approval.ts"
-import { Composer } from "../../src/kit/Composer.ts"
-import { ThreadPane } from "../../src/kit/ThreadPane.ts"
+import { Approval, ApprovalState } from "../../src/Approval.ts"
+import { Composer } from "../../src/Composer.ts"
+import { ThreadPane } from "../../src/ThreadPane.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The conversation pieces in a real browser: the mention typeahead, Send turning into Stop while the

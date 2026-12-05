@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { Tabs } from "./ui/uicontext/components/kit/Tabs.ts"
+import { Tabs } from "./ui/uicontext/components/Tabs.ts"
 import "./base.css"
 
 const params = new URLSearchParams(location.search)

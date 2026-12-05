@@ -1,15 +1,15 @@
 import { Context, Effect, Layer } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
-import type { ActivityItem } from "../../../kit/ActivityInbox.ts"
-import type { ChannelMessage } from "../../../kit/Channel.ts"
-import type { NotifyLevel } from "../../../kit/ChannelHeader.ts"
-import type { SidebarRow, SidebarSection } from "../../../kit/ChannelSidebar.ts"
-import type { UserStatus } from "../../../kit/Presence.ts"
-import { type Reaction, toggleReaction } from "../../../kit/Reactions.ts"
-import { parseSearchQuery, type SearchResult } from "../../../kit/Search.ts"
+import type { ActivityItem } from "../../../ActivityInbox.ts"
+import type { ChannelMessage } from "../../../Channel.ts"
+import type { NotifyLevel } from "../../../ChannelHeader.ts"
+import type { SidebarRow, SidebarSection } from "../../../ChannelSidebar.ts"
+import type { UserStatus } from "../../../Presence.ts"
+import { type Reaction, toggleReaction } from "../../../Reactions.ts"
+import { parseSearchQuery, type SearchResult } from "../../../Search.ts"
 import { fresh } from "../../shared/clock.ts"
 import { roundTrip } from "../../shared/sample.ts"
-import type { Block } from "../../../kit/Blocks.ts"
+import type { Block } from "../../../Blocks.ts"
 import {
 	type Activity, type CallState, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
 	type Person, type Post, type Recap, type SavedItem, type ScheduledMessage, type SearchAnswer, type SearchResults, type ThreadDetail, type Tools as ChannelTools,

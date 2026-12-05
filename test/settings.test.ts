@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { SettingList, type SettingItem } from "../src/kit/SettingList.ts"
-import { SettingsBody, SettingsSection } from "../src/kit/Settings.ts"
+import { SettingList, type SettingItem } from "../src/SettingList.ts"
+import { SettingsBody, SettingsSection } from "../src/Settings.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SETTINGS: a settings page's layout, and rows of switches and choices that ask for each change, with

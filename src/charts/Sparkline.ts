@@ -9,7 +9,7 @@ import { slotOf } from "./Frame.ts"
 import { formatValue } from "./Format.ts"
 import { round } from "./Scale.ts"
 
-// K-SPARKLINE: a trend the size of a word, beside a number or in a table cell. It has no axes and
+// Sparkline: a trend the size of a word, beside a number or in a table cell. It has no axes and
 // no hover: the number next to it says what matters, and its accessible name says the rest ("from
 // 1,204 to 1,388, low 1,150, high 1,402").
 //

@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { type Member, Members } from "../../../../src/kit/Members.ts"
+import { type Member, Members } from "../../../../src/Members.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedMemberRole: { person: Schema.String, role: Schema.String },

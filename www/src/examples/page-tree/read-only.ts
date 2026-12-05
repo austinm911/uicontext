@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { PageTree, type TreePage } from "../../../../src/kit/PageTree.ts"
+import { PageTree, type TreePage } from "../../../../src/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // A guest's view of a shared handbook: pages open and expand, but `can: []` hides create, rename,

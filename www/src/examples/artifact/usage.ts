@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { ArtifactCard } from "../../../../src/kit/Artifact.ts"
+import { ArtifactCard } from "../../../../src/Artifact.ts"
 
 const Message = UiSchema.TaggedEnum({ OpenedArtifact: { id: Schema.String } })
 

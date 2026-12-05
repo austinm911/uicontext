@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { AgentList, AgentRow, PinnedAgents } from "../../../../src/kit/AgentList.ts"
+import { AgentList, AgentRow, PinnedAgents } from "../../../../src/AgentList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { agents } from "./agents.ts"

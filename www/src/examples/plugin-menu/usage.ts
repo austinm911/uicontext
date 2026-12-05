@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { PluginMenu } from "../../../../src/kit/PluginMenu.ts"
+import { PluginMenu } from "../../../../src/PluginMenu.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PickedCommand: { plugin: Schema.String, command: Schema.String },

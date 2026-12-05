@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Attribution } from "../../../../src/kit/Attribution.ts"
+import { Attribution } from "../../../../src/Attribution.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { ada, ben, scout } from "../_shared/team.ts"

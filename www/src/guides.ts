@@ -78,7 +78,7 @@ export const AppRoute = Route.union({
 })`
 
 const appModule = `import { createApp } from "./ui/uicontext/components/app/createApp.ts"
-import { AppShell } from "./ui/uicontext/components/kit/AppShell.ts"
+import { AppShell } from "./ui/uicontext/components/AppShell.ts"
 import { AppRoute } from "./routes.ts"
 
 export const app = createApp({
@@ -125,7 +125,7 @@ const newAppTree = `my-app/
       ├─ app-setup/webmcp.ts
       └─ components/
          ├─ app/createApp.ts
-         └─ kit/AppShell.ts`
+         └─ AppShell.ts`
 
 const helloModel = `import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -198,7 +198,7 @@ export default defineConfig({
   ],
 })`
 
-const ownRoot = `import { Me, SignOut, authPathsLayer } from "./ui/uicontext/components/kit/Session.ts"
+const ownRoot = `import { Me, SignOut, authPathsLayer } from "./ui/uicontext/components/Session.ts"
 import { AuthGate } from "./ui/uicontext/components/app/AuthGate.ts"
 
 // in your root component
@@ -442,8 +442,8 @@ const lockExample = `{
     "app-shell": {
       "ref": "4464127",
       "files": {
-        "src/ui/uicontext/components/kit/AppShell.ts": "sha256-…",
-        "src/ui/uicontext/components/kit/appShell.stylex.ts": "sha256-…"
+        "src/ui/uicontext/components/AppShell.ts": "sha256-…",
+        "src/ui/uicontext/components/appShell.stylex.ts": "sha256-…"
       }
     }
   }
@@ -453,7 +453,7 @@ const statusExample = `app-shell @ 4464127
 session @ 4464127
 
 Changed since install (keep these edits when you update):
-  edited  src/ui/uicontext/components/kit/AppShell.ts  (app-shell)`
+  edited  src/ui/uicontext/components/AppShell.ts  (app-shell)`
 
 export const updating: Guide = {
 	path: "/docs/updating",

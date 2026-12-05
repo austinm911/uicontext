@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Decision, Diff } from "../../src/kit/Diff.ts"
+import { Decision, Diff } from "../../src/Diff.ts"
 import { find, mount, until } from "./harness.ts"
 
 // Deciding a change disables the pressed button; focus goes on to the next change, not the page.

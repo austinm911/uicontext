@@ -3,14 +3,14 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
-import { Nav, type NavItem, type NavSection } from "../../../src/kit/Nav.ts"
-import { AccountMenu } from "../../../src/kit/AccountMenu.ts"
-import { AppShell } from "../../../src/kit/AppShell.ts"
+import { Nav, type NavItem, type NavSection } from "../../../src/Nav.ts"
+import { AccountMenu } from "../../../src/AccountMenu.ts"
+import { AppShell } from "../../../src/AppShell.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, motion, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-SHELL and K-NAV together: a workspace frame with sections, a team tree, lazily loaded pages,
+// App Shell and Sidebar together: a workspace frame with sections, a team tree, lazily loaded pages,
 // item actions, drag to move, and an end panel. "Narrow" squeezes the frame to show the drawer.
 
 const Message = UiSchema.TaggedEnum({

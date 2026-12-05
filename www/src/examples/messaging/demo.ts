@@ -1,9 +1,9 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { FileCard } from "../../../../src/kit/FileList.ts"
-import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../../src/kit/Messaging.ts"
-import { PersonaAvatar } from "../../../../src/kit/Persona.ts"
-import { Thinking } from "../../../../src/kit/Stream.ts"
+import { FileCard } from "../../../../src/FileList.ts"
+import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../../src/Messaging.ts"
+import { PersonaAvatar } from "../../../../src/Persona.ts"
+import { Thinking } from "../../../../src/Stream.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 

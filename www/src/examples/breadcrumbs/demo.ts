@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { type BreadcrumbStep, Breadcrumbs } from "../../../../src/kit/Breadcrumbs.ts"
+import { type BreadcrumbStep, Breadcrumbs } from "../../../../src/Breadcrumbs.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

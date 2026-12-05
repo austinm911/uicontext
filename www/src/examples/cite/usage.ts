@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type Citation, CitedProse } from "../../../../src/kit/Cite.ts"
+import { type Citation, CitedProse } from "../../../../src/Cite.ts"
 
 const Message = UiSchema.TaggedEnum({ OpenedSource: { id: Schema.String } })
 

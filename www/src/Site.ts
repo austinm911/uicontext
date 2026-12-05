@@ -2,7 +2,7 @@ import { Command, Component, Head, Mount, Route, Router, UiSchema } from "effect
 import type { View } from "effect/ui"
 import { Html, HtmlHead } from "effect/ui/html"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
-import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu } from "../../src/CommandMenu.ts"
 import { blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"

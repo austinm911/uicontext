@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { DeliverableCard, type DeliverableContent, DeliverableViewer } from "../../../../src/kit/Deliverable.ts"
+import { DeliverableCard, type DeliverableContent, DeliverableViewer } from "../../../../src/Deliverable.ts"
 
 const Message = UiSchema.TaggedEnum({ ClickedOpen: { id: Schema.String }, ClickedDownload: { id: Schema.String }, ClosedViewer: {} })
 

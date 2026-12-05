@@ -4,9 +4,9 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { EffortPicker, EffortPickerEvents } from "../src/chat/ComposerControls.ts"
 import { fileKind, ProjectKnowledge, ProjectKnowledgeEvents } from "../src/chat/ProjectKnowledge.ts"
-import { ArtifactPanel, ArtifactPanelEvents, ArtifactPanelMessage, type ArtifactPanelProps, artifactFilename, codeRuns, downloadHref, previewOf } from "../src/kit/Artifact.ts"
-import { ConversationView, ConversationViewEvents, ConversationViewMessage, type ConversationViewProps } from "../src/kit/Conversation.ts"
-import { callLabel, callSummary, type ToolCall, ToolCalls } from "../src/kit/ToolCall.ts"
+import { ArtifactPanel, ArtifactPanelEvents, ArtifactPanelMessage, type ArtifactPanelProps, artifactFilename, codeRuns, downloadHref, previewOf } from "../src/Artifact.ts"
+import { ConversationView, ConversationViewEvents, ConversationViewMessage, type ConversationViewProps } from "../src/Conversation.ts"
+import { callLabel, callSummary, type ToolCall, ToolCalls } from "../src/ToolCall.ts"
 import { renderHtml } from "./kitHarness.ts"
 
 // The pieces an AI chat is built from: tool-call rows, the artifact panel, sources and artifacts in a

@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Block, paragraph, plainText } from "../../src/kit/Blocks.ts"
-import { Editor, EditorChangeToken } from "../../src/kit/Editor.ts"
+import { Block, paragraph, plainText } from "../../src/Blocks.ts"
+import { Editor, EditorChangeToken } from "../../src/Editor.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // K-EDITOR in a real browser: pasted HTML comes in as blocks with nothing of its markup, and undo and

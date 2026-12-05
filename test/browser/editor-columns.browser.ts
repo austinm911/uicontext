@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { commands, userEvent } from "vitest/browser"
-import { Block, plainText } from "../../src/kit/Blocks.ts"
-import { Editor } from "../../src/kit/Editor.ts"
-import { BlocksView } from "../../src/kit/EditorBlocks.ts"
+import { Block, plainText } from "../../src/Blocks.ts"
+import { Editor } from "../../src/Editor.ts"
+import { BlocksView } from "../../src/EditorBlocks.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // Columns in a real browser: a run of blocks with a column sits side by side, in the editor and

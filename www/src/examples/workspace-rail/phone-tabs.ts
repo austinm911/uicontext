@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { TabBar } from "../../../../src/kit/WorkspaceRail.ts"
+import { TabBar } from "../../../../src/WorkspaceRail.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
 

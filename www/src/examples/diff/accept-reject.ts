@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { computeDiff, Decision, Diff } from "../../../../src/kit/Diff.ts"
+import { computeDiff, Decision, Diff } from "../../../../src/Diff.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { checkoutAfter, checkoutBefore } from "./checkout.ts"
 

@@ -10,7 +10,7 @@ import { series } from "./chart.stylex.ts"
 import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry, navigationKeys, slotOf, stepFor } from "./Frame.ts"
 import { round } from "./Scale.ts"
 
-// K-PIE: shares of one total as a donut, the total in the middle. Hover, tap or arrow to a slice and
+// Donut Chart: shares of one total as a donut, the total in the middle. Hover, tap or arrow to a slice and
 // the middle reads it instead: its value and its share. Past eight slices, the smallest fold into
 // "Other", since a ninth color can't be told apart. Compare close values with bars instead.
 //

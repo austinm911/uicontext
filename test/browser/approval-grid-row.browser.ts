@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { Approval } from "../../src/kit/Approval.ts"
+import { Approval } from "../../src/Approval.ts"
 import { find, mount } from "./harness.ts"
 
 // An approval card placed straight into a scrolling grid, as a session timeline lays out its parts:

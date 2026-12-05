@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ChannelSidebar } from "../../../../src/kit/ChannelSidebar.ts"
+import { ChannelSidebar } from "../../../../src/ChannelSidebar.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { sections } from "../_shared/chat-sidebar.ts"

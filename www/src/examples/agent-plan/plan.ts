@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Checklist } from "../../../../src/kit/AgentPlan.ts"
-import { Thinking } from "../../../../src/kit/Stream.ts"
+import { Checklist } from "../../../../src/AgentPlan.ts"
+import { Thinking } from "../../../../src/Stream.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 

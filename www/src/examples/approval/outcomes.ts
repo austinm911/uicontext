@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import type { ApprovalState } from "../../../../src/kit/Approval.ts"
-import { Approval } from "../../../../src/kit/Approval.ts"
+import type { ApprovalState } from "../../../../src/Approval.ts"
+import { Approval } from "../../../../src/Approval.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

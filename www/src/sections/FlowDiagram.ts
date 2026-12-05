@@ -1,10 +1,10 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type FlowPath, FlowStep, ROOT, FlowDiagram } from "../../../src/kit/FlowDiagram.ts"
+import { type FlowPath, FlowStep, ROOT, FlowDiagram } from "../../../src/FlowDiagram.ts"
 import { Section } from "../Section.ts"
 
-// K-FLOW-DIAGRAM: a workflow with a trigger, steps and two paths. The section plays the app: it applies
+// Flow Diagram: a workflow with a trigger, steps and two paths. The section plays the app: it applies
 // adds, moves and removes to its own copy of the steps and numbers them.
 
 const Message = UiSchema.TaggedEnum({

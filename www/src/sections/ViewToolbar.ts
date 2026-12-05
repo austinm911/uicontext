@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { accepted, Outcome, pending } from "../../../src/domain/Outcome.ts"
 import { defaultView, SavedView, View, ViewInput, viewOf, visibleFields } from "../../../src/domain/Record.ts"
-import { FieldEditor, type FieldTarget } from "../../../src/kit/FieldEditor.ts"
-import { filterItems, ViewToolbar } from "../../../src/kit/Filter.ts"
+import { FieldEditor, type FieldTarget } from "../../../src/FieldEditor.ts"
+import { filterItems, ViewToolbar } from "../../../src/Filter.ts"
 import {
 	groupItems,
 	type Item,
@@ -14,7 +14,7 @@ import {
 	readValue,
 	sortItems,
 	ValueView,
-} from "../../../src/kit/Property.ts"
+} from "../../../src/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"

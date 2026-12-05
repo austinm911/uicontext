@@ -1,12 +1,12 @@
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
-import { ComputerView, type ComputerViewProps } from "../../../src/kit/Computer.ts"
-import { PaneSwitcher } from "../../../src/kit/Shell.ts"
+import { ComputerView, type ComputerViewProps } from "../../../src/Computer.ts"
+import { PaneSwitcher } from "../../../src/Shell.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-COMPUTER: the agent's browser, live, in each state. The section plays the app: taking control,
+// Computer: the agent's browser, live, in each state. The section plays the app: taking control,
 // handing it back, recording and resetting change its Model, which flows back through props.
 
 const Scene = Schema.Literals(["live", "offered", "person", "booting", "asleep", "offline", "reconnecting"])

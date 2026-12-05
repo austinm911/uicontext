@@ -1,9 +1,9 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { Item, Value } from "../../../domain/Record.ts"
-import { type Block, type Embed, insertDatabase, plainText } from "../../../kit/Blocks.ts"
-import type { CommentThread } from "../../../kit/Comments.ts"
-import type { EditorComment } from "../../../kit/Editor.ts"
-import { ancestorsOf, movePage, type TreePage } from "../../../kit/PageTree.ts"
+import { type Block, type Embed, insertDatabase, plainText } from "../../../Blocks.ts"
+import type { CommentThread } from "../../../Comments.ts"
+import type { EditorComment } from "../../../Editor.ts"
+import { ancestorsOf, movePage, type TreePage } from "../../../PageTree.ts"
 import { roundTrip, SampleLatency, sampleTime } from "../../shared/sample.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {

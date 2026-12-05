@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { commands, page, userEvent } from "vitest/browser"
-import { Nav, NavItem } from "../../src/kit/Nav.ts"
+import { Nav, NavItem } from "../../src/Nav.ts"
 import { find, mount, until } from "./harness.ts"
 
 // K-NAV in a real browser: a mouse drag puts an item before another or inside it, and an item moved

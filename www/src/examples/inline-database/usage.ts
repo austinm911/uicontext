@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { InlineDatabase } from "../../../../src/kit/InlineDatabase.ts"
+import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PickedView: { view: Schema.String },

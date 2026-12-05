@@ -2,8 +2,8 @@ import { HtmlCommand, HtmlServer } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { type FlowStep, ROOT, FlowDiagram, FlowDiagramEvents, type FlowDiagramProps } from "../src/kit/FlowDiagram.ts"
-import { RunDetail, RunDetailEvents, RunHistory, RunHistoryEvents, type RunSummary } from "../src/kit/Runs.ts"
+import { type FlowStep, ROOT, FlowDiagram, FlowDiagramEvents, type FlowDiagramProps } from "../src/FlowDiagram.ts"
+import { RunDetail, RunDetailEvents, RunHistory, RunHistoryEvents, type RunSummary } from "../src/Runs.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { PullRequestCard, PullRequestCheck } from "../../../../src/kit/PullRequest.ts"
+import { PullRequestCard, PullRequestCheck } from "../../../../src/PullRequest.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // A pull request an agent opened: one check failed, so it can't merge yet. Re-run the check; once it

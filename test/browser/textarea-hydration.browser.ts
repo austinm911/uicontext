@@ -1,7 +1,7 @@
 import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html"
 import { Effect, Fiber, Schema } from "effect"
 import { expect, it } from "vitest"
-import { ShowText } from "../../src/kit/ShowText.ts"
+import { ShowText } from "../../src/ShowText.ts"
 import { until } from "./harness.ts"
 
 // A textarea with a starting value, drawn on the server and then hydrated, still shows its text.

@@ -2,9 +2,9 @@ import { Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Block } from "../../src/kit/Blocks.ts"
-import { Editor } from "../../src/kit/Editor.ts"
-import { BlocksView } from "../../src/kit/EditorBlocks.ts"
+import { Block } from "../../src/Blocks.ts"
+import { Editor } from "../../src/Editor.ts"
+import { BlocksView } from "../../src/EditorBlocks.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // A table of contents in a real browser: it lists the page's headings as links, follows a heading as

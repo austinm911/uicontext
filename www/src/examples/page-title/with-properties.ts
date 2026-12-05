@@ -2,8 +2,8 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { PageTitle } from "../../../../src/kit/PageTitle.ts"
-import type { Property } from "../../../../src/kit/Property.ts"
+import { PageTitle } from "../../../../src/PageTitle.ts"
+import type { Property } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // A page that is a record of a database: its fields show under the title, read-only.

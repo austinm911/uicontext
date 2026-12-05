@@ -1,4 +1,4 @@
-import { type Block, fromMarkdown } from "../../../kit/Blocks.ts"
+import { type Block, fromMarkdown } from "../../../Blocks.ts"
 
 // Page templates: a starting set of blocks for the pages a team writes again and again. An empty
 // page offers them under its title; picking one fills the page, and the title too when it has none.

@@ -1,5 +1,5 @@
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import type { InboxItem, SnoozeChoice } from "../../../../src/kit/Inbox.ts"
+import type { InboxItem, SnoozeChoice } from "../../../../src/Inbox.ts"
 
 // Monday morning for Ada: two agents wait on her, people mention her, and one approval closed
 // while she was away.

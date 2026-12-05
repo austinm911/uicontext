@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Item, type Property } from "../../src/domain/Record.ts"
-import { List } from "../../src/kit/List.ts"
+import { List } from "../../src/List.ts"
 import { find, mount, until } from "./harness.ts"
 
 // K-LIST action keys: `e` runs the Done action on the focused row, or on the selection that holds it,

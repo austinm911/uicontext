@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { FormConfig } from "../../../../src/domain/Record.ts"
-import { FormView } from "../../../../src/kit/FormView.ts"
+import { FormView } from "../../../../src/FormView.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
 // `closed` stops a form taking responses and tells visitors why, without taking it down.

@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Tabs } from "../../../../src/kit/Tabs.ts"
+import { Tabs } from "../../../../src/Tabs.ts"
 
 const Tab = Schema.Literals(["activity", "comments"])
 const Message = UiSchema.TaggedEnum({ SelectedTab: { tab: Tab } })

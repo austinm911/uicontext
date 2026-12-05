@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../../src/Button.ts"
-import { AppFrame, PageBar } from "../../../../src/kit/AppFrame.ts"
-import { EmptyState } from "../../../../src/kit/States.ts"
+import { AppFrame, PageBar } from "../../../../src/AppFrame.ts"
+import { EmptyState } from "../../../../src/States.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "100%", blockSize: 420 } })

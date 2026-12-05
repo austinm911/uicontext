@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Gallery } from "../../src/kit/Gallery.ts"
+import { Gallery } from "../../src/Gallery.ts"
 import { find, mount } from "./harness.ts"
 
 // Arrow keys move between cards by where they sit, however many columns the width allows.

@@ -28,7 +28,7 @@ import {
 } from "./Frame.ts"
 import { bands, decimate, linear, monotonePath, niceStep, niceTicks, round, stack, type Ticks, timeTicks, unitFor } from "./Scale.ts"
 
-// K-CHART: line, area, bar and combo charts on one set of axes. The app owns the data and, if it
+// Charts: line, area, bar and combo charts on one set of axes. The app owns the data and, if it
 // wants, which series are hidden; the chart owns the reading: where the pointer or the keyboard is,
 // and whether the table is showing.
 //

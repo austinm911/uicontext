@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Channel } from "../../../../src/kit/Channel.ts"
-import type { ChannelMessage } from "../../../../src/kit/Channel.ts"
+import { Channel } from "../../../../src/Channel.ts"
+import type { ChannelMessage } from "../../../../src/Channel.ts"
 
 const Message = UiSchema.TaggedEnum({
 	Reacted: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },

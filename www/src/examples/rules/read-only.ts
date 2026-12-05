@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ToolRules } from "../../../../src/kit/Rules.ts"
+import { ToolRules } from "../../../../src/Rules.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

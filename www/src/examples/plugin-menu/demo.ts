@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { CommandCards, type Plugin, PluginMenu } from "../../../../src/kit/PluginMenu.ts"
+import { CommandCards, type Plugin, PluginMenu } from "../../../../src/PluginMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 

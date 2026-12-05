@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Item, type Property, Value } from "../../../../src/domain/Record.ts"
-import { Calendar } from "../../../../src/kit/Calendar.ts"
+import { Calendar } from "../../../../src/Calendar.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedMonth: { month: Schema.String },

@@ -1,5 +1,5 @@
 import { createApp } from "../../app/createApp.ts"
-import { applyKeptLayout } from "../../kit/AppShell.ts"
+import { applyKeptLayout } from "../../AppShell.ts"
 import { allow, tasks } from "./agent.ts"
 import { DashboardApp } from "./App.ts"
 import { DashboardRoute } from "./routes.ts"

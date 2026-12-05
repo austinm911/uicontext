@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { Block } from "../../../kit/Blocks.ts"
+import { Block } from "../../../Blocks.ts"
 import { formatTime } from "../../../domain/Time.ts"
 
 // What sits beside a channel's talk: its Canvas (one doc the channel writes together) and its List

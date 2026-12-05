@@ -3,12 +3,12 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
-import { AuthScreen, arrivalOf } from "../../../src/kit/Session.ts"
+import { AuthScreen, arrivalOf } from "../../../src/Session.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 
-// K-AUTH: the three ways in, on a pretend server. Signing in is refused (nothing signs in here), the
+// Sign-in: the three ways in, on a pretend server. Signing in is refused (nothing signs in here), the
 // claim link makes the owner, and the invitation was sent to an email, which fills the form.
 
 interface Answer {

@@ -2,7 +2,7 @@ import { Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { WorkspaceGroup, WorkspaceList } from "../../../../src/kit/WorkspaceList.ts"
+import { WorkspaceGroup, WorkspaceList } from "../../../../src/WorkspaceList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 

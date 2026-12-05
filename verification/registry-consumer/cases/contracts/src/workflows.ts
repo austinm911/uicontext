@@ -1,8 +1,8 @@
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
-import { Outcome, type Property, Value } from "./ui/uicontext/components/kit/Property.ts"
-import { Table } from "./ui/uicontext/components/kit/Table.ts"
+import { Outcome, type Property, Value } from "./ui/uicontext/components/Property.ts"
+import { Table } from "./ui/uicontext/components/Table.ts"
 
 const Status = Schema.Literals(["Ready", "Paused"])
 const isStatus = Schema.is(Status)

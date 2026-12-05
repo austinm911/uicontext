@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Reactions } from "../../../../src/kit/Reactions.ts"
-import type { Reaction } from "../../../../src/kit/Reactions.ts"
+import { Reactions } from "../../../../src/Reactions.ts"
+import type { Reaction } from "../../../../src/Reactions.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ToggledReaction: { emoji: Schema.String, on: Schema.Boolean },

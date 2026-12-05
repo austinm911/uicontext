@@ -2,13 +2,13 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { defaultView, View } from "../../../src/domain/Record.ts"
-import { Filter, FilterBar, filterItems, SavedView } from "../../../src/kit/Filter.ts"
+import { Filter, FilterBar, filterItems, SavedView } from "../../../src/Filter.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 import { sampleItems, sampleProperties } from "./List.ts"
 import { RecordPreview } from "./ViewToolbar.ts"
 
-// K-FILTER over five thousand issues, filtered on the client with `filterItems`. Saved views are
+// View Toolbar over five thousand issues, filtered on the client with `filterItems`. Saved views are
 // kept in the section's Model, as an app would keep them on its server; each keeps a whole View,
 // so the bar is given the rest of it as `current` and a save asks for that view with this filter.
 

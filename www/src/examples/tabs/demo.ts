@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FormField, Input } from "../../../../src/FormControls.ts"
-import { Tabs } from "../../../../src/kit/Tabs.ts"
+import { Tabs } from "../../../../src/Tabs.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({

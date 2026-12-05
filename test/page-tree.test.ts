@@ -2,7 +2,7 @@ import { Effect } from "effect"
 import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { describe, expect, it } from "vitest"
-import { childrenIndex, descendantsOf, pageMenuEntries, PageTree, PageTreeEvents, PageTreeMessage, type TreePage, WaitBeforeExpand } from "../src/kit/PageTree.ts"
+import { childrenIndex, descendantsOf, pageMenuEntries, PageTree, PageTreeEvents, PageTreeMessage, type TreePage, WaitBeforeExpand } from "../src/PageTree.ts"
 
 // The page tree: renames that would empty a title, drags that can't land, opening a page a drag
 // rests on, and staying linear on a large tree.

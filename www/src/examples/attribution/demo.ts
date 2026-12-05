@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { AiMark, Attribution } from "../../../../src/kit/Attribution.ts"
+import { AiMark, Attribution } from "../../../../src/Attribution.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { ada, ben, scout } from "../_shared/team.ts"

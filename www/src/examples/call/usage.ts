@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Call, CallLayout, type CallParticipant } from "../../../../src/kit/Call.ts"
+import { Call, CallLayout, type CallParticipant } from "../../../../src/Call.ts"
 
 const Message = UiSchema.TaggedEnum({
 	Muted: { muted: Schema.Boolean },

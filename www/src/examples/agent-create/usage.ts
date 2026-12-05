@@ -2,8 +2,8 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type Outcome } from "../../../../src/domain/Outcome.ts"
-import { AgentCreate } from "../../../../src/kit/AgentCreate.ts"
-import { Persona } from "../../../../src/kit/Persona.ts"
+import { AgentCreate } from "../../../../src/AgentCreate.ts"
+import { Persona } from "../../../../src/Persona.ts"
 
 const Message = UiSchema.TaggedEnum({ SubmittedAgent: { name: Schema.String, persona: Persona, job: Schema.optional(Schema.String) } })
 

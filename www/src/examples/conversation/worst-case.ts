@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ConversationView } from "../../../../src/kit/Conversation.ts"
+import { ConversationView } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { worstMessages } from "../_shared/worst-messages.ts"
 

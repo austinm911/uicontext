@@ -1,10 +1,10 @@
 import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Redacted, Schema } from "effect"
-import { Member, Members } from "../../../src/kit/Members.ts"
+import { Member, Members } from "../../../src/Members.ts"
 import { Section } from "../Section.ts"
 
-// K-MEMBERS: a workspace's people. Change Bo's role, remove someone (confirmed inline), or make an
+// Members: a workspace's people. Change Bo's role, remove someone (confirmed inline), or make an
 // invitation link; the pretend server answers after a moment, and refuses to make anyone an Owner.
 
 const Message = UiSchema.TaggedEnum({

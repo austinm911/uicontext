@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type FormConfig, type Item, type Property, Value } from "../../../../src/domain/Record.ts"
-import { FormView } from "../../../../src/kit/FormView.ts"
+import { FormView } from "../../../../src/FormView.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Value) },

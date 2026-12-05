@@ -2,7 +2,7 @@ import { HtmlCommand, HtmlServer } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { StepPicker, type StepPickerApp, StepPickerEvents } from "../src/kit/StepPicker.ts"
+import { StepPicker, type StepPickerApp, StepPickerEvents } from "../src/StepPicker.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 

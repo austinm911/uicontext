@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AutomationRuns } from "../../../src/blocks/AutomationRuns.ts"
-import { RunSummary, type RunStep } from "../../../src/kit/Runs.ts"
+import { RunSummary, type RunStep } from "../../../src/Runs.ts"
 
 const runs: ReadonlyArray<RunSummary> = [
 	{ id: "run-42", title: "Sync customer records", status: "failed", trigger: "Webhook", startedAt: "2026-11-30T09:42:00Z", durationMs: 4200, reason: "The destination returned a rate limit error.", can: ["replay", "delete"], sideEffects: true },

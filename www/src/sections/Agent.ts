@@ -4,13 +4,13 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { AgentRegistry } from "../../../src/agent/Agent.ts"
 import { Button } from "../../../src/Button.ts"
-import { AgentCard, AgentEditor } from "../../../src/kit/AgentEditor.ts"
+import { AgentCard, AgentEditor } from "../../../src/AgentEditor.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { formatCount } from "../../../src/domain/Format.ts"
 
-// K-AGENT: agents as cards in a gallery, and one agent's settings. The section owns the values, as an
+// Agent Settings: agents as cards in a gallery, and one agent's settings. The section owns the values, as an
 // app would: every change the editor asks for is applied here and comes back through props.
 
 const Message = UiSchema.TaggedEnum({

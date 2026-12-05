@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Select } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
-import { RunDetail, RunHistory, RunHistoryEvents, RunStep, RunSummary } from "../kit/Runs.ts"
+import { RunDetail, RunHistory, RunHistoryEvents, RunStep, RunSummary } from "../Runs.ts"
 import { color, font, space, stroke } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 

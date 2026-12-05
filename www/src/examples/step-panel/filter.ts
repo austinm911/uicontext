@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { encodeConditions, StepPanel } from "../../../../src/kit/StepPanel.ts"
+import { encodeConditions, StepPanel } from "../../../../src/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog, formData, operators } from "../_shared/automation.ts"
 

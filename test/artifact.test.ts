@@ -13,7 +13,7 @@ import {
 	ArtifactViewerEvents,
 	ArtifactViewerMessage,
 	type ArtifactViewerProps,
-} from "../src/kit/Artifact.ts"
+} from "../src/Artifact.ts"
 import { agentPage, renderHtml, run } from "./kitHarness.ts"
 
 const card: ArtifactCardProps = {

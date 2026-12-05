@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Tabs } from "../../src/kit/Tabs.ts"
+import { Tabs } from "../../src/Tabs.ts"
 import { find, mount, until } from "./harness.ts"
 
 // Tabs that outgrow their container stay on one row that scrolls, keep the selected tab in view and

@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { UsageMeter } from "../../../../src/kit/Usage.ts"
+import { UsageMeter } from "../../../../src/Usage.ts"
 
 export const TaskMeter = <M>(h: Html.H<M>, used: number) =>
 	UsageMeter(h, {

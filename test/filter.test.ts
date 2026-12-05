@@ -16,9 +16,9 @@ import {
 	filterItems,
 	matches,
 	type SavedView,
-} from "../src/kit/Filter.ts"
+} from "../src/Filter.ts"
 import { viewOf } from "../src/domain/Record.ts"
-import type { Item, Property } from "../src/kit/Property.ts"
+import type { Item, Property } from "../src/Property.ts"
 
 // K-FILTER: the matcher on plain data, the bar's events, and its agent contract.
 

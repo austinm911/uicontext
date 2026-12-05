@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { EmojiPicker } from "../../../../src/kit/Emoji.ts"
+import { EmojiPicker } from "../../../../src/Emoji.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, elevation, font, space } from "../../../../src/tokens.stylex.ts"
 

@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Call } from "../../../../src/kit/Call.ts"
+import { Call } from "../../../../src/Call.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { corner } from "../../../../src/tokens.stylex.ts"
 import { callers } from "../_shared/chat-call.ts"

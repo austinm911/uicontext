@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { commands, page, userEvent } from "vitest/browser"
-import { Composer } from "../../src/kit/Composer.ts"
+import { Composer } from "../../src/Composer.ts"
 import { find, mount, until } from "./harness.ts"
 
 // On a slow device the last keys can still be on their way to the composer's update when Enter (or

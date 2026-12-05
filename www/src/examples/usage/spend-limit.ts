@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { accepted, Outcome, pending } from "../../../../src/domain/Outcome.ts"
-import { UsageLimit } from "../../../../src/kit/Usage.ts"
+import { UsageLimit } from "../../../../src/Usage.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 26rem)" } })

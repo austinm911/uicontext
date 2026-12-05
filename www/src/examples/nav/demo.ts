@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Nav, type NavItem, type NavSection } from "../../../../src/kit/Nav.ts"
+import { Nav, type NavItem, type NavSection } from "../../../../src/Nav.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { choice, color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 

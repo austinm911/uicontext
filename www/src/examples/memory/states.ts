@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { MemoryViewer } from "../../../../src/kit/Memory.ts"
+import { MemoryViewer } from "../../../../src/Memory.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 

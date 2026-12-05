@@ -1,6 +1,6 @@
 import { Schema } from "effect"
-import { type Block, plainText } from "../../../kit/Blocks.ts"
-import { ancestorsOf, type TreePage } from "../../../kit/PageTree.ts"
+import { type Block, plainText } from "../../../Blocks.ts"
+import { ancestorsOf, type TreePage } from "../../../PageTree.ts"
 import { nameOf, type Page, type PageInfo, type Teamspace } from "./Doc.ts"
 import { formatTime } from "../../../domain/Time.ts"
 

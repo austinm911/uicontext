@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { refused } from "../../../../src/domain/Outcome.ts"
-import { Members } from "../../../../src/kit/Members.ts"
+import { Members } from "../../../../src/Members.ts"
 import { people, roles } from "../_shared/workspace.ts"
 
 // The server refused the last change, and says why.

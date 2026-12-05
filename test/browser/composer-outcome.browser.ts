@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
-import { Composer } from "../../src/kit/Composer.ts"
+import { Composer } from "../../src/Composer.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({

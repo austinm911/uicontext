@@ -5,8 +5,8 @@ import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { Outcome } from "../../src/domain/Outcome.ts"
 import { encodeView, Property, View, viewOf } from "../../src/domain/Record.ts"
-import { FieldEditor } from "../../src/kit/FieldEditor.ts"
-import { emptyFilter, FilterBar, type Filter, ViewToolbar } from "../../src/kit/Filter.ts"
+import { FieldEditor } from "../../src/FieldEditor.ts"
+import { emptyFilter, FilterBar, type Filter, ViewToolbar } from "../../src/Filter.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({

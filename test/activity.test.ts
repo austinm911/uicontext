@@ -10,7 +10,7 @@ import {
 	entryText,
 	groupEntries,
 	timeText,
-} from "../src/kit/Activity.ts"
+} from "../src/Activity.ts"
 import type { Actor } from "../src/domain/Actor.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
