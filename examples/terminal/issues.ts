@@ -1,6 +1,6 @@
 import type { Actor } from "../../src/domain/Actor.ts"
-import type { CommandItem } from "../../src/kit/CommandMenu.core.ts"
-import type { InboxItem } from "../../src/kit/Inbox.core.ts"
+import type { CommandItem } from "../../src/CommandMenu.core.ts"
+import type { InboxItem } from "../../src/Inbox.core.ts"
 
 // The demo's data: a team's issues, the people on it, and the commands the palette offers.
 

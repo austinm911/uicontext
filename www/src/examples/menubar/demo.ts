@@ -16,8 +16,8 @@ const styles = stylex.create({
 
 const Message = UiSchema.TaggedEnum({
 	ChangedMenus: { state: MenubarState },
-	Picked: { value: Schema.String },
-	Toggled: { value: Schema.String, checked: Schema.Boolean },
+	RequestedPick: { value: Schema.String },
+	RequestedToggle: { value: Schema.String, checked: Schema.Boolean },
 	Zoomed: { value: Schema.String },
 })
 
@@ -49,8 +49,8 @@ export const DocumentEditor = Html.component({
 	init: () => ({ menus: menubarClosed, ruler: true, outline: false, zoom: "100", said: "" }),
 	update: {
 		ChangedMenus: ($, { state }) => $.evolve({ menus: state }),
-		Picked: ($, { value }) => $.evolve({ said: said[value] ?? value }),
-		Toggled: ($, { value, checked }) => (value === "ruler" ? $.evolve({ ruler: checked, said: checked ? "Ruler shown." : "Ruler hidden." }) : $.evolve({ outline: checked, said: checked ? "Outline shown." : "Outline hidden." })),
+		RequestedPick: ($, { value }) => $.evolve({ said: said[value] ?? value }),
+		RequestedToggle: ($, { value, checked }) => (value === "ruler" ? $.evolve({ ruler: checked, said: checked ? "Ruler shown." : "Ruler hidden." }) : $.evolve({ outline: checked, said: checked ? "Outline shown." : "Outline hidden." })),
 		Zoomed: ($, { value }) => $.evolve({ zoom: value, said: `Zoom ${value}%.` }),
 	},
 	view: (h, model) => {
@@ -102,7 +102,7 @@ export const DocumentEditor = Html.component({
 					state: model.menus,
 					onState: (state) => Message.ChangedMenus({ state }),
 					onSelect: (event) =>
-						event._tag === "Toggled" ? Message.Toggled({ value: event.value, checked: event.checked }) : event._tag === "PickedRadio" ? Message.Zoomed({ value: event.value }) : Message.Picked({ value: event.value }),
+						event._tag === "RequestedToggle" ? Message.Toggled({ value: event.value, checked: event.checked }) : event._tag === "RequestedPickRadio" ? Message.Zoomed({ value: event.value }) : Message.Picked({ value: event.value }),
 				}),
 			),
 			h.div.attrs({ dir: "auto", ...sx(styles.page) }).children("Q1 launch plan. Pricing moves to seats on 1 February; the migration email goes out a week before."),

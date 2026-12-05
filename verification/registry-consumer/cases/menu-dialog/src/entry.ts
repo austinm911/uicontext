@@ -32,7 +32,7 @@ const App = Html.component({
 	view: (h, model) => h.div.children(
 		h.button.on("click", Message.Opened()).children("Expand record"),
 		model.open && Dialog(h, {
-			open: true, label: "Expanded record", size: "lg", onClose: Message.Closed(),
+			open: true, title: "Expanded record", hideTitle: true, size: "lg", onOpenChange: () => Message.Closed(),
 			children: [direct ? Menu(h, {
 				props: { open: model.menu, query: model.query, autoHighlight: "always", items: options },
 				onEmit: {
