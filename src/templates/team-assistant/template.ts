@@ -4,7 +4,7 @@ export const template = {
 	slug: "team-assistant",
 	order: 110,
 	title: "Team assistant",
-	description: "Channels and threads where a team mentions its agent, watches it reply, approves its changes, and tunes its settings.",
+	description: "A team’s agent in its channels and threads. Mention it, watch it reply, and approve its changes.",
 	dir: "team-assistant",
 	entry: "TeamAssistant",
 	screens: [

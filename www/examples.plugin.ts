@@ -15,7 +15,7 @@ export interface ExampleInfo {
 	readonly order?: number
 	/** "fill" stretches the preview across the stage, for grids, boards and other wide views */
 	readonly stage?: "center" | "fill"
-	/** other items the example needs beside its own, as install names separated by spaces: "button-family form-controls" */
+	/** other items the example needs beside its own, as install names separated by spaces: "button form-controls" */
 	readonly uses?: string
 }
 
