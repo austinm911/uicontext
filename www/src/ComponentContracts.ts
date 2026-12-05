@@ -8,7 +8,7 @@ export const contracts = {
 			"If saves can finish out of order, set sync.revision on the first mount and echo each change token as sync.acknowledged. Apply a saved result only while its revision, session and sequence still match. To restore a saved version, advance the revision and clear the acknowledgement.",
 		],
 	},
-	table: {
+	"data-grid": {
 		slug: "data-grid",
 		fixture: "contracts",
 		file: "workflows.ts",

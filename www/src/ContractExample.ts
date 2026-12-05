@@ -11,7 +11,7 @@ import { highlight } from "./Highlight.ts"
 
 const source: Record<ContractSlug, string> = {
 	editor: editorSource,
-	table: tableSource,
+	"data-grid": tableSource,
 	composer: composerSource,
 	"agent-tools": toolsSource,
 }
