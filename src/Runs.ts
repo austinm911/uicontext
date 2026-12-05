@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
+import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { Amount, formatAmount } from "./domain/Format.ts"
@@ -285,7 +286,6 @@ const styles = stylex.create({
 	},
 	filterOn: { backgroundColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } }, borderColor: color.fg, color: color.accentFg },
 	filterCount: { fontVariantNumeric: "tabular-nums", opacity: 0.75 },
-	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
 	problems: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	problemWhy: { margin: 0, fontSize: font.sm, color: color.muted, lineHeight: 1.5, overflowWrap: "anywhere" },
 	problem: {
@@ -361,6 +361,8 @@ export const RunHistoryProps = Schema.Struct({
 	/** what an empty history says, with a hint at what to do next */
 	empty: Schema.optional(Schema.Struct({ title: Schema.String, hint: Schema.optional(Schema.String) })),
 	/** older runs exist beyond these: shows "Load older runs" */
+	hasMore: Schema.optional(Schema.Boolean),
+	/** the old name of `hasMore` */
 	more: Schema.optional(Schema.Boolean),
 	/** older runs are loading */
 	loadingMore: Schema.optional(Schema.Boolean),
@@ -557,7 +559,7 @@ export const RunHistory = Html.component({
 		},
 		ClickedCancelConfirm: ($) => $.evolve({ confirming: null }),
 		ClickedFilter: ($, { filter }) => $.evolve({ filter, checked: [] }),
-		ClickedMore: ($) => ($.props.more === true && $.props.loadingMore !== true ? $.emit(RunHistoryEvents.RequestedMore()) : $.model),
+		ClickedMore: ($) => (($.props.hasMore ?? $.props.more) === true && $.props.loadingMore !== true ? $.emit(RunHistoryEvents.RequestedMore()) : $.model),
 		ConfirmedAction: ($) => {
 			const pending = $.model.confirming
 			if (pending === null) return $.model
@@ -762,13 +764,7 @@ export const RunHistory = Html.component({
 					),
 				),
 			),
-			p.more === true &&
-				h.div.key("more").attrs(sx(styles.more)).children(
-					Button(h, { size: "sm", emphasis: "ghost" })
-						.disabled(p.loadingMore === true)
-						.on("click", RunHistoryMessage.ClickedMore())
-						.children(p.loadingMore === true ? "Loading…" : "Load older runs"),
-				),
+			LoadMore(h, { hasMore: p.hasMore ?? p.more, loadingMore: p.loadingMore, onMore: RunHistoryMessage.ClickedMore(), label: "Load older runs" }),
 			ConfirmDialog(h, {
 				open: confirming !== null,
 				title:

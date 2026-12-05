@@ -1,4 +1,4 @@
-import { Context, Duration, Effect } from "effect"
+import { Context, Duration, Effect, Schema } from "effect"
 import { sampleClock, sampleNow } from "./clock.ts"
 
 // What the in-memory sample services share: a little latency, so loading states and optimistic edits
@@ -15,6 +15,18 @@ export const SampleLatency: Context.Reference<number> = Context.Reference<number
 /** Waits the sample latency, then runs `effect`: a stand-in for a round trip to the server. */
 export const roundTrip = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
 	Effect.flatMap(Effect.service(SampleLatency), (ms) => (ms > 0 ? Effect.andThen(Effect.sleep(Duration.millis(ms)), effect) : effect))
+
+/** The server didn't answer. Reads that can fail this way show it, rather than loading forever. */
+export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
+
+/** When true, the reads that can fail with `Unreachable` do, so tests and demos can show it. */
+export const SampleOutage: Context.Reference<boolean> = Context.Reference<boolean>("templates/SampleOutage", {
+	defaultValue: () => false,
+})
+
+/** A read over `roundTrip` that fails with `Unreachable` during a sample outage. */
+export const read = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | Unreachable, R> =>
+	roundTrip(Effect.flatMap(Effect.service(SampleOutage), (down) => (down ? Effect.fail(new Unreachable()) : effect)))
 
 const DAY = 86_400_000
 
