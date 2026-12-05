@@ -15,24 +15,11 @@ export const SupportBotSettings = (h: Html.H<typeof Message.Type>, agent: { read
 			id: "support-bot",
 			name: "Support bot",
 			instructions: { value: agent.instructions },
-			model: {
-				value: agent.model,
-				options: [
-					{ value: "fast", label: "Fast" },
-					{ value: "balanced", label: "Balanced" },
-				],
-			},
+			model: { value: agent.model, options: [{ value: "fast", label: "Fast" }, { value: "balanced", label: "Balanced" }] },
 			can: ["edit"],
 		},
-		onEmit: {
-			RequestedSave: ({ name, instructions }) => Message.SavedAgent({ name, instructions }),
-			RequestedModel: ({ model }) => Message.ChoseAgentModel({ model }),
-			RequestedTool: () => undefined,
-			RequestedChoice: () => undefined,
-			RequestedAddKnowledge: () => undefined,
-			RequestedRemoveKnowledge: () => undefined,
-			RequestedPublish: () => undefined,
-			RequestedEdit: () => undefined,
-			RequestedDelete: () => undefined,
-		},
+		onEmit: (e) =>
+			e._tag === "RequestedSave" ? Message.SavedAgent({ name: e.name, instructions: e.instructions })
+			: e._tag === "RequestedModel" ? Message.ChoseAgentModel({ model: e.model })
+			: undefined,
 	})

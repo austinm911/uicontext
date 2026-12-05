@@ -32,8 +32,7 @@ export const KeyboardTable = Html.component({
 	view: (h) => {
 		const rows = keyboardOf(h.props.slug) ?? []
 		const mod = rows.some((row) => row.keys.some((k) => /(^|\+)(mod|alt)\+/u.test(k)))
-		return h.section.attrs({ id: "keyboard", class: "doc-section" }).children(
-			h.h2.children("Keyboard"),
+		return h.div.attrs({ id: "keyboard" }).children(
 			h.div.attr("class", "table-scroll").children(
 				h.table.attr("class", "api-table keyboard-table").children(
 					h.thead.children(h.tr.children(h.th.attr("scope", "col").children("Keys"), h.th.attr("scope", "col").children("Does"))),

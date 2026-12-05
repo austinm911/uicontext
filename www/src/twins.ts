@@ -8,6 +8,7 @@ import editorSource from "../../verification/registry-consumer/cases/contracts/s
 import tableSource from "../../verification/registry-consumer/cases/contracts/src/workflows.ts?raw"
 import type { ApiEntry, ApiRow } from "../../scripts/api-reference.ts"
 import { blockCategories, blocks } from "../../scripts/blocks.ts"
+import { whenInstead } from "../../scripts/catalog.ts"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { keysOf } from "../../src/Kbd.ts"
 import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
@@ -187,7 +188,7 @@ const keyboardSection = (slug: string) => {
 	const rows = keyboardOf(slug)
 	if (rows === undefined || rows.length === 0) return null
 	return [
-		"## Keyboard",
+		"### Keys",
 		table(["Keys", "Does"], rows.map((row) => [cell(row.keys.map(keyName).join(", ")), cell(row.does)])),
 		"On a Mac, Control is Command and Alt is Option. Left and Right trade places in right-to-left text.",
 	].join("\n\n")
@@ -219,22 +220,34 @@ const componentTwin = async (item: CatalogItem) => {
 	return doc(
 		header(item.title, item.description, path),
 		category === undefined ? null : `Group: ${category.title}.`,
-		"## Installation",
-		install(item.slug),
-		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],
-		dependencies.length === 0 ? null : `And installs the npm packages ${dependencies.map((dependency) => code(dependency)).join(", ")}.`,
+		whenSection(item),
 		usage === undefined ? null : ["## Usage", fence([usage.imports, usage.snippet].filter((part) => part !== "").join("\n\n"))],
 		examples.length === 0 ? null : ["## Examples", "Each example is a complete file. Its imports point where the CLI installs the source.", ...examples],
 		data.length === 0 ? null : ["### Sample data", "The examples above import these files.", ...data],
 		apiSection(item.slug),
 		contract === undefined ? null : ["## Wiring it to your app", ...contract.guidance.map(words), `A complete app example, from ${code(contract.file)}:`,
 			fence(contractSources[contract.slug].trimEnd(), "ts", `verification/registry-consumer/cases/${contract.fixture}/src/${contract.file}`)],
-		keyboardSection(item.slug),
-		Object.hasOwn(accessibility, item.slug) ? ["## Accessibility", (accessibility[item.slug] ?? []).map((note) => `- ${words(note)}`).join("\n")] : null,
+		keyboardSection(item.slug) === null && !Object.hasOwn(accessibility, item.slug) ? null : [
+			"## Keyboard and accessibility",
+			keyboardSection(item.slug),
+			Object.hasOwn(accessibility, item.slug) ? (accessibility[item.slug] ?? []).map((note) => `- ${words(note)}`).join("\n") : null,
+		].filter((part) => part !== null).flat(),
+		"## Installation",
+		install(item.slug),
+		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],
+		dependencies.length === 0 ? null : `And installs the npm packages ${dependencies.map((dependency) => code(dependency)).join(", ")}.`,
 		["## Source", item.sources.map((file) => `- [${file}](${sourceHref(file)})`).join("\n")],
 		used.length === 0 ? null : ["## Used in", used.map((link) => `- ${link}`).join("\n")],
 		related.length === 0 ? null : ["## Related", related.map((other) => itemLine(other.slug)).join("\n")],
 	)
+}
+
+/** When to use a piece, and the one to use instead. */
+const whenSection = (item: CatalogItem) => {
+	const entry = Object.hasOwn(whenInstead, item.slug) ? whenInstead[item.slug] : undefined
+	const other = entry === undefined ? undefined : componentOf(entry[0])
+	if (entry === undefined || other === undefined) return null
+	return ["## When to use", `${words(item.description)} Use ${mdLink(other.title, `/docs/components/${other.slug}`)} instead when ${entry[1]}.`]
 }
 
 /** A component in a list: its title linking to its twin, its install name, and what it's for. */

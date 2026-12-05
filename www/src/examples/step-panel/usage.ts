@@ -20,27 +20,15 @@ export const StepSetup = (
 	StepPanel(h, {
 		key: step.id,
 		props: {
-			id: step.id,
-			title: "2. Create contact",
-			app: { value: step.app, options: [] },
-			event: { value: step.event, options: [] },
-			catalog: { apps, for: "action" },
-			fields,
-			data,
-			test: { note: "Testing creates a real contact." },
-			can: ["test", "change"],
+			id: step.id, title: "2. Create contact",
+			app: { value: step.app, options: [] }, event: { value: step.event, options: [] },
+			catalog: { apps, for: "action" }, fields, data,
+			test: { note: "Testing creates a real contact." }, can: ["test", "change"],
 		},
-		onEmit: {
-			RequestedAppEvent: ({ id, app, event }) => Message.PickedStep({ step: id, app, event }),
-			RequestedField: ({ id, field, value }) => Message.SetStepField({ step: id, field, value }),
-			RequestedTest: ({ id }) => Message.TestedStep({ step: id }),
-			RequestedContinue: () => undefined,
-			RequestedApp: () => undefined,
-			RequestedEvent: () => undefined,
-			RequestedAccount: () => undefined,
-			RequestedConnect: () => undefined,
-			RequestedOptions: () => undefined,
-			RequestedSample: () => undefined,
-			RequestedRename: () => undefined,
-		},
+		// the events this app answers; the rest it leaves alone
+		onEmit: (e) =>
+			e._tag === "RequestedAppEvent" ? Message.PickedStep({ step: e.id, app: e.app, event: e.event })
+			: e._tag === "RequestedField" ? Message.SetStepField({ step: e.id, field: e.field, value: e.value })
+			: e._tag === "RequestedTest" ? Message.TestedStep({ step: e.id })
+			: undefined,
 	})

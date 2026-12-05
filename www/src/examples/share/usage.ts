@@ -19,23 +19,17 @@ export const PageSharing = (
 	Share(h, {
 		props: {
 			objectName: page.title,
-			roles: [
-				{ value: "view", label: "Can view" },
-				{ value: "edit", label: "Can edit" },
-			],
+			roles: [{ value: "view", label: "Can view" }, { value: "edit", label: "Can edit" }],
 			entries: page.entries,
 			candidates: page.members,
 			inviteEmails: true,
 			can: ["manage"],
 			outcomes: page.outcomes,
 		},
-		onEmit: {
-			RequestedAdd: ({ id, role }) => Message.RequestedShareAdd({ id, role }),
-			RequestedInvite: ({ request, emails, role }) => Message.RequestedShareInvite({ request, emails, role }),
-			RequestedRole: ({ id, role }) => Message.RequestedShareRole({ id, role }),
-			RequestedRemove: ({ id }) => Message.RequestedShareRemove({ id }),
-			RequestedGeneral: () => undefined,
-			RequestedInviteLink: () => undefined,
-			RequestedClose: () => undefined,
-		},
+		onEmit: (e) =>
+			e._tag === "RequestedAdd" ? Message.RequestedShareAdd({ id: e.id, role: e.role })
+			: e._tag === "RequestedInvite" ? Message.RequestedShareInvite({ request: e.request, emails: e.emails, role: e.role })
+			: e._tag === "RequestedRole" ? Message.RequestedShareRole({ id: e.id, role: e.role })
+			: e._tag === "RequestedRemove" ? Message.RequestedShareRemove({ id: e.id })
+			: undefined,
 	})
