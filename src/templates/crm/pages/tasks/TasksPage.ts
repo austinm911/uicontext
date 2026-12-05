@@ -21,6 +21,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { ListTasks } from "../../queries/ListTasks.ts"
 import { CrmRoute, dealHref, personHref } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
+import { DatePicker } from "../../../../DatePicker.ts"
 
 // `/tasks`: what to do today. Overdue first, then today, then the week ahead; each task links to
 // its deal and person. Ticking one off shows at once and stays in place until you leave, so a slip
@@ -184,7 +185,8 @@ export const TasksPageNoDeps = Html.component({
 				h.form.attrs({ novalidate: "", "aria-label": "Add a task", ...sx(styles.add) }).on("submit", TasksPageMessage.SubmittedTask(), { preventDefault: true }).children(
 					h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "New task", placeholder: "Add a task…", autocomplete: "off" }).value(model.title)
 						.on("input", ({ value }) => TasksPageMessage.DraftedTask({ title: value }))),
-					h.div.attrs(sx(styles.date)).children(Input(h).attrs({ "aria-label": "Due", type: "date" }).value(model.due).on("input", ({ value }) => TasksPageMessage.DraftedDue({ due: value }))),
+					h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "due", props: { label: "Due", hideLabel: true, value: isIsoDate(model.due) ? model.due : null, today, locale: "en-US", id: "task-due" },
+						onEmit: { Picked: ({ value }) => TasksPageMessage.DraftedDue({ due: value ?? "" }) } })),
 					Button(h, { type: "submit" }).children("Add"),
 				),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
