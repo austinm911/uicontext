@@ -166,7 +166,7 @@ const styles = stylex.create({
 		borderColor: color.line,
 		borderRadius: corner.card,
 		backgroundColor: color.overlay,
-		boxShadow: elevation.overlay,
+		boxShadow: elevation.menu,
 		cursor: "default",
 		animationName: { default: formIn, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: motion.base,
