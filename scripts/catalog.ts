@@ -59,7 +59,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		],
 		"tailwind-theme": [
 			"Tailwind Theme",
-			"The tokens as Tailwind theme variables, so bg-surface, rounded-control and shadow-menu follow the active theme.",
+			"The tokens as Tailwind theme variables, so bg-panel, rounded-control and shadow-menu follow the active theme.",
 			"registry/tailwind-theme.css",
 			"src/tokens.stylex.ts",
 		],

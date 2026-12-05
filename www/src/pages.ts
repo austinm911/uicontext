@@ -133,7 +133,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/tailwind":
 			return {
 				title: "Tailwind",
-				description: "Use Tailwind v4 with UiContext: every token as a theme variable, so bg-surface, rounded-control and shadow-menu follow the active theme, and utilities beat component styles.",
+				description: "Use Tailwind v4 with UiContext: every token as a theme variable, so bg-panel, rounded-control and shadow-menu follow the active theme, and utilities beat component styles.",
 				path: "/docs/tailwind",
 				crumbs: [docs, { name: "Tailwind", path: "/docs/tailwind" }],
 				kind: "doc",

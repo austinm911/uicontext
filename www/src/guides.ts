@@ -222,7 +222,7 @@ const tailwindUse = `import { buttonStyle } from "./ui/uicontext/components/Butt
 import { sx } from "./ui/uicontext/components/Sx.ts"
 
 // your classes follow the theme
-h.div.attr("class", "bg-surface text-muted rounded-card shadow-card p-4")
+h.div.attr("class", "bg-panel text-muted rounded-card shadow-card p-4")
 
 // and beat a component's own styles, with no !important
 const save = sx(...buttonStyle({ tone: "primary" }))
@@ -320,7 +320,7 @@ export const installation: Guide = {
 			{ words: "UiContext runs beside Tailwind v4 in one Vite app. Your Tailwind classes take the active theme's colors, corners, shadows, heights and timing, and beat a component's own styles." },
 			{ steps: [
 				{ title: "Add the theme", blocks: [
-					{ words: "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable: `bg-surface`, `text-muted`, `rounded-control`, `shadow-menu`, `h-control`, `duration-base`." },
+					{ words: "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable: `bg-panel`, `text-muted`, `rounded-control`, `shadow-menu`, `h-control`, `duration-base`." },
 					{ command: "npx shadcn@latest add checkfu/uicontext/tailwind-theme", label: "Copy the Tailwind theme command" },
 				] },
 				{ title: "Vite", blocks: [

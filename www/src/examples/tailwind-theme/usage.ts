@@ -10,7 +10,7 @@ import { buttonStyle } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 // Your classes read the nearest theme, as the components do.
-export const Card = <M>(h: Html.H<M>) => h.div.attr("class", "bg-surface text-muted rounded-card shadow-card p-4")
+export const Card = <M>(h: Html.H<M>) => h.div.attr("class", "bg-panel text-muted rounded-card shadow-card p-4")
 
 // A utility on a component wins, with no !important.
 export const WideSave = <M>(h: Html.H<M>) => {
