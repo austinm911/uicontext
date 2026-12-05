@@ -921,7 +921,7 @@ export const ArtifactLink = <M>(
 			h.span.attrs(sx(linkStyles.mark)).children(kindMark(h, options.kind, 20)),
 			h.span.attrs(sx(linkStyles.text)).children(
 				h.span.attrs(sx(linkStyles.title)).children(options.title),
-				h.span.attrs(sx(linkStyles.detail, options.writing === true && linkStyles.writing)).children(
+				h.span.attrs(sx(linkStyles.detail, options.writing && linkStyles.writing)).children(
 					options.writing === true ? "Writing…" : (options.detail ?? "Click to open"),
 				),
 			),

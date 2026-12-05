@@ -181,7 +181,7 @@ export const SegmentedControl = <M>(h: Html.H<M>, options: SegmentedControlOptio
 					"aria-labelledby": options.field?.["aria-labelledby"],
 					"aria-describedby": options.field?.["aria-describedby"],
 					"aria-orientation": "horizontal",
-					...sx(styles.root, styles[size], options.fullWidth === true && styles.full, options.style),
+					...sx(styles.root, styles[size], options.fullWidth && styles.full, options.style),
 				})
 				.children(
 					place !== undefined &&

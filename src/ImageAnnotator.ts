@@ -344,7 +344,7 @@ export const ImageAnnotator = Html.component({
 									type: "button",
 									"aria-label": `Note ${n}${note.author === undefined ? "" : ` from ${note.author}`}: ${note.text}${note.resolved === true ? " (resolved)" : ""}`,
 									"aria-pressed": model.chosen === note.id ? "true" : "false",
-									...sx(styles.pin, note.resolved === true && styles.pinResolved, model.chosen === note.id && styles.pinChosen, values.at(pct(note.x), pct(note.y))),
+									...sx(styles.pin, note.resolved && styles.pinResolved, model.chosen === note.id && styles.pinChosen, values.at(pct(note.x), pct(note.y))),
 								})
 								.on("click", ImageAnnotatorMessage.ChoseNote({ id: note.id }))
 								.children(h.span.attrs(sx(styles.pinLabel)).children(String(n)))),
@@ -396,9 +396,9 @@ export const ImageAnnotator = Html.component({
 					? h.p.attrs(sx(styles.empty)).children(readOnly ? "No notes." : "No notes yet. Click the picture where something should change.")
 					: h.ol.attrs(sx(styles.list)).children(
 						shown.map(({ note, n }) =>
-							h.li.key(note.id).attrs({ ...(model.chosen === note.id ? { "data-chosen": "" } : {}), ...sx(styles.note, note.resolved === true && styles.noteResolved) }).children(
+							h.li.key(note.id).attrs({ ...(model.chosen === note.id ? { "data-chosen": "" } : {}), ...sx(styles.note, note.resolved && styles.noteResolved) }).children(
 								h.button
-									.attrs({ type: "button", "aria-label": `Show note ${n} on the picture`, "aria-pressed": model.chosen === note.id ? "true" : "false", ...sx(styles.number, note.resolved === true && styles.numberResolved) })
+									.attrs({ type: "button", "aria-label": `Show note ${n} on the picture`, "aria-pressed": model.chosen === note.id ? "true" : "false", ...sx(styles.number, note.resolved && styles.numberResolved) })
 									.on("click", ImageAnnotatorMessage.ChoseNote({ id: note.id }))
 									.children(String(n)),
 								h.div.attrs(sx(styles.noteBody)).children(

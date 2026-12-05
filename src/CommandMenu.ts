@@ -468,7 +468,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 															...sx(
 																styles.option,
 																active && styles.active,
-																command.consequential === true && styles.danger,
+																command.consequential && styles.danger,
 																command.disabled !== undefined && styles.disabled,
 															),
 														})

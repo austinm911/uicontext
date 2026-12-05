@@ -409,7 +409,7 @@ export const TabStrip = Html.component({
 										: undefined,
 								{ preventDefault: true },
 							)
-							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty === true && h.span.attrs(sx(styles.sr)).children(" (edited)"))
+							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty && h.span.attrs(sx(styles.sr)).children(" (edited)"))
 						return h.div
 							.key(tab.id)
 							.attrs({
@@ -442,7 +442,7 @@ export const TabStrip = Html.component({
 										.children(
 											tab.dirty === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dirty) }),
 											h.svg
-												.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.icon, tab.dirty === true && styles.iconHidden) })
+												.attrs({ viewBox: "0 0 12 12", "aria-hidden": "true", ...sx(styles.icon, tab.dirty && styles.iconHidden) })
 												.children(h.path.attrs({ d: "M3 3l6 6M9 3 3 9" })),
 										),
 							)

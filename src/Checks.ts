@@ -227,7 +227,7 @@ export const Checks = Html.component({
 					h.div.attrs(sx(styles.text)).children(
 						h.span.attrs(sx(styles.name)).children(
 							check.href === undefined ? check.name : h.a.attrs({ href: check.href, ...sx(styles.nameLink) }).children(check.name),
-							check.required === true && h.span.attrs(sx(styles.required)).children("Required"),
+							check.required && h.span.attrs(sx(styles.required)).children("Required"),
 						),
 						h.span.attrs(sx(styles.description, check.status === "failed" && styles.descriptionFailed)).children(
 							`${statusWords[check.status]}${check.description === undefined ? "" : ` · ${check.description}`}`,

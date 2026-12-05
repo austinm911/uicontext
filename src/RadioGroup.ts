@@ -154,7 +154,7 @@ export const RadioGroup = <M>(h: Html.H<M>, options: RadioGroupOptions<M>) => {
 						const disabled = options.disabled === true || option.disabled === true
 						return h.div
 							.key(option.value)
-							.attrs(sx(styles.option, disabled && styles.optionDisabled, !disabled && options.readOnly === true && styles.optionReadOnly))
+							.attrs(sx(styles.option, disabled && styles.optionDisabled, !disabled && options.readOnly && styles.optionReadOnly))
 							.children(
 								// the label holds the radio and its text only, so the description isn't read twice
 								h.label.attrs(sx(styles.contents)).children(

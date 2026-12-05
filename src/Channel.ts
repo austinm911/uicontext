@@ -1128,8 +1128,8 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 			...sx(
 				styles.row,
 				first && styles.first,
-				m.ephemeral === true && styles.ephemeral,
-				m.mentioned === true && styles.mentionedRow,
+				m.ephemeral && styles.ephemeral,
+				m.mentioned && styles.mentionedRow,
 				m.delivery === "failed" && styles.failedRow,
 				styles.rowFocus,
 				stylex.defaultMarker(),
@@ -1150,7 +1150,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				: h.time.attrs({ datetime: m.at, "aria-hidden": "true", ...sx(styles.gutterTime) }).children(time.replace(/\s?[AP]M$/u, "")),
 		),
 		h.div.attrs(sx(styles.main, m.delivery === "pending" && styles.pending)).children(
-			(m.pinned === true || m.saved === true) && h.div.attrs(sx(styles.marker, m.saved === true && styles.savedMarker)).children(
+			(m.pinned === true || m.saved === true) && h.div.attrs(sx(styles.marker, m.saved && styles.savedMarker)).children(
 				ToolGlyph(h, m.saved === true ? actionIcon["saved"]! : actionIcon["pin"]!, m.saved === true),
 				m.saved === true && m.pinned === true ? "Pinned · Saved for later" : m.saved === true ? "Saved for later" : "Pinned",
 			),
@@ -1169,7 +1169,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				m.edited === true && m.deleted !== true && h.span.attrs(sx(styles.meta)).children("(edited)"),
 			),
 			!first && m.edited === true && m.deleted !== true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.meta) }).children("(edited)"),
-			m.ephemeral === true && h.div.attrs(sx(styles.only)).children(
+			m.ephemeral && h.div.attrs(sx(styles.only)).children(
 				h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
 					h.path.attrs({ d: "M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z", stroke: "currentColor", "stroke-width": "1.3", ...sx(iconStroke.w130) }),
 					h.circle.attrs({ cx: "8", cy: "8", r: "2", stroke: "currentColor", "stroke-width": "1.3", ...sx(iconStroke.w130) }),
@@ -1242,7 +1242,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					"aria-label": m.saved === true ? "Remove from saved" : "Save for later",
 					"aria-pressed": `${m.saved === true}`,
 					title: m.saved === true ? "Remove from saved" : "Save for later",
-					...sx(styles.tool, m.saved === true && styles.toolOn),
+					...sx(styles.tool, m.saved && styles.toolOn),
 				}), m.id, m.saved !== true).children(ToolGlyph(h, actionIcon["save"]!, m.saved === true)),
 			editable && entries.length === 1 &&
 				channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": "Edit message", title: "Edit message", ...sx(styles.tool) }), m.id)

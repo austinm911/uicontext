@@ -116,9 +116,9 @@ const clock = "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-12v4l2.5 1.5M5 3 2 6m17-3
 const TaskRow = <M>(h: Html.H<M>, task: TreeTask) => {
 	const unread = task.unread === true
 	return h.li.key(task.id).attrs(sx(styles.task)).children(
-		h.div.attrs(sx(styles.line, task.current === true && styles.lineCurrent)).children(
+		h.div.attrs(sx(styles.line, task.current && styles.lineCurrent)).children(
 			h.a.attrs({ href: task.href, "aria-current": task.current === true ? "page" : undefined,
-				...sx(styles.link, styles.taskLink, task.current === true && styles.taskCurrent) }).children(
+				...sx(styles.link, styles.taskLink, task.current && styles.taskCurrent) }).children(
 				h.span.attrs({ dir: "auto", ...sx(styles.taskTitle, unread && styles.unreadTitle) }).children(task.title),
 				h.span.attrs(sx(styles.meta)).children(
 					task.routine === true && h.span.attrs({ title: "Runs on a routine", ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(styles.hidden)).children("Routine")),
@@ -133,7 +133,7 @@ const TaskRow = <M>(h: Html.H<M>, task: TreeTask) => {
 const AssistantRow = <M>(h: Html.H<M>, assistant: TreeAssistant<M>) => {
 	const starred = assistant.starred === true
 	return h.li.key(assistant.id).attrs(sx(styles.assistant)).children(
-		h.div.attrs(sx(styles.line, assistant.current === true && styles.lineCurrent)).children(
+		h.div.attrs(sx(styles.line, assistant.current && styles.lineCurrent)).children(
 			h.a.attrs({ href: assistant.href, "aria-current": assistant.current === true ? "page" : undefined, ...sx(styles.link) }).children(
 				PersonaAvatar(h, { persona: assistant.persona, size: "sm", state: assistant.state ?? "done" }),
 				h.span.attrs(sx(styles.assistantName)).children(assistant.name),

@@ -638,7 +638,7 @@ export const RunHistory = Html.component({
 											.attrs({ type: "button", ...sx(styles.titleLink) })
 											.on("click", RunHistoryMessage.ClickedRun({ id: run.id }))
 											.children(run.title),
-								run.test === true && h.span.attrs(sx(styles.tag)).children("Test"),
+								run.test && h.span.attrs(sx(styles.tag)).children("Test"),
 								run.version !== undefined && h.span.attrs(sx(styles.tag)).children(run.version),
 								(run.replayCount ?? 0) > 0 && h.span.attrs(sx(styles.tag)).children(`Replayed ${run.replayCount}×`),
 							),
@@ -997,7 +997,7 @@ export const RunDetail = Html.component({
 		return h.article.attrs({ "aria-label": `Run: ${run.title}`, ...sx(styles.detail) }).children(
 			h.header.attrs(sx(styles.head)).children(
 				h.h2.attrs(sx(styles.h)).children(run.title),
-				run.test === true && h.span.attrs(sx(styles.tag)).children("Test"),
+				run.test && h.span.attrs(sx(styles.tag)).children("Test"),
 				StatusBadge(h, { tone: statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
 				canStop(run) && Button(h, { size: "sm" }).on("click", RunDetailMessage.ClickedStop()).children("Stop"),
 				canReplay(run, "failed") &&

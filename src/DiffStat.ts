@@ -77,7 +77,7 @@ const styles = stylex.create({
 export const DiffStat = <M>(h: Html.H<M>, o: DiffStatOptions) => {
 	const shown = (n: number) => o.hideZero !== true || n !== 0
 	const nothing = o.additions === 0 && o.deletions === 0
-	return h.span.attrs({ "aria-label": diffStatText(o.additions, o.deletions, o.locale), role: "img", ...sx(styles.root, styles[o.size ?? "xs"], o.boxed === true && styles.boxed) }).children(
+	return h.span.attrs({ "aria-label": diffStatText(o.additions, o.deletions, o.locale), role: "img", ...sx(styles.root, styles[o.size ?? "xs"], o.boxed && styles.boxed) }).children(
 		nothing && o.hideZero === true
 			? h.span.attrs({ "aria-hidden": "true", ...sx(styles.none) }).children("0")
 			: [

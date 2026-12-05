@@ -1568,7 +1568,7 @@ export const Board = Html.component({
 									...cellHintHost,
 									styles.card,
 									isSelected && styles.cardSelected,
-									item.attention === true && styles.cardAttention,
+									item.attention && styles.cardAttention,
 									model.peek === item.id && styles.cardPeeked,
 									model.dragging === item.id && styles.cardDragging,
 									moving._tag === "Pending" && styles.cardPending,
@@ -1607,7 +1607,7 @@ export const Board = Html.component({
 												.key(c.key)
 												.attrs({
 													title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), props.locale)}`,
-													...sx(styles.chip, c.compact === true && styles.chipCompact),
+													...sx(styles.chip, c.compact && styles.chipCompact),
 												})
 												.children(
 													c.property.kind === "checkbox"

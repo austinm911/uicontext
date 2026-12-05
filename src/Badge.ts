@@ -91,7 +91,7 @@ export const badgeStyle = (options: BadgeOptions = {}): ReadonlyArray<Style> => 
 	styles.base,
 	styles[options.size ?? "md"],
 	toneStyle(options.emphasis ?? "soft", options.tone ?? "neutral"),
-	options.pill === true && styles.pill,
+	options.pill && styles.pill,
 	options.style,
 ]
 

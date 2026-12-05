@@ -74,7 +74,7 @@ export const KeyHints = <M>(h: Html.H<M>, options: KeyHintsOptions): View.Conten
 	return h.ul
 		.attrs({
 			"aria-label": options.label ?? "Keyboard shortcuts",
-			...sx(styles.list, options.touch === true && styles.touch, options.variant === "bar" && styles.bar, options.align === "end" && styles.end, options.style),
+			...sx(styles.list, options.touch && styles.touch, options.variant === "bar" && styles.bar, options.align === "end" && styles.end, options.style),
 		})
 		.children(
 			options.hints.map((hint) =>

@@ -1112,7 +1112,7 @@ export const Share = Html.component({
 							.children(
 								h.p
 									.attrs(sx(styles.name))
-									.children(entry.name, entry.you === true && h.span.attrs(sx(styles.you)).children(" (you)")),
+									.children(entry.name, entry.you && h.span.attrs(sx(styles.you)).children(" (you)")),
 								(entry.detail !== undefined || entry.source !== undefined) &&
 									h.p
 										.attrs(sx(styles.detail))

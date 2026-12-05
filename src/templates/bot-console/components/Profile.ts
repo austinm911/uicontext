@@ -158,7 +158,7 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 				})),
 		),
 		section("tools", "Tools", h.ul.attrs(sx(styles.chips)).children(toolNames.map((t) =>
-			h.li.key(t.id).attrs({ title: t.description, ...sx(styles.chip) }).children(t.name, t.asks === true && h.span.attrs(sx(styles.asks)).children("· asks first"))))),
+			h.li.key(t.id).attrs({ title: t.description, ...sx(styles.chip) }).children(t.name, t.asks && h.span.attrs(sx(styles.asks)).children("· asks first"))))),
 		apps.length > 0 && section("connections", "Connections", h.ul.attrs(sx(styles.chips)).children(apps.map((c) => h.li.key(c.id).attrs({ title: c.account, ...sx(styles.chip) }).children(c.name)))),
 		section("where", "Works in", h.ul.attrs(sx(styles.chips)).children(bot.where.map((w) => h.li.key(w).attrs(sx(styles.chip)).children(w)))),
 		h.section.key(`knows-${where}`).attrs({ "aria-label": "What it knows", ...sx(styles.section) }).children(

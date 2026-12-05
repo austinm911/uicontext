@@ -87,7 +87,7 @@ export interface DescriptionListOptions<M> {
 
 export const DescriptionList = <M>(h: Html.H<M>, options: DescriptionListOptions<M>) => {
 	const columns = options.layout === "columns"
-	return h.div.attrs(sx(styles.root, options.boxed === true && styles.boxed, options.boxed === true && columns && styles.boxedColumns, options.style)).children(
+	return h.div.attrs(sx(styles.root, options.boxed && styles.boxed, options.boxed === true && columns && styles.boxedColumns, options.style)).children(
 		h.dl.attrs({ "aria-label": options.label, ...sx(styles.list, columns ? styles.columns : styles.rows) }).children(
 			options.items.map((item, index) => {
 				const ruled = !columns && index > 0

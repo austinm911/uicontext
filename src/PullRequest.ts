@@ -512,7 +512,7 @@ export const PullRequestCard = Html.component({
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(initials(r.name)),
 								h.span.attrs(sx(styles.reviewerName)).children(r.name),
-								r.required === true && h.span.attrs(sx(styles.required)).children("Required"),
+								r.required && h.span.attrs(sx(styles.required)).children("Required"),
 								StatusBadge(h, { tone: reviewerTone[r.state], label: reviewerWords[r.state] }),
 							),
 					),
@@ -536,7 +536,7 @@ export const PullRequestCard = Html.component({
 										c.description !== undefined && h.span.attrs(sx(styles.checkDesc)).children(c.description),
 									),
 									h.span.attrs(sx(styles.checkMeta)).children(
-										c.required === true && h.span.attrs(sx(styles.required)).children("Required"),
+										c.required && h.span.attrs(sx(styles.required)).children("Required"),
 										c.status === "failed" &&
 											p.can.includes("rerun") &&
 											live(p) &&

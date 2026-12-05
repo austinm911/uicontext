@@ -89,7 +89,7 @@ const shown = (options: CountBadgeOptions) => options.dot === true || (options.c
 const draw = <M>(h: Html.H<M>, options: CountBadgeOptions, over: boolean): View.Content<M> | null =>
 	!shown(options)
 		? null
-		: h.span.attrs(sx(styles.badge, styles[options.tone ?? "accent"], options.dot === true && styles.dot, over && styles.over, over && options.dot === true && styles.overDot, options.style)).children(
+		: h.span.attrs(sx(styles.badge, styles[options.tone ?? "accent"], options.dot && styles.dot, over && styles.over, over && options.dot && styles.overDot, options.style)).children(
 			options.dot === true ? null : h.span.attrs({ "aria-hidden": "true" }).children(countText(options.count ?? 0, options.max, options.locale)),
 			h.span.attrs(sx(styles.srOnly)).children(countWords(options)),
 		)

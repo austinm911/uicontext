@@ -246,7 +246,7 @@ export const TimeZonePicker = Html.component({
 			},
 			view: (combobox) =>
 				h.div.attrs(sx(styles.field)).children(
-					combobox.label(h.div.attrs({ id: `${id}-label`, ...sx(styles.label, p.hideLabel === true && styles.hidden) })).children(p.label),
+					combobox.label(h.div.attrs({ id: `${id}-label`, ...sx(styles.label, p.hideLabel && styles.hidden) })).children(p.label),
 					combobox.trigger(h.button.attrs({ "data-field-control": id, ...sx(styles.trigger) })).children(
 						h.span.attrs(sx(styles.globe)).children(svg("M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM2 8h12M8 2c1.6 1.7 2.4 3.7 2.4 6S9.6 12.3 8 14C6.4 12.3 5.6 10.3 5.6 8S6.4 3.7 8 2z")),
 						h.span.attrs(sx(styles.value)).children(current.city === current.zone ? current.zone : `${current.city}${current.region === "" ? "" : `, ${current.region}`}`),

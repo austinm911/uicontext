@@ -174,7 +174,7 @@ export const ApiKeys = Html.component({
 													),
 													h.span.attrs(sx(styles.sub)).children(
 														`${key.created} · ${key.lastUsed}`,
-														key.expires !== undefined && [" · ", h.span.attrs(sx(key.expired === true && styles.expired)).children(key.expires)],
+														key.expires !== undefined && [" · ", h.span.attrs(sx(key.expired && styles.expired)).children(key.expires)],
 													),
 												),
 												Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })

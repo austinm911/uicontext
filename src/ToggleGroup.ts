@@ -120,7 +120,7 @@ export const ToggleGroup = <M>(h: Html.H<M>, options: ToggleGroupOptions<M>) =>
 		},
 		onEmit: ({ value }) => options.onChange(value),
 		view: (group) =>
-			group.root(h.div).attrs({ "aria-label": options.label, ...sx(styles.root, options.bare === true && styles.bare, options.orientation === "vertical" && styles.vertical, options.style) }).children(
+			group.root(h.div).attrs({ "aria-label": options.label, ...sx(styles.root, options.bare && styles.bare, options.orientation === "vertical" && styles.vertical, options.style) }).children(
 				options.items.map((item) => {
 					const iconOnly = options.iconOnly === true && item.icon !== undefined
 					const keys = item.shortcut === undefined ? undefined : formatKeys(item.shortcut)

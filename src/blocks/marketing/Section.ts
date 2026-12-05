@@ -226,7 +226,7 @@ export interface ProductShotOptions<M, C extends View.Input<M>> {
  */
 export const ProductShot = <M, C extends View.Input<M>>(h: Html.H<M>, options: ProductShotOptions<M, C>) => {
 	const size = options.size ?? "desktop"
-	return h.div.attrs({ role: "img", "aria-label": options.label, ...sx(shotStyles.frame, options.bare === true && shotStyles.bare, options.style) }).children(
+	return h.div.attrs({ role: "img", "aria-label": options.label, ...sx(shotStyles.frame, options.bare && shotStyles.bare, options.style) }).children(
 		h.div.attrs(sx(shotStyles.clip, clipSize[size])).children(
 			h.div.attrs({ inert: "", "aria-hidden": "true", ...sx(shotStyles.screen, screenSize[size]) }).onMount(FitScreen({ width: designWidth[size] })).children(options.children),
 		),
@@ -255,7 +255,7 @@ export const Section = <M, C extends View.Input<M>>(h: Html.H<M>, options: Secti
 			id: options.id,
 			"aria-labelledby": options.labelledBy,
 			"aria-label": options.labelledBy === undefined ? options.label : undefined,
-			...sx(sectionStyles.root, options.muted === true && sectionStyles.muted, options.style),
+			...sx(sectionStyles.root, options.muted && sectionStyles.muted, options.style),
 		})
 		.children(h.div.attrs(sx(sectionStyles.inner, options.innerStyle)).children(options.children))
 
@@ -299,7 +299,7 @@ export const ActionLink = <M>(h: Html.H<M>, action: Action, options: { readonly 
 export const Actions = <M>(h: Html.H<M>, options: { readonly primary?: Action | undefined; readonly secondary?: Action | undefined; readonly center?: boolean; readonly style?: Style }) =>
 	options.primary === undefined && options.secondary === undefined
 		? null
-		: h.div.attrs(sx(sectionStyles.actions, options.center === true && sectionStyles.actionsCenter, options.style)).children(
+		: h.div.attrs(sx(sectionStyles.actions, options.center && sectionStyles.actionsCenter, options.style)).children(
 				options.primary !== undefined && ActionLink(h, options.primary, { primary: true }),
 				options.secondary !== undefined && ActionLink(h, options.secondary),
 			)

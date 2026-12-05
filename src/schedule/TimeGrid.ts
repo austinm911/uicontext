@@ -1184,7 +1184,7 @@ export const TimeGrid = Html.component({
 						styles.event, tints[o.color ?? "blue"], movable && styles.eventMovable, tiny && styles.eventTiny,
 						p.continuesBefore && styles.eventCutTop, p.continuesAfter && styles.eventCutBottom,
 						selected === o.id && styles.eventSelected, selected === o.id && first && anchorName(eventAnchor), dragged === o.id && styles.eventDragging, isPending && styles.eventPending,
-						millis(o.end) <= nowMs && styles.eventPast, o.free === true && styles.eventFree, o.response === "declined" && styles.eventDeclined,
+						millis(o.end) <= nowMs && styles.eventPast, o.free && styles.eventFree, o.response === "declined" && styles.eventDeclined,
 						place.box(pct(p.top), pct(height), left, width),
 					),
 				})

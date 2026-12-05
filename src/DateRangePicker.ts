@@ -358,7 +358,7 @@ export const DateRangePicker = Html.component({
 		}
 
 		return h.div.attrs(sx(styles.root)).children(
-			h.span.attrs({ id: `${id}-label`, ...sx(styles.label, p.hideLabel === true && styles.hidden) }).children(p.label),
+			h.span.attrs({ id: `${id}-label`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(p.label),
 			h.button
 				.attrs({
 					type: "button",

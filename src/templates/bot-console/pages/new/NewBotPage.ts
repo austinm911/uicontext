@@ -282,7 +282,7 @@ export const NewBotPageNoDeps = Html.component({
 					h.legend.attrs(sx(styles.legend)).children("Tools"),
 					h.div.attrs(sx(styles.checks)).children(tools.map((t) => h.div.key(t.id).attrs({ title: t.description, ...sx(styles.check) }).children(
 						Checkbox(h, { key: `tool-${t.id}`, checked: model.tools.includes(t.id), label: t.name, onToggle: (on) => NewBotPageMessage.ToggledTool({ tool: t.id, on }) }),
-						t.asks === true && h.span.attrs(sx(styles.asks)).children("Asks first"),
+						t.asks && h.span.attrs(sx(styles.asks)).children("Asks first"),
 					))),
 				),
 				h.fieldset.attrs(sx(styles.section)).children(

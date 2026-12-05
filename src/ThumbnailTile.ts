@@ -154,7 +154,7 @@ export const ThumbnailTile = <M>(h: Html.H<M>, options: ThumbnailTileOptions<M>)
 			options.meta === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(options.meta),
 		),
 	]
-	const look = sx(styles.tile, pressable && styles.target, options.selected === true && styles.selected, options.style)
+	const look = sx(styles.tile, pressable && styles.target, options.selected && styles.selected, options.style)
 	const tile = options.href !== undefined
 		? h.a.attrs({ href: options.href, ...look }).children(...inner)
 		: options.onPress !== undefined

@@ -231,7 +231,7 @@ export const CiteChip = <M>(h: Html.H<M>, citation: Citation, options: CiteOptio
 	const style = sx(
 		styles.chip,
 		variant === "number" && styles.number,
-		citation.unavailable === true && styles.unavailable,
+		citation.unavailable && styles.unavailable,
 	)
 	const content = [
 		variant === "chip" &&
@@ -394,7 +394,7 @@ export const SourceList = <M>(
 			]
 			return h.li.key(c.id).children(
 				c.href === undefined || c.unavailable === true
-					? h.div.attrs(sx(sourceStyles.item, c.unavailable === true && sourceStyles.gone)).children(...inner)
+					? h.div.attrs(sx(sourceStyles.item, c.unavailable && sourceStyles.gone)).children(...inner)
 					: h.a.attrs({ href: c.href, target: "_blank", rel: "noopener noreferrer", ...sx(sourceStyles.item) }).children(...inner),
 			)
 		}),

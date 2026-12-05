@@ -148,7 +148,7 @@ export const buttonStyle = (options: ButtonOptions = {}): ReadonlyArray<Style> =
 		tones[tone],
 		styles[emphasis],
 		(emphasis === "outline" && tone === "neutral") && styles.neutralOutline,
-		options.iconOnly === true && styles.iconOnly,
+		options.iconOnly && styles.iconOnly,
 		options.style,
 	]
 }

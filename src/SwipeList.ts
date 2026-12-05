@@ -214,9 +214,9 @@ export const SwipeList = Html.component({
 						h.div
 							.attrs(sx(styles.front, model.dragging === item.id && styles.dragging, leaving === "left" && styles.goneLeft, leaving === "right" && styles.goneRight))
 							.children(
-								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, item.unread === true && styles.dotOn) }),
+								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, item.unread && styles.dotOn) }),
 								h.div.attrs(sx(styles.text)).children(
-									h.span.attrs({ dir: "auto", ...sx(styles.title, item.unread === true && styles.titleUnread) }).children(item.unread === true ? [h.span.attrs(sx(styles.srOnly)).children("Unread: "), item.title] : item.title),
+									h.span.attrs({ dir: "auto", ...sx(styles.title, item.unread && styles.titleUnread) }).children(item.unread === true ? [h.span.attrs(sx(styles.srOnly)).children("Unread: "), item.title] : item.title),
 									item.description === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.description) }).children(item.description),
 								),
 								h.div.attrs(sx(styles.end)).children(

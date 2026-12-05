@@ -212,7 +212,7 @@ export const CodeBlock = Html.component({
 			h.pre
 				.attrs({ tabindex: "0", role: "region", "aria-label": name, ...sx(styles.pre, props.filename === undefined && styles.preTight) })
 				.children(
-					h.code.attrs(sx(styles.code, props.wrap === true && styles.codeWrap)).children(
+					h.code.attrs(sx(styles.code, props.wrap && styles.codeWrap)).children(
 						shown.map((line, i) =>
 							h.span.key(String(i)).attrs({ "data-line": String(i + 1), ...sx(styles.line, marked.has(i + 1) && styles.marked) }).children(
 								props.lineNumbers === true

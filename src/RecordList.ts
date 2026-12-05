@@ -1661,7 +1661,7 @@ export const RecordList = Html.component({
 									trailing && locked !== undefined && styles.chipLocked,
 									!trailing && locked === undefined && styles.cellEditable,
 									compact && styles.cellCompact,
-									!trailing && column.wide === true && styles.wideOnly,
+									!trailing && column.wide && styles.wideOnly,
 									shown._tag === "Pending" && styles.cellPending,
 									shown._tag === "Refused" && styles.cellRefused,
 								),
@@ -1680,7 +1680,7 @@ export const RecordList = Html.component({
 												: (numericWidth(column, property, props.records, props.locale) ??
 													contentWidth(column, property, props.records, props.locale) ??
 													chipWidth(property.kind, compact)),
-											column.wide === true && styles.wideOnly,
+											column.wide && styles.wideOnly,
 											!compact && styles.lineTwo,
 										),
 									)
@@ -1926,7 +1926,7 @@ export const RecordList = Html.component({
 																				.attrs(sx(styles.menuItem))
 																				.children(
 																					...body,
-																					mi.checked === true && h.span.attrs(sx(styles.menuCheck)).children("✓"),
+																					mi.checked && h.span.attrs(sx(styles.menuCheck)).children("✓"),
 																				)
 																}),
 																menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),

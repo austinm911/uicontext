@@ -286,7 +286,7 @@ export const ModelPicker = Html.component({
 						.attrs({
 							"aria-label": `${label}: ${current?.name ?? "none"}`,
 							"aria-disabled": disabled === true ? "true" : undefined,
-							...sx(styles.trigger, disabled === true && styles.disabled),
+							...sx(styles.trigger, disabled && styles.disabled),
 						})
 						.children(h.span.attrs(sx(styles.triggerName)).children(current?.name ?? "Pick a model"), Chevron(h, up)),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(

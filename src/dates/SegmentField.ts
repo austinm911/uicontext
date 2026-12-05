@@ -536,7 +536,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 			}
 			let index = 0
 			return h.div.attrs({ "data-invalid": invalid ? "" : undefined, ...sx(styles.field) }).children(
-				h.label.attrs({ id: labelId, for: `${id}-first`, ...sx(styles.label, p.hideLabel === true && styles.hidden) }).children(p.label),
+				h.label.attrs({ id: labelId, for: `${id}-first`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(p.label),
 				h.div
 					.attrs({
 						role: "group",

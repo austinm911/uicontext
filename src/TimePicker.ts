@@ -317,7 +317,7 @@ export const TimePicker = Html.component({
 			},
 			view: (combobox) =>
 				h.div.attrs(sx(styles.field)).children(
-					h.label.attrs({ for: `${id}-input`, ...sx(styles.label, p.hideLabel === true && styles.hidden) }).children(p.label),
+					h.label.attrs({ for: `${id}-input`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(p.label),
 					combobox.inputGroup(h.div.attrs({ "data-field-control": id, ...sx(styles.group, (p.readOnly === true || p.disabled === true) && styles.groupQuiet, problem != null && styles.groupInvalid) })).children(
 						h.span.attrs(sx(styles.icon)).children(svg("M8 4.5V8l2.25 1.5M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0z")),
 						combobox.input(h.input.attrs({

@@ -71,7 +71,7 @@ export const Stars = <M>(h: Html.H<M>, rating: number, options: { readonly count
 			[0, 1, 2, 3, 4].map((i) => {
 				const fill = Math.max(0, Math.min(1, rating - i))
 				const id = `${options.id ?? "star"}-${i}-${Math.round(fill * 10)}`
-				return h.svg.key(String(i)).attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.star, options.large === true && styles.starLg) }).children(
+				return h.svg.key(String(i)).attrs({ viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.star, options.large && styles.starLg) }).children(
 					h.defs.children(h.linearGradient.attrs({ id }).children(
 						h.stop.attrs({ offset: String(fill), "stop-color": "currentColor" }),
 						h.stop.attrs({ offset: String(fill), "stop-color": "currentColor", "stop-opacity": "0.22" }),
@@ -100,7 +100,7 @@ export interface StepperOptions<M> {
 export const QuantityStepper = <M>(h: Html.H<M>, options: StepperOptions<M>) => {
 	const min = options.min ?? 1
 	const clamp = (n: number) => Math.max(min, Math.min(options.max, Math.round(n)))
-	return h.span.attrs({ role: "group", "aria-label": options.label, ...sx(styles.stepper, options.small === true && styles.stepperSm) }).children(
+	return h.span.attrs({ role: "group", "aria-label": options.label, ...sx(styles.stepper, options.small && styles.stepperSm) }).children(
 		h.button.attrs({ type: "button", "aria-label": `Decrease ${options.label.toLowerCase()}`, ...sx(styles.step) })
 			.disabled(options.value <= min).on("click", options.onChange(options.value - 1)).children("−"),
 		h.input.attrs({ type: "number", inputmode: "numeric", min: String(min), max: String(options.max), "aria-label": options.label, ...sx(styles.count) })

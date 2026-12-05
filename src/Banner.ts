@@ -124,7 +124,7 @@ const icons = {
 export const Banner = <M>(h: Html.H<M>, options: BannerOptions<M>) => {
 	const tone = options.tone ?? "neutral"
 	const action = options.action
-	return h.section.attrs({ "aria-label": options.label ?? "Announcement", ...sx(styles.root, styles[tone], options.inset === true && styles.inset, options.style) }).children(
+	return h.section.attrs({ "aria-label": options.label ?? "Announcement", ...sx(styles.root, styles[tone], options.inset && styles.inset, options.style) }).children(
 		tone === "neutral"
 			? null
 			: h.svg

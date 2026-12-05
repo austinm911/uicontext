@@ -92,7 +92,7 @@ export const ActionToolbar = <M>(h: Html.H<M>, options: ActionToolbarOptions<M>)
 			disabled: options.disabled === true,
 		},
 		view: (toolbar) =>
-			toolbar.root(h.div.attrs({ "aria-label": options.label, ...sx(styles.root, options.framed === true && styles.framed, vertical && styles.vertical, options.style) })).children(
+			toolbar.root(h.div.attrs({ "aria-label": options.label, ...sx(styles.root, options.framed && styles.framed, vertical && styles.vertical, options.style) })).children(
 				options.items.map((item, i) => {
 					if (item.kind === "separator") return toolbar.separator(h.div.key(`sep-${i}`).attrs(sx(styles.separator, vertical && styles.separatorVertical)))
 					if (item.kind === "spacer") return h.div.key(`spacer-${i}`).attrs({ "aria-hidden": "true", ...sx(styles.spacer) })
@@ -106,7 +106,7 @@ export const ActionToolbar = <M>(h: Html.H<M>, options: ActionToolbarOptions<M>)
 							"aria-label": iconOnly ? item.label : undefined,
 							"aria-keyshortcuts": item.shortcut === undefined ? undefined : ariaKeys(item.shortcut),
 							title: iconOnly || item.shortcut !== undefined ? toolbarTitle(item) : undefined,
-							...sx(...buttonStyle({ emphasis: "ghost", iconOnly, size: "sm" }), styles.button, item.pressed === true && styles.pressed, item.tone === "danger" && styles.danger),
+							...sx(...buttonStyle({ emphasis: "ghost", iconOnly, size: "sm" }), styles.button, item.pressed && styles.pressed, item.tone === "danger" && styles.danger),
 						})
 						.on("click", options.onPress(item.value, item.pressed === undefined ? undefined : !item.pressed))
 						.children(item.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(item.icon), iconOnly ? null : item.label)

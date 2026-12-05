@@ -131,7 +131,7 @@ export const CheckboxGroup = <M>(h: Html.H<M>, options: CheckboxGroupOptions<M>)
 				: h.ul.attrs(sx(styles.list)).children(
 						row("all", allOn, !allOn && onCount > 0, enabled.length === 0, options.all, undefined, (on) => options.onChange(toggledAll(options.options, value, on && !allOn)), true),
 					),
-			h.ul.attrs(sx(styles.list, options.columns === true && styles.columns)).children(
+			h.ul.attrs(sx(styles.list, options.columns && styles.columns)).children(
 				options.options.map((o) => {
 					const checked = value.includes(o.value)
 					const disabled = options.disabled === true || o.disabled === true || (atMax && !checked)

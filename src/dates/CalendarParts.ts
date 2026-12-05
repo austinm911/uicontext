@@ -311,6 +311,7 @@ const pseudo = stylex.create({
 	},
 })
 /** The dimmed page behind the phone sheet. */
+// StyleX types a namespace of one pseudo-element as no style at all, though stylex.attrs applies it
 export const sheetBackdrop = pseudo.backdrop as unknown as Style
 /** Today's dot under a day's number. */
 export const todayMark = pseudo.today as unknown as Style

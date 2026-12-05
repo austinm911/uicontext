@@ -128,7 +128,7 @@ export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>): View.Content<M> 
 	}
 	if (options.onPress !== undefined) {
 		return h.button
-			.attrs({ type: "button", ...(options.selected === undefined ? {} : { "aria-pressed": options.selected ? "true" : "false" }), ...sx(styles.chip, styles.coarse, styles.pressable, options.selected === true && styles.selected, options.style) })
+			.attrs({ type: "button", ...(options.selected === undefined ? {} : { "aria-pressed": options.selected ? "true" : "false" }), ...sx(styles.chip, styles.coarse, styles.pressable, options.selected && styles.selected, options.style) })
 			.on("click", options.onPress)
 			.children(...inner)
 	}

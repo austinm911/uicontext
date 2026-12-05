@@ -129,7 +129,7 @@ export const Switch = <M>(h: Html.H<M>, options: SwitchOptions<M>) => {
 			return options.label === undefined
 				? track
 				: h.label
-						.attrs(sx(styles.row, parts.disabled && styles.rowDisabled, options.readOnly === true && styles.rowReadOnly, options.style))
+						.attrs(sx(styles.row, parts.disabled && styles.rowDisabled, options.readOnly && styles.rowReadOnly, options.style))
 						.children(track, h.span.children(options.label))
 		},
 	})

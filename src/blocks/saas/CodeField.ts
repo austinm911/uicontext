@@ -130,7 +130,7 @@ export const CodeField = Html.component({
 			const active = focused && (i === value.length || (value.length === length && i === length - 1))
 			return h.span
 				.key(String(i))
-				.attrs(sx(styles.cell, props.invalid === true && styles.invalid, props.disabled === true && styles.disabled, active && styles.active))
+				.attrs(sx(styles.cell, props.invalid && styles.invalid, props.disabled && styles.disabled, active && styles.active))
 				.children(value[i] ?? (active && i === value.length ? h.span.attrs(sx(styles.caret)) : ""))
 		}
 		const cells = Array.from({ length }, (_, i) => i)

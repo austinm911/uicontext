@@ -96,7 +96,7 @@ export const Meter = <M>(h: Html.H<M>, options: MeterOptions) => {
 					meter.label(h.span).attrs(sx(styles.label)).children(options.label),
 					meter.value(h.span).attrs({ "aria-hidden": "true", ...sx(styles.value) }).children(words),
 				),
-				meter.track(h.div).attrs(sx(styles.track, options.thin === true && styles.thin)).children(meter.indicator(h.div).attrs(sx(styles.fill, styles[level]))),
+				meter.track(h.div).attrs(sx(styles.track, options.thin && styles.thin)).children(meter.indicator(h.div).attrs(sx(styles.fill, styles[level]))),
 				state === undefined
 					? null
 					: h.p.attrs(sx(styles.note, level === "critical" ? styles.noteCritical : styles.noteWarn)).children(options.advice === undefined ? state : `${state}. ${options.advice}`),

@@ -254,7 +254,7 @@ export const SiteNav = Html.component({
 		const wide = compact ? styles.compactHide : styles.wide
 		const groups = props.items.filter((item): item is NavGroup => item._tag === "Group")
 		const links = props.items.filter((item) => item._tag === "Link")
-		return h.header.attrs(sx(styles.root, props.sticky === true && styles.sticky)).children(
+		return h.header.attrs(sx(styles.root, props.sticky && styles.sticky)).children(
 			h.div.attrs(sx(styles.bar)).children(
 				BrandLink(h, props.brand, compact ? styles.compactBrand : styles.brand),
 				NavigationMenu(h, {
