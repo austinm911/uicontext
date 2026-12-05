@@ -38,13 +38,21 @@ window.addEventListener("vite:preloadError", (event) => {
 })
 
 // The landing's apps are laid out at 1200px and scaled to their window. The scale is the window's
-// width over 1200, which CSS can't compute in every engine, so it's measured here as --fit.
+// width over 1200, which CSS can't compute in every engine, so it's measured here and written as
+// --fit into a stylesheet of its own: an inline style would be replaced when the page renders.
 const fitStages = () => {
+	const sheet = document.head.appendChild(document.createElement("style"))
+	const fits = new Map<string, number>()
+	const write = () => {
+		sheet.textContent = [...fits].map(([selector, fit]) => `${selector} { --fit: ${fit}; }`).join("\n")
+	}
 	const sized = new ResizeObserver((entries) => {
 		for (const entry of entries) {
+			const selector = entry.target.matches(".stage-window") ? ".stage-window" : ".app-card-window"
 			const width = entry.contentBoxSize[0]?.inlineSize ?? entry.contentRect.width
-			;(entry.target as HTMLElement).style.setProperty("--fit", String(width / 1200))
+			if (width > 0) fits.set(selector, width / 1200)
 		}
+		write()
 	})
 	const seen = new WeakSet<Element>()
 	const scan = () => {
