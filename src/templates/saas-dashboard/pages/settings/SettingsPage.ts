@@ -12,8 +12,8 @@ import { Skeleton } from "../../../../kit/States.ts"
 import { Tabs } from "../../../../kit/Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
-import { company, me, SettingsTag } from "../../domain/Dashboard.ts"
+import { frame } from "../../../shared/Frame.ts"
+import { me, SettingsTag } from "../../domain/Dashboard.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { DashboardRoute } from "../../routes.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
@@ -181,7 +181,6 @@ export const SettingsPageNoDeps = Html.component({
 			}
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: company.name, href: DashboardRoute.print(DashboardRoute.Overview()) }, { label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,

@@ -4,6 +4,7 @@ import { Menu as KitMenu, type MenuItem as KitMenuItem } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "./Button.ts"
+import { mirrorInRtl } from "./Direction.ts"
 import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
@@ -375,6 +376,67 @@ const Rows = <M>(
 	})
 }
 
+/** What `menuRows` sends up: a pick, and a submenu asking to open or close. */
+export interface MenuRowsOptions<M> {
+	/** the value of the submenu that's open, or null */
+	readonly submenu: string | null
+	readonly pick: (value: string, checked: boolean | undefined) => M | undefined
+	readonly openSubmenu: (value: string) => M
+	readonly closeSubmenu: (value: string) => M
+}
+
+/**
+ * Every row of a menu, submenus included, drawn with a kit menu's parts. Menu draws its popup with
+ * it, and so does anything else that opens the same entries: a context menu.
+ */
+export const menuRows = <M>(h: Html.H<M>, menu: KitMenuParts<M>, entries: ReadonlyArray<MenuEntry>, options: MenuRowsOptions<M>) => {
+	const gutter = checkable(entries)
+	const onEmit = {
+		Picked: ({ value, checked }: { readonly value: string; readonly checked?: boolean | undefined }) => options.pick(value, checked),
+		Highlighted: () => undefined,
+		RequestedQuery: () => undefined,
+		Settled: () => undefined,
+	}
+	return Rows(h, menu, entries as ReadonlyArray<FlatEntry>, gutter, (entry) =>
+		KitMenu(h, {
+			key: entry.value,
+			props: {
+				open: options.submenu === entry.value,
+				items: itemsOf(entry.entries),
+				parentItem: entry.value,
+			},
+			onEmit: {
+				...onEmit,
+				RequestedOpen: () => options.openSubmenu(entry.value),
+				RequestedClose: () => options.closeSubmenu(entry.value),
+			},
+			view: (submenu) =>
+				h.div.key(`submenu-${entry.value}`).children(
+					menu
+						.item({ element: submenu.submenuTrigger(h.div), value: entry.value })
+						.attrs(sx(styles.entry))
+						.children(
+							gutter && h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }),
+							h.span.attrs(sx(styles.entryLabel)).children(entry.label),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.more, mirrorInRtl) }).children("›"),
+						),
+					submenu
+						.positioner(h.div)
+						.attrs(sx(styles.positioner))
+						.children(
+							submenu
+								.popup(h.div)
+								.attrs(sx(motionStyles.popup, styles.popup))
+								.children(...(submenu.mounted || options.submenu === entry.value ? Rows(h, submenu, entry.entries, checkable(entry.entries)) : [])),
+						),
+				),
+		}),
+	)
+}
+
+/** The popup's look, for a menu drawn by another kit part. */
+export const menuPopupStyle = { positioner: styles.positioner, popup: styles.popup } as const
+
 /** "mod+k" as `aria-keyshortcuts` writes it: "Meta+K" (it names keys, not symbols). */
 export const ariaShortcut = (keys: string) =>
 	formatKeys(keys, { mac: false })
@@ -415,7 +477,6 @@ export const Menu = Html.component({
 			RequestedQuery: () => undefined,
 			Settled: () => undefined,
 		}
-		const gutter = checkable(props.entries)
 		return KitMenu(h, {
 			props: {
 				open: model.open,
@@ -466,45 +527,12 @@ export const Menu = Html.component({
 									// rows from the render that opens it, so focus lands on one at once and a key pressed
 									// right after opening reaches the menu
 									...(menu.mounted || model.open
-										? Rows(h, menu, props.entries as ReadonlyArray<FlatEntry>, gutter, (entry) =>
-												KitMenu(h, {
-													key: entry.value,
-													props: {
-														open: model.submenu === entry.value,
-														items: itemsOf(entry.entries),
-														parentItem: entry.value,
-													},
-													onEmit: {
-														...events,
-														RequestedOpen: () => MenuMessage.RequestedOpenSubmenu({ value: entry.value }),
-														RequestedClose: () => MenuMessage.RequestedCloseSubmenu({ value: entry.value }),
-													},
-													view: (submenu) =>
-														h.div.key(`submenu-${entry.value}`).children(
-															menu
-																.item({ element: submenu.submenuTrigger(h.div), value: entry.value })
-																.attrs(sx(styles.entry))
-																.children(
-																	gutter && h.span.attrs({ "aria-hidden": "true", ...sx(styles.gutter) }),
-																	h.span.attrs(sx(styles.entryLabel)).children(entry.label),
-																	h.span.attrs({ "aria-hidden": "true", ...sx(styles.more) }).children("›"),
-																),
-															submenu
-																.positioner(h.div)
-																.attrs(sx(styles.positioner))
-																.children(
-																	submenu
-																		.popup(h.div)
-																		.attrs(sx(motionStyles.popup, styles.popup))
-																		.children(
-																			...(submenu.mounted || model.submenu === entry.value
-																				? Rows(h, submenu, entry.entries, checkable(entry.entries))
-																				: []),
-																		),
-																),
-														),
-												}),
-											)
+										? menuRows(h, menu, props.entries, {
+												submenu: model.submenu,
+												pick: (value, checked) => MenuMessage.PickedMenuItem({ value, checked }),
+												openSubmenu: (value) => MenuMessage.RequestedOpenSubmenu({ value }),
+												closeSubmenu: (value) => MenuMessage.RequestedCloseSubmenu({ value }),
+											})
 										: []),
 								),
 						),

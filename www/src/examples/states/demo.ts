@@ -93,4 +93,4 @@ export const RunStates = Html.component({
 		),
 })
 
-export const example = { title: "Loading, empty, failed and no access" }
+export const example = { title: "Loading, empty, failed and no access", uses: "segmented-control" }

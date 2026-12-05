@@ -178,6 +178,13 @@ const orders = [96, 108, 91, 84, 117, 99, 88, 93, 86, 104, 79, 90, 112, 97, 85, 
 const tickets = [7, 11, 6, 9, 14, 8, 10, 5, 9]
 const resolved = [6, 10, 6, 8, 12, 8, 9, 5, 8]
 const guji = [9, 10, 11, 12, 13, 14, 15]
+const pastPosts = [
+	"Posted the roast-day photo after your OK.",
+	"Posted the Guji tasting notes after your OK.",
+	"Posted the café hours change after your OK.",
+	"Posted the brew guide reel after your OK.",
+	"Posted the subscriber thank-you after your OK.",
+]
 
 const routineSeeds: ReadonlyArray<RoutineSeed> = [
 	{
@@ -243,7 +250,8 @@ const routineSeeds: ReadonlyArray<RoutineSeed> = [
 	{
 		id: "post", bot: "pip", name: "Draft today's post", schedules: [{ repeat: "weekdays", time: "10:00" }],
 		instruction: "Draft one post for today from the photo folder and the week's news. Send it to me to approve; never publish on your own.",
-		say: (n) => (n === 0 ? "Today's draft is ready." : "Posted after your OK."),
+		// each day's post says what it was, so a week of them doesn't read as one line repeated
+		say: (n) => (n === 0 ? "Today's draft is ready." : pastPosts[(n - 1) % pastPosts.length]!),
 	},
 	{
 		id: "recap", bot: "pip", name: "Content recap", schedules: [{ repeat: "weekly", time: "16:00", day: 5 }],

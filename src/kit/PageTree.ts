@@ -522,7 +522,8 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		fontSize: font.base,
+		// the size of the sidebar's other links, so the tree doesn't read louder than Search and Inbox
+		fontSize: font.sm,
 		textDecoration: "none",
 		whiteSpace: "nowrap",
 		cursor: "pointer",

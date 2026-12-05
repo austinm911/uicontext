@@ -3,7 +3,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Call } from "../../../../src/kit/Call.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { radius } from "../../../../src/tokens.stylex.ts"
-import { callers, now } from "../_shared/chat.ts"
+import { callers } from "../_shared/chat-call.ts"
+import { now } from "../_shared/chat.ts"
 
 const styles = stylex.create({
 	frame: { blockSize: 440, inlineSize: "min(100%, 52rem)", overflow: "hidden", borderRadius: radius.lg },
@@ -26,4 +27,4 @@ export const CallStage = <M>(h: Html.H<M>) =>
 		onEmit: { RequestedMute: () => undefined, RequestedVideo: () => undefined, RequestedShare: () => undefined, RequestedLeave: () => undefined, RequestedLayout: () => undefined },
 	}))
 
-export const example = { title: "Stage", stage: "fill" }
+export const example = { title: "Stage", stage: "fill", uses: "domain" }

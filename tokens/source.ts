@@ -77,6 +77,10 @@ export const semantic = {
 		done: pair("#4f46e5", "#a5b4fc"),
 		neutral: pair("#66666f", "#a1a1aa"),
 		agent: pair("#6d3fd6", "#c4b5fd"),
+		// The product's own color, where a marketing page wants one: an eyebrow's dot, a link, the plan
+		// to pick, a call-to-action band. Text-safe on every surface. A theme's brand is its accent.
+		brand: pair("#4353d6", "#929dff"),
+		brandFg: pair("#ffffff", "#0b0c10"),
 	},
 	// A record's workflow status, as an issue tracker shows it. Record status is data the app defines
 	// (a select field's choices); these are the colors its choices start from. Text-safe: each reads
@@ -235,7 +239,7 @@ export const roles = {
 	},
 	family: { sans: semantic.font.sans, mono: semantic.font.mono, serif },
 	typography: {
-		display: typeRole("sans", 32, 600, 38, -0.8),
+		display: typeRole("sans", 32, 700, 38, -0.8),
 		pageTitle: typeRole("sans", 24, 600, 30, -0.5),
 		section: typeRole("sans", 18, 600, 26, -0.2),
 		cardTitle: typeRole("sans", 15, 600, 22),
@@ -311,6 +315,9 @@ const paint = (p: Palette, color: Partial<Record<keyof typeof semantic.color, Pa
 		accent: p.accent,
 		accentFg: p.accentInk,
 		focusRing: p.focus,
+		// a language's brand is its accent, as text, unless it names its own
+		brand: color.accent ?? p.accent,
+		brandFg: color.accentFg ?? p.accentInk,
 		...color,
 	},
 	surface: {

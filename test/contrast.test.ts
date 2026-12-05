@@ -29,6 +29,7 @@ const texts = [
 	"success",
 	"done",
 	"agent",
+	"brand",
 ] as const
 const surfaces = ["app", "panel", "raised", "overlay", "hover", "selected"] as const
 const all = [["neutral", {}], ...Object.entries(themes).map(([name, t]) => [name, t.color] as const)] as const
@@ -47,6 +48,8 @@ describe("token contrast (WCAG AA)", () => {
 				}
 				const onAccent = ratio(color.get("accentFg")![mode], color.get("accent")![mode])
 				if (onAccent < 4.5) failures.push(`accentFg on accent: ${onAccent.toFixed(2)}`)
+				const onBrand = ratio(color.get("brandFg")![mode], color.get("brand")![mode])
+				if (onBrand < 4.5) failures.push(`brandFg on brand: ${onBrand.toFixed(2)}`)
 				for (const s of surfaces) {
 					const r = ratio(color.get("focusRing")![mode], color.get(s)![mode])
 					if (r < 3) failures.push(`focusRing on ${s}: ${r.toFixed(2)}`)

@@ -248,10 +248,10 @@ export const PipelinePageNoDeps = Html.component({
 					h.div.attrs({ role: "group", "aria-label": "Pipeline summary", ...sx(styles.stats) }).children(
 						// one label loading or loaded: a count added on arrival wrapped it to a second line on a
 						// phone and pushed the board down; the sidebar's Deals link counts the open deals
-						Stat(h, { label: "Open pipeline", value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
-						Stat(h, { label: "Weighted forecast", value: loading ? null : Math.round(sum(open, weighted)), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
-						Stat(h, { label: "Closing this month", value: loading ? null : sum(closingThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
-						Stat(h, { label: "Won this month", value: loading ? null : sum(wonThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD", digits: 0 }, style: styles.stat, locale: "en-US" }),
+						Stat(h, { label: "Open pipeline", value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+						Stat(h, { label: "Weighted forecast", value: loading ? null : Math.round(sum(open, weighted)), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+						Stat(h, { label: "Closing this month", value: loading ? null : sum(closingThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+						Stat(h, { label: "Won this month", value: loading ? null : sum(wonThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
 					),
 					h.div.attrs({ "data-pipeline-board": "", ...sx(styles.stage) }).children(Board(h, {
 						key: `board:${model.owner}`,

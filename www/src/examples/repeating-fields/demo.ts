@@ -194,4 +194,5 @@ export const example = {
 	title: "Invite teammates",
 	description: "Add up to ten people. Drag the handle, or focus it and press ↑ ↓, to reorder. Try omar@northwind.example to see the server refuse a row.",
 	order: 1,
+	uses: "form form-controls form-layout",
 }

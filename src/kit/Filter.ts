@@ -1211,7 +1211,7 @@ export const FilterBar = Html.component({
 					h.span
 						.attrs({ role: "status", ...sx(styles.count) })
 						.children(
-							formatCount(props.count, !isEmptyFilter(filter), props.locale),
+							formatCount(props.count, !isEmptyFilter(filter) || props.count.shown < props.count.total, props.locale),
 						),
 			),
 		)
@@ -2566,7 +2566,7 @@ export const ViewToolbar = Html.component({
 					props.count !== undefined &&
 						h.span
 							.attrs({ role: "status", ...sx(bar.count) })
-							.children(formatCount(props.count, !isEmptyFilter(view.filter), props.locale)),
+							.children(formatCount(props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, props.locale)),
 				),
 			),
 		)

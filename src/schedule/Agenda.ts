@@ -45,7 +45,7 @@ const styles = stylex.create({
 		borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
 	dayWhen: { color: color.muted, fontWeight: 500 },
-	today: { color: color.danger },
+	today: { color: color.accent },
 	events: { margin: 0, padding: 0, listStyle: "none", display: "grid", paddingBlock: space.xs },
 	row: {
 		display: "grid", gridTemplateColumns: { default: "5.5rem 4px minmax(0, 1fr)", "@container (max-width: 360px)": "4.5rem 4px minmax(0, 1fr)" }, alignItems: "start",

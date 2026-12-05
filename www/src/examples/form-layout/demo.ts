@@ -325,4 +325,5 @@ export const example = {
 	title: "Workspace settings",
 	description: "Change anything and the save bar rises. Try the URL “admin”, or switch to Members with changes unsaved.",
 	order: 1,
+	uses: "switch",
 }

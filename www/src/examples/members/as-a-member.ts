@@ -20,4 +20,5 @@ export const example = {
 	title: "As a member",
 	description: "Without `editable`, `removable` or `invite`, roles read as badges and nothing can change.",
 	order: 2,
+	uses: "audit",
 }

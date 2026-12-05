@@ -3,14 +3,13 @@ import { describe, expect, it } from "vitest"
 import { keyboardOf, keyboardSlugs } from "../www/src/keymaps.ts"
 import { hasKeyboard } from "../www/src/keyboardSlugs.ts"
 import { catalog } from "../scripts/catalog.ts"
+import { installed, type RegistryItem } from "../scripts/registry-items.ts"
 
 // A Keyboard table is only worth having if it's true. Each key it names must be one the component's
 // own source handles, or the kit component it builds on documents: a renamed or dropped key fails
 // here before a docs page can claim it.
 
-const registry = JSON.parse(readFileSync(new URL("../registry.json", import.meta.url), "utf8")) as {
-	readonly items: ReadonlyArray<{ readonly name: string; readonly files: ReadonlyArray<{ readonly path: string }> }>
-}
+const registry = JSON.parse(readFileSync(new URL("../registry.json", import.meta.url), "utf8")) as { readonly items: ReadonlyArray<RegistryItem> }
 
 const kitDir = new URL("../node_modules/effect/src/ui/kit/", import.meta.url)
 const kitFiles = readdirSync(kitDir).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(new URL(f, kitDir), "utf8"))
@@ -19,8 +18,11 @@ const kitSource = (name: string) => kitFiles.find((text) => text.includes(`expor
 
 /** The source a page's component installs, with the kit components it imports. */
 const sourceOf = (slug: string) => {
-	const item = registry.items.find((i) => i.name === slug)
-	const files = (item?.files ?? []).filter((f) => f.path.endsWith(".ts")).map((f) => readFileSync(new URL(`../${f.path}`, import.meta.url), "utf8"))
+	// the item and the items it installs with it: a date picker's calendar comes with its own item
+	const brought = installed(registry.items, slug)
+	// a page added since registry.json was last written: its catalog entry names the same files
+	const listed = Object.values(catalog).flatMap((entries) => (entries[slug]?.slice(2) ?? []).map((path) => ({ path })))
+	const files = (brought.length > 0 ? brought.flatMap((i) => i.files) : listed).filter((f) => f.path.endsWith(".ts")).map((f) => readFileSync(new URL(`../${f.path}`, import.meta.url), "utf8"))
 	const kit = files.flatMap((text) => [...text.matchAll(/import \{([^}]+)\} from "effect\/ui\/kit"/gu)].flatMap((m) => m[1]!.split(",").map((n) => n.replace(/^type /u, "").split(" as ")[0]!.trim())))
 	return [...files, ...new Set(kit)].map((part) => (part.includes("\n") ? part : kitSource(part))).join("\n")
 }
