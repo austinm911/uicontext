@@ -2,14 +2,14 @@
 // the catalog group it sits in, and the components it's made from.
 
 export const blockCategories = {
-	apps: { title: "Work apps", intro: "Screens from the app templates: a list with a detail pane, runs, a dashboard and an agent." },
-	auth: { title: "Sign in and accounts", intro: "Every screen between a visitor and a signed-in member, with real inputs, autofill and the errors a server sends." },
+	apps: { title: "Work apps", intro: "Single screens from the app templates." },
+	auth: { title: "Sign in and accounts", intro: "Every screen between a visitor and a signed-in member, with autofill and real server errors." },
 	onboarding: { title: "Onboarding", intro: "The first minutes in a new workspace: set it up, learn the next steps, find the features." },
 	billing: { title: "Billing", intro: "Plans, checkout and the billing page, ready for your payment provider." },
 	settings: { title: "Settings", intro: "The account and workspace pages every product needs." },
 	notifications: { title: "Notifications", intro: "What changed, grouped by day, from a bell in the header." },
 	states: { title: "Errors and empty states", intro: "What people see when something is missing, broken or not theirs." },
-	marketing: { title: "Marketing site", intro: "The site that sells your app: header, heroes, features, proof, pricing, articles and footer. Each section fits any width, and the screenshots are the app’s real screens." },
+	marketing: { title: "Marketing site", intro: "The site that sells your app, one section at a time. Each fits any width and shows the app’s real screens." },
 } as const
 export type BlockCategory = keyof typeof blockCategories
 
@@ -155,7 +155,7 @@ export const blocks = {
 	},
 	pricing: {
 		title: "Pricing",
-		description: "Help people pick a plan: monthly or yearly prices, the usual pick marked, a full comparison and common questions. Works as a page or a section.",
+		description: "Help people pick a plan, with monthly or yearly prices and a full comparison. Works as a page or a section.",
 		category: "billing",
 		source: "src/blocks/saas/Pricing.ts",
 		files: [],
@@ -163,7 +163,7 @@ export const blocks = {
 	},
 	checkout: {
 		title: "Checkout",
-		description: "Take payment for a seat-based plan: seats, promo code, tax and total, ready for your payment provider’s card fields.",
+		description: "Take payment for a seat-based plan, ready for your payment provider’s card fields.",
 		category: "billing",
 		source: "src/blocks/saas/Checkout.ts",
 		files: [],
@@ -171,7 +171,7 @@ export const blocks = {
 	},
 	billing: {
 		title: "Billing page",
-		description: "Let customers manage what they pay: plan, usage, payment method, invoices, and a cancel flow that says what happens.",
+		description: "Let customers manage their plan, payment method and invoices, and cancel knowing what happens.",
 		category: "billing",
 		source: "src/blocks/saas/Billing.ts",
 		files: [],
@@ -179,7 +179,7 @@ export const blocks = {
 	},
 	"profile-settings": {
 		title: "Profile",
-		description: "Let people keep their profile current: photo, name, title and time zone, and an email change confirmed by link.",
+		description: "Let people keep their profile current, and confirm a new email by link.",
 		category: "settings",
 		source: "src/blocks/saas/ProfileSettings.ts",
 		files: [],
@@ -187,7 +187,7 @@ export const blocks = {
 	},
 	"security-settings": {
 		title: "Account security",
-		description: "Keep an account safe: password, two-step sign-in, passkeys, and sign-out for every device.",
+		description: "Keep an account safe with two-step sign-in, passkeys, and sign-out on every device.",
 		category: "settings",
 		source: "src/blocks/saas/SecuritySettings.ts",
 		files: [],
@@ -203,7 +203,7 @@ export const blocks = {
 	},
 	"team-settings": {
 		title: "Team members",
-		description: "Manage who’s in the workspace: invite, change roles and remove people, with seats against the plan.",
+		description: "Manage who’s in the workspace: invite people, change roles, and track seats against the plan.",
 		category: "settings",
 		source: "src/blocks/saas/TeamSettings.ts",
 		files: [],
@@ -211,7 +211,7 @@ export const blocks = {
 	},
 	"api-keys": {
 		title: "API keys",
-		description: "Give developers access to the API: create a key with scopes and an expiry, show it once, revoke it safely.",
+		description: "Give developers API keys with scopes and an expiry. Each key shows once and can be revoked.",
 		category: "settings",
 		source: "src/blocks/saas/ApiKeys.ts",
 		files: [],
@@ -235,7 +235,7 @@ export const blocks = {
 	},
 	"error-pages": {
 		title: "Error pages",
-		description: "Tell people what went wrong and what to do next: not found, a server error, maintenance, offline and no access.",
+		description: "Tell people what went wrong and what to do next, from a missing page to an outage.",
 		category: "states",
 		source: "src/blocks/saas/StatusPages.ts",
 		files: auth,
@@ -427,7 +427,7 @@ export const blocks = {
 	},
 	"landing-page": {
 		title: "Landing page",
-		description: "Start a marketing site from a whole page: header, hero, product tour, features, numbers, customers, pricing, questions and footer.",
+		description: "Start a marketing site from a whole page, from hero to pricing to footer.",
 		category: "marketing",
 		source: "src/blocks/marketing/LandingPage.ts",
 		files: ["src/blocks/marketing/Nav.ts", "src/blocks/marketing/Hero.ts", "src/blocks/marketing/Features.ts", "src/blocks/marketing/Sections.ts", "src/blocks/marketing/Footer.ts"],
@@ -435,7 +435,7 @@ export const blocks = {
 	},
 	"status-page": {
 		title: "Status page",
-		description: "Tell customers whether the product works: each part’s uptime over 90 days, past incidents update by update, and email alerts.",
+		description: "Tell customers whether the product works. Shows 90 days of uptime per part and every past incident.",
 		category: "marketing",
 		source: "src/blocks/marketing/StatusPage.ts",
 		files: ["src/blocks/marketing/EmailCapture.ts", "src/blocks/marketing/Section.ts"],
@@ -443,7 +443,7 @@ export const blocks = {
 	},
 	"customer-story": {
 		title: "Customer story",
-		description: "Show one customer’s results: what was in the way, what changed, their numbers and their words, beside the product they use.",
+		description: "Show one customer’s results in their own numbers and words, beside the product they use.",
 		category: "marketing",
 		source: "src/blocks/marketing/CustomerStory.ts",
 		files: ["src/blocks/marketing/Section.ts"],
@@ -451,7 +451,7 @@ export const blocks = {
 	},
 	careers: {
 		title: "Careers",
-		description: "Hire people who fit: how the team works, benefits in plain numbers, and open roles by team with where each is based.",
+		description: "Hire people who fit. Shows how the team works, benefits in plain numbers, and open roles by team.",
 		category: "marketing",
 		source: "src/blocks/marketing/Careers.ts",
 		files: ["src/blocks/marketing/Section.ts"],
@@ -459,7 +459,7 @@ export const blocks = {
 	},
 	security: {
 		title: "Security",
-		description: "Answer a buyer’s security review: where data lives, encryption, single sign-on, audit log, subprocessors and how to report a flaw.",
+		description: "Answer a buyer’s security review, from where data lives to how to report a flaw.",
 		category: "marketing",
 		source: "src/blocks/marketing/Security.ts",
 		files: ["src/blocks/marketing/Section.ts"],
@@ -467,7 +467,7 @@ export const blocks = {
 	},
 	legal: {
 		title: "Legal",
-		description: "Publish terms and privacy people can read: a plain summary over each clause, the sections beside it, and when it last changed.",
+		description: "Publish terms and privacy people can read, with a plain summary over each clause.",
 		category: "marketing",
 		source: "src/blocks/marketing/Legal.ts",
 		files: ["src/blocks/marketing/Content.ts", "src/blocks/marketing/Section.ts"],

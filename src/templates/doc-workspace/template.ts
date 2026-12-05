@@ -4,7 +4,7 @@ export const template = {
 	slug: "doc-workspace",
 	order: 30,
 	title: "Company brain",
-	description: "A team’s pages in teamspaces, with blocks, databases and a wiki whose pages are verified by their owners, and AI that answers from it all with links to the sources.",
+	description: "A team’s pages, databases and wiki in one place. AI answers questions from it and links to its sources.",
 	dir: "doc-workspace",
 	entry: "DocWorkspace",
 	screens: [
