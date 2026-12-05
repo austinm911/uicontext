@@ -7,7 +7,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	box: { inlineSize: "min(100%, 30rem)", blockSize: 320, overflowY: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.bg },
+	box: { inlineSize: "min(100%, 30rem)", blockSize: 320, overflowY: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.app },
 	rows: { margin: 0, padding: 0, listStyle: "none" },
 	row: { display: "flex", alignItems: "baseline", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	title: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

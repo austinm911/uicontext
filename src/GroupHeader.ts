@@ -31,7 +31,7 @@ const styles = stylex.create({
 		position: "sticky",
 		insetBlockStart: 0,
 		zIndex: 1,
-		backgroundColor: color.bg,
+		backgroundColor: color.app,
 		borderBlockEndWidth: stroke.hairline,
 		borderBlockEndStyle: "solid",
 		borderBlockEndColor: color.line,

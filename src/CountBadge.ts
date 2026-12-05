@@ -86,7 +86,7 @@ export const countWords = (options: CountBadgeOptions): string => {
 
 const shown = (options: CountBadgeOptions) => options.dot === true || (options.count ?? 0) > 0 || options.showZero === true
 
-const draw = <M>(h: Html.H<M>, options: CountBadgeOptions, over: boolean): View.Content<M> =>
+const draw = <M>(h: Html.H<M>, options: CountBadgeOptions, over: boolean): View.Content<M> | null =>
 	!shown(options)
 		? null
 		: h.span.attrs(sx(styles.badge, styles[options.tone ?? "accent"], options.dot === true && styles.dot, over && styles.over, over && options.dot === true && styles.overDot, options.style)).children(
@@ -95,7 +95,7 @@ const draw = <M>(h: Html.H<M>, options: CountBadgeOptions, over: boolean): View.
 		)
 
 /** A count, or a dot, in a pill: "3", "99+". */
-export const CountBadge = <M>(h: Html.H<M>, options: CountBadgeOptions): View.Content<M> => draw(h, options, false)
+export const CountBadge = <M>(h: Html.H<M>, options: CountBadgeOptions): View.Content<M> | null => draw(h, options, false)
 
 /** Pins a count, or a dot, to the top corner of what it's about: an icon button, an avatar. */
 export const CountOverlay = <M>(h: Html.H<M>, options: CountBadgeOptions, target: View.Content<M>): View.Content<M> =>
