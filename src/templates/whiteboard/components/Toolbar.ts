@@ -4,7 +4,7 @@ import type { CanvasTool } from "../../../canvas/Viewport.ts"
 import { formatKeys, spokenKeys } from "../../../Kbd.ts"
 import { Menu } from "../../../Menu.ts"
 import { type Style, sx } from "../../../Sx.ts"
-import { color, font, space } from "../../../tokens.stylex.ts"
+import { font, space } from "../../../tokens.stylex.ts"
 import { chrome } from "./chrome.ts"
 import { Icon, type IconName } from "./icons.ts"
 
@@ -50,18 +50,6 @@ const phoneTools: ReadonlySet<CanvasTool> = new Set(["select", "pen", "sticky", 
 
 const styles = stylex.create({
 	bar: { maxWidth: "100%", overflowX: "auto", scrollbarWidth: "none" },
-	digit: {
-		position: "absolute",
-		insetInlineEnd: 3,
-		bottom: 1,
-		fontSize: 9,
-		lineHeight: 1,
-		fontVariantNumeric: "tabular-nums",
-		color: color.faint,
-		pointerEvents: "none",
-		display: { default: "block", "@media (pointer: coarse)": "none" },
-	},
-	digitOn: { color: color.accentFg, opacity: 0.8 },
 	assistant: { display: "inline-flex", alignItems: "center", gap: space.xs, width: "auto", paddingInline: space.sm, fontSize: font.sm, fontWeight: 500 },
 	more: { flexShrink: 0 },
 })
@@ -91,8 +79,8 @@ export const BoardToolbar = <M>(h: Html.H<M>, options: ToolbarOptions<M>) => {
 			"data-tool": t.tool,
 			...sx(chrome.icon, on && chrome.iconOn),
 		}).on("click", options.onPick(t.tool)).children(
+			// the digit lives in the tooltip and the spoken name, not under every icon
 			Icon(h, t.icon),
-			t.digit !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.digit, on && styles.digitOn) }).children(t.digit),
 		)
 	}
 	const compact = options.compact === true
