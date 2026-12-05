@@ -57,12 +57,6 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 			"src/themeValues.ts",
 			"src/AppTheme.ts",
 		],
-		"tailwind-theme": [
-			"Tailwind Theme",
-			"The tokens as Tailwind theme variables, so bg-surface, rounded-control and shadow-menu follow the active theme.",
-			"registry/tailwind-theme.css",
-			"src/tokens.stylex.ts",
-		],
 		"theme-spec": [
 			"Theme Spec",
 			"A design language on one sheet, drawn from its tokens: surfaces with contrast, type, a signature piece, elevation, geometry, icons and motion.",

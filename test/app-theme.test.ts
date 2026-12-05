@@ -32,14 +32,6 @@ describe("createAppTheme", () => {
 		expect(theme.style.endsWith("color-scheme: dark")).toBe(true)
 	})
 
-	it("sets each token's public name too, so Tailwind classes follow the app's theme", () => {
-		const theme = createAppTheme({ accent: "#1868b7", status: { done: "#4f46e5" } })
-		expect(theme.vars["--uic-color-accent"]).toBe("#1868b7")
-		expect(theme.vars["--uic-color-accent-fg"]).toBe(theme.vars[property(color.accentFg)])
-		expect(theme.vars["--uic-status-done"]).toBe("#4f46e5")
-		expect(theme.style).toContain("--uic-color-focus-ring: #1868b7")
-	})
-
 	it("says where the accent misses contrast", () => {
 		const theme = createAppTheme({ accent: "#facc15", accentFg: "#ffffff" })
 		expect(theme.issues.some((issue) => issue.startsWith("accentFg on accent in light"))).toBe(true)
