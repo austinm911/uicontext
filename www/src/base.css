@@ -1035,7 +1035,9 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 
 /* the window: 720px tall once it is 1200px wide, the app's proportions below that */
 .stage-window { container-type: inline-size; contain: strict; position: relative; height: min(720px, 60cqi); overflow: hidden; background: var(--page); }
-.stage-scale { width: max(1200px, 100cqi); height: 720px; transform-origin: 0 0; transform: scale(min(1, tan(atan2(100cqi, 1200px)))); }
+/* --fit is the window's width over the app's, set by fitStages in entry.ts. CSS can't divide two lengths
+   in every engine: tan(atan2()) gives Safari 26 a negative scale. */
+.stage-scale { width: max(1200px, 100cqi); height: 720px; transform-origin: 0 0; transform: scale(min(1, var(--fit, 1))); }
 .stage-scale:dir(rtl) { transform-origin: 100% 0; margin-inline-start: auto; }
 .app-island { width: 100%; height: 100%; outline: none; }
 .app-island > * { height: 100%; }
@@ -1063,7 +1065,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .app-card-bar:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* each card lays out and paints on its own */
 .app-card-window { container-type: inline-size; contain: strict; aspect-ratio: 1200 / 750; overflow: hidden; background: var(--page); border-bottom: 1px solid var(--line); }
-.app-card-scale { width: 1200px; height: 750px; transform-origin: 0 0; transform: scale(tan(atan2(100cqi, 1200px))); }
+.app-card-scale { width: 1200px; height: 750px; transform-origin: 0 0; transform: scale(var(--fit, .375)); }
 .app-card-scale:dir(rtl) { transform-origin: 100% 0; margin-inline-start: auto; }
 .app-card-scale [inert] { pointer-events: none; }
 /* a still of the app's first screen, painted only near the viewport */

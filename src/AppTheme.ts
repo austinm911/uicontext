@@ -1,7 +1,7 @@
 import { Command } from "effect/ui"
 import { Effect, Schema } from "effect"
 import { type ColorPair, colorValues } from "./tokenValues.ts"
-import { choice, color, font, priority, status } from "./tokens.stylex.ts"
+import { choice, color, font, priority, publicTokens, status } from "./tokens.stylex.ts"
 
 // An app's own theme from a few choices: its accent, and any token it wants to change. The result
 // sets the same variables a StyleX theme does, as custom properties on one element, so it nests and
@@ -63,6 +63,10 @@ const cssOf = (value: ColorValue) => {
 /** The custom property behind a StyleX variable: `var(--x1a2b)` is `--x1a2b`. */
 const propertyOf = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1] ?? variable
 
+/** A token's public custom property, as tokens/generate.ts names it: `--uic-color-accent-fg`. */
+const publicName = (group: string, key: string) => `--uic-${group}-${key.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`
+const publicGroup: object = publicTokens
+
 const HEX = /^#[0-9a-f]{6}$/iu
 
 const channel = (v: number) => {
@@ -105,18 +109,21 @@ export const createAppTheme = (options: AppThemeOptions): AppTheme => {
 		focusRing: options.focusRing ?? accent,
 	}
 	const vars: Record<string, string> = {}
-	const write = (group: object, values: Readonly<Record<string, ColorValue | undefined>> | undefined) => {
+	// each token twice: StyleX's variable, and its public name for stylesheets outside StyleX (Tailwind)
+	const write = (name: string, group: object, values: Readonly<Record<string, ColorValue | undefined>> | undefined) => {
 		for (const [key, value] of Object.entries(values ?? {})) {
 			const variable: unknown = (group as Readonly<Record<string, unknown>>)[key]
 			if (value === undefined || typeof variable !== "string") continue
 			vars[propertyOf(variable)] = cssOf(value)
+			const shared: unknown = (publicGroup as Readonly<Record<string, unknown>>)[publicName(name, key)]
+			if (typeof shared === "string") vars[propertyOf(shared)] = cssOf(value)
 		}
 	}
-	write(color, colors)
-	write(status, options.status)
-	write(priority, options.priority)
-	write(choice, options.choice)
-	write(font, options.font)
+	write("color", color, colors)
+	write("status", status, options.status)
+	write("priority", priority, options.priority)
+	write("choice", choice, options.choice)
+	write("font", font, options.font)
 
 	const issues: Array<string> = []
 	for (const mode of ["light", "dark"] as const) {

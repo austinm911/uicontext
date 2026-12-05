@@ -14,6 +14,7 @@ import {
 	preloadComponentDocument,
 } from "./Docs.ts"
 import { Installation, installationLinks, Intro, introLinks, Updating, updatingLinks } from "./Installation.ts"
+import { Tailwind, tailwindHref, tailwindLinks } from "./Tailwind.ts"
 import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
@@ -33,6 +34,7 @@ export const SiteRoute = Route.union({
 	Docs: Route.make("/docs"),
 	Installation: Route.make("/docs/installation"),
 	Updating: Route.make("/docs/updating"),
+	Tailwind: Route.make(tailwindHref),
 	AiInterfaces: Route.make(aiInterfacesHref),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
@@ -269,6 +271,7 @@ const SiteNoDeps = Html.component({
 				case "Docs": return DocsLayout(h, "/docs", [Intro(h)], introLinks)
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
 				case "Updating": return DocsLayout(h, current, [Updating(h)], updatingLinks)
+				case "Tailwind": return DocsLayout(h, current, [Tailwind(h)], tailwindLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
@@ -305,7 +308,7 @@ const SiteNoDeps = Html.component({
 				),
 			)
 		}
-		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces"
+		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "Tailwind" || route._tag === "AiInterfaces"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
 		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"
