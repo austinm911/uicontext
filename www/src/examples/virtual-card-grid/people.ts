@@ -72,4 +72,5 @@ export const example = {
 	title: "A company directory",
 	description: "Short rows with `rowHeight: 76`; columns at least `minWidth` wide fill the space.",
 	order: 1,
+	uses: "avatar",
 }
