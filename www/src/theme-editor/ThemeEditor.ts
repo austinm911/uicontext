@@ -19,7 +19,7 @@ import { color, corner, density, font, motion, space } from "../../../src/tokens
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
-import { accentScale, type CheckResult, contrastReport, customProperties, deriveTokens, themeValuesOf, type Tokens } from "./derive.ts"
+import { accentScale, type CheckResult, contrastReport, customProperties, deriveTokens, themeValuesOf, type Tokens, ownGrays, withGray } from "./derive.ts"
 import { cssVariables, installCommand, registryFileName, registryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
 import { languageOf, languagePresets } from "./languages.ts"
 import { ThemeSignature } from "../../../src/ThemeSignature.ts"
@@ -720,16 +720,17 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 		)),
 
 		Section(h, "Colors", [
-			Group(h, `Grays · ${grays[spec.gray].label}`, h.div.attrs({ role: "group", "aria-label": "Gray family", ...sx(styles.grays) }).children(
+			Group(h, `Grays · ${ownGrays(spec) ?? grays[spec.gray].label}`, h.div.attrs({ role: "group", "aria-label": "Gray family", ...sx(styles.grays) }).children(
 				GrayFamily.literals.map((gray) => {
+					const on = spec.gray === gray && ownGrays(spec) === null
 					const t = deriveTokens({ ...defaultSpec, gray })
 					return h.button.key(gray)
 						.attrs({
 							type: "button",
-							"aria-pressed": spec.gray === gray ? "true" : "false",
+							"aria-pressed": on ? "true" : "false",
 							"aria-label": grays[gray].label,
 							title: grays[gray].label,
-							...sx(styles.grayChip, styles.grayFill(t.color.raised.light, t.color.muted.light), spec.gray === gray && styles.grayOn),
+							...sx(styles.grayChip, styles.grayFill(t.color.raised.light, t.color.muted.light), on && styles.grayOn),
 						})
 						.on("click", M.PickedGray({ gray }))
 				}),
@@ -1017,7 +1018,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 				return Option.match(decoded, { onNone: () => model, onSome: (value) => commit({ ...model.spec, [message.field]: value }) })
 			}
 			case "PickedShow": return { ...model, show: message.show }
-			case "PickedGray": return commit({ ...model.spec, gray: message.gray })
+			case "PickedGray": return commit(withGray(model.spec, message.gray))
 			case "PickedFont":
 				return Option.match(Schema.decodeUnknownOption(FontChoice)(message.font), {
 					onNone: () => model,

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest"
 import { color } from "../src/tokens.stylex.ts"
 import { contrast, toOklch } from "../www/src/theme-editor/color.ts"
 import { roleValues, semantic, themes } from "../tokens/source.ts"
-import { chartDefaults, contrastReport, customProperties, deriveTokens, themeValuesOf } from "../www/src/theme-editor/derive.ts"
+import { chartDefaults, contrastReport, customProperties, deriveTokens, ownGrays, themeValuesOf, withGray } from "../www/src/theme-editor/derive.ts"
 import { changedGroups, cssVariables, registryItem, sourceEntry, styleXFile } from "../www/src/theme-editor/exports.ts"
 import { languageOf, languagePresets } from "../www/src/theme-editor/languages.ts"
 import { decodeSpec, defaultSpec, encodeSpec, presets, type ThemeSpec, withOverride } from "../www/src/theme-editor/spec.ts"
@@ -146,6 +146,16 @@ describe("theme editor: design languages", () => {
 			expect(failing).toEqual([])
 		})
 	}
+
+	it("lets a gray family replace a language's own neutrals", () => {
+		const parchment = languagePresets.find((p) => p.id === "parchment")!.spec
+		const slate = deriveTokens(withGray(parchment, "slate")).color
+		expect(slate.app).toEqual(deriveTokens({ ...withGray(parchment, "slate"), overrides: [] }).color.app)
+		expect(slate.app).not.toEqual(deriveTokens(parchment).color.app)
+		expect(withGray(parchment, "slate").accent).toBe(parchment.accent)
+		expect(ownGrays(parchment)).toBe("Parchment")
+		expect(ownGrays(withGray(parchment, "slate"))).toBeNull()
+	})
 
 	it("moves the roles with the person's choices", () => {
 		const midnight = languagePresets.find((p) => p.id === "midnight")!.spec
