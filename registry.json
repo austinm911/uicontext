@@ -7,7 +7,7 @@
       "name": "app-setup",
       "type": "registry:item",
       "title": "App Setup",
-      "description": "The build and page setup an app needs: Vite with StyleX, a base stylesheet, TypeScript settings and the WebMCP polyfill for development.",
+      "description": "The build setup an app needs: Vite with StyleX, a base stylesheet and TypeScript settings.",
       "devDependencies": [
         "@stylexjs/unplugin@0.19.2",
         "@w3c/webmcp-polyfill@0.2.0",
@@ -50,7 +50,7 @@
       "name": "app-bootstrap",
       "type": "registry:item",
       "title": "App Bootstrap",
-      "description": "Start an app from its routes: sign-in in front, the shell and pages behind it, ids, the server connection and agent tools.",
+      "description": "Starts an app from its routes, with sign-in in front and the shell and pages behind it.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -103,7 +103,7 @@
       "name": "themes",
       "type": "registry:item",
       "title": "Themes",
-      "description": "Color, type and spacing tokens, status, priority and choice colors, and light, dark and app themes you can nest.",
+      "description": "Color, type and spacing tokens, with light, dark and app themes you can nest.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -148,7 +148,7 @@
       "name": "tailwind-theme",
       "type": "registry:item",
       "title": "Tailwind Theme",
-      "description": "The tokens as Tailwind theme variables, so bg-surface, rounded-control and shadow-menu follow the active theme.",
+      "description": "The tokens as Tailwind theme variables, so classes like bg-surface follow the active theme.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2"
       ],
@@ -177,7 +177,7 @@
       "name": "theme-spec",
       "type": "registry:item",
       "title": "Theme Spec",
-      "description": "A design language on one sheet, drawn from its tokens: surfaces with contrast, type, a signature piece, elevation, geometry, icons and motion.",
+      "description": "A design language on one sheet, drawn from its tokens, from type and color to motion.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -356,7 +356,7 @@
       "name": "toggle-group",
       "type": "registry:item",
       "title": "Toggle Group",
-      "description": "Buttons that stay pressed and share one value: text styles, or the columns a report shows.",
+      "description": "Buttons that stay pressed and share one value, such as text styles.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -558,7 +558,7 @@
       "name": "banner",
       "type": "registry:item",
       "title": "Banner",
-      "description": "A band across the top about the whole product: maintenance, a trial ending, a failed payment, with one action.",
+      "description": "A band across the top about the whole product, such as a trial ending, with one action.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -600,7 +600,7 @@
       "name": "states",
       "type": "registry:item",
       "title": "Empty State",
-      "description": "What a view shows while loading, when empty, after a failure, or when access is refused.",
+      "description": "What a view shows while loading, when empty, after a failure, or without access.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -904,7 +904,7 @@
       "name": "tag-input",
       "type": "registry:item",
       "title": "Tag Input",
-      "description": "Type, then Enter or a comma to add a tag; suggestions, checks for duplicates and emails, and pasting a list.",
+      "description": "Type, then press Enter or a comma to add a tag. Suggestions appear as you type.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -956,7 +956,7 @@
       "name": "number-input",
       "type": "registry:item",
       "title": "Number Input",
-      "description": "A number with − and + buttons, a range, the reader's currency, unit or percent format, and a label you drag to scrub.",
+      "description": "A number field with − and + buttons, a range, and currency, unit or percent formats.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -993,7 +993,7 @@
       "name": "one-time-code",
       "type": "registry:item",
       "title": "One-Time Code",
-      "description": "Boxes for a verification code that take a pasted or autofilled code whole, with Backspace across boxes.",
+      "description": "Boxes for a verification code that accept a pasted or autofilled code whole.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1025,7 +1025,7 @@
       "name": "avatar",
       "type": "registry:item",
       "title": "Avatar",
-      "description": "A person's picture or initials on their own color, an agent's mark, and a presence dot, in five sizes.",
+      "description": "A person's picture or initials, or an agent's mark, with an optional presence dot.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1107,7 +1107,7 @@
       "name": "skeleton",
       "type": "registry:item",
       "title": "Skeleton",
-      "description": "Placeholder shapes that match the layout they stand in for, with one sweep of light that respects reduced motion.",
+      "description": "Placeholder shapes that match the layout they stand in for while it loads.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1139,7 +1139,7 @@
       "name": "slider",
       "type": "registry:item",
       "title": "Slider",
-      "description": "Pick a number or a range by dragging, with steps, marks, the keyboard and the value over the thumb.",
+      "description": "Pick a number or a range by dragging, with steps and marks.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1181,7 +1181,7 @@
       "name": "rating",
       "type": "registry:item",
       "title": "Rating",
-      "description": "Stars to give a score, with words for each, and stars that show an average with part of a star.",
+      "description": "Stars to give a score, or to show an average.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1213,7 +1213,7 @@
       "name": "accordion",
       "type": "registry:item",
       "title": "Accordion",
-      "description": "Sections under headings that open and close, one at a time or several, and a single disclosure for extra options.",
+      "description": "Sections under headings that open and close, one at a time or several at once.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1250,7 +1250,7 @@
       "name": "tooltip",
       "type": "registry:item",
       "title": "Tooltip",
-      "description": "A short hint on hover or focus: a shortcut or a cut-off name. The first waits; its neighbours show at once.",
+      "description": "A short hint on hover or focus, such as a shortcut or a cut-off name.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1282,7 +1282,7 @@
       "name": "carousel",
       "type": "registry:item",
       "title": "Carousel",
-      "description": "A row of slides you swipe, scroll or step through, with arrows, dots, the arrow keys and several in view.",
+      "description": "A row of slides you swipe, scroll or step through, one or several in view.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1324,7 +1324,7 @@
       "name": "progress",
       "type": "registry:item",
       "title": "Progress",
-      "description": "How far a task has got, as a bar or a ring, with a label and its value, or a sweep while the amount is unknown.",
+      "description": "How far a task has got, as a bar or a ring. It sweeps while the amount is unknown.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1356,7 +1356,7 @@
       "name": "meter",
       "type": "registry:item",
       "title": "Meter",
-      "description": "How much of a fixed amount is used, such as a disk or memory, that turns amber and red near full, and a split by part.",
+      "description": "How much of a fixed amount is used, such as disk space. It turns amber, then red, near full.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1420,7 +1420,7 @@
       "name": "form",
       "type": "registry:item",
       "title": "Form",
-      "description": "A form from one Effect Schema: errors in plain words on blur and submit, an error summary, async checks, server errors on their fields, and focus on the first field to fix.",
+      "description": "A form built from one Effect Schema. Errors read in plain words, and focus goes to the first field to fix.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1472,7 +1472,7 @@
       "name": "form-layout",
       "type": "registry:item",
       "title": "Form Layout",
-      "description": "Labels with hints and required or optional marks, sections that sit beside or above their fields, two-column rows, and a save bar that guards unsaved changes.",
+      "description": "Labels, hints and sections for a form, with a save bar that guards unsaved changes.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1519,7 +1519,7 @@
       "name": "repeating-fields",
       "type": "registry:item",
       "title": "Repeating Fields",
-      "description": "Rows of fields to add, remove and reorder by drag or keyboard, with a minimum and a maximum: invites, line items.",
+      "description": "Rows of fields to add, remove and reorder, such as invites or line items.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1564,7 +1564,7 @@
       "name": "form-wizard",
       "type": "registry:item",
       "title": "Form Wizard",
-      "description": "A long form in steps: each step checks its own fields, optional steps can be skipped, a review at the end, and progress kept across reloads.",
+      "description": "A long form in steps. Each step checks its own fields, and progress survives a reload.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1605,7 +1605,7 @@
       "name": "date-field",
       "type": "registry:item",
       "title": "Date Field",
-      "description": "A date typed part by part in the reader's order, with arrow keys, paste, min and max, and an error that says what's wrong.",
+      "description": "A date typed part by part in the reader's order, with an error that says what's wrong.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1657,7 +1657,7 @@
       "name": "date-picker",
       "type": "registry:item",
       "title": "Date Picker",
-      "description": "A date field with a calendar: keyboard navigation, month and year jumps, typed words like “next fri”, and a sheet on phones.",
+      "description": "A date field with a calendar. Type words like “next fri”, or pick from the keyboard.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1717,7 +1717,7 @@
       "name": "date-range-picker",
       "type": "registry:item",
       "title": "Date Range Picker",
-      "description": "Pick a start and an end on two months, or a preset such as Last 7 days, with an optional comparison period.",
+      "description": "Pick a start and end on two months, or a preset such as Last 7 days.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1777,7 +1777,7 @@
       "name": "time-picker",
       "type": "registry:item",
       "title": "Time Picker",
-      "description": "A time typed part by part or as “930p”, on the reader's 12 or 24-hour clock, with a list of times at a step.",
+      "description": "A time typed as “930p” or picked from a list, on the reader's 12- or 24-hour clock.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1839,7 +1839,7 @@
       "name": "date-time-picker",
       "type": "registry:item",
       "title": "Date and Time Picker",
-      "description": "A day, a time and a time zone together, with daylight-saving changes handled and the time in the reader's own zone.",
+      "description": "Pick a day, a time and a time zone together. Daylight-saving changes are handled for you.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1886,7 +1886,7 @@
       "name": "time-zone-picker",
       "type": "registry:item",
       "title": "Time Zone Picker",
-      "description": "Find a time zone by city, name, abbreviation or offset, with the reader's own zone first.",
+      "description": "Find a time zone by city, name or offset, with the reader's own zone first.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -1938,7 +1938,7 @@
       "name": "time-grid",
       "type": "registry:item",
       "title": "Time Grid",
-      "description": "A day, three days or a week of hours: overlapping events side by side, drag to add, move and resize, the keyboard, time zones and working hours.",
+      "description": "A day, three days or a week of hours. Drag to add, move and resize events across time zones.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2034,7 +2034,7 @@
       "name": "agenda",
       "type": "registry:item",
       "title": "Agenda",
-      "description": "What's coming, grouped by day: times, places, repeats and stays over several days.",
+      "description": "What's coming, grouped by day.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2074,7 +2074,7 @@
       "name": "event-details",
       "type": "registry:item",
       "title": "Event Details",
-      "description": "An event's details beside it, and the form that writes one: times and zone, repeat, guests, place, video link, color and notes.",
+      "description": "An event's details, and the form that creates or edits one.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2127,7 +2127,7 @@
       "name": "availability-editor",
       "type": "registry:item",
       "title": "Availability Editor",
-      "description": "Weekly hours with several ranges a day, date overrides, buffers, minimum notice and how far ahead people can book.",
+      "description": "Set weekly hours, date overrides and buffers for when people can book you.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2182,7 +2182,7 @@
       "name": "booking-page",
       "type": "registry:item",
       "title": "Booking Page",
-      "description": "The page people book a time on: open days in their zone, the times, a short form, Add to calendar, and reschedule and cancel.",
+      "description": "The page people book a time on, in their own time zone. They can reschedule or cancel later.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2343,7 +2343,7 @@
       "name": "context-menu",
       "type": "registry:item",
       "title": "Context Menu",
-      "description": "The menu a right click or a long press opens over rows, files and cards, with the same items as Menu.",
+      "description": "The menu a right click or long press opens over rows, files and cards.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2509,7 +2509,7 @@
       "name": "hover-card",
       "type": "registry:item",
       "title": "Hover Card",
-      "description": "A preview of what a link leads to, on hover or focus: a person behind a mention, an issue behind its key.",
+      "description": "A preview of what a link leads to, on hover or focus, such as the person behind a mention.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2591,7 +2591,7 @@
       "name": "multi-select",
       "type": "registry:item",
       "title": "Multi-Select",
-      "description": "Pick several from a known list, shown as chips: assignees, teams, regions, with a limit.",
+      "description": "Pick several from a known list, shown as chips, such as assignees.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2682,7 +2682,7 @@
       "name": "app-shell",
       "type": "registry:item",
       "title": "App Shell",
-      "description": "The frame of an app: a rail, a sidebar, tabs, the page, a side panel and a status bar, each optional, on any screen size.",
+      "description": "The frame of an app: a sidebar, the page and an optional side panel, on any screen size.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2738,7 +2738,7 @@
       "name": "tab-strip",
       "type": "registry:item",
       "title": "Tab Strip",
-      "description": "Document tabs over the page: open, close, drag to reorder, and every tab one press away when they overflow.",
+      "description": "Document tabs over the page to open, close and drag to reorder.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -2848,7 +2848,7 @@
       "name": "tree-view",
       "type": "registry:item",
       "title": "Tree View",
-      "description": "Nested rows you open and close, such as files and folders, with the keys of a tree and children that load when opened.",
+      "description": "Nested rows you open and close, such as files and folders. Children can load when opened.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3095,7 +3095,7 @@
       "name": "pagination",
       "type": "registry:item",
       "title": "Pagination",
-      "description": "Move through a long list a page at a time: where you are, nearby pages, previous and next, and rows per page.",
+      "description": "Move through a long list a page at a time, and choose rows per page.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3145,7 +3145,7 @@
       "name": "stepper",
       "type": "registry:item",
       "title": "Stepper",
-      "description": "Where someone is in a wizard or a setup checklist, with complete, current, error and optional steps.",
+      "description": "Where someone is in a wizard or setup checklist.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3187,7 +3187,7 @@
       "name": "resizable",
       "type": "registry:item",
       "title": "Resizable Panels",
-      "description": "Panels with handles you drag or move with the keys, limits, folding on double-click, and sizes kept between visits.",
+      "description": "Panels with handles you drag or move with the keys. Sizes are kept between visits.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -3910,7 +3910,7 @@
       "name": "property",
       "type": "registry:item",
       "title": "Fields",
-      "description": "Each field kind's value as records show it: pills, people, stars, money, dates, files and links.",
+      "description": "How each field kind's value looks in a record, from pills to dates.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4090,7 +4090,7 @@
       "name": "field-editor",
       "type": "registry:item",
       "title": "Field Editor",
-      "description": "Create or change a field: its name, kind, choices and colors, number format, link or formula.",
+      "description": "Create or change a field: its name, kind and options.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4371,7 +4371,7 @@
       "name": "code-block",
       "type": "registry:item",
       "title": "Code Block",
-      "description": "Code to read and copy: colored, with a file name, numbered and marked lines, and long files folded.",
+      "description": "Code to read and copy, with highlighting, a file name and line numbers.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4501,7 +4501,7 @@
       "name": "diff-review",
       "type": "registry:item",
       "title": "Code Review",
-      "description": "Review a change's files, leave comments on lines, and send them to an agent as one review.",
+      "description": "Review a change's files, comment on lines, and send the comments to an agent as one review.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4553,7 +4553,7 @@
       "name": "cite",
       "type": "registry:item",
       "title": "Citations",
-      "description": "Numbered references in text, with the source on hover, and a list of every source for a panel.",
+      "description": "Numbered references in text, with the source on hover.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -4593,7 +4593,7 @@
       "name": "page-tree",
       "type": "registry:item",
       "title": "Page Tree",
-      "description": "Nested pages in favorites, workspace and private sections that you open, drag, rename and add to.",
+      "description": "Nested pages in sections that you open, drag, rename and add to.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5075,7 +5075,7 @@
       "name": "conversation",
       "type": "registry:item",
       "title": "Conversation",
-      "description": "What a person and an assistant say to each other: each message with its actions, versions, tool calls, sources and artifacts.",
+      "description": "What a person and an assistant say to each other, with actions, sources and tool calls on each message.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5397,7 +5397,7 @@
       "name": "tool-call",
       "type": "registry:item",
       "title": "Tool Call",
-      "description": "What an assistant's tools did, one past-tense row each (\"Searched the web · 8 sources\"), opening to what they read; several fold under one line.",
+      "description": "What an assistant's tools did, one past-tense row each, such as \"Searched the web · 8 sources\". Each opens to what it read.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5625,7 +5625,7 @@
       "name": "artifact",
       "type": "registry:item",
       "title": "Artifact",
-      "description": "A document, page, chart or code an agent made: a card in the reply, and a panel beside the chat with Preview, Code, versions, Copy and Download.",
+      "description": "A document, chart or code an agent made. It shows as a card in the reply and opens in a panel beside the chat.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5691,7 +5691,7 @@
       "name": "channel",
       "type": "registry:item",
       "title": "Channel",
-      "description": "A team's timeline of people and agents, with days, threads, reactions and private replies.",
+      "description": "A team's timeline of people and agents, with threads and reactions.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5946,7 +5946,7 @@
       "name": "model-picker",
       "type": "registry:item",
       "title": "Model Picker",
-      "description": "Pick the model that answers: grouped, searchable, with what each is good at, its context size and a cost hint.",
+      "description": "Pick the model that answers. Each shows what it's good at and a cost hint.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -5998,7 +5998,7 @@
       "name": "conversation-list",
       "type": "registry:item",
       "title": "Conversation List",
-      "description": "Chats by Today, Yesterday and earlier, with search, pinning, projects, rename in place, share and delete.",
+      "description": "Chats grouped by day, with search, pinning and projects.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6060,7 +6060,7 @@
       "name": "voice-input",
       "type": "registry:item",
       "title": "Voice Input",
-      "description": "Talk instead of typing: tap or hold the mic, a live level meter and transcript, then send or cancel.",
+      "description": "Talk instead of typing, with a live transcript to send or cancel.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6097,7 +6097,7 @@
       "name": "context-meter",
       "type": "registry:item",
       "title": "Context Meter",
-      "description": "How full a chat's context window is, where the tokens go, and a new chat with a summary near the limit.",
+      "description": "How full a chat's context window is and where the tokens go.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6227,7 +6227,7 @@
       "name": "project-knowledge",
       "type": "registry:item",
       "title": "Project Knowledge",
-      "description": "The files and custom instructions an assistant reads in every chat of a project, with Add and a drop zone.",
+      "description": "The files and instructions an assistant reads in every chat of a project.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6372,7 +6372,7 @@
       "name": "workspace-rail",
       "type": "registry:item",
       "title": "Workspace Rail",
-      "description": "The narrow strip of workspaces and places at a chat app's edge, and the same places as a phone's tab bar.",
+      "description": "The narrow strip of workspaces at a chat app's edge. On a phone it becomes a tab bar.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6409,7 +6409,7 @@
       "name": "channel-sidebar",
       "type": "registry:item",
       "title": "Channel Sidebar",
-      "description": "Channels and DMs in sections you fold and reorder, with unread, mention, muted and presence states.",
+      "description": "Channels and DMs in sections you fold and reorder, with unread and mention counts.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6459,7 +6459,7 @@
       "name": "channel-header",
       "type": "registry:item",
       "title": "Channel Header",
-      "description": "A conversation's name, topic, members, call button, notification settings and tabs.",
+      "description": "A conversation's name, topic and members, with a call button and tabs.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6576,7 +6576,7 @@
       "name": "presence",
       "type": "registry:item",
       "title": "Status and Presence",
-      "description": "Set a status that clears itself, go away, pause notifications, and a person's card with their local time.",
+      "description": "Set a status that clears itself, or pause notifications. A person's card shows their local time.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6817,7 +6817,7 @@
       "name": "computer",
       "type": "registry:item",
       "title": "Computer",
-      "description": "A live view of the computer an agent is using, full size or as a thumbnail with Take over.",
+      "description": "A live view of the computer an agent is using, with Take over.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -6905,7 +6905,7 @@
       "name": "agent-list",
       "type": "registry:item",
       "title": "Agent List",
-      "description": "Agents as conversations, each with its face, when it spoke and its status in two lines, plus pinned faces for a phone.",
+      "description": "Agents listed like conversations, each with its face, last message time and status.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7514,7 +7514,7 @@
       "name": "workspace-list",
       "type": "registry:item",
       "title": "Workspace List",
-      "description": "Parallel agents' workspaces grouped by repository, each with its status, branch and change size.",
+      "description": "Parallel agents' workspaces grouped by repository, each with its status and branch.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7566,7 +7566,7 @@
       "name": "tool-call-group",
       "type": "registry:item",
       "title": "Tool Call Group",
-      "description": "An agent's tool calls folded into one line, \"Read 4 files, ran 2 commands\", that opens into each call.",
+      "description": "An agent's tool calls folded into one line, such as \"Read 4 files, ran 2 commands\".",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7672,7 +7672,7 @@
       "name": "turn-footer",
       "type": "registry:item",
       "title": "Turn Footer",
-      "description": "The line under an agent's turn: time taken, tokens, cost, Copy and the files it changed.",
+      "description": "The line under an agent's turn: time taken, cost and the files it changed.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7714,7 +7714,7 @@
       "name": "checks",
       "type": "registry:item",
       "title": "CI Checks",
-      "description": "A branch's checks with counts, failures and Re-run, plus Auto-fix and Auto-merge switches.",
+      "description": "A branch's checks with their failures and Re-run.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7772,7 +7772,7 @@
       "name": "branch-strip",
       "type": "registry:item",
       "title": "Branch Strip",
-      "description": "Where a branch merges, its size, conflicts, checks and the next step: Create PR or Merge.",
+      "description": "Where a branch stands: its size, checks and next step, such as Create PR or Merge.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7820,7 +7820,7 @@
       "name": "run-summary",
       "type": "registry:item",
       "title": "Run Summary",
-      "description": "An agent's run folded into \"Worked for 2m 30s\", opening to past-tense receipts and the actions it took in each page.",
+      "description": "An agent's run folded into one line, such as \"Worked for 2m 30s\". It opens to what the agent did.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7862,7 +7862,7 @@
       "name": "deliverable",
       "type": "registry:item",
       "title": "Deliverable Viewer",
-      "description": "The file an agent hands back: a card in the conversation, and a viewer with page thumbnails, zoom, sheets, download and expand.",
+      "description": "The file an agent hands back. It shows as a card in the chat and opens in a viewer to page through and download.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7918,7 +7918,7 @@
       "name": "work-rail",
       "type": "registry:item",
       "title": "Work Rail",
-      "description": "The rail beside an agent's task: Progress as a checklist, the Outputs it made, and the Context it reaches.",
+      "description": "The rail beside an agent's task: its progress, what it made, and what it can reach.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7955,7 +7955,7 @@
       "name": "permission-sheet",
       "type": "registry:item",
       "title": "Permission Sheet",
-      "description": "What an agent may do in each app (always, ask first or never), and the moment it asks to use one.",
+      "description": "What an agent may do in each app: always, ask first or never.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -7992,7 +7992,7 @@
       "name": "scheduled-tasks",
       "type": "registry:item",
       "title": "Scheduled Tasks",
-      "description": "Recurring agent work in plain sentences: a card with its last and next run, and the form that makes one.",
+      "description": "Recurring agent work in plain sentences, with its last and next run.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8039,7 +8039,7 @@
       "name": "plugin-menu",
       "type": "registry:item",
       "title": "Plugin Menu",
-      "description": "The composer's + menu of connectors and plugin commands, and the commands as cards on an empty screen.",
+      "description": "The composer's + menu of connectors and plugin commands.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8079,7 +8079,7 @@
       "name": "mode-picker",
       "type": "registry:item",
       "title": "Mode Picker",
-      "description": "How an agent takes what you write: each mode with a line on what it's for, the current one ticked.",
+      "description": "Choose how an agent treats what you write, with a line on what each mode is for.",
       "dependencies": [
         "effect@4.2.0"
       ],
@@ -8103,7 +8103,7 @@
       "name": "flow-diagram",
       "type": "registry:item",
       "title": "Flow Diagram",
-      "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps.",
+      "description": "A workflow's trigger and steps as a column, with branches and loops.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8178,7 +8178,7 @@
       "name": "step-panel",
       "type": "registry:item",
       "title": "Step Panel",
-      "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from.",
+      "description": "Set up one workflow step in three stages: Setup, Configure and Test. Later steps map fields from its test output.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8448,7 +8448,7 @@
       "name": "canvas-viewport",
       "type": "registry:item",
       "title": "Canvas",
-      "description": "An infinite canvas: pan and zoom, shapes, selection with resize and rotate handles, smart guides, drawing tools, cursors and comment pins.",
+      "description": "An infinite canvas to pan and zoom, with shapes, selection handles and smart guides.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8534,7 +8534,7 @@
       "name": "canvas-model",
       "type": "registry:item",
       "title": "Canvas Model",
-      "description": "The scene, camera, snapping and undo behind every canvas, as pure functions you test and run on a server.",
+      "description": "The scene, camera and undo behind every canvas, as pure functions you can test on a server.",
       "dependencies": [
         "effect@4.2.0"
       ],
@@ -8580,7 +8580,7 @@
       "name": "toolbar",
       "type": "registry:item",
       "title": "Toolbar",
-      "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch.",
+      "description": "A canvas's floating toolbar, with tool flyouts and a mode switch.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8623,7 +8623,7 @@
       "name": "layer-tree",
       "type": "registry:item",
       "title": "Layer Tree",
-      "description": "A canvas's layers by stacking order: type icons, hide and lock, rename, and drag to reorder or nest.",
+      "description": "A canvas's layers in stacking order, to hide, lock, rename and reorder.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8678,7 +8678,7 @@
       "name": "number-scrubber",
       "type": "registry:item",
       "title": "Number Scrubber",
-      "description": "A number field you drag by its label, step with the arrow keys, or type maths into, with a Mixed state.",
+      "description": "A number field you drag by its label, step with arrow keys or type maths into.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8715,7 +8715,7 @@
       "name": "color-picker",
       "type": "registry:item",
       "title": "Color Picker",
-      "description": "Pick a color from a square and sliders, as hex, RGB or HSL, with the eyedropper, swatches and tokens.",
+      "description": "Pick a color from a square and sliders, as hex, RGB or HSL.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8762,7 +8762,7 @@
       "name": "inspector-controls",
       "type": "registry:item",
       "title": "Inspector Controls",
-      "description": "The properties panel's controls: align and distribute, alignment grid, padding, sizing, fills, strokes, effects and type.",
+      "description": "The controls of a design tool's properties panel, from alignment to fills and type.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -8806,7 +8806,7 @@
       "name": "style-panel",
       "type": "registry:item",
       "title": "Style Panel",
-      "description": "A whiteboard's quick styles: color, fill, line, size, connector route and note color.",
+      "description": "A whiteboard's quick styles, such as color, fill and line.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9454,7 +9454,7 @@
       "name": "chart-foundation",
       "type": "registry:item",
       "title": "Chart Foundations",
-      "description": "Scales, ticks, number and date formats, the palette, legend, tooltip, table view and states every chart shares.",
+      "description": "The scales, formats, legend and tooltip every chart shares.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9511,7 +9511,7 @@
       "name": "line-chart",
       "type": "registry:item",
       "title": "Line Chart",
-      "description": "Values over time for one or many series, with dashed comparisons and forecasts, markers and 10,000-point runs.",
+      "description": "Values over time for one or many series, with dashed comparisons and forecasts.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9581,7 +9581,7 @@
       "name": "bar-chart",
       "type": "registry:item",
       "title": "Bar Chart",
-      "description": "Compare categories: grouped, stacked or sideways bars, with negative values below the line.",
+      "description": "Compare categories with grouped, stacked or sideways bars.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9887,7 +9887,7 @@
       "name": "dropzone",
       "type": "registry:item",
       "title": "Dropzone",
-      "description": "Drop, paste or choose files, checked against types, size and count, with the reason for each file turned away.",
+      "description": "Drop, paste or choose files. Each file turned away says why.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -9952,7 +9952,7 @@
       "name": "upload-queue",
       "type": "registry:item",
       "title": "Upload Queue",
-      "description": "Files on their way: progress, time left, pause, cancel, retry and remove, with a transfer service that does the sending.",
+      "description": "Files on their way, with progress and time left. Pause, cancel or retry each one.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -10027,7 +10027,7 @@
       "name": "image-crop",
       "type": "registry:item",
       "title": "Image Crop",
-      "description": "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.",
+      "description": "Choose the part of a picture to keep, in a fixed frame or a circle.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -10069,7 +10069,7 @@
       "name": "avatar-upload",
       "type": "registry:item",
       "title": "Avatar Upload",
-      "description": "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.",
+      "description": "Upload, crop or remove a profile photo or logo. Initials show when there's none.",
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
@@ -10340,7 +10340,7 @@
       "name": "tool-palette",
       "type": "registry:item",
       "title": "Toolbar",
-      "description": "The floating toolbar of a canvas, with tool flyouts and a design, prototype and inspect switch. Renamed to toolbar.",
+      "description": "A canvas's floating toolbar, with tool flyouts and a mode switch. Renamed to toolbar.",
       "registryDependencies": [
         "checkfu/uicontext/toolbar"
       ],
@@ -10356,7 +10356,7 @@
       "name": "canvas",
       "type": "registry:item",
       "title": "Flow Diagram",
-      "description": "A workflow's trigger and steps as a column, with paths that branch and loops, to add, move and select steps. Renamed to flow-diagram.",
+      "description": "A workflow's trigger and steps as a column, with branches and loops. Renamed to flow-diagram.",
       "registryDependencies": [
         "checkfu/uicontext/flow-diagram"
       ],
@@ -10372,7 +10372,7 @@
       "name": "mapper",
       "type": "registry:item",
       "title": "Step Panel",
-      "description": "Set up a workflow step in three stages, Setup › Configure › Test: its app and account, fields mapped from earlier steps, filter rules, and a test whose output later steps map from. Renamed to step-panel.",
+      "description": "Set up one workflow step in three stages: Setup, Configure and Test. Later steps map fields from its test output. Renamed to step-panel.",
       "registryDependencies": [
         "checkfu/uicontext/step-panel"
       ],
