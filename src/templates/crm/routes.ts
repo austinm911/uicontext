@@ -30,3 +30,6 @@ export const emailHref = (id: string) => CrmRoute.print(CrmRoute.Email({ params:
 export const dealsViewRoute = (view: string, first: string | undefined) =>
 	view === first ? CrmRoute.Deals() : CrmRoute.DealsView({ params: { view } })
 export const href = (route: CrmRoute) => CrmRoute.print(route)
+
+/** the sidebar's id: each page's header row draws its button on a phone */
+export const SIDEBAR = "crm-sidebar"

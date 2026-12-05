@@ -18,7 +18,7 @@ import { TrackWidth } from "../../../shared/width.ts"
 import { day, percent } from "../../components/format.ts"
 import { type Article, ArticleStatus, articleUrl, HelpdeskTag, sections } from "../../domain/Helpdesk.ts"
 import { GetArticle } from "../../queries/GetArticle.ts"
-import { HelpdeskRoute } from "../../routes.ts"
+import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/articles/:id`: one help article, written in Markdown beside its preview (or one at a time on a
@@ -150,8 +150,8 @@ export const ArticlePageNoDeps = Html.component({
 		const back = HelpdeskRoute.print(HelpdeskRoute.Articles())
 		const title = AsyncResult.isSuccess(result) ? (model.draft?.title ?? result.value.title) || "Untitled article" : "Article"
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 900 }).pipe(Mount.map((wide) => ArticlePageMessage.Resized({ wide })))).children(AsyncResult.match(result, {
-			onInitial: () => [PageBar(h, { trail: [{ label: "Knowledge base", href: back }, { label: "Article" }] }), h.div.attrs(sx(styles.pane)).children(Skeleton(h, { label: "Loading article", shape: "text", count: 8 }))],
-			onFailure: () => [PageBar(h, { trail: [{ label: "Knowledge base", href: back }, { label: "Not found" }] }),
+			onInitial: () => [PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: "Article" }] }), h.div.attrs(sx(styles.pane)).children(Skeleton(h, { label: "Loading article", shape: "text", count: 8 }))],
+			onFailure: () => [PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: "Not found" }] }),
 				Empty(h, { heading: "h2", title: "This article doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to the knowledge base")] })],
 			onSuccess: ({ value }) => Editor(h, value, model, h.props.now, title, back),
 		}))
@@ -176,7 +176,7 @@ const Editor = (h: H, article: Article, model: ArticlePageModel, now: string, ti
 	const showWrite = model.wide || model.pane === "write"
 	const showPreview = model.wide || model.pane === "preview"
 	return [
-		PageBar(h, {
+		PageBar(h, { sidebarId: SIDEBAR,
 			trail: [{ label: "Knowledge base", href: back }, { label: title }],
 			actions: [
 				h.span.attrs({ role: "status", ...sx(styles.status) }).children(unsaved ? "Saving…" : model.version > 0 ? "Saved" : `Updated ${day(article.updatedAt, now)}`),

@@ -37,7 +37,7 @@ import { GetCart } from "./queries/GetCart.ts"
 import { ListCatalog } from "./queries/ListCatalog.ts"
 import { ListCollections } from "./queries/ListCollections.ts"
 import { ListOrders } from "./queries/ListOrders.ts"
-import { collectionHref, href, isAdmin, StoreRoute } from "./routes.ts"
+import { collectionHref, href, isAdmin, SIDEBAR, StoreRoute } from "./routes.ts"
 import { Store, type StoreFixture, StoreFixtureRef, StoreLive } from "./services/Store.ts"
 import { linkButton } from "./components/Bits.ts"
 
@@ -263,6 +263,7 @@ const AdminFrame = (h: ShellH, route: StoreRoute, now: string, orders: AsyncResu
 		Account: () => null, AccountOrder: () => null, Addresses: () => null, Returns: () => null, NotFound: () => null,
 	})
 	return h.div.attrs(sx(frame.root)).children(TemplateFrame(h, {
+		sidebarId: SIDEBAR,
 		app: { name: SHOP_NAME, mark: "F", href: href(StoreRoute.Dashboard()) },
 		agentId: "storefront-admin-shell",
 		account: account ?? { name: "Jonah Reyes", meta: "Store owner" },

@@ -14,7 +14,7 @@ import { frame, PageBar } from "../../../shared/Frame.ts"
 import { type Booking, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
-import { cancelHref, rescheduleHref, SchedulingRoute } from "../../routes.ts"
+import { cancelHref, rescheduleHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 
 // `/bookings`: what people booked on your pages, soonest first, then past and cancelled ones. Each
@@ -74,13 +74,13 @@ export const BookingsPageNoDeps = Html.component({
 				live
 					? h.div.attrs(sx(styles.actions)).children(
 						h.a.attrs({ href: rescheduleHref(b.id), "aria-label": `Reschedule ${b.details.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Reschedule"),
-						h.a.attrs({ href: cancelHref(b.id), "aria-label": `Cancel ${b.details.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) }).children("Cancel"),
+						h.a.attrs({ href: cancelHref(b.id), "aria-label": `Cancel ${b.details.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Cancel"),
 					)
 					: Badge(h, { tone: b.status === "cancelled" ? "danger" : "neutral", size: "sm" }).children(b.status === "cancelled" ? "Cancelled" : "Done"),
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Bookings" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Bookings" }] }),
 			h.div.attrs(sx(styles.body)).children(
 				!AsyncResult.isSuccess(result)
 					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")

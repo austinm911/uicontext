@@ -13,7 +13,7 @@ import { isActive, planLabels } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListOrgs } from "../../queries/ListOrgs.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { orgHref } from "../../routes.ts"
+import { orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/orgs`: the businesses customers belong to, biggest accounts first: plan, seats, what they've
@@ -53,7 +53,7 @@ export const OrgsPageNoDeps = Html.component({
 			})
 			.sort((a, b) => b.o.lifetimeValue - a.o.lifetimeValue)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Customers" }, { label: "Organizations" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "Organizations" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(

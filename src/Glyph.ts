@@ -70,6 +70,8 @@ export const Glyph = Schema.Union([
 		id: Schema.String,
 		name: Schema.String,
 		agent: Schema.Boolean,
+		/** an app that isn't an agent: a square face with initials */
+		app: Schema.optional(Schema.Boolean),
 		/** whether they're here: a dot on the face */
 		presence: Schema.optional(Schema.Literals(["active", "away", "dnd", "offline"])),
 	}),
@@ -202,6 +204,8 @@ export const Avatar = <M>(
 		readonly name: string
 		/** Draws an agent: a rounded square with the agent mark. */
 		readonly agent?: boolean
+		/** Draws an app that isn't an agent (a poll, a build bot): a rounded square with its initials, no mark. */
+		readonly app?: boolean | undefined
 		/** A picture's URL, shown instead of the initials. */
 		readonly image?: string | undefined
 	},
@@ -216,7 +220,7 @@ export const Avatar = <M>(
 		`width:${size}px`,
 		`height:${size}px`,
 		`font-size:${Math.max(8, size * 0.42)}px`,
-		`border-radius:${agent ? Math.round(size * 0.3) : size}px`,
+		`border-radius:${agent || who.app === true ? Math.round(size * 0.3) : size}px`,
 	]
 	// a pale tint with ink of the same hue: people stay distinguishable without loud discs
 	if (!agent && who.image === undefined) {

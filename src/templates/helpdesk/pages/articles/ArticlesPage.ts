@@ -15,7 +15,7 @@ import { directory } from "../../components/Directory.ts"
 import { count, day, percent } from "../../components/format.ts"
 import { type Article, HelpdeskTag, sections } from "../../domain/Helpdesk.ts"
 import { ListArticles } from "../../queries/ListArticles.ts"
-import { articleHref, HelpdeskRoute } from "../../routes.ts"
+import { articleHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/articles`: the knowledge base, by section. Each article shows whether it's live on the help
@@ -95,7 +95,7 @@ export const ArticlesPageNoDeps = Html.component({
 			a.status === "draft" ? h.span.attrs(sx(styles.draft)).children("Draft") : h.span.attrs({ title: `Updated ${day(a.updatedAt, h.props.now)}`, ...sx(styles.live) }).children("Live"),
 		))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Knowledge base" }],
 				actions: [Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-busy": model.creating ? "true" : undefined }).on("click", ArticlesPageMessage.ClickedNew()).children(TemplateIcon(h, "plus"), "New article")],
 			}),
