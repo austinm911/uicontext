@@ -339,7 +339,7 @@ export const CsvImport = Html.component({
 						accept: { types: [".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values", "text/plain"], typeLabel: "CSV or TSV", typeNoun: "a CSV file", maxSize: props.maxSize ?? 20 * 1024 * 1024, maxFiles: 1 },
 						multiple: false,
 					},
-					onEmit: { RequestedPick: ({ files }) => CsvImportMessage.PickedFiles({ files }) },
+					onEmit: { RequestedPick: ({ files }) => CsvImportMessage.PickedFiles({ files }), Refused: () => undefined },
 				}),
 				model.error === null ? null : h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 				props.sample === undefined
