@@ -334,6 +334,19 @@ describe("agent studio template: inside an app", () => {
 		expect(root.querySelector('ul[aria-label="Usage by model"]')).toBeNull()
 	})
 
+	it("holds a Create pressed while the repositories load, then sends it", async () => {
+		const slow = Layer.effect(Workspaces, Effect.map(Effect.service(Workspaces), (ws) => Workspaces.of({ ...ws, repos: Effect.delay(ws.repos, "1500 millis") }))).pipe(Layer.provide(Workspaces.sample))
+		const root = mountWith({}, Layer.succeed(WorkspacesBackend, slow))
+		const task = await find<HTMLTextAreaElement>(root, 'form[aria-label="New workspace"] textarea')
+		await userEvent.type(task, "Add a health check for the queue")
+		await userEvent.keyboard("{Enter}")
+		const create = () => root.querySelector<HTMLButtonElement>('form[aria-label="New workspace"] button[type="submit"]')
+		// the repositories aren't in yet: the click is held and says so, not dropped
+		expect(create()?.textContent).toBe("Loading repositories…")
+		expect(create()?.getAttribute("aria-disabled")).toBe("true")
+		await until(() => heading(root) === "Add a health check for the queue", "the workspace starts once the repositories load")
+	})
+
 	it("runs on the backend the app provides, with the models it lists", async () => {
 		const sample = [...models]
 		setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])

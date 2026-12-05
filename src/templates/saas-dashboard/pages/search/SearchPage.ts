@@ -9,9 +9,9 @@ import { Input } from "../../../../FormControls.ts"
 import { Empty } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
+import { frame, TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
 import { count, perMonth } from "../../components/format.ts"
-import { company, type Customer, statusLabel } from "../../domain/Dashboard.ts"
+import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { customerHref, DashboardRoute, settingsHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
@@ -90,7 +90,6 @@ export const SearchPageNoDeps = Html.component({
 		const accounts = q === "" ? [] : all.filter((c) => [c.name, c.domain, c.contact.name, c.contact.email, c.owner].some((field) => field.toLowerCase().includes(q))).slice(0, 12)
 		const screens = q === "" ? pages : pages.filter((p) => p.label.toLowerCase().includes(q) || p.hint.toLowerCase().includes(q))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: company.name, href: DashboardRoute.print(DashboardRoute.Overview()) }, { label: "Search" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				Input(h, { style: styles.field }).attrs({ type: "search", autofocus: "", "aria-label": "Search accounts and pages", placeholder: "Search accounts, people and pages…", "aria-describedby": "search-count" })
 					.value(model.query).on("input", ({ value }) => SearchPageMessage.UpdatedQuery({ query: value })),
