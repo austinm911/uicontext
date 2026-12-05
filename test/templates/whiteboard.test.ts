@@ -172,7 +172,11 @@ describe("whiteboard: library, export, presence and slides", () => {
 			const blocked = obstacles(b.shapes)
 			for (let tick = 0; tick < 1000; tick++) {
 				for (const p of peersAt(b.shapes, b.members, tick)) {
-					expect(blocked.filter((box) => hits(cursorBox(p.cursor, p.name), box)), `${b.id} ${p.name} at tick ${tick}`).toEqual([])
+					// every sample collaborator has a cursor on the board
+					const cursor = p.cursor
+					expect(cursor, `${b.id} ${p.name} at tick ${tick}`).toBeTruthy()
+					if (cursor === null || cursor === undefined) continue
+					expect(blocked.filter((box) => hits(cursorBox(cursor, p.name), box)), `${b.id} ${p.name} at tick ${tick}`).toEqual([])
 				}
 			}
 			// a pin is 28px with its tip at the point, drawn up and to the right; at half size that is 56 of the board's units
