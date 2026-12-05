@@ -62,6 +62,13 @@ it("regroups and sorts a pivot", async () => {
 	await until(() => m.root.querySelector("tfoot td:last-child")?.textContent === "160", "no value counts records")
 })
 
+/** Where a pin sits, in percent of the picture it's placed on. */
+const placed = (pin: HTMLElement) => {
+	const picture = pin.offsetParent as HTMLElement
+	const style = getComputedStyle(pin)
+	return { left: (Number.parseFloat(style.left) / picture.clientWidth) * 100, top: (Number.parseFloat(style.top) / picture.clientHeight) * 100 }
+}
+
 it("pins a note where the picture is clicked, and one placed by keyboard", async () => {
 	const m = mount(DesignReview, {}, { width: 1100 })
 	mounted.push(m)
@@ -76,13 +83,13 @@ it("pins a note where the picture is clicked, and one placed by keyboard", async
 	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => b.textContent === "Add note")!)
 	await until(() => m.root.textContent?.includes("4 open notes") === true, "the note is added")
 	const pin = [...picture.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Note 5") === true)!
-	expect(Number.parseFloat(pin.style.left)).toBeCloseTo(75, 0)
+	expect(placed(pin).left).toBeCloseTo(75, 0)
 
 	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => b.textContent === "Add a note")!)
 	const draft = await find<HTMLButtonElement>(picture, "button[aria-label^='New note 6']")
 	await until(() => document.activeElement === draft, "the new pin takes focus")
 	await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowUp}")
-	await until(() => Math.round(Number.parseFloat(draft.style.left)) === 54 && Math.round(Number.parseFloat(draft.style.top)) === 48, "arrows move it")
+	await until(() => Math.round(placed(draft).left) === 54 && Math.round(placed(draft).top) === 48, "arrows move it")
 	await userEvent.keyboard("{Enter}")
 	await until(() => document.activeElement?.tagName === "TEXTAREA", "Enter opens its box")
 	await userEvent.keyboard("{Escape}")
