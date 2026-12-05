@@ -18,5 +18,6 @@
     "incremental": true,
     "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tsbuildinfo"
   },
-  "include": ["src", "registry", "www", "test", "tokens", "scripts", "examples", "vitest*.config.ts"]
+  "include": ["src", "registry", "www", "test", "tokens", "scripts", "packages", "examples", "vitest*.config.ts"],
+  "exclude": ["packages/*/dist"]
 }

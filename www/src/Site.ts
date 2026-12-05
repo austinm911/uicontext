@@ -10,10 +10,10 @@ import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } fro
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf } from "./components.ts"
 import {
-	ComponentDocument, DocsLayout, DocsNav, aiInterfacesHref, componentLinks, docPages,
-	preloadComponentDocument,
+	ComponentDocument, DocsLayout, DocsNav, agentsHref, aiInterfacesHref, componentLinks, docPages,
+	preloadComponentDocument, qualityLinks,
 } from "./Docs.ts"
-import { Installation, installationLinks, Intro, introLinks, Updating, updatingLinks } from "./Installation.ts"
+import { AgentSetup, agentSetupLinks, Installation, installationLinks, Intro, introLinks, Updating, updatingLinks } from "./Installation.ts"
 import { Tailwind, tailwindHref, tailwindLinks } from "./Tailwind.ts"
 import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
@@ -26,6 +26,7 @@ const StandaloneBlock = Component.lazy("StandaloneBlock", () => import("./Blocks
 const StandaloneStarter = Component.lazy("StandaloneStarter", () => import("./Starters.ts").then((module) => module.StandaloneStarter))
 const Landing = Component.lazy("Landing", () => import("./Landing.ts").then((module) => module.Landing))
 const ThemeEditor = Component.lazy("ThemeEditor", () => import("./theme-editor/ThemeEditor.ts").then((module) => module.ThemeEditor))
+const QualityPage = Component.lazy("QualityPage", () => import("./Quality.ts").then((module) => module.QualityPage))
 const ThemesGallery = Component.lazy("ThemesGallery", () => import("./ThemePages.ts").then((module) => module.ThemesGallery))
 const ThemePage = Component.lazy("ThemePage", () => import("./ThemePages.ts").then((module) => module.ThemePage))
 
@@ -36,6 +37,8 @@ export const SiteRoute = Route.union({
 	Updating: Route.make("/docs/updating"),
 	Tailwind: Route.make(tailwindHref),
 	AiInterfaces: Route.make(aiInterfacesHref),
+	Agents: Route.make(agentsHref),
+	Quality: Route.make("/quality"),
 	Components: Route.make("/docs/components"),
 	Component: Route.make("/docs/components/:slug", { params: { slug: Schema.String } }),
 	Blocks: Route.make("/blocks"),
@@ -60,6 +63,7 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 	if (route._tag === "ThemeEditor" || (route._tag === "Themes" && route.search.theme !== undefined)) return ThemeEditor.preload()
 	if (route._tag === "Themes") return ThemesGallery.preload()
 	if (route._tag === "Theme") return ThemePage.preload()
+	if (route._tag === "Quality") return QualityPage.preload()
 	if (route._tag === "Component") {
 		const item = componentOf(route.params.slug)
 		if (item !== undefined) await preloadComponentDocument(item.slug)
@@ -273,6 +277,8 @@ const SiteNoDeps = Html.component({
 				case "Updating": return DocsLayout(h, current, [Updating(h)], updatingLinks)
 				case "Tailwind": return DocsLayout(h, current, [Tailwind(h)], tailwindLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
+				case "Agents": return DocsLayout(h, current, [AgentSetup(h)], agentSetupLinks)
+				case "Quality": return DocsLayout(h, current, [QualityPage(h, { fallback })], qualityLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))
 					break
@@ -308,7 +314,7 @@ const SiteNoDeps = Html.component({
 				),
 			)
 		}
-		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "Tailwind" || route._tag === "AiInterfaces"
+		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "Tailwind" || route._tag === "AiInterfaces" || route._tag === "Agents" || route._tag === "Quality"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
 		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"

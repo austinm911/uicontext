@@ -430,6 +430,48 @@
       ]
     },
     {
+      "name": "toggle-group",
+      "type": "registry:item",
+      "title": "Toggle Group",
+      "description": "Buttons that stay pressed and share one value: text styles, or the columns a report shows.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/ToggleGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToggleGroup.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "form-controls",
       "type": "registry:item",
       "title": "Input",
@@ -2793,6 +2835,78 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Kbd.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Kbd.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "context-menu",
+      "type": "registry:item",
+      "title": "Context Menu",
+      "description": "The menu a right click or a long press opens over rows, files and cards, with the same items as Menu.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ContextMenu.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -2966,6 +3080,43 @@
       ]
     },
     {
+      "name": "hover-card",
+      "type": "registry:item",
+      "title": "Hover Card",
+      "description": "A preview of what a link leads to, on hover or focus: a person behind a mention, an issue behind its key.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/HoverCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HoverCard.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "picker",
       "type": "registry:item",
       "title": "Combobox",
@@ -3024,6 +3175,63 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "multi-select",
+      "type": "registry:item",
+      "title": "Multi-Select",
+      "description": "Pick several from a known list, shown as chips: assignees, teams, regions, with a limit.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/MultiSelect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/MultiSelect.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -3307,6 +3515,58 @@
           "path": "src/touch.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "tree-view",
+      "type": "registry:item",
+      "title": "Tree View",
+      "description": "Nested rows you open and close, such as files and folders, with the keys of a tree and children that load when opened.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TreeView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TreeView.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -3727,6 +3987,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -3979,6 +4244,58 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "description-list",
+      "type": "registry:item",
+      "title": "Description List",
+      "description": "A record's facts as label and value pairs, in rows or columns, with Copy for ids.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/DescriptionList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DescriptionList.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -5062,6 +5379,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -5588,6 +5910,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -6995,6 +7322,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Glyph.ts",
@@ -11521,6 +11853,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -11586,6 +11923,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -11658,6 +12000,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -12021,6 +12368,11 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
@@ -12290,6 +12642,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -12466,6 +12823,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -12846,6 +13208,11 @@
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -15015,6 +15382,11 @@
           "target": "~/src/ui/uicontext/components/Button.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -15170,6 +15542,11 @@
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/Kbd.ts",
@@ -15561,6 +15938,11 @@
           "target": "~/src/ui/uicontext/components/Checkbox.ts"
         },
         {
+          "path": "src/ContextMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ContextMenu.ts"
+        },
+        {
           "path": "src/Controls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Controls.ts"
@@ -15596,6 +15978,11 @@
           "target": "~/src/ui/uicontext/components/DateTimePicker.ts"
         },
         {
+          "path": "src/DescriptionList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DescriptionList.ts"
+        },
+        {
           "path": "src/Dialog.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Dialog.ts"
@@ -15614,6 +16001,11 @@
           "path": "src/Glyph.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Glyph.ts"
+        },
+        {
+          "path": "src/HoverCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HoverCard.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -15639,6 +16031,11 @@
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/MultiSelect.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/MultiSelect.ts"
         },
         {
           "path": "src/NumberInput.ts",
@@ -15761,9 +16158,19 @@
           "target": "~/src/ui/uicontext/components/Toast.ts"
         },
         {
+          "path": "src/ToggleGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ToggleGroup.ts"
+        },
+        {
           "path": "src/Touch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Touch.ts"
+        },
+        {
+          "path": "src/TreeView.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TreeView.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -17449,6 +17856,11 @@
           "target": "~/src/ui/uicontext/components/Dialog.ts"
         },
         {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -17696,6 +18108,11 @@
           "path": "src/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",
@@ -17953,6 +18370,11 @@
           "path": "src/CopyButton.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
         },
         {
           "path": "src/FormControls.ts",

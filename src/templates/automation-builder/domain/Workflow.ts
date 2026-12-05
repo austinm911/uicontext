@@ -148,6 +148,13 @@ export type RunSettings = typeof RunSettings.Type
 
 /** A run in the workspace's history, with the workflow it belongs to. */
 export const HistoryEntry = Schema.Struct({ workflow: Schema.String, run: RunSummary })
+
+/**
+ * A run that waits for someone: it failed or was refused, it wasn't a test, and nobody has replayed
+ * it. The sidebar's count, the status bar and the history's Failed filter all count these.
+ */
+export const needsLook = (run: { readonly status: string; readonly test?: boolean | undefined; readonly replayCount?: number | undefined }) =>
+	(run.status === "failed" || run.status === "refused") && run.test !== true && (run.replayCount ?? 0) === 0
 export type HistoryEntry = typeof HistoryEntry.Type
 
 /** Tasks used this month against the plan's limit, and by workflow. */

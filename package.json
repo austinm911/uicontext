@@ -6,7 +6,8 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "postinstall": "bun scripts/api-reference.ts",
-    "build": "bun run api:generate && bun run registry:build && vite build www",
+    "build": "bun run api:generate && bun run registry:build && vite build www && bun scripts/mcp.ts site",
+    "mcp:build": "bun run api:generate && bun scripts/mcp.ts package",
     "dev": "bun run api:generate && vite www",
     "preview": "vite preview www",
     "previews": "bun scripts/previews.ts",
@@ -19,6 +20,7 @@
     "test:consumer": "bun scripts/verify-consumer.ts",
     "test:previews": "bun scripts/verify-site-previews.ts",
     "test:a11y": "bun scripts/verify-a11y.ts",
+    "quality": "bun scripts/quality.ts",
     "test:layout-shift": "bun scripts/verify-layout-shift.ts",
     "test:landing-layout": "bun scripts/verify-landing-layout.ts",
     "test:touch": "bun scripts/verify-touch-targets.ts",
@@ -28,7 +30,7 @@
     "typecheck": "bun run api:generate && bun scripts/typecheck.ts",
     "lint": "eslint .",
     "verify": "bun run verify:checks && bun run test:browser",
-    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
+    "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run quality && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
   },
   "dependencies": {
     "@effect/ui-native": "4.2.0",
@@ -41,6 +43,8 @@
     "@babel/eslint-parser": "^8.1.2",
     "@babel/parser": "7.29.15",
     "@babel/types": "7.29.15",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
     "@stylexjs/eslint-plugin": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
     "@types/node": "26.6.6",
@@ -53,7 +57,8 @@
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.1",
-    "webmcp-types": "0.2.1"
+    "webmcp-types": "0.2.1",
+    "zod": "4.6.7"
   },
   "overrides": {
     "effect": "4.2.0"
