@@ -20,7 +20,7 @@ import { type AssistantSettings, type ChannelDetail, me, members, MessagesTag, s
 import { GetChannel } from "../../queries/GetChannel.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetThread } from "../../queries/GetThread.ts"
-import { homeHref, TeamAssistantRoute } from "../../routes.ts"
+import { homeHref, SIDEBAR, TeamAssistantRoute } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 
 // `/`, `/channels/:channel` and `/channels/:channel/threads/:thread`: a channel where the team and
@@ -258,7 +258,7 @@ export const ChannelPageNoDeps = Html.component({
 		const scoutName = settings?.name ?? scout.name
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { trail: [{ label: "Commons", href: homeHref }, { label: "Channel not found" }] }),
+				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: "Channel not found" }] }),
 				EmptyState(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")] }),
 			)
@@ -311,7 +311,7 @@ export const ChannelPageNoDeps = Html.component({
 			RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined,
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Commons", href: homeHref }, { label: `#${name}` }],
 				actions: detail !== undefined && h.span.attrs(sx(styles.topic)).children(detail.channel.topic),
 			}),

@@ -11,7 +11,7 @@ import { money, theirTime } from "../../components/format.ts"
 import { Fact, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
 import { planLabels } from "../../domain/Helpdesk.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
-import { HelpdeskRoute, orgHref } from "../../routes.ts"
+import { HelpdeskRoute, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/customers/:id`: one customer. Who they are and where (their local time, for when to expect an
@@ -31,7 +31,7 @@ export const CustomerPageNoDeps = Html.component({
 		const name = AsyncResult.isSuccess(result) ? result.value.customer.name : "Customer"
 		const back = HelpdeskRoute.print(HelpdeskRoute.Customers())
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "People", href: back }, { label: name }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "People", href: back }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(AsyncResult.match(result, {
 				onInitial: () => [SkeletonList(h, { label: "Loading customer", shape: "text", count: 6 })],
 				onFailure: () => [EmptyState(h, { heading: "h2", title: "This customer doesn’t exist", hint: "They may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to people")] })],

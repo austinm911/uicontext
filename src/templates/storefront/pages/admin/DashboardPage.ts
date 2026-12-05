@@ -16,7 +16,7 @@ import { ProductArt } from "../../components/ProductArt.ts"
 import { count, moneyExact } from "../../domain/Shop.ts"
 import type { Dashboard } from "../../domain/Store.ts"
 import { GetDashboard } from "../../queries/GetDashboard.ts"
-import { href, ordersHref, productEditorHref, StoreRoute } from "../../routes.ts"
+import { href, ordersHref, productEditorHref, SIDEBAR, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 
 // `/admin`: how the shop is doing. Sales, orders, conversion and the average order over the last 7,
@@ -79,7 +79,7 @@ export const DashboardPageNoDeps = Html.component({
 		const priorConversion = priorSessions === 0 ? null : priorOrders / priorSessions
 		const status = loading ? "loading" as const : "ready" as const
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Home" }],
 				actions: SegmentedControl(h, { label: "Period", size: "sm", value: model.days, options: [{ value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }], onChange: (days) => DashboardPageMessage.PickedRange({ days }) }),
 			}),

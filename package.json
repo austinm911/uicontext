@@ -24,6 +24,9 @@
     "test:layout-shift": "bun scripts/verify-layout-shift.ts",
     "test:landing-layout": "bun scripts/verify-landing-layout.ts",
     "test:touch": "bun scripts/verify-touch-targets.ts",
+    "test:safari": "bun scripts/safari/verify.ts",
+    "terminal": "bun examples/terminal/main.ts",
+    "terminal:frames": "bun examples/terminal/frames.ts",
     "tokens": "bun tokens/generate.ts",
     "typecheck": "bun run api:generate && bun scripts/typecheck.ts",
     "lint": "eslint .",
@@ -31,6 +34,9 @@
     "verify:checks": "bun run typecheck && bun run lint && bun run test && bun run registry:generate && bun run test:consumer && bun run quality && bun run build && bun run test:previews && bun run test:layout-shift && bun run test:landing-layout && bun run test:a11y"
   },
   "dependencies": {
+    "@effect/ui-native": "4.2.0",
+    "@effect/ui-opentui": "4.2.0",
+    "@opentui/core": "0.9.12",
     "@stylexjs/stylex": "0.19.2",
     "effect": "4.2.0"
   },

@@ -22,7 +22,7 @@ import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListEmails } from "../../queries/ListEmails.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { companyHref, CrmRoute, dealHref, emailHref, personHref } from "../../routes.ts"
+import { companyHref, CrmRoute, dealHref, emailHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 
 // `/inbox` and `/inbox/:id`: the emails logged against deals and people, newest first, beside the
@@ -206,7 +206,7 @@ export const InboxPageNoDeps = Html.component({
 				))
 			})()
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Inbox" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Inbox" }] }),
 			h.div.attrs(sx(styles.split)).children(list, reading),
 		)
 	},

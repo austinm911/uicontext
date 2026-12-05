@@ -30,11 +30,12 @@ import type { Availability } from "../../../schedule/Availability.ts"
 import { ListAvailability } from "../queries/ListAvailability.ts"
 import { ListEvents } from "../queries/ListEvents.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
-import { SchedulingRoute } from "../routes.ts"
+import { SchedulingRoute, SIDEBAR } from "../routes.ts"
 import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { SidebarButton } from "../../../AppShell.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -194,7 +195,9 @@ const styles = stylex.create({
 		display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.sm, flexShrink: 0, minBlockSize: density.header, paddingBlock: space.sm,
 		paddingInline: { default: space.xl, [narrow]: space.md }, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line,
 	},
-	title: { margin: 0, marginInlineEnd: "auto", minWidth: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", order: { default: 0, [narrow]: -1 }, flexBasis: { default: "auto", [narrow]: "100%" } },
+	// the sidebar's button (a phone's) and the title: a row of their own on a phone
+	lead: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0, marginInlineEnd: "auto", order: { default: 0, [narrow]: -1 }, flexBasis: { default: "auto", [narrow]: "100%" } },
+	title: { margin: 0, minWidth: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	nav: { display: "inline-flex", alignItems: "center", gap: space.xxs },
 	views: { minInlineSize: { default: 280, [narrow]: 0 }, flexGrow: { default: 0, [narrow]: 1 } },
 	body: { display: "flex", flexDirection: "column", flexGrow: 1, minBlockSize: 0, overflow: "auto", overscrollBehavior: "contain" },
@@ -481,7 +484,10 @@ export const CalendarPageNoDeps = Html.component({
 
 		return h.div.attrs(sx(frame.page, styles.page)).onMount(TrackWidth({ at: 600 }).pipe(Mount.map((wide) => CalendarPageMessage.ChangedWidth({ wide })))).children(
 			h.header.attrs(sx(styles.bar)).children(
-				h.h1.attrs({ "aria-live": "polite", ...sx(styles.title) }).children(h.span.key("wide").attrs(sx(hideWide)).children(titleFor(false)), h.span.key("phone").attrs(sx(hidePhone)).children(titleFor(true))),
+				h.div.attrs(sx(styles.lead)).children(
+					SidebarButton(h, { sidebarId: SIDEBAR, label: "Show navigation" }),
+					h.h1.attrs({ "aria-live": "polite", ...sx(styles.title) }).children(h.span.key("wide").attrs(sx(hideWide)).children(titleFor(false)), h.span.key("phone").attrs(sx(hidePhone)).children(titleFor(true))),
+				),
 				h.div.attrs({ role: "group", "aria-label": "Dates", ...sx(styles.nav) }).children(
 					Button(h, { size: "sm" }).attrs({ "aria-keyshortcuts": "t" }).on("click", CalendarPageMessage.ChoseDate({ date: today })).children("Today"),
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Previous" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(-1) })).children(previousIcon(h)),

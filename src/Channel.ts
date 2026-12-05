@@ -702,7 +702,7 @@ export const StatusLine = <M>(h: Html.H<M>, status: ChannelStatus) => {
 export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage["replies"]>, format: TimeFormat & { readonly now?: string | undefined }) => [
 	h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
 		...replies.participants.slice(0, 4).map((a) =>
-			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 20))),
+			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind === "agent", app: a.kind !== "person" && a.kind !== "agent" }, 20))),
 	),
 	h.span.attrs(sx(styles.replyCount)).children(formatCount(replies.count, "reply", "replies", format.locale)),
 	h.span.attrs(sx(styles.replyMeta)).children(`Last reply ${format.now === undefined
@@ -1146,7 +1146,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 	return row.children(
 		h.div.attrs(sx(styles.gutter)).children(
 			first
-				? Avatar(h, { id: m.actor.id, name: m.actor.name, agent: agentLike }, 32)
+				? Avatar(h, { id: m.actor.id, name: m.actor.name, agent: m.actor.kind === "agent", app: agentLike && m.actor.kind !== "agent" }, 32)
 				: h.time.attrs({ datetime: m.at, "aria-hidden": "true", ...sx(styles.gutterTime) }).children(time.replace(/\s?[AP]M$/u, "")),
 		),
 		h.div.attrs(sx(styles.main, m.delivery === "pending" && styles.pending)).children(

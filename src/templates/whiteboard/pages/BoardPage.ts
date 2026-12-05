@@ -387,17 +387,20 @@ const hints: Record<string, string> = {
 
 // --- styles ---------------------------------------------------------------------------------------
 
-// In dark mode the board's floating chrome sits on plain dark surfaces with a quiet border, whatever
-// the theme's elevation: a bright offset around every island fights the board itself.
-const darkChrome = stylex.createTheme(elevation, {
-	control: "0 0 0 1px rgb(255 255 255 / 0.1)",
-	card: "0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.5)",
-	raised: "0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 12px -2px rgb(0 0 0 / 0.5)",
-	menu: "0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
-	modal: "0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
+// The board's chrome floats like the kit's other panels, whatever the theme draws elsewhere: hairline
+// borders and a soft drop, so the hand-drawn board is the loudest thing on screen. The shapes and
+// sticky notes draw their own strokes and shadows, so they keep the theme's hand. The values are the
+// kit's default depths.
+const calmChrome = stylex.createTheme(elevation, {
+	control: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	card: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	raised: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
+	menu: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
+	modal: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
 	blur: "0px",
 	opacity: "1",
 })
+const calmStroke = stylex.createTheme(stroke, { hairline: "1px", control: "1px" })
 
 const styles = stylex.create({
 	schemeProbe: { position: "absolute", width: 0, height: 0, overflow: "hidden", pointerEvents: "none", color: "light-dark(#000000, #ffffff)" },
@@ -1159,7 +1162,7 @@ export const BoardPageNoDeps = Html.component({
 			emptyState,
 		)
 
-		return h.div.attrs({ "data-board": "", ...(presenting && { "data-presenting": "" }), ...(m.following !== null && { "data-following": "" }), ...sx(styles.root, m.phone && !presenting && styles.rootPhone, m.dark && darkChrome) }).onMount(TrackKeys()).children(
+		return h.div.attrs({ "data-board": "", ...(presenting && { "data-presenting": "" }), ...(m.following !== null && { "data-following": "" }), ...sx(styles.root, m.phone && !presenting && styles.rootPhone, calmChrome, calmStroke) }).onMount(TrackKeys()).children(
 			h.div.key("scheme").attrs({ "aria-hidden": "true", ...sx(styles.schemeProbe) }).onMount(TrackScheme().pipe(Mount.map((dark) => BoardPageMessage.ChangedScheme({ dark })))),
 			m.phone && !presenting && h.header.key("phone-bar").attrs(sx(styles.phoneBar)).children(
 				mainMenu,

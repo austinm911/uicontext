@@ -130,7 +130,8 @@ const styles = stylex.create({
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	loading: { padding: space.xl },
 	// a container, so the hints hide on a narrow page from the first paint, before ObserveLayout reports
-	footer: { flexShrink: 0, containerType: "inline-size", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
+	// keys mean nothing to a finger: a touch screen gets no shortcuts footer
+	footer: { display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" }, flexShrink: 0, containerType: "inline-size", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
 	summary: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: { default: 36, "@media (pointer: coarse)": density.row }, paddingInline: space.xl, cursor: "pointer",
 		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },

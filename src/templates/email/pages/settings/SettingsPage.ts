@@ -22,7 +22,7 @@ import { count, Filter, FilterAction, filterActions, inBox, MailTag, matches, pa
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
-import { href, MailRoute } from "../../routes.ts"
+import { href, MailRoute, SIDEBAR } from "../../routes.ts"
 import { Mail, MailLive } from "../../services/Mail.ts"
 
 // `/settings/:tab`: signatures, filters and the vacation reply. Each tab is a form saved together:
@@ -205,7 +205,7 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 			},
 		})
 		// each tab scrolls from its top
-		return h.div.attrs(sx(frame.page)).children(PageBar(h, { trail: crumbs }), nav, h.div.key(tab).attrs(sx(frame.scroll)).children(body))
+		return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: crumbs }), nav, h.div.key(tab).attrs(sx(frame.scroll)).children(body))
 	},
 })
 

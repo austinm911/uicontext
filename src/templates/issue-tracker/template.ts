@@ -4,7 +4,7 @@ export const template = {
 	slug: "issue-tracker",
 	order: 20,
 	title: "Task manager",
-	description: "Track a product team's work by keyboard: an inbox, a triage queue, cycles with a burn-up, projects with health updates, and saved views as a list, board or timeline.",
+	description: "Track a product team’s work from the keyboard. Triage new issues, plan cycles, and see it all as a list, board or timeline.",
 	dir: "issue-tracker",
 	entry: "IssueTracker",
 	screens: [

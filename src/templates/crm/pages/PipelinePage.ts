@@ -22,7 +22,7 @@ import { NewDealDialog } from "../components/NewDeal.ts"
 import { CrmTag, type Deal, dealFields, dealItem, isOpen, me, NewDeal, Stage, stageLabel, team, weighted } from "../domain/Crm.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
-import { CrmRoute, dealHref } from "../routes.ts"
+import { CrmRoute, dealHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 
@@ -225,7 +225,7 @@ export const PipelinePageNoDeps = Html.component({
 		const fields = dealFields(companies)
 		const creating = model.creating
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Sales" }, { label: "Pipeline" }],
 				actions: [
 					h.div.attrs(sx(styles.owner)).children(Select(h, { style: frame.control }).attrs({ "aria-label": "Owner" }).value(model.owner)

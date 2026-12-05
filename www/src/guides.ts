@@ -239,42 +239,6 @@ const workspaceApp = `{
   }
 }`
 
-const tailwindVite = `import stylex from "@stylexjs/unplugin"
-import tailwindcss from "@tailwindcss/vite"
-import { defineConfig } from "vite"
-
-export default defineConfig({
-  plugins: [
-    stylex.vite({
-      devMode: "full",
-      // UiContext's styles in one layer, between Tailwind's base and its utilities
-      useCSSLayers: {
-        before: ["theme", "base"],
-        prefix: "uicontext",
-        after: ["components", "utilities"],
-      },
-      lightningcssOptions: { targets: {} },
-    }),
-    tailwindcss(),
-  ],
-})`
-
-const tailwindCss = `@layer theme, base, uicontext, components, utilities;
-
-@import "tailwindcss";
-@import "./base.css" layer(base);
-@import "./ui/uicontext/tailwind-theme.css";`
-
-const tailwindUse = `import { buttonStyle } from "./ui/uicontext/components/Button.ts"
-import { sx } from "./ui/uicontext/components/Sx.ts"
-
-// your classes follow the theme
-h.div.attr("class", "bg-panel text-muted rounded-card shadow-card p-4")
-
-// and beat a component's own styles, with no !important
-const save = sx(...buttonStyle({ tone: "primary" }))
-h.button.attrs({ ...save, class: \`\${save.class} px-6\` }).children("Save")`
-
 const monorepoTree = `acme/
 ├─ package.json            workspaces, catalog and overrides
 └─ apps/
@@ -313,7 +277,7 @@ export const installation: Guide = {
 				{ code: overrides, label: "the overrides", lang: "json" },
 			] },
 			{ title: "Add the app setup", blocks: [
-				{ words: "This installs `vite.config.ts` with StyleX, `src/base.css`, `tsconfig.uicontext.json`, the WebMCP polyfill for development and the lock script." },
+				{ words: "This installs the Vite config with StyleX, a base stylesheet and shared TypeScript settings, plus two dev helpers." },
 				{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the app setup command" },
 				{ words: "Then point `tsconfig.json` at the shared settings:" },
 				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
@@ -385,27 +349,6 @@ export const installation: Guide = {
 				] },
 			] },
 		] },
-		{ id: "tailwind", title: "Using Tailwind", blocks: [
-			{ words: "UiContext runs beside Tailwind v4 in one Vite app. Your Tailwind classes take the active theme's colors, corners, shadows, heights and timing, and beat a component's own styles." },
-			{ steps: [
-				{ title: "Add the theme", blocks: [
-					{ words: "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable: `bg-panel`, `text-muted`, `rounded-control`, `shadow-menu`, `h-control`, `duration-base`." },
-					{ command: "npx shadcn@latest add checkfu/uicontext/tailwind-theme", label: "Copy the Tailwind theme command" },
-				] },
-				{ title: "Vite", blocks: [
-					{ words: "Run both plugins. StyleX puts its rules in a `uicontext` layer under Tailwind's utilities, so a utility on a component wins." },
-					{ code: tailwindVite, label: "vite.config.ts" },
-				] },
-				{ title: "Stylesheet", blocks: [
-					{ words: "Import this from your entry in place of `base.css`. The first line fixes the layer order, whichever stylesheet loads first." },
-					{ code: tailwindCss, label: "src/app.css", lang: "css" },
-				] },
-				{ title: "Use it", blocks: [
-					{ code: tailwindUse, label: "Tailwind classes on UiContext" },
-					{ links: [{ href: "/docs/tailwind", label: "Every theme variable" }] },
-				] },
-			] },
-		] },
 		{ id: "monorepo", title: "Install into a monorepo", blocks: [
 			{ words: "Run the CLI with `--cwd` set to the app's package. Files land beside that package's `components.json`. Items import each other by relative path, so your aliases don't affect them." },
 			{ code: monorepoTree, label: "the workspace's files", lang: "text" },
@@ -469,7 +412,7 @@ export const updating: Guide = {
 		] },
 		{ id: "update", title: "Update an item", blocks: [{ steps: [
 			{ title: "See what you changed", blocks: [
-				{ words: "Start from a clean working tree. `status` lists the installed files you edited: keep those edits through the update." },
+				{ words: "Start from a clean working tree. `status` lists the installed files you edited. Keep those edits through the update." },
 				{ command: "node scripts/uicontext-lock.ts status", label: "Copy the status command" },
 				{ code: statusExample, label: "the status output", lang: "text" },
 			] },

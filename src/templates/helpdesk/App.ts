@@ -8,7 +8,7 @@ import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, type FrameLink, AppFrame } from "../../AppFrame.ts"
+import { AppFrame, frame, type FrameLink, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { RestoreTickets, UnmergeTicket, undoOf, unmergeOf } from "./components/commands.ts"
 import { inView, me, QueueView, queueViews, Status, statuses } from "./domain/Helpdesk.ts"
@@ -25,7 +25,7 @@ import { TicketPage } from "./pages/ticket/TicketPage.ts"
 import { ListArticles } from "./queries/ListArticles.ts"
 import { ListCustomers } from "./queries/ListCustomers.ts"
 import { ListTickets } from "./queries/ListTickets.ts"
-import { HelpdeskRoute, ticketRoute, viewRoute } from "./routes.ts"
+import { HelpdeskRoute, SIDEBAR, ticketRoute, viewRoute } from "./routes.ts"
 import { HelpdeskFixture, HelpdeskLive } from "./services/Helpdesk.ts"
 
 // The helpdesk's root: it holds the route and the clock, draws the app frame (the queue's views with
@@ -206,6 +206,7 @@ export const HelpdeskNoDeps = Html.component({
 			},
 			children: [
 				AppFrame(h, {
+					sidebarId: SIDEBAR,
 					app: { name: "Fernhill Support", mark: "F", href: home },
 					agentId: "helpdesk-shell",
 					account: h.props.account ?? { name: me.name, meta: "Support lead" },
@@ -234,7 +235,7 @@ export const HelpdeskNoDeps = Html.component({
 	},
 })
 
-const notFound = <M>(h: Html.H<M>, hint: string) => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+const notFound = <M>(h: Html.H<M>, hint: string) => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 	heading: "h2", title: "Page not found", hint,
 	actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")],
 }))

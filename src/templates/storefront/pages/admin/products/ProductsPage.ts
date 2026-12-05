@@ -16,7 +16,7 @@ import { admin } from "../../../components/admin.ts"
 import { count, offered, priceRange, stockOf } from "../../../domain/Shop.ts"
 import { CatalogTag, type Product, ProductStatus } from "../../../domain/Store.ts"
 import { ListProducts } from "../../../queries/ListProducts.ts"
-import { productEditorHref, StoreRoute } from "../../../routes.ts"
+import { productEditorHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 
 // `/admin/products`: every product in the data grid. Sort and resize the columns, change a status in
@@ -105,7 +105,7 @@ export const ProductsPageNoDeps = Html.component({
 		const shown = all.filter((p) => (model.status === "all" || p.status === model.status) && words.every((w) => `${p.title} ${p.kind} ${p.tags.join(" ")} ${p.variants.map((v) => v.sku).join(" ")}`.toLowerCase().includes(w)))
 		const n = (status: string) => all.filter((p) => status === "all" || p.status === status).length
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Products" }], actions: Button(h, { tone: "primary", size: "sm" }).on("click", ProductsPageMessage.ClickedNew()).children("Add product") }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Products" }], actions: Button(h, { tone: "primary", size: "sm" }).on("click", ProductsPageMessage.ClickedNew()).children("Add product") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				h.div.attrs(sx(styles.tools)).children(
 					SegmentedControl(h, { label: "Status", size: "sm", value: model.status, onChange: (status) => ProductsPageMessage.PickedStatus({ status }),

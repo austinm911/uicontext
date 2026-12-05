@@ -17,7 +17,7 @@ import { count, countryName, moneyExact } from "../../../domain/Shop.ts"
 import type { Customer, Order } from "../../../domain/Store.ts"
 import { ListCustomers } from "../../../queries/ListCustomers.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
-import { adminOrderHref } from "../../../routes.ts"
+import { adminOrderHref, SIDEBAR } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
 
@@ -84,7 +84,7 @@ export const CustomersPageNoDeps = Html.component({
 		const theirs = open === undefined ? [] : AsyncResult.getOrElse(h.queries.orders, () => [] as ReadonlyArray<Order>).filter((o) => o.customer === open.id)
 		const loading = !AsyncResult.isSuccess(h.queries.customers)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Customers" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				h.div.attrs(sx(styles.tools)).children(
 					Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search customers", placeholder: "Name, email or city", autocomplete: "off" }).value(model.q).on("input", ({ value }) => CustomersPageMessage.UpdatedSearch({ q: value })),

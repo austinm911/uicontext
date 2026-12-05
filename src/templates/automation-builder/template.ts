@@ -5,7 +5,7 @@ export const template = {
 	slug: "automation-builder",
 	order: 40,
 	title: "Workflow builder",
-	description: "Connect apps into workflows that run on their own: set up each step through Setup, Configure and Test, branch with rule-based paths, publish versions, and watch, filter and replay every run.",
+	description: "Connect apps into workflows that run on their own. Test each step as you build, then watch and replay every run.",
 	dir: "automation-builder",
 	entry: "AutomationBuilder",
 	screens: [

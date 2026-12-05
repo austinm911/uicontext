@@ -4,7 +4,7 @@ export const template = {
 	slug: "team-chat",
 	order: 120,
 	title: "Team chat",
-	description: "Channels, DMs, threads, huddles and agents for a company that talks all day: canvases and lists beside the talk, messages sent later, and summaries when you fall behind.",
+	description: "Chat for a company that talks all day. Channels, threads and huddles, with a summary when you fall behind.",
 	dir: "team-chat",
 	entry: "TeamChat",
 	screens: [

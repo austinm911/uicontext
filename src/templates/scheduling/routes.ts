@@ -26,3 +26,6 @@ export const cancelHref = (id: string) => SchedulingRoute.print(SchedulingRoute.
 
 /** The routes a visitor reaches from a link: no sidebar, no sign-in. */
 export const isPublic = (route: SchedulingRoute) => route._tag === "Book" || route._tag === "Reschedule" || route._tag === "Cancel"
+
+/** the sidebar's id: each page's header row draws its button on a phone */
+export const SIDEBAR = "scheduling-sidebar"

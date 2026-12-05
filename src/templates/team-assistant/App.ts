@@ -6,14 +6,14 @@ import * as Agent from "../../agent/Agent.ts"
 import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, AppFrame } from "../../AppFrame.ts"
+import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { me } from "./domain/Team.ts"
 import { ChannelPage } from "./pages/channels/ChannelPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { GetSettings } from "./queries/GetSettings.ts"
 import { ListChannels } from "./queries/ListChannels.ts"
-import { channelHref, homeHref, settingsHref, TeamAssistantRoute } from "./routes.ts"
+import { channelHref, homeHref, settingsHref, SIDEBAR, TeamAssistantRoute } from "./routes.ts"
 import { TeamLive } from "./services/Team.ts"
 
 // The team assistant's root: it holds the route and the clock, draws the app frame (the channels and
@@ -86,6 +86,7 @@ export const TeamAssistantNoDeps = Html.component({
 		// one page for every channel and thread: Scout's reply keeps streaming when a thread opens
 		const channel = (id: string, thread: string | null) => ChannelPage(h, { key: "channel", props: { channel: id, thread, now } })
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
+			sidebarId: SIDEBAR,
 			app: { name: "Commons", mark: "C", href: homeHref },
 			agentId: "team-assistant-shell",
 			account: { name: me.name, meta: "Product team" },
@@ -99,7 +100,7 @@ export const TeamAssistantNoDeps = Html.component({
 				Channel: (route) => channel(route.params.channel, null),
 				Thread: (route) => channel(route.params.channel, route.params.thread),
 				Settings: () => SettingsPage(h, { key: "settings" }),
-				NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+				NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any channel or page.",
 					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")],
 				})),

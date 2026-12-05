@@ -49,10 +49,11 @@ import { ListDrafts } from "../queries/ListDrafts.ts"
 import { ListLabels } from "../queries/ListLabels.ts"
 import { ListOutbox } from "../queries/ListOutbox.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
-import { href, listRoute, MailRoute, threadRoute } from "../routes.ts"
+import { href, listRoute, MailRoute, SIDEBAR, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { pageKeys } from "../../../PageKeys.ts"
+import { SidebarButton } from "../../../AppShell.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -684,7 +685,9 @@ const styles = stylex.create({
 	readPane: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.app },
 	head: { display: "grid", gap: space.sm, flexShrink: 0, paddingTop: space.md, paddingInline: space.lg, paddingBottom: space.sm,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	searchForm: { position: "relative" },
+	// on a phone the mailboxes' button leads the search row, so the list needs no bar of its own
+	searchRow: { display: "flex", alignItems: "center", gap: space.sm },
+	searchForm: { position: "relative", flexGrow: 1, minWidth: 0 },
 	searchField: { display: "flex", alignItems: "center", gap: space.sm, height: `calc(${density.control} + 4px)`, paddingInline: space.md, borderRadius: corner.control, color: color.muted,
 		backgroundColor: color.raised, boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.line}`, ":focus-within": `inset 0 0 0 ${stroke.hairline} ${color.focusRing}` } },
 	searchInput: { flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none",
@@ -856,7 +859,7 @@ const MailView = MailPageDef.view((h, model) => {
 		}))
 	}
 	const listPane = h.section.attrs({ "aria-label": query !== null ? "Search results" : boxLabel(box, labels), ...sx(styles.listPane, open !== null && styles.hideNarrow) }).children(
-		h.div.attrs(sx(styles.head)).children(searchBox, heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),
+		h.div.attrs(sx(styles.head)).children(h.div.attrs(sx(styles.searchRow)).children(SidebarButton(h, { sidebarId: SIDEBAR, label: "Show mailboxes" }), searchBox), heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),
 		h.div.attrs({ "data-list-scroll": "", ...sx(styles.scroll) }).children(rows()),
 	)
 

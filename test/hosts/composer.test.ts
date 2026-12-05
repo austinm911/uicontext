@@ -1,0 +1,94 @@
+import { OpenTui } from "@effect/ui-opentui"
+import { OpenTuiPlay } from "@effect/ui-opentui/testing"
+import { Locator, Story, TestHost } from "effect/ui/testing"
+import { Effect, Schema, type Scope } from "effect"
+import { describe, expect, it } from "vitest"
+import type { Actor } from "../../src/domain/Actor.ts"
+import { ComposerEvents, ComposerLogic, ComposerMessage } from "../../src/Composer.core.ts"
+import { Composer } from "../../src/tui/Composer.ts"
+import { Conversation, type ConversationLine } from "../../src/tui/Conversation.ts"
+
+const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
+const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
+const composer = { label: "Message Scout", mentionables: [scout, ada] }
+
+const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) =>
+	effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
+
+describe("composer core", () => {
+	it("runs with no host: drafts, picks a mention, and sends it with who it mentions", () => {
+		const s = Story.start(ComposerLogic, composer)
+		s.send(ComposerMessage.ChangedDraft({ text: "@sc", caret: 3 })).emitted(ComposerEvents.Drafted({ text: "@sc" }))
+		s.send(ComposerMessage.PressedMentionKey({ key: "Enter" })).emitted(ComposerEvents.Drafted({ text: "@Scout " }))
+		s.send(ComposerMessage.ChangedDraft({ text: "@Scout recap", caret: 12 })).emitted(ComposerEvents.Drafted({ text: "@Scout recap" }))
+		s.send(ComposerMessage.SubmittedDraft())
+		s.emitted(
+			ComposerEvents.Sent({ text: "@Scout recap", mode: null, queued: false, mentions: [scout] }),
+			ComposerEvents.Drafted({ text: "" }),
+		)
+		expect(s.model.draft).toBe("")
+	})
+})
+
+describe("composer in the terminal", () => {
+	it("types, picks a mention with Enter, and sends with Enter", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* OpenTuiPlay.make(Composer, { ...composer, autoFocus: true })
+				yield* play.type("@ad")
+				yield* play.expect(Locator.text("Ada Lovelace")).toExist()
+				yield* play.pressKey("return")
+				yield* play.expect(Locator.tag("input")).toHaveValue("@Ada Lovelace ")
+				yield* play.type("hi")
+				yield* play.pressKey("return")
+				yield* play.expect(Locator.tag("input")).toHaveValue("")
+			}),
+		))
+
+	it("takes no keys while another part of the screen has the keyboard", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* OpenTuiPlay.make(Composer, { ...composer, autoFocus: false, initialDraft: "draft" })
+				yield* play.expect(Locator.tag("input")).toBeFocused(false)
+				yield* play.expect(Locator.text("↵ send")).toBeAbsent()
+				const pressed = yield* Effect.exit(play.pressKey("return"))
+				expect(pressed._tag).toBe("Failure")
+				yield* play.expect(Locator.tag("input")).toHaveValue("draft")
+			}),
+		))
+
+	it("stops a running agent with Esc in an empty field", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* OpenTuiPlay.make(Composer, { ...composer, autoFocus: true, running: true })
+				yield* play.expect(Locator.text("esc stop")).toExist()
+				yield* play.type("x")
+				yield* play.expect(Locator.text("↵ send")).toExist()
+			}),
+		))
+})
+
+const messages: ReadonlyArray<ConversationLine> = [
+	{ id: "m1", actor: ada, body: "Recap the launch", at: "2026-12-04T09:00:00Z" },
+	{ id: "m2", actor: scout, body: "Signups doubled", at: "2026-12-04T09:01:00Z", streaming: true },
+	{ id: "m3", actor: scout, body: "", at: "2026-12-04T09:02:00Z" },
+]
+
+const Thread = OpenTui.component({ name: "Thread", model: Schema.Struct({}), message: Schema.Never }).make({
+	init: () => ({}),
+	update: {},
+	view: (h) => Conversation(h, { messages, me: "ada", timeZone: "UTC", locale: "en" }),
+})
+
+describe("conversation in the terminal", () => {
+	it("names who wrote each message, marks agents, and shows a reply still coming", () =>
+		run(
+			Effect.gen(function* () {
+				const play = yield* OpenTuiPlay.make(Thread, {})
+				yield* play.expect(Locator.text("You")).toExist()
+				yield* play.expect(Locator.text("✦ Scout")).toHaveCount(2)
+				yield* play.expect(Locator.text("Signups doubled ▍")).toExist()
+				yield* play.expect(Locator.text("Thinking…")).toExist()
+			}),
+		))
+})

@@ -151,7 +151,7 @@ export const ThemesGallery = Html.component({ name: "ThemesGallery", model: Sche
 			h.div.attrs(sx(styles.intro)).children(
 				h.h1.attrs(sx(styles.title)).children("Themes"),
 				h.p.attrs(sx(styles.lede)).children(
-					"Eight design languages, each a whole personality: surfaces and ink, type, corners, lift, density, icons and motion. Every template starts in one, and every component follows whichever you pick.",
+					"Eight design languages, each with its own type, shape and motion. Every component follows the one you pick.",
 				),
 				h.div.attrs(sx(styles.links)).children(h.a.attrs({ href: editorHref, ...sx(styles.link) }).children("Make your own in the editor")),
 			),

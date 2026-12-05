@@ -24,6 +24,8 @@ import { ListDiscounts } from "../../../queries/ListDiscounts.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { timeZone } from "../../../../shared/clock.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
+import { RowMenu } from "../../../../shared/RowMenu.ts"
+import { SIDEBAR } from "../../../routes.ts"
 
 // `/admin/discounts`: the codes shoppers type at the bag. Each one is a percentage, an amount or
 // free shipping, with an optional minimum, a limit on uses and an end date; the shop checks all of
@@ -165,7 +167,7 @@ export const DiscountsPageNoDeps = Html.component({
 		const all = AsyncResult.getOrElse(h.queries.discounts, () => [] as ReadonlyArray<Discount>)
 		const deleting = all.find((d) => d.id === model.deleting)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Discounts" }], actions: Button(h, { tone: "primary", size: "sm" }).attrs({ "data-create-discount": "" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount") }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Discounts" }], actions: Button(h, { tone: "primary", size: "sm" }).attrs({ "data-create-discount": "" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				!AsyncResult.isSuccess(h.queries.discounts)
 					? SkeletonList(h, { label: "Loading discounts", shape: "text", count: 6 })
@@ -190,7 +192,7 @@ export const DiscountsPageNoDeps = Html.component({
 										h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(d.endsAt === null ? "No end" : day(`${d.endsAt.slice(0, 10)}T12:00:00Z`)),
 										h.td.attrs(sx(admin.td)).children(h.div.attrs(sx(styles.actions)).children(
 											Switch(h, { key: `active-${d.id}`, checked: d.active, ariaLabel: `${d.code} on`, onToggle: (active) => DiscountsPageMessage.ToggledActive({ id: d.id, active }) }),
-											Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attrs({ "aria-label": `Delete ${d.code}` }).on("click", DiscountsPageMessage.ClickedDelete({ id: d.id })).children("Delete"),
+											RowMenu(h, { key: `menu-${d.id}`, label: `More for ${d.code}`, items: [{ value: "delete", label: "Delete", tone: "danger" }], picked: () => DiscountsPageMessage.ClickedDelete({ id: d.id }) }),
 										)),
 									)
 								})),

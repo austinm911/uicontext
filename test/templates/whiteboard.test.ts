@@ -5,13 +5,13 @@ import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { arrowRuns, diagramExamples, diagramShapes, diagramSummary, parseDiagram, runCrossesBox } from "../../src/templates/whiteboard/components/diagram.ts"
 import { exportBounds, sceneToSvg, wrapText } from "../../src/templates/whiteboard/components/exportSvg.ts"
 import { itemFrom, librarySets, placeShapes } from "../../src/templates/whiteboard/components/library.ts"
-import { peersAt } from "../../src/templates/whiteboard/components/presence.ts"
+import { cursorBox, obstacles, peersAt } from "../../src/templates/whiteboard/components/presence.ts"
 import { readSketch, realShape } from "../../src/templates/whiteboard/components/real.ts"
 import { applyPick, boardStyle, styleRows } from "../../src/templates/whiteboard/components/style.ts"
 import { slidesOf } from "../../src/templates/whiteboard/pages/BoardPage.ts"
 import { BoardRoute } from "../../src/templates/whiteboard/routes.ts"
 import { Boards } from "../../src/templates/whiteboard/services/Boards.ts"
-import { firstBoard } from "../../src/templates/whiteboard/services/seed.ts"
+import { firstBoard, seedBoards } from "../../src/templates/whiteboard/services/seed.ts"
 
 // The whiteboard's pure pieces: the Assistant's diagrams and made-real screens, the Style panel's
 // picks, the Library, export, presence and slides; and the sample service as a backend must behave.
@@ -163,6 +163,25 @@ describe("whiteboard: library, export, presence and slides", () => {
 		const b = await board(firstBoard)
 		expect(peersAt(b.shapes, b.members, 7)).toEqual(peersAt(b.shapes, b.members, 7))
 		expect(peersAt(b.shapes, b.members, 7).map((p) => p.cursor)).not.toEqual(peersAt(b.shapes, b.members, 30).map((p) => p.cursor))
+	})
+
+	it("keeps cursors and comment pins off every note and line of text", () => {
+		type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+		const hits = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+		for (const b of seedBoards) {
+			const blocked = obstacles(b.shapes)
+			for (let tick = 0; tick < 1000; tick++) {
+				for (const p of peersAt(b.shapes, b.members, tick)) {
+					// every sample collaborator has a cursor on the board
+					const cursor = p.cursor
+					expect(cursor, `${b.id} ${p.name} at tick ${tick}`).toBeTruthy()
+					if (cursor === null || cursor === undefined) continue
+					expect(blocked.filter((box) => hits(cursorBox(cursor, p.name), box)), `${b.id} ${p.name} at tick ${tick}`).toEqual([])
+				}
+			}
+			// a pin is 28px with its tip at the point, drawn up and to the right; at half size that is 56 of the board's units
+			for (const t of b.threads) expect(blocked.filter((box) => hits({ x: t.x, y: t.y - 56, w: 56, h: 56 }, box)), `${b.id} ${t.id}`).toEqual([])
+		}
 	})
 
 	it("presents top-level frames in reading order", async () => {

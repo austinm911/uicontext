@@ -12,7 +12,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, corner, elevation, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, AppFrame } from "../../AppFrame.ts"
+import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { TrackWidth } from "../shared/width.ts"
 import { ComposeMode, ComposeWindow } from "./components/Compose.ts"
@@ -28,7 +28,7 @@ import { ListDrafts } from "./queries/ListDrafts.ts"
 import { ListLabels } from "./queries/ListLabels.ts"
 import { ListOutbox } from "./queries/ListOutbox.ts"
 import { ListThreads } from "./queries/ListThreads.ts"
-import { boxRoute, href, MailRoute, threadRoute } from "./routes.ts"
+import { boxRoute, href, MailRoute, SIDEBAR, threadRoute } from "./routes.ts"
 import { Mail, MailFixture, MailLive, UNDO_SEND_MS } from "./services/Mail.ts"
 import { pageKeys } from "../../PageKeys.ts"
 
@@ -330,7 +330,7 @@ export const EmailNoDeps = EmailDef.make({
 			} })
 			: route._tag === "Settings" || (route._tag === "SettingsTab" && Schema.is(SettingsTab)(route.params.tab))
 				? SettingsPage(h, { key: "settings", props: { tab: route._tag === "SettingsTab" ? route.params.tab as SettingsTab : "signatures", now } })
-				: h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+				: h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match a mailbox or a conversation.",
 					actions: [h.a.attrs({ href: home }).children("Go to the inbox")],
 				}))
@@ -349,6 +349,7 @@ export const EmailNoDeps = EmailDef.make({
 			children: [
 				Notices(h, { props: { notices: model.notices } }),
 				h.div.attrs(sx(frame.root)).onMount(TrackWidth({ at: 640 }).pipe(Mount.map((wide) => EmailMessage.Resized({ narrow: !wide })))).children(AppFrame(h, {
+					sidebarId: SIDEBAR,
 					app: { name: "Inkwell", mark: "I", href: home },
 					agentId: "email-shell",
 					account: h.props.account ?? { name: me.name, meta: me.email },

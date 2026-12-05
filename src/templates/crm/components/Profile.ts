@@ -28,7 +28,7 @@ import {
 import { GetCompany } from "../queries/GetCompany.ts"
 import { GetPerson } from "../queries/GetPerson.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
-import { companyHref, CrmRoute, personHref } from "../routes.ts"
+import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { localDate, money } from "./format.ts"
 import { DealRows, PeopleRows, Section, TaskRows } from "./Related.ts"
@@ -217,7 +217,7 @@ export const ProfileNoDeps = Html.component({
 			})
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: noun, href: listHref }, { label: title }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: noun, href: listHref }, { label: title }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				kind === "company"
 					? AsyncResult.match(h.queries.company, {

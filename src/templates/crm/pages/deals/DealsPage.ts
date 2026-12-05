@@ -24,7 +24,7 @@ import { type Company, CrmTag, type Deal, dealFields, dealItem, me, NewDeal, sta
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { CrmRoute, dealHref, dealsViewRoute } from "../../routes.ts"
+import { CrmRoute, dealHref, dealsViewRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 
 // `/deals` and `/deals/views/:view`: every deal in a grid, on a saved view. The toolbar filters,
@@ -215,7 +215,7 @@ export const DealsPageNoDeps = Html.component({
 		const weightedTotal = shown.reduce((s, i) => s + ((i.values["weighted"] as number | null) ?? 0), 0)
 		const creating = model.creating
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: CrmRoute.print(CrmRoute.Deals()) }, { label }],
 				actions: [
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search deals", placeholder: "Search deals…" })

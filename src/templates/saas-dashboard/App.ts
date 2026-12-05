@@ -249,7 +249,7 @@ export const DashboardNoDeps = Html.component({
 		const shown = customers.filter(inList(model.list)).sort((a, b) => a.name.localeCompare(b.name))
 		const unread = notices.filter((n) => !n.read).length
 		const railCurrent = current === "overview" || current === "search" || current === "notifications" || current === "docs" || current === "settings" ? current : undefined
-		const place = (id: string, label: string, target: DashboardRoute, icon: "home" | "search" | "activity" | "docs" | "settings", extra: { readonly count?: number } = {}) =>
+		const place = (id: string, label: string, target: DashboardRoute, icon: "home" | "search" | "activity" | "docs" | "settings", extra: { readonly count?: number; readonly unread?: boolean } = {}) =>
 			({ id, label, href: DashboardRoute.print(target), icon, ...extra })
 		const sidebar = h.div.attrs(sx(styles.sidebar)).children(
 			h.p.attrs({ id: "sidebar-count", ...sx(styles.count) }).children(
@@ -296,7 +296,7 @@ export const DashboardNoDeps = Html.component({
 					places: [
 						place("overview", "Home", DashboardRoute.Overview(), "home"),
 						place("search", "Search", DashboardRoute.Search(), "search"),
-						place("notifications", "Alerts", DashboardRoute.Notifications(), "activity", unread > 0 ? { count: unread } : {}),
+						place("notifications", "Alerts", DashboardRoute.Notifications(), "activity", unread > 0 ? { unread: true } : {}),
 						place("docs", "Docs", DashboardRoute.Docs(), "docs"),
 						place("settings", "Settings", DashboardRoute.Settings(), "settings"),
 					],

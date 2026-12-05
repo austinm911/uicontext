@@ -133,9 +133,9 @@ export const summary = (report: QualityReport) => {
 			...when("browser", { name: "Browser tests", text: "Tests drive pieces with the mouse, the keyboard and touch in Chromium.", path: source.browser, count: plural(suite.browser.cases, "test", "tests") }),
 		]],
 		["Install and data", [
-			...when("install", { name: "Install tests", text: "The CLI installs pieces into fresh apps, which must pass a strict typecheck, build for production and work in a browser.", path: source.install, count: plural(has("install"), "piece", "pieces") }),
-			{ name: "Worst-case data", text: "Previews switch to long, short, missing, huge, non-Latin and right-to-left data.", path: source.worst, count: plural(pieces.filter((p) => p.worstCase).length, "piece", "pieces") },
-			{ name: "Size", text: "Each piece is built alone with Vite and StyleX, minified and gzipped. Effect, Effect UI and the StyleX runtime are left out: every piece shares them.", path: source.size },
+			...when("install", { name: "Install tests", text: "The CLI installs pieces into fresh apps. Each app must typecheck, build and work in a browser.", path: source.install, count: plural(has("install"), "piece", "pieces") }),
+			{ name: "Worst-case data", text: "Previews switch to worst-case data, such as very long, missing or right-to-left text.", path: source.worst, count: plural(pieces.filter((p) => p.worstCase).length, "piece", "pieces") },
+			{ name: "Size", text: "Each piece is built alone, minified and gzipped. Effect and the StyleX runtime are left out, since every piece shares them.", path: source.size },
 		]],
 	]
 	return { totals, groups }

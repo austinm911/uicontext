@@ -17,6 +17,7 @@ import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { RowMenu } from "../../../shared/RowMenu.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -60,11 +61,6 @@ const styles = stylex.create({
 	title: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	when: { color: color.faint, fontSize: font.xs },
 })
-
-const TrashIcon = <M>(h: Html.H<M>) =>
-	h.svg
-		.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.35", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w135) })
-		.children(h.path.attr("d", "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"))
 
 const TrashAgent = Agent.contract({
 	component: "DocTrash",
@@ -110,10 +106,7 @@ export const TrashPageNoDeps = Html.component({
 								),
 							),
 							Button(h, { size: "sm" }).on("click", TrashPageMessage.RequestedRestore({ page: page.id })).children("Restore"),
-							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
-								.attr("aria-label", `Delete ${page.title || "Untitled"} forever`)
-								.on("click", TrashPageMessage.RequestedDeleteForever({ page: page.id }))
-								.children(TrashIcon(h)),
+							RowMenu(h, { key: `menu-${page.id}`, label: `More for ${page.title || "Untitled"}`, items: [{ value: "delete", label: "Delete forever", tone: "danger" }], picked: () => TrashPageMessage.RequestedDeleteForever({ page: page.id }) }),
 						))),
 			}),
 		)),

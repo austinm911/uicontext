@@ -14,7 +14,7 @@ import { color, corner, elevation, font, space, stroke } from "../../../../token
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { type AssistantSettings, SettingsTag, SettingSwitch } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
-import { homeHref } from "../../routes.ts"
+import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 
 // `/settings`: what the team's agent is called, what it's told, and what it may do. A switch saves
@@ -134,8 +134,8 @@ export const SettingsPageNoDeps = Html.component({
 		const result = h.queries.settings
 		if (!AsyncResult.isSuccess(result)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { trail: [{ label: "Commons", href: homeHref }, { label: "Assistant settings" }] }),
-				h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading settings", shape: "block" })),
+				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: "Assistant settings" }] }),
+				h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading settings", shape: "block" })),
 			)
 		}
 		const settings = effective(model, result.value)
@@ -143,7 +143,7 @@ export const SettingsPageNoDeps = Html.component({
 		const settingSwitch = (field: SettingSwitch, label: string) =>
 			Switch(h, { key: field, checked: settings[field], label, onToggle: (on) => SettingsPageMessage.ToggledSetting({ field, on }) })
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Commons", href: homeHref }, { label: `${result.value.name} settings` }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: `${result.value.name} settings` }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.section.attrs({ "aria-label": "Identity", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.identity)).children(

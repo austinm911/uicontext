@@ -22,7 +22,7 @@ import { CalendarTag, me, type Person, timeZone } from "../../domain/Scheduling.
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { SchedulingRoute } from "../../routes.ts"
+import { SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
@@ -204,7 +204,7 @@ export const FindTimePageNoDeps = Html.component({
 		const dayName = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 		const loading = !AsyncResult.isSuccess(result)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Calendar", href: SchedulingRoute.print(SchedulingRoute.Calendar()) }, { label: "Find a time" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Calendar", href: SchedulingRoute.print(SchedulingRoute.Calendar()) }, { label: "Find a time" }] }),
 			h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.controls)).children(
 					h.div.attrs({ role: "group", "aria-labelledby": "find-who", ...sx(styles.group) }).children(

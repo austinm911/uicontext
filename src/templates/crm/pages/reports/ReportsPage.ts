@@ -18,7 +18,7 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, daysBetween, localDate, money, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
-import { CrmRoute } from "../../routes.ts"
+import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { CrmLive } from "../../services/Crm.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 
@@ -141,7 +141,7 @@ export const ReportsPageNoDeps = Html.component({
 		const chartStatus = loading ? "loading" as const : "ready" as const
 		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Reports" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(

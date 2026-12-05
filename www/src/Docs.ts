@@ -40,7 +40,6 @@ export const docPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
 	{ href: "/docs/updating", label: "Updating" },
-	{ href: "/docs/tailwind", label: "Tailwind" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: agentsHref, label: "Coding agents" },
 	{ href: "/quality", label: "Quality" },

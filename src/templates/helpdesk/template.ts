@@ -4,7 +4,7 @@ export const template = {
 	slug: "helpdesk",
 	order: 85,
 	title: "Helpdesk",
-	description: "Answer customers from one queue: every ticket against its SLA, replies and internal notes, macros and a drafted reply from the knowledge base, and reports on how fast and how well.",
+	description: "Answer customers from one queue. Every ticket shows its SLA, and the knowledge base drafts a reply.",
 	dir: "helpdesk",
 	entry: "HelpdeskTemplate",
 	screens: [

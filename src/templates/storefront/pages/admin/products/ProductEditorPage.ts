@@ -22,7 +22,7 @@ import { ProductImage } from "../../../components/ProductArt.ts"
 import { count, money, palette, parseMoney, sizeOrder } from "../../../domain/Shop.ts"
 import { CatalogTag, Kind, Media, type Product, ProductDraft, type Variant } from "../../../domain/Store.ts"
 import { GetAdminProduct } from "../../../queries/GetAdminProduct.ts"
-import { href, productHref, StoreRoute } from "../../../routes.ts"
+import { href, productHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 
 // `/admin/products/:id` and `/admin/products/new`: one product. Title and description, pictures you
@@ -226,7 +226,7 @@ export const ProductEditorPageNoDeps = Html.component({
 		const saved = isNew ? blank : AsyncResult.isSuccess(result) ? draftOf(result.value) : undefined
 		const name = isNew ? "New product" : AsyncResult.isSuccess(result) ? result.value.title : "Product"
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Products", href: href(StoreRoute.Products()) }, { label: name }],
 				...(!isNew && AsyncResult.isSuccess(result) && result.value.status === "active" ? { actions: h.a.attrs({ href: productHref(result.value.handle), target: "_blank", rel: "noopener", ...sx(admin.muted) }).children("View in shop ↗") } : {}),
 			}),
@@ -279,7 +279,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 						i === 0 && h.span.attrs(sx(styles.cover)).children("Cover"),
 						h.div.attrs(sx(styles.mediaActions)).children(
 							i > 0 && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Make ${m.alt} the cover` }).on("click", ProductEditorPageMessage.ClickedCoverMedia({ id: m.id })).children("Cover"),
-							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attrs({ "aria-label": `Remove ${m.alt}` }).on("click", ProductEditorPageMessage.ClickedRemoveMedia({ id: m.id })).children("Remove"),
+							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Remove ${m.alt}` }).on("click", ProductEditorPageMessage.ClickedRemoveMedia({ id: m.id })).children("Remove"),
 						),
 					))),
 				] }),

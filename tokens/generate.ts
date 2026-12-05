@@ -14,14 +14,6 @@ const isPair = (v: string | Pair): v is Pair => typeof v !== "string"
 const css = (v: string | Pair) => (isPair(v) ? `light-dark(${v.light}, ${v.dark})` : v)
 const lit = (s: string) => JSON.stringify(s)
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
-const kebab = (s: string) => s.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)
-
-/**
- * A token's stable custom property: `--uic-color-panel`. StyleX names its own variables with a
- * hash of the file's path and package name, which differ from app to app, so CSS outside StyleX
- * (the Tailwind theme) reads these instead. Every theme sets them beside its StyleX variables.
- */
-const publicName = (group: string, key: string) => `--uic-${kebab(group)}-${kebab(key)}`
 
 // A shadow is one or more comma-separated layers, each `x y blur [spread] rgb(r g b / a)`. A light and
 // dark pair must share every layer's geometry: light-dark() can switch colors but not lengths.
@@ -107,25 +99,6 @@ const groupVars = (name: string, values: Record<string, string | Pair>) => {
 	return `export const ${name} = stylex.defineVars({\n${body}\n})\n`
 }
 
-/** Every group the StyleX file defines, with its default values. */
-const allGroups: ReadonlyArray<readonly [string, Record<string, string | Pair>]> = [
-	...(["color", "status", "priority", "choice", "font", "space"] as const).map(
-		(group) => [group, semantic[group] as Record<string, string | Pair>] as const,
-	),
-	...roleGroups.map((group) => [group, roleGroupValues(group, defaults)] as const),
-]
-
-/** A group's entries under their public names, as defineVars or createTheme lines. */
-const publicLines = (group: string, values: Record<string, string | Pair>) =>
-	Object.entries(values).map(([k, v]) =>
-		`\t${lit(publicName(group, k))}: ${group === "motion" && typeof v === "string" ? motionValue(k, v) : lit(valueCss(group, v))},`,
-	)
-
-const publicVars = () =>
-	`// Every token above under a stable name, \`--uic-<group>-<token>\`, for CSS outside StyleX such as
-// the Tailwind theme. StyleX hashes its own variable names from the file's path and package, so they
-// differ from app to app; these don't. Every theme sets them beside its groups.
-export const publicTokens = stylex.defineVars({\n${allGroups.flatMap(([group, values]) => publicLines(group, values)).join("\n")}\n})\n`
 
 const tokensFile =
 	header +
@@ -146,7 +119,6 @@ const tokensFile =
 // are for. Every theme sets them.
 `,
 		...roleGroups.map((group) => groupVars(group, roleGroupValues(group, defaults))),
-		publicVars(),
 	].join("\n")
 
 writeFileSync(join(root, "src/tokens.stylex.ts"), tokensFile)
@@ -279,7 +251,7 @@ const themedGroups = [...new Set(Object.values(allThemeGroups).flatMap((groups) 
 const themeFile =
 	header +
 	`import * as stylex from "@stylexjs/stylex"
-import { ${themedGroups.join(", ")}, publicTokens } from "./tokens.stylex.ts"
+import { ${themedGroups.join(", ")} } from "./tokens.stylex.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins. Each language exports one theme per group
@@ -300,15 +272,12 @@ export const scheme = stylex.create({
 			const parts = Object.entries(groups).map(([group, entries]) =>
 				`export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n})`,
 			)
-			// the same values under their public names, for the groups this language sets and no others
-			const own = Object.entries(groups).flatMap(([group, entries]) => publicLines(group, entries))
-			parts.push(`export const ${name}Public = stylex.createTheme(publicTokens, {\n${own.join("\n")}\n})`)
 			return [
 				`// ${theme.label}: starts ${theme.scheme === "system" ? "in the system scheme" : theme.scheme}`,
 				...parts,
 				`export const ${name}Scheme = scheme.${theme.scheme}`,
 				`/** Every group ${theme.label} sets. */`,
-				`export const ${name} = [${[...Object.keys(groups), "public"].map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
+				`export const ${name} = [${Object.keys(groups).map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
 				"",
 			].join("\n")
 		})
@@ -318,87 +287,13 @@ export const scheme = stylex.create({
 ` +
 	Object.entries(themeAliases)
 		.flatMap(([alias, target]) => [
-			...[...Object.keys(allThemeGroups[target]!), "public"].map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
+			...Object.keys(allThemeGroups[target]!).map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
 			`export const ${alias}Scheme = ${target}Scheme`,
 		])
 		.join("\n") +
 	"\n"
 
 writeFileSync(join(root, "src/themes.stylex.ts"), themeFile)
-
-// ---- Tailwind: the roles as theme variables -------------------------------------------------------
-
-/** Each Tailwind theme variable and the public token it reads, a group at a time. */
-const tailwindSections = (): ReadonlyArray<readonly [title: string, entries: ReadonlyArray<readonly [string, string]>]> => {
-	const keys = <G extends object>(group: G) => Object.keys(group).filter((k): k is keyof G & string => k in group)
-	const pub = (group: string, key: string) => `var(${publicName(group, key)})`
-	const prefixed = (group: keyof typeof roles | "status" | "priority" | "choice", values: object) =>
-		keys(values).map((k) => [`--color-${kebab(group)}-${kebab(k)}`, pub(group, k)] as const)
-	const durations = keys(roles.motion).filter((k) => /^\d/u.test(roles.motion[k]) && roles.motion[k].endsWith("ms"))
-	const eases = keys(roles.motion).filter((k) => k.startsWith("ease"))
-	return [
-		["Colors: bg-panel, text-muted, border-line", keys(semantic.color).map((k) => [`--color-${kebab(k)}`, pub("color", k)] as const)],
-		["Signals, status, priority and choice colors: bg-signal-success, text-status-done", [
-			...prefixed("signal", roles.signal), ...prefixed("status", semantic.status), ...prefixed("priority", semantic.priority), ...prefixed("choice", semantic.choice),
-		]],
-		["Fonts: font-sans, font-serif, and each type role's family: font-display", [
-			...keys(roles.family).map((k) => [`--font-${k}`, pub("family", k)] as const),
-			...typeRoles.map((r) => [`--font-${kebab(r)}`, pub("typography", `${r}Family`)] as const),
-		]],
-		["Type roles, with their line height, tracking and weight: text-body, text-page-title", typeRoles.flatMap((r) => [
-			[`--text-${kebab(r)}`, pub("typography", `${r}Size`)],
-			[`--text-${kebab(r)}--line-height`, pub("typography", `${r}LineHeight`)],
-			[`--text-${kebab(r)}--letter-spacing`, pub("typography", `${r}Tracking`)],
-			[`--text-${kebab(r)}--font-weight`, pub("typography", `${r}Weight`)],
-		] as const)],
-		["Weights: font-medium", keys(roles.weight).map((k) => [`--font-weight-${k}`, pub("weight", k)] as const)],
-		["Strokes: border-hairline", keys(roles.stroke).map((k) => [`--border-width-${k}`, pub("stroke", k)] as const)],
-		["Corners: rounded-control, rounded-card", keys(roles.corner).map((k) => [`--radius-${k}`, pub("corner", k)] as const)],
-		["Elevation: shadow-card, shadow-menu; backdrop-blur-material, opacity-material", [
-			...keys(roles.elevation).filter((k) => k !== "blur" && k !== "opacity").map((k) => [`--shadow-${k}`, pub("elevation", k)] as const),
-			["--blur-material", pub("elevation", "blur")],
-			["--opacity-material", pub("elevation", "opacity")],
-		]],
-		["Density: h-control, h-row, w-sidebar, max-w-content, size-icon", [
-			...keys(roles.density).map((k) => [`--spacing-${k}`, pub("density", k)] as const),
-			["--container-content", pub("density", "content")],
-			["--container-prose", pub("density", "prose")],
-			["--spacing-icon", pub("icon", "size")],
-		]],
-		["Motion: duration-fast, duration-menu, ease-out", [
-			...durations.map((k) => [`--transition-duration-${kebab(k)}`, pub("motion", k)] as const),
-			...eases.map((k) => [`--ease-${k === "ease" ? "standard" : kebab(k.slice(4)).slice(1)}`, pub("motion", k)] as const),
-		]],
-	]
-}
-
-const tailwindSectionsList = tailwindSections()
-const tailwindNames = tailwindSectionsList.flatMap(([, entries]) => entries.map(([name]) => name))
-if (new Set(tailwindNames).size !== tailwindNames.length) throw new Error("Two Tailwind theme variables share a name.")
-const publicNames = new Set(allGroups.flatMap(([group, values]) => Object.keys(values).map((k) => publicName(group, k))))
-for (const [, entries] of tailwindSectionsList) {
-	for (const [name, value] of entries) {
-		if (!publicNames.has(value.slice(4, -1))) throw new Error(`${name} reads ${value}, which no token defines.`)
-	}
-}
-
-writeFileSync(
-	join(root, "registry/tailwind-theme.css"),
-	`/* Generated by tokens/generate.ts from tokens/source.ts. Do not edit by hand. */
-
-/* UiContext's tokens as Tailwind theme variables. Import it after tailwindcss:
-
-     @import "tailwindcss";
-     @import "./ui/uicontext/tailwind-theme.css";
-
-   \`inline\` makes each utility read the token itself (bg-panel is background-color:
-   var(--uic-color-panel)), so it follows the nearest theme, scheme and design language, nested ones
-   included, as the components do. */
-@theme inline {
-${tailwindSectionsList.map(([title, entries]) => `\t/* ${title} */\n${entries.map(([name, value]) => `\t${name}: ${value};`).join("\n")}`).join("\n\n")}
-}
-`,
-)
 
 // ---- DTCG JSON ----------------------------------------------------------------------------------------
 

@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { posix } from "node:path"
 import { blocks } from "./blocks.ts"
 import { catalog, renamed } from "./catalog.ts"
+import { hostFolders, hostTitles, multiHost } from "./hosts.ts"
 import { starters } from "./starters.ts"
 import { exampleMetaOf } from "../www/examples.plugin.ts"
 import packageJson from "../package.json" with { type: "json" }
@@ -34,7 +35,6 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"form-controls": ["src/ShowText.ts"],
 	"page-header": ["button"],
 	popover: ["button"],
-	"tailwind-theme": ["button"],
 	themes: ["segmented-control"],
 	// a toolbar's arrow and indent icons turn around in right-to-left text
 	"toggle-group": ["src/Direction.ts"],
@@ -42,7 +42,7 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 
 /**
  * Files the importing item installs itself rather than through the item that lists them: the tokens
- * every component reads, which the Tailwind theme also lists.
+ * every component reads, which an item may also list.
  */
 const carried = new Set(["src/tokens.stylex.ts"])
 
@@ -190,7 +190,7 @@ const sourceFilesIn = (root: string) => readdirSync(root, { recursive: true, wit
 
 export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	const sourceFiles = sourceFilesIn("src")
-		.filter((path) => !path.startsWith("src/blocks/") && !path.startsWith("src/templates/"))
+		.filter((path) => !path.startsWith("src/blocks/") && !path.startsWith("src/templates/") && !hostFolders.some((folder) => path.startsWith(folder)))
 		.sort()
 	const items = catalogEntries.map(([name, [title, description, ...roots]]) => {
 		const extra = companions[name] ?? []
@@ -215,6 +215,14 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	const domainFiles = sourceFiles.filter((path) => path.startsWith("src/domain/"))
 	items.push(makeItem("domain", "Domain", "The shared schemas every piece speaks: actors, records, messages, run status, outcomes, permissions and time.", domainFiles, { standalone: true }))
 	items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", sourceFiles, { standalone: true }))
+	// A piece that runs beyond the browser installs its core alone, or with one host's view (scripts/hosts.ts).
+	for (const [name, { title, core, views }] of Object.entries(multiHost)) {
+		items.push(makeItem(`${name}-core`, `${title} core`, `The ${title.toLowerCase()}'s Model, messages and update, with no host: write a view for any host.`, [core]))
+		for (const [host, files] of Object.entries(views)) {
+			const where = hostTitles[host as keyof typeof hostTitles]
+			items.push(makeItem(`${name}-${host}`, `${title} for the ${where}`, `The ${title.toLowerCase()} on the ${where} host: its core and a ${where} view.`, [core, ...files]))
+		}
+	}
 	items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
 		makeItem(name, title, description, [source], { type: "registry:block" }),
 	))

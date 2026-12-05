@@ -19,3 +19,6 @@ export const viewRoute = (table: TableName, view: string, first: string | undefi
 	view === first ? TablesRoute.Table({ params: { table: tableSlug(table) } }) : TablesRoute.View({ params: { table: tableSlug(table), view } })
 export const recordRoute = (table: TableName, id: string) => TablesRoute.Record({ params: { table: tableSlug(table), id } })
 export const recordHref = (table: TableName, id: string) => TablesRoute.print(recordRoute(table, id))
+
+/** the sidebar's id: each page's header row draws its button on a phone */
+export const SIDEBAR = "tables-sidebar"

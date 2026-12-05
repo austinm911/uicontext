@@ -68,3 +68,6 @@ export const productEditorHref = (id: string) => href(StoreRoute.ProductEditor({
 export const isAdmin = (route: StoreRoute) =>
 	route._tag === "Dashboard" || route._tag === "Orders" || route._tag === "AdminOrder" || route._tag === "Products" || route._tag === "NewProduct" ||
 	route._tag === "ProductEditor" || route._tag === "Customers" || route._tag === "Discounts"
+
+/** the sidebar's id: each page's header row draws its button on a phone */
+export const SIDEBAR = "storefront-sidebar"

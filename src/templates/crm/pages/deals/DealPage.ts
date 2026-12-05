@@ -22,7 +22,7 @@ import { History, LogTouch } from "../../components/History.ts"
 import { type Company, type CrmNotFound, type CrmRefused, CrmTag, type DealDetail, dealFields, dealItem, isOpen, NewTouch, type Stage, stages, team } from "../../domain/Crm.ts"
 import { GetDeal } from "../../queries/GetDeal.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
-import { CrmRoute, companyHref } from "../../routes.ts"
+import { companyHref, CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
 
@@ -253,7 +253,7 @@ export const DealPageNoDeps = Html.component({
 		const name = AsyncResult.isSuccess(result) ? result.value.deal.name : "Deal"
 		const dealsHref = CrmRoute.print(CrmRoute.Deals())
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: dealsHref }, { label: name }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: dealsHref }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
 				onInitial: () => SkeletonList(h, { label: "Loading deal", shape: "text", count: 8 }),
 				onFailure: () => EmptyState(h, { heading: "h2", title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",

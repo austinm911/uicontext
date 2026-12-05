@@ -17,6 +17,7 @@ import { type AddressField, addressLines, addressProblems, emptyAddress, normali
 import { AccountTag, Address, type SavedAddress } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
+import { RowMenu } from "../../../shared/RowMenu.ts"
 
 // `/account/addresses`: where the shopper ships, with one default that checkout offers first. Add and
 // edit in a dialog whose fields follow the country; deleting asks first, and the default passes to
@@ -138,7 +139,7 @@ export const AddressesPageNoDeps = Html.component({
 							h.div.attrs(sx(styles.actions)).children(
 								Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Edit ${a.label}` }).on("click", AddressesPageMessage.ClickedEdit({ id: a.id })).children("Edit"),
 								!a.isDefault && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Make ${a.label} the default` }).on("click", AddressesPageMessage.ClickedMakeDefault({ id: a.id })).children("Make default"),
-								Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attrs({ "aria-label": `Delete ${a.label}` }).on("click", AddressesPageMessage.ClickedDelete({ id: a.id })).children("Delete"),
+								RowMenu(h, { key: `menu-${a.id}`, label: `More for ${a.label}`, items: [{ value: "delete", label: "Delete", tone: "danger" }], picked: () => AddressesPageMessage.ClickedDelete({ id: a.id }) }),
 							),
 						)))
 				: SkeletonGroup(h, { label: "Loading addresses" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
