@@ -17,7 +17,7 @@ import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
-import { ConnectionsTag, findStep, type HistoryEntry, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
+import { ConnectionsTag, findStep, type HistoryEntry, needsLook, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
 import { GetRun } from "../../queries/GetRun.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetUsage } from "../../queries/GetUsage.ts"
@@ -217,7 +217,8 @@ export const shownBy = (search: HistoryPageProps["search"], now: string) => (ent
 	if (search.range !== undefined && Date.parse(now) - Date.parse(r.startedAt) > rangeMs[search.range]) return false
 	switch (search.status) {
 		case undefined: return true
-		case "failed": return r.status === "failed" || r.status === "refused"
+		// failed runs still waiting: the count beside "Failed runs" in the sidebar
+		case "failed": return needsLook(r)
 		case "succeeded": return r.status === "succeeded" && r.test !== true
 		case "filtered": return r.status === "skipped"
 		case "test": return r.test === true

@@ -1036,7 +1036,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 /* the window: 720px tall once it is 1200px wide, the app's proportions below that */
 .stage-window { container-type: inline-size; contain: strict; position: relative; height: min(720px, 60cqi); overflow: hidden; background: var(--page); }
 /* --fit is the window's width over the app's, set by fitStages in entry.ts. CSS can't divide two lengths
-   in every engine: tan(atan2()) gives Safari 26 a negative scale. */
+   in every engine: the tangent-of-atan2 trick gives Safari 26 a negative scale. */
 .stage-scale { width: max(1200px, 100cqi); height: 720px; transform-origin: 0 0; transform: scale(min(1, var(--fit, 1))); }
 .stage-scale:dir(rtl) { transform-origin: 100% 0; margin-inline-start: auto; }
 .app-island { width: 100%; height: 100%; outline: none; }

@@ -39,8 +39,14 @@ jobs:
       - name: Install tests
         run: bun run test:consumer
         timeout-minutes: 10
+      # each piece built alone, for its size, then what CI checks about it; the site build reads the result
+      - name: Measure pieces
+        run: bun run quality
+        timeout-minutes: 8
       - name: Build
         run: bun run build
+        env:
+          QUALITY_REQUIRED: "1"
         timeout-minutes: 8
       # the Safari job loads this build; deploy ships it once every check has passed
       - name: Save the website

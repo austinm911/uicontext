@@ -1,5 +1,6 @@
 // The words of the Introduction, Installation and Updating pages, as data: the pages render it, and
 // their Markdown twins print it, so the two can't drift apart.
+import { agents } from "./agentsGuide.ts"
 
 /** One piece of a guide. `words` takes `code` spans. */
 export type GuideBlock =
@@ -419,7 +420,7 @@ export const updating: Guide = {
 	],
 }
 
-export const guides: ReadonlyArray<Guide> = [intro, installation, updating]
+export const guides: ReadonlyArray<Guide> = [intro, installation, updating, agents]
 
 /** A guide's table of contents: each section's id and title. */
 export const guideLinks = (guide: Guide) => guide.sections.map(({ id, title }) => [id, title] as const)
