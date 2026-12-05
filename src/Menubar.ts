@@ -54,6 +54,7 @@ const styles = stylex.create({
 	trigger: {
 		flexShrink: 0,
 		blockSize: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control },
+		minInlineSize: { default: 0, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
 		borderWidth: 0,
 		borderRadius: `calc(${corner.control} - 2px)`,
