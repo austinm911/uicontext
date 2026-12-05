@@ -205,6 +205,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	"Records": {
 		"data-grid": ["Data Grid", "A spreadsheet-like grid for editing records, with typed columns, sorting and grouping.", "src/Table.ts"],
+		"pivot-table": ["Pivot Table", "Records summed two ways, such as revenue by region and quarter, with totals on both edges and cells tinted by size.", "src/PivotTable.ts"],
 		table: ["Table", "A simple read-only table with a caption, row headers and an empty state.", "src/DataTable.ts"],
 		"group-header": ["Group Header", "The line over a group of rows with its count, sticky while they scroll, folding the group.", "src/GroupHeader.ts"],
 		"description-list": ["Description List", "A record's facts as label and value pairs, in rows or columns, with Copy for ids.", "src/DescriptionList.ts"],
@@ -331,6 +332,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"turn-footer": ["Turn Footer", "The line under an agent's turn: time taken, cost and the files it changed.", "src/TurnFooter.ts"],
 		"ci-checks": ["CI Checks", "A branch's checks with their failures and Re-run.", "src/Checks.ts"],
 		"branch-strip": ["Branch Strip", "Where a branch stands: its size, checks and next step, such as Create PR or Merge.", "src/BranchStrip.ts"],
+		"trace-view": ["Trace View", "Where a run spent its time: each step in a tree beside a bar on one time axis, with the chosen step's tokens, attributes, input and output.", "src/TraceView.ts"],
 		"run-summary": ["Run Summary", "An agent's run folded into one line, such as \"Worked for 2m 30s\". It opens to what the agent did.", "src/RunSummary.ts"],
 		"deliverable-viewer": ["Deliverable Viewer", "The file an agent hands back. It shows as a card in the chat and opens in a viewer to page through and download.", "src/Deliverable.ts"],
 		"work-rail": ["Work Rail", "The rail beside an agent's task: its progress, what it made, and what it can reach.", "src/WorkRail.ts"],
@@ -351,6 +353,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	},
 	"Canvas": {
 		canvas: ["Canvas", "An infinite canvas to pan and zoom, with shapes, selection handles and smart guides.", "src/canvas/Viewport.ts", "src/canvas/Editor.ts"],
+		"image-annotator": ["Image Annotator", "Numbered notes pinned to places on a picture, listed beside it, such as feedback on a design or a bug on a screenshot.", "src/ImageAnnotator.ts", "src/touch.stylex.ts"],
 		"canvas-model": [
 			"Canvas Model",
 			"The scene, camera and undo behind every canvas, as pure functions you can test on a server.",
@@ -616,6 +619,8 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"person-label": ["avatar", "there's room for only the face"],
 	"group-header": ["accordion", "the sections are content, not groups of rows"],
 	"inline-notice": ["toast", "the message isn't tied to one form or list"],
+	"env-editor": ["secrets", "the values are credentials no one should read again after saving"],
+	"pivot-table": ["data-grid", "people read and edit the records themselves, not their sums"],
 	"date-divider": ["group-header", "rows are grouped by something other than the day"],
 	"show-more": ["pagination", "people jump to a page, not just the next one"],
 	"split-view": ["resizable-panels", "people size the panes themselves"],
