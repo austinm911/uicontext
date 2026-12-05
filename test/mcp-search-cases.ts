@@ -1,0 +1,28 @@
+// How developers describe what they need, and the piece that should come back near the top. Each
+// case lists every name that answers it well.
+export const searchCases: ReadonlyArray<readonly [query: string, expected: ReadonlyArray<string>]> = [
+	["a list of chats grouped by date", ["conversation-list"]],
+	["ask the user to approve an action before the agent runs it", ["approval", "agent-confirm"]],
+	["kanban board with cards I can drag between columns", ["board"]],
+	["editable spreadsheet grid with typed columns", ["table"]],
+	["history of workflow runs with each step's result", ["runs"]],
+	["team chat channel timeline with threads and reactions", ["channel"]],
+	["open a reply thread next to the channel", ["thread-pane"]],
+	["notification inbox for mentions and replies", ["activity-inbox", "inbox"]],
+	["chat input box with attachments and a send button", ["composer"]],
+	["pick a date from a calendar popup", ["date-picker"]],
+	["drag and drop file upload", ["dropzone"]],
+	["command palette opened with cmd k", ["command-menu"]],
+	["infinite canvas with pan and zoom", ["canvas-viewport"]],
+	["sales pipeline of deals", ["crm"]],
+	["support ticket helpdesk", ["helpdesk"]],
+	["side by side code diff", ["diff"]],
+	["streaming AI response with a stop button", ["stream"]],
+	["modal dialog with confirm and cancel buttons", ["dialog"]],
+	["revenue line chart over time", ["line-chart"]],
+	["show which tools the assistant called", ["tool-call", "tool-call-group"]],
+	["let customers book a meeting time", ["booking-page"]],
+	["rich text editor with slash commands", ["editor"]],
+	["sign in page with email and password", ["sign-in", "session"]],
+	["switch between the models that answer", ["model-picker"]],
+]

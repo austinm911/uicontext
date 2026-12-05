@@ -15,6 +15,7 @@ import { Attribution, AttributionData } from "./Attribution.ts"
 import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { Spoken } from "../Spoken.ts"
 
 // K-ARTIFACT: something an agent produced (a document, deck, spreadsheet, chart, page, image, video,
 // pull request) as a card, and a viewer for it.
@@ -913,19 +914,18 @@ export const ArtifactLink = <M>(
 		.attrs({
 			type: "button",
 			"aria-pressed": options.open === true ? "true" : "false",
-			"aria-label": `${options.title}, ${options.writing === true ? "being written" : (options.detail ?? "open")}`,
 			...sx(linkStyles.link),
 		})
 		.on("click", options.onOpen)
-		.children(
-			h.span.attrs({ "aria-hidden": "true", ...sx(linkStyles.mark) }).children(kindMark(h, options.kind, 20)),
-			h.span.attrs({ "aria-hidden": "true", ...sx(linkStyles.text) }).children(
+		.children(...Spoken(h, `${options.title}, ${options.writing === true ? "being written" : (options.detail ?? "open")}`,
+			h.span.attrs(sx(linkStyles.mark)).children(kindMark(h, options.kind, 20)),
+			h.span.attrs(sx(linkStyles.text)).children(
 				h.span.attrs(sx(linkStyles.title)).children(options.title),
 				h.span.attrs(sx(linkStyles.detail, options.writing === true && linkStyles.writing)).children(
 					options.writing === true ? "Writing…" : (options.detail ?? "Click to open"),
 				),
 			),
-		)
+		))
 
 // ---------------------------------------------------------------------------
 // Panel: the artifact open beside the conversation, as its Preview or its Code

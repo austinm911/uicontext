@@ -16,9 +16,10 @@ import { patterns } from "./AiInterfaces.ts"
 import { sourceText, templateFiles } from "./BlockSource.ts"
 import { type CatalogItem, categories, componentOf, sourceHref } from "./components.ts"
 import { type ContractSlug, contractOf } from "./ComponentContracts.ts"
-import { displaySource, examplesOf, loadText } from "./examples/index.ts"
-import { splitUsage } from "./ExampleSource.ts"
+import { examplesOf, loadText } from "./examples/index.ts"
+import { displaySource, splitUsage } from "./exampleText.ts"
 import { api } from "./generated/api.ts"
+import { mcpPackagePublished, mcpUrl } from "./agentsGuide.ts"
 import { type Guide, type GuideBlock, guides } from "./guides.ts"
 import { installCommandFor } from "./Install.ts"
 import { keyboardOf } from "./keymaps.ts"
@@ -384,7 +385,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
  * then one per component group, the templates, and one per group of blocks. Each page is in one part.
  */
 const fullParts: ReadonlyArray<{ readonly file: string; readonly title: string; readonly pages: ReadonlySet<string> }> = [
-	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", tailwindHref, "/docs/ai-interfaces", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
+	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", tailwindHref, "/docs/ai-interfaces", "/docs/agents", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
 	...categories.map(({ id, title, items }) => ({ file: `/llms-full-components-${id}.txt`, title: `Components: ${title}`, pages: new Set(items.map(({ slug }) => `/docs/components/${slug}`)) })),
 	{ file: "/llms-full-apps.txt", title: "App templates", pages: new Set(Object.keys(starters).map((slug) => `/blocks/${slug}`)) },
 	...Object.entries(blockCategories).map(([category, { title }]) => ({
@@ -440,6 +441,7 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 		`> ${siteDescription}`,
 		`Every component and block is source you own: ${code(installCommandFor("npm", "<name>"))} copies it into your app. Source: ${repository}`,
 		"Every page has a Markdown twin: add `.md` to its address. The links below point at the twins.",
+		`Coding agents can also search the catalog and read each piece's API and example through the MCP server at ${mcpUrl}${mcpPackagePublished ? ", or locally with \`npx -y uicontext-mcp\`" : ""}.`,
 		["## Full docs", fullSize === undefined
 			? parts.map(({ file, title, size: length }) => `- [${title}](${absolute(file)}): ${size(length)}`).join("\n")
 			: `- [llms-full.txt](${absolute("/llms-full.txt")}): every twin in one file, ${size(fullSize)}`],
@@ -450,6 +452,7 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 			link("Updating", "/docs/updating", pageAt("/docs/updating").description),
 			link("Tailwind", tailwindHref, pageAt(tailwindHref).description),
 			link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
+			link("Use with coding agents", "/docs/agents", pageAt("/docs/agents").description),
 			link("Components", "/docs/components", pageAt("/docs/components").description),
 			link("Blocks", "/blocks", pageAt("/blocks").description),
 			link("Themes", "/themes", pageAt("/themes").description),
