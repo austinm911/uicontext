@@ -44,7 +44,8 @@ describe("chat domain words", () => {
 	})
 
 	it("reads replies aloud without their code or markup", () => {
-		expect(speakable("Use **this**:\n\n```ts\nconst a = 1\n```\n\nThen [see docs](https://x.dev).")).toBe("Use this : Code omitted. Then see docs.")
+		expect(speakable("Use **this**:\n\n```ts\nconst a = 1\n```\n\nThen [see docs](https://x.dev).")).toBe("Use this: Code omitted. Then see docs.")
+		expect(speakable("Keep *one* ~~old~~ `snake_case` and `a_b` __name__, then | a > b.")).toBe("Keep one old snake_case and a_b name, then a b.")
 	})
 })
 

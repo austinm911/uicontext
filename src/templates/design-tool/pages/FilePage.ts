@@ -456,9 +456,10 @@ const styles = stylex.create({
 	tokenValue: { color: color.faint, fontVariantNumeric: "tabular-nums" },
 	stage: { position: "relative", minWidth: 0, minHeight: 0 },
 	dock: { position: "absolute", insetInline: 0, bottom: space.lg, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none", zIndex: 2 },
+	// below the toolbar on a computer, and below the zoom on a phone
 	banner: {
 		position: "absolute",
-		top: space.md,
+		top: 64,
 		insetInline: 0,
 		marginInline: "auto",
 		width: "fit-content",
@@ -563,7 +564,6 @@ const styles = stylex.create({
 	number: { fontVariantNumeric: "tabular-nums" },
 	assetRow: { display: "flex", alignItems: "center", gap: space.xs, minWidth: 0 },
 	dockTop: { bottom: "auto", top: space.md },
-	bannerLow: { top: 64 },
 	playerTitle: { fontSize: font.sm, fontWeight: 600 },
 	playerStage: { position: "relative", minHeight: 0, display: "grid" },
 })
@@ -1409,7 +1409,7 @@ export const FilePageNoDeps = Html.component({
 						},
 						onEmit: (event) => FilePageMessage.RequestedCanvas({ event }),
 					}),
-					viewing !== null && h.div.attrs({ role: "status", ...sx(styles.banner, !phone && styles.bannerLow) }).children(
+					viewing !== null && h.div.attrs({ role: "status", ...sx(styles.banner) }).children(
 						`Viewing ${m.versions.find((v) => v.id === m.viewing)?.name ?? "an earlier version"}`,
 						!phone && Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedRestore({ id: m.viewing! })).children("Restore"),
 						Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedBackToCurrent()).children("Back to current"),
