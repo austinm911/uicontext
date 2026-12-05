@@ -18,4 +18,4 @@ export const SignInChoices = <M>(h: Html.H<M>) =>
 		h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "lg" }), styles.wide) }).children("Continue with email"),
 	)
 
-export const example = { title: "Between two ways in", uses: "button-family" }
+export const example = { title: "Between two ways in" }
