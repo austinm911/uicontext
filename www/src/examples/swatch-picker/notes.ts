@@ -7,6 +7,7 @@ import { SwatchPicker } from "../../../../src/SwatchPicker.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
+	paint: (fill: string, ink: string) => ({ backgroundColor: fill, color: ink }),
 	wrap: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.lg },
 	note: { inlineSize: 160, minBlockSize: 120, padding: space.md, borderRadius: corner.control, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, fontSize: font.sm, lineHeight: 1.4, color: "#1f2937" },
 	plain: { backgroundColor: color.panel, color: color.fg },
@@ -33,8 +34,7 @@ export const NoteFill = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(styles.wrap)).children(
 			h.div
-				.attrs(sx(styles.note, model.fill === null && styles.plain))
-				.style(model.fill === null ? {} : { backgroundColor: model.fill, color: model.fill === "#1f2937" ? "#f9fafb" : "#1f2937" })
+				.attrs(sx(styles.note, model.fill === null ? styles.plain : styles.paint(model.fill, model.fill === "#1f2937" ? "#f9fafb" : "#1f2937")))
 				.children("Ask Wei about the Q1 freight rates before Friday."),
 			SwatchPicker(h, { name: "note-fill", label: "Fill", swatches: fills, value: model.fill, none: "No fill", size: "lg", shape: "square", onChange: (fill) => Message.Picked({ fill }) }),
 		),

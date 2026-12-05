@@ -12,11 +12,17 @@ import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 //
 //   FactGrid(h, { label: "Account", facts: [{ label: "Plan", value: "Business" }, { label: "Seats", value: "48 of 50", tone: "warning" }] })
 
+const layout = stylex.create({
+	// as many columns as fit, up to `count`, each at least `min` wide
+	columns: (template: string, gap: string) => ({ gridTemplateColumns: template, gap }),
+})
+
+const columns = (count: number, min: number, gap: number) =>
+	layout.columns(`repeat(auto-fit, minmax(min(100%, max(${min}px, calc((100% - ${count - 1} * ${gap}px) / ${count}))), 1fr))`, `${gap}px`)
+
 const styles = stylex.create({
 	grid: {
 		display: "grid",
-		gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, max(var(--fact-min), calc((100% - (var(--fact-columns) - 1) * var(--fact-gap)) / var(--fact-columns)))), 1fr))",
-		gap: "var(--fact-gap)",
 		margin: 0,
 		minInlineSize: 0,
 	},
@@ -83,8 +89,7 @@ export interface FactGridOptions<M> {
 export const FactGrid = <M>(h: Html.H<M>, options: FactGridOptions<M>): View.Content<M> => {
 	const plain = options.variant === "plain"
 	return h.dl
-		.attrs({ ...(options.label === undefined ? {} : { "aria-label": options.label }), ...sx(styles.grid, options.style) })
-		.style({ "--fact-columns": String(options.columns ?? 3), "--fact-min": `${options.minWidth ?? 120}px`, "--fact-gap": plain ? "16px" : "8px" })
+		.attrs({ ...(options.label === undefined ? {} : { "aria-label": options.label }), ...sx(styles.grid, columns(options.columns ?? 3, options.minWidth ?? 120, plain ? 16 : 8), options.style) })
 		.children(
 			options.facts.map((fact) =>
 				h.div.key(fact.label).attrs(sx(styles.tile, plain && styles.plain)).children(

@@ -9,7 +9,7 @@ import { makeRequestNonce } from "../RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
-import { type Style, sx } from "../Sx.ts"
+import { sx } from "../Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
 import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
@@ -786,11 +786,10 @@ const place = stylex.create({
 	area: (column: string, row: string) => ({ gridColumn: column, gridRow: row }),
 	// on a touch screen the all-day row ends in a lane of its own for a new event, below the bars, so
 	// a tap meant for a bar never starts an event and a tap there always does
-	allDayLanes: (rows: string) => ({ "--all-day-rows": rows }),
+	allDayLanes: (rows: string) => ({ gridTemplateRows: { default: "none", [COARSE]: rows } }),
 	column: (column: string) => ({ gridColumn: column }),
 })
 const touchLane = stylex.create({
-	row: { gridTemplateRows: { default: null, [COARSE]: `repeat(var(--all-day-rows), auto) ${density.control}` } },
 	cell: { gridRow: { default: "1 / -1", [COARSE]: "-2 / -1" } },
 })
 
@@ -1128,7 +1127,7 @@ export const TimeGrid = Html.component({
 
 			const hiddenByDay = days.map((_, i) => bars.filter((b) => b.lane >= shownLanes && b.from <= i && i <= b.to).length)
 			const allDayRows = shownLanes + (hiddenByDay.some((n) => n > 0) ? 1 : 0)
-			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(String(allDayRows)) as unknown as Style, touchLane.row) }).children(
+			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(`repeat(${allDayRows}, auto) ${density.control}`)) }).children(
 				days.map((day, i) => (editable
 					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.column(`${i + 1}`), touchLane.cell) })
 						.on("click", TimeGridMessage.ClickedAllDay({ date: day }))

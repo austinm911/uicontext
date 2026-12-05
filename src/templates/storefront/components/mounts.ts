@@ -1,5 +1,7 @@
 import { Command, Component, Mount } from "effect/ui"
 import { Effect, Queue, Schema, Stream } from "effect"
+import { varName } from "../../../Sx.ts"
+import { zoomVars } from "./shop.stylex.ts"
 
 // What the shop needs from the page itself: whether the main Add button is on screen (the phone's
 // sticky bar shows when it isn't), the pointer's spot over a picture for the zoom, and moving focus
@@ -20,8 +22,8 @@ export const WatchVisible = Mount.makeStream("Store.WatchVisible", {}, (node: HT
 		)))
 
 /**
- * Follows the pointer over a picture and writes where it is, as percentages, to `--zoom-x` and
- * `--zoom-y` on the element, so the zoomed picture grows from the spot under the pointer. Only a
+ * Follows the pointer over a picture and writes where it is, as percentages, to `zoomVars.x` and
+ * `zoomVars.y` on the element, so the zoomed picture grows from the spot under the pointer. Only a
  * fine pointer zooms; touch opens the full-screen view instead.
  */
 export const TrackZoom = Mount.makeStream("Store.TrackZoom", {}, (node: HTMLElement) =>
@@ -38,14 +40,14 @@ export const TrackZoom = Mount.makeStream("Store.TrackZoom", {}, (node: HTMLElem
 					frame = requestAnimationFrame(() => {
 						// the lens waits for the pointer to move: arriving from a click with it already there
 						// shows the whole picture first
-						node.style.setProperty("--zoom-scale", "2")
-						node.style.setProperty("--zoom-x", `${Math.max(0, Math.min(100, x)).toFixed(1)}%`)
-						node.style.setProperty("--zoom-y", `${Math.max(0, Math.min(100, y)).toFixed(1)}%`)
+						node.style.setProperty(varName(zoomVars.scale), "2")
+						node.style.setProperty(varName(zoomVars.x), `${Math.max(0, Math.min(100, x)).toFixed(1)}%`)
+						node.style.setProperty(varName(zoomVars.y), `${Math.max(0, Math.min(100, y)).toFixed(1)}%`)
 					})
 				}
 				const leave = () => {
 					cancelAnimationFrame(frame)
-					node.style.removeProperty("--zoom-scale")
+					node.style.removeProperty(varName(zoomVars.scale))
 				}
 				node.addEventListener("pointermove", move, { passive: true })
 				node.addEventListener("pointerleave", leave, { passive: true })

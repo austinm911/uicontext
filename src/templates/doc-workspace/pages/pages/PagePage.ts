@@ -491,7 +491,8 @@ const styles = stylex.create({
 		alignSelf: "flex-start", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.muted, fontFamily: "inherit", fontSize: font.sm,
 		textDecorationLine: "underline", textUnderlineOffset: "0.2em", cursor: "pointer",
 	},
-	stage: { height: "var(--table-height)", minWidth: 0 },
+	stage: { minWidth: 0 },
+	height: (height: string) => ({ height }),
 	empty: { margin: 0, color: color.faint, fontSize: font.sm },
 	loading: { width: "100%", maxWidth: 720, marginInline: "auto", padding: space.xl },
 	templates: { display: "grid", gap: space.xs, marginTop: space.md },
@@ -848,8 +849,7 @@ export const PagePageNoDeps = Html.component({
 														},
 													})
 													: h.div
-														.attrs(sx(styles.stage))
-														.style({ "--table-height": `${Math.max(3, items.length + 1) * 37 + 46}px` })
+														.attrs(sx(styles.stage, styles.height(`${Math.max(3, items.length + 1) * 37 + 46}px`)))
 														.children(
 															Table(h, {
 																key: `${block.id}:${view.id}`,

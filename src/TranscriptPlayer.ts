@@ -170,6 +170,13 @@ const DriveAudio = Mount.makeStream("TranscriptPlayer.DriveAudio", {}, (node: HT
 // a hue a speaker, from the palette people pick labels from
 const speakerHues = [choice.blue, choice.purple, choice.green, choice.orange, choice.red, choice.indigo] as const
 
+// each speaker's hue
+const values = stylex.create({
+	part: (share: string, fill: string) => ({ inlineSize: share, backgroundColor: fill }),
+	fill: (fill: string) => ({ backgroundColor: fill }),
+	edge: (edge: string) => ({ borderInlineStartColor: edge }),
+})
+
 const styles = stylex.create({
 	root: {
 		display: "grid",
@@ -380,12 +387,12 @@ export const TranscriptPlayer = Html.component({
 			),
 			h.div.attrs(sx(styles.talk)).children(
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.talkBar) }).children(
-					talk.map((t) => h.span.key(t.speaker).attrs(sx(styles.talkPart)).style({ inlineSize: `${(t.share * 100).toFixed(2)}%`, backgroundColor: hue.get(t.speaker)! })),
+					talk.map((t) => h.span.key(t.speaker).attrs(sx(styles.talkPart, values.part(`${(t.share * 100).toFixed(2)}%`, hue.get(t.speaker)!)))),
 				),
 				h.ul.attrs({ "aria-label": "Who talked how much", ...sx(styles.talkLegend) }).children(
 					talk.map((t) =>
 						h.li.key(t.speaker).attrs(sx(styles.talkItem)).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).style({ backgroundColor: hue.get(t.speaker)! }),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, values.fill(hue.get(t.speaker)!)) }),
 							h.span.attrs(sx(styles.who)).children(t.speaker),
 							formatPercent(t.share, 0, {}, props.locale),
 						)),
@@ -404,15 +411,14 @@ export const TranscriptPlayer = Html.component({
 					const faded = query !== "" && countIn(s.text, query) === 0
 					return h.li
 						.key(`${s.start}`)
-						.attrs({ "data-start": String(s.start), "data-end": String(s.end), "aria-current": isActive ? "true" : undefined, ...sx(styles.line, isActive && styles.lineActive, faded && styles.lineFaded) })
-						.style(isActive ? { borderInlineStartColor: hue.get(s.speaker)! } : {})
+						.attrs({ "data-start": String(s.start), "data-end": String(s.end), "aria-current": isActive ? "true" : undefined, ...sx(styles.line, isActive && styles.lineActive, faded && styles.lineFaded, isActive && values.edge(hue.get(s.speaker)!)) })
 						.children(
 							h.button
 								.attrs({ type: "button", "data-seek": String(s.start), "aria-label": `Play from ${clock(s.start)}, ${s.speaker}`, ...sx(styles.stamp) })
 								.children(clock(s.start)),
 							h.div.attrs(sx(styles.body)).children(
 								h.span.attrs(sx(styles.speaker)).children(
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).style({ backgroundColor: hue.get(s.speaker)! }),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, values.fill(hue.get(s.speaker)!)) }),
 									s.speaker,
 								),
 								h.p.attrs(sx(styles.text)).children(...marked(h, s.text, query)),

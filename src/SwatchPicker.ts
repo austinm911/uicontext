@@ -14,26 +14,32 @@ import { touchArea } from "./touch.stylex.ts"
 //   SwatchPicker(h, { name: "label-color", label: "Color", value: model.color, onChange: (c) => Msg.Picked({ color: c }),
 //     swatches: [{ value: "#2563eb", name: "Blue" }, { value: "#16a34a", name: "Green" }] })
 
-// custom properties go inline: StyleX styles name only real properties
-const sizes = {
-	sm: { "--swatch-size": "20px", "--swatch-gap": space.sm },
-	md: { "--swatch-size": "28px", "--swatch-gap": space.sm },
-	lg: { "--swatch-size": density.control, "--swatch-gap": space.md },
-} as const
+const sizes = stylex.create({
+	sm: { inlineSize: 20, blockSize: 20 },
+	md: { inlineSize: 28, blockSize: 28 },
+	lg: { inlineSize: density.control, blockSize: density.control },
+})
+
+const gaps = stylex.create({ sm: { gap: space.sm }, md: { gap: space.sm }, lg: { gap: space.md } })
+
+// a swatch's own color, the ink of its check, and its ring when chosen
+const paint = stylex.create({
+	fill: (fill: string, ink: string) => ({ backgroundColor: fill, color: ink }),
+	ring: (ring: string) => ({ boxShadow: ring }),
+})
+
+const ringOf = (fill: string) => `0 0 0 2px ${color.panel}, 0 0 0 4px ${fill}`
 
 const styles = stylex.create({
 	group: { margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },
 	legend: { padding: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: 500, color: color.fg },
 	legendHidden: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
-	row: { display: "flex", flexWrap: "wrap", gap: "var(--swatch-gap)" },
+	row: { display: "flex", flexWrap: "wrap" },
 	swatch: {
 		position: "relative",
 		display: "inline-grid",
 		placeItems: "center",
-		inlineSize: "var(--swatch-size)",
-		blockSize: "var(--swatch-size)",
 		borderRadius: corner.pill,
-		backgroundColor: "var(--swatch)",
 		boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`,
 		cursor: "pointer",
 		transform: { default: "none", ":active": `scale(${motion.press})` },
@@ -43,7 +49,7 @@ const styles = stylex.create({
 		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
 	},
 	square: { borderRadius: corner.control },
-	chosen: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 4px var(--swatch-ring)` },
+	chosen: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 4px ${color.fg}` },
 	focus: {
 		outline: {
 			default: "none",
@@ -52,7 +58,7 @@ const styles = stylex.create({
 		outlineOffset: 5,
 	},
 	input: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
-	check: { color: "var(--swatch-ink)", pointerEvents: "none" },
+	check: { pointerEvents: "none" },
 	none: {
 		backgroundColor: color.panel,
 		backgroundImage: `linear-gradient(to top right, transparent calc(50% - 1px), ${color.danger} calc(50% - 1px), ${color.danger} calc(50% + 1px), transparent calc(50% + 1px))`,
@@ -112,8 +118,13 @@ export const SwatchPicker = <M>(h: Html.H<M>, options: SwatchPickerOptions<M>): 
 		const id = `${options.name}-${value === null ? "none" : value.replace(/[^a-z0-9]/gi, "")}`
 		return h.label
 			.key(id)
-			.attrs({ title: name, ...sx(styles.swatch, options.shape === "square" && styles.square, value === null && styles.none, chosen && styles.chosen, styles.focus) })
-			.style(value === null ? (chosen ? { "--swatch-ring": color.fg } : {}) : { "--swatch": value, "--swatch-ring": value, "--swatch-ink": ink === "light" ? "#fff" : "#111" })
+			.attrs({
+				title: name,
+				...sx(
+					styles.swatch, sizes[size], options.shape === "square" && styles.square, value === null && styles.none, chosen && styles.chosen, styles.focus,
+					value !== null && paint.fill(value, ink === "light" ? "#fff" : "#111"), value !== null && chosen && paint.ring(ringOf(value)),
+				),
+			})
 			.children(
 				h.input
 					.attrs({ type: "radio", name: options.name, value: value ?? "", "aria-label": name, ...sx(styles.input) })
@@ -122,9 +133,9 @@ export const SwatchPicker = <M>(h: Html.H<M>, options: SwatchPickerOptions<M>): 
 				chosen && value !== null ? checkMark(h) : null,
 			)
 	}
-	return h.fieldset.attrs(sx(styles.group, options.style)).style(sizes[size]).children(
+	return h.fieldset.attrs(sx(styles.group, options.style)).children(
 		h.legend.attrs(sx(styles.legend, options.hideLabel === true && styles.legendHidden)).children(options.label),
-		h.div.attrs(sx(styles.row)).children(
+		h.div.attrs(sx(styles.row, gaps[size])).children(
 			options.none === undefined ? null : one(null, options.none, "dark"),
 			...options.swatches.map((s) => one(s.value, s.name, s.ink ?? (isDark(s.value) ? "light" : "dark"))),
 		),

@@ -17,7 +17,7 @@ import { sx } from "../../../../src/Sx.ts"
 const styles = stylex.create({
 	page: { inlineSize: "100%", paddingBlockEnd: 48 },
 	column: { boxSizing: "border-box", maxInlineSize: 832, marginInline: "auto", paddingInline: { default: 56, "@media (max-width: 640px)": 16 } },
-	grid: { blockSize: "var(--rows)" },
+	grid: (height: string) => ({ blockSize: height }),
 })
 
 const fields: ReadonlyArray<Property> = [
@@ -179,8 +179,7 @@ export const SpecPage = Html.component({
 									},
 									slots: {
 										view: h.div
-											.attrs(sx(styles.grid))
-											.style({ "--rows": `${(tasks.length + 1) * 37 + 46}px` })
+											.attrs(sx(styles.grid(`${(tasks.length + 1) * 37 + 46}px`)))
 											.children(
 												Table(h, {
 													key: `${b.id}:${model.view}`,

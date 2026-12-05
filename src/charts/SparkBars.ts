@@ -16,15 +16,17 @@ import { formatValue } from "./Format.ts"
 //
 //   SparkBars(h, { label: "Deploys, last 14 days", values: [4, 9, 12, 0, 7, …] })
 
+const size = stylex.create({
+	box: (width: string, height: string, gap: string) => ({ inlineSize: width, blockSize: height, gap }),
+	bar: (height: string) => ({ blockSize: height }),
+})
+
 const styles = stylex.create({
 	root: {
 		display: "inline-flex",
 		alignItems: "flex-end",
-		gap: "var(--spark-gap)",
 		flexShrink: 0,
 		verticalAlign: "middle",
-		inlineSize: "var(--spark-width)",
-		blockSize: "var(--spark-height)",
 		// columns run in time order, left to right, in every language
 		direction: "ltr",
 	},
@@ -33,7 +35,6 @@ const styles = stylex.create({
 		flexGrow: 1,
 		flexBasis: 0,
 		minInlineSize: 1,
-		blockSize: "var(--bar)",
 		minBlockSize: 1,
 		borderStartStartRadius: `min(1px, ${corner.tag})`,
 		borderStartEndRadius: `min(1px, ${corner.tag})`,
@@ -86,13 +87,11 @@ export const SparkBars = <M>(h: Html.H<M>, options: SparkBarsOptions) => {
 	// thin columns need thin gaps
 	const gap = values.length > 40 ? 1 : 2
 	return h.span
-		.attrs({ role: "img", "aria-label": text, ...sx(slotOf(options.color, 0), styles.root, width === "fill" && styles.fill, options.style) })
-		.style({ "--spark-width": width === "fill" ? "100%" : `${width}px`, "--spark-height": `${height}px`, "--spark-gap": `${gap}px` })
+		.attrs({ role: "img", "aria-label": text, ...sx(slotOf(options.color, 0), styles.root, size.box(width === "fill" ? "100%" : `${width}px`, `${height}px`, `${gap}px`), width === "fill" && styles.fill, options.style) })
 		.children(
 			heights.map((share, i) =>
 				h.span
 					.key(String(i))
-					.attrs(sx(styles.bar, (at === -1 || at === i) && styles.strong, (share === null || share === 0) && styles.empty, (values[i] ?? 0) < 0 && styles.negative))
-					.style({ "--bar": share === null ? "1px" : `${(share * 100).toFixed(2)}%` })),
+					.attrs(sx(styles.bar, (at === -1 || at === i) && styles.strong, (share === null || share === 0) && styles.empty, (values[i] ?? 0) < 0 && styles.negative, size.bar(share === null ? "1px" : `${(share * 100).toFixed(2)}%`)))),
 		)
 }

@@ -204,7 +204,9 @@ const styles = stylex.create({
 })
 
 /** Each level steps in by the chevron's width, plus a little. */
-const indent = (level: number) => ({ paddingInlineStart: `${4 + (level - 1) * 18}px` })
+const values = stylex.create({ indent: (padding: string) => ({ paddingInlineStart: padding }) })
+
+const indent = (level: number) => values.indent(`${4 + (level - 1) * 18}px`)
 
 const Row = Html.ref("TreeView.row", "li")
 const silent = () => Component.noop
@@ -277,9 +279,8 @@ export const TreeView = Html.component({
 						"aria-disabled": node.disabled === true ? "true" : undefined,
 						"aria-busy": row.loading ? "true" : undefined,
 						tabindex: node.id === stop ? "0" : "-1",
-						...sx(styles.row, node.disabled === true && styles.disabled),
+						...sx(styles.row, node.disabled === true && styles.disabled, indent(row.level)),
 					})
-					.style(indent(row.level))
 					.on("click", TreeViewMessage.ClickedRow({ id: node.id }))
 					.on("focus", TreeViewMessage.FocusedRow({ id: node.id }))
 					.on("keydown", ({ key, ctrl, meta, alt }) => {
@@ -306,7 +307,7 @@ export const TreeView = Html.component({
 						node.meta === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(node.meta),
 					)
 				return row.loading
-					? [item, h.li.key(`${node.id}:loading`).attrs({ role: "none", "aria-live": "polite", ...sx(styles.loading) }).style(indent(row.level + 1)).children("Loading…")]
+					? [item, h.li.key(`${node.id}:loading`).attrs({ role: "none", "aria-live": "polite", ...sx(styles.loading, indent(row.level + 1)) }).children("Loading…")]
 					: [item]
 			}),
 		)

@@ -148,6 +148,8 @@ const changed = (shifts: ReadonlyArray<Shift>) => ShiftPlannerEvents.RequestedCh
 
 const blockIn = stylex.keyframes({ from: { opacity: 0, transform: "scale(0.96)" } })
 
+const values = stylex.create({ minWidth: (width: string) => ({ minInlineSize: width }) })
+
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0 },
 	frame: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
@@ -364,9 +366,8 @@ export const ShiftPlanner = Html.component({
 				: undefined
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.frame)).children(
-				h.table.attrs({ role: "grid", "aria-labelledby": `${base}-caption`, ...sx(styles.table) })
-					// room for a shift's times on one line in every day: wider weeks scroll inside the frame
-					.style({ minInlineSize: `calc(10rem + ${days.length} * 6.5rem)` })
+				h.table.attrs({ role: "grid", "aria-labelledby": `${base}-caption`, // room for a shift's times on one line in every day: wider weeks scroll inside the frame
+					...sx(styles.table, values.minWidth(`calc(10rem + ${days.length} * 6.5rem)`)) })
 					.children(
 					h.caption.attrs({ id: `${base}-caption`, ...sx(styles.caption) }).children(`${props.label}: shifts by person and day`),
 					h.thead.children(h.tr.children(

@@ -612,7 +612,9 @@ const styles = stylex.create({
 	contents: { display: "contents" },
 })
 
-const indent = (level: number) => ({ paddingInlineStart: `${4 + (level - 1) * 14}px` })
+const values = stylex.create({ indent: (padding: string) => ({ paddingInlineStart: padding }) })
+
+const indent = (level: number) => values.indent(`${4 + (level - 1) * 14}px`)
 
 const PageGlyph = <M>(h: Html.H<M>) =>
 	h.svg
@@ -918,9 +920,9 @@ export const PageTree = Html.component({
 						drop === "after" && styles.dropAfter,
 						drop === "inside" && styles.dropInside,
 						pageRow,
+						indent(row.level),
 					),
 				})
-				.style(indent(row.level))
 				.on("click", PageTreeMessage.ClickedRow({ key: row.key }))
 			const draggable = movable && !renaming ? base
 							.draggable({ [DRAG_TYPE]: page.id }, { effectAllowed: "move" })
@@ -1008,8 +1010,7 @@ export const PageTree = Html.component({
 							...children.map((child) => rowView(child, rows, tabStop)),
 							children.length === 0 &&
 								h.li
-									.attrs({ role: "none", ...sx(styles.empty) })
-									.style(indent(row.level + 1))
+									.attrs({ role: "none", ...sx(styles.empty, indent(row.level + 1)) })
 									.children(page.hasChildren === true ? "Loading…" : "No pages inside"),
 						),
 				)

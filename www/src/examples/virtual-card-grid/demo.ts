@@ -22,7 +22,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
-	image: { minBlockSize: 0, backgroundImage: "linear-gradient(160deg, color-mix(in srgb, var(--tone) 35%, white), var(--tone))" },
+	image: (tone: string) => ({ minBlockSize: 0, backgroundImage: `linear-gradient(160deg, color-mix(in srgb, ${tone} 35%, white), ${tone})` }),
 	meta: { display: "grid", gap: 2, paddingBlock: space.sm, paddingInline: space.md },
 	name: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	detail: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
@@ -90,7 +90,7 @@ export const PhotoLibrary = Html.component({
 				item: (i) => {
 					const p = photo(i)
 					return h.figure.attrs(sx(styles.card)).children(
-						h.div.attrs({ role: "img", "aria-label": `${p.place}, ${p.date}`, ...sx(styles.image) }).style({ "--tone": p.tone }),
+						h.div.attrs({ role: "img", "aria-label": `${p.place}, ${p.date}`, ...sx(styles.image(p.tone)) }),
 						h.figcaption.attrs(sx(styles.meta)).children(h.span.attrs(sx(styles.name)).children(p.name), h.span.attrs(sx(styles.detail)).children(`${p.place} · ${p.date}`)),
 					)
 				},

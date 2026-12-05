@@ -123,6 +123,8 @@ const EvalCompareMessage = UiSchema.TaggedEnum({
 
 const cardIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
 
+const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) })
+
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0, containerType: "inline-size" },
 	title: { margin: 0, fontSize: font.base, fontWeight: 600, color: color.fg },
@@ -301,7 +303,7 @@ export const EvalCompare = Html.component({
 						),
 						rate === null
 							? null
-							: h.div.attrs({ "aria-hidden": "true", ...sx(styles.passBar) }).children(h.span.attrs(sx(styles.passFill)).style({ inlineSize: `${(rate * 100).toFixed(1)}%` })),
+							: h.div.attrs({ "aria-hidden": "true", ...sx(styles.passBar) }).children(h.span.attrs(sx(styles.passFill, values.fill(`${(rate * 100).toFixed(1)}%`)))),
 						h.dl.attrs(sx(styles.stats)).children(
 							h.div.attrs(sx(styles.stat)).children(
 								h.dt.attrs(sx(styles.statTerm)).children("Passed"),

@@ -102,6 +102,12 @@ const kindNames: Record<SpanKind, string> = { agent: "Agent", llm: "Model", tool
 
 const grow = stylex.keyframes({ from: { transform: "scaleX(0)" } })
 
+const values = stylex.create({
+	at: (start: string) => ({ insetInlineStart: start }),
+	span: (start: string, size: string) => ({ insetInlineStart: start, inlineSize: size }),
+	indent: (padding: string) => ({ paddingInlineStart: padding }),
+})
+
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0, containerType: "inline-size" },
 	head: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.lg, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
@@ -306,7 +312,7 @@ export const TraceView = Html.component({
 						h.span.attrs(sx(styles.axisName)).children("Step"),
 						h.span.attrs(sx(styles.axisTrack)).children(
 							ticks.map((t, i) =>
-								h.span.key(String(t)).attrs(sx(styles.tick, styles.ltr, i === 0 && styles.tickFirst, i === ticks.length - 1 && t / total > 0.9 && styles.tickLast)).style({ insetInlineStart: percent((t / total) * 100) }).children(fmt(t))),
+								h.span.key(String(t)).attrs(sx(styles.tick, styles.ltr, i === 0 && styles.tickFirst, i === ticks.length - 1 && t / total > 0.9 && styles.tickLast, values.at(percent((t / total) * 100)))).children(fmt(t))),
 						),
 					),
 					h.ul.attrs({ role: "tree", "aria-label": props.label, ...sx(styles.tree) }).children(
@@ -336,7 +342,7 @@ export const TraceView = Html.component({
 									return TraceViewMessage.PressedKey({ id: s.id, key })
 								}, { preventDefault: true })
 								.children(
-									h.span.attrs(sx(styles.name)).style({ paddingInlineStart: `${8 + (row.level - 1) * 16}px` }).children(
+									h.span.attrs(sx(styles.name, values.indent(`${8 + (row.level - 1) * 16}px`))).children(
 										row.open === null
 											? h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) })
 											: h.span
@@ -351,11 +357,10 @@ export const TraceView = Html.component({
 										h.span.attrs(sx(styles.srOnly)).children(`, ${kindNames[s.kind]}, ${fmt(s.duration)}, starts at ${fmt(s.start)}${s.status === "error" ? ", failed" : ""}`),
 									),
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.track) }).children(
-										ticks.slice(1).map((t) => h.span.key(String(t)).attrs(sx(styles.gridline)).style({ insetInlineStart: percent((t / total) * 100) })),
-										h.span.attrs(sx(styles.bar, styles[s.kind], s.status === "error" && styles.barError)).style({ insetInlineStart: percent(startPct), inlineSize: percent(widthPct) }),
+										ticks.slice(1).map((t) => h.span.key(String(t)).attrs(sx(styles.gridline, values.at(percent((t / total) * 100))))),
+										h.span.attrs(sx(styles.bar, styles[s.kind], s.status === "error" && styles.barError, values.span(percent(startPct), percent(widthPct)))),
 										h.span
-											.attrs(sx(styles.duration, styles.ltr))
-											.style({ insetInlineStart: percent(startPct + widthPct) })
+											.attrs(sx(styles.duration, styles.ltr, values.at(percent(startPct + widthPct))))
 											.children(fmt(s.duration)),
 									),
 								)

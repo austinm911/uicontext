@@ -59,49 +59,29 @@ const columnWidth = (n: number) => `((100cqi - ${(n - 1) * GAP}px) / ${n})`
 
 const styles = stylex.create({
 	root: { containerType: "inline-size", minInlineSize: 0 },
-	wall: {
-		position: "relative",
-		blockSize: {
-			default: "var(--h1)",
-			"@container (min-width: 280px)": "var(--h2, var(--h1))",
-			"@container (min-width: 560px)": "var(--h3, var(--h2, var(--h1)))",
-			"@container (min-width: 880px)": "var(--h4, var(--h3, var(--h2, var(--h1))))",
-		},
-		margin: 0,
-		padding: 0,
-		listStyle: "none",
-	},
-	item: {
-		position: "absolute",
-		boxSizing: "border-box",
-		display: "grid",
-		overflow: "hidden",
-		insetInlineStart: {
-			default: "0px",
-			"@container (min-width: 280px)": "var(--x2, 0px)",
-			"@container (min-width: 560px)": "var(--x3, var(--x2, 0px))",
-			"@container (min-width: 880px)": "var(--x4, var(--x3, var(--x2, 0px)))",
-		},
-		insetBlockStart: {
-			default: "var(--y1)",
-			"@container (min-width: 280px)": "var(--y2, var(--y1))",
-			"@container (min-width: 560px)": "var(--y3, var(--y2, var(--y1)))",
-			"@container (min-width: 880px)": "var(--y4, var(--y3, var(--y2, var(--y1))))",
-		},
-		inlineSize: {
-			default: "var(--w1)",
-			"@container (min-width: 280px)": "var(--w2, var(--w1))",
-			"@container (min-width: 560px)": "var(--w3, var(--w2, var(--w1)))",
-			"@container (min-width: 880px)": "var(--w4, var(--w3, var(--w2, var(--w1))))",
-		},
-		blockSize: {
-			default: "var(--b1)",
-			"@container (min-width: 280px)": "var(--b2, var(--b1))",
-			"@container (min-width: 560px)": "var(--b3, var(--b2, var(--b1)))",
-			"@container (min-width: 880px)": "var(--b4, var(--b3, var(--b2, var(--b1))))",
-		},
-	},
+	wall: { position: "relative", margin: 0, padding: 0, listStyle: "none" },
+	item: { position: "absolute", boxSizing: "border-box", display: "grid", overflow: "hidden" },
 })
+
+// each value for a wall 1, 2, 3 and 4 columns across, by the container's width
+const at = {
+	two: "@container (min-width: 280px)",
+	three: "@container (min-width: 560px)",
+	four: "@container (min-width: 880px)",
+} as const
+
+const columns = stylex.create({
+	blockSize: (a: string, b: string, c: string, d: string) => ({ blockSize: { default: a, [at.two]: b, [at.three]: c, [at.four]: d } }),
+	insetInlineStart: (a: string, b: string, c: string, d: string) => ({ insetInlineStart: { default: a, [at.two]: b, [at.three]: c, [at.four]: d } }),
+	insetBlockStart: (a: string, b: string, c: string, d: string) => ({ insetBlockStart: { default: a, [at.two]: b, [at.three]: c, [at.four]: d } }),
+	inlineSize: (a: string, b: string, c: string, d: string) => ({ inlineSize: { default: a, [at.two]: b, [at.three]: c, [at.four]: d } }),
+})
+
+/** One value per width; a wall with fewer columns keeps its widest layout from there on. */
+const perWidth = (values: ReadonlyArray<string>) => {
+	const v = (i: number) => values[Math.min(i, values.length - 1)]!
+	return [v(0), v(1), v(2), v(3)] as const
+}
 
 export interface MasonryOptions<M> {
 	/** What the wall holds, for screen readers: "Moodboard". */
@@ -118,28 +98,33 @@ export interface MasonryOptions<M> {
 export const Masonry = <M>(h: Html.H<M>, options: MasonryOptions<M>) => {
 	const max = options.maxColumns ?? 4
 	const layouts = Array.from({ length: max }, (_, i) => masonryLayout(options.items, i + 1))
-	const wall: Record<string, string> = {}
-	layouts.forEach(({ heights }, i) => {
+	const wall = perWidth(layouts.map(({ heights }, i) => {
 		const w = columnWidth(i + 1)
-		wall[`--h${i + 1}`] = `max(${heights.map((c) => `calc(${c.ratios} * ${w} + ${c.extras + Math.max(0, c.above - 1) * GAP}px)`).join(", ")})`
-	})
+		return `max(${heights.map((c) => `calc(${c.ratios} * ${w} + ${c.extras + Math.max(0, c.above - 1) * GAP}px)`).join(", ")})`
+	}))
 	return h.div.attrs(sx(styles.root, options.style)).children(
 		h.ul
-			.attrs({ "aria-label": options.label, ...sx(styles.wall) })
-			.style(wall)
+			.attrs({ "aria-label": options.label, ...sx(styles.wall, columns.blockSize(...wall)) })
 			.children(
 				options.items.map((item, i) => {
-					const vars: Record<string, string> = {}
-					layouts.forEach(({ places }, n) => {
+					const places = layouts.map(({ places }, n) => {
 						const p = places[i]!
 						const w = columnWidth(n + 1)
-						const k = n + 1
-						vars[`--w${k}`] = `calc${w}`
-						vars[`--b${k}`] = `calc(${Math.max(0, item.ratio)} * ${w} + ${Math.max(0, item.extra ?? 0)}px)`
-						vars[`--y${k}`] = `calc(${p.ratios} * ${w} + ${p.extras + p.above * GAP}px)`
-						if (k > 1) vars[`--x${k}`] = `calc(${p.column} * (${w} + ${GAP}px))`
+						return {
+							x: n === 0 ? "0px" : `calc(${p.column} * (${w} + ${GAP}px))`,
+							y: `calc(${p.ratios} * ${w} + ${p.extras + p.above * GAP}px)`,
+							w: `calc${w}`,
+							b: `calc(${Math.max(0, item.ratio)} * ${w} + ${Math.max(0, item.extra ?? 0)}px)`,
+						}
 					})
-					return h.li.key(item.key).attrs(sx(styles.item)).style(vars).children(options.item(item, i))
+					const of = (key: "x" | "y" | "w" | "b") => perWidth(places.map((p) => p[key]))
+					return h.li.key(item.key).attrs(sx(
+						styles.item,
+						columns.insetInlineStart(...of("x")),
+						columns.insetBlockStart(...of("y")),
+						columns.inlineSize(...of("w")),
+						columns.blockSize(...of("b")),
+					)).children(options.item(item, i))
 				}),
 			),
 	)

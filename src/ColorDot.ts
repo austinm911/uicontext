@@ -5,7 +5,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, stroke } from "./tokens.stylex.ts"
 
 // ColorDot: the small mark that ties a thing to its color: a project, a label, a calendar, a line in a
-// legend. The color is the user's or the data's, any CSS color, so it's set inline. A hairline ring
+// legend. The color is the user's or the data's, any CSS color, so it's a dynamic style. A hairline ring
 // keeps a pale color visible on a pale surface. It's hidden from screen readers unless it has a
 // `label`; the name beside it usually says what it is.
 //
@@ -18,19 +18,26 @@ const styles = stylex.create({
 		display: "inline-block",
 		flexShrink: 0,
 		boxSizing: "border-box",
-		inlineSize: "var(--dot-size)",
-		blockSize: "var(--dot-size)",
 		borderRadius: corner.pill,
-		backgroundColor: "var(--dot-color)",
 		// a pale color still shows on a pale surface
 		boxShadow: `inset 0 0 0 ${stroke.hairline} color-mix(in srgb, ${color.fg} 14%, transparent)`,
 		verticalAlign: "middle",
 	},
 	square: { borderRadius: `calc(${corner.tag} / 2)` },
-	ring: { backgroundColor: "transparent", boxShadow: "inset 0 0 0 2px var(--dot-color)" },
 })
 
-const sizes = { xs: "6px", sm: "8px", md: "10px", lg: "12px" } as const
+const sizes = stylex.create({
+	xs: { inlineSize: 6, blockSize: 6 },
+	sm: { inlineSize: 8, blockSize: 8 },
+	md: { inlineSize: 10, blockSize: 10 },
+	lg: { inlineSize: 12, blockSize: 12 },
+})
+
+// the color is the user's or the data's
+const paint = stylex.create({
+	fill: (fill: string) => ({ backgroundColor: fill }),
+	ring: (ring: string) => ({ backgroundColor: "transparent", boxShadow: `inset 0 0 0 2px ${ring}` }),
+})
 
 export interface ColorDotOptions {
 	/** Any CSS color: "#7c3aed", "oklch(62% 0.2 300)", a theme variable. */
@@ -49,6 +56,8 @@ export const ColorDot = <M>(h: Html.H<M>, options: ColorDotOptions): View.Conten
 	h.span
 		.attrs({
 			...(options.label === undefined ? { "aria-hidden": "true" } : { role: "img", "aria-label": options.label }),
-			...sx(styles.dot, options.shape === "square" && styles.square, options.shape === "ring" && styles.ring, options.style),
+			...sx(
+				styles.dot, sizes[options.size ?? "sm"], options.shape === "square" && styles.square,
+				options.shape === "ring" ? paint.ring(options.color) : paint.fill(options.color), options.style,
+			),
 		})
-		.style({ "--dot-color": options.color, "--dot-size": sizes[options.size ?? "sm"] })

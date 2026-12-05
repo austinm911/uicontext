@@ -17,7 +17,7 @@ import { GridItem, ProductGrid, Section } from "../../components/Grid.ts"
 import { FocusById, TrackZoom, WatchVisible } from "../../components/mounts.ts"
 import { type ArtView, artViews, ProductImage } from "../../components/ProductArt.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
-import { galleryMarker } from "../../components/shop.stylex.ts"
+import { galleryMarker, zoomVars } from "../../components/shop.stylex.ts"
 import { VariantPicker } from "../../components/VariantPicker.ts"
 import { arrival, FREE_SHIPPING, firstInStock, money, variantFor, variantLabel, localDay } from "../../domain/Shop.ts"
 import type { Product, ProductDetail, Review } from "../../domain/Store.ts"
@@ -124,8 +124,8 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
 	zoom: {
-		position: "absolute", inset: 0, transformOrigin: "var(--zoom-x, 50%) var(--zoom-y, 50%)",
-		transform: { default: "none", "@media (hover: hover) and (pointer: fine)": { default: "none", [stylex.when.ancestor(":hover", galleryMarker)]: "scale(var(--zoom-scale, 1))" } },
+		position: "absolute", inset: 0, transformOrigin: `${zoomVars.x} ${zoomVars.y}`,
+		transform: { default: "none", "@media (hover: hover) and (pointer: fine)": { default: "none", [stylex.when.ancestor(":hover", galleryMarker)]: `scale(${zoomVars.scale})` } },
 		transitionProperty: "transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
 	zoomHint: {

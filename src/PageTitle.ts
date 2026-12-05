@@ -211,6 +211,8 @@ export const coverOf = (cover: string): { readonly gradient: CoverGradient } | {
 	return /^(https?:\/\/|\/|data:image\/)/u.test(cover) ? { src: cover } : null
 }
 
+const values = stylex.create({ maxWidth: (width: string) => ({ maxWidth: width }) })
+
 const gradients = stylex.create({
 	dusk: { backgroundImage: "linear-gradient(120deg, #f6d5c4 0%, #e8c3d8 45%, #b9c3ec 100%)" },
 	meadow: { backgroundImage: "linear-gradient(120deg, #d7ecd2 0%, #b9dcc9 50%, #a7c9d9 100%)" },
@@ -610,7 +612,7 @@ export const PageTitle = Html.component({
 		const iconPicker = h.id("icons")
 		const coverPicker = h.id("covers")
 		const linkError = h.id("cover-link-error")
-		const width = { maxWidth: `${(p.width ?? 720) + 112}px` }
+		const width = values.maxWidth(`${(p.width ?? 720) + 112}px`)
 		const icons = filterIcons(p.icons ?? pageIcons, model.iconQuery)
 		const covers = p.covers ?? coverGradients.map((g) => `gradient:${g}`)
 		return h.header.attrs({ ...sx(styles.header, stylex.defaultMarker()) }).children(
@@ -674,7 +676,7 @@ export const PageTitle = Html.component({
 										.children("Remove cover"),
 								),
 						)),
-			h.div.attrs(sx(styles.column)).style(width).children(
+			h.div.attrs(sx(styles.column, width)).children(
 				icon !== null &&
 					(cover !== null
 						? h.div.attrs(sx(styles.iconRow)).children(IconButton(h, icon, edit, iconPicker, styles.iconOnCover))

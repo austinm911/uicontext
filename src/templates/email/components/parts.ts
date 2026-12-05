@@ -62,9 +62,11 @@ export const styles = stylex.create({
 	on: { color: color.caution },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: corner.tag,
 		fontSize: font.xs, fontWeight: 500, lineHeight: 1, color: color.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-		backgroundColor: `color-mix(in srgb, var(--label) 14%, transparent)` },
+	},
+	chipTint: (label: string) => ({ backgroundColor: `color-mix(in srgb, ${label} 14%, transparent)` }),
 	chipText: { overflow: "hidden", textOverflow: "ellipsis" },
-	chipDot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0, backgroundColor: "var(--label)" },
+	chipDot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0 },
+	chipFill: (label: string) => ({ backgroundColor: label }),
 	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: -4, padding: 0, borderWidth: 0, borderRadius: corner.tag,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` } },
@@ -109,8 +111,8 @@ export const IconButton = <M>(h: Html.H<M>, options: IconButtonOptions<M>): View
 
 /** A label's chip: its color as a dot and a tint, and a remove button when `onRemove` is given. */
 export const LabelChip = <M>(h: Html.H<M>, label: Label, onRemove?: M) =>
-	h.span.attrs({ class: sx(styles.chip).class, style: `--label:${label.color}` }).children(
-		h.span.attrs({ "aria-hidden": "true", ...sx(styles.chipDot) }),
+	h.span.attrs(sx(styles.chip, styles.chipTint(label.color))).children(
+		h.span.attrs({ "aria-hidden": "true", ...sx(styles.chipDot, styles.chipFill(label.color)) }),
 		h.span.attrs(sx(styles.chipText)).children(label.name),
 		onRemove !== undefined && h.button.attrs({ type: "button", "aria-label": `Remove label ${label.name}`, ...sx(styles.chipRemove) }).on("click", onRemove).children(MailIcon(h, "close", 10)),
 	)

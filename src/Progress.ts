@@ -48,10 +48,11 @@ const styles = stylex.create({
 	},
 	// a known amount: a full-width fill slid back by what's left, so each new value eases on the GPU
 	// instead of laying out a new width; it's a change of state, not motion to follow
+	// the part still to go, which the fill slides out of the way of
+	rest: (rest: string) => ({ transform: { default: `translateX(calc(${rest} * -1))`, ":dir(rtl)": `translateX(${rest})` } }),
 	fill: {
 		insetInlineStart: 0,
 		inlineSize: "100%",
-		transform: { default: "translateX(calc(var(--progress-rest) * -1))", ":dir(rtl)": "translateX(var(--progress-rest))" },
 		transitionProperty: "transform",
 		transitionDuration: motion.slow,
 		transitionTimingFunction: motion.easeOut,
@@ -156,7 +157,7 @@ export const Progress = <M>(h: Html.H<M>, options: ProgressOptions) =>
 				progress.track(h.div).attrs(sx(styles.track, options.size !== undefined && options.size !== "md" && styles[options.size])).children(
 					progress.percentage === null
 						? progress.indicator(h.div).attrs(sx(styles.indicator, styles[options.tone ?? "accent"], styles.indeterminate))
-						: h.div.attrs({ ...sx(styles.indicator, styles.fill, styles[options.tone ?? "accent"]), style: `--progress-rest:${100 - progress.percentage}%` }),
+						: h.div.attrs({ ...sx(styles.indicator, styles.fill, styles[options.tone ?? "accent"], styles.rest(`${100 - progress.percentage}%`)) }),
 				),
 			)
 		},

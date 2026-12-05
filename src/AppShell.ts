@@ -5,7 +5,7 @@ import { Effect, Option, Queue, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Dialog, DialogBody } from "./Dialog.ts"
 import { Kbd } from "./Kbd.ts"
-import { sx } from "./Sx.ts"
+import { sx, varName } from "./Sx.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -179,8 +179,7 @@ const THEMED_SIDEBAR = 244
 const clamp = (side: "sidebar" | "panel", width: number) =>
 	Math.round(Math.min(LIMITS[side].max, Math.max(LIMITS[side].min, width)))
 
-/** The custom property behind a StyleX var: `var(--x1a2b)` → `--x1a2b`. */
-const propertyOf = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1] ?? variable
+const propertyOf = varName
 
 const keyOf = (storageKey: string) => `uicontext:shell:${storageKey}`
 const decodeKept = Schema.decodeUnknownOption(Schema.fromJsonString(Kept))

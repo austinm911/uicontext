@@ -31,8 +31,9 @@ describe("masonry", () => {
 		const html = await ssr(page((h) => Masonry(h, { label: "Photos", maxColumns: 2, items: [{ key: "a", ratio: 1 }, { key: "b", ratio: 1 }], item: (item) => h.span.children(item.key) })), {})
 		expect(html).toContain('aria-label="Photos"')
 		expect(textOf(html)).toBe("a b")
-		expect(html).toContain("--x2:calc(1 * (((100cqi - 12px) / 2) + 12px))")
-		expect(html).not.toContain("--w3")
+		// b's place two columns across, and no layout for three
+		expect(html).toContain(":calc(1 * (((100cqi - 12px) / 2) + 12px))")
+		expect(html).not.toContain("100cqi - 24px")
 	})
 })
 
@@ -70,7 +71,7 @@ describe("aspect ratio and input addons", () => {
 		const html = await ssr(page((h) => AspectImage(h, { ratio: "1", alt: "Walnut board" })), {})
 		expect(html).toContain('role="img"')
 		expect(html).toContain('aria-label="Walnut board"')
-		expect(html).toContain("aspect-ratio:1")
+		expect(html).toMatch(/style="[^"]*aspect-?ratio:1"/iu)
 	})
 
 	it("hides fixed words from screen readers and names an icon button", async () => {
