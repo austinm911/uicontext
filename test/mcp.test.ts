@@ -5,11 +5,12 @@ import { formatSetup, makeSearcher } from "../packages/mcp/src/query.ts"
 import { makeWorker } from "../packages/mcp/src/worker.ts"
 import { buildIndex } from "../scripts/mcp-index.ts"
 import { catalog } from "../scripts/catalog.ts"
+import { buildItems } from "../scripts/registry-items.ts"
 import { displaySource } from "../www/src/exampleText.ts"
 import { searchCases } from "./mcp-search-cases.ts"
 
 const index = buildIndex()
-const registry = JSON.parse(readFileSync("registry.json", "utf8")) as { readonly items: ReadonlyArray<{ readonly name: string }> }
+const registry = { items: buildItems() }
 const names = new Set(index.pieces.map((piece) => piece.name))
 
 describe("the MCP index", () => {
