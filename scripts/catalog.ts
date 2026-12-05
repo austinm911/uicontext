@@ -58,6 +58,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	Primitives: {
 		button: ["Button", "A button and a matching link in default, outline, ghost and destructive styles.", "registry/button.ts"],
 		"button-family": ["Toggle", "Buttons in every tone and emphasis, and a toggle that stays pressed.", "src/Button.ts"],
+		"toggle-group": ["Toggle Group", "Buttons that stay pressed and share one value: text styles, or the columns a report shows.", "src/ToggleGroup.ts"],
 		"form-controls": ["Input", "Text inputs, selects and textareas in a labeled field with a hint and an error.", "src/FormControls.ts"],
 		status: ["Status", "Status badges, tags and inline notices for runs and records.", "src/kit/Status.ts"],
 		glyph: ["Glyphs", "Small marks for status, priority, color and people.", "src/Glyph.ts"],
@@ -104,16 +105,20 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	Overlays: {
 		dialog: ["Dialog", "A modal window with a title, a description and actions.", "src/Dialog.ts"],
 		menu: ["Menu", "A dropdown menu of actions, checkbox and radio items, shortcuts and submenus.", "src/Menu.ts"],
+		"context-menu": ["Context Menu", "The menu a right click or a long press opens over rows, files and cards, with the same items as Menu.", "src/ContextMenu.ts", "src/Menu.ts"],
 		sheet: ["Sheet", "A panel that slides over the page from a side or the bottom.", "src/Sheet.ts"],
 		toast: ["Toast", "Short notifications with an optional action like Undo.", "src/Toast.ts"],
 		popover: ["Popover", "Content that opens beside its trigger and closes when you click away.", "src/Popover.ts"],
+		"hover-card": ["Hover Card", "A preview of what a link leads to, on hover or focus: a person behind a mention, an issue behind its key.", "src/HoverCard.ts"],
 		picker: ["Combobox", "Pick one option from a list you can filter by typing.", "src/Picker.ts"],
+		"multi-select": ["Multi-Select", "Pick several from a known list, shown as chips: assignees, teams, regions, with a limit.", "src/MultiSelect.ts"],
 		"command-menu": ["Command Menu", "Search pages and run commands from the keyboard with ⌘K.", "src/kit/CommandMenu.ts"],
 	},
 	Navigation: {
 		"app-shell": ["App Shell", "The frame of an app: a rail, a sidebar, tabs, the page, a side panel and a status bar, each optional, on any screen size.", "src/kit/AppShell.ts"],
 		"tab-strip": ["Tab Strip", "Document tabs over the page: open, close, drag to reorder, and every tab one press away when they overflow.", "src/kit/TabStrip.ts"],
 		nav: ["Sidebar", "A navigation tree of workspaces, teams and pages.", "src/kit/Nav.ts"],
+		"tree-view": ["Tree View", "Nested rows you open and close, such as files and folders, with the keys of a tree and children that load when opened.", "src/TreeView.ts"],
 		"page-header": ["Page Header", "A page's title, description, breadcrumb and actions.", "src/PageHeader.ts"],
 		tabs: ["Tabs", "Switch between panels, or between views of the same data.", "src/kit/Tabs.ts"],
 		"route-nav": ["Route Tabs", "A row of links between the pages of one section.", "src/kit/RouteNav.ts"],
@@ -127,6 +132,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 	Records: {
 		table: ["Data Grid", "A spreadsheet-like grid for editing records, with typed columns, sorting and grouping.", "src/kit/Table.ts"],
 		"data-table": ["Table", "A simple read-only table with a caption, row headers and an empty state.", "src/DataTable.ts"],
+		"description-list": ["Description List", "A record's facts as label and value pairs, in rows or columns, with Copy for ids.", "src/DescriptionList.ts"],
 		list: ["List", "Rows of records, grouped and sorted, that you edit in place.", "src/kit/List.ts"],
 		board: ["Board", "Records as cards in columns that you drag between.", "src/kit/Board.ts"],
 		calendar: ["Calendar", "Records with dates, laid out on a month.", "src/kit/Calendar.ts"],
