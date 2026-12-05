@@ -9,7 +9,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 
 import { sx } from "../../../../Sx.ts"
 import { font, space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { appOf, apps, type Connection } from "../../domain/Apps.ts"
 import { ConnectionsTag, WorkflowsTag } from "../../domain/Workflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"

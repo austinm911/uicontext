@@ -9,13 +9,14 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { pathOf } from "../../domain/Brain.ts"
 import { type InboxItem, nameOf } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/inbox`: what's waiting on you. Pages you own whose verification has run out or runs out within
 // two weeks come first, as reminders to check them and verify again; then the places people
@@ -41,7 +42,7 @@ const styles = stylex.create({
 	warn: { color: color.warning, fontWeight: 500 },
 })
 
-const day = (iso: string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(Date.parse(iso))
+const day = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric" })
 
 export const InboxPageNoDeps = Html.component({
 	name: "InboxPage",

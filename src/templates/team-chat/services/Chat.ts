@@ -17,6 +17,8 @@ import {
 } from "../domain/Chat.ts"
 import type { CanvasDoc, ChannelListDoc, ListItem } from "../domain/ChannelTools.ts"
 import * as seed from "./seed.ts"
+import { formatNumber } from "../../../domain/Format.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // Every read and write the team chat makes goes through this service: the workspace's conversations,
 // their messages and threads, read state, the reader's status and settings, calls, search and
@@ -467,7 +469,7 @@ const make = (initial: State, persist: boolean) => {
 			points: points.length > 0 ? points : [{ heading: "Quiet", text: "Nothing was decided or asked. It's mostly chat.", cites: [] }],
 		}
 	}
-	const counted = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+	const counted = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
 	const scopeOf = (items: ReadonlyArray<Found>, unread: boolean) =>
 		`${counted(items.length, unread ? "unread message" : "message", unread ? "unread messages" : "messages")} from ${counted(new Set(items.map((x) => x.m.actor.id)).size, "person", "people")}`
 	const recapOfConversation = (c: Conversation): Recap => {
@@ -512,7 +514,7 @@ const make = (initial: State, persist: boolean) => {
 			when.setHours(9, 0, 0, 0)
 			const iso = when.toISOString()
 			return {
-				body: `I'll remind you about this tomorrow at ${when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. It's in Saved.`,
+				body: `I'll remind you about this tomorrow at ${formatTime(when, { locale: "en-US" }, { hour: "numeric", minute: "2-digit" })}. It's in Saved.`,
 				change: (s) => ({ ...s, saved: [...s.saved.filter((x) => x !== target), target], reminders: { ...s.reminders, [target]: iso }, done: s.done.filter((x) => x !== target) }),
 			}
 		}
@@ -675,7 +677,7 @@ const make = (initial: State, persist: boolean) => {
 					const href = parent === undefined ? `/c/${c.id}` : `/c/${c.id}/t/${parent}`
 					if (hit) {
 						results.push({ at: Date.parse(m.at), id: `message:${m.id}`, title: `${m.actor.name} in ${label(c)}`, snippet: m.body || m.card?.title || "", source: "Messages",
-							meta: new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }), href })
+							meta: formatTime(m.at, { locale: "en-US" }, { month: "short", day: "numeric" }), href })
 					}
 					for (const f of m.attachments ?? []) {
 						if (q === "" ? scoped : f.name.toLowerCase().includes(q) || hit) {

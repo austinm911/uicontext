@@ -7,7 +7,7 @@ import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CrmTag, me, Stage } from "./domain/Crm.ts"
 import { localDate } from "./components/format.ts"
@@ -148,7 +148,7 @@ export const CrmNoDeps = Html.component({
 		const today = localDate(now)
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const first = views[0]?.id
-		const link = (id: string, label: string, target: CrmRoute, icon: Parameters<typeof TemplateFrame>[1]["sections"][number]["items"][number]["icon"], n?: number) =>
+		const link = (id: string, label: string, target: CrmRoute, icon: Parameters<typeof AppFrame>[1]["sections"][number]["items"][number]["icon"], n?: number) =>
 			({ id, label, href: CrmRoute.print(target), icon, count: n })
 		const home = CrmRoute.print(CrmRoute.Pipeline())
 		const main = CrmRoute.match(route, {
@@ -178,7 +178,7 @@ export const CrmNoDeps = Html.component({
 				const [kind, deal, stage] = toast.id.split(":")
 				return kind === "moved" && deal !== undefined && Schema.is(Stage)(stage) ? { label: "Undo", message: CrmMessage.UndidMove({ deal, stage }) } : undefined
 			},
-			children: [TemplateFrame(h, {
+			children: [AppFrame(h, {
 				app: { name: "Ridgeline", mark: "R", href: home },
 				agentId: "crm-shell",
 				account: h.props.account ?? { name: me.name, meta: me.title },

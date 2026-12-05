@@ -17,7 +17,7 @@ import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../kit/AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, entryDomId } from "../../components/Conversation.ts"
 import { MemoryPanel } from "../../components/MemoryPanel.ts"
@@ -406,7 +406,7 @@ export const BotPageNoDeps = Html.component({
 		const others = bots.filter((b) => b.id !== bot.id)
 		const showPanel = model.wide && (model.panelOpen || panel._tag !== "Profile")
 		const sheetOpen = !model.wide && (model.sheetOpen || panel._tag !== "Profile")
-		const icon = (name: Parameters<typeof TemplateIcon>[1]) => TemplateIcon(h, name, 18)
+		const icon = (name: Parameters<typeof FrameIcon>[1]) => FrameIcon(h, name, 18)
 		const report = h.props.report === undefined ? undefined : reports.find((r) => r.id === h.props.report)
 		const about = model.about === null ? undefined : reports.find((r) => r.id === model.about)
 		const caption = bot.paused ? "Paused" : bot.activity !== undefined ? `${bot.activity}…` : running ? "Thinking…" : bot.role
@@ -523,10 +523,10 @@ export const BotPageNoDeps = Html.component({
 							h.button.attrs({ type: "button", disabled: pendingOf(model.change) !== null ? "" : undefined, ...sx(styles.resume) }).on("click", BotPageMessage.ClickedResume()).children(`Resume ${bot.name}`),
 						),
 						about !== undefined && h.div.attrs(sx(styles.about)).children(
-							TemplateIcon(h, "chat", 14),
+							FrameIcon(h, "chat", 14),
 							h.span.attrs(sx(styles.aboutText)).children("Following up on ", h.span.attrs(sx(styles.aboutTitle)).children(about.title)),
 							h.button.attrs({ type: "button", "aria-label": "Stop following up", title: "Stop following up", ...sx(styles.iconButton) })
-								.on("click", BotPageMessage.ClickedCancelFollowUp()).children(TemplateIcon(h, "close", 14)),
+								.on("click", BotPageMessage.ClickedCancelFollowUp()).children(FrameIcon(h, "close", 14)),
 						),
 						Composer(h, {
 							key: bot.id,
@@ -553,7 +553,7 @@ export const BotPageNoDeps = Html.component({
 							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }),
 						h.h2.attrs(sx(styles.panelTitle)).children(panelTitle),
 						h.button.attrs({ type: "button", "aria-label": "Hide panel", title: "Hide panel", ...sx(styles.iconButton) })
-							.on("click", BotPageMessage.ClickedClosePanel()).children(TemplateIcon(h, "close", 16)),
+							.on("click", BotPageMessage.ClickedClosePanel()).children(FrameIcon(h, "close", 16)),
 					),
 					h.div.attrs(sx(styles.panelBody)).children(panelView("panel")),
 				),

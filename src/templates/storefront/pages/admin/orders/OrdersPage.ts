@@ -9,7 +9,7 @@ import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Pagination } from "../../../../../Pagination.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../kit/AppFrame.ts"
 import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, moneyExact } from "../../../domain/Shop.ts"
@@ -17,6 +17,7 @@ import type { Order } from "../../../domain/Store.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
 import { adminOrderHref, type OrdersRoute, StoreRoute } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
+import { formatNumber } from "../../../../../domain/Format.ts"
 
 // `/admin/orders`: every order, newest first, in tabs by where it stands (unfulfilled first in the
 // sidebar, since that's the day's work). Search finds an order by number, name or email. The tab,
@@ -99,7 +100,7 @@ export const OrdersPageNoDeps = Html.component({
 				h.nav.attrs({ "aria-label": "Order status", ...sx(styles.tabs) }).children(tabs.map((t) => {
 					const n = searched.filter((o) => inTab(o, t.id)).length
 					return h.a.key(t.label).attrs({ href: tabHref(t.id), "aria-current": t.id === status ? "page" : undefined, ...sx(styles.tab, t.id === status && styles.tabOn) })
-						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(n.toLocaleString("en-US")))
+						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(formatNumber(n, "en-US")))
 				})),
 				loading
 					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading orders", shape: "text", count: 10 }))

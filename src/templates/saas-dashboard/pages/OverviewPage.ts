@@ -18,7 +18,7 @@ import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { frame, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../kit/AppFrame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
 import { atRisk, type Customer, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
@@ -284,7 +284,7 @@ export const OverviewPageNoDeps = Html.component({
 				),
 				!loading && (failed.length > 0
 					? h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon) }).children(TemplateIcon(h, "flag", 18)),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon) }).children(FrameIcon(h, "flag", 18)),
 						h.div.attrs(sx(styles.calloutText)).children(
 							h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children(`${count(failed.length, "payment")} failed · ${money(atStake)} a month at stake`),
 							h.p.attrs(sx(styles.calloutHint)).children(failed.map((f) => f.name).join(", "), ". Cards are retried on their own in 3 days, or now."),
@@ -293,7 +293,7 @@ export const OverviewPageNoDeps = Html.component({
 							.on("click", OverviewPageMessage.ClickedRetryAll()).children(model.retrying ? "Retrying…" : failed.length === 1 ? "Retry payment" : "Retry all"),
 					)
 					: h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout, styles.calloutCalm) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon, styles.calloutIconCalm) }).children(TemplateIcon(h, "check", 18)),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon, styles.calloutIconCalm) }).children(FrameIcon(h, "check", 18)),
 						h.div.attrs(sx(styles.calloutText)).children(
 							h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children("Every payment went through"),
 							h.p.attrs(sx(styles.calloutHint)).children("Failed charges show here, with a way to retry them."),

@@ -16,7 +16,7 @@ import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { BookingTag, EventTypeRecord, me } from "../../domain/Scheduling.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
@@ -179,7 +179,7 @@ export const EventTypesPageNoDeps = Html.component({
 		const mine = types.filter((t) => t.host === me)
 		const team = types.filter((t) => t.host !== me)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Booking pages" }], actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children(TemplateIcon(h, "plus"), "New page")] }),
+			PageBar(h, { trail: [{ label: "Booking pages" }], actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children(FrameIcon(h, "plus"), "New page")] }),
 			h.div.attrs(sx(styles.body)).children(
 				!AsyncResult.isSuccess(result)
 					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")

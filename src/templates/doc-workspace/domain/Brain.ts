@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { type Block, plainText } from "../../../kit/Blocks.ts"
 import { ancestorsOf, type TreePage } from "../../../kit/PageTree.ts"
 import { nameOf, type Page, type PageInfo, type Teamspace } from "./Doc.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // How the workspace finds things: search over titles and blocks with filters, and answers to a
 // question written from the pages themselves, each claim citing the block it came from. Plain data
@@ -297,7 +298,7 @@ const citer = (corpus: Corpus) => {
 	return { sources, cite }
 }
 
-const shortDate = (iso: string) => new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(iso))
+const shortDate = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 
 const followUpsFor = (corpus: Corpus, question: string, pages: ReadonlyArray<string>) => {
 	// a suggestion whose words were all in the question asks it again

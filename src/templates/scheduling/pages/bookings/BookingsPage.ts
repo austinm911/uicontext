@@ -10,12 +10,13 @@ import { EmptyState } from "../../../../kit/States.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { type Booking, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { cancelHref, rescheduleHref, SchedulingRoute } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/bookings`: what people booked on your pages, soonest first, then past and cancelled ones. Each
 // says who, which page, when in your zone and theirs, and links to move or cancel it.
@@ -58,14 +59,14 @@ export const BookingsPageNoDeps = Html.component({
 		const now = millis(h.props.now)
 		const upcoming = all.filter((b) => b.status === "confirmed" && millis(b.end) >= now).sort((a, b) => millis(a.start) - millis(b.start))
 		const rest = all.filter((b) => !upcoming.includes(b)).sort((a, b) => millis(b.start) - millis(a.start))
-		const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone })
-		const time = (zone: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const day = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone })
+		const time = (zone: string) => ((value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone }))
 		const row = (b: Booking) => {
 			const type = types.find((t) => t.id === b.type)
-			const theirs = b.timeZone === timeZone ? null : `${time(b.timeZone).format(millis(b.start))} for them (${zoneCity(b.timeZone).city})`
+			const theirs = b.timeZone === timeZone ? null : `${time(b.timeZone)(millis(b.start))} for them (${zoneCity(b.timeZone).city})`
 			const live = b.status === "confirmed" && millis(b.end) >= now
 			return h.li.key(b.id).attrs(sx(styles.row, !live && styles.past)).children(
-				h.div.attrs(sx(styles.when)).children(h.span.attrs(sx(styles.whenDay)).children(day.format(millis(b.start))), h.span.attrs(sx(styles.whenTime)).children(time(timeZone).formatRange(millis(b.start), millis(b.end)))),
+				h.div.attrs(sx(styles.when)).children(h.span.attrs(sx(styles.whenDay)).children(day(millis(b.start))), h.span.attrs(sx(styles.whenTime)).children(time(timeZone).formatRange(millis(b.start), millis(b.end)))),
 				h.div.attrs(sx(styles.who)).children(
 					h.span.attrs(sx(styles.name)).children(b.details.name),
 					h.span.attrs(sx(styles.meta)).children([type?.title ?? "Booking", b.details.email, theirs].filter((x) => x !== null).join(" · ")),

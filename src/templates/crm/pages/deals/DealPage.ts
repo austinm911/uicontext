@@ -15,10 +15,10 @@ import { EmptyState } from "../../../../kit/States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { due, localDate } from "../../components/format.ts"
 import { PeopleRows, Section, TaskRows } from "../../components/Related.ts"
-import { LogTouch, Timeline } from "../../components/Timeline.ts"
+import { History, LogTouch } from "../../components/History.ts"
 import { type Company, type CrmNotFound, type CrmRefused, CrmTag, type DealDetail, dealFields, dealItem, isOpen, NewTouch, type Stage, stages, team } from "../../domain/Crm.ts"
 import { GetDeal } from "../../queries/GetDeal.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
@@ -331,7 +331,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 					props: { deal: deal.id, company: deal.company, people: deal.contacts, error: model.logError, busy: model.logBusy },
 					onEmit: { RequestedSubmit: ({ touch }) => DealPageMessage.SubmittedLog({ touch }) },
 				}),
-				Timeline(h, { key: "timeline", props: { label: `History of ${deal.name}`, touches, now, names } }),
+				History(h, { key: "history", props: { label: `History of ${deal.name}`, touches, now, names } }),
 			] }),
 		},
 		onEmit: { RequestedOpen: () => undefined, RequestedEdit: (e) => DealPageMessage.RequestedEdit(e), RequestedAction: () => undefined },

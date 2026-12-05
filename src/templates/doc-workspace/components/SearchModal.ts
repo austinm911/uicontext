@@ -11,7 +11,7 @@ import { Menu, type MenuEntry } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { meaningful, noFilters, pathOf, SearchFilters, type SearchHit } from "../domain/Brain.ts"
 import { nameOf, people } from "../domain/Doc.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
@@ -236,7 +236,7 @@ export const SearchModalNoDeps = Html.component({
 			style: styles.dialog,
 			children: [
 				h.div.attrs(sx(styles.top)).children(
-					h.span.attrs(sx(styles.glass)).children(TemplateIcon(h, "search", 18)),
+					h.span.attrs(sx(styles.glass)).children(FrameIcon(h, "search", 18)),
 					h.input.ref(Field).attrs({
 						type: "search", "aria-label": "Search pages", placeholder: "Search or ask a question…", autocomplete: "off", spellcheck: "false",
 						role: "combobox", "aria-expanded": "true", "aria-controls": "search-rows", "aria-activedescendant": rows.length === 0 ? undefined : optionId(active),
@@ -263,7 +263,7 @@ export const SearchModalNoDeps = Html.component({
 				h.div.attrs({ id: "search-rows", role: "listbox", "aria-label": "Results", ...sx(styles.list) }).children(
 					query !== "" && h.ul.attrs({ role: "presentation", ...sx(styles.options) }).children(
 						h.li.key("ask").attrs({ ...rowAttrs(0) }).on("click", SearchModalMessage.ClickedAsk()).on("pointermove", SearchModalMessage.HoveredRow({ index: 0 })).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.ask) }).children(TemplateIcon(h, "spark", 16)),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.ask) }).children(FrameIcon(h, "spark", 16)),
 							h.span.attrs(sx(styles.askTitle)).children("Ask AI ", h.span.attrs(sx(styles.askQuery)).children(`“${query}”`)),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.enter, styles.enterOn) }).children(Kbd(h, "shift+enter")),
 							previewText !== null && preview !== null && h.span.attrs(sx(styles.answer)).children(

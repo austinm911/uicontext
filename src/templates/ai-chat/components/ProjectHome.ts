@@ -9,13 +9,14 @@ import { EmptyState } from "../../../kit/States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { ProjectsTag } from "../domain/Chat.ts"
 import { GetProject } from "../queries/GetProject.ts"
 import { ListChats } from "../queries/ListChats.ts"
 import { chatHref, homeHref } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { chatType } from "./typography.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // A project's home, where a new chat in it starts: its name and what it's for, the composer (the
 // chat page's, passed in), the chats already in it, and its knowledge: the files and instructions
@@ -148,7 +149,7 @@ export const ProjectHomeNoDeps = Html.component({
 			.toSorted((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
 		return h.div.attrs(sx(styles.home)).children(
 			h.div.attrs(sx(styles.main)).children(
-				h.h1.attrs(sx(styles.title, chatType.serif)).children(h.span.attrs(sx(styles.mark)).children(TemplateIcon(h, "folder", 26)), project.name),
+				h.h1.attrs(sx(styles.title, chatType.serif)).children(h.span.attrs(sx(styles.mark)).children(FrameIcon(h, "folder", 26)), project.name),
 				project.description !== "" && h.p.attrs(sx(styles.description)).children(project.description),
 				model.notice !== null && h.p.attrs({ role: "alert", ...sx(styles.notice) }).children(
 					model.notice,
@@ -156,13 +157,13 @@ export const ProjectHomeNoDeps = Html.component({
 				),
 				h.slots.composer,
 				h.section.attrs({ "aria-label": "Chats in this project" }).children(
-					h.h2.attrs(sx(styles.sectionTitle)).children(chats.length === 0 ? "Chats" : `Chats · ${chats.length.toLocaleString()}`),
+					h.h2.attrs(sx(styles.sectionTitle)).children(chats.length === 0 ? "Chats" : `Chats · ${formatNumber(chats.length)}`),
 					chats.length === 0
 						? h.p.attrs(sx(styles.empty)).children("No chats here yet. Start one above; it stays in this project and reads its knowledge.")
 						: h.ul.attrs(sx(styles.list)).children(
 							...chats.map((c) => h.li.key(c.id).children(
 								h.a.attrs({ href: chatHref(c.id), ...sx(styles.chat) }).children(
-									TemplateIcon(h, "chat", 15),
+									FrameIcon(h, "chat", 15),
 									h.span.attrs(sx(styles.chatTitle)).children(c.title),
 									h.span.attrs(sx(styles.chatAge)).children(formatAge(c.updatedAt, h.props.now)),
 								),

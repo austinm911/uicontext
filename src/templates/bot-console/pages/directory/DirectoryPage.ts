@@ -6,7 +6,7 @@ import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../kit/AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newGroupHref, newHref } from "../../routes.ts"
 import { tint } from "../../components/tint.ts"
@@ -75,7 +75,7 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 		h.header.attrs(sx(styles.head)).children(
 			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
 			h.h1.attrs({ id: "directory-title", ...sx(styles.title) }).children("All bots"),
-			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(TemplateIcon(h, "plus", 14), "New bot"),
+			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.ul.attrs({ "aria-label": "Bots", ...sx(styles.grid) }).children(
 			bots.map((bot) => {
@@ -90,7 +90,7 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 					h.div.attrs(sx(styles.top)).children(
 						PersonaAvatar(h, { persona: bot.persona, size: "lg", state: bot.paused ? "idle" : bot.state }),
 						h.div.attrs(sx(styles.names)).children(
-							h.h2.attrs(sx(styles.name)).children(bot.name, bot.primary && h.span.attrs({ title: "Primary bot", ...sx(styles.star) }).children(TemplateIcon(h, "star", 14))),
+							h.h2.attrs(sx(styles.name)).children(bot.name, bot.primary && h.span.attrs({ title: "Primary bot", ...sx(styles.star) }).children(FrameIcon(h, "star", 14))),
 							h.span.attrs(sx(styles.role)).children(bot.primary ? `${bot.role} · Primary` : bot.role),
 						),
 					),
@@ -103,12 +103,12 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 				))
 			}),
 			h.li.key("new").children(h.a.attrs({ href: newHref, ...sx(styles.card, styles.add) }).children(
-				h.span.attrs(sx(styles.addIcon)).children(TemplateIcon(h, "plus", 18)),
+				h.span.attrs(sx(styles.addIcon)).children(FrameIcon(h, "plus", 18)),
 				h.span.attrs(sx(styles.addTitle)).children("New bot"),
 				h.span.attrs(sx(styles.addHint)).children("Describe it in a sentence: what it does, when, and where."),
 			)),
 			h.li.key("group").children(h.a.attrs({ href: newGroupHref, ...sx(styles.card, styles.add) }).children(
-				h.span.attrs(sx(styles.addIcon)).children(TemplateIcon(h, "people", 18)),
+				h.span.attrs(sx(styles.addIcon)).children(FrameIcon(h, "people", 18)),
 				h.span.attrs(sx(styles.addTitle)).children("New group"),
 				h.span.attrs(sx(styles.addHint)).children("Talk to several bots at once. Mention one to bring it in."),
 			)),

@@ -10,7 +10,7 @@ import { Thinking } from "../../../kit/Stream.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
 import { scheduledHref } from "../routes.ts"
 
@@ -118,7 +118,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 				}))
 			case "Scheduled":
 				return item(entry.id).children(h.a.attrs({ href: scheduledHref, ...sx(styles.event) }).children(
-					h.span.attrs(sx(styles.eventIcon)).children(TemplateIcon(h, "clock", 16)),
+					h.span.attrs(sx(styles.eventIcon)).children(FrameIcon(h, "clock", 16)),
 					h.span.attrs(sx(styles.eventText)).children("Created scheduled task: ", h.span.attrs(sx(styles.eventTitle)).children(entry.title)),
 					h.span.attrs(sx(styles.eventWhen)).children(entry.sentence),
 				))

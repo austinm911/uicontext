@@ -47,6 +47,7 @@ import {
 } from "./seed.ts"
 import { worstCollections, worstPages, worstSharing, worstTeamspaces, worstThreads, worstTrash } from "./worst.ts"
 import { sampleClock } from "../../shared/clock.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // Every read and write the company brain makes goes through this service. Queries and Commands
 // capture it; no page or component names it. To use your backend, implement `Docs` (over HTTP, a
@@ -444,7 +445,7 @@ export class Docs extends Context.Service<Docs, {
 				const found = versionsOf(s, yield* find(s, page)).find((v) => v.id === version)
 				if (found === undefined) return
 				yield* edit(page, (p) => ({ ...p, title: found.title, blocks: found.blocks }))
-				const label = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(Date.parse(found.at))
+				const label = formatTime(Date.parse(found.at), { locale: "en" }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 				yield* snapshot(page, `Restored from ${label}`)
 			})),
 			analytics: (page) => roundTrip(Effect.gen(function* () {

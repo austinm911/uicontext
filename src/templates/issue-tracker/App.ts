@@ -13,7 +13,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame, TemplateIcon, type TemplateIconName } from "../shared/Frame.ts"
+import { frame, AppFrame, FrameIcon, type FrameIconName } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
@@ -270,7 +270,7 @@ export const IssueTrackerNoDeps = Html.component({
 				default: return undefined
 			}
 		})()
-		const icon = (saved: SavedView): TemplateIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
+		const icon = (saved: SavedView): FrameIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
 		const onCreate = { RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }), RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts() }
 		const list = (scope: IssueScope, view: string | null) =>
 			IssuesPage(h, { key: "issues", props: { scope, view, now, fresh: model.fresh }, onEmit: onCreate })
@@ -309,7 +309,7 @@ export const IssueTrackerNoDeps = Html.component({
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: undefined,
 			children: [
-				TemplateFrame(h, {
+				AppFrame(h, {
 					app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
 					agentId: "issue-tracker-shell",
 					sidebarId: SIDEBAR,
@@ -318,7 +318,7 @@ export const IssueTrackerNoDeps = Html.component({
 					sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })
 						.attrs({ "aria-keyshortcuts": "C" })
 						.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
-						.children(TemplateIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
+						.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
 					sections: [
 						{ items: [
 							{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },

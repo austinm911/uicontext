@@ -11,7 +11,7 @@ import { Persona, PersonaAvatar, personaColors, personaShapes } from "../../../.
 import { scheduleSentence } from "../../../../kit/ScheduledTasks.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../kit/AppFrame.ts"
 import { BotDraft, connections, draftFrom, parseSchedule, tools } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
@@ -230,7 +230,7 @@ export const NewBotPageNoDeps = Html.component({
 						.on("input", ({ value }) => NewBotPageMessage.ChangedSentence({ sentence: value }))
 						.on("keydown", ({ key, meta, ctrl }) => (key === "Enter" && (meta || ctrl) ? NewBotPageMessage.SubmittedSentence() : undefined)),
 					h.div.attrs(sx(styles.actions)).children(
-						h.button.attrs({ type: "submit", disabled: model.sentence.trim() === "" ? "" : undefined, ...sx(styles.button, styles.primary) }).children(TemplateIcon(h, "spark", 14), "Draft the bot"),
+						h.button.attrs({ type: "submit", disabled: model.sentence.trim() === "" ? "" : undefined, ...sx(styles.button, styles.primary) }).children(FrameIcon(h, "spark", 14), "Draft the bot"),
 					),
 				),
 			),
@@ -252,7 +252,7 @@ export const NewBotPageNoDeps = Html.component({
 			h.div.key("card").attrs(sx(styles.card)).children(
 				h.button.attrs({ type: "button", "aria-label": "Try another face", title: "Try another face", ...sx(styles.face) }).on("click", NewBotPageMessage.ClickedNextFace()).children(
 					PersonaAvatar(h, { persona: model.persona, size: "lg" }),
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.faceBadge) }).children(TemplateIcon(h, "spark", 12)),
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.faceBadge) }).children(FrameIcon(h, "spark", 12)),
 				),
 				h.div.attrs(sx(styles.cardText)).children(
 					h.span.attrs(sx(styles.cardName)).children(model.name.trim() === "" ? "Unnamed bot" : model.name),
@@ -272,7 +272,7 @@ export const NewBotPageNoDeps = Html.component({
 					Input(h, { invalid: schedule._tag === "Unread" }).attrs({ ...attrs, autocomplete: "off", placeholder: "Every weekday at 9 AM" }).value(model.schedule)
 						.on("input", ({ value }) => NewBotPageMessage.ChangedSchedule({ schedule: value }))),
 				h.p.attrs({ "aria-live": "polite", ...sx(styles.parsed, schedule._tag === "Unread" && styles.unparsed, schedule._tag === "None" && styles.none) }).children(
-					schedule._tag === "Read" ? [TemplateIcon(h, "clock", 14), scheduleSentence(schedule.schedule)]
+					schedule._tag === "Read" ? [FrameIcon(h, "clock", 14), scheduleSentence(schedule.schedule)]
 						: schedule._tag === "Unread" ? "Add a time, like \"at 9 AM\" or \"each morning\"."
 						: "Runs when you message it.",
 				),

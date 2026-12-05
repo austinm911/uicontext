@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { sx } from "../../../../Sx.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { CustomerCard } from "../../components/CustomerCard.ts"
 import { company } from "../../domain/Dashboard.ts"
 import { DashboardRoute } from "../../routes.ts"

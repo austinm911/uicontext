@@ -8,7 +8,7 @@ import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, type FrameLink, TemplateFrame } from "../shared/Frame.ts"
+import { frame, type FrameLink, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { RestoreTickets, UnmergeTicket, undoOf, unmergeOf } from "./components/commands.ts"
 import { inView, me, QueueView, queueViews, Status, statuses } from "./domain/Helpdesk.ts"
@@ -205,7 +205,7 @@ export const HelpdeskNoDeps = Html.component({
 				return merged === undefined ? undefined : { label: "Undo", message: HelpdeskMessage.UndidMerge({ from: merged }) }
 			},
 			children: [
-				TemplateFrame(h, {
+				AppFrame(h, {
 					app: { name: "Fernhill Support", mark: "F", href: home },
 					agentId: "helpdesk-shell",
 					account: h.props.account ?? { name: me.name, meta: "Support lead" },

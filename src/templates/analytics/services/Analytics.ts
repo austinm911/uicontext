@@ -19,6 +19,7 @@ import {
 	type Workspace,
 } from "../domain/Analytics.ts"
 import { eventOf, eventsOf, funnelsOf, overviewOf, userDetailOf, usersOf } from "./generate.ts"
+import { formatTime, isoDay } from "../../../domain/Time.ts"
 
 // Every report and setting the app reads goes through this service. Queries and Commands capture
 // it; no page names it. To use your warehouse, implement `Analytics` over your query API and point
@@ -57,7 +58,7 @@ export class Analytics extends Context.Service<Analytics, {
 		const time = yield* sampleTime
 		const fixture = wantsFixture() ?? (yield* Effect.service(AnalyticsFixture))
 		// the reader's today, not UTC's, so a report ending today ends where they are
-		const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(yield* sampleClock))
+		const today = isoDay(yield* sampleClock, timeZone)
 		const live = fixture !== "empty"
 		const scale = fixture === "worst" ? 1800 : 1
 		// users are written against the sample's today and moved like every sample time; none is later than now

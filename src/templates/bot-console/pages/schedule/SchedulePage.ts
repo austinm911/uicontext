@@ -10,7 +10,7 @@ import { nextRun } from "../../../../kit/ScheduledTasks.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../kit/AppFrame.ts"
 import { fill } from "../../components/tint.ts"
 import { Bot, nextRunOf, Routine, routineLine, type Run, timeZone } from "../../domain/Bot.ts"
 import { reportHref, routineHref } from "../../routes.ts"
@@ -176,7 +176,7 @@ export const SchedulePageNoDeps = Html.component({
 		const chip = (slot: Slot) => {
 			const run = slot.run
 			if (run === undefined) return h.span.attrs(sx(styles.chip, styles.next)).children(relativeTime(slot.at, now, format))
-			if (run.status === "succeeded") return h.span.attrs(sx(styles.chip, styles.done)).children(TemplateIcon(h, "check", 12), "Done")
+			if (run.status === "succeeded") return h.span.attrs(sx(styles.chip, styles.done)).children(FrameIcon(h, "check", 12), "Done")
 			if (run.status === "failed") return h.span.attrs(sx(styles.chip, styles.failed)).children("Failed")
 			if (run.status === "running") return h.span.attrs(sx(styles.chip, styles.running)).children("Running")
 			return h.span.attrs(sx(styles.chip, styles.next)).children(run.status === "skipped" ? "Skipped" : "Stopped")
@@ -241,7 +241,7 @@ export const SchedulePageNoDeps = Html.component({
 								h.span.attrs(sx(styles.nextAt)).children(next === undefined ? "Off" : `Next ${relativeTime(next, now, format)}`),
 								h.span.attrs(sx(styles.controls)).children(
 									h.button.attrs({ type: "button", disabled: busy || bot.paused || r.instruction.trim() === "" ? "" : undefined, "aria-label": `Run ${r.name} now`, ...sx(styles.run) })
-										.on("click", SchedulePageMessage.ClickedRunNow({ routine: r.id })).children(TemplateIcon(h, "flow", 12), busy && r.runs[0]?.status === "running" ? "Running" : "Run now"),
+										.on("click", SchedulePageMessage.ClickedRunNow({ routine: r.id })).children(FrameIcon(h, "flow", 12), busy && r.runs[0]?.status === "running" ? "Running" : "Run now"),
 									Switch(h, { key: `switch-${r.id}`, checked: r.active, size: "sm", ariaLabel: `${r.name} on`, disabled: model.busy.includes(r.id), onToggle: (active) => SchedulePageMessage.ToggledRoutine({ routine: r.id, active }) }),
 								),
 								refusal !== undefined && refusal !== "" && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),

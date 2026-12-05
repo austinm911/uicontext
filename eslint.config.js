@@ -241,6 +241,27 @@ const shapeRoles = {
 	},
 }
 
+// Apps format numbers, money, dates and lists through src/domain/Format.ts and Time.ts, so a count
+// or a date reads the same in every app and the formatters are made once.
+const noIntl = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const message = "Format through src/domain/Format.ts or Time.ts (formatNumber, formatMoney, formatTime, isoDay…), not Intl or toLocale*String."
+		const isIntl = (callee) => callee.type === "MemberExpression" && callee.object.type === "Identifier" && callee.object.name === "Intl"
+		return {
+			NewExpression(node) {
+				if (isIntl(node.callee)) context.report({ node, message })
+			},
+			CallExpression(node) {
+				const { callee } = node
+				if (isIntl(callee) || (callee.type === "MemberExpression" && callee.property.type === "Identifier" && /^toLocale(Date|Time)?String$/u.test(callee.property.name))) {
+					context.report({ node, message })
+				}
+			},
+		}
+	},
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -280,6 +301,11 @@ export default [
 		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts"],
 		plugins: { roles: { rules: { shape: shapeRoles } } },
 		rules: { "roles/shape": "error" },
+	},
+	{
+		files: ["src/templates/**/*.ts"],
+		plugins: { format: { rules: { "no-intl": noIntl } } },
+		rules: { "format/no-intl": "error" },
 	},
 	{
 		// The generated themes file also exports the color-scheme styles beside its themes; consumers

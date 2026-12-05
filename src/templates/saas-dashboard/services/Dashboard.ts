@@ -17,6 +17,7 @@ import {
 } from "../domain/Dashboard.ts"
 import type { DateRange } from "../../../dates/DateMath.ts"
 import { activityOf, overviewOf, sampleCustomers, sampleNotices, worstCustomers, worstNotices } from "./seed.ts"
+import { formatTime, isoDay } from "../../../domain/Time.ts"
 
 // Every read and write the dashboard makes goes through this service. Queries and Commands capture
 // it; no page names it. To use your backend, implement `Dashboard` over your API and point
@@ -92,15 +93,15 @@ export class Dashboard extends Context.Service<Dashboard, {
 		})
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const today = Effect.map(sampleClock, (ms) =>
-			new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)))
+			isoDay(ms, timeZone))
 		const find = (id: string) => Effect.flatMap(Ref.get(customers), (list) => {
 			const found = list.find((c) => c.id === id)
 			return found === undefined ? Effect.fail(new DashboardNotFound({ what: id })) : Effect.succeed(found)
 		})
 		const log = (customer: string, item: Omit<Activity, "id" | "at">) => Effect.flatMap(now, (at) =>
 			Ref.update(extra, (all) => ({ ...all, [customer]: [{ ...item, id: `${customer}-${at}-${item.kind}`, at }, ...(all[customer] ?? [])] })))
-		const long = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone })
-		const short = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone })
+		const long = (iso: string) => formatTime(iso, { locale: "en-US" }, { month: "long", day: "numeric", year: "numeric", timeZone })
+		const short = (iso: string) => formatTime(iso, { locale: "en-US" }, { month: "short", day: "numeric", year: "numeric", timeZone })
 		const updateCustomer = (id: string, f: (c: Customer) => Customer) => Ref.update(customers, (list) => list.map((c) => (c.id === id ? f(c) : c)))
 		return Dashboard.of({
 			customers: roundTrip(Ref.get(customers)),

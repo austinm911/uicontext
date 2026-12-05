@@ -1251,7 +1251,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .preview-row, .glyph-sample { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6rem; }
 .preview-stack { display: grid; gap: .9rem; min-width: 0; width: min(100%, 28rem); }
 .preview-wide { min-width: 0; width: min(100%, 36rem); }
-.preview-layout { border: 1px solid var(--line); border-radius: .5rem; }
 .popover-sample { max-inline-size: 16rem; padding: 1rem; }
 
 /* ---- Responsive -------------------------------------------------------------------------------- */

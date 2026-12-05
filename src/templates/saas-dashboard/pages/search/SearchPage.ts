@@ -9,7 +9,7 @@ import { Input } from "../../../../FormControls.ts"
 import { EmptyState } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
-import { frame, TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
+import { frame, FrameIcon, type FrameIconName } from "../../../../kit/AppFrame.ts"
 import { count, perMonth } from "../../components/format.ts"
 import { type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
@@ -36,7 +36,7 @@ interface PageHit {
 	readonly label: string
 	readonly hint: string
 	readonly href: string
-	readonly icon: TemplateIconName
+	readonly icon: FrameIconName
 }
 
 const pages: ReadonlyArray<PageHit> = [
@@ -115,7 +115,7 @@ export const SearchPageNoDeps = Html.component({
 					h.h2.attrs({ id: "hits-pages", ...sx(styles.heading) }).children(q === "" ? "Go to" : "Pages"),
 					h.ul.attrs(sx(styles.list)).children(screens.map((p) => h.li.key(p.id).children(
 						h.a.attrs({ href: p.href, ...sx(styles.hit) }).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(TemplateIcon(h, p.icon, 16)),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(FrameIcon(h, p.icon, 16)),
 							h.span.attrs(sx(styles.text)).children(h.span.attrs(sx(styles.label)).children(Highlight(h, p.label, model.query)), h.span.attrs(sx(styles.hint)).children(p.hint)),
 						),
 					))),

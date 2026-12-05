@@ -3,6 +3,7 @@ import type { FlowStepKind } from "../../../kit/FlowDiagram.ts"
 import { conditionOperators, type MapperDataType, type MapperOperator } from "../../../kit/StepPanel.ts"
 import type { StepPickerApp } from "../../../kit/StepPicker.ts"
 import { fresh, timeZone } from "../../shared/clock.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // The catalog: every app and built-in tool a step can use, what each event asks for, what it
 // returns, and the sample records a trigger finds. It's configuration the app owns; add your
@@ -75,7 +76,7 @@ const formOutputs: ReadonlyArray<OutputSpec> = [
 ]
 
 /** "Nov 30": the day of a sample time, moved with the clock like the time itself. */
-const day = (iso: string) => new Date(fresh(iso)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone })
+const day = (iso: string) => formatTime(new Date(fresh(iso)), { locale: "en-US" }, { month: "short", day: "numeric", timeZone })
 
 export const apps: ReadonlyArray<AppSpec> = [
 	{

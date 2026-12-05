@@ -2,19 +2,44 @@
 // so "1,284 members", "1 member" and "CM" come out the same everywhere.
 
 const numberFormats = new Map<string, Intl.NumberFormat>()
+const pluralRules = new Map<string, Intl.PluralRules>()
+const listFormats = new Map<string, Intl.ListFormat>()
 const english = new Intl.PluralRules("en")
 
-/** A number in the reader's `locale`: `1284` reads "1,284". Anything that isn't a finite number reads "—". */
-export const formatNumber = (n: number, locale?: string): string => {
-	if (!Number.isFinite(n)) return "—"
-	const key = locale ?? ""
-	let format = numberFormats.get(key)
+const cached = <F>(cache: Map<string, F>, key: string, make: () => F): F => {
+	let format = cache.get(key)
 	if (format === undefined) {
-		format = new Intl.NumberFormat(locale)
-		numberFormats.set(key, format)
+		format = make()
+		cache.set(key, format)
 	}
-	return format.format(n)
+	return format
 }
+
+/**
+ * A number in the reader's `locale`: `1284` reads "1,284". `options` are the platform's number
+ * options: `{ notation: "compact" }` reads "1.3K". Anything that isn't a finite number reads "—".
+ */
+export const formatNumber = (n: number, locale?: string, options?: Intl.NumberFormatOptions): string => {
+	if (!Number.isFinite(n)) return "—"
+	const key = `${locale ?? ""}|${options === undefined ? "" : JSON.stringify(options)}`
+	return cached(numberFormats, key, () => new Intl.NumberFormat(locale, options)).format(n)
+}
+
+/** An amount of money: `formatMoney(1250)` reads "$1,250.00"; pass `{ maximumFractionDigits: 0 }` for whole amounts. */
+export const formatMoney = (n: number, currency = "USD", options: Intl.NumberFormatOptions = {}, locale?: string): string =>
+	formatNumber(n, locale, { style: "currency", currency, ...options })
+
+/** A fraction as a percentage: `formatPercent(0.125, 1)` reads "12.5%". */
+export const formatPercent = (fraction: number, digits = 0, options: Intl.NumberFormatOptions = {}, locale?: string): string =>
+	formatNumber(fraction, locale, { style: "percent", maximumFractionDigits: digits, ...options })
+
+/** Which plural form `n` takes in `locale`: "one", "other", and in some languages "few" or "many". */
+export const pluralOf = (n: number, locale?: string): Intl.LDMLPluralRule =>
+	cached(pluralRules, locale ?? "", () => new Intl.PluralRules(locale)).select(n)
+
+/** Names joined as a sentence says them: "Ada, Grace and Lin", or "Ada or Grace" with `"disjunction"`. */
+export const formatList = (items: ReadonlyArray<string>, locale?: string, type: "conjunction" | "disjunction" = "conjunction"): string =>
+	cached(listFormats, `${locale ?? ""}|${type}`, () => new Intl.ListFormat(locale, { type })).format(items)
 
 /**
  * A count and the noun that agrees with it: `formatCount(1284, "member")` reads "1,284 members",

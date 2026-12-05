@@ -13,12 +13,13 @@ import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { type Activity, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetCustomer } from "../queries/GetCustomer.ts"
 import { customerHref } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
 import { count, dateOf, perMonth, signedMoney } from "./format.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // One account: who they are, what they pay and how healthy they are, what happened to them, and
 // the team's notes. The side panel shows it narrow, for the account picked anywhere; the account's
@@ -147,7 +148,7 @@ export const CustomerCardNoDeps = Html.component({
 			h.div.attrs(sx(styles.badges)).children(
 				Badge(h, { tone: statusTone[c.status], dot: true }).children(statusLabel[c.status]),
 				Badge(h, {}).children(c.plan),
-				!wide && h.a.attrs({ href: customerHref(c.id), ...sx(styles.open) }).children("Open in a tab", TemplateIcon(h, "stage", 13)),
+				!wide && h.a.attrs({ href: customerHref(c.id), ...sx(styles.open) }).children("Open in a tab", FrameIcon(h, "stage", 13)),
 			),
 			h.dl.attrs(sx(styles.facts)).children(
 				h.dt.attrs(sx(styles.term)).children("Revenue"),
@@ -156,7 +157,7 @@ export const CustomerCardNoDeps = Html.component({
 					change !== 0 && h.span.attrs(sx(change > 0 ? styles.up : styles.down)).children(` ${signedMoney(change)} in 30 days`),
 				),
 				h.dt.attrs(sx(styles.term)).children("Seats"),
-				h.dd.attrs(sx(styles.value)).children(`${count(c.seatsUsed, "seat")} used of ${c.seats.toLocaleString("en-US")}`),
+				h.dd.attrs(sx(styles.value)).children(`${count(c.seatsUsed, "seat")} used of ${formatNumber(c.seats, "en-US")}`),
 				h.dt.attrs(sx(styles.term)).children("Health"),
 				h.dd.attrs(sx(styles.value, styles.meter)).children(
 					h.span.attrs({ role: "meter", "aria-valuenow": String(c.health), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Health", ...sx(styles.track) })
@@ -200,7 +201,7 @@ const ActivityList = <M>(h: Html.H<M>, activity: ReadonlyArray<Activity>, now: s
 	h.section.attrs(sx(styles.section)).children(
 		h.h3.attrs(sx(styles.title)).children("Activity"),
 		h.ol.attrs(sx(styles.list)).children(activity.slice(0, 8).map((item) => h.li.key(item.id).attrs(sx(styles.event)).children(
-			h.span.attrs({ "aria-hidden": "true", ...sx(styles.eventIcon, item.kind === "failed" && styles.failed) }).children(TemplateIcon(h, kindIcon[item.kind], 13)),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.eventIcon, item.kind === "failed" && styles.failed) }).children(FrameIcon(h, kindIcon[item.kind], 13)),
 			h.p.attrs(sx(styles.eventText)).children(item.text, h.time.attrs({ datetime: item.at, ...sx(styles.eventTime) }).children(since(item.at, now))),
 		))),
 	)

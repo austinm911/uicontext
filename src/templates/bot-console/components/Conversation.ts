@@ -9,7 +9,7 @@ import { Prose } from "../../../kit/Prose.ts"
 import { Thinking } from "../../../kit/Stream.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { type Bot, type Entry, type Report, timeZone } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
@@ -108,7 +108,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 				const about = reportOf(block.entries[0]?.about)
 				return h.li.key(block.key).attrs({ id: entryDomId(block.key), "data-anchor": "", ...sx(styles.item, styles.mineStack) }).children(
 					about !== undefined && h.a.attrs({ href: reportHref(about.bot, about.id), ...sx(styles.quote) }).children(
-						TemplateIcon(h, "back", 12),
+						FrameIcon(h, "back", 12),
 						h.span.attrs(sx(styles.quoteText)).children(`Re: ${about.title}`),
 					),
 					BubbleGroup(h, {

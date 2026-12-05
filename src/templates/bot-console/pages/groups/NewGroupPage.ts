@@ -8,10 +8,11 @@ import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../kit/AppFrame.ts"
 import { Bot } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 
 // `/new/group`: a conversation with several bots. Pick who's in it and name it. The primary bot is in
 // by default, so a question nobody owns still gets an answer.
@@ -126,14 +127,14 @@ export const NewGroupPageNoDeps = Html.component({
 										h.span.attrs(sx(styles.memberName)).children(b.name),
 										h.span.attrs(sx(styles.memberRole)).children(b.primary ? `${b.role} · Primary` : b.role),
 									),
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.tick, on && styles.ticked) }).children(on && TemplateIcon(h, "check", 12)),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.tick, on && styles.ticked) }).children(on && FrameIcon(h, "check", 12)),
 								)
 						}),
 					),
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),
 					h.div.attrs(sx(styles.actions)).children(
 						h.button.attrs({ type: "submit", disabled: pendingOf(model.outcome) !== null ? "" : undefined, ...sx(styles.button) })
-							.children(`Start group${count >= 2 ? ` with ${new Intl.NumberFormat("en-US").format(count)} bots` : ""}`),
+							.children(`Start group${count >= 2 ? ` with ${formatNumber(count, "en-US")} bots` : ""}`),
 					),
 				),
 			),

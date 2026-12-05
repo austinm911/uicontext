@@ -34,6 +34,8 @@ import { ReplyMode, ReplySource } from "./drafts.ts"
 import { bytes, eventSpan, fullTime, listTime } from "./format.ts"
 import { IconButton, LabelChip, MailIcon } from "./parts.ts"
 import { printableThread, PrintThread } from "./print.ts"
+import { formatNumber } from "../../../domain/Format.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // One conversation, as it's read: the subject with its labels and star, then the messages oldest
 // first. The newest message and any unread ones are open; earlier ones fold to a line, and a long
@@ -341,7 +343,7 @@ export const ThreadViewNoDeps = Html.component({
 				onEmit: { RequestedPick: ({ value }) => ThreadViewMessage.PickedMore({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 			}),
 			h.span.attrs(sx(styles.spacer)),
-			props.position !== null && h.span.attrs({ "aria-live": "polite", ...sx(styles.position) }).children(`${props.position.index + 1} of ${props.position.total.toLocaleString("en-US")}`),
+			props.position !== null && h.span.attrs({ "aria-live": "polite", ...sx(styles.position) }).children(`${props.position.index + 1} of ${formatNumber(props.position.total, "en-US")}`),
 			props.position !== null && tipped("previous", "up", "Newer", "previous", "k"),
 			props.position !== null && tipped("next", "down", "Older", "next", "j"),
 		)
@@ -517,8 +519,8 @@ const Invitation = (h: Html.H<ThreadViewMessage>, m: Message, response: InviteRe
 	return h.section.attrs({ "aria-label": `Invitation: ${invite.title}`, ...sx(styles.invite) }).children(
 		h.div.attrs(sx(styles.inviteHead)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.inviteDate) }).children(
-				h.span.attrs(sx(styles.inviteMonth)).children(start.toLocaleDateString("en-US", { month: "short" })),
-				h.span.attrs(sx(styles.inviteDay)).children(start.toLocaleDateString("en-US", { day: "numeric" })),
+				h.span.attrs(sx(styles.inviteMonth)).children(formatTime(start, { locale: "en-US" }, { month: "short" })),
+				h.span.attrs(sx(styles.inviteDay)).children(formatTime(start, { locale: "en-US" }, { day: "numeric" })),
 			),
 			h.div.attrs(sx(styles.inviteText)).children(
 				h.h3.attrs(sx(styles.inviteTitle)).children(invite.title),

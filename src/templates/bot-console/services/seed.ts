@@ -1,6 +1,8 @@
 import { nextRun, type Schedule } from "../../../kit/ScheduledTasks.ts"
 import type { Bot, Entry, Group, GroupSession, MemoryEntry, Report, Routine, Run, Screen, Session, Skill } from "../domain/Bot.ts"
 import { timeZone } from "../domain/Bot.ts"
+import { formatNumber } from "../../../domain/Format.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // The sample company the in-memory service starts from: Northfield Coffee, a small roaster with an
 // online shop, two cafés and wholesale accounts, and six bots that work for its founder. Each routine
@@ -18,10 +20,10 @@ export interface State {
 	readonly skills: Readonly<Record<string, ReadonlyArray<Skill>>>
 }
 
-const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n)
+const money = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
 const signed = (n: number, suffix = "") => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n)}${suffix}`
 const pct = (now: number, before: number) => Math.round(((now - before) / before) * 100)
-const dayLabel = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone, ...options }).format(new Date(iso))
+const dayLabel = (iso: string, options: Intl.DateTimeFormatOptions) => formatTime(iso, { locale: "en-US" }, { timeZone, ...options })
 const shop = "https://shop.northfield.example"
 
 /** What a bot says and shows when it gets a message, and how it reports. */

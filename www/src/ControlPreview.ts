@@ -8,7 +8,6 @@ import { CopyButton } from "../../src/CopyButton.ts"
 import { DataTable } from "../../src/DataTable.ts"
 import { FormField, Input, Select, Textarea } from "../../src/FormControls.ts"
 import { type Glyph, GlyphView } from "../../src/Glyph.ts"
-import { Crumbs, Page } from "../../src/Layout.ts"
 import { PageHeader } from "../../src/PageHeader.ts"
 import { Picker } from "../../src/Picker.ts"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
@@ -189,13 +188,6 @@ export const ControlPreview = Html.component({
 		const row = (children: View.Children<typeof Message.Type, never>) =>
 			h.div.attr("class", "preview-row").children(children)
 		switch (h.props.slug) {
-			case "layout":
-				return h.div.attr("class", "preview-wide preview-layout").children(
-					Page(h, {
-						header: Crumbs(h, ["Workspace", "Projects"]),
-						body: [EmptyState(h, { title: "No projects yet", hint: "New projects will appear here.", variant: "compact" })],
-					}),
-				)
 			case "status":
 				return h.div
 					.attr("class", "preview-stack")

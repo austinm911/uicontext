@@ -9,7 +9,7 @@ import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { builder } from "./domain/Workflow.ts"
 import { ConnectionsPage } from "./pages/connections/ConnectionsPage.ts"
@@ -23,6 +23,7 @@ import { ListFolders } from "./queries/ListFolders.ts"
 import { ListWorkflows } from "./queries/ListWorkflows.ts"
 import { folderHref, historyHref, homeHref, runsHref, SIDEBAR, workflowHref, WorkflowRoute } from "./routes.ts"
 import { WorkflowsLive } from "./services/Workflows.ts"
+import { formatNumber } from "../../domain/Format.ts"
 
 // The workflow builder's root: it holds the route and the clock, draws the app frame (the places,
 // the folders, the open workflow's editor and run history, and a status bar with the month's task
@@ -69,7 +70,7 @@ const styles = stylex.create({
 	bits: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 })
 
-const count = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+const count = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
 
 export const AutomationBuilderNoDeps = Html.component({
 	name: "AutomationBuilder",
@@ -109,7 +110,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				: route._tag === "Runs" || route._tag === "Run" ? "runs"
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
 						: route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections" : undefined
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Relay", mark: "R", href: homeHref },
 			agentId: "automation-builder-shell",
 			sidebarId: SIDEBAR,
@@ -137,7 +138,7 @@ export const AutomationBuilderNoDeps = Html.component({
 					usage === undefined
 						? StatusItem(h, { label: "Tasks…" })
 						: StatusItem(h, {
-							label: `${count(usage.used, "task", "tasks")} of ${new Intl.NumberFormat("en-US").format(usage.limit)} this month`,
+							label: `${count(usage.used, "task", "tasks")} of ${formatNumber(usage.limit, "en-US")} this month`,
 							tone: usage.used >= usage.limit ? "bad" : usage.used >= usage.limit * 0.8 ? "busy" : "good",
 							title: `${usage.plan}. Resets ${resetsAfter(now)}.`,
 						}),

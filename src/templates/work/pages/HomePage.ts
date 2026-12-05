@@ -11,7 +11,7 @@ import { ModePicker } from "../../../kit/ModePicker.ts"
 import { CommandCards, PluginMenu } from "../../../kit/PluginMenu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, typography } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { App, agentName, Plugin, WorkMode } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
@@ -148,7 +148,7 @@ export const HomePageNoDeps = Html.component({
 			h.header.attrs(sx(styles.head)).children(
 				SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show tasks" }),
 				h.p.attrs(sx(styles.headName)).children("New task"),
-				h.a.attrs({ href: scheduledHref, ...sx(...buttonStyle({ size: "sm" }), styles.headAction) }).children(TemplateIcon(h, "clock", 14), "Scheduled"),
+				h.a.attrs({ href: scheduledHref, ...sx(...buttonStyle({ size: "sm" }), styles.headAction) }).children(FrameIcon(h, "clock", 14), "Scheduled"),
 			),
 			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.center)).children(
 				h.h1.attrs(sx(styles.title)).children("What do you want done?"),

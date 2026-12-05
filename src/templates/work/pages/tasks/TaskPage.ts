@@ -19,7 +19,7 @@ import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
+import { FrameIcon, type FrameIconName } from "../../../../kit/AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { SamplePage } from "../../components/SamplePage.ts"
 import { TaskStateBadge } from "../../components/TaskStateBadge.ts"
@@ -327,8 +327,8 @@ export const TaskPageNoDeps = Html.component({
 		// a file fills the page when expanded, and on a narrow frame
 		const fileFills = viewing && (model.expanded || !model.wide)
 		const showPane = model.wide && model.paneOpen && !fileFills
-		const icon = (name: TemplateIconName) => TemplateIcon(h, name, 18)
-		const headButton = (label: string, name: TemplateIconName, message: TaskPageMessage, on: boolean, dot = false) =>
+		const icon = (name: FrameIconName) => FrameIcon(h, name, 18)
+		const headButton = (label: string, name: FrameIconName, message: TaskPageMessage, on: boolean, dot = false) =>
 			h.button.attrs({ type: "button", "aria-label": label, title: label, "aria-pressed": model.wide ? `${on}` : undefined, ...sx(styles.iconButton, on && styles.on) })
 				.on("click", message).children(icon(name), dot && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }))
 		const rail = (key: string) => detail === undefined
@@ -355,7 +355,7 @@ export const TaskPageNoDeps = Html.component({
 			? SkeletonList(h, { label: "Loading", shape: "block" })
 			: h.div.attrs(sx(styles.main, detail.running && styles.driving)).children(
 				detail.running && h.div.attrs({ role: "status", ...sx(styles.drivingBar) }).children(
-					TemplateIcon(h, "globe", 15),
+					FrameIcon(h, "globe", 15),
 					h.span.attrs(sx(styles.drivingText)).children(`${agentName} is using the browser`),
 					h.button.attrs({ type: "button", ...sx(styles.stop) }).on("click", TaskPageMessage.ClickedStop()).children("Take over"),
 				),

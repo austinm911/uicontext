@@ -11,7 +11,7 @@ import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateIcon } from "../shared/Frame.ts"
+import { frame, FrameIcon } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { Sidebar, type SidebarPage } from "./components/Sidebar.ts"
 import { BotPage } from "./pages/bots/BotPage.ts"
@@ -155,7 +155,7 @@ export const BotsAppNoDeps = Html.component({
 				onEmit: () => undefined,
 				slots: {
 					sidebarHeader: h.a.attrs({ href: todayHref, ...sx(styles.brand) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(TemplateIcon(h, "bot", 15)),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(FrameIcon(h, "bot", 15)),
 						"Bots",
 					),
 					sidebar: Sidebar(h, {

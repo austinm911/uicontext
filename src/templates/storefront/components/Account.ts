@@ -6,6 +6,7 @@ import { color, corner, density, font, motion, space, stroke } from "../../../to
 import type { Fulfillment, Payment } from "../domain/Store.ts"
 import { href, StoreRoute } from "../routes.ts"
 import { shopper } from "../services/seed.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // The account's frame: a greeting and the three places a shopper goes after buying (orders,
 // addresses, returns), as links, so each has its own URL and Back works between them. Status pills
@@ -62,9 +63,9 @@ export const AccountFrame = <M, C extends View.Children<M>>(h: Html.H<M>, curren
 	)
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
-const timeFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+const dateFormat = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { month: "short", day: "numeric", year: "numeric" })
+const timeFormat = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 /** "Nov 30, 2026". */
-export const day = (iso: string) => dateFormat.format(new Date(iso))
+export const day = (iso: string) => dateFormat(new Date(iso))
 /** "Nov 30, 3:45 PM". */
-export const moment = (iso: string) => timeFormat.format(new Date(iso))
+export const moment = (iso: string) => timeFormat(new Date(iso))

@@ -11,6 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "../../../to
 import { me, nameOf, people, Verification } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // A wiki page's trust: who owns it, and whether someone verified it is still right, and until when.
 // The badge opens "Verify page": for 90 days, for 30 days, with no end, or until a picked date. A
@@ -32,7 +33,7 @@ export const verificationState = (verification: Verification | undefined, now: s
 }
 
 const day = (iso: string, withYear = false) =>
-	new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) }).format(Date.parse(iso))
+	formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) })
 const plus = (now: string, days: number) => new Date(Date.parse(now) + days * DAY).toISOString()
 
 /** "Verified until Mar 3", "Verification expired Nov 20", "Verified". */

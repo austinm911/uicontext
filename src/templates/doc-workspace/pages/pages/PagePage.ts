@@ -26,7 +26,7 @@ import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
-import { frame, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
@@ -676,7 +676,7 @@ export const PagePageNoDeps = Html.component({
 			h.button.attrs({
 				type: "button", "aria-pressed": `${model.panel === panel}`, "aria-label": label, title: label,
 				...sx(styles.iconButton, model.panel === panel && styles.iconButtonOn, hideNarrow && styles.hideNarrow),
-			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : TemplateIcon(h, icon, 16), extra)
+			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : FrameIcon(h, icon, 16), extra)
 		const bar = h.header.attrs(sx(styles.bar)).children(
 			h.div.attrs(sx(styles.barLeft)).children(
 				SidebarButton(h, { sidebarId: SIDEBAR, label: "Show navigation" }),
@@ -913,7 +913,7 @@ export const PagePageNoDeps = Html.component({
 							h.button
 								.attrs({ type: "button", "aria-label": `Close ${panelTitle.toLowerCase()}`, ...sx(styles.iconButton) })
 								.on("click", PagePageMessage.ClickedClosePanel())
-								.children(TemplateIcon(h, "close", 15)),
+								.children(FrameIcon(h, "close", 15)),
 						),
 						model.panel === "history" && PageHistory(h, {
 							key: page.id,

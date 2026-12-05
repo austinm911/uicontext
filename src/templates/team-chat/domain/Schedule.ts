@@ -1,3 +1,4 @@
+import { formatTime } from "../../../domain/Time.ts"
 // When to send later or be reminded: presets worked out from `now`, in the reader's own time zone,
 // and the words for a time ("Tomorrow at 9:00 AM"). Pure: every function takes `now`.
 
@@ -16,7 +17,7 @@ export interface TimeChoice {
 	readonly label: string
 }
 
-const clock = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+const clock = (d: Date) => formatTime(d, { locale: "en-US" }, { hour: "numeric", minute: "2-digit" })
 
 /** The send-later presets: later today (while the day has room), tomorrow morning and next Monday morning. */
 export const sendLaterChoices = (now: string): ReadonlyArray<TimeChoice> => {
@@ -51,7 +52,7 @@ export const whenLabel = (iso: string, now: string): string => {
 	const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
 	const days = Math.round((day(d) - day(base)) / DAY)
 	const date = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday"
-		: d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+		: formatTime(d, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric" })
 	return `${date} at ${clock(d)}`
 }
 

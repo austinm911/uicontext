@@ -1,5 +1,6 @@
 import { Subscription } from "effect/ui"
 import { Clock, Effect, Stream } from "effect"
+import { formatRelative, formatTime, readerTimeZone } from "../../domain/Time.ts"
 
 // Time in a template stays pure: `update` and `view` read `model.now`, never the system clock. The
 // sample world runs on one clock: it reads `sampleNow` when the page loads and moves with real time
@@ -32,7 +33,7 @@ const shift = Date.parse(clockStart) - Date.parse(sampleNow)
 export const fresh = (iso: string): string => new Date(Date.parse(iso) + shift).toISOString()
 
 /** The person's time zone, read once as the page loads: times show as they'd read them. */
-export const timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone
+export const timeZone: string = readerTimeZone()
 
 const units: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [["day", 86_400_000], ["hour", 3_600_000], ["minute", 60_000]]
 
@@ -40,9 +41,8 @@ const units: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [["
 export const since = (iso: string, now: string): string => {
 	const ms = Date.parse(iso) - Date.parse(now)
 	// after a week a date reads better than a count of days
-	if (Math.abs(ms) >= 7 * 86_400_000) return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone })
-	const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" })
-	for (const [unit, size] of units) if (Math.abs(ms) >= size) return rtf.format(Math.round(ms / size), unit)
+	if (Math.abs(ms) >= 7 * 86_400_000) return formatTime(iso, { locale: "en-US", timeZone }, { month: "short", day: "numeric" })
+	for (const [unit, size] of units) if (Math.abs(ms) >= size) return formatRelative(Math.round(ms / size), unit, "en")
 	return "just now"
 }
 

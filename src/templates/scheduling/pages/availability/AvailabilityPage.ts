@@ -10,11 +10,12 @@ import { AvailabilityEditor } from "../../../../schedule/AvailabilityEditor.ts"
 import { expandEvents, millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { BookingTag, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/availability`: your weekly hours, date overrides and booking rules, saved as you change them.
 // Beside them, the next times a 30-minute booking would be offered, so a change shows its effect
@@ -95,8 +96,8 @@ export const AvailabilityPageNoDeps = Html.component({
 		const today = wallTime(millis(now), timeZone).date
 		const busy = expandEvents(events.filter((e) => e.calendar === me && e.free !== true), `${today}T00:00:00Z`, `${addDays(today, 16)}T00:00:00Z`).filter((o) => o.allDay !== true)
 		const preview = value === undefined ? [] : [...slotsByDay(computeSlots({ availability: value, duration: 30, step: 30, busy, now, from: today, to: addDays(today, 14), zone: timeZone }), timeZone).entries()].slice(0, 5)
-		const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone })
-		const dayName = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })
+		const time = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone })
+		const dayName = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })
 		const status = model.status === "saving" ? "Saving…" : model.status === "saved" ? "Saved" : model.status === "failed" ? (model.error ?? "Couldn't save") : ""
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { trail: [{ label: "Availability" }], actions: [h.span.attrs({ role: "status", ...sx(styles.status, model.status === "failed" && styles.failed) }).children(status)] }),
@@ -110,8 +111,8 @@ export const AvailabilityPageNoDeps = Html.component({
 						preview.length === 0
 							? h.p.attrs(sx(styles.hint)).children("Nothing in the next two weeks. Add hours to open times.")
 							: h.ul.attrs(sx(styles.days)).children(preview.map(([day, slots]) => h.li.key(day).attrs(sx(styles.day)).children(
-								h.span.attrs(sx(styles.dayName)).children(dayName.format(Date.parse(`${day}T00:00:00Z`))),
-								h.span.attrs(sx(styles.times)).children(`${slots.slice(0, 6).map((s) => time.format(millis(s.start))).join(", ")}${slots.length > 6 ? ` and ${slots.length - 6} more` : ""}`),
+								h.span.attrs(sx(styles.dayName)).children(dayName(Date.parse(`${day}T00:00:00Z`))),
+								h.span.attrs(sx(styles.times)).children(`${slots.slice(0, 6).map((s) => time(millis(s.start))).join(", ")}${slots.length > 6 ? ` and ${slots.length - 6} more` : ""}`),
 							))),
 					),
 				),

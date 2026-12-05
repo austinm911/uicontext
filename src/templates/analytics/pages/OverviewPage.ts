@@ -14,7 +14,7 @@ import { EmptyState } from "../../../kit/States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../kit/AppFrame.ts"
 import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
 import { Dimension, type Overview, project, Segment, type Totals } from "../domain/Analytics.ts"
@@ -236,7 +236,7 @@ export const OverviewPageNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.head)).children(
 				h.p.attrs(sx(styles.sub)).children(data === undefined ? "" : `Revenue ${money(data.totals.revenue)} from ${number(data.totals.signups)} signups in ${formatRange(range, "en-US")}.`),
-				Button(h, { size: "sm" }).attrs({ disabled: loading ? "" : undefined }).on("click", OverviewPageMessage.ClickedExport()).children(TemplateIcon(h, "download"), "Export CSV"),
+				Button(h, { size: "sm" }).attrs({ disabled: loading ? "" : undefined }).on("click", OverviewPageMessage.ClickedExport()).children(FrameIcon(h, "download"), "Export CSV"),
 			),
 		))
 	},

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Kbd } from "../../../../Kbd.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame } from "../../../shared/Frame.ts"
+import { frame } from "../../../../kit/AppFrame.ts"
 
 // `/docs`: short help for the team, each article folded until it's opened. Replace them with links
 // to your own help center.

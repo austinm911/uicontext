@@ -16,7 +16,7 @@ import { Table } from "../../../../kit/Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { toCsv } from "../../components/csv.ts"
 import { localDate, moneyShort } from "../../components/format.ts"
 import { NewDealDialog } from "../../components/NewDeal.ts"
@@ -221,9 +221,9 @@ export const DealsPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search deals", placeholder: "Search deals…" })
 						.value(model.query).on("input", ({ value }) => DealsPageMessage.SearchedDeals({ query: value }))),
 					Button(h, { size: "sm" }).attrs({ "aria-label": "Export CSV", title: "Download what’s shown as CSV" }).on("click", DealsPageMessage.ClickedExport())
-						.children(TemplateIcon(h, "download"), h.span.attrs(sx(styles.label)).children("Export")),
+						.children(FrameIcon(h, "download"), h.span.attrs(sx(styles.label)).children("Export")),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New deal" }).on("click", DealsPageMessage.RequestedNewDeal())
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New deal")),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New deal")),
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.toolbar)).children(ViewToolbar(h, {

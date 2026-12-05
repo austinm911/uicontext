@@ -9,14 +9,14 @@ import { type Citation, CitedProse } from "../../../kit/Cite.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { AskScope, type AskTurn, everywhere, teamspaceOf } from "../domain/Brain.ts"
 import { ChatTag, company } from "../domain/Doc.ts"
 import { GetChat } from "../queries/GetChat.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { askHref, pageHref } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
-import { formatCount } from "../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
@@ -184,7 +184,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2 },
 })
 
-const Spark = <M>(h: Html.H<M>) => h.span.attrs(sx(styles.spark)).children(TemplateIcon(h, "spark", 16))
+const Spark = <M>(h: Html.H<M>) => h.span.attrs(sx(styles.spark)).children(FrameIcon(h, "spark", 16))
 
 const ask = ($: { readonly model: AskPanelModel }, question: string, scope: AskScope, again: string | null = null) => ({
 	model: { ...$.model, draft: again === null ? "" : $.model.draft, pending: { question, again }, copied: null },
@@ -272,7 +272,7 @@ export const AskPanelNoDeps = Html.component({
 					: h.p.attrs(sx(styles.notFound)).children(turn.answer),
 				turn.sources.length > 0 && h.section.attrs({ "aria-label": "Sources", ...sx(styles.turn) }).children(
 					h.h3.attrs(sx(styles.sourcesHead)).children(
-						`Searched ${new Intl.NumberFormat("en").format(turn.searched)} ${turn.searched === 1 ? "page" : "pages"} · cited ${formatCount(pages, "page")}`),
+						`Searched ${formatNumber(turn.searched, "en")} ${turn.searched === 1 ? "page" : "pages"} · cited ${formatCount(pages, "page")}`),
 					h.ol.attrs(sx(styles.sources)).children(turn.sources.map((s) => h.li.key(String(s.n)).children(
 						h.a.attrs({ href: pageHref(s.page, s.block), ...sx(styles.source) }).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceIcon) }).children(s.icon ?? "📄"),
@@ -323,9 +323,9 @@ export const AskPanelNoDeps = Html.component({
 				h.h2.attrs(sx(styles.headTitle)).children(Spark(h), layout === "page" ? "Ask" : "Ask AI"),
 				chat.length > 0 && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", AskPanelMessage.ClickedNewChat()).children("New chat"),
 				layout === "panel" && h.a.attrs({ href: askHref(), "aria-label": "Open as a full page", title: "Open as a full page", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-					.children(TemplateIcon(h, "stage", 15)),
+					.children(FrameIcon(h, "stage", 15)),
 				layout === "panel" && h.button.attrs({ type: "button", "aria-label": "Close Ask AI", title: "Close", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-					.on("click", AskPanelMessage.ClickedClose()).children(TemplateIcon(h, "close", 15)),
+					.on("click", AskPanelMessage.ClickedClose()).children(FrameIcon(h, "close", 15)),
 			),
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.scroll) }).children(
 				h.div.attrs(sx(styles.thread, layout === "page" && styles.threadPage)).children(
@@ -336,7 +336,7 @@ export const AskPanelNoDeps = Html.component({
 							h.ul.attrs(sx(styles.suggestions)).children(suggestions.map((s) => h.li.key(s.label).children(
 								h.button.attrs({ type: "button", ...sx(styles.suggestion) })
 									.on("click", AskPanelMessage.PickedSuggestion({ question: s.question, ...(s.scope === undefined ? {} : { scope: s.scope }) }))
-									.children(h.span.attrs(sx(styles.suggestionIcon)).children(TemplateIcon(h, s.icon, 15)), s.label),
+									.children(h.span.attrs(sx(styles.suggestionIcon)).children(FrameIcon(h, s.icon, 15)), s.label),
 							))),
 						)
 						: items.map((item) => item.view),

@@ -24,7 +24,7 @@ import { EmptyState } from "../../../../kit/States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { ProjectHome } from "../../components/ProjectHome.ts"
 import { chatType } from "../../components/typography.ts"
 import {
@@ -37,6 +37,8 @@ import { AiChatRoute, homeHref, projectHref } from "../../routes.ts"
 import { Chats, ChatsLive } from "../../services/Chats.ts"
 import { assistant, me, suggestions } from "../../services/seed.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/`, `/p/:id` and `/c/:id`: one chat. An empty chat greets the person and offers prompts that each
 // run a real answer; in a project, it opens on the project's home, with its chats and knowledge.
@@ -549,7 +551,7 @@ const Spark = <M>(h: Html.H<M>) =>
 
 /** "Good morning", by the hour `now` falls on where the reader is. */
 export const greetingAt = (now: string, timeZone?: string) => {
-	const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", ...(timeZone === undefined ? {} : { timeZone }) }).format(Date.parse(now)))
+	const hour = Number(formatTime(Date.parse(now), { locale: "en-US" }, { hour: "numeric", hourCycle: "h23", ...(timeZone === undefined ? {} : { timeZone }) }))
 	return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
 }
 
@@ -860,8 +862,8 @@ export const ChatPageNoDeps = Html.component({
 				return h.aside.key("sources").attrs({ "aria-label": "Sources", ...sx(styles.panel) }).children(
 					h.section.attrs(sx(styles.sources)).children(
 						h.header.attrs(sx(styles.sourcesHead)).children(
-							h.h2.attrs(sx(styles.sourcesTitle)).children(citations.length === 1 ? "1 source" : `${citations.length.toLocaleString()} sources`),
-							h.button.attrs({ type: "button", "aria-label": "Close sources", title: "Close", ...sx(styles.close) }).on("click", ChatPageMessage.ClickedClosePanel()).children(TemplateIcon(h, "close", 16)),
+							h.h2.attrs(sx(styles.sourcesTitle)).children(citations.length === 1 ? "1 source" : `${formatNumber(citations.length)} sources`),
+							h.button.attrs({ type: "button", "aria-label": "Close sources", title: "Close", ...sx(styles.close) }).on("click", ChatPageMessage.ClickedClosePanel()).children(FrameIcon(h, "close", 16)),
 						),
 						h.div.attrs(sx(styles.sourcesBody)).children(SourceList(h, { citations })),
 					),
@@ -909,7 +911,7 @@ export const ChatPageNoDeps = Html.component({
 				!empty && conversation !== undefined && Button(h, { emphasis: "ghost", size: "sm" })
 					.attrs({ "aria-label": "Share chat", title: "Share" })
 					.on("click", ChatPageMessage.ClickedShare())
-					.children(TemplateIcon(h, "upload"), h.span.attrs(sx(frame.hideNarrow)).children("Share")),
+					.children(FrameIcon(h, "upload"), h.span.attrs(sx(frame.hideNarrow)).children("Share")),
 			),
 			loading
 				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the chat", shape: "rows", count: 5 }))

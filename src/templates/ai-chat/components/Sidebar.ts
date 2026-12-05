@@ -9,7 +9,7 @@ import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
 import { AiChatRoute, chatPattern, homeHref, projectPattern } from "../routes.ts"
@@ -181,7 +181,7 @@ export const SidebarNoDeps = Html.component({
 		const initials = h.props.account.name.split(/\s+/u).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()
 		return h.div.attrs(sx(styles.body)).children(
 			h.a.attrs({ href: homeHref, ...sx(styles.new) }).children(
-				TemplateIcon(h, "plus"),
+				FrameIcon(h, "plus"),
 				h.span.attrs(sx(styles.newLabel)).children("New chat"),
 			),
 			h.div.attrs(sx(styles.scroll)).children(
@@ -216,7 +216,7 @@ export const SidebarNoDeps = Html.component({
 				h.button
 					.attrs({ type: "button", "aria-label": "Settings", title: "Settings", ...sx(styles.settings) })
 					.on("click", SidebarMessage.ClickedSettings())
-					.children(TemplateIcon(h, "settings", 16)),
+					.children(FrameIcon(h, "settings", 16)),
 			),
 		)
 	},

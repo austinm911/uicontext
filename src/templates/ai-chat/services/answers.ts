@@ -2,6 +2,7 @@ import type { Citation } from "../../../kit/Cite.ts"
 import type { ToolCall } from "../../../kit/ToolCall.ts"
 import { chart, component, document, type Existing, type Made, page, revise } from "./artifacts.ts"
 import { lookup, research } from "./research.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The sample assistant's answers, written from the prompt's own words, so a demo reads like a real
 // model: a comparison gets a table, "code", "function" or "helper" gets code, a plan gets steps,
@@ -393,11 +394,11 @@ const quick = (prompt: string): Answer => {
 	if (f !== null) {
 		const value = Number(f[1])
 		const celsius = Math.round(((value - 32) * 5) / 9)
-		return { kind: "quick", text: `**${celsius.toLocaleString("en-US")} °C.** ${value === 350 ? "Most ovens round it to 180 °C." : `(${value.toLocaleString("en-US")} °F)`}`, reasoning: "(F − 32) × 5/9." }
+		return { kind: "quick", text: `**${formatNumber(celsius, "en-US")} °C.** ${value === 350 ? "Most ovens round it to 180 °C." : `(${formatNumber(value, "en-US")} °F)`}`, reasoning: "(F − 32) × 5/9." }
 	}
 	if (c !== null) {
 		const value = Number(c[1])
-		return { kind: "quick", text: `**${Math.round(value * 9 / 5 + 32).toLocaleString("en-US")} °F.**`, reasoning: "C × 9/5 + 32." }
+		return { kind: "quick", text: `**${formatNumber(Math.round(value * 9 / 5 + 32), "en-US")} °F.**`, reasoning: "C × 9/5 + 32." }
 	}
 	return { kind: "quick", text: "**16 tablespoons** in a US cup.", reasoning: "A US cup is 16 tablespoons." }
 }

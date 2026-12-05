@@ -17,6 +17,7 @@ import { GetUnreads } from "../../queries/GetUnreads.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { pageKeys } from "../../../../kit/PageKeys.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 
 // `/unreads`: everything new, one conversation at a time, in the sidebar's order. "Catch up" asks
 // Dispatch to summarize all of it in the side panel; each conversation marks read on its own, or all
@@ -126,7 +127,7 @@ export const UnreadsPageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.page)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h1.attrs(sx(styles.title)).children("Unreads"),
-				groups.length > 0 && h.span.attrs(sx(styles.count)).children(`${new Intl.NumberFormat("en-US").format(total)} new in ${groups.length} ${groups.length === 1 ? "conversation" : "conversations"}`),
+				groups.length > 0 && h.span.attrs(sx(styles.count)).children(`${formatNumber(total, "en-US")} new in ${groups.length} ${groups.length === 1 ? "conversation" : "conversations"}`),
 				groups.length > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.keys) }).children(Kbd(h, "j", { size: "sm" }), Kbd(h, "k", { size: "sm" }), "move", Kbd(h, "e", { size: "sm" }), "mark read"),
 				groups.length > 0 && h.div.attrs(sx(styles.actions)).children(
 					Button(h, { size: "sm", tone: "primary" }).on("click", UnreadsPageMessage.ClickedCatchUp()).children("Catch up"),

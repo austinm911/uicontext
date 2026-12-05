@@ -9,7 +9,7 @@ import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame, TemplateIcon } from "../shared/Frame.ts"
+import { frame, AppFrame, FrameIcon } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { AskPanel } from "./components/AskPanel.ts"
 import { PagesSidebar } from "./components/PagesSidebar.ts"
@@ -169,7 +169,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					RequestedAsk: ({ question }) => DocWorkspaceMessage.RequestedAskSearch({ question }),
 				},
 			}),
-			TemplateFrame(h, {
+			AppFrame(h, {
 				app: { name: company, mark: "O", href: homeHref() },
 				agentId: "doc-workspace-shell",
 			sidebarId: SIDEBAR,
@@ -178,11 +178,11 @@ export const DocWorkspaceNoDeps = Html.component({
 				sidebarTop: [
 					h.nav.key("top").attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(
 						h.button.key("search").attrs({ type: "button", "aria-keyshortcuts": "Control+K Meta+K", ...sx(styles.item) }).on("click", DocWorkspaceMessage.ClickedSearch())
-							.children(TemplateIcon(h, "search", 16), label("Search"), keys("mod+k")),
+							.children(FrameIcon(h, "search", 16), label("Search"), keys("mod+k")),
 						h.button.key("ask").attrs({ type: "button", "aria-keyshortcuts": "Control+J Meta+J", "aria-pressed": `${askOpen || askHere}`, ...sx(styles.item, styles.ask, (askOpen || askHere) && styles.current) })
-							.on("click", DocWorkspaceMessage.ClickedAsk()).children(TemplateIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
-						link("home", homeHref(), route._tag === "Home").children(TemplateIcon(h, "doc", 16), label("Home")),
-						link("inbox", inboxHref(), route._tag === "Inbox").children(TemplateIcon(h, "inbox", 16), label("Inbox"),
+							.on("click", DocWorkspaceMessage.ClickedAsk()).children(FrameIcon(h, "spark", 16), label("Ask AI"), keys("mod+j")),
+						link("home", homeHref(), route._tag === "Home").children(FrameIcon(h, "doc", 16), label("Home")),
+						link("inbox", inboxHref(), route._tag === "Inbox").children(FrameIcon(h, "inbox", 16), label("Inbox"),
 							inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
 					),
 					PagesSidebar(h, { key: "tree", props: { current } }),

@@ -9,13 +9,14 @@ import { EmptyState } from "../../../../kit/States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -47,7 +48,7 @@ export class DeletePageForever extends Command.Service<DeletePageForever>()("doc
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ page }) => docs.deleteForever(page)))
 }
 
-const day = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" })
+const day = (value: string | number | Date) => formatTime(value, { locale: "en" }, { month: "short", day: "numeric" })
 
 const styles = stylex.create({
 	body: { width: "100%", maxWidth: 720, marginInline: "auto", paddingBlock: space.xl, paddingInline: { default: space.xl, "@container (max-width: 640px)": space.lg } },
@@ -105,7 +106,7 @@ export const TrashPageNoDeps = Html.component({
 							h.span.attrs(sx(styles.text)).children(
 								h.span.attrs(sx(styles.title)).children(page.title || "Untitled"),
 								h.span.attrs(sx(styles.when)).children(
-									`Deleted ${day.format(Date.parse(deletedAt))}${children.length > 0 ? `, with ${formatCount(children.length, "subpage")}` : ""}`,
+									`Deleted ${day(Date.parse(deletedAt))}${children.length > 0 ? `, with ${formatCount(children.length, "subpage")}` : ""}`,
 								),
 							),
 							Button(h, { size: "sm" }).on("click", TrashPageMessage.RequestedRestore({ page: page.id })).children("Restore"),

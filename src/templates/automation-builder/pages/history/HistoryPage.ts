@@ -17,7 +17,7 @@ import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { ConnectionsTag, findStep, type HistoryEntry, needsLook, RunSettings, RunsTag, SettingsTag, type TaskUsage, WorkflowsTag } from "../../domain/Workflow.ts"
 import { GetRun } from "../../queries/GetRun.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
@@ -28,6 +28,8 @@ import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { HistoryRange, HistoryStatus, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
 // with the filters in the URL so a link shows the same runs. The open run sits beside the list with
@@ -233,7 +235,7 @@ const withSearch = (search: HistoryPageProps["search"], key: "status" | "workflo
 	const { run: _run, [key]: _old, ...rest } = search
 	return value === undefined || value === "" ? rest : { ...rest, [key]: value }
 }
-const plural = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
 
 export const HistoryPageNoDeps = Html.component({
 	name: "HistoryPage",
@@ -337,7 +339,7 @@ export const HistoryPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Run history" }],
 				actions: [Button(h, { size: "sm" }).attrs({ "aria-label": "Notification settings" }).on("click", HistoryPageMessage.ClickedNotifications())
-					.children(TemplateIcon(h, "bell"), h.span.attrs(sx(styles.label)).children("Notifications"))],
+					.children(FrameIcon(h, "bell"), h.span.attrs(sx(styles.label)).children("Notifications"))],
 			}),
 			h.nav.attrs({ "aria-label": "Run history", ...sx(styles.tabs) }).children(
 				h.a.attrs({ href: tabHref("runs"), "aria-current": usageTab ? undefined : "page", ...sx(styles.tab, !usageTab && styles.tabOn) }).children("Runs"),
@@ -366,7 +368,7 @@ export const HistoryPageNoDeps = Html.component({
 					h.div.key("split").attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list, search.run !== undefined && styles.away)).children(
 							AsyncResult.isSuccess(history) && h.p.attrs({ role: "status", ...sx(styles.count) }).children(
-								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${new Intl.NumberFormat("en-US").format(entries.length)}` : ""}`),
+								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${formatNumber(entries.length, "en-US")}` : ""}`),
 							AsyncResult.isSuccess(history) && shown.length === 0
 								? EmptyState(h, { title: entries.length === 0 ? "No runs yet" : "No runs match", hint: entries.length === 0 ? "Runs show here once a published workflow starts." : "Try another outcome, workflow or date.",
 									actions: chips.length > 0 ? [Button(h, { size: "sm" }).on("click", HistoryPageMessage.ClickedClearFilters()).children("Clear filters")] : [] })
@@ -427,7 +429,7 @@ export const HistoryPageNoDeps = Html.component({
 /** "Jan 1": the first day of the month after `now`, when the month's tasks reset. */
 export const resetsAfter = (now: string) => {
 	const at = new Date(now)
-	return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+	return formatTime(new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)), { locale: "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })
 }
 
 const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, unknown>, now: string) => {
@@ -450,8 +452,8 @@ const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, unk
 				)),
 				h.tbody.children(u.byWorkflow.map((w) => h.tr.key(w.id).children(
 					h.th.attrs({ scope: "row", ...sx(styles.td, styles.rowHead) }).children(h.a.attrs({ href: workflowHref(w.id), ...sx(styles.link) }).children(w.title)),
-					h.td.attrs(sx(styles.td, styles.num)).children(new Intl.NumberFormat("en-US").format(w.runs)),
-					h.td.attrs(sx(styles.td, styles.num)).children(new Intl.NumberFormat("en-US").format(w.tasks)),
+					h.td.attrs(sx(styles.td, styles.num)).children(formatNumber(w.runs, "en-US")),
+					h.td.attrs(sx(styles.td, styles.num)).children(formatNumber(w.tasks, "en-US")),
 					h.td.attrs(sx(styles.td, styles.barCell)).children(h.span.attrs({ "aria-hidden": "true", class: sx(styles.bar).class, style: `width:${Math.round((w.tasks / top) * 100)}%` })),
 				))),
 			),

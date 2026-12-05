@@ -1,4 +1,6 @@
 import type { Address, Cart, CartEdit, CartLine, Cents, DeliveryOption, Discount, Order, OrderLine, Product, ReturnRequest, Variant } from "./Store.ts"
+import { formatNumber, pluralOf } from "../../../domain/Format.ts"
+import { formatTime, isoDay } from "../../../domain/Time.ts"
 
 // Pure rules over the shop's nouns, shared by the pages and the sample service: the palette the
 // swatches and the art draw from, prices and totals, delivery by country, and what each country's
@@ -34,13 +36,13 @@ export const bySize = (a: string, b: string) => {
 	return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || (Number.parseFloat(a) || 0) - (Number.parseFloat(b) || 0) || a.localeCompare(b)
 }
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
-const usdWhole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+const usd = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD" })
+const usdWhole = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
 
 /** "$48", "$48.50": whole dollars drop their cents. */
-export const money = (cents: Cents) => (cents % 100 === 0 ? usdWhole.format(cents / 100) : usd.format(cents / 100))
+export const money = (cents: Cents) => (cents % 100 === 0 ? usdWhole(cents / 100) : usd(cents / 100))
 /** "$48.00": always with cents, for totals that add up in a column. */
-export const moneyExact = (cents: Cents) => usd.format(cents / 100)
+export const moneyExact = (cents: Cents) => usd(cents / 100)
 
 /** Dollars as typed ("48", "48.5", "$1,200") to cents, or null when it isn't an amount. */
 export const parseMoney = (text: string): Cents | null => {
@@ -165,11 +167,11 @@ export const addBusinessDays = (date: string, days: number) => {
 	return d.toISOString().slice(0, 10)
 }
 
-const shortDate = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
+const shortDate = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 /** "Arrives Thu, Dec 10 – Mon, Dec 14", from today and an option's business days. */
 export const arrival = (today: string, days: readonly [number, number]) => {
-	const from = shortDate.format(new Date(`${addBusinessDays(today, days[0])}T12:00:00Z`))
-	const to = shortDate.format(new Date(`${addBusinessDays(today, days[1])}T12:00:00Z`))
+	const from = shortDate(new Date(`${addBusinessDays(today, days[0])}T12:00:00Z`))
+	const to = shortDate(new Date(`${addBusinessDays(today, days[1])}T12:00:00Z`))
 	return from === to ? from : `${from} – ${to}`
 }
 
@@ -246,7 +248,7 @@ export const emptyAddress = (country = "US"): Address => ({ name: "", line1: "",
 
 /** The calendar day an instant falls on in a time zone: "2026-12-01" for 9:30 PM Pacific on Dec 1. */
 export const localDay = (iso: string, zone: string) =>
-	new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
+	isoDay(iso, zone)
 
 /** `days` calendar days ending on `today`'s, oldest first, with each day's sales and orders as the zone reads them. */
 export const salesByDay = (orders: ReadonlyArray<Pick<Order, "placedAt" | "total" | "refunded" | "fulfillment">>, today: string, zone: string, days = 30) => {
@@ -318,6 +320,6 @@ export const withEdits = (cart: Cart, edits: ReadonlyArray<CartEdit>, products: 
 export const variantLabel = (v: { readonly size: string | null; readonly color: string | null }) =>
 	[v.color, v.size === "One size" ? null : v.size].filter(Boolean).join(", ")
 
-const plural = new Intl.PluralRules("en-US")
+const plural = (n: number) => pluralOf(n, "en-US")
 /** "1 item", "3 items". */
-export const count = (n: number, one: string, other = `${one}s`) => `${n.toLocaleString("en-US")} ${plural.select(n) === "one" ? one : other}`
+export const count = (n: number, one: string, other = `${one}s`) => `${formatNumber(n, "en-US")} ${plural(n) === "one" ? one : other}`

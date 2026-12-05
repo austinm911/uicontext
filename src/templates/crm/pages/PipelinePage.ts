@@ -16,7 +16,7 @@ import { EmptyState } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../kit/AppFrame.ts"
 import { due, localDate } from "../components/format.ts"
 import { NewDealDialog } from "../components/NewDeal.ts"
 import { CrmTag, type Deal, dealFields, dealItem, isOpen, me, NewDeal, Stage, stageLabel, team, weighted } from "../domain/Crm.ts"
@@ -232,7 +232,7 @@ export const PipelinePageNoDeps = Html.component({
 						.on("change", ({ value }) => PipelinePageMessage.PickedOwner({ owner: value }))
 						.children(h.option.attr("value", "all").children("Everyone’s deals"), team.map((t) => h.option.key(t.id).attr("value", t.id).children(t.id === me.id ? "My deals" : t.name)))),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New deal", "aria-keyshortcuts": "n" }).on("click", PipelinePageMessage.RequestedNewDeal({}))
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New deal")),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New deal")),
 				],
 			}),
 			!loading && deals.length === 0

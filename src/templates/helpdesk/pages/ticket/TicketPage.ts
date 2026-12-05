@@ -23,7 +23,7 @@ import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { since } from "../../../shared/clock.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { ChangeTickets, undoId, unmergeId, UpdateTicket, writeMessages } from "../../components/commands.ts"
@@ -458,9 +458,9 @@ export const TicketPageNoDeps = Html.component({
 		const stepper = view !== null && near.index >= 0 && [
 			h.span.attrs({ ...sx(styles.afterLabel, styles.hideNarrow), "aria-live": "polite" }).children(`${near.index + 1} of ${near.count}`),
 			Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Previous ticket", title: "Previous ticket (K)", "aria-keyshortcuts": "K", disabled: near.previous === null ? "" : undefined })
-				.on("click", TicketPageMessage.PressedStep({ by: -1 })).children(TemplateIcon(h, "back")),
+				.on("click", TicketPageMessage.PressedStep({ by: -1 })).children(FrameIcon(h, "back")),
 			Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next ticket", title: "Next ticket (J)", "aria-keyshortcuts": "J", disabled: near.next === null ? "" : undefined })
-				.on("click", TicketPageMessage.PressedStep({ by: 1 })).children(TemplateIcon(h, "forward")),
+				.on("click", TicketPageMessage.PressedStep({ by: 1 })).children(FrameIcon(h, "forward")),
 		]
 		const ticket = AsyncResult.isSuccess(result) ? result.value.ticket : undefined
 		const closed = ticket !== undefined && (ticket.status === "solved" || ticket.mergedInto !== null)
@@ -474,7 +474,7 @@ export const TicketPageNoDeps = Html.component({
 				actions: [
 					...(stepper === false ? [] : stepper),
 					ticket !== undefined && ticket.mergedInto === null && Button(h, { size: "sm", style: styles.hideNarrow }).on("click", TicketPageMessage.OpenedMerge()).children("Merge"),
-					ticket !== undefined && !closed && Button(h, { size: "sm", tone: "primary" }).attrs({ title: "Solve (E)", "aria-keyshortcuts": "E" }).on("click", TicketPageMessage.ClickedSolve()).children(TemplateIcon(h, "check"), "Solve"),
+					ticket !== undefined && !closed && Button(h, { size: "sm", tone: "primary" }).attrs({ title: "Solve (E)", "aria-keyshortcuts": "E" }).on("click", TicketPageMessage.ClickedSolve()).children(FrameIcon(h, "check"), "Solve"),
 					!model.wide && Button(h, { size: "sm" }).attrs({ "aria-haspopup": "dialog", "aria-expanded": `${model.sheet}` }).on("click", TicketPageMessage.ToggledSheet({ open: true })).children("Details"),
 				],
 			}),
@@ -601,7 +601,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				h.div.attrs(sx(styles.draft)).children(Prose(h, suggestion.body)),
 				h.ul.attrs({ "aria-label": "Sources", ...sx(styles.sources) }).children(
 					h.li.children("Sources"),
-					...suggestion.sources.map((s) => h.li.key(s.id).children(h.a.attrs({ href: articleHref(s.id), ...sx(styles.source) }).children(TemplateIcon(h, "doc", 12), s.title))),
+					...suggestion.sources.map((s) => h.li.key(s.id).children(h.a.attrs({ href: articleHref(s.id), ...sx(styles.source) }).children(FrameIcon(h, "doc", 12), s.title))),
 				),
 			),
 		},

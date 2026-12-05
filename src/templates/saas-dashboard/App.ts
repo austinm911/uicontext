@@ -18,7 +18,7 @@ import { Toaster } from "../../Toast.ts"
 import { touchArea } from "../../touch.stylex.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart, sampleClock, since } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CustomerCard, NoCustomer } from "./components/CustomerCard.ts"
 import { count, localDate, perMonth } from "./components/format.ts"
@@ -275,7 +275,7 @@ export const DashboardNoDeps = Html.component({
 		const risky = customers.filter(atRisk).length
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
-			children: [TemplateFrame(h, {
+			children: [AppFrame(h, {
 				app: { name: company.name, mark: company.mark, href: home },
 				agentId: "dashboard-shell",
 				storageKey: "saas-dashboard",

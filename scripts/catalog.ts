@@ -9,6 +9,7 @@ type CatalogEntry = readonly [title: string, description: string, ...sources: st
  * sends readers to the new one.
  */
 export const renamed: Readonly<Record<string, string>> = {
+	layout: "app-frame",
 	controls: "form-controls",
 	"compact-page-header": "page-header",
 	"tool-palette": "toolbar",
@@ -71,7 +72,11 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 			"src/ThemeSignature.ts",
 			"src/themeSpec.stylex.ts",
 		],
-		layout: ["Layout", "Page frames, a sidebar and breadcrumbs for simple screens.", "src/Layout.ts"],
+		"app-frame": [
+			"App Frame",
+			"The frame every app shares: a sidebar of links that becomes a drawer on a phone, a header row with breadcrumbs and actions, and an optional rail, tabs, side panel and status bar.",
+			"src/kit/AppFrame.ts",
+		],
 	},
 	Primitives: {
 		button: ["Button", "A button and a matching link in default, outline, ghost and destructive styles.", "registry/button.ts"],

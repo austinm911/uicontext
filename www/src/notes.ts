@@ -164,9 +164,10 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Every theme sets `color-scheme`, so native controls and scrollbars match light or dark, and its focus ring color keeps 3:1 contrast against the theme's surfaces.",
 		"With reduced motion, fades keep their timing and nothing travels or grows: the motion distances and `move` drop to zero.",
 	],
-	layout: [
-		"The page sits in a `main` landmark and each page is a `section` with a `header`.",
-		"A sidebar link to the current page is `aria-current=\"page\"`, and the `›` between crumbs is hidden from screen readers.",
+	"app-frame": [
+		"The page sits in a `main` landmark named by `mainLabel`, and the sidebar is a `nav` named for the app.",
+		"The link for `current` is `aria-current=\"page\"`. PageBar's breadcrumbs are a `nav` named Breadcrumb, and the separators are hidden from screen readers.",
+		"On a phone the sidebar is a drawer that closes with Escape or a press outside; ⌘. toggles the side panel.",
 	],
 	"button-family": [
 		"Renders a native `<button>` (type `button` unless you set it), so Enter and Space press it and it shows a focus ring on keyboard focus.",

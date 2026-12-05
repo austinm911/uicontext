@@ -1,6 +1,7 @@
 import type { Point } from "../../../canvas/Geometry.ts"
 import { connectorEnds, connectorVia, indexScene, type Shape } from "../../../canvas/Scene.ts"
 import { elbowPoints, sketchFonts } from "../../../canvas/Sketch.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // "Make this a diagram": a short description becomes a flowchart of shapes joined by bound arrows.
 // Write steps joined by arrows, one chain per line; a step that ends in "?" is a decision, and
@@ -248,7 +249,7 @@ export const arrowRuns = (shapes: ReadonlyArray<Shape>): ReadonlyArray<{ readonl
 
 /** What a diagram adds, in words: "5 shapes and 5 arrows". */
 export const diagramSummary = (diagram: Diagram) => {
-	const count = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+	const count = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
 	return `${count(diagram.steps.length, "shape", "shapes")} and ${count(diagram.links.length, "arrow", "arrows")}`
 }
 

@@ -8,7 +8,7 @@ import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
 import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { AssistantTag, crmAssistant, crmMe, RecordsTag, TableName, tableOf, tableSlug } from "./domain/Base.ts"
 import { RecordPage } from "./pages/tables/records/RecordPage.ts"
@@ -169,7 +169,7 @@ export const TablesNoDeps = Html.component({
 		const currentView = route._tag === "View" ? route.params.view : route._tag === "Table" || route._tag === "Home" ? views[0]?.id : undefined
 		const home = TablesRoute.print(TablesRoute.Home())
 		const toggled = { RequestedToggleAssistant: () => TablesMessage.ToggledAssistant() }
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Fieldnotes", mark: "F", href: home },
 			agentId: "tables-shell",
 			account: h.props.account ?? { name: crmMe.name, meta: "Customer CRM" },

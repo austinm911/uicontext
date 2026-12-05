@@ -35,6 +35,7 @@ import { Design, DesignLive } from "../services/Design.ts"
 import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../services/DesignAgent.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The design editor for one file: pages, layers, assets and the agent on the left, the canvas with
 // its toolbar and the agent's prompt bar in the middle, and the properties panel on the right, which
@@ -328,7 +329,7 @@ const suggestions = ["A settings screen", "Onboarding for the habit app", "A pay
 /** "Worked for 5s": presence ticks are 400ms apart. */
 const workedFor = (run: AgentRun, tick: number) => {
 	const seconds = Math.max(1, Math.round(((run.ended ?? tick) - run.started) * 0.4))
-	return `${new Intl.NumberFormat("en-US").format(seconds)}s`
+	return `${formatNumber(seconds, "en-US")}s`
 }
 
 /**
@@ -1164,7 +1165,7 @@ export const FilePageNoDeps = Html.component({
 				onChange: (tab) => FilePageMessage.PickedLeftTab({ tab: tab === "assets" ? "assets" : tab === "agent" ? "agent" : "layers" }),
 			})),
 			m.left === "layers" && m.mode === "inspect" && h.section.key("ready").attrs({ "aria-label": "Ready for dev", ...sx(styles.pages) }).children(
-				h.p.attrs(sx(styles.sectionLabel)).children(`Ready for dev · ${new Intl.NumberFormat("en-US").format(devFrames.filter((d) => d.status === "ready").length)}`),
+				h.p.attrs(sx(styles.sectionLabel)).children(`Ready for dev · ${formatNumber(devFrames.filter((d) => d.status === "ready").length, "en-US")}`),
 				devFrames.length === 0
 					? h.p.attrs(sx(styles.panelHint)).children("Select a frame and mark it ready, so developers know what to build.")
 					: devFrames.map((d) => h.button.key(d.shape.id).attrs({ type: "button", ...sx(styles.devRow) }).on("click", FilePageMessage.ClickedAsset({ id: d.shape.id })).children(
@@ -1564,10 +1565,10 @@ const agentStyles = stylex.create({
 const runStatus = (run: AgentRun, tick: number) => {
 	if (run.status === "working") {
 		const building = run.frames.find((f) => f.id === run.building)
-		if (building !== undefined) return `Drawing ${building.name} · ${new Intl.NumberFormat("en-US").format(run.layers)} ${run.layers === 1 ? "layer" : "layers"}`
+		if (building !== undefined) return `Drawing ${building.name} · ${formatNumber(run.layers, "en-US")} ${run.layers === 1 ? "layer" : "layers"}`
 		return run.frames.length > 0 ? `Placing ${run.frames.length} frames` : run.log[run.log.length - 1] ?? "Thinking"
 	}
-	const frames = run.frames.length === 1 ? "1 frame" : `${new Intl.NumberFormat("en-US").format(run.frames.length)} frames`
+	const frames = run.frames.length === 1 ? "1 frame" : `${formatNumber(run.frames.length, "en-US")} frames`
 	return run.status === "stopped" ? `Stopped after ${workedFor(run, tick)} · ${frames}` : `Worked for ${workedFor(run, tick)} · ${frames}`
 }
 

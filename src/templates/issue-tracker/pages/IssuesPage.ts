@@ -20,7 +20,7 @@ import { Timeline } from "../../../kit/Timeline.ts"
 import { sx } from "../../../Sx.ts"
 import { Toaster } from "../../../Toast.ts"
 import { color, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../kit/AppFrame.ts"
 import { commandOf, navigationCommands } from "../commands.ts"
 import { PageEvents, scopeIssues } from "../components/scope.ts"
 import { TrackerCommands } from "../components/TrackerCommands.ts"
@@ -387,7 +387,7 @@ export const IssuesPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search issues", placeholder: "Search issues…" })
 						.value(query).on("input", ({ value }) => IssuesPageMessage.SearchedIssues({ query: value }))),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New issue", "aria-keyshortcuts": "C" }).on("click", IssuesPageMessage.RequestedCreate({}))
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New issue")),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New issue")),
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {

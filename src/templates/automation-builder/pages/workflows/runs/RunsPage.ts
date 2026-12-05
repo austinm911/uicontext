@@ -13,7 +13,7 @@ import { Switch } from "../../../../../Switch.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, font, space } from "../../../../../tokens.stylex.ts"
 import { timeZone } from "../../../../shared/clock.ts"
-import { frame, PageBar, TemplateIcon } from "../../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../../kit/AppFrame.ts"
 import { WorkflowHeader } from "../../../components/WorkflowHeader.ts"
 import { ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain/Workflow.ts"
 import { GetRun } from "../../../queries/GetRun.ts"
@@ -192,7 +192,7 @@ export const RunsPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Workflows", href: home }, { label: title, href: workflowHref(h.props.id) }, { label: "Run history" }],
 				actions: [Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: busy ? "" : undefined })
-					.on("click", RunsPageMessage.ClickedTestWorkflow()).children(TemplateIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(busy ? "Running…" : "Test workflow"))],
+					.on("click", RunsPageMessage.ClickedTestWorkflow()).children(FrameIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(busy ? "Running…" : "Test workflow"))],
 			}),
 			!AsyncResult.isSuccess(workflow)
 				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading runs", shape: "rows", count: 5 }))

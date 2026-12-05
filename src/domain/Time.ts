@@ -6,22 +6,59 @@ export interface TimeFormat {
 	readonly timeZone?: string | undefined
 }
 
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+const dateFormat = (locale: string | undefined, options: Intl.DateTimeFormatOptions) => {
+	const key = `${locale ?? ""}|${JSON.stringify(options)}`
+	let format = dateFormats.get(key)
+	if (format === undefined) {
+		format = new Intl.DateTimeFormat(locale, options)
+		dateFormats.set(key, format)
+	}
+	return format
+}
+
 /**
- * An ISO timestamp as the reader reads it: with `options` (a medium date and a short time by
- * default) in `locale` and `timeZone`. Returns the input unchanged when it isn't a date.
+ * An instant as the reader reads it: an ISO timestamp, epoch milliseconds or a Date, with `options`
+ * (a medium date and a short time by default) in `locale` and `timeZone`. An ISO string that isn't a
+ * date comes back unchanged; any other value that isn't one reads "".
  */
 export const formatTime = (
-	iso: string,
+	value: string | number | Date,
 	format: TimeFormat = {},
 	options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" },
 ) => {
-	const date = new Date(iso)
-	if (Number.isNaN(date.getTime())) return iso
-	return new Intl.DateTimeFormat(format.locale, {
+	const date = value instanceof Date ? value : new Date(value)
+	if (Number.isNaN(date.getTime())) return typeof value === "string" ? value : ""
+	return dateFormat(format.locale, {
 		...options,
 		...(format.timeZone === undefined ? {} : { timeZone: format.timeZone }),
 	}).format(date)
 }
+
+/** Two instants as one span, sharing what they share: "2:00 – 3:30 PM", "Nov 3 – 5". */
+export const formatTimeRange = (
+	start: string | number | Date,
+	end: string | number | Date,
+	format: TimeFormat = {},
+	options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" },
+) => {
+	const from = new Date(start)
+	const to = new Date(end)
+	if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return ""
+	return dateFormat(format.locale, { ...options, ...(format.timeZone === undefined ? {} : { timeZone: format.timeZone }) }).formatRange(from, to)
+}
+
+/** The reader's time zone: "Europe/Berlin". */
+export const readerTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+/** The calendar day an instant falls on in `timeZone` (the reader's when left out): "2026-11-30". */
+export const isoDay = (value: string | number | Date, timeZone?: string): string =>
+	formatTime(value, { locale: "en-CA", timeZone }, { year: "numeric", month: "2-digit", day: "2-digit" }).slice(0, 10)
+
+/** A distance in time as words: `formatRelative(-1, "day")` reads "yesterday", `formatRelative(3, "hour")` "in 3 hours". */
+export const formatRelative = (value: number, unit: Intl.RelativeTimeFormatUnit, locale?: string): string =>
+	new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(value, unit)
 
 const UNITS: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [
 	["day", 24 * 3600],

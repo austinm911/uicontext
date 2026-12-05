@@ -14,12 +14,13 @@ import { Avatar } from "../../../../Avatar.ts"
 import { EmptyState } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { count, daysBetween, localDate, money, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { CrmRoute } from "../../routes.ts"
 import { CrmLive } from "../../services/Crm.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/reports`: how sales is doing over a period. Won and lost by month, the open pipeline by stage,
 // the win rate and how long a deal takes to win, against the period before, and each teammate's
@@ -61,7 +62,7 @@ const months = (range: DateRange) => {
 	for (let m = startOfMonth(range.start); m <= range.end; m = addMonths(m, 1)) out.push(m.slice(0, 7))
 	return out
 }
-const monthLabel = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })
+const monthLabel = (ym: string) => formatTime(`${ym}-15T12:00:00Z`, { locale: "en-US" }, { month: "short", year: "2-digit", timeZone: "UTC" })
 
 /** Won and lost deals that closed in `range`, and the numbers every card reads. */
 const summarize = (deals: ReadonlyArray<Deal>, range: DateRange) => {

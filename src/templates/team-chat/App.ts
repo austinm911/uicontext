@@ -31,6 +31,7 @@ import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { activityHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
+import { formatNumber } from "../../domain/Format.ts"
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -363,7 +364,7 @@ export const TeamChatNoDeps = Html.component({
 				h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w180, styles.placeIcon) })
 					.children(h.path.attrs({ d: placeIcons[id] })),
 				h.span.attrs(sx(styles.placeLabel)).children(text),
-				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(new Intl.NumberFormat("en-US").format(count)),
+				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(formatNumber(count, "en-US")),
 			)
 		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
 			place("unreads", unreadsHref, "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),

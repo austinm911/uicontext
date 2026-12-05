@@ -6,10 +6,11 @@ import { PersonaAvatar } from "../../../kit/Persona.ts"
 import { Prose } from "../../../kit/Prose.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../kit/AppFrame.ts"
 import { type Bot, type Metric, type Report, type ReportChart, timeZone } from "../domain/Bot.ts"
 import { reportHref } from "../routes.ts"
 import { fill, ink } from "./tint.ts"
+import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 
 // A report, two ways. In the conversation it's a card: the title, one line, the numbers it leads
 // with and a trend, with Open and Follow up. Opened, it reads like a page: numbers, a chart, then
@@ -79,10 +80,10 @@ const styles = stylex.create({
 /** "$5,240", "9 days", "2.84": a chart value in its unit. */
 export const formatValue = (value: number, unit?: string) =>
 	unit === "$"
-		? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value % 1 === 0 && value >= 100 ? 0 : 2 }).format(value)
+		? formatNumber(value, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: value % 1 === 0 && value >= 100 ? 0 : 2 })
 		: unit === "days"
-		? `${new Intl.NumberFormat("en-US").format(value)} ${new Intl.PluralRules("en-US").select(value) === "one" ? "day" : "days"}`
-		: new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value)
+		? `${formatNumber(value, "en-US")} ${pluralOf(value, "en-US") === "one" ? "day" : "days"}`
+		: formatNumber(value, "en-US", { maximumFractionDigits: 2 })
 
 const MetricValue = <M>(h: Html.H<M>, metric: Metric) =>
 	h.p.attrs(sx(styles.metricValue)).children(
@@ -100,7 +101,7 @@ export const ReportCard = <M>(h: Html.H<M>, options: {
 	const when = formatTime(report.at, { timeZone, locale: "en-US" }, { weekday: "short", hour: "numeric", minute: "2-digit" })
 	return h.article.attrs({ "aria-label": report.title, ...sx(styles.card, ink[bot.persona.color]) }).children(
 		h.div.attrs(sx(styles.cardHead)).children(
-			h.span.attrs(sx(styles.cardIcon)).children(TemplateIcon(h, "doc", 16)),
+			h.span.attrs(sx(styles.cardIcon)).children(FrameIcon(h, "doc", 16)),
 			h.div.attrs(sx(styles.cardTitles)).children(
 				h.h3.attrs(sx(styles.cardTitle)).children(report.title),
 				h.span.attrs(sx(styles.cardMeta)).children(`${bot.name} · ${when}`),
@@ -118,7 +119,7 @@ export const ReportCard = <M>(h: Html.H<M>, options: {
 		),
 		h.div.attrs(sx(styles.actions)).children(
 			h.a.attrs({ href: reportHref(bot.id, report.id), ...sx(styles.action, styles.primary) }).children("Open report"),
-			options.onFollowUp !== undefined && h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", options.onFollowUp).children(TemplateIcon(h, "chat", 14), "Follow up"),
+			options.onFollowUp !== undefined && h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", options.onFollowUp).children(FrameIcon(h, "chat", 14), "Follow up"),
 		),
 	)
 }
@@ -163,11 +164,11 @@ export const ReportBody = <M>(h: Html.H<M>, options: { readonly report: Report; 
 		report.links.length > 0 && h.section.attrs(sx(styles.section)).children(
 			h.h3.attrs(sx(styles.sectionTitle)).children("Links"),
 			h.ul.attrs(sx(styles.links)).children(report.links.map((link) => h.li.key(link.href).children(
-				h.a.attrs({ href: link.href, target: "_blank", rel: "noreferrer", ...sx(styles.link) }).children(TemplateIcon(h, "globe", 14), link.label),
+				h.a.attrs({ href: link.href, target: "_blank", rel: "noreferrer", ...sx(styles.link) }).children(FrameIcon(h, "globe", 14), link.label),
 			))),
 		),
 		h.div.attrs(sx(styles.actions)).children(
-			h.button.attrs({ type: "button", ...sx(styles.action, styles.primary) }).on("click", options.onFollowUp).children(TemplateIcon(h, "chat", 14), `Follow up with ${bot.name}`),
+			h.button.attrs({ type: "button", ...sx(styles.action, styles.primary) }).on("click", options.onFollowUp).children(FrameIcon(h, "chat", 14), `Follow up with ${bot.name}`),
 		),
 	)
 }

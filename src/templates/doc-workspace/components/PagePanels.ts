@@ -15,6 +15,8 @@ import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
 import { GetVersions } from "../queries/GetVersions.ts"
 import { DocsLive } from "../services/Docs.ts"
+import { formatNumber, pluralOf } from "../../../domain/Format.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // The page's side panels besides comments: its history (saved versions, newest first; pick one to
 // read it as it was, then restore it) and its analytics (views per day over four weeks, and who
@@ -53,8 +55,8 @@ const styles = stylex.create({
 	viewerMeta: { flexShrink: 0, color: color.faint, fontSize: font.xs, fontVariantNumeric: "tabular-nums" },
 })
 
-const when = (iso: string) => new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(Date.parse(iso))
-const count = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en").format(n)} ${new Intl.PluralRules("en").select(n) === "one" ? one : many}`
+const when = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+const count = (n: number, one: string, many: string) => `${formatNumber(n, "en")} ${pluralOf(n, "en") === "one" ? one : many}`
 
 /** Blocks added and removed since the version before. */
 const changeOf = (version: PageVersion, before: PageVersion | undefined) => {
@@ -187,8 +189,8 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 			const week = days.slice(-7).reduce((a, b) => a + b, 0)
 			return h.div.attrs(sx(styles.root)).children(
 				h.div.attrs(sx(styles.stats)).children(
-					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(new Intl.NumberFormat("en").format(total)), h.span.attrs(sx(styles.statLabel)).children("Views, 28 days")),
-					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(new Intl.NumberFormat("en").format(viewers.length)), h.span.attrs(sx(styles.statLabel)).children(viewers.length === 1 ? "Reader" : "Readers")),
+					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(formatNumber(total, "en")), h.span.attrs(sx(styles.statLabel)).children("Views, 28 days")),
+					h.div.attrs(sx(styles.stat)).children(h.span.attrs(sx(styles.statValue)).children(formatNumber(viewers.length, "en")), h.span.attrs(sx(styles.statLabel)).children(viewers.length === 1 ? "Reader" : "Readers")),
 				),
 				h.div.children(Bars(h, days), h.div.attrs(sx(styles.axis)).children(h.span.children("4 weeks ago"), h.span.children(`${count(week, "view", "views")} this week`), h.span.children("Today"))),
 				h.h3.attrs(sx(styles.heading)).children("Read lately by"),

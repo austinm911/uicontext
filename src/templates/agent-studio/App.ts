@@ -13,7 +13,7 @@ import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../kit
 import { sx } from "../../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart, timeZone } from "../shared/clock.ts"
-import { TemplateIcon } from "../shared/Frame.ts"
+import { FrameIcon } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { NewWorkspace } from "./components/NewWorkspace.ts"
 import { currentCall, diffSize, me, statusOf, usageOf, type Workspace, WorkspaceNotFound, WorkspaceRefused } from "./domain/Workspace.ts"
@@ -332,9 +332,9 @@ export const AgentStudioNoDeps = Html.component({
 		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
 			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
 				h.div.attrs(sx(styles.brand)).children(
-					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(TemplateIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
+					h.a.attrs({ href: homeHref(), ...sx(styles.brandLink) }).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(FrameIcon(h, "terminal", 14)), h.props.brand ?? "Agent studio"),
 					h.button.attrs({ type: "button", "aria-label": "New workspace", title: "New workspace (N)", "aria-keyshortcuts": "N", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-						.on("click", AgentStudioMessage.ClickedNew()).children(TemplateIcon(h, "plus", 16)),
+						.on("click", AgentStudioMessage.ClickedNew()).children(FrameIcon(h, "plus", 16)),
 				),
 				h.div.attrs(sx(styles.list)).children(
 					!loaded
@@ -351,8 +351,8 @@ export const AgentStudioNoDeps = Html.component({
 				),
 				h.div.attrs(sx(styles.footer)).children(
 					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })
-						.children(TemplateIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
-					h.props.settingsHref !== undefined && h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(TemplateIcon(h, "settings", 15), "Settings"),
+						.children(FrameIcon(h, "chart", 15), "Usage", h.span.attrs(sx(styles.footValue)).children(formatCost(spend))),
+					h.props.settingsHref !== undefined && h.a.attrs({ href: h.props.settingsHref, ...sx(styles.footLink) }).children(FrameIcon(h, "settings", 15), "Settings"),
 					h.div.attrs(sx(styles.who)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar) }).children(account.name.split(/\s+/u).map((p) => p[0] ?? "").join("").slice(0, 2)),
 						h.span.attrs(sx(styles.whoName)).children(account.name),
@@ -379,7 +379,7 @@ export const AgentStudioNoDeps = Html.component({
 				model.archived !== null && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.noticeButton })) })
 					.on("click", AgentStudioMessage.ClickedUndoArchive({ id: model.archived })).children("Undo"),
 				h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.noticeButton })) })
-					.on("click", AgentStudioMessage.DismissedNotice()).children(TemplateIcon(h, "close", 14)),
+					.on("click", AgentStudioMessage.DismissedNotice()).children(FrameIcon(h, "close", 14)),
 			),
 		))
 	},

@@ -10,7 +10,7 @@ import { Sheet } from "../../../../../Sheet.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
 import { since } from "../../../../shared/clock.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../kit/AppFrame.ts"
 import { day, fulfillmentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, countryName, moneyExact } from "../../../domain/Shop.ts"
@@ -19,6 +19,7 @@ import { ListCustomers } from "../../../queries/ListCustomers.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
 import { adminOrderHref } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
+import { formatNumber } from "../../../../../domain/Format.ts"
 
 // `/admin/customers`: everyone who has bought or signed up, with what they've spent and when they
 // last ordered. Search by name, email or city; sort by spend, orders or the newest order. A row opens
@@ -107,7 +108,7 @@ export const CustomersPageNoDeps = Html.component({
 									h.td.attrs(sx(admin.td)).children(h.button.attrs({ type: "button", "aria-haspopup": "dialog", ...sx(styles.nameButton) }).on("click", CustomersPageMessage.ClickedCustomer({ id: c.id }))
 										.children(h.span.attrs(sx(styles.name)).children(c.name), h.span.attrs(sx(styles.email)).children(c.email))),
 									h.td.attrs(sx(admin.td, styles.hideNarrow)).children(`${c.city}, ${countryName(c.country)}`),
-									h.td.attrs(sx(admin.td, admin.end)).children(c.orders.toLocaleString("en-US")),
+									h.td.attrs(sx(admin.td, admin.end)).children(formatNumber(c.orders, "en-US")),
 									h.td.attrs(sx(admin.td, admin.end, admin.nowrap)).children(moneyExact(c.spent)),
 									h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(c.lastOrder === null ? "—" : since(c.lastOrder, h.props.now)),
 									h.td.attrs(sx(admin.td, styles.hideNarrow)).children(c.marketing ? Pill(h, "Subscribed", "success") : Pill(h, "Not subscribed", "neutral")),

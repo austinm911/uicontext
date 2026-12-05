@@ -12,7 +12,7 @@ import { EmptyState } from "../../../kit/States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../shared/Frame.ts"
+import { frame, PageBar } from "../../../kit/AppFrame.ts"
 import {
 	type CompanyDetail,
 	companyFields,

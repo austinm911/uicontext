@@ -11,7 +11,7 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, PageBar, TemplateFrame } from "../shared/Frame.ts"
+import { frame, PageBar, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { localDate } from "./components/format.ts"
 import { SegmentBar } from "./components/SegmentBar.ts"
@@ -182,7 +182,7 @@ export const AnalyticsNoDeps = Html.component({
 			({ id, label, href: AnalyticsRoute.print(target), icon })
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
-			children: [TemplateFrame(h, {
+			children: [AppFrame(h, {
 				app: { name: project.name, mark: "L", href: home },
 				agentId: "analytics-shell",
 				account: h.props.account ?? { name: me.name, meta: me.meta },

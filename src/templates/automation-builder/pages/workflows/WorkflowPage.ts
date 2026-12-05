@@ -20,7 +20,7 @@ import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
 import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, pickerApps } from "../../domain/Apps.ts"
 import {
@@ -735,9 +735,9 @@ export const WorkflowPageNoDeps = Html.component({
 				actions: [
 					h.span.attrs({ role: "status", ...sx(frame.pill, styles.saved) }).children(savedText),
 					Toggle(h, { pressed: panel.open, size: "sm" }).attrs({ "aria-label": "Assistant" }).on("click", WorkflowPageMessage.ToggledAssistant())
-						.children(TemplateIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
+						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
 					Button(h, { size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: model.testingWorkflow || workflow === undefined ? "" : undefined })
-						.on("click", WorkflowPageMessage.ClickedTestWorkflow()).children(TemplateIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(model.testingWorkflow ? "Testing…" : "Test")),
+						.on("click", WorkflowPageMessage.ClickedTestWorkflow()).children(FrameIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(model.testingWorkflow ? "Testing…" : "Test")),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: workflow === undefined || publishing.state === "sending" ? "" : undefined })
 						.on("click", WorkflowPageMessage.ClickedPublish()).children(live === null ? "Publish" : workflow?.changed === true ? "Publish changes" : "Publish"),
 				],
@@ -756,7 +756,7 @@ export const WorkflowPageNoDeps = Html.component({
 									onToggle: (on) => WorkflowPageMessage.ToggledOn({ on }),
 								}),
 							),
-							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Versions" }).on("click", WorkflowPageMessage.ClickedVersions()).children(TemplateIcon(h, "clock"), h.span.attrs(sx(styles.label)).children("Versions")),
+							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Versions" }).on("click", WorkflowPageMessage.ClickedVersions()).children(FrameIcon(h, "clock"), h.span.attrs(sx(styles.label)).children("Versions")),
 						],
 					}),
 					model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "neutral" }, model.notice)),

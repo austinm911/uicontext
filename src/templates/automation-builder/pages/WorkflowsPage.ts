@@ -14,12 +14,13 @@ import { formatDateTime } from "../../../kit/Status.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since, timeZone } from "../../shared/clock.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../kit/AppFrame.ts"
 import { type Folder, FoldersTag, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
 import { ListFolders } from "../queries/ListFolders.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
 import { historyHref, homeHref, SIDEBAR, workflowHref, WorkflowRoute } from "../routes.ts"
 import { Workflows, WorkflowsLive } from "../services/Workflows.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // `/` and `/?folder=…`: every workflow, by folder, with its status and version, the apps it touches,
 // how its last run went and who owns it. Failed runs nobody has replayed are called out at the top.
@@ -154,7 +155,7 @@ const matches = (query: string) => (w: WorkflowSummary) => {
 	const hay = `${w.title} ${w.description} ${w.apps.join(" ")} ${w.owner}`.toLowerCase()
 	return words.every((x) => hay.includes(x))
 }
-const plural = (n: number, one: string, many: string) => `${new Intl.NumberFormat("en-US").format(n)} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
 
 const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, folders: ReadonlyArray<Folder>, now: string, move: (folder: string) => M) => {
 	const dot = h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, workflow.status === "on" && styles.on, workflow.status === "draft" && styles.draft) })
@@ -236,9 +237,9 @@ export const WorkflowsPageNoDeps = Html.component({
 				trail: folder === undefined ? [{ label: "Workflows" }] : [{ label: "Workflows", href: homeHref }, { label: folder.name }],
 				actions: [
 					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "New folder" }).on("click", WorkflowsPageMessage.ClickedNewFolder())
-						.children(TemplateIcon(h, "folder"), h.span.attrs(sx(styles.label)).children("New folder")),
-					h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children(TemplateIcon(h, "grid4"), h.span.attrs(sx(styles.label)).children("Templates")),
-					newButton("New workflow").children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New workflow")),
+						.children(FrameIcon(h, "folder"), h.span.attrs(sx(styles.label)).children("New folder")),
+					h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children(FrameIcon(h, "grid4"), h.span.attrs(sx(styles.label)).children("Templates")),
+					newButton("New workflow").children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New workflow")),
 				],
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -276,7 +277,7 @@ export const WorkflowsPageNoDeps = Html.component({
 							: folder !== undefined
 								? table(shown, folder.name)
 								: groups.map((g) => h.section.key(g.folder.id).attrs({ "aria-labelledby": `folder-${g.folder.id}`, ...sx(styles.group) }).children(
-									h.h2.attrs({ id: `folder-${g.folder.id}`, ...sx(styles.groupHead) }).children(TemplateIcon(h, "folder", 14), g.folder.name,
+									h.h2.attrs({ id: `folder-${g.folder.id}`, ...sx(styles.groupHead) }).children(FrameIcon(h, "folder", 14), g.folder.name,
 										h.span.attrs(sx(styles.groupCount)).children(String(g.items.length))),
 									table(g.items, g.folder.name),
 								)),

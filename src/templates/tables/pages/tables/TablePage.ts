@@ -22,7 +22,7 @@ import { Table } from "../../../../kit/Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
 import { color, corner, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../kit/AppFrame.ts"
 import { FieldsTag, noun, RecordsTag, shortcuts, TableName, ViewsTag } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
@@ -351,9 +351,9 @@ export const TablePageNoDeps = Html.component({
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": `Search ${noun[table][1]}`,
 						placeholder: `Search ${noun[table][1]}…` }).value(query).on("input", ({ value }) => TablePageMessage.SearchedRecords({ query: value }))),
 					Toggle(h, { pressed: h.props.assistantOpen, size: "sm" }).attrs({ "aria-label": "Assistant" }).on("click", TablePageMessage.ClickedAssistant())
-						.children(TemplateIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
+						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
 					Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-label": `New ${one}` }).on("click", TablePageMessage.RequestedCreate({}))
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children(`New ${one}`)),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children(`New ${one}`)),
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {

@@ -23,7 +23,7 @@ import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { TimeZonePicker } from "../../../TimeZonePicker.ts"
 import { choice, color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../kit/AppFrame.ts"
 import { TrackWidth } from "../../shared/width.ts"
 import { CalendarTag, me, type Person, timeZone } from "../domain/Scheduling.ts"
 import type { Availability } from "../../../schedule/Availability.ts"
@@ -34,6 +34,7 @@ import { SchedulingRoute } from "../routes.ts"
 import { Scheduling, SchedulingLive } from "../services/Scheduling.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { pageKeys } from "../../../kit/PageKeys.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -405,8 +406,8 @@ export const CalendarPageNoDeps = Html.component({
 		const gridView: TimeGridView = model.view === "day" ? "day" : "week"
 		const step = model.view === "month" ? 0 : periodDays(gridView, model.wide === false)
 		const titleFor = (phone: boolean) => model.view === "month"
-			? new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000)
-			: model.view === "agenda" ? `From ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.date) * 86_400_000)}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), "en-US")
+			? formatTime(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000, { locale: "en-US" }, { month: "long", year: "numeric", timeZone: "UTC" })
+			: model.view === "agenda" ? `From ${formatTime(epochDay(model.date) * 86_400_000, { locale: "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), "en-US")
 		// until the page has measured itself, both versions are drawn and the container shows one
 		const hideWide = model.wide === null ? styles.wideOnly : model.wide ? null : styles.gone
 		const hidePhone = model.wide === null ? styles.phoneOnly : model.wide ? styles.gone : null
@@ -487,7 +488,7 @@ export const CalendarPageNoDeps = Html.component({
 					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(1) })).children(nextIcon(h)),
 				),
 				h.div.attrs(sx(styles.views)).children(model.wide !== false && h.span.key("wide").attrs(sx(hideWide)).children(views(false)), model.wide !== true && h.span.key("phone").attrs(sx(hidePhone)).children(views(true))),
-				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(TemplateIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
+				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(FrameIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
 				Popover(h, {
 					id: "calendar-people", open: model.peopleOpen, label: "Calendars", placement: "bottom-end",
 					onOpenChange: (open) => CalendarPageMessage.ToggledPeople({ open }),
@@ -496,15 +497,15 @@ export const CalendarPageNoDeps = Html.component({
 						people.map((p) => h.div.key(p.id).attrs(sx(styles.person)).children(
 							Checkbox(h, { key: `person-${p.id}`, checked: model.people.includes(p.id), label: p.id === me ? `${p.name} (you)` : p.name, onToggle: (checked) => CalendarPageMessage.ToggledPerson({ person: p.id, checked }) }),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, dots[p.color]) }),
-							h.span.attrs(sx(styles.zone)).children(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: p.timeZone }).format(millis(now))),
+							h.span.attrs(sx(styles.zone)).children(formatTime(millis(now), { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: p.timeZone })),
 						)),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.divider) }),
 						h.div.attrs(sx(styles.person)).children(Checkbox(h, { key: "second-zone", checked: model.secondZone !== null, label: "Second time zone", onToggle: (checked) => CalendarPageMessage.ToggledSecondZone({ checked }) })),
 						model.secondZone !== null && TimeZonePicker(h, { key: "second-zone-picker", props: { label: "Second time zone", hideLabel: true, value: model.secondZone, now }, onEmit: { RequestedChange: ({ value }) => CalendarPageMessage.PickedSecondZone({ zone: value }) } }),
 					)],
 				}),
-				h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.FindTime()), ...sx(...buttonStyleOf()) }).children(TemplateIcon(h, "search"), h.span.attrs(sx(styles.label)).children("Find a time")),
-				Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
+				h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.FindTime()), ...sx(...buttonStyleOf()) }).children(FrameIcon(h, "search"), h.span.attrs(sx(styles.label)).children("Find a time")),
+				Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
 			),
 			!loading && model.people.length === 0
 				? EmptyState(h, { heading: "h2", title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })

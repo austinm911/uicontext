@@ -14,13 +14,14 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../kit/AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { day, percent } from "../../components/format.ts"
 import { type Article, ArticleStatus, articleUrl, HelpdeskTag, sections } from "../../domain/Helpdesk.ts"
 import { GetArticle } from "../../queries/GetArticle.ts"
 import { HelpdeskRoute } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 
 // `/articles/:id`: one help article, written in Markdown beside its preview (or one at a time on a
 // phone). It saves as you pause; leaving right after typing saves too. Publishing puts it on the
@@ -196,7 +197,7 @@ const Editor = (h: H, article: Article, model: ArticlePageModel, now: string, ti
 					Select(h, { style: [frame.control, styles.section] }).attrs({ "aria-label": "Section" }).value(draft.section)
 						.on("change", ({ value }) => ArticlePageMessage.PickedSection({ section: value }))
 						.children(sections.map((s) => h.option.key(s).attrs({ value: s }).children(s))),
-					h.span.attrs(sx(styles.status)).children(published ? `Live · ${article.views.toLocaleString("en-US")} views${article.helpful === null ? "" : ` · ${percent(article.helpful)} helpful`}` : "Draft: only your team can see it"),
+					h.span.attrs(sx(styles.status)).children(published ? `Live · ${formatNumber(article.views, "en-US")} views${article.helpful === null ? "" : ` · ${percent(article.helpful)} helpful`}` : "Draft: only your team can see it"),
 				),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 				Textarea(h, { style: styles.text }).attrs({ "aria-label": "Article text, in Markdown", placeholder: "Write the answer. Markdown works: **bold**, lists, [links](https://…)." })

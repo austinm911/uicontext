@@ -11,7 +11,7 @@ import { EmptyState } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../kit/AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 
@@ -131,7 +131,7 @@ export const ScheduledPageNoDeps = Html.component({
 			h.header.attrs(sx(styles.head)).children(
 				SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show tasks" }),
 				h.h1.attrs(sx(styles.title)).children("Scheduled"),
-				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", ScheduledPageMessage.ClickedNew()).children(TemplateIcon(h, "plus", 14), "New"),
+				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", ScheduledPageMessage.ClickedNew()).children(FrameIcon(h, "plus", 14), "New"),
 			),
 			model.notice !== null && h.p.attrs({ role: "alert", ...sx(styles.notice) }).children(model.notice),
 			h.div.attrs(sx(styles.scroll)).children(

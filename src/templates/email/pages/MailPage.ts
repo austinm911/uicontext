@@ -16,7 +16,7 @@ import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
-import { frame } from "../../shared/Frame.ts"
+import { frame } from "../../../kit/AppFrame.ts"
 import {
 	applyChange,
 	ChangeReceipt,
@@ -798,7 +798,7 @@ const MailView = MailPageDef.view((h, model) => {
 	const selecting = model.selected.length > 0
 	const heading = selecting
 		? h.div.attrs({ role: "toolbar", "aria-label": "Selected conversations", ...sx(styles.bulk) }).children(
-			h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(`${model.selected.length.toLocaleString("en-US")} selected`),
+			h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(`${formatNumber(model.selected.length, "en-US")} selected`),
 			model.selected.length < flat.length && tipFor("all", "check", "Select all", MailPageMessage.ClickedSelectAll()),
 			away ? tipFor("bulk-inbox", "inbox", "Move to Inbox", MailPageMessage.ClickedBulk({ action: "inbox" })) : tipFor("bulk-archive", "archive", "Archive", MailPageMessage.ClickedBulk({ action: "archive" }), "e"),
 			box !== "trash" && tipFor("bulk-delete", "trash", "Delete", MailPageMessage.ClickedBulk({ action: "delete" }), "#"),

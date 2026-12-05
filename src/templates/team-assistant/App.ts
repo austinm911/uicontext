@@ -6,7 +6,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { me } from "./domain/Team.ts"
 import { ChannelPage } from "./pages/channels/ChannelPage.ts"
@@ -85,7 +85,7 @@ export const TeamAssistantNoDeps = Html.component({
 			: route._tag === "Settings" ? "settings" : undefined
 		// one page for every channel and thread: Scout's reply keeps streaming when a thread opens
 		const channel = (id: string, thread: string | null) => ChannelPage(h, { key: "channel", props: { channel: id, thread, now } })
-		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
+		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
 			app: { name: "Commons", mark: "C", href: homeHref },
 			agentId: "team-assistant-shell",
 			account: { name: me.name, meta: "Product team" },

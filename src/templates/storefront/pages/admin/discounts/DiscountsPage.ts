@@ -15,7 +15,7 @@ import { sx } from "../../../../../Sx.ts"
 import { Switch } from "../../../../../Switch.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
 import { color, font, space } from "../../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../kit/AppFrame.ts"
 import { day, Pill, type Tone } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { discountLabel, money, parseMoney, localDay } from "../../../domain/Shop.ts"
@@ -23,6 +23,7 @@ import { CartTag, type Discount, DiscountsTag, type StoreNotFound, type StoreRef
 import { ListDiscounts } from "../../../queries/ListDiscounts.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { timeZone } from "../../../../shared/clock.ts"
+import { formatNumber } from "../../../../../domain/Format.ts"
 
 // `/admin/discounts`: the codes shoppers type at the bag. Each one is a percentage, an amount or
 // free shipping, with an optional minimum, a limit on uses and an end date; the shop checks all of
@@ -185,7 +186,7 @@ export const DiscountsPageNoDeps = Html.component({
 										h.th.attrs({ scope: "row", ...sx(admin.td, styles.code) }).children(d.code),
 										h.td.attrs(sx(admin.td)).children(`${discountLabel(d)}${d.minSubtotal > 0 ? ` over ${money(d.minSubtotal)}` : ""}`),
 										h.td.attrs(sx(admin.td)).children(Pill(h, s.label, s.tone)),
-										h.td.attrs(sx(admin.td, admin.end, styles.usage, styles.hideNarrow)).children(d.usageLimit === null ? d.used.toLocaleString("en-US") : `${d.used.toLocaleString("en-US")} of ${d.usageLimit.toLocaleString("en-US")}`),
+										h.td.attrs(sx(admin.td, admin.end, styles.usage, styles.hideNarrow)).children(d.usageLimit === null ? formatNumber(d.used, "en-US") : `${formatNumber(d.used, "en-US")} of ${formatNumber(d.usageLimit, "en-US")}`),
 										h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(d.endsAt === null ? "No end" : day(`${d.endsAt.slice(0, 10)}T12:00:00Z`)),
 										h.td.attrs(sx(admin.td)).children(h.div.attrs(sx(styles.actions)).children(
 											Switch(h, { key: `active-${d.id}`, checked: d.active, ariaLabel: `${d.code} on`, onToggle: (active) => DiscountsPageMessage.ToggledActive({ id: d.id, active }) }),

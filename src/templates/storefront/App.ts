@@ -10,7 +10,7 @@ import { sx } from "../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../Toast.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { BagLines, FreeShipping, Summary } from "./components/Bag.ts"
 import { SHOP_NAME, ShopFrame } from "./components/ShopFrame.ts"
@@ -262,7 +262,7 @@ const AdminFrame = (h: ShellH, route: StoreRoute, now: string, orders: AsyncResu
 		Home: () => null, Collection: () => null, Product: () => null, Cart: () => null, Checkout: () => null, Confirmation: () => null,
 		Account: () => null, AccountOrder: () => null, Addresses: () => null, Returns: () => null, NotFound: () => null,
 	})
-	return h.div.attrs(sx(frame.root)).children(TemplateFrame(h, {
+	return h.div.attrs(sx(frame.root)).children(AppFrame(h, {
 		app: { name: SHOP_NAME, mark: "F", href: href(StoreRoute.Dashboard()) },
 		agentId: "storefront-admin-shell",
 		account: account ?? { name: "Jonah Reyes", meta: "Store owner" },

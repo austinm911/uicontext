@@ -8,7 +8,7 @@ import { millis } from "../../schedule/Events.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, AppFrame } from "../../kit/AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { BookingTag, CalendarTag, me } from "./domain/Scheduling.ts"
 import { AvailabilityPage } from "./pages/availability/AvailabilityPage.ts"
@@ -148,7 +148,7 @@ export const SchedulingNoDeps = Html.component({
 			},
 			children: [isPublic(route)
 				? h.div.attrs(sx(frame.root, frame.scroll)).children(page)
-				: TemplateFrame(h, {
+				: AppFrame(h, {
 					app: { name: "Cadence", mark: "C", href: home },
 					agentId: "scheduling-shell",
 					account: h.props.account ?? { name: me_?.name ?? "Esther Mwangi", meta: me_?.title ?? "" },

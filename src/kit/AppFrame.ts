@@ -1,17 +1,17 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { AppShell, type ShellShortcut, SidebarButton } from "../../kit/AppShell.ts"
-import { sx } from "../../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
-import { formatCount, formatNumber } from "../../domain/Format.ts"
+import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
+import { sx } from "../Sx.ts"
+import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { formatCount, formatNumber } from "../domain/Format.ts"
 
-// The frame every template shares: the app shell (rail, a resizable sidebar that turns into a drawer
+// AppFrame: the frame every app shares. The app shell (rail, a resizable sidebar that turns into a drawer
 // on narrow frames, tabs, the page, a side panel and a status bar; every region but the page is
 // optional), the sidebar's brand, route links and account, and the header row each page draws above
 // its content. Pages own their header, so a page decides its own breadcrumb and actions.
 //
-//   TemplateFrame(h, {
+//   AppFrame(h, {
 //     app: { name: "Northstar", mark: "N" },
 //     agentId: "issue-tracker-shell",
 //     sections: [{ label: "Views", items: [{ id: "all", label: "All issues", href, icon: "issues", count: 13 }] }],
@@ -167,10 +167,10 @@ const icons = {
 	pencil: "M4 20h4L19 9l-4-4L4 16v4Zm11-15 4 4",
 	tag: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8ZM7.5 7.5h.01",
 } as const
-export type TemplateIconName = keyof typeof icons
+export type FrameIconName = keyof typeof icons
 
 /** A stroked 24px icon, drawn at `size`, hidden from assistive tech. */
-export const TemplateIcon = <M>(h: Html.H<M>, name: TemplateIconName, size = 15) => h.svg.attrs({
+export const FrameIcon = <M>(h: Html.H<M>, name: FrameIconName, size = 15) => h.svg.attrs({
 	width: String(size), height: String(size), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.65",
 	"stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
 }).children(h.path.attr("d", icons[name]))
@@ -180,7 +180,7 @@ export interface FrameLink {
 	readonly label: string
 	/** a printed route */
 	readonly href: string
-	readonly icon?: TemplateIconName | undefined
+	readonly icon?: FrameIconName | undefined
 	/** a colored dot in place of the icon (a channel, a project) */
 	readonly dot?: string | undefined
 	readonly count?: number | undefined
@@ -192,7 +192,7 @@ export interface FrameSection {
 	readonly items: ReadonlyArray<FrameLink>
 }
 
-export interface FrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
+export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
 	readonly app: { readonly name: string; readonly mark: string; readonly href: string }
 	/** the shell's agent id, unique on the page */
 	readonly agentId: string
@@ -234,8 +234,8 @@ export interface FrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, S
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
 
-/** The app frame: the shell with the template's sidebar, and the page in its main area. */
-export const TemplateFrame = <
+/** The app frame: the shell with the app's sidebar, and the page in its main area. */
+export const AppFrame = <
 	M,
 	const Main extends View.Input<M, unknown>,
 	const Panel extends View.Input<M, unknown> = never,
@@ -245,7 +245,7 @@ export const TemplateFrame = <
 	const Status extends View.Input<M, unknown> = never,
 	const Head extends View.Input<M, unknown> = never,
 	const Side extends View.Input<M, unknown> = never,
->(h: Html.H<M>, options: FrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
+>(h: Html.H<M>, options: AppFrameOptions<M, Main, Panel, Top, Rail, Tabs, Status, Head, Side>) => {
 	const { app, sections, current, account, panel } = options
 	const link = (item: FrameLink) => h.a.key(item.id).attrs({
 		href: item.href,
@@ -254,7 +254,7 @@ export const TemplateFrame = <
 	}).children(
 		item.dot !== undefined
 			? h.span.attrs({ "aria-hidden": "true", class: sx(side.dot).class, style: `background-color:${item.dot}` })
-			: item.icon !== undefined && TemplateIcon(h, item.icon),
+			: item.icon !== undefined && FrameIcon(h, item.icon),
 		h.span.attrs(sx(side.linkLabel)).children(item.label),
 		item.count !== undefined && h.span.attrs({ "aria-label": `${formatCount(item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
 	)
