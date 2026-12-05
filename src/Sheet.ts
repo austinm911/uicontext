@@ -22,7 +22,12 @@ import { safeArea } from "./safeArea.stylex.ts"
 const styles = stylex.create({
 	backdrop: {
 		position: "fixed",
-		inset: 0,
+		// an app's frame names itself --app-frame (frame.root in the templates): an overlay covers that
+		// box, so an app shown inside a page keeps its overlays inside it. With no frame, the screen
+		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame top, 0px)" },
+		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame bottom, 0px)" },
+		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame start, 0px)" },
+		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame end, 0px)" },
 		backgroundColor: "rgb(0 0 0 / 0.4)",
 		opacity: {
 			default: "calc(1 - var(--drawer-swipe-progress, 0))",
@@ -32,7 +37,15 @@ const styles = stylex.create({
 		transitionDuration: { default: motion.drawer, ":is([data-ending-style])": motion.slow, ":is([data-swiping])": "0s" },
 		transitionTimingFunction: motion.easeDrawer,
 	},
-	viewport: { position: "fixed", inset: 0, display: "flex", pointerEvents: "none" },
+	viewport: {
+		position: "fixed",
+		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame top, 0px)" },
+		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame bottom, 0px)" },
+		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame start, 0px)" },
+		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "anchor(--app-frame end, 0px)" },
+		display: "flex",
+		pointerEvents: "none",
+	},
 	viewportEnd: { justifyContent: "flex-end" },
 	viewportStart: { justifyContent: "flex-start" },
 	viewportBottom: { alignItems: "flex-end" },
@@ -65,7 +78,7 @@ const styles = stylex.create({
 	// sides follow the reading direction: the end is the right in English and the left in Arabic. The
 	// panel paints to the screen's edges; its content stays clear of the notch and home indicator.
 	end: {
-		height: "100dvh",
+		height: "100%",
 		paddingTop: safeArea.top,
 		paddingBottom: safeArea.bottom,
 		paddingInlineEnd: { default: safeArea.right, ":dir(rtl)": safeArea.left },
@@ -76,7 +89,7 @@ const styles = stylex.create({
 		},
 	},
 	start: {
-		height: "100dvh",
+		height: "100%",
 		paddingTop: safeArea.top,
 		paddingBottom: safeArea.bottom,
 		paddingInlineStart: { default: safeArea.left, ":dir(rtl)": safeArea.right },
@@ -88,7 +101,7 @@ const styles = stylex.create({
 	},
 	bottom: {
 		width: "100%",
-		maxHeight: "min(85dvh, 720px)",
+		maxHeight: "min(85%, 720px)",
 		borderTopWidth: stroke.hairline,
 		borderStartStartRadius: `calc(${corner.modal} + 4px)`,
 		borderStartEndRadius: `calc(${corner.modal} + 4px)`,
@@ -100,9 +113,9 @@ const styles = stylex.create({
 			":is([data-starting-style], [data-ending-style])": "translateY(100%)",
 		},
 	},
-	sm: { width: "min(88vw, 320px)" },
-	md: { width: "min(92vw, 400px)" },
-	lg: { width: "min(94vw, 560px)" },
+	sm: { width: "min(88%, 320px)" },
+	md: { width: "min(92%, 400px)" },
+	lg: { width: "min(94%, 560px)" },
 	// the grabber on a bottom sheet says it can be swiped down
 	handle: {
 		flexShrink: 0,
