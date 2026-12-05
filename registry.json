@@ -12037,7 +12037,7 @@
     },
     {
       "name": "pricing-section",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Pricing",
       "description": "Help people pick a plan, with monthly or yearly prices and a full comparison. Works as a page or a section. Renamed to pricing.",
       "registryDependencies": [
@@ -12053,7 +12053,7 @@
     },
     {
       "name": "not-found",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Error pages",
       "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
@@ -12069,7 +12069,7 @@
     },
     {
       "name": "server-error",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Error pages",
       "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
@@ -12085,7 +12085,7 @@
     },
     {
       "name": "maintenance",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Error pages",
       "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
@@ -12101,7 +12101,7 @@
     },
     {
       "name": "offline",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Error pages",
       "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
@@ -12117,7 +12117,7 @@
     },
     {
       "name": "no-access",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Error pages",
       "description": "Tell people what went wrong and what to do next, from a missing page to an outage. Renamed to error-pages.",
       "registryDependencies": [
@@ -12133,7 +12133,7 @@
     },
     {
       "name": "nav-bar",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Header",
       "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu. Renamed to header.",
       "registryDependencies": [
@@ -12149,7 +12149,7 @@
     },
     {
       "name": "nav-mega-menu",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Header",
       "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu. Renamed to header.",
       "registryDependencies": [
@@ -12165,7 +12165,7 @@
     },
     {
       "name": "nav-mobile",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Header",
       "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu. Renamed to header.",
       "registryDependencies": [
@@ -12181,7 +12181,7 @@
     },
     {
       "name": "hero-centered",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Hero",
       "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below. Renamed to hero.",
       "registryDependencies": [
@@ -12197,7 +12197,7 @@
     },
     {
       "name": "hero-email",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Hero",
       "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below. Renamed to hero.",
       "registryDependencies": [
@@ -12213,7 +12213,7 @@
     },
     {
       "name": "hero-logos",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Hero",
       "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below. Renamed to hero.",
       "registryDependencies": [
@@ -12229,7 +12229,7 @@
     },
     {
       "name": "testimonial-quote",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Testimonials",
       "description": "Let customers make the case: one quote large, the rest in cards with name, role and company. Renamed to testimonial-grid.",
       "registryDependencies": [
@@ -15088,7 +15088,7 @@
     },
     {
       "name": "issue-workspace",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Issue workspace",
       "description": "Work through a queue of issues without losing your place: search, triage, and edit one beside the list.",
       "dependencies": [
@@ -15147,7 +15147,7 @@
     },
     {
       "name": "automation-runs",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Automation runs",
       "description": "Find out why an automation failed and fix it: filter runs, read each step’s output, and replay one.",
       "dependencies": [
@@ -15188,7 +15188,7 @@
     },
     {
       "name": "dashboard",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Dashboard",
       "description": "See how the business is doing at a glance: revenue, customers by plan and support load, over one date range.",
       "dependencies": [
@@ -15227,7 +15227,7 @@
     },
     {
       "name": "agent-workspace",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Agent workspace",
       "description": "Give an agent a task and approve what it wants to do before it does it, in one workspace.",
       "dependencies": [
@@ -15269,7 +15269,7 @@
     },
     {
       "name": "assistant-panel",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Assistant panel",
       "description": "Ask an assistant for changes beside the work, then accept or undo each one.",
       "dependencies": [
@@ -15337,7 +15337,7 @@
     },
     {
       "name": "sign-in",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Sign in",
       "description": "Let members back in by password, passkey, single sign-on or an emailed link.",
       "dependencies": [
@@ -15405,7 +15405,7 @@
     },
     {
       "name": "sign-in-split",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Sign in, split",
       "description": "Sign members in beside a customer’s words, for a sign-in page that also sells.",
       "dependencies": [
@@ -15473,7 +15473,7 @@
     },
     {
       "name": "sign-up",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Sign up",
       "description": "Turn a visitor into an account: name, work email and a password with a strength meter.",
       "dependencies": [
@@ -15541,7 +15541,7 @@
     },
     {
       "name": "forgot-password",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Forgot password",
       "description": "Send a reset link to someone locked out, and tell them when they can ask again.",
       "dependencies": [
@@ -15608,7 +15608,7 @@
     },
     {
       "name": "reset-password",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Reset password",
       "description": "Set a new password from the emailed link, or get a fresh link when it has expired.",
       "dependencies": [
@@ -15675,7 +15675,7 @@
     },
     {
       "name": "two-factor-setup",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Two-step setup",
       "description": "Turn on two-step sign-in with an authenticator app, and save recovery codes before finishing.",
       "dependencies": [
@@ -15744,7 +15744,7 @@
     },
     {
       "name": "two-factor-challenge",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Two-step challenge",
       "description": "Ask for the second step after the password: a one-time code checked as it’s typed, or a recovery code.",
       "dependencies": [
@@ -15813,7 +15813,7 @@
     },
     {
       "name": "verify-email",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Verify email",
       "description": "Confirm a new account’s email with a short code, with a resend once the countdown ends.",
       "dependencies": [
@@ -15879,7 +15879,7 @@
     },
     {
       "name": "accept-invite",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Accept invitation",
       "description": "Join a workspace from an invitation, seeing who sent it and the role, and catch a wrong account.",
       "dependencies": [
@@ -15945,7 +15945,7 @@
     },
     {
       "name": "workspace-setup",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Workspace setup",
       "description": "Set up a new workspace in three short steps: its name and address, what it’s for, and who to invite.",
       "dependencies": [
@@ -16013,7 +16013,7 @@
     },
     {
       "name": "welcome-checklist",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Welcome checklist",
       "description": "Get a new workspace to useful: the first steps to take, and how far along it is.",
       "dependencies": [
@@ -16063,7 +16063,7 @@
     },
     {
       "name": "tour-hint",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Product tour",
       "description": "Point out one feature at a time, next to the control it explains.",
       "dependencies": [
@@ -16108,7 +16108,7 @@
     },
     {
       "name": "pricing",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Pricing",
       "description": "Help people pick a plan, with monthly or yearly prices and a full comparison. Works as a page or a section.",
       "dependencies": [
@@ -16170,7 +16170,7 @@
     },
     {
       "name": "checkout",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Checkout",
       "description": "Take payment for a seat-based plan, ready for your payment provider’s card fields.",
       "dependencies": [
@@ -16238,7 +16238,7 @@
     },
     {
       "name": "billing",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Billing page",
       "description": "Let customers manage their plan, payment method and invoices, and cancel knowing what happens.",
       "dependencies": [
@@ -16310,7 +16310,7 @@
     },
     {
       "name": "profile-settings",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Profile",
       "description": "Let people keep their profile current, and confirm a new email by link.",
       "dependencies": [
@@ -16374,7 +16374,7 @@
     },
     {
       "name": "security-settings",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Account security",
       "description": "Keep an account safe with two-step sign-in, passkeys, and sign-out on every device.",
       "dependencies": [
@@ -16443,7 +16443,7 @@
     },
     {
       "name": "notification-settings",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Notification preferences",
       "description": "Let people choose what they hear about and where, and how often email arrives.",
       "dependencies": [
@@ -16496,7 +16496,7 @@
     },
     {
       "name": "team-settings",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Team members",
       "description": "Manage who’s in the workspace: invite people, change roles, and track seats against the plan.",
       "dependencies": [
@@ -16539,7 +16539,7 @@
     },
     {
       "name": "api-keys",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "API keys",
       "description": "Give developers API keys with scopes and an expiry. Each key shows once and can be revoked.",
       "dependencies": [
@@ -16606,7 +16606,7 @@
     },
     {
       "name": "danger-zone",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Danger zone",
       "description": "Handle the actions that can’t be undone: export data, transfer ownership, delete the workspace.",
       "dependencies": [
@@ -16670,7 +16670,7 @@
     },
     {
       "name": "notification-center",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Notification center",
       "description": "Show what changed since the last visit: a bell with the unread count and a panel grouped by day.",
       "dependencies": [
@@ -16723,7 +16723,7 @@
     },
     {
       "name": "error-pages",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Error pages",
       "description": "Tell people what went wrong and what to do next, from a missing page to an outage.",
       "dependencies": [
@@ -16786,7 +16786,7 @@
     },
     {
       "name": "empty-states",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Empty states",
       "description": "Give an empty screen a next step: first run, no results, filtered out and all done.",
       "dependencies": [
@@ -16831,7 +16831,7 @@
     },
     {
       "name": "header",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Header",
       "description": "Get visitors to the right page at any width: plain links and panels of links, folding into a phone menu.",
       "dependencies": [
@@ -16892,7 +16892,7 @@
     },
     {
       "name": "hero",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Hero",
       "description": "Say what the product does and start a signup on the first screen, with the product and customers’ logos below.",
       "dependencies": [
@@ -16953,7 +16953,7 @@
     },
     {
       "name": "hero-split",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Hero with screenshot",
       "description": "Open the page with the product beside the pitch, for a product that sells by being seen.",
       "dependencies": [
@@ -17014,7 +17014,7 @@
     },
     {
       "name": "feature-grid",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Feature grid",
       "description": "List what the product does in six short claims, each with an icon.",
       "dependencies": [
@@ -17069,7 +17069,7 @@
     },
     {
       "name": "feature-rows",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Features beside screens",
       "description": "Explain the main features one at a time, each beside a real screen of it.",
       "dependencies": [
@@ -17124,7 +17124,7 @@
     },
     {
       "name": "feature-bento",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Feature cards",
       "description": "Show several features at once in cards of different sizes, the big ones holding real screens.",
       "dependencies": [
@@ -17179,7 +17179,7 @@
     },
     {
       "name": "feature-tabs",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Feature tour",
       "description": "Tour the product one screen at a time, with a tab for each feature.",
       "dependencies": [
@@ -17234,7 +17234,7 @@
     },
     {
       "name": "logo-cloud",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Logo cloud",
       "description": "Show who already uses the product with a grid of customers’ logos.",
       "dependencies": [
@@ -17290,7 +17290,7 @@
     },
     {
       "name": "testimonial-grid",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Testimonials",
       "description": "Let customers make the case: one quote large, the rest in cards with name, role and company.",
       "dependencies": [
@@ -17346,7 +17346,7 @@
     },
     {
       "name": "stats",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Stats",
       "description": "Back the claims with four numbers, each saying what it counts and where it comes from.",
       "dependencies": [
@@ -17402,7 +17402,7 @@
     },
     {
       "name": "faq",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Questions",
       "description": "Answer the questions people ask before they buy, with a way to ask more.",
       "dependencies": [
@@ -17459,7 +17459,7 @@
     },
     {
       "name": "cta-banner",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Call to action",
       "description": "End the page with one clear next step, on the brand’s band or on the panel.",
       "dependencies": [
@@ -17516,7 +17516,7 @@
     },
     {
       "name": "newsletter",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Newsletter",
       "description": "Collect emails for regular updates, saying what arrives and how often.",
       "dependencies": [
@@ -17573,7 +17573,7 @@
     },
     {
       "name": "comparison-table",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Comparison",
       "description": "Compare the product with the other ways to do the job, feature by feature.",
       "dependencies": [
@@ -17630,7 +17630,7 @@
     },
     {
       "name": "integrations",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Integrations",
       "description": "Show what the product connects to, each one linking to its setup.",
       "dependencies": [
@@ -17687,7 +17687,7 @@
     },
     {
       "name": "changelog",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Changelog",
       "description": "Show the product moving: what shipped, newest first, each change marked by kind.",
       "dependencies": [
@@ -17743,7 +17743,7 @@
     },
     {
       "name": "blog-index",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Blog index",
       "description": "Lead readers into the blog: the newest post first, the rest with author, date and reading time.",
       "dependencies": [
@@ -17799,7 +17799,7 @@
     },
     {
       "name": "blog-post",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Blog post",
       "description": "Publish an article at reading width, with its sections listed beside it.",
       "dependencies": [
@@ -17860,7 +17860,7 @@
     },
     {
       "name": "team-grid",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Team",
       "description": "Introduce the people behind the product, with a link to open roles.",
       "dependencies": [
@@ -17917,7 +17917,7 @@
     },
     {
       "name": "contact-form",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Contact form",
       "description": "Take questions from buyers and customers, with the other ways to reach you beside the form.",
       "dependencies": [
@@ -17983,7 +17983,7 @@
     },
     {
       "name": "footer-simple",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Footer",
       "description": "Close a small site with the mark, a few links and the small print.",
       "dependencies": [
@@ -18038,7 +18038,7 @@
     },
     {
       "name": "footer-large",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Footer with columns",
       "description": "Close a full site with every section’s links, a newsletter field and the legal links.",
       "dependencies": [
@@ -18093,7 +18093,7 @@
     },
     {
       "name": "landing-page",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Landing page",
       "description": "Start a marketing site from a whole page, from hero to pricing to footer.",
       "dependencies": [
@@ -18186,7 +18186,7 @@
     },
     {
       "name": "status-page",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Status page",
       "description": "Tell customers whether the product works. Shows 90 days of uptime per part and every past incident.",
       "dependencies": [
@@ -18247,7 +18247,7 @@
     },
     {
       "name": "customer-story",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Customer story",
       "description": "Show one customer’s results in their own numbers and words, beside the product they use.",
       "dependencies": [
@@ -18303,7 +18303,7 @@
     },
     {
       "name": "careers",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Careers",
       "description": "Hire people who fit. Shows how the team works, benefits in plain numbers, and open roles by team.",
       "dependencies": [
@@ -18358,7 +18358,7 @@
     },
     {
       "name": "security",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Security",
       "description": "Answer a buyer’s security review, from where data lives to how to report a flaw.",
       "dependencies": [
@@ -18413,7 +18413,7 @@
     },
     {
       "name": "legal",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Legal",
       "description": "Publish terms and privacy people can read, with a plain summary over each clause.",
       "dependencies": [
@@ -18474,7 +18474,7 @@
     },
     {
       "name": "saas-dashboard",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "SaaS dashboard",
       "description": "Run a SaaS business from one screen. See revenue at a glance, and open any customer in a side panel or a tab.",
       "dependencies": [
@@ -18750,7 +18750,7 @@
     },
     {
       "name": "ai-chat",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Chat",
       "description": "An assistant for everyday work. Its answers cite their sources, and what it makes opens beside the chat.",
       "dependencies": [
@@ -18963,7 +18963,7 @@
     },
     {
       "name": "issue-tracker",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Task manager",
       "description": "Track a product team’s work from the keyboard. Triage new issues, plan cycles, and see it all as a list, board or timeline.",
       "dependencies": [
@@ -19261,7 +19261,7 @@
     },
     {
       "name": "doc-workspace",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Company brain",
       "description": "A team’s pages, databases and wiki in one place. AI answers questions from it and links to its sources.",
       "dependencies": [
@@ -19561,7 +19561,7 @@
     },
     {
       "name": "automation-builder",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Workflow builder",
       "description": "Connect apps into workflows that run on their own. Test each step as you build, then watch and replay every run.",
       "dependencies": [
@@ -19815,7 +19815,7 @@
     },
     {
       "name": "tables",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Database",
       "description": "Linked tables in a typed grid. Save views as a board, calendar or form, and open any record as its own page.",
       "dependencies": [
@@ -20006,7 +20006,7 @@
     },
     {
       "name": "crm",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "CRM",
       "description": "Work a sales pipeline. Move deals through stages toward a weighted forecast, and see every touch on a timeline.",
       "dependencies": [
@@ -20294,7 +20294,7 @@
     },
     {
       "name": "analytics",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Analytics dashboard",
       "description": "See how a product is doing and why. Click into charts, funnels and retention for any segment.",
       "dependencies": [
@@ -20552,7 +20552,7 @@
     },
     {
       "name": "email",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Email",
       "description": "Get to inbox zero calmly. Triage a split inbox from the keyboard, and undo anything, even a send.",
       "dependencies": [
@@ -20847,7 +20847,7 @@
     },
     {
       "name": "scheduling",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Scheduling",
       "description": "A team calendar with public booking pages. Drag events across the week, and find a time that works in every time zone.",
       "dependencies": [
@@ -21070,7 +21070,7 @@
     },
     {
       "name": "storefront",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Storefront",
       "description": "A shop and the admin behind it. Customers browse and check out, and you manage orders, products and discounts.",
       "dependencies": [
@@ -21463,7 +21463,7 @@
     },
     {
       "name": "helpdesk",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Helpdesk",
       "description": "Answer customers from one queue. Every ticket shows its SLA, and the knowledge base drafts a reply.",
       "dependencies": [
@@ -21801,7 +21801,7 @@
     },
     {
       "name": "agent-studio",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Agent studio",
       "description": "Run several coding agents at once, each on its own branch. Review their changes line by line, and merge once checks pass.",
       "dependencies": [
@@ -22036,7 +22036,7 @@
     },
     {
       "name": "work",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Work",
       "description": "Hand an agent an outcome and get back a file. It works in your files, browser and apps, and asks before anything goes out.",
       "dependencies": [
@@ -22223,7 +22223,7 @@
     },
     {
       "name": "team-assistant",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Team assistant",
       "description": "A team’s agent in its channels and threads. Mention it, watch it reply, and approve its changes.",
       "dependencies": [
@@ -22366,7 +22366,7 @@
     },
     {
       "name": "team-chat",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Team chat",
       "description": "Chat for a company that talks all day. Channels, threads and huddles, with a summary when you fall behind.",
       "dependencies": [
@@ -22655,7 +22655,7 @@
     },
     {
       "name": "bot-console",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Bots",
       "description": "Make a bot from a sentence and message it like a coworker. Each has a role and a schedule, and reports back with charts.",
       "dependencies": [
@@ -22905,7 +22905,7 @@
     },
     {
       "name": "design-tool",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Design",
       "description": "Design screens with people and agents on one infinite canvas. Ask an agent for a screen, watch it draw, then prototype and hand off.",
       "dependencies": [
@@ -23073,7 +23073,7 @@
     },
     {
       "name": "whiteboard",
-      "type": "registry:block",
+      "type": "registry:item",
       "title": "Whiteboard",
       "description": "Think together on an infinite board. Sketch with shapes and sticky notes, and let an assistant draft diagrams.",
       "dependencies": [
