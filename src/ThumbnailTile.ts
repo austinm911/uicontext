@@ -12,6 +12,8 @@ import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
 //   ThumbnailTile(h, { name: "Floor plan.pdf", meta: "1.2 MB", href: "/files/42" })
 //   ThumbnailTile(h, { name: "Hero.png", image: { src: url, alt: "" }, onPress: Msg.Opened({ id }), selected: true })
 
+const shape = stylex.create({ ratio: (ratio: string) => ({ aspectRatio: ratio }) })
+
 const styles = stylex.create({
 	tile: {
 		position: "relative",
@@ -48,7 +50,6 @@ const styles = stylex.create({
 		position: "relative",
 		display: "grid",
 		placeItems: "center",
-		aspectRatio: "var(--tile-ratio)",
 		overflow: "hidden",
 		borderRadius: `calc(${corner.card} - 4px)`,
 		backgroundColor: color.app,
@@ -133,7 +134,7 @@ export const ThumbnailTile = <M>(h: Html.H<M>, options: ThumbnailTileOptions<M>)
 	const [head, tail] = splitName(options.name)
 	const pressable = options.href !== undefined || options.onPress !== undefined
 	const inner = [
-		h.span.attrs(sx(styles.frame)).style({ "--tile-ratio": options.ratio ?? "4 / 3" }).children(
+		h.span.attrs(sx(styles.frame, shape.ratio(options.ratio ?? "4 / 3"))).children(
 			options.image === undefined
 				? h.span.attrs({ "aria-hidden": "true", ...sx(styles.type) }).children(options.type ?? extension(options.name))
 				: h.img.attrs({ src: options.image.src, alt: options.image.alt ?? "", loading: "lazy", decoding: "async", ...sx(styles.image, styles[options.fit ?? "cover"]) }),

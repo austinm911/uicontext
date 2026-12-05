@@ -15,7 +15,7 @@ import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%" },
-	grid: { blockSize: "var(--rows)" },
+	grid: (height: string) => ({ blockSize: height }),
 	board: { blockSize: 340 },
 })
 
@@ -90,7 +90,7 @@ export const HiringTracker = Html.component({
 						},
 					}),
 				)
-				: h.div.attrs(sx(styles.grid)).style({ "--rows": `${(records.length + 1) * 37 + 46}px` }).children(
+				: h.div.attrs(sx(styles.grid(`${(records.length + 1) * 37 + 46}px`))).children(
 					Table(h, {
 						key: "table",
 						props: { label: title, records, fields, title: { label: "Candidate", width: 220, editable: true }, selectable: false, rowHeight: 37, ...(added === null ? {} : { focusRecord: added }) },

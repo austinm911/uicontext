@@ -70,6 +70,8 @@ const RetrievalResultsMessage = UiSchema.TaggedEnum({
 
 const rowIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px)" } })
 
+const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) })
+
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0 },
 	head: { display: "grid", gap: space.xs },
@@ -207,7 +209,7 @@ export const RetrievalResults = Html.component({
 					h.div.attrs(sx(styles.rank)).children(
 						h.span.attrs(sx(styles.rankNumber)).children(`#${rank}`),
 						h.span.attrs(sx(styles.score)).children(h.span.attrs({ "aria-hidden": "true" }).children(score(c.score)), h.span.attrs(sx(styles.srOnly)).children(`Score ${score(c.score)}`)),
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.meter) }).children(h.span.attrs(sx(styles.meterFill)).style({ inlineSize: `${Math.round(Math.max(0, Math.min(1, c.score)) * 100)}%` })),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.meter) }).children(h.span.attrs(sx(styles.meterFill, values.fill(`${Math.round(Math.max(0, Math.min(1, c.score)) * 100)}%`)))),
 					),
 					h.div.attrs(sx(styles.meta)).children(
 						h.span.attrs({ id: `${base}-${c.id}-title`, ...sx(styles.sourceTitle) }).children(c.location === undefined ? c.source : `${c.source}, ${c.location}`),

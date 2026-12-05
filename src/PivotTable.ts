@@ -138,6 +138,8 @@ const PivotTableMessage = UiSchema.TaggedEnum({
 
 const NONE = "\u0000none"
 
+const values = stylex.create({ tint: (tint: string) => ({ backgroundColor: tint }) })
+
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.md, minInlineSize: 0 },
 	controls: { display: "flex", flexWrap: "wrap", alignItems: "end", gap: space.md },
@@ -272,7 +274,7 @@ export const PivotTable = Html.component({
 										const v = result.cells.get(cellKey(r, c))
 										// the tint grows with the cell's share of the largest, so the big ones show
 										const tint = v === undefined || max <= 0 ? 0 : Math.round((Math.max(0, v) / max) * 22)
-										return h.td.key(c).attrs(sx(styles.cell, v === undefined && styles.empty)).style(tint === 0 ? {} : { backgroundColor: `color-mix(in srgb, ${color.accent} ${tint}%, transparent)` }).children(v === undefined ? "—" : format(v))
+										return h.td.key(c).attrs(sx(styles.cell, v === undefined && styles.empty, tint > 0 && values.tint(`color-mix(in srgb, ${color.accent} ${tint}%, transparent)`))).children(v === undefined ? "—" : format(v))
 									})
 									: []),
 								h.td.key("total").attrs(sx(styles.cell, hasColumns && styles.totalCol)).children(format(result.rowTotals.get(r) ?? 0)),

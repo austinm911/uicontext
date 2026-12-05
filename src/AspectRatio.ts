@@ -15,6 +15,8 @@ import { color, corner, font, space } from "./tokens.stylex.ts"
 // whole with bars (`fit: "contain"`). Without a `src`, AspectImage shows a quiet placeholder with
 // its alt text, so a missing picture still says what it was.
 
+const values = stylex.create({ ratio: (ratio: string) => ({ aspectRatio: ratio }) })
+
 const styles = stylex.create({
 	box: {
 		position: "relative",
@@ -56,8 +58,7 @@ export interface AspectRatioOptions<M> {
 /** A box that keeps its shape. */
 export const AspectRatio = <M>(h: Html.H<M>, options: AspectRatioOptions<M>) =>
 	h.div
-		.attrs(sx(styles.box, options.shape === "rounded" && styles.rounded, options.shape === "circle" && styles.circle, options.style))
-		.style({ aspectRatio: options.ratio })
+		.attrs(sx(styles.box, values.ratio(options.ratio), options.shape === "rounded" && styles.rounded, options.shape === "circle" && styles.circle, options.style))
 		.children(...options.children)
 
 /** Styles for a child of AspectRatio that fills it: an image, a video, an iframe. */

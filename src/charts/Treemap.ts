@@ -102,12 +102,10 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 	},
 	height: (height: string) => ({ blockSize: height }),
+	// a tile's place, as shares of the map
+	place: (x: string, y: string, w: string, h: string) => ({ insetInlineStart: x, insetBlockStart: y, inlineSize: w, blockSize: h }),
 	cell: {
 		position: "absolute",
-		insetInlineStart: "var(--x)",
-		insetBlockStart: "var(--y)",
-		inlineSize: "var(--w)",
-		blockSize: "var(--h)",
 		boxSizing: "border-box",
 		padding: 1,
 	},
@@ -206,7 +204,7 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 					h.span.attrs(sx(styles.value)).children(formatShort(tile.item.value, options.format, options.locale)),
 				]
 				const onSelect = options.onSelect
-				return h.li.key(tile.item.id).attrs(sx(styles.cell, slotOf(c, index))).style({ "--x": pct(tile.x), "--y": pct(tile.y), "--w": pct(tile.w), "--h": pct(tile.h) }).children(
+				return h.li.key(tile.item.id).attrs(sx(styles.cell, slotOf(c, index), styles.place(pct(tile.x), pct(tile.y), pct(tile.w), pct(tile.h)))).children(
 					onSelect === undefined
 						? h.div.attrs({ title: name, ...sx(styles.tile) }).children(h.span.attrs(sx(frameStyles.srOnly)).children(name), ...inner.map((n) => n.attrs({ "aria-hidden": "true" })))
 						: h.button

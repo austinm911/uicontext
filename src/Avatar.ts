@@ -10,6 +10,7 @@ import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
+import { avatarVars } from "./avatar.stylex.ts"
 
 // Avatar: a person's picture, or their initials on a color fixed by their id, with an optional
 // presence dot. A picture that fails to load falls back to the initials. AvatarGroup stacks several
@@ -91,7 +92,7 @@ const styles = stylex.create({
 		insetBlockEnd: 0,
 		boxSizing: "content-box",
 		borderRadius: corner.pill,
-		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
+		boxShadow: `0 0 0 2px ${avatarVars.ring}`,
 	},
 	dotXs: { inlineSize: 6, blockSize: 6 },
 	dotSm: { inlineSize: 7, blockSize: 7 },
@@ -99,9 +100,9 @@ const styles = stylex.create({
 	dotLg: { inlineSize: 11, blockSize: 11 },
 	dotXl: { inlineSize: 14, blockSize: 14, insetInlineEnd: 2, insetBlockEnd: 2 },
 	active: { backgroundColor: color.success },
-	away: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 2px ${color.caution}, 0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))` },
+	away: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 2px ${color.caution}, 0 0 0 2px ${avatarVars.ring}` },
 	dnd: { backgroundColor: color.danger },
-	offline: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 2px ${color.faint}, 0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))` },
+	offline: { backgroundColor: color.panel, boxShadow: `inset 0 0 0 2px ${color.faint}, 0 0 0 2px ${avatarVars.ring}` },
 })
 
 const hues = [styles.h0, styles.h1, styles.h2, styles.h3, styles.h4, styles.h5, styles.h6, styles.h7] as const
@@ -171,7 +172,7 @@ const groupStyles = stylex.create({
 		display: "inline-flex",
 		flexShrink: 0,
 		borderRadius: corner.pill,
-		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
+		boxShadow: `0 0 0 2px ${avatarVars.ring}`,
 	},
 	overlapXs: { marginInlineStart: { default: -5, ":first-child": 0 } },
 	overlapSm: { marginInlineStart: { default: -6, ":first-child": 0 } },
@@ -189,7 +190,7 @@ const groupStyles = stylex.create({
 		borderRadius: corner.pill,
 		backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
 		color: color.fg,
-		boxShadow: "0 0 0 2px var(--avatar-ring, light-dark(#ffffff, #111113))",
+		boxShadow: `0 0 0 2px ${avatarVars.ring}`,
 		fontFamily: font.sans,
 		fontWeight: 600,
 		fontVariantNumeric: "tabular-nums",

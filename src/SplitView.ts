@@ -16,11 +16,15 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 // narrow, the detail fades in where the list was
 const slideIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } })
 
+// the list's column beside the detail; one column when it's narrow
+const columns = stylex.create({
+	list: (list: string) => ({ gridTemplateColumns: { default: `${list} minmax(0, 1fr)`, "@container (max-width: 639px)": "minmax(0, 1fr)" } }),
+})
+
 const styles = stylex.create({
 	frame: { containerType: "inline-size", blockSize: "100%", minInlineSize: 0 },
 	root: {
 		display: "grid",
-		gridTemplateColumns: { default: "var(--split-list) minmax(0, 1fr)", "@container (max-width: 639px)": "minmax(0, 1fr)" },
 		blockSize: "100%",
 		minBlockSize: 0,
 	},
@@ -85,7 +89,7 @@ export interface SplitViewOptions<M> {
 /** A list beside the open row's detail; one at a time, with Back, when it's narrow. */
 export const SplitView = <M>(h: Html.H<M>, options: SplitViewOptions<M>): View.Content<M> =>
 	h.div.attrs(sx(styles.frame, options.style)).children(
-		h.div.attrs(sx(styles.root)).style({ "--split-list": options.listWidth ?? "minmax(16rem, 22rem)" }).children(
+		h.div.attrs(sx(styles.root, columns.list(options.listWidth ?? "minmax(16rem, 22rem)"))).children(
 			h.section.attrs({ "aria-label": options.listLabel, ...sx(styles.pane, styles.list, options.open && styles.listHidden) }).children(options.list),
 			h.section.attrs({ "aria-label": options.detailLabel, ...sx(styles.pane, !options.open && styles.detailHidden, options.open && styles.detailIn) }).children(
 				h.button.attrs({ type: "button", ...sx(styles.back) }).on("click", options.onBack).children(

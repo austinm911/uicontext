@@ -124,6 +124,12 @@ const hueOrder = ["blue", "purple", "green", "orange", "red", "indigo", "yellow"
 
 const markIn = stylex.keyframes({ from: { backgroundColor: "transparent" } })
 
+// each label's hue is the app's
+const values = stylex.create({
+	mark: (fill: string, outline: string) => ({ backgroundColor: fill, outlineColor: outline }),
+	fill: (fill: string) => ({ backgroundColor: fill }),
+})
+
 const styles = stylex.create({
 	root: {
 		display: "grid",
@@ -326,8 +332,7 @@ export const TextAnnotator = Html.component({
 			runs.push(
 				h.mark
 					.key(`m${span.start}`)
-					.attrs({ "data-span": String(span.start), ...sx(styles.mark, model.chosen === span.start && styles.markChosen) })
-					.style({ backgroundColor: `color-mix(in srgb, ${hue} 22%, transparent)`, outlineColor: hue })
+					.attrs({ "data-span": String(span.start), ...sx(styles.mark, model.chosen === span.start && styles.markChosen, values.mark(`color-mix(in srgb, ${hue} 22%, transparent)`, hue)) })
 					.on("click", TextAnnotatorMessage.ClickedSpan({ start: span.start }))
 					.children(...open.parts, h.span.attrs(sx(styles.tag)).children(h.span.attrs(sx(styles.srOnly)).children(", "), name)),
 			)
@@ -368,7 +373,7 @@ export const TextAnnotator = Html.component({
 								.disabled(!picking)
 								.on("click", TextAnnotatorMessage.ClickedLabel({ label: l.id }))
 								.children(
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch) }).style({ backgroundColor: hueOf.get(l.id)! }),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, values.fill(hueOf.get(l.id)!)) }),
 									l.name,
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.key) }).children(String(i + 1)),
 								)),
@@ -411,7 +416,7 @@ export const TextAnnotator = Html.component({
 						grouped.filter((g) => g.spans.length > 0).map((g) =>
 							h.div.key(g.label.id).children(
 								h.div.attrs(sx(styles.groupHead)).children(
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch) }).style({ backgroundColor: hueOf.get(g.label.id)! }),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, values.fill(hueOf.get(g.label.id)!)) }),
 									g.label.name,
 									h.span.attrs(sx(styles.count)).children(formatNumber(g.spans.length, props.locale)),
 								),

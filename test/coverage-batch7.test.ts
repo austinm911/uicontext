@@ -85,7 +85,7 @@ describe("color dot and empty note", () => {
 		const html = await ssr(page((h) => h.div.children(ColorDot(h, { color: "#7c3aed" }), ColorDot(h, { color: "#2563eb", shape: "square", label: "Work calendar" }))), {})
 		expect(html).toContain('aria-hidden="true"')
 		expect(html).toContain('role="img" aria-label="Work calendar"')
-		expect(html).toContain("--dot-color:#7c3aed")
+		expect(html).toMatch(/style="[^"]*#7c3aed/u)
 	})
 
 	it("says what's missing, with a link or a button to fix it", async () => {

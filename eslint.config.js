@@ -295,6 +295,25 @@ const oneSx = {
 	},
 }
 
+/**
+ * `.style({...})` beside `sx(…)` makes two channels for one element's styles: `sx` without dynamic
+ * styles removes an earlier `.style()`, and a later `.style()` erases the values `sx` set. Put the value
+ * in a StyleX dynamic style instead: `(width: string) => ({ inlineSize: width })`.
+ */
+const noStyleCall = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		return {
+			CallExpression(node) {
+				const { callee } = node
+				if (callee.type === "MemberExpression" && callee.property.type === "Identifier" && callee.property.name === "style" && node.arguments.length === 1) {
+					context.report({ node, message: "Use a StyleX dynamic style in sx(…), not .style(…): the two overwrite each other." })
+				}
+			},
+		}
+	},
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -304,9 +323,10 @@ export default [
 			parser: babelParser,
 			parserOptions: { requireConfigFile: false, babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript"] } } },
 		},
-		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx } } },
+		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx, "no-style-call": noStyleCall } } },
 		rules: {
 			"styles/one-sx": "error",
+			"styles/no-style-call": "error",
 			"@stylexjs/valid-shorthands": "error",
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",
@@ -340,6 +360,11 @@ export default [
 		files: ["src/templates/**/*.ts"],
 		plugins: { format: { rules: { "no-intl": noIntl } } },
 		rules: { "format/no-intl": "error" },
+	},
+	{
+		// terminal and native renderers style through their own `.style()`
+		files: ["src/tui/**/*.ts", "src/native/**/*.ts"],
+		rules: { "styles/no-style-call": "off" },
 	},
 	{
 		// The generated themes file also exports the color-scheme styles beside its themes; consumers

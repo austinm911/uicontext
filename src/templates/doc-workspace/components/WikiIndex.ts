@@ -53,7 +53,8 @@ const styles = stylex.create({
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600 },
 	meta: { color: color.muted, fontSize: font.sm, fontVariantNumeric: "tabular-nums" },
-	stage: { height: "var(--table-height)", minWidth: 0 },
+	stage: { minWidth: 0 },
+	height: (height: string) => ({ height }),
 })
 
 export const WikiIndex = <M>(h: Html.H<M>, options: {
@@ -72,7 +73,7 @@ export const WikiIndex = <M>(h: Html.H<M>, options: {
 			h.h2.attrs({ id: `wiki-${options.wiki}`, ...sx(styles.title) }).children(options.everywhere ? "All wiki pages" : "Pages in this wiki"),
 			h.span.attrs(sx(styles.meta)).children(`${formatCount(rows.length, "page")}${attention === 0 ? "" : ` · ${fmt(attention)} need a look`}`),
 		),
-		h.div.attrs(sx(styles.stage)).style({ "--table-height": `${Math.min(rows.length, 14) * 37 + 46}px` }).children(Table(h, {
+		h.div.attrs(sx(styles.stage, styles.height(`${Math.min(rows.length, 14) * 37 + 46}px`))).children(Table(h, {
 			key: `wiki:${options.wiki}`,
 			props: {
 				label: options.everywhere ? "All wiki pages" : "Pages in this wiki",

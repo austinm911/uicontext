@@ -13,6 +13,8 @@ import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 // in reading order, and a form submits the value under `name`. Hovering shows what a click would give.
 // Pressing the picked star again clears the rating when `clearable`.
 
+const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) })
+
 const styles = stylex.create({
 	group: { display: "inline-flex", alignItems: "center", gap: space.sm, margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },
 	legend: { padding: 0, marginBlockEnd: space.xs, fontSize: font.sm, fontWeight: 500, color: color.fg, float: "inline-start", inlineSize: "100%" },
@@ -153,7 +155,7 @@ export const RatingDisplay = <M>(h: Html.H<M>, options: RatingDisplayOptions) =>
 				const fill = Math.max(0, Math.min(1, value - i))
 				return h.span.key(String(i)).attrs(sx(styles.small, fill >= 1 ? styles.full : styles.empty)).children(
 					Star(h, styles.smallIcon),
-					fill > 0 && fill < 1 ? h.span.attrs(sx(styles.part)).style({ inlineSize: `${Math.round(fill * 100)}%` }).children(Star(h, styles.smallIcon)) : null,
+					fill > 0 && fill < 1 ? h.span.attrs(sx(styles.part, values.fill(`${Math.round(fill * 100)}%`))).children(Star(h, styles.smallIcon)) : null,
 				)
 			}),
 		),

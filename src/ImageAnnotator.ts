@@ -97,6 +97,17 @@ const silent = () => Component.noop
 const pinIn = stylex.keyframes({ from: { transform: `translate(-50%, -100%) rotate(-45deg) scale(${motion.pop})`, opacity: 0 } })
 const formIn = stylex.keyframes({ from: { opacity: 0, transform: "translateY(4px) scale(0.98)" } })
 
+// a note's place on the picture, which doesn't turn around in right-to-left text
+/* eslint-disable no-restricted-syntax -- a point on a picture is physical */
+const values = stylex.create({
+	at: (left: string, top: string) => ({ left, top }),
+	left: (left: string) => ({ left }),
+	right: (right: string) => ({ right }),
+	top: (top: string) => ({ top }),
+	bottom: (bottom: string) => ({ bottom }),
+})
+/* eslint-enable no-restricted-syntax */
+
 const styles = stylex.create({
 	root: {
 		display: "grid",
@@ -333,9 +344,8 @@ export const ImageAnnotator = Html.component({
 									type: "button",
 									"aria-label": `Note ${n}${note.author === undefined ? "" : ` from ${note.author}`}: ${note.text}${note.resolved === true ? " (resolved)" : ""}`,
 									"aria-pressed": model.chosen === note.id ? "true" : "false",
-									...sx(styles.pin, note.resolved === true && styles.pinResolved, model.chosen === note.id && styles.pinChosen),
+									...sx(styles.pin, note.resolved === true && styles.pinResolved, model.chosen === note.id && styles.pinChosen, values.at(pct(note.x), pct(note.y))),
 								})
-								.style({ left: pct(note.x), top: pct(note.y) })
 								.on("click", ImageAnnotatorMessage.ChoseNote({ id: note.id }))
 								.children(h.span.attrs(sx(styles.pinLabel)).children(String(n)))),
 						draft === null
@@ -343,8 +353,7 @@ export const ImageAnnotator = Html.component({
 							: h.button
 								.key("draft")
 								.ref(DraftPin)
-								.attrs({ type: "button", "aria-label": draft.placing ? `New note ${draftNumber}: move it with the arrow keys, then press Enter` : `New note ${draftNumber}`, ...sx(styles.pin, styles.pinDraft) })
-								.style({ left: pct(draft.x), top: pct(draft.y) })
+								.attrs({ type: "button", "aria-label": draft.placing ? `New note ${draftNumber}: move it with the arrow keys, then press Enter` : `New note ${draftNumber}`, ...sx(styles.pin, styles.pinDraft, values.at(pct(draft.x), pct(draft.y))) })
 								.on("keydown", ({ key }) => (key.startsWith("Arrow") ? ImageAnnotatorMessage.MovedDraft({ key }) : key === "Enter" ? ImageAnnotatorMessage.PlacedDraft() : key === "Escape" ? ImageAnnotatorMessage.ClickedCancel() : undefined), { preventDefault: true })
 								.on("click", ImageAnnotatorMessage.PlacedDraft())
 								.children(h.span.attrs(sx(styles.pinLabel)).children(String(draftNumber))),
@@ -352,11 +361,14 @@ export const ImageAnnotator = Html.component({
 							? null
 							: h.form
 								.key("form")
-								.attrs({ "aria-label": `Note ${draftNumber}`, ...sx(styles.form) })
-								// the form opens beside the pin, on whichever side has room
-								.style({
-									...(draft.x > 0.55 ? { right: pct(1 - draft.x + 0.02) } : { left: pct(draft.x + 0.02) }),
-									...(draft.y > 0.6 ? { bottom: pct(1 - draft.y + 0.04) } : { top: pct(draft.y) }),
+								.attrs({
+									"aria-label": `Note ${draftNumber}`,
+									// the form opens beside the pin, on whichever side has room
+									...sx(
+										styles.form,
+										draft.x > 0.55 ? values.right(pct(1 - draft.x + 0.02)) : values.left(pct(draft.x + 0.02)),
+										draft.y > 0.6 ? values.bottom(pct(1 - draft.y + 0.04)) : values.top(pct(draft.y)),
+									),
 								})
 								.on("submit", ImageAnnotatorMessage.ClickedSave())
 								.children(

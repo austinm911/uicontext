@@ -4,7 +4,8 @@ import { ToastProvider, type ToastItem } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { buttonStyle } from "./Button.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, varName } from "./Sx.ts"
+import { toastVars } from "./toast.stylex.ts"
 import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 
@@ -66,10 +67,10 @@ const styles = stylex.create({
 	// the browser's popover box, reset and placed at the bottom right
 	viewport: {
 		position: "fixed",
-		// `--toast-lift` is how far the bottom's taken by a sheet or a footer marked `data-toast-avoid`
+		// `toastVars.lift` is how far the bottom's taken by a sheet or a footer marked `data-toast-avoid`
 		// and rises above it by a transform, which moves on the GPU where a changing inset would lay out
 		inset: { default: "auto 16px 16px auto", "@media (max-width: 640px)": "auto 0 0 0" },
-		translate: { default: "0 calc(max(0px, var(--toast-lift, 0px) - 8px) * -1)", "@media (max-width: 640px)": "0 calc(var(--toast-lift, 0px) * -1)" },
+		translate: { default: `0 calc(max(0px, ${toastVars.lift} - 8px) * -1)`, "@media (max-width: 640px)": `0 calc(${toastVars.lift} * -1)` },
 		transitionProperty: "translate",
 		transitionDuration: motion.enter,
 		transitionTimingFunction: motion.easeOut,
@@ -122,7 +123,7 @@ const styles = stylex.create({
 		transitionDuration: { default: motion.drawer, ":is([data-ending-style])": motion.slow },
 		transitionTimingFunction: motion.easeOut,
 		// a sideways swipe moves it, and fades it as it goes
-		transform: "translateX(var(--toast-swipe, 0px))",
+		transform: `translateX(${toastVars.swipe})`,
 		touchAction: "pan-y",
 		cursor: { default: null, ":is([data-swiping])": "grabbing" },
 	},
@@ -196,8 +197,8 @@ const LiftOverBottomLayers = Mount.makeStream("Toast.LiftOverBottomLayers", {}, 
 					}
 					if (next === lift) return
 					lift = next
-					if (next === 0) viewport.style.removeProperty("--toast-lift")
-					else viewport.style.setProperty("--toast-lift", `${Math.round(next)}px`)
+					if (next === 0) viewport.style.removeProperty(varName(toastVars.lift))
+					else viewport.style.setProperty(varName(toastVars.lift), `${Math.round(next)}px`)
 				}
 				const schedule = () => {
 					if (frame === 0) frame = requestAnimationFrame(measure)
@@ -227,7 +228,7 @@ const SwipeToDismiss = Mount.makeStream("Toast.SwipeToDismiss", {}, (text: HTMLE
 				if (node === null) return () => {}
 				let start: { readonly x: number; readonly y: number; readonly t: number; readonly id: number } | null = null
 				let dx = 0
-				const set = (x: number) => node.style.setProperty("--toast-swipe", `${x}px`)
+				const set = (x: number) => node.style.setProperty(varName(toastVars.swipe), `${x}px`)
 				const down = (event: PointerEvent) => {
 					// a second finger mid-swipe doesn't restart it
 					if (start !== null) return

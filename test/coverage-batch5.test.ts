@@ -40,7 +40,7 @@ describe("treemap", () => {
 		const html = await ssr(CloudSpend, {})
 		expect(textOf(html)).toContain("Instances, Compute: $18,420.00, 29.8%")
 		expect(textOf(html)).toContain("Total $61,800.00")
-		expect(html).toMatch(/style="[^"]*--w:[0-9.]+%/)
+		expect(html).toMatch(/<li [^>]*style="[^"]*:[0-9.]+%/u)
 	})
 })
 

@@ -7,6 +7,7 @@ import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { rowsVars } from "./repeatingFields.stylex.ts"
 
 // RepeatingFields: a group of fields someone adds rows to, such as teammates to invite (an email
 // and a role each) or an invoice's line items. Rows are added at the end, removed, and reordered by
@@ -35,7 +36,7 @@ const styles = stylex.create({
 	description: { margin: 0, fontSize: font.sm, color: color.muted },
 	head: {
 		display: { default: "none", "@container rows (min-width: 520px)": "grid" },
-		gridTemplateColumns: "var(--rows-columns)",
+		gridTemplateColumns: rowsVars.columns,
 		columnGap: space.md,
 		paddingInline: `calc(${space.md} + 28px + ${space.sm})`,
 		paddingInlineEnd: `calc(${space.md} + 32px + ${space.sm})`,
@@ -62,7 +63,7 @@ const styles = stylex.create({
 	},
 	fields: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container rows (min-width: 520px)": "var(--rows-columns)" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", "@container rows (min-width: 520px)": rowsVars.columns },
 		gap: space.md,
 		alignItems: "start",
 		flexGrow: 1,
@@ -110,7 +111,7 @@ const styles = stylex.create({
 })
 
 // a wide group lays each row's fields out in the caller's columns
-const columns = stylex.create({ template: (template: string) => ({ "--rows-columns": template }) })
+const columns = stylex.create({ template: (template: string) => ({ [rowsVars.columns]: template }) })
 
 /** For a row field's label: visible on a narrow card, hidden behind the column headings when wide. */
 export const rowLabel = styles.rowLabel
@@ -345,7 +346,7 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 	const reorder = options.onMove !== undefined && count > 1 && options.disabled !== true
 	const instructions = `${options.id}-reorder-help`
 	return h.fieldset
-		.attrs({ "aria-describedby": options.description === undefined ? undefined : `${options.id}-description`, ...sx(styles.root, columns.template(options.columns) as unknown as Style, options.style) })
+		.attrs({ "aria-describedby": options.description === undefined ? undefined : `${options.id}-description`, ...sx(styles.root, columns.template(options.columns), options.style) })
 		.onMount(ManageRows({ noun: options.noun }).pipe(Mount.map(({ id, to }) => (options.onMove === undefined ? Component.noop : options.onMove(id, to)))))
 		.children(
 			h.legend.attrs(sx(styles.legend)).children(options.legend),

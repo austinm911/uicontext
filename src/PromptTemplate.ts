@@ -111,6 +111,8 @@ const InsertAtCursor = Mount.makeStream("PromptTemplate.InsertAtCursor", {}, (no
 		),
 	).pipe(Stream.map((text) => PromptTemplateMessage.ChangedText({ text }))))
 
+const values = stylex.create({ minHeight: (height: string) => ({ minBlockSize: height }) })
+
 const styles = stylex.create({
 	root: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, minInlineSize: 0 },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md },
@@ -275,7 +277,7 @@ export const PromptTemplate = Html.component({
 					h.label.attrs({ for: `${base}-text`, ...sx(styles.label) }).children(props.label),
 					h.span.attrs(sx(styles.count)).children(formatCount(model.text.length, "character", undefined, props.locale)),
 				),
-				h.div.attrs(sx(styles.editor, unknown.length > 0 && styles.editorWarn)).style({ minBlockSize: `calc(${lines} * 1.6em + 2 * ${space.md})` }).children(
+				h.div.attrs(sx(styles.editor, unknown.length > 0 && styles.editorWarn, values.minHeight(`calc(${lines} * 1.6em + 2 * ${space.md})`))).children(
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.mirror) }).children(
 						...templateParts(mirrorText).map((part) =>
 							part.variable === undefined ? part.text : h.mark.attrs(sx(styles.token, !isKnown(part.variable) && styles.tokenUnknown)).children(part.text)),

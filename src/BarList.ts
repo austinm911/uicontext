@@ -13,6 +13,9 @@ import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 //   BarList(h, { label: "Top pages", items: [{ id: "/pricing", label: "/pricing", value: 4210 }, …] })
 //   BarList(h, { label: "Revenue by plan", items, format: (n) => usd.format(n), share: true })
 
+// each bar's length, a share of the longest
+const share = stylex.create({ of: (share: string) => ({ transform: `scaleX(${share})` }) })
+
 const styles = stylex.create({
 	list: { display: "grid", gap: 2, margin: 0, padding: 0, listStyle: "none", minInlineSize: 0 },
 	row: {
@@ -41,7 +44,6 @@ const styles = stylex.create({
 		insetBlock: 2,
 		insetInlineStart: 0,
 		inlineSize: "100%",
-		transform: "scaleX(var(--bar))",
 		zIndex: -1,
 		borderRadius: corner.tag,
 		backgroundColor: `color-mix(in srgb, ${color.accent} 14%, transparent)`,
@@ -107,7 +109,7 @@ export const BarList = <M>(h: Html.H<M>, options: BarListOptions<M>): View.Conte
 		h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(
 			rows.map((row, i) => {
 				const inner = [
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar) }).style({ "--bar": shares[i]!.toFixed(4) }),
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, share.of(shares[i]!.toFixed(4))) }),
 					row.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(row.icon),
 					h.span.attrs({ dir: "auto", title: row.label, ...sx(styles.label) }).children(row.label),
 					h.span.attrs(sx(styles.value)).children(format(row.value)),

@@ -14,6 +14,8 @@ import { choice, color, corner, font, space } from "./tokens.stylex.ts"
 //
 // It's the kit's Meter: role="meter" with its value, range and words, named by its label.
 
+const values = stylex.create({ fill: (share: string) => ({ inlineSize: share }) })
+
 const styles = stylex.create({
 	root: { display: "grid", gap: space.sm, minInlineSize: 0 },
 	head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minInlineSize: 0, fontSize: font.sm },
@@ -142,8 +144,7 @@ export const MeterBreakdown = <M>(h: Html.H<M>, options: MeterBreakdownOptions) 
 					...options.parts.map((part, i) =>
 						h.div
 							.key(part.label)
-							.attrs(sx(styles.segment, palette[(i % 6) as 0 | 1 | 2 | 3 | 4 | 5]))
-							.style({ inlineSize: `${total <= 0 ? 0 : (Math.max(0, part.value) / total) * 100}%` })),
+							.attrs(sx(styles.segment, palette[(i % 6) as 0 | 1 | 2 | 3 | 4 | 5], values.fill(`${total <= 0 ? 0 : (Math.max(0, part.value) / total) * 100}%`)))),
 					h.div.key("rest").attrs(sx(styles.rest)),
 				),
 				h.ul.attrs(sx(styles.legend)).children(

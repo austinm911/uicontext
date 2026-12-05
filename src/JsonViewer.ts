@@ -219,7 +219,12 @@ const styles = stylex.create({
 	ltr: { direction: "ltr", unicodeBidi: "isolate" },
 })
 
-const indent = (level: number) => ({ paddingInlineStart: `${4 + (level - 1) * 16}px` })
+const values = stylex.create({
+	indent: (padding: string) => ({ paddingInlineStart: padding }),
+	maxHeight: (height: string) => ({ maxBlockSize: height }),
+})
+
+const indent = (level: number) => values.indent(`${4 + (level - 1) * 16}px`)
 
 const Row = Html.ref("JsonViewer.row", "li")
 const silent = () => Component.noop
@@ -310,19 +315,19 @@ export const JsonViewer = Html.component({
 				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedExpandAll()).children("Expand all"),
 				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedCollapseAll()).children("Collapse all"),
 			)
-		const frameStyle = { maxBlockSize: `${props.maxHeight ?? 360}px` }
+		const frame = sx(styles.frame, values.maxHeight(`${props.maxHeight ?? 360}px`))
 		// a lone string, number, boolean or null draws as one line
 		if (root.size === 0 && root.kind !== "object" && root.kind !== "array") {
 			return h.div.attrs(sx(styles.root)).children(
-				h.div.attrs(sx(styles.frame)).style(frameStyle).children(h.p.attrs({ "aria-label": props.label, ...sx(styles.empty, styles.ltr, styles[root.kind as "string"]) }).children(root.text)),
+				h.div.attrs(frame).children(h.p.attrs({ "aria-label": props.label, ...sx(styles.empty, styles.ltr, styles[root.kind as "string"]) }).children(root.text)),
 			)
 		}
 		if (rows.length === 0) {
-			return h.div.attrs(sx(styles.root)).children(h.div.attrs(sx(styles.frame)).style(frameStyle).children(h.p.attrs(sx(styles.empty, styles.ltr)).children(root.kind === "array" ? "[] (empty)" : "{} (empty)")))
+			return h.div.attrs(sx(styles.root)).children(h.div.attrs(frame).children(h.p.attrs(sx(styles.empty, styles.ltr)).children(root.kind === "array" ? "[] (empty)" : "{} (empty)")))
 		}
 		return h.div.attrs(sx(styles.root)).children(
 			bar,
-			h.div.attrs(sx(styles.frame)).style(frameStyle).children(
+			h.div.attrs(frame).children(
 				h.ul.attrs({ role: "tree", "aria-label": props.label, ...sx(styles.tree, styles.ltr) }).children(
 					rows.map((row) => {
 						const e = byId.get(row.node.id)!
@@ -342,9 +347,8 @@ export const JsonViewer = Html.component({
 								"aria-expanded": isContainer ? (row.open ? "true" : "false") : undefined,
 								tabindex: e.id === stop ? "0" : "-1",
 								...(long ? { title: e.text } : {}),
-								...sx(styles.row, isContainer && styles.container),
+								...sx(styles.row, isContainer && styles.container, indent(row.level)),
 							})
-							.style(indent(row.level))
 							.on("click", JsonViewerMessage.ClickedRow({ id: e.id }))
 							.on("focus", JsonViewerMessage.FocusedRow({ id: e.id }))
 							.on("keydown", ({ key, ctrl, meta, alt }) => {
