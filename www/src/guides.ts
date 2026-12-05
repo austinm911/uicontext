@@ -250,8 +250,10 @@ const monorepoTree = `acme/
       └─ src/ui/uicontext/ installed source`
 
 const componentsJson = `{
+  "style": "new-york",
   "tsx": true,
   "rsc": false,
+  "tailwind": { "css": "src/base.css", "baseColor": "neutral" },
   "aliases": {
     "components": "@/components",
     "ui": "@/components/ui",
@@ -359,7 +361,7 @@ export const installation: Guide = {
 					{ code: workspaceApp, label: "apps/web/package.json", lang: "json" },
 				] },
 				{ title: "Mark the app's package", blocks: [
-					{ words: "Add `components.json` to `apps/web`. Its aliases can be anything your tools use." },
+					{ words: "Add `components.json` to `apps/web`. Its aliases can be anything your tools use. The CLI won't read the file without `style` and `tailwind`; UiContext ignores them." },
 					{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
 				] },
 				{ title: "Install into the package", blocks: [
