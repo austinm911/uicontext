@@ -205,7 +205,7 @@ export const Avatar = <M>(
 		/** Draws an agent: a rounded square with the agent mark. */
 		readonly agent?: boolean
 		/** Draws an app that isn't an agent (a poll, a build bot): a rounded square with its initials, no mark. */
-		readonly app?: boolean
+		readonly app?: boolean | undefined
 		/** A picture's URL, shown instead of the initials. */
 		readonly image?: string | undefined
 	},

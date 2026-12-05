@@ -133,8 +133,7 @@ const styles = stylex.create({
 	sortWrap: { display: { default: "block", "@container (max-width: 640px)": "none" } },
 	loading: { padding: space.xl },
 	// keys mean nothing to a finger: a touch screen gets no shortcuts footer
-	footer: { display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" }, flexShrink: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm,
-		display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" } },
+	footer: { display: { default: "block", "@media (hover: none) and (pointer: coarse)": "none" }, flexShrink: 0, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, color: color.muted, fontSize: font.sm },
 	summary: {
 		display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md, minHeight: 40, paddingInline: space.xl, cursor: "pointer",
 		listStyle: "none", userSelect: "none", color: { default: color.muted, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
