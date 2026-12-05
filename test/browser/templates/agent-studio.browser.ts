@@ -1,4 +1,4 @@
-import { Layer } from "effect"
+import { Effect, Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { AgentStudio } from "../../../src/templates/agent-studio/App.ts"
@@ -179,6 +179,59 @@ describe("agent studio template: Conductor parity", () => {
 		expect(button(root, "Send to agent")).toBeDefined()
 	})
 
+	it("renames the workspace from its header; Escape leaves the name as it was", async () => {
+		const root = start(workspaceRoute("webhook-retries"))
+		await until(() => heading(root) !== "", "the workspace opens")
+		const before = heading(root)
+		await userEvent.click(await find(root, 'button[aria-label="Rename workspace"]'))
+		const field = await find<HTMLInputElement>(root, 'input[aria-label="Workspace name"]')
+		expect(field.value).toBe(before)
+		expect(document.activeElement).toBe(field)
+		await userEvent.keyboard("{Escape}")
+		await until(() => root.querySelector('input[aria-label="Workspace name"]') === null, "Escape closes the field")
+		expect(heading(root)).toBe(before)
+		await userEvent.click(await find(root, 'button[aria-label="Rename workspace"]'))
+		const again = await find<HTMLInputElement>(root, 'input[aria-label="Workspace name"]')
+		await userEvent.clear(again)
+		await userEvent.keyboard("{Enter}")
+		await until(() => text(root).includes("A workspace needs a name."), "an empty name is refused")
+		await userEvent.type(again, "Retry webhooks with backoff{Enter}")
+		await until(() => heading(root) === "Retry webhooks with backoff", "the new name shows on the header")
+		await until(() => [...root.querySelectorAll("aside a")].some((a) => a.textContent?.includes("Retry webhooks with backoff") === true), "and in the sidebar")
+	})
+
+	it("pins the agent's plan above the composer while it works, then folds it to a count", async () => {
+		// at the sample's own pace, so the seeded turn is still running
+		const mounted = mount(AgentStudio, { route: workspaceRoute("dark-mode") }, { width: 1440, height: 900 })
+		dispose = mounted.dispose
+		const root = mounted.root
+		const plan = await find<HTMLDetailsElement>(root, 'details[aria-label="The agent’s plan"]')
+		expect(plan.open).toBe(true)
+		expect(plan.querySelector("summary")?.textContent).toContain("1 of 4 done")
+		expect(plan.querySelector('[aria-current="step"]')?.textContent).toBe("Add a Theme control to Settings")
+		await dispose()
+		const other = start(workspaceRoute("webhook-retries"))
+		const composer = await find<HTMLTextAreaElement>(other, 'textarea[aria-label="Message the agent"]')
+		await userEvent.click(composer)
+		await userEvent.type(composer, "Log each retry with its attempt number{Enter}")
+		const live = await find<HTMLDetailsElement>(other, 'details[aria-label="The agent’s plan"]')
+		await until(() => live.open && live.querySelector('[aria-current="step"]') !== null, "the plan shows the step under way")
+		await until(() => !live.open && live.querySelector("summary")?.textContent?.includes("4 of 4 done") === true, "the finished plan folds to its count")
+		await userEvent.click(live.querySelector("summary")!)
+		await until(() => live.open, "a click opens it again")
+		expect(live.querySelector('[aria-current="step"]')).toBeNull()
+	})
+
+	it("shows spend against the budget, by model and by repository", async () => {
+		const root = start(StudioRoute.Usage())
+		await until(() => root.querySelector('ul[aria-label="Usage by repository"] li') !== null, "the usage loads")
+		expect(root.querySelector("meter")).not.toBeNull()
+		expect(text(root)).toContain("Resets Jan 1")
+		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.firstElementChild?.textContent)
+		expect(repos).toEqual(expect.arrayContaining(["fieldwork/web", "fieldwork/api"]))
+		expect(root.querySelector('ul[aria-label="Usage by model"] li')).not.toBeNull()
+	})
+
 	it("points an empty studio at connecting a repository", async () => {
 		const mounted = mount(AgentStudio, {}, { width: 1440, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(WorkspacesFixture, "no-repos"), Layer.succeed(SampleConnectHref, "/settings/repositories")) })
 		dispose = mounted.dispose
@@ -229,6 +282,56 @@ describe("agent studio template: inside an app", () => {
 		expect(root.querySelector('aside a[href="/"]')?.textContent).toBe("Agent studio")
 		await userEvent.click(await find(root, 'aside a[href="/settings/repositories"]'))
 		await until(() => text(root).includes("Page not found"), "the studio's not-found page shows")
+	})
+
+	it("on a runner with no budget and no rename, hides the meter and the rename control", async () => {
+		const plain = Layer.effect(Workspaces, Effect.map(Effect.service(Workspaces), ({ budget: _budget, renameWorkspace: _rename, ...rest }) => Workspaces.of(rest))).pipe(Layer.provide(Workspaces.sample))
+		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesBackend, plain))
+		await until(() => root.querySelector('ul[aria-label="Usage by repository"] li') !== null, "the usage loads")
+		expect(root.querySelector("meter")).toBeNull()
+		expect(text(root)).not.toContain("Budget")
+		await dispose()
+		const page = mountWith({ route: workspaceRoute("webhook-retries") }, Layer.succeed(WorkspacesBackend, plain))
+		await until(() => heading(page) !== "", "the workspace opens")
+		expect(page.querySelector('button[aria-label="Rename workspace"]')).toBeNull()
+	})
+
+	it("names repositories on the usage page as the backend names them, not by id", async () => {
+		const named = Layer.effect(Workspaces, Effect.map(Effect.service(Workspaces), (ws) => Workspaces.of({ ...ws, repos: Effect.map(ws.repos, (rs) => rs.map((r) => ({ ...r, name: `Acme ${r.id.split("/")[1]}` }))) }))).pipe(Layer.provide(Workspaces.sample))
+		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesBackend, named))
+		await until(() => text(root).includes("Acme web"), "the repositories load")
+		const repos = [...root.querySelectorAll('ul[aria-label="Usage by repository"] li')].map((li) => li.firstElementChild?.textContent)
+		expect(repos.sort()).toEqual(["Acme api", "Acme web"])
+		expect(text(root)).not.toContain("fieldwork/")
+	})
+
+	it("redraws every model list when the provider's models arrive after the page opened", async () => {
+		const sample = [...models]
+		try {
+			const root = mountWith({ route: StudioRoute.Usage() }, Layer.empty)
+			await until(() => root.querySelector('ul[aria-label="Usage by model"] li') !== null, "the usage loads")
+			const names = () => [...root.querySelectorAll('ul[aria-label="Usage by model"] li')].map((li) => li.firstElementChild?.textContent)
+			// only the models something was spent on
+			expect(names()).not.toContain("Ember Pro")
+			setModels([{ id: "quill-4", name: "Provider Quill" }, { id: "quill-4-deep", name: "Provider Quill Deep" }].map((m) => ({ ...m, price: { input: 3, output: 15 } })))
+			await until(() => names().includes("Provider Quill"), "the usage page takes the provider's names with nothing else changing")
+			expect(names()).toContain("Provider Quill Deep")
+			await dispose()
+			const empty = mountWith({}, Layer.succeed(WorkspacesFixture, "empty"))
+			const picker = await find<HTMLSelectElement>(empty, 'form[aria-label="New workspace"] select[aria-label="Model"]')
+			setModels([{ id: "openrouter/anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5", price: { input: 3, output: 15 } }])
+			await until(() => [...picker.options].map((o) => o.textContent).join() === "Claude Sonnet 4.5", "the new workspace picker redraws")
+			expect(picker.value).toBe("openrouter/anthropic/claude-sonnet-4.5")
+		} finally {
+			setModels(sample)
+		}
+	})
+
+	it("shows Nothing spent yet under Models before any agent ran", async () => {
+		const root = mountWith({ route: StudioRoute.Usage() }, Layer.succeed(WorkspacesFixture, "empty"))
+		await until(() => root.querySelector('[aria-labelledby="usage-models"]') !== null, "the usage page shows")
+		expect(root.querySelector('[aria-labelledby="usage-models"]')?.textContent).toContain("Nothing spent yet.")
+		expect(root.querySelector('ul[aria-label="Usage by model"]')).toBeNull()
 	})
 
 	it("runs on the backend the app provides, with the models it lists", async () => {

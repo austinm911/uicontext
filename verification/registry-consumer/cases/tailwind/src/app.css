@@ -1,0 +1,5 @@
+@layer theme, base, uicontext, components, utilities;
+
+@import "tailwindcss";
+@import "./base.css" layer(base);
+@import "./ui/uicontext/tailwind-theme.css";

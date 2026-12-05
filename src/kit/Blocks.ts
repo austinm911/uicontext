@@ -29,6 +29,8 @@ export const BlockType = Schema.Literals([
 	"embed",
 	/** a view of a collection of records, which the app draws (`embed` names the collection) */
 	"database",
+	/** a table of contents: the document's headings, each a link to it (`headingsOf`) */
+	"toc",
 ])
 export type BlockType = typeof BlockType.Type
 
@@ -55,12 +57,18 @@ export const Inline = Schema.Struct({
 })
 export type Inline = typeof Inline.Type
 
+/** How an embed's file shows in the page: played (video, audio) or read (a PDF) in place. */
+export const EmbedMedia = Schema.Literals(["video", "audio", "pdf"])
+export type EmbedMedia = typeof EmbedMedia.Type
+
 export const Embed = Schema.Struct({
 	kind: Schema.String,
 	id: Schema.String,
 	title: Schema.String,
 	detail: Schema.optional(Schema.String),
 	href: Schema.optional(Schema.String),
+	/** the file at `href` plays or opens in the page, above its card; without it, only the card shows */
+	media: Schema.optional(EmbedMedia),
 })
 export type Embed = typeof Embed.Type
 
@@ -265,7 +273,22 @@ const hasMark = (inline: Inline, mark: Mark) => (inline.marks ?? []).includes(ma
 // ---------------------------------------------------------------------------
 
 export const isTextBlock = (block: Block) =>
-	block.type !== "divider" && block.type !== "embed" && block.type !== "database"
+	block.type !== "divider" && block.type !== "embed" && block.type !== "database" && block.type !== "toc"
+/** A heading as a table of contents lists it: 1 for the biggest. */
+export interface Heading {
+	readonly id: string
+	readonly level: 1 | 2 | 3
+	readonly text: string
+}
+
+/** The document's headings in order, leaving out empty ones: what a `toc` block lists. */
+export const headingsOf = (blocks: ReadonlyArray<Block>): ReadonlyArray<Heading> =>
+	blocks.flatMap((block) => {
+		const level = block.type === "heading1" ? 1 : block.type === "heading2" ? 2 : block.type === "heading3" ? 3 : undefined
+		const text = level === undefined ? "" : plainText(block.content).trim()
+		return level === undefined || text === "" ? [] : [{ id: block.id, level, text }]
+	})
+
 export const isListLike = (type: BlockType) =>
 	type === "bulleted" || type === "numbered" || type === "todo" || type === "toggle"
 export const indentOf = (block: Block) => block.indent ?? 0
@@ -556,7 +579,7 @@ export const setType = (
 	// a picture stays a picture: turning it into text would lose it
 	if (block === undefined || block.type === "image" || type === "image") return blocks
 	const content =
-		type === "divider" || type === "embed" || type === "database"
+		type === "divider" || type === "embed" || type === "database" || type === "toc"
 			? []
 			: type === "code"
 				? [{ text: plainText(block.content) }]
@@ -580,6 +603,15 @@ export const imageSrc = (src: string): string | undefined => {
 	if (/^(?:https?:\/\/|\/(?!\/)|blob:)/iu.test(trimmed)) return trimmed
 	if (/^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml)[;,]/iu.test(trimmed)) return trimmed
 	return undefined
+}
+
+/**
+ * A media file's address the page will play or show: web addresses, the app's own paths and local
+ * previews (`blob:`). Nothing that runs.
+ */
+export const mediaSrc = (src: string): string | undefined => {
+	const trimmed = src.trim()
+	return /^(?:https?:\/\/|\/(?!\/)|blob:)/iu.test(trimmed) ? trimmed : undefined
 }
 
 /** A picture's block, at an empty line or after `at`; the caret goes to its caption. */
@@ -978,6 +1010,9 @@ export const toMarkdown = (blocks: ReadonlyArray<Block>): string => {
 			case "divider":
 				lines.push("---")
 				break
+			case "toc":
+				lines.push("[TOC]")
+				break
 			case "image":
 				lines.push(block.image === undefined ? "" : `${pad}![${escapeMarkdown(plainText(block.content) || (block.image.alt ?? ""))}](${block.image.src})`)
 				break
@@ -1101,7 +1136,10 @@ export const fromMarkdown = (source: string, makeId: MakeId = newBlockId): Reado
 		const task = /^[-*+]\s+\[([ xX])\]\s+(.*)$/u.exec(trimmed)
 		const bullet = /^[-*+]\s+(.*)$/u.exec(trimmed)
 		const numbered = /^\d+[.)]\s+(.*)$/u.exec(trimmed)
-		if (/^(?:-{3,}|\*{3,}|_{3,})$/u.test(trimmed)) {
+		if (/^\[toc\]$/iu.test(trimmed)) {
+			flush()
+			out.push({ id: makeId(), type: "toc", content: [] })
+		} else if (/^(?:-{3,}|\*{3,}|_{3,})$/u.test(trimmed)) {
 			flush()
 			out.push({ id: makeId(), type: "divider", content: [] })
 		} else if (pictureSrc !== undefined) {
@@ -1486,10 +1524,25 @@ export const insertDatabase = (
 	at: string,
 	collection: Embed,
 	makeId: MakeId = newBlockId,
+): Edit => insertCard(blocks, at, "database", collection, makeId)
+
+/**
+ * Puts an embed block (a file, a web bookmark, a linked object) at `at`: in place of an empty line,
+ * or just after it. The caret goes to the line after it.
+ */
+export const insertEmbed = (blocks: ReadonlyArray<Block>, at: string, embed: Embed, makeId: MakeId = newBlockId): Edit =>
+	insertCard(blocks, at, "embed", embed, makeId)
+
+const insertCard = (
+	blocks: ReadonlyArray<Block>,
+	at: string,
+	type: "database" | "embed",
+	embed: Embed,
+	makeId: MakeId,
 ): Edit => {
 	const index = indexOf(blocks, at)
 	const block = blocks[index]
-	const database = makeBlock(makeId(), "database", [], { embed: collection, indent: block?.indent })
+	const database = makeBlock(makeId(), type, [], { embed, indent: block?.indent })
 	const after = paragraph(makeId())
 	if (block === undefined) return { blocks: [...blocks, database, after], caret: { block: after.id, offset: 0 } }
 	const empty = isTextBlock(block) && contentLength(block.content) === 0

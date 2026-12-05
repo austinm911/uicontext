@@ -31,6 +31,7 @@ import {
 	pathActor,
 	typeahead,
 } from "./Composer.core.ts"
+import { ownKeys } from "./PageKeys.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
 // line. Typing "@" offers the people and agents in `mentionables`, and the files in `paths`; the
@@ -626,7 +627,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 				...sx(styles.option, i === active && styles.optionActive),
 			})
 		const form = h.form
-			.attrs({ "aria-label": h.props.label, ...sx(styles.composer, model.dropping === true && styles.dropping) })
+			.attrs({ "aria-label": h.props.label, ...ownKeys, ...sx(styles.composer, model.dropping === true && styles.dropping) })
 			.on("submit", ComposerMessage.SubmittedDraft())
 		// files come in three ways: the picker, a paste, and a drop on the composer
 		const receiving = accepts
