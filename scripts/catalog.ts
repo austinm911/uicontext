@@ -132,6 +132,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		dialog: ["Dialog", "A modal window with a title, a description and actions.", "src/Dialog.ts"],
 		menu: ["Menu", "A dropdown menu of actions, checkbox and radio items, shortcuts and submenus.", "src/Menu.ts"],
 		"context-menu": ["Context Menu", "The menu a right click or a long press opens over rows, files and cards, with the same items as Menu.", "src/ContextMenu.ts", "src/Menu.ts"],
+		menubar: ["Menubar", "File, Edit and View along the top of an editor: menus the arrow keys move through as one control.", "src/Menubar.ts", "src/Menu.ts"],
 		sheet: ["Sheet", "A panel that slides over the page from a side or the bottom.", "src/Sheet.ts"],
 		toast: ["Toast", "Short notifications with an optional action like Undo.", "src/Toast.ts"],
 		popover: ["Popover", "Content that opens beside its trigger and closes when you click away.", "src/Popover.ts"],
