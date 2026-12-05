@@ -1,4 +1,4 @@
-import type { Html } from "effect/ui/html"
+import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../Avatar.ts"
 import { sx } from "../../../Sx.ts"
@@ -9,6 +9,9 @@ import { linkMarker, rowMarker } from "./mail.stylex.ts"
 import { LabelChip, MailIcon, type MailIconName } from "./parts.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { Spoken } from "../../../Spoken.ts"
+
+/** A row's link, the element that takes focus, by thread id. */
+export const MailRow = Html.ref("Mail.row", "a")
 
 // The rows of a mailbox: who wrote, the subject and the start of the newest message, when, and
 // what's attached, starred or labeled. Unread rows are heavier. One row is the cursor (j/k move it)
@@ -160,7 +163,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 						.on("click", ({ shift }) => options.onSelect(t.id, !isOn, shift))
 						.children(h.span.attrs(sx(styles.box, isOn && styles.boxOn)).children(isOn && MailIcon(h, "check", 12))),
 				),
-				h.a.attrs({
+				h.a.ref(MailRow.at(t.id)).attrs({
 					href: options.href(t.id), "data-row": t.id, tabindex: t.id === tabStop ? "0" : "-1", "aria-current": t.id === open ? "true" : undefined,
 					...sx(styles.link, linkMarker),
 				}).on("focus", options.onFocus(t.id)).children(...Spoken(h, rowLabel(t, now),
