@@ -1,0 +1,425 @@
+import { Mount, UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import * as stylex from "@stylexjs/stylex"
+import { Effect, Queue, Schema, Stream } from "effect"
+import { formatCount, formatPercent } from "./domain/Format.ts"
+import { Input, Select } from "./FormControls.ts"
+import { sx } from "./Sx.ts"
+import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { touchArea } from "./touch.stylex.ts"
+
+// TranscriptPlayer: a recording and what was said in it, kept together: a meeting, a support call,
+// an interview, a voice note. The line being spoken lights up as it plays and the list keeps it in
+// view; pressing a line's time plays from there. Search marks every match and says how many, and
+// the bar over the lines shows who talked how much. Play, back 10 seconds, speed and the position
+// slider are the page's own controls, so they work by keyboard and look like the rest of the app.
+//
+//   TranscriptPlayer(h, { props: { label: "Standup, 4 March", src: recording.url,
+//     segments: recording.transcript } })
+//
+// `activeSegment` and `talkTime` work on the transcript alone, for a summary or a search index.
+
+export const TranscriptSegment = Schema.Struct({
+	/** seconds from the start */
+	start: Schema.Number,
+	end: Schema.Number,
+	speaker: Schema.String,
+	text: Schema.String,
+})
+export type TranscriptSegment = typeof TranscriptSegment.Type
+
+/** The segment being spoken at `time`, by index; -1 between and before segments. */
+export const activeSegment = (segments: ReadonlyArray<TranscriptSegment>, time: number): number =>
+	segments.findIndex((s) => time >= s.start && time < s.end)
+
+/** Each speaker's share of the talking, most first. */
+export const talkTime = (segments: ReadonlyArray<TranscriptSegment>): ReadonlyArray<{ readonly speaker: string; readonly seconds: number; readonly share: number }> => {
+	const by = new Map<string, number>()
+	for (const s of segments) by.set(s.speaker, (by.get(s.speaker) ?? 0) + Math.max(0, s.end - s.start))
+	const all = [...by.values()].reduce((a, b) => a + b, 0)
+	return [...by].map(([speaker, seconds]) => ({ speaker, seconds, share: all === 0 ? 0 : seconds / all })).sort((a, b) => b.seconds - a.seconds)
+}
+
+/** "0:07", "12:40", "1:02:05". */
+export const clock = (seconds: number): string => {
+	const s = Math.max(0, Math.floor(seconds))
+	const h = Math.floor(s / 3600)
+	const m = Math.floor((s % 3600) / 60)
+	const pad = (n: number) => String(n).padStart(2, "0")
+	return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`
+}
+
+/** Spoken form of a clock, for screen readers: "1 minute 7 seconds". */
+const spokenClock = (seconds: number) => {
+	const s = Math.max(0, Math.floor(seconds))
+	const m = Math.floor(s / 60)
+	return m === 0 ? formatCount(s, "second") : s % 60 === 0 ? formatCount(m, "minute") : `${formatCount(m, "minute")} ${formatCount(s % 60, "second")}`
+}
+
+export const TranscriptPlayerProps = Schema.Struct({
+	/** What the recording is: "Standup, 4 March". */
+	label: Schema.String,
+	/** The audio, or a video played for its sound. */
+	src: Schema.String,
+	segments: Schema.Array(TranscriptSegment),
+	/** Starts the ids inside it, unique on the page; "transcript" by default. */
+	id: Schema.optional(Schema.String),
+	/** For counts and shares; the browser's by default. */
+	locale: Schema.optional(Schema.String),
+})
+export type TranscriptPlayerProps = typeof TranscriptPlayerProps.Type
+
+const rates = [0.75, 1, 1.25, 1.5, 2] as const
+
+const TranscriptPlayerMessage = UiSchema.TaggedEnum({
+	HeardTime: { time: Schema.Number },
+	HeardPlaying: { playing: Schema.Boolean },
+	HeardDuration: { duration: Schema.Number },
+	HeardRate: { rate: Schema.Number },
+	ChangedQuery: { query: Schema.String },
+})
+type TranscriptPlayerMessage = typeof TranscriptPlayerMessage.Type
+
+/**
+ * The page's controls drive the audio element directly (play, seek, skip, speed), and the model
+ * follows what the element reports, so the two never disagree.
+ */
+const DriveAudio = Mount.makeStream("TranscriptPlayer.DriveAudio", {}, (node: HTMLElement) =>
+	Stream.callback<TranscriptPlayerMessage>((queue) =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				const audio = node.querySelector("audio")
+				if (audio === null) return () => undefined
+				const pane = node.querySelector<HTMLElement>("[data-transcript-pane]")
+				let shown = -1
+				const follow = () => {
+					// keep the spoken line in view inside the list, without moving the page
+					if (pane === null || audio.paused) return
+					const line = [...pane.querySelectorAll<HTMLElement>("[data-start]")].findIndex((el) => audio.currentTime >= Number(el.dataset.start) && audio.currentTime < Number(el.dataset.end))
+					if (line === -1 || line === shown) return
+					shown = line
+					const el = pane.querySelectorAll<HTMLElement>("[data-start]")[line]!
+					const top = el.offsetTop - pane.offsetTop
+					if (top < pane.scrollTop || top + el.offsetHeight > pane.scrollTop + pane.clientHeight) {
+						pane.scrollTo({ top: Math.max(0, top - pane.clientHeight / 3), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+					}
+				}
+				const time = () => {
+					Queue.offerUnsafe(queue, TranscriptPlayerMessage.HeardTime({ time: audio.currentTime }))
+					follow()
+				}
+				const playing = () => Queue.offerUnsafe(queue, TranscriptPlayerMessage.HeardPlaying({ playing: !audio.paused }))
+				const duration = () => {
+					if (Number.isFinite(audio.duration)) Queue.offerUnsafe(queue, TranscriptPlayerMessage.HeardDuration({ duration: audio.duration }))
+				}
+				const rate = () => Queue.offerUnsafe(queue, TranscriptPlayerMessage.HeardRate({ rate: audio.playbackRate }))
+				const seek = (to: number) => {
+					audio.currentTime = Math.min(Math.max(0, to), Number.isFinite(audio.duration) ? audio.duration : to)
+					shown = -1
+					time()
+				}
+				const click = (event: MouseEvent) => {
+					const target = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-seek], [data-play], [data-skip]") : null
+					if (target === null) return
+					if (target.dataset.play !== undefined) {
+						if (audio.paused) void audio.play().catch(() => undefined)
+						else audio.pause()
+					} else if (target.dataset.skip !== undefined) seek(audio.currentTime + Number(target.dataset.skip))
+					else {
+						seek(Number(target.dataset.seek))
+						// a line's time starts it playing from there
+						if (audio.paused) void audio.play().catch(() => undefined)
+					}
+				}
+				const input = (event: Event) => {
+					const target = event.target
+					if (target instanceof HTMLInputElement && target.dataset.position !== undefined) seek(Number(target.value))
+					if (target instanceof HTMLSelectElement && target.dataset.rate !== undefined) audio.playbackRate = Number(target.value)
+				}
+				audio.addEventListener("timeupdate", time)
+				audio.addEventListener("seeked", time)
+				audio.addEventListener("play", playing)
+				audio.addEventListener("pause", playing)
+				audio.addEventListener("ended", playing)
+				audio.addEventListener("loadedmetadata", duration)
+				audio.addEventListener("durationchange", duration)
+				audio.addEventListener("ratechange", rate)
+				node.addEventListener("click", click)
+				node.addEventListener("input", input)
+				node.addEventListener("change", input)
+				duration()
+				return () => {
+					audio.pause()
+					audio.removeEventListener("timeupdate", time)
+					audio.removeEventListener("seeked", time)
+					audio.removeEventListener("play", playing)
+					audio.removeEventListener("pause", playing)
+					audio.removeEventListener("ended", playing)
+					audio.removeEventListener("loadedmetadata", duration)
+					audio.removeEventListener("durationchange", duration)
+					audio.removeEventListener("ratechange", rate)
+					node.removeEventListener("click", click)
+					node.removeEventListener("input", input)
+					node.removeEventListener("change", input)
+				}
+			}),
+			(cleanup) => Effect.sync(cleanup),
+		),
+	))
+
+// a hue a speaker, from the palette people pick labels from
+const speakerHues = [choice.blue, choice.purple, choice.green, choice.orange, choice.red, choice.indigo] as const
+
+const styles = stylex.create({
+	root: {
+		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr)",
+		gap: space.md,
+		minInlineSize: 0,
+		padding: space.md,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: corner.card,
+		backgroundColor: color.panel,
+	},
+	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
+	player: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.sm },
+	play: {
+		position: "relative",
+		display: "grid",
+		placeItems: "center",
+		inlineSize: { default: 36, "@media (pointer: coarse)": 44 },
+		blockSize: { default: 36, "@media (pointer: coarse)": 44 },
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.pill,
+		backgroundColor: color.accent,
+		color: color.accentFg,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "transform",
+		transitionDuration: motion.fast,
+	},
+	icon: {
+		position: "relative",
+		display: "inline-grid",
+		placeItems: "center",
+		inlineSize: density.control,
+		blockSize: density.control,
+		padding: 0,
+		borderWidth: 0,
+		borderRadius: corner.control,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontWeight: 600,
+		cursor: "pointer",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		transform: { default: "none", ":active": `scale(${motion.press})` },
+		transitionProperty: "background-color, transform",
+		transitionDuration: motion.fast,
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
+	time: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", direction: "ltr", unicodeBidi: "isolate" },
+	position: {
+		flexGrow: 1,
+		flexBasis: "10rem",
+		minInlineSize: 0,
+		blockSize: { default: 24, "@media (pointer: coarse)": 44 },
+		margin: 0,
+		accentColor: color.accent,
+		cursor: "pointer",
+	},
+	rate: { inlineSize: "auto", minBlockSize: { default: null, "@media (pointer: coarse)": 44 } },
+	talk: { display: "grid", gap: space.xs },
+	talkBar: { display: "flex", blockSize: 6, borderRadius: corner.pill, overflow: "hidden", backgroundColor: color.raised },
+	talkPart: { blockSize: "100%" },
+	talkLegend: { display: "flex", flexWrap: "wrap", gap: space.md, margin: 0, padding: 0, listStyle: "none", fontSize: font.xs, color: color.muted },
+	talkItem: { display: "inline-flex", alignItems: "center", gap: space.xs },
+	dot: { inlineSize: 8, blockSize: 8, borderRadius: corner.pill, flexShrink: 0 },
+	who: { color: color.fg, fontWeight: 500 },
+	search: { display: "flex", alignItems: "center", gap: space.sm },
+	searchInput: { flexGrow: 1, minInlineSize: 0 },
+	matches: { fontSize: font.xs, color: color.muted, whiteSpace: "nowrap" },
+	pane: {
+		maxBlockSize: 360,
+		overflowY: "auto",
+		overscrollBehavior: "contain",
+		margin: 0,
+		padding: 0,
+		listStyle: "none",
+		display: "grid",
+		gap: 2,
+		position: "relative",
+	},
+	line: {
+		display: "grid",
+		gridTemplateColumns: "auto minmax(0, 1fr)",
+		columnGap: space.sm,
+		paddingBlock: space.sm,
+		paddingInline: space.sm,
+		borderRadius: corner.control,
+		borderInlineStartWidth: 3,
+		borderInlineStartStyle: "solid",
+		borderInlineStartColor: "transparent",
+		transitionProperty: "background-color, border-color",
+		transitionDuration: motion.base,
+	},
+	lineActive: { backgroundColor: color.raised },
+	lineFaded: { opacity: 0.55 },
+	stamp: {
+		position: "relative",
+		alignSelf: "start",
+		minInlineSize: "3.25rem",
+		paddingBlock: 2,
+		paddingInline: space.xs,
+		borderWidth: 0,
+		borderRadius: corner.tag,
+		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
+		color: color.accent,
+		fontFamily: "inherit",
+		fontSize: font.xs,
+		fontVariantNumeric: "tabular-nums",
+		textAlign: "start",
+		cursor: "pointer",
+		direction: "ltr",
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
+		"::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach },
+	},
+	body: { display: "grid", gap: 2, minInlineSize: 0 },
+	speaker: { display: "inline-flex", alignItems: "center", gap: space.xs, fontSize: font.xs, fontWeight: 600, color: color.fg },
+	text: { margin: 0, fontSize: font.sm, lineHeight: 1.55, color: color.fg, overflowWrap: "anywhere" },
+	mark: { backgroundColor: `color-mix(in srgb, ${color.warning} 35%, transparent)`, color: "inherit", borderRadius: `calc(${corner.tag} / 2)` },
+	audio: { display: "none" },
+})
+
+const svg = <M>(h: Html.H<M>, d: ReadonlyArray<string>, filled = false) =>
+	h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: filled ? "currentColor" : "none", "aria-hidden": "true" }).children(
+		...d.map((path) => h.path.attrs({ d: path, stroke: filled ? "none" : "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" })),
+	)
+
+const marked = <M>(h: Html.H<M>, text: string, query: string) => {
+	if (query === "") return [text]
+	const lower = text.toLocaleLowerCase()
+	const q = query.toLocaleLowerCase()
+	const out: Array<string | ReturnType<typeof h.mark.children>> = []
+	let at = 0
+	for (let i = lower.indexOf(q); i !== -1; i = lower.indexOf(q, at)) {
+		if (i > at) out.push(text.slice(at, i))
+		out.push(h.mark.attrs(sx(styles.mark)).children(text.slice(i, i + q.length)))
+		at = i + q.length
+	}
+	if (at < text.length) out.push(text.slice(at))
+	return out
+}
+
+const countIn = (text: string, query: string) => {
+	if (query === "") return 0
+	const lower = text.toLocaleLowerCase()
+	const q = query.toLocaleLowerCase()
+	let n = 0
+	for (let i = lower.indexOf(q); i !== -1; i = lower.indexOf(q, i + q.length)) n++
+	return n
+}
+
+/** A recording and its transcript together: the spoken line lit, any line's time plays from there. */
+export const TranscriptPlayer = Html.component({
+	name: "TranscriptPlayer",
+	props: TranscriptPlayerProps,
+	model: Schema.Struct({ time: Schema.Number, playing: Schema.Boolean, duration: Schema.NullOr(Schema.Number), rate: Schema.Number, query: Schema.String }),
+	message: TranscriptPlayerMessage,
+}).make({
+	init: () => ({ time: 0, playing: false, duration: null, rate: 1, query: "" }),
+	update: {
+		HeardTime: ($, { time }) => $.evolve({ time }),
+		HeardPlaying: ($, { playing }) => $.evolve({ playing }),
+		HeardDuration: ($, { duration }) => $.evolve({ duration }),
+		HeardRate: ($, { rate }) => $.evolve({ rate }),
+		ChangedQuery: ($, { query }) => $.evolve({ query }),
+	},
+	view: (h, model) => {
+		const props = h.props
+		const base = props.id ?? "transcript"
+		const segments = props.segments
+		const duration = model.duration ?? segments.at(-1)?.end ?? 0
+		const active = activeSegment(segments, model.time)
+		const talk = talkTime(segments)
+		const hue = new Map(talk.map((t, i) => [t.speaker, speakerHues[i % speakerHues.length]!]))
+		const query = model.query.trim()
+		const hits = segments.reduce((n, s) => n + countIn(s.text, query), 0)
+		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).onMount(DriveAudio({})).children(
+			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
+			h.audio.attrs({ src: props.src, preload: "metadata", ...sx(styles.audio) }),
+			h.div.attrs({ role: "group", "aria-label": "Player", ...sx(styles.player) }).children(
+				h.button
+					.attrs({ type: "button", "data-play": "", "aria-label": model.playing ? "Pause" : "Play", ...sx(styles.play) })
+					.children(model.playing ? svg(h, ["M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"], true) : svg(h, ["M5 3l8 5-8 5z"], true)),
+				h.button
+					.attrs({ type: "button", "data-skip": "-10", "aria-label": "Back 10 seconds", title: "Back 10 seconds", ...sx(styles.icon) })
+					.children(svg(h, ["M3 8a5 5 0 1 0 1.5-3.5", "M3 2.5v2.5h2.5"])),
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.time) }).children(`${clock(model.time)} / ${clock(duration)}`),
+				h.input.attrs({
+					type: "range",
+					"data-position": "",
+					min: "0",
+					max: String(Math.max(duration, 0.1)),
+					step: "0.1",
+					value: String(Math.min(model.time, duration)),
+					"aria-label": "Position",
+					"aria-valuetext": `${spokenClock(model.time)} of ${spokenClock(duration)}`,
+					...sx(styles.position),
+				}),
+				Select(h, { size: "sm", style: styles.rate })
+					.attrs({ "data-rate": "", "aria-label": "Speed" })
+					.value(String(model.rate))
+					.children(rates.map((r) => h.option.key(String(r)).attrs({ value: String(r) }).children(`${r}×`))),
+			),
+			h.div.attrs(sx(styles.talk)).children(
+				h.div.attrs({ "aria-hidden": "true", ...sx(styles.talkBar) }).children(
+					talk.map((t) => h.span.key(t.speaker).attrs(sx(styles.talkPart)).style({ inlineSize: `${(t.share * 100).toFixed(2)}%`, backgroundColor: hue.get(t.speaker)! })),
+				),
+				h.ul.attrs({ "aria-label": "Who talked how much", ...sx(styles.talkLegend) }).children(
+					talk.map((t) =>
+						h.li.key(t.speaker).attrs(sx(styles.talkItem)).children(
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).style({ backgroundColor: hue.get(t.speaker)! }),
+							h.span.attrs(sx(styles.who)).children(t.speaker),
+							formatPercent(t.share, 0, {}, props.locale),
+						)),
+				),
+			),
+			h.div.attrs({ role: "search", ...sx(styles.search) }).children(
+				Input(h, { size: "sm", style: styles.searchInput })
+					.attrs({ type: "search", "aria-label": `Search ${props.label}`, placeholder: "Search the transcript", autocomplete: "off" })
+					.value(model.query)
+					.on("input", ({ value }) => TranscriptPlayerMessage.ChangedQuery({ query: value })),
+				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : hits === 0 ? "No matches" : formatCount(hits, "match", "matches", props.locale)),
+			),
+			h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": `Transcript, ${formatCount(segments.length, "line", undefined, props.locale)}`, ...sx(styles.pane) }).children(
+				segments.map((s, i) => {
+					const isActive = i === active
+					const faded = query !== "" && countIn(s.text, query) === 0
+					return h.li
+						.key(`${s.start}`)
+						.attrs({ "data-start": String(s.start), "data-end": String(s.end), "aria-current": isActive ? "true" : undefined, ...sx(styles.line, isActive && styles.lineActive, faded && styles.lineFaded) })
+						.style(isActive ? { borderInlineStartColor: hue.get(s.speaker)! } : {})
+						.children(
+							h.button
+								.attrs({ type: "button", "data-seek": String(s.start), "aria-label": `Play from ${clock(s.start)}, ${s.speaker}`, ...sx(styles.stamp) })
+								.children(clock(s.start)),
+							h.div.attrs(sx(styles.body)).children(
+								h.span.attrs(sx(styles.speaker)).children(
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }).style({ backgroundColor: hue.get(s.speaker)! }),
+									s.speaker,
+								),
+								h.p.attrs(sx(styles.text)).children(...marked(h, s.text, query)),
+							),
+						)
+				}),
+			),
+		)
+	},
+})
