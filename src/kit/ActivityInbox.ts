@@ -32,7 +32,7 @@ export const ActivityItem = Schema.Struct({
 	context: Schema.String,
 	/** the message, or for a reaction the message reacted to */
 	snippet: Schema.String,
-	/** a reaction's emoji */
+	/** a reaction's emoji, or several with spaces between: "👀 💯" (the badge shows the first) */
 	emoji: Schema.optional(Schema.String),
 	/** others who did the same: "and 2 others" */
 	others: Schema.optional(Schema.Number),
@@ -264,7 +264,7 @@ export const ActivityInbox = Html.component({
 					...shown.map((item) => h.li.key(item.id).attrs(sx(styles.item, item.unread && styles.unread)).children(
 						h.span.attrs(sx(styles.face)).children(
 							Avatar(h, { id: item.actor.id, name: item.actor.name, agent: item.actor.kind !== "person" }, 36),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindMark) }).children(item.kind === "reaction" ? item.emoji ?? "" : kindGlyph[item.kind]),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindMark) }).children(item.kind === "reaction" ? (item.emoji ?? "").split(" ")[0] ?? "" : kindGlyph[item.kind]),
 						),
 						h.a.attrs({ href: item.href, ...sx(styles.link, styles.linkFocus) }).on("click", ActivityInboxMessage.ClickedItem({ id: item.id })).children(
 							h.span.attrs(sx(styles.what, item.unread && styles.whatUnread)).children(verb(item)),

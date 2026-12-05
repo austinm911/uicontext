@@ -25,12 +25,12 @@ describe("team chat: the sample workspace", () => {
 			expect(row("dm-mira").unread).toBeUndefined()
 		})))
 
-	it("lists 4 mentions, 2 threads and 5 reactions as activity", () =>
+	it("lists 4 mentions, 2 threads and 2 reacted-to messages as activity", () =>
 		run(Effect.gen(function* () {
 			const chat = yield* Chat
 			const { items } = yield* chat.activity
 			const count = (kind: string) => items.filter((i) => i.kind === kind).length
-			expect([count("mention"), count("thread"), count("reaction")]).toEqual([4, 2, 5])
+			expect([count("mention"), count("thread"), count("reaction")]).toEqual([4, 2, 2])
 			yield* chat.markActivityRead(items.filter((i) => i.kind === "thread").map((i) => i.id))
 			expect((yield* chat.activity).items.filter((i) => i.kind === "thread" && i.unread)).toHaveLength(0)
 		})))
