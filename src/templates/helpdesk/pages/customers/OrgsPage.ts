@@ -4,16 +4,17 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Input } from "../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { DirectoryTable, directory } from "../../components/Directory.ts"
 import { count, money } from "../../components/format.ts"
 import { isActive, planLabels } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListOrgs } from "../../queries/ListOrgs.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { orgHref } from "../../routes.ts"
+import { orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/orgs`: the businesses customers belong to, biggest accounts first: plan, seats, what they've
@@ -53,7 +54,7 @@ export const OrgsPageNoDeps = Html.component({
 			})
 			.sort((a, b) => b.o.lifetimeValue - a.o.lifetimeValue)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Customers" }, { label: "Organizations" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "Organizations" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
@@ -64,11 +65,11 @@ export const OrgsPageNoDeps = Html.component({
 						.value(model.query).on("input", ({ value }) => OrgsPageMessage.SearchedOrgs({ query: value }))),
 				),
 				loading
-					? Skeleton(h, { label: "Loading organizations", shape: "rows", count: 8 })
+					? SkeletonList(h, { label: "Loading organizations", shape: "rows", count: 8 })
 					: orgs.length === 0
-						? Empty(h, { heading: "h2", title: "No organizations yet", hint: "Organizations show here once their people write in." })
+						? EmptyState(h, { heading: "h2", title: "No organizations yet", hint: "Organizations show here once their people write in." })
 						: shown.length === 0
-							? Empty(h, { heading: "h2", title: "No organization matches", hint: `No name or domain has “${model.query.trim()}”.` })
+							? EmptyState(h, { heading: "h2", title: "No organization matches", hint: `No name or domain has “${model.query.trim()}”.` })
 							: DirectoryTable(h, {
 								label: "Organizations",
 								columns: [{ label: "Name" }, { label: "Plan", optional: true }, { label: "Seats", end: true, optional: true }, { label: "Lifetime value", end: true }, { label: "People", end: true, optional: true }, { label: "Open", end: true, optional: true }],

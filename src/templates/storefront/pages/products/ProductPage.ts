@@ -8,7 +8,7 @@ import { Button } from "../../../../Button.ts"
 import { Carousel } from "../../../../Carousel.ts"
 import { Dialog } from "../../../../Dialog.ts"
 import { direction, inlineKey } from "../../../../Direction.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -29,6 +29,7 @@ import { timeZone } from "../../../shared/clock.ts"
 import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -209,7 +210,7 @@ const styles = stylex.create({
 const Chevron = <M>(h: Html.H<M>) => h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": "true", ...sx(iconStroke.w180) }).children(h.path.attrs({ d: "m6 9 6 6 6-6" }))
 const Glass = <M>(h: Html.H<M>) => h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w200) }).children(h.path.attrs({ d: "m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM10.5 8v5M8 10.5h5" }))
 
-const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+const dateLabel = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
 
 export const ProductPageNoDeps = Html.component({
 	name: "ProductPage",
@@ -269,7 +270,7 @@ export const ProductPageNoDeps = Html.component({
 			Skeleton(h, { style: styles.loadingImage }),
 			h.div.attrs(sx(styles.loadingInfo)).children(Skeleton(h, { text: "xxl", style: styles.w60 }), Skeleton(h, { text: "xl", style: styles.w30 }), Skeleton(h, { lines: 4 }), Skeleton(h, { style: styles.add })),
 		))),
-		onFailure: () => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.loading)).children(Empty(h, {
+		onFailure: () => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.loading)).children(EmptyState(h, {
 			heading: "h2", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
 			actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 		}))),
@@ -371,11 +372,11 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 		Section(h, {
 			id: "reviews", title: "Reviews",
 			children: total === 0
-				? Empty(h, { heading: "h3", title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
+				? EmptyState(h, { heading: "h3", title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
 				: h.div.attrs(sx(styles.reviews)).children(
 						h.div.attrs(sx(styles.summaryCard)).children(
 							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), Stars(h, average, { large: true, id: "reviews-average" })),
-							h.p.attrs(sx(styles.reviewMeta)).children(`Based on ${total.toLocaleString("en-US")} ${total === 1 ? "review" : "reviews"}`),
+							h.p.attrs(sx(styles.reviewMeta)).children(`Based on ${formatNumber(total, "en-US")} ${total === 1 ? "review" : "reviews"}`),
 							h.div.attrs({ role: "group", "aria-label": "Filter reviews by stars", ...sx(styles.bars) }).children(detail.histogram.map((n, i) => {
 								const stars = 5 - i
 								const on = model.stars === stars
@@ -416,7 +417,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 				.on("click", ProductPageMessage.ClickedAdd()).children(addLabel),
 		),
 		Dialog(h, {
-			key: "lightbox", open: model.lightbox, size: "lg", label: `${product.title} pictures`, onClose: ProductPageMessage.RequestedCloseLightbox(),
+			key: "lightbox", open: model.lightbox, size: "lg", title: `${product.title} pictures`, hideTitle: true, onOpenChange: () => ProductPageMessage.RequestedCloseLightbox(),
 			children: [h.div.attrs(sx(styles.lightbox)).on("keydown", ({ key }) => (key === "ArrowLeft" || key === "ArrowRight" ? ProductPageMessage.PressedLightboxKey({ key }) : undefined)).children(
 				h.div.attrs(sx(styles.lightboxImage)).children(picture(views[image]!, alt(views[image]!, image))),
 				h.div.attrs(sx(styles.lightboxBar)).children(
@@ -439,7 +440,7 @@ const ReviewItem = (h: H, r: Review) =>
 		h.p.attrs(sx(styles.reviewBody)).children(r.body),
 		h.p.attrs(sx(styles.reviewMeta)).children(
 			h.span.children(r.author),
-			h.span.children(h.time.attrs({ datetime: r.date }).children(dateLabel.format(new Date(`${r.date}T12:00:00Z`)))),
+			h.span.children(h.time.attrs({ datetime: r.date }).children(dateLabel(new Date(`${r.date}T12:00:00Z`)))),
 			r.verified && h.span.attrs(sx(styles.verified)).children("Verified buyer"),
 			r.size !== null && h.span.children(`Bought ${r.size}`),
 			h.span.attrs(sx(srOnly)).children(`${r.rating} of 5 stars`),

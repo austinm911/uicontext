@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { Table } from "../../src/kit/Table.ts"
+import { Table } from "../../src/Table.ts"
 import { find, mount, until } from "./harness.ts"
 
 // A cell that can't be edited says why: the reason is the cell's description, so a screen reader

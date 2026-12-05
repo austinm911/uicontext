@@ -68,7 +68,7 @@ const ExpenseFormNoDeps = Html.component({
 						placeholder: "No receipt yet",
 					},
 					onEmit: {
-						Picked: ({ files }) => Message.PickedReceipt({ files, replacing: current?.id ?? null }),
+						RequestedPick: ({ files }) => Message.PickedReceipt({ files, replacing: current?.id ?? null }),
 						Refused: () => undefined,
 						RequestedRemove: ({ id }) => Message.RequestedRemoveReceipt({ id }),
 						RequestedRetry: ({ id }) => Message.RequestedRetryReceipt({ id }),

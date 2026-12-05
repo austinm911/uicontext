@@ -22,7 +22,7 @@ const PickerMessage = UiSchema.TaggedEnum({
 
 export const PickerEvents = UiSchema.TaggedEnum({
 	/** the person or an agent picked an option; store its value and pass it back as `selected` */
-	Picked: { value: Schema.String },
+	RequestedChange: { value: Schema.String },
 })
 
 type PickerProps = {
@@ -137,7 +137,7 @@ const styles = stylex.create({
 /**
  * A property picker, as work apps set a status, an owner or a priority: a button showing the
  * current value that opens a menu you type to filter, with arrow keys, Enter and typeahead (the
- * kit's `Menu`, which renders in the top layer). The caller owns the value and hears `Picked`; the
+ * kit's `Menu`, which renders in the top layer). The caller owns the value and hears `RequestedChange`; the
  * picker owns only whether it's open, what's typed, and which row is highlighted.
  */
 export const Picker = Html.component({
@@ -179,7 +179,7 @@ export const Picker = Html.component({
 		PickedOption: ($, { value }) =>
 			value === $.props.selected || $.props.readOnly === true || $.props.disabled === true
 				? $.model
-				: $.emit(PickerEvents.Picked({ value })),
+				: $.emit(PickerEvents.RequestedChange({ value })),
 	},
 	view: (h, model) => {
 		const { name, options, selected, empty, compact, disabled, readOnly } = h.props

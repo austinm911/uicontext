@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Tabs } from "../../../../src/kit/Tabs.ts"
+import { Tabs } from "../../../../src/Tabs.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
@@ -51,7 +51,7 @@ export const TaskFilters = Html.component({
 					{ value: "done", label: "Done" },
 					{ value: "archived", label: "Archived", disabled: true },
 				],
-				onSelect: (filter) => Message.SelectedFilter({ filter }),
+				onChange: (filter) => Message.SelectedFilter({ filter }),
 				panel: (filter) => {
 					const rows = shown(filter)
 					return rows.length === 0

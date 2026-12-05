@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { type ArtifactAction, ArtifactCard, ArtifactViewer } from "../../../src/kit/Artifact.ts"
+import { type ArtifactAction, ArtifactCard, ArtifactViewer } from "../../../src/Artifact.ts"
 import { sx } from "../../../src/Sx.ts"
 import { space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -33,7 +33,7 @@ const styles = stylex.create({
 	viewer: { maxWidth: 820 },
 })
 
-const silent = { Opened: () => undefined, RequestedAction: () => undefined }
+const silent = { RequestedOpen: () => undefined, RequestedAction: () => undefined }
 
 export const ArtifactSection = Html.component({
 	name: "ArtifactSection",
@@ -77,7 +77,7 @@ export const ArtifactSection = Html.component({
 							actions,
 							status: model.deleted ? "deleted" : "ready",
 						},
-						onEmit: { Opened: () => undefined, RequestedAction: ({ action }) => Message.Acted({ action }) },
+						onEmit: { RequestedOpen: () => undefined, RequestedAction: ({ action }) => Message.Acted({ action }) },
 					}),
 					ArtifactCard(h, {
 						key: "model",
@@ -205,7 +205,7 @@ export const ArtifactSection = Html.component({
 						},
 						onEmit: {
 							RequestedAction: ({ action }) => Message.Acted({ action }),
-							ChoseVersion: ({ version }) => Message.ChoseVersion({ version }),
+							RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }),
 						},
 					}),
 				),

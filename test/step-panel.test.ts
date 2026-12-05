@@ -5,7 +5,7 @@ import { Effect, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import {
 	conditionOperators, conditionsHold, conditionsOf, encodeConditions, ruleGroups, ruleHolds, StepConfigurator, StepPanel, StepPanelEvents, type StepPanelProps,
-} from "../src/kit/StepPanel.ts"
+} from "../src/StepPanel.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))

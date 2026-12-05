@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ArtifactCard } from "../../../../src/kit/Artifact.ts"
+import { ArtifactCard } from "../../../../src/Artifact.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { forge } from "./artifacts.ts"
 
@@ -8,7 +8,7 @@ const styles = stylex.create({
 	stack: { display: "grid", gap: 10, inlineSize: "min(100%, 30rem)" },
 })
 
-const none = { Opened: () => undefined, RequestedAction: () => undefined }
+const none = { RequestedOpen: () => undefined, RequestedAction: () => undefined }
 
 export const ArtifactStates = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.stack)).children(

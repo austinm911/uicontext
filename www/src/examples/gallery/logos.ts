@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { Gallery } from "../../../../src/kit/Gallery.ts"
+import { Gallery } from "../../../../src/Gallery.ts"
 import { accountFields, accounts } from "./accounts.ts"
 
 // Small cards with the whole image shown, as a logo wall would, and two fields each.

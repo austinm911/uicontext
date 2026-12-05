@@ -27,6 +27,7 @@ import {
 	type ViewDraft,
 } from "../domain/Crm.ts"
 import { type CrmState, emptyState, seedState, worstState } from "./seed.ts"
+import { formatTime, isoDay } from "../../../domain/Time.ts"
 
 // Every read and write the CRM makes goes through this service. Queries and Commands capture it;
 // no page names it. To use your backend, implement `Crm` (over HTTP, a sync engine, a database
@@ -69,13 +70,13 @@ export class Crm extends Context.Service<Crm, {
 	static readonly sample = Layer.effect(Crm, Effect.gen(function* () {
 		const sample = yield* sampleTime
 		// dates move to the reader's today, not UTC's, so "due today" is today where they are
-		const localToday = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(yield* sampleClock))
+		const localToday = isoDay(yield* sampleClock, timeZone)
 		const time = { instant: sample.instant, day: (date: string) => addDays(localToday, epochDay(date.slice(0, 10)) - epochDay(sampleNow.slice(0, 10))) + date.slice(10) }
 		const fixture = wantsFixture() ?? (yield* Effect.service(CrmFixture))
 		const state = yield* Ref.make<CrmState>(fixture === "worst" ? worstState(time) : fixture === "empty" ? emptyState() : seedState(time))
 		const ids = yield* Ref.make(0)
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
-		const today = Effect.map(sampleClock, (ms) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)))
+		const today = Effect.map(sampleClock, (ms) => isoDay(ms, timeZone))
 		const freshId = (prefix: string) => Effect.map(Ref.updateAndGet(ids, (n) => n + 1), (n) => `${prefix}-${n}`)
 		const get = Ref.get(state)
 		const findDeal = (id: string) => Effect.flatMap(get, (s) => {

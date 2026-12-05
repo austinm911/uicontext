@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { Breadcrumbs } from "../../../../src/kit/Breadcrumbs.ts"
+import { Breadcrumbs } from "../../../../src/Breadcrumbs.ts"
 
 // `max` sets how many steps show before the middle folds into "…", a menu of the hidden steps.
 export const WideTrail = <M>(h: Html.H<M>) =>

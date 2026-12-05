@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Clock, Context, Deferred, Duration, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect"
 import { Button } from "../Button.ts"
-import { Dialog, DialogFooter } from "../Dialog.ts"
+import { Dialog } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
@@ -277,7 +277,16 @@ const styles = stylex.create({
 	more: { margin: 0, fontSize: font.sm, color: color.faint },
 	remember: { display: "flex", alignItems: "flex-start", gap: space.sm, fontSize: font.sm, color: color.muted },
 	checkbox: { marginBlock: 2, accentColor: color.accent },
-	footer: { paddingTop: space.xl },
+	footer: {
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		justifyContent: "flex-end",
+		gap: space.md,
+		paddingInline: space.xxl,
+		paddingTop: space.xl,
+		paddingBottom: space.xxl,
+	},
 	// the dialog's own surface, for AgentConfirmPreview
 	preview: {
 		boxSizing: "border-box",
@@ -381,11 +390,12 @@ export const AgentConfirm = Html.component({
 		const request = model.request
 		return Dialog(h, {
 			open: request !== null,
-			onClose: AgentConfirmMessage.CancelledDialog(),
+			onOpenChange: () => AgentConfirmMessage.CancelledDialog(),
 			size: "sm",
 			alert: true,
-			labelledBy: "agent-confirm-title",
-			describedBy: "agent-confirm-where",
+			// the content draws its own heading under an eyebrow; the title names the dialog
+			title: request === null ? "" : forPeople(request.description),
+			hideTitle: true,
 			children:
 				request === null
 					? []
@@ -425,11 +435,9 @@ const Content = <M>(
 	return [
 		h.div.attrs(sx(styles.body)).children(
 			h.p.attrs(sx(styles.eyebrow)).children("An agent is asking"),
-			h.h2
-				.attrs({ ...(live ? { id: "agent-confirm-title" } : {}), ...sx(styles.title) })
-				.children(forPeople(request.description)),
+			h.p.attrs({ "aria-hidden": live ? "true" : undefined, ...sx(styles.title) }).children(forPeople(request.description)),
 			h.p
-				.attrs({ ...(live ? { id: "agent-confirm-where" } : {}), ...sx(styles.where) })
+				.attrs(sx(styles.where))
 				.children(
 					"On ",
 					h.span.attrs(sx(styles.strong)).children(request.label),
@@ -451,14 +459,12 @@ const Content = <M>(
 		h.div
 			.attrs(sx(styles.footer))
 			.children(
-				DialogFooter(h, [
-					options.timeLeft !== undefined &&
-						h.p
-							.attrs(sx(styles.expires))
-							.children(`Denied in ${minutesAndSeconds(options.timeLeft)} without an answer`),
-					(on === undefined ? deny : deny.on("click", on.deny)).children("Deny"),
-					(on === undefined ? allow : allow.on("click", on.allow)).children("Allow"),
-				]),
+				options.timeLeft !== undefined &&
+					h.p
+						.attrs(sx(styles.expires))
+						.children(`Denied in ${minutesAndSeconds(options.timeLeft)} without an answer`),
+				(on === undefined ? deny : deny.on("click", on.deny)).children("Deny"),
+				(on === undefined ? allow : allow.on("click", on.allow)).children("Allow"),
 			),
 	]
 }

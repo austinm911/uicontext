@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Carousel } from "../../../Carousel.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { ProductArt } from "../components/ProductArt.ts"
@@ -131,7 +131,7 @@ export const HomePageNoDeps = Html.component({
 				children: loading
 					? GridSkeleton(h, 8)
 					: best.length === 0
-						? Empty(h, { heading: "h3", title: "Nothing for sale yet", hint: "Products show here once they’re active in the admin." })
+						? EmptyState(h, { heading: "h3", title: "Nothing for sale yet", hint: "Products show here once they’re active in the admin." })
 						: ProductGrid(h, "Best sellers").children(best.map(card)),
 			}),
 			!loading && fresh.length > 0 && Section(h, {

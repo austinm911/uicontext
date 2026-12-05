@@ -62,7 +62,7 @@ export const styles = stylex.create({
 	on: { color: color.caution },
 	chip: { display: "inline-flex", alignItems: "center", gap: space.xs, flexShrink: 1, minWidth: 0, height: 18, maxWidth: "10rem", paddingInline: space.sm, borderRadius: corner.tag,
 		fontSize: font.xs, fontWeight: 500, lineHeight: 1, color: color.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-		backgroundColor: `color-mix(in srgb, var(--label) 14%, transparent)`, boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--label) 22%, transparent)" },
+		backgroundColor: `color-mix(in srgb, var(--label) 14%, transparent)` },
 	chipText: { overflow: "hidden", textOverflow: "ellipsis" },
 	chipDot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0, backgroundColor: "var(--label)" },
 	chipRemove: { display: "grid", placeItems: "center", width: 14, height: 14, marginInlineEnd: -4, padding: 0, borderWidth: 0, borderRadius: corner.tag,
@@ -96,8 +96,7 @@ export const IconButton = <M>(h: Html.H<M>, options: IconButtonOptions<M>): View
 		text: options.shortcut === undefined ? options.label : `${options.label}  ${options.shortcut}`,
 		describesTrigger: options.shortcut !== undefined,
 		side: "bottom",
-		onRequestedOpen: options.onTip(options.key),
-		onRequestedClose: options.onTip(null),
+		onOpenChange: (open) => (open ? options.onTip(options.key) : options.onTip(null)),
 		trigger: (tooltip) => tooltip.trigger(h.button).attrs({
 			type: "button",
 			"aria-label": options.label,

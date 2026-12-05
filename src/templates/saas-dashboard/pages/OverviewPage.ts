@@ -12,13 +12,13 @@ import type { ChartFormat } from "../../../charts/Data.ts"
 import { Stat } from "../../../charts/Stat.ts"
 import { DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../DateRangePicker.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../States.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
-import { frame, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { count, money, percent, perMonth } from "../components/format.ts"
 import { atRisk, type Customer, CustomersTag, statusLabel } from "../domain/Dashboard.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
@@ -43,9 +43,9 @@ const retentionTrend = (days: ReadonlyArray<{ readonly mrr: number; readonly new
 
 export const OverviewPageEvents = UiSchema.TaggedEnum({
 	/** show this account in the side panel */
-	Selected: { id: Schema.String },
+	RequestedSelect: { id: Schema.String },
 	/** report on another period */
-	PickedRange: { range: DateRange },
+	RequestedPickRange: { range: DateRange },
 })
 
 const SortKey = Schema.Literals(["name", "plan", "mrr", "health", "lastActive"])
@@ -175,7 +175,7 @@ export const OverviewPageNoDeps = Html.component({
 	init: () => ({ sort: "mrr", descending: true, retrying: false }),
 	subscriptions: ($) => [OverviewAgent($)],
 	update: {
-		ClickedCustomer: ($, { id }) => $.emit(OverviewPageEvents.Selected({ id })),
+		ClickedCustomer: ($, { id }) => $.emit(OverviewPageEvents.RequestedSelect({ id })),
 		ClickedSort: ($, { key }) => $.evolve({ sort: key, descending: $.model.sort === key ? !$.model.descending : key !== "name" && key !== "plan" }),
 		ClickedRetryAll: ($) => {
 			if ($.model.retrying || !AsyncResult.isSuccess($.queries.overview)) return $.model
@@ -189,7 +189,7 @@ export const OverviewPageNoDeps = Html.component({
 				variant: failed.length === 0 ? "success" : recovered === 0 ? "danger" : "neutral",
 				...(failed.length === 0 ? {} : { description: failed.join(" ") }),
 			})),
-		PickedRange: ($, { range }) => $.emit(OverviewPageEvents.PickedRange({ range })),
+		PickedRange: ($, { range }) => $.emit(OverviewPageEvents.RequestedPickRange({ range })),
 	},
 	view: (h, model) => {
 		const { range, today, now, selected } = h.props
@@ -244,7 +244,7 @@ export const OverviewPageNoDeps = Html.component({
 						key: "period",
 						props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: "en-US",
 							presets: ["last-7", "last-30", "this-month", "last-month", "this-quarter"] },
-						onEmit: { Picked: ({ value }) => OverviewPageMessage.PickedRange({ range: value }) },
+						onEmit: { RequestedChange: ({ value }) => OverviewPageMessage.PickedRange({ range: value }) },
 					}),
 				),
 				h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading || refreshing ? "true" : undefined, ...sx(styles.stats) }).children(
@@ -284,7 +284,7 @@ export const OverviewPageNoDeps = Html.component({
 				),
 				!loading && (failed.length > 0
 					? h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon) }).children(TemplateIcon(h, "flag", 18)),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon) }).children(FrameIcon(h, "flag", 18)),
 						h.div.attrs(sx(styles.calloutText)).children(
 							h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children(`${count(failed.length, "payment")} failed · ${money(atStake)} a month at stake`),
 							h.p.attrs(sx(styles.calloutHint)).children(failed.map((f) => f.name).join(", "), ". Cards are retried on their own in 3 days, or now."),
@@ -293,7 +293,7 @@ export const OverviewPageNoDeps = Html.component({
 							.on("click", OverviewPageMessage.ClickedRetryAll()).children(model.retrying ? "Retrying…" : failed.length === 1 ? "Retry payment" : "Retry all"),
 					)
 					: h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout, styles.calloutCalm) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon, styles.calloutIconCalm) }).children(TemplateIcon(h, "check", 18)),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon, styles.calloutIconCalm) }).children(FrameIcon(h, "check", 18)),
 						h.div.attrs(sx(styles.calloutText)).children(
 							h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children("Every payment went through"),
 							h.p.attrs(sx(styles.calloutHint)).children("Failed charges show here, with a way to retry them."),
@@ -306,7 +306,7 @@ export const OverviewPageNoDeps = Html.component({
 						h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Customers()), ...sx(styles.more) }).children(`All ${count(customers.length, "account")}`),
 					),
 					customers.length === 0 && !AsyncResult.isSuccess(h.queries.customers)
-						? Empty(h, { title: "Loading accounts…" })
+						? EmptyState(h, { title: "Loading accounts…" })
 						: h.div.attrs(sx(styles.tableWrap)).children(h.table.attrs(sx(styles.table)).children(
 							h.thead.children(h.tr.children(header("name", "Account"), header("plan", "Plan", false, true), header("mrr", "MRR", true), header("health", "Health", true), header("lastActive", "Last active", true, true))),
 							h.tbody.children(sorted.map((c) => h.tr.key(c.id).attrs(sx(styles.row, c.id === selected && styles.rowCurrent)).children(

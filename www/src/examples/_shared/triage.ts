@@ -1,4 +1,4 @@
-import type { ChannelMessage } from "../../../../src/kit/Channel.ts"
+import type { ChannelMessage } from "../../../../src/Channel.ts"
 import { ada, ben, mira, scout } from "./team.ts"
 
 // One morning in #triage: Ada asks Scout to triage the overnight bugs, Scout thinks, searches,

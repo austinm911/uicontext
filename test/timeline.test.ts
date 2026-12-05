@@ -2,8 +2,8 @@ import { HtmlServer } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect } from "effect"
 import { describe, expect, it } from "vitest"
-import type { Item, Property } from "../src/kit/Property.ts"
-import { Timeline, TimelineEvents, TimelineMessage, type TimelineProps } from "../src/kit/Timeline.ts"
+import type { Item, Property } from "../src/Property.ts"
+import { Timeline, TimelineEvents, TimelineMessage, type TimelineProps } from "../src/Timeline.ts"
 import { run, withAgent } from "./kit-harness.ts"
 
 // K-TIMELINE: moves by key and by drag as date requests, a locked bar, and the server render.

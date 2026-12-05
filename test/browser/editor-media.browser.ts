@@ -1,9 +1,9 @@
 import { Schema } from "effect"
 import { Html } from "effect/ui/html"
 import { afterEach, describe, expect, it } from "vitest"
-import { Block } from "../../src/kit/Blocks.ts"
-import { Editor } from "../../src/kit/Editor.ts"
-import { BlocksView } from "../../src/kit/EditorBlocks.ts"
+import { Block } from "../../src/Blocks.ts"
+import { Editor } from "../../src/Editor.ts"
+import { BlocksView } from "../../src/EditorBlocks.ts"
 import { find, mount } from "./harness.ts"
 
 // Media embeds in a real browser: a video, a recording and a PDF show in the page above their card,
@@ -28,13 +28,13 @@ const Host = Html.component({ name: "MediaHost", model: Schema.Struct({}), messa
 					key: "doc",
 					props: { id: "doc", label: "Page", blocks },
 					onEmit: {
-						Changed: () => undefined,
-						ChoseCommand: () => undefined,
-						QueriedMention: () => undefined,
+						RequestedChange: () => undefined,
+						RequestedChooseCommand: () => undefined,
+						RequestedQueryMention: () => undefined,
 						RequestedAction: () => undefined,
-						OpenedLink: () => undefined,
-						OpenedMention: () => undefined,
-						OpenedComment: () => undefined,
+						RequestedOpenLink: () => undefined,
+						RequestedOpenMention: () => undefined,
+						RequestedOpenComment: () => undefined,
 						Blurred: () => undefined,
 						RequestedUpload: () => undefined,
 					},

@@ -16,11 +16,11 @@ import {
 	toMarkdown,
 	updateBlock,
 	withChildren,
-} from "../src/kit/Blocks.ts"
-import { foldTrail } from "../src/kit/Breadcrumbs.ts"
-import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems } from "../src/kit/Editor.ts"
-import { ancestorsOf, dropMove, dropPlace, movePage, moveProblem, PageTree, PageTreeEvents, PageTreeMessage, sectionOf, trailOf, type TreePage } from "../src/kit/PageTree.ts"
-import { coverOf } from "../src/kit/PageTitle.ts"
+} from "../src/Blocks.ts"
+import { foldTrail } from "../src/Breadcrumbs.ts"
+import { blockMenuEntries, Editor, EditorEvents, EditorMessage, type EditorProps, fuzzyIndexes, fuzzyScore, menuItems } from "../src/Editor.ts"
+import { ancestorsOf, dropMove, dropPlace, movePage, moveProblem, PageTree, PageTreeEvents, PageTreeMessage, sectionOf, trailOf, type TreePage } from "../src/PageTree.ts"
+import { coverOf } from "../src/PageTitle.ts"
 
 // Documents: moving whole blocks, the block menu, the `/` menu's matching, and moves in the page tree.
 
@@ -131,11 +131,11 @@ describe("the block menu and the `/` menu", () => {
 			s.send(EditorMessage.HoveredBlock({ block: "b" }))
 			s.send(EditorMessage.ChoseBlocks({ blocks: ["b", "c"] }))
 			s.send(EditorMessage.PickedBlockAction({ value: "move-up" })).emitted(
-				EditorEvents.Changed({ id: "page", blocks: [doc[1]!, doc[2]!, doc[3]!, doc[4]!, doc[0]!] }),
+				EditorEvents.RequestedChange({ id: "page", blocks: [doc[1]!, doc[2]!, doc[3]!, doc[4]!, doc[0]!] }),
 			)
 			s.send(EditorMessage.HoveredBlock({ block: "a" }))
 			s.send(EditorMessage.PickedBlockOption({ group: "color", value: "red" })).emitted(
-				EditorEvents.Changed({ id: "page", blocks: [{ ...doc[0]!, color: "red" }, ...doc.slice(1)] }),
+				EditorEvents.RequestedChange({ id: "page", blocks: [{ ...doc[0]!, color: "red" }, ...doc.slice(1)] }),
 			)
 		}))
 
@@ -154,13 +154,13 @@ describe("the block menu and the `/` menu", () => {
 			// the app still holds an empty line; the Mount has "/bl" in it, and Enter comes with it
 			s.send(EditorMessage.Triggered({ trigger: { kind: "slash", block: "x", from: 0, query: "bl" } }))
 			s.send(EditorMessage.PressedMenuKey({ key: "Enter", blocks: [line("x", "/bl")] })).emitted(
-				EditorEvents.Changed({ id: "page", blocks: [{ id: "x", type: "bulleted", content: [] }] }),
+				EditorEvents.RequestedChange({ id: "page", blocks: [{ id: "x", type: "bulleted", content: [] }] }),
 			)
 			// nothing matches: Enter makes the new line the person pressed it for
 			s.send(EditorMessage.Triggered({ trigger: { kind: "slash", block: "x", from: 0, query: "zzz" } }))
 			s.send(EditorMessage.PressedMenuKey({ key: "Enter", blocks: [line("x", "/zzz")] }))
 			const made = s.current.emitted[0]
-			expect(made?._tag === "Changed" ? made.blocks.map((b) => b.content.map((i) => i.text).join("")) : []).toEqual(["/zzz", ""])
+			expect(made?._tag === "RequestedChange" ? made.blocks.map((b) => b.content.map((i) => i.text).join("")) : []).toEqual(["/zzz", ""])
 			s.emitted(made!)
 			expect(s.model.trigger).toBeNull()
 			expect(s.model.select?.range.anchor.offset).toBe(0)

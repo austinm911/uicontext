@@ -7,7 +7,7 @@ import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
 
-// K-STAT: one number that matters, how it changed, against when, and where it's heading.
+// Stat: one number that matters, how it changed, against when, and where it's heading.
 //
 //   Stat(h, { label: "Monthly recurring revenue", value: 248_120, format: { style: "currency", currency: "USD" },
 //     change: { value: 0.084, period: "vs October" }, trend: [...] })
@@ -119,11 +119,12 @@ export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
 	const good = options.good ?? "up"
 	const changeFormat: ChartFormat = change?.as === "absolute" ? (options.format ?? { style: "number" }) : { style: "percent" }
 	const delta = change === undefined ? "" : formatDelta(change.value, changeFormat, locale)
-	// a change too small to show a digit reads as none: "0%", not "↑ +0%"
+	// a change too small to show a digit reads as none: "No change", not "↑ +0%"
 	const rounded = !/[1-9]/u.test(delta)
 	const direction = change === undefined || change.value === 0 || rounded ? "flat" : change.value > 0 ? "up" : "down"
 	const tone = direction === "flat" || good === "neither" ? styles.flat : direction === good ? styles.good : styles.bad
-	const changeText = rounded ? delta.replace(/^[+\u2212-]/u, "") : delta
+	// no change says so in words: "0%" next to the other cards' arrows reads as a number to check
+	const changeText = direction === "flat" ? "No change" : delta
 	const verdict = direction === "flat" || good === "neither" ? "" : direction === good ? ", an improvement" : ", a decline"
 	const spoken = change === undefined
 		? ""

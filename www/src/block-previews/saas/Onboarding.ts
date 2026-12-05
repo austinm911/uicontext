@@ -13,7 +13,7 @@ import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outc
 import { Input } from "../../../../src/FormControls.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { brand, previewState, Settle, worstCase } from "./sample.ts"
 
 // ---------------------------------------------------------------------------
@@ -155,12 +155,12 @@ const app = stylex.create({
 	},
 	brand: { display: "flex", alignItems: "center", gap: space.sm, fontWeight: 600, fontSize: font.sm, paddingBlock: space.xs },
 	nav: { display: "grid", gap: 2, marginTop: space.md, fontSize: font.sm, color: color.muted },
-	navItem: { paddingBlock: space.xs, paddingInline: space.sm, borderRadius: radius.sm },
+	navItem: { paddingBlock: space.xs, paddingInline: space.sm, borderRadius: corner.tag },
 	navOn: { backgroundColor: color.selected, color: color.fg },
 	main: { display: "grid", alignContent: "start", gap: space.xl, padding: space.xl, minWidth: 0 },
 	bar: { display: "flex", gap: space.sm, alignItems: "center", flexWrap: "wrap" },
 	search: { flexGrow: 1, minWidth: 140, maxWidth: 360 },
-	empty: { display: "grid", justifyItems: "center", gap: space.md, padding: 40, textAlign: "center", borderWidth: 1, borderStyle: "dashed", borderColor: color.lineStrong, borderRadius: radius.lg },
+	empty: { display: "grid", justifyItems: "center", gap: space.md, padding: 40, textAlign: "center", borderWidth: 1, borderStyle: "dashed", borderColor: color.lineStrong, borderRadius: corner.card },
 	muted: { margin: 0, color: color.muted, fontSize: font.sm },
 	h1: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em" },
 })

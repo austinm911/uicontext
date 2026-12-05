@@ -43,7 +43,7 @@ export const ProjectVisibility = Html.component({
 						],
 						required: true,
 						field,
-						onPick: (value) => Message.PickedVisibility({ value }),
+						onChange: (value) => Message.PickedVisibility({ value }),
 					}),
 			),
 			Button(h, { tone: "primary", type: "submit" }).children("Create project"),

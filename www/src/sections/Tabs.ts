@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { FormField, Input } from "../../../src/FormControls.ts"
-import { Tabs } from "../../../src/kit/Tabs.ts"
+import { Tabs } from "../../../src/Tabs.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
@@ -30,7 +30,7 @@ export const TabsSection = Html.component({
 				label: "Workspace",
 				items,
 				value,
-				onSelect: (value) => Message.Selected({ value }),
+				onChange: (value) => Message.Selected({ value }),
 				panel: (selected) => h.div.attrs(sx(gallery.column)).children(
 					selected === "overview"
 						? h.p.attrs(sx(gallery.note)).children(`Workspace: ${name}`)

@@ -2,10 +2,10 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../src/domain/Outcome.ts"
-import { MemoryEntry, MemoryViewer } from "../../../src/kit/Memory.ts"
+import { MemoryEntry, MemoryViewer } from "../../../src/Memory.ts"
 import { Section } from "../Section.ts"
 
-// K-MEMORY: what the agent remembers in a channel, with one entry it proposed. The section plays
+// Memory: what the agent remembers in a channel, with one entry it proposed. The section plays
 // the app and applies corrections, forgets, approvals and resets.
 
 const Message = UiSchema.TaggedEnum({

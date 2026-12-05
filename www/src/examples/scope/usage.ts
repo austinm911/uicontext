@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { ScopeSetting } from "../../../../src/kit/Scope.ts"
+import { ScopeSetting } from "../../../../src/Scope.ts"
 
 const Message = UiSchema.TaggedEnum({ SetRetention: { value: Schema.NullOr(Schema.String) } })
 

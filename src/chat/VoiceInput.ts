@@ -19,7 +19,7 @@ import { iconStroke } from "../IconStroke.ts"
 //
 //   VoiceInput(h, { props: { transcript: model.heard },
 //     onEmit: { Spoke: ({ audio }) => Msg.Spoke({ audio }), Finished: ({ audio }) => Msg.FinishedVoice({ audio }),
-//       Cancelled: () => Msg.CancelledVoice(), Started: () => undefined } })
+//       RequestedCancel: () => Msg.CancelledVoice(), Started: () => undefined } })
 
 /** Speech to text, for the app to implement with its own service. */
 export class TranscriptionFailed extends Data.TaggedError("TranscriptionFailed")<{ readonly reason: string }> {}
@@ -65,7 +65,7 @@ export const VoiceInputEvents = UiSchema.TaggedEnum({
 	/** the person sent the recording: transcribe it and send the text */
 	Finished: { audio: Schema.instanceOf(Blob), seconds: Schema.Number },
 	/** the person threw the recording away */
-	Cancelled: {},
+	RequestedCancel: {},
 })
 
 /** How long a press lasts before it counts as hold-to-talk. */
@@ -318,7 +318,7 @@ export const VoiceInput = Html.component({
 			if ($.model.mode === "hold") {
 				// let go before the mic started: nothing was said, so nothing records
 				return $.model.phase === "starting"
-					? $.evolve({ phase: "idle", swallowClick: true }).emit(VoiceInputEvents.Cancelled())
+					? $.evolve({ phase: "idle", swallowClick: true }).emit(VoiceInputEvents.RequestedCancel())
 					: $.evolve({ phase: "finishing" })
 			}
 			return $.model
@@ -339,12 +339,12 @@ export const VoiceInput = Html.component({
 		ClickedSend: ($) => ($.model.phase === "listening" ? $.evolve({ phase: "finishing" }) : $.model),
 		ClickedCancel: ($) =>
 			listening($.model.phase)
-				? $.evolve({ phase: "idle", swallowClick: false }).emit(VoiceInputEvents.Cancelled()).run(HtmlCommand.focus(MicButton, silent))
+				? $.evolve({ phase: "idle", swallowClick: false }).emit(VoiceInputEvents.RequestedCancel()).run(HtmlCommand.focus(MicButton, silent))
 				: $.model,
 		PressedPanelKey: ($, { key }) => {
 			if (key === "Escape") {
 				return listening($.model.phase)
-					? $.evolve({ phase: "idle", swallowClick: false }).emit(VoiceInputEvents.Cancelled()).run(HtmlCommand.focus(MicButton, silent))
+					? $.evolve({ phase: "idle", swallowClick: false }).emit(VoiceInputEvents.RequestedCancel()).run(HtmlCommand.focus(MicButton, silent))
 					: $.evolve({ phase: "idle" }).run(HtmlCommand.focus(MicButton, silent))
 			}
 			return key === "Enter" && $.model.phase === "listening" ? $.evolve({ phase: "finishing" }) : $.model

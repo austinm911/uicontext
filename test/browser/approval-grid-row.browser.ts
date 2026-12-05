@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
-import { Approval } from "../../src/kit/Approval.ts"
+import { Approval } from "../../src/Approval.ts"
 import { find, mount } from "./harness.ts"
 
 // An approval card placed straight into a scrolling grid, as a session timeline lays out its parts:
@@ -32,7 +32,7 @@ const Host = Html.component({ name: "Host", model: Schema.Struct({}), message: S
 					can: ["answer"],
 					state: { _tag: "Pending" },
 				},
-				onEmit: { Chose: () => undefined },
+				onEmit: { RequestedChoose: () => undefined },
 			}),
 			h.p.key("after").attrs({ style: "margin: 0; height: 60px" }).children("After"),
 		),

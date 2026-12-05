@@ -1,5 +1,5 @@
-import { conditionOperators, type MapperData, type MapperOperator } from "../../../../src/kit/StepPanel.ts"
-import type { StepPickerApp } from "../../../../src/kit/StepPicker.ts"
+import { conditionOperators, type MapperData, type MapperOperator } from "../../../../src/StepPanel.ts"
+import type { StepPickerApp } from "../../../../src/StepPicker.ts"
 
 // A small automation catalog and the data a lead-intake workflow's first step returns, shared by
 // the step picker, step configurator and canvas examples.

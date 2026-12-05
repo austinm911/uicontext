@@ -38,7 +38,7 @@ export const ChartStates = Html.component({
 				label: "State",
 				value: model.state,
 				options: Shown.literals.map((value) => ({ value, label: labels[value] })),
-				onPick: (state) => Message.PickedChartState({ state: Schema.is(Shown)(state) ? state : "ready" }),
+				onChange: (state) => Message.PickedChartState({ state: Schema.is(Shown)(state) ? state : "ready" }),
 			}),
 			Chart(h, {
 				props: {
@@ -54,8 +54,8 @@ export const ChartStates = Html.component({
 				onEmit: {
 					RequestedRetry: () => Message.RequestedRetrySignups(),
 					Highlighted: () => undefined,
-					Selected: () => undefined,
-					Toggled: () => undefined,
+					RequestedSelect: () => undefined,
+					RequestedToggle: () => undefined,
 				},
 			}),
 		)

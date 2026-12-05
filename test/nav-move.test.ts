@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Nav, type NavSection } from "../src/kit/Nav.ts"
+import { Nav, type NavSection } from "../src/Nav.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-NAV moves: a thing placed twice (links), putting items in order among siblings by drag, Alt+arrows
@@ -55,8 +55,8 @@ const Host = Html.component({
 					RequestedAdd: () => undefined,
 					RequestedMove: ({ id, into, before }) =>
 						HostMessage.Heard({ event: `move:${id}>${into}${before === undefined ? "" : `^${before}`}` }),
-					Expanded: ({ id, link }) => HostMessage.Heard({ event: `expanded:${id}=${link}` }),
-					Collapsed: ({ id, link }) => HostMessage.Heard({ event: `collapsed:${id}=${link}` }),
+					RequestedExpand: ({ id, link }) => HostMessage.Heard({ event: `expanded:${id}=${link}` }),
+					RequestedCollapse: ({ id, link }) => HostMessage.Heard({ event: `collapsed:${id}=${link}` }),
 				},
 			}),
 			h.output.children(model.heard.join(" ")),

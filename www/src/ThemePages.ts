@@ -3,14 +3,14 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { starters } from "../../scripts/starters.ts"
-import { Tabs } from "../../src/kit/Tabs.ts"
+import { Tabs } from "../../src/Tabs.ts"
 import { SegmentedControl } from "../../src/SegmentedControl.ts"
 import { sx } from "../../src/Sx.ts"
 import { ThemeSignature } from "../../src/ThemeSignature.ts"
 import { ThemeSpec, typeStyle } from "../../src/ThemeSpec.ts"
 import * as themeStyles from "../../src/themes.stylex.ts"
 import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
-import { color, corner, elevation, font, motion, radius, signal, space, surface } from "../../src/tokens.stylex.ts"
+import { color, corner, elevation, font, motion, signal, space } from "../../src/tokens.stylex.ts"
 import { templateThemes } from "../../tokens/source.ts"
 import { blockHref } from "./BlockCatalog.ts"
 import { CodeBlock } from "./CodeBlock.ts"
@@ -58,7 +58,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		minBlockSize: "32px",
 		paddingInline: space.lg,
-		borderRadius: radius.full,
+		borderRadius: corner.pill,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
@@ -81,32 +81,32 @@ const styles = stylex.create({
 		padding: space.xl,
 		minWidth: 0,
 		borderRadius: corner.modal,
-		backgroundColor: surface.canvas,
-		color: surface.ink,
+		backgroundColor: color.app,
+		color: color.fg,
 		boxShadow: elevation.card,
 		textDecoration: "none",
 		transitionProperty: "transform",
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.easeOut,
 		transform: { default: null, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "translateY(-2px)" }, ":active": `scale(${motion.press})` },
-		outline: { default: "none", ":focus-visible": `2px solid ${surface.focus}` },
+		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: "3px",
 	},
 	cardHead: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: space.md, minWidth: 0 },
 	cardName: { margin: 0 },
-	cardSummary: { margin: 0, color: surface.inkMuted },
-	meta: { color: surface.inkMuted, whiteSpace: "nowrap" },
+	cardSummary: { margin: 0, color: color.muted },
+	meta: { color: color.muted, whiteSpace: "nowrap" },
 	strip: { display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr)) repeat(4, 12px)", gap: space.xs, alignItems: "stretch", blockSize: "40px" },
-	chip: { borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${surface.ink} 14%, transparent)` },
+	chip: { borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)` },
 	fill: (value: string) => ({ backgroundColor: value }),
 	signal: { borderRadius: corner.pill },
 	specimen: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, minWidth: 0 },
 	sample: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
 	tags: { display: "flex", flexWrap: "wrap", gap: space.xs },
-	tag: { paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: surface.subtle, color: surface.ink },
+	tag: { paddingInline: space.sm, borderRadius: corner.pill, backgroundColor: color.hover, color: color.fg },
 
 	detailBar: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space.lg },
-	sheet: { borderRadius: radius.xl, overflow: "hidden", boxShadow: `0 0 0 1px ${color.line}` },
+	sheet: { borderRadius: corner.modal, overflow: "hidden", boxShadow: `0 0 0 1px ${color.line}` },
 	use: { display: "grid", gap: space.lg, minWidth: 0 },
 	sectionTitle: { margin: 0, fontSize: font.xl, fontWeight: 600, color: color.fg },
 	paragraph: { margin: 0, color: color.muted, maxInlineSize: "62ch" },
@@ -118,7 +118,7 @@ const styles = stylex.create({
 
 const Swatches = <M>(h: Html.H<M>) =>
 	h.div.attrs({ "aria-hidden": "true", ...sx(styles.strip) }).children(
-		[surface.canvas, surface.sidebar, surface.card, surface.accent, surface.ink].map((value, i) => h.span.key(String(i)).attrs(sx(styles.chip, styles.fill(value)))),
+		[color.app, color.sidebar, color.panel, signal.accent, color.fg].map((value, i) => h.span.key(String(i)).attrs(sx(styles.chip, styles.fill(value)))),
 		[signal.success, signal.warning, signal.danger, signal.info].map((value, i) => h.span.key(`s${i}`).attrs(sx(styles.chip, styles.signal, styles.fill(value)))),
 	)
 
@@ -199,7 +199,7 @@ export const ThemePage = Html.component({
 						size: "sm",
 						value: model.mode,
 						options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }],
-						onPick: (value) => ThemePageMessage.PickedMode({ mode: value === "dark" ? "dark" : "light" }),
+						onChange: (value) => ThemePageMessage.PickedMode({ mode: value === "dark" ? "dark" : "light" }),
 					}),
 				),
 			),
@@ -224,7 +224,7 @@ export const ThemePage = Html.component({
 						{ value: "css", label: "CSS variables" },
 						{ value: "json", label: "Tokens (JSON)" },
 					],
-					onSelect: (tab) => ThemePageMessage.PickedTab({ tab }),
+					onChange: (tab) => ThemePageMessage.PickedTab({ tab }),
 					panel: (tab) =>
 						h.div.attrs(sx(styles.panel)).children(
 							tab === "stylex"
@@ -238,7 +238,7 @@ export const ThemePage = Html.component({
 			h.nav.attrs({ "aria-label": "Other themes", ...sx(styles.others) }).children(
 				themeNames.filter((other) => other !== name).map((other) =>
 					h.a.key(other).attrs({ href: themeHref(other), ...sx(styles.link, styles.other) }).children(
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles.fill(themeValues[other].surface.accent.light)) }),
+						h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles.fill(themeValues[other].signal.accent.light)) }),
 						themeValues[other].label,
 					),
 				),

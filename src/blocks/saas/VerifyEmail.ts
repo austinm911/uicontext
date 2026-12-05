@@ -124,7 +124,7 @@ export const VerifyEmail = Html.component({
 						h.div.attrs(sx(styles.field)).children(
 							CodeField(h, {
 								props: { id: "verify-code", value: model.code, label: "Code from the email", invalid: problem !== undefined, ...(problem === undefined ? {} : { describedBy: "verify-code-error" }) },
-								onEmit: { Changed: ({ value }) => VerifyEmailMessage.ChangedCode({ code: value }), Filled: ({ value }) => VerifyEmailMessage.FilledCode({ code: value }) },
+								onEmit: { RequestedChange: ({ value }) => VerifyEmailMessage.ChangedCode({ code: value }), RequestedFill: ({ value }) => VerifyEmailMessage.FilledCode({ code: value }) },
 							}),
 							problem !== undefined && h.p.attrs({ id: "verify-code-error", role: "alert", ...sx(styles.error) }).children(problem),
 						),

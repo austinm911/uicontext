@@ -1,11 +1,11 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { StepPanel } from "../../../src/kit/StepPanel.ts"
+import { StepPanel } from "../../../src/StepPanel.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-STEP-PANEL: one action step's setup. The section plays the app: it keeps the chosen app, event,
+// Step Panel: one action step's setup. The section plays the app: it keeps the chosen app, event,
 // account and field values, and answers a test with output.
 
 const Message = UiSchema.TaggedEnum({

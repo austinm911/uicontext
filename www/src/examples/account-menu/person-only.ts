@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { AccountMenu } from "../../../../src/kit/AccountMenu.ts"
+import { AccountMenu } from "../../../../src/AccountMenu.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedItem: { id: Schema.String }, RequestedSignOut: {} })
 

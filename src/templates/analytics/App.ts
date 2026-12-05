@@ -6,12 +6,12 @@ import * as Agent from "../../agent/Agent.ts"
 import { addDays, DateRange, formatRange } from "../../dates/DateMath.ts"
 import { DateRangePicker } from "../../DateRangePicker.ts"
 import { Button } from "../../Button.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, PageBar, TemplateFrame } from "../shared/Frame.ts"
+import { frame, PageBar, AppFrame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { localDate } from "./components/format.ts"
 import { SegmentBar } from "./components/SegmentBar.ts"
@@ -21,7 +21,7 @@ import { FunnelsPage } from "./pages/funnels/FunnelsPage.ts"
 import { OverviewPage } from "./pages/OverviewPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { UsersPage } from "./pages/users/UsersPage.ts"
-import { AnalyticsRoute } from "./routes.ts"
+import { AnalyticsRoute, SIDEBAR } from "./routes.ts"
 import { AnalyticsFixture, AnalyticsLive } from "./services/Analytics.ts"
 
 // The analytics app's root: it holds the route, the clock, and what every report is narrowed to
@@ -139,17 +139,17 @@ export const AnalyticsNoDeps = Html.component({
 		const home = AnalyticsRoute.print(AnalyticsRoute.Overview())
 		const report = { range, compare: model.compare, segment: model.segment, now }
 		const drills = {
-			DrilledToDay: ({ date }: { readonly date: string }) => AnalyticsMessage.DrilledToDay({ date }),
-			DrilledToValue: ({ dimension, value }: { readonly dimension: Dimension; readonly value: string }) => AnalyticsMessage.DrilledToValue({ dimension, value }),
+			RequestedDrillToDay: ({ date }: { readonly date: string }) => AnalyticsMessage.DrilledToDay({ date }),
+			RequestedDrillToValue: ({ dimension, value }: { readonly dimension: Dimension; readonly value: string }) => AnalyticsMessage.DrilledToValue({ dimension, value }),
 		}
 		const reportPage = <const C extends View.Input<AnalyticsMessage, unknown>>(title: string, content: C) => h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: project.name, href: home }, { label: title }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: project.name, href: home }, { label: title }] }),
 			h.div.attrs(sx(styles.segment)).children(
 				h.div.attrs(sx(styles.period)).children(DateRangePicker(h, {
 					key: "period",
 					props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: "en-US", offerCompare: true, compare: model.compare,
 						presets: ["today", "last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"] },
-					onEmit: { Picked: ({ value, compare }) => AnalyticsMessage.PickedRange({ range: value, compare: compare !== null }) },
+					onEmit: { RequestedChange: ({ value, compare }) => AnalyticsMessage.PickedRange({ range: value, compare: compare !== null }) },
 				})),
 				SegmentBar(h, {
 					segment: model.segment,
@@ -173,7 +173,7 @@ export const AnalyticsNoDeps = Html.component({
 			Event: (r) => reportPage("Events", EventsPage(h, { key: "events", props: { ...report, event: r.params.name }, onEmit: drills })),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "team", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a report.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
 			})),
 		})
@@ -182,7 +182,8 @@ export const AnalyticsNoDeps = Html.component({
 			({ id, label, href: AnalyticsRoute.print(target), icon })
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
-			children: [TemplateFrame(h, {
+			children: [AppFrame(h, {
+				sidebarId: SIDEBAR,
 				app: { name: project.name, mark: "L", href: home },
 				agentId: "analytics-shell",
 				account: h.props.account ?? { name: me.name, meta: me.meta },

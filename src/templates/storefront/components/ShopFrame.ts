@@ -182,7 +182,7 @@ export const ShopFrame = <M, const Main extends View.Input<M, unknown>, const Ex
 		),
 		options.overlays,
 		Sheet(h, {
-			key: "menu", open: options.menuOpen, side: "left", size: "sm", title: SHOP_NAME, onRequestedClose: options.onCloseMenu,
+			key: "menu", open: options.menuOpen, side: "left", size: "sm", title: SHOP_NAME, onOpenChange: () => options.onCloseMenu,
 			children: [h.div.attrs(sx(styles.menu)).children(
 				searchField(styles.menuSearch, "menu-search"),
 				h.ul.attrs(sx(styles.menuList)).children(nav.map((c) => h.li.key(c.id).children(

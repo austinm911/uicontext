@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Inbox } from "../../../../src/kit/Inbox.ts"
+import { Inbox } from "../../../../src/Inbox.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	grid: {
@@ -16,7 +16,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		blockSize: 220,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

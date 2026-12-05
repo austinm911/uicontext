@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Ask } from "../../../../src/kit/Ask.ts"
+import { Ask } from "../../../../src/Ask.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -20,17 +20,17 @@ export const AskStates = <M>(h: Html.H<M>) =>
 		Ask(h, {
 			key: "answered",
 			props: { id: "states-answered", actor: scout, question: "Who should own PAY-412 while Ben is out?", options, answer: { value: "mira", actor: mira }, can: ["answer"] },
-			onEmit: { Answered: () => undefined },
+			onEmit: { RequestedAnswer: () => undefined },
 		}),
 		Ask(h, {
 			key: "closed",
 			props: { id: "states-closed", actor: scout, question: "Should I reopen ENG-88?", options, closed: "No answer in 30 minutes, so Scout left it closed.", can: ["answer"] },
-			onEmit: { Answered: () => undefined },
+			onEmit: { RequestedAnswer: () => undefined },
 		}),
 		Ask(h, {
 			key: "read-only",
 			props: { id: "states-read-only", actor: scout, question: "Which card should the refund go to?", options, whoMayAnswer: "Only Mira can answer: she owns the account.", can: [] },
-			onEmit: { Answered: () => undefined },
+			onEmit: { RequestedAnswer: () => undefined },
 		}),
 	)
 

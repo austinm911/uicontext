@@ -4,11 +4,12 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
-import { frame } from "../shared/Frame.ts"
+import { frame } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { FilePage } from "./pages/FilePage.ts"
 import { GetFile } from "./queries/GetFile.ts"
@@ -79,7 +80,7 @@ export const DesignToolNoDeps = Html.component({
 				const file = result.value
 				const page = route._tag === "Page" ? route.params.page : file.pages[0]!.id
 				if (route._tag === "NotFound" || !file.pages.some((p) => p.id === page)) {
-					return h.div.attrs(sx(frame.page)).children(Empty(h, {
+					return h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 						heading: "h2", title: "Page not found", hint: "This file has no page at that link.",
 						actions: [h.a.attrs({ href: pageHref(file.pages[0]!.id) }).children(`Open ${file.pages[0]!.name}`)],
 					}))
@@ -90,10 +91,10 @@ export const DesignToolNoDeps = Html.component({
 				})
 			})()
 			: AsyncResult.isFailure(result)
-				? h.div.attrs(sx(frame.page)).children(Empty(h, { heading: "h2", title: "This file didn't open", hint: "Check your connection and reload the page." }))
+				? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "This file didn't open", hint: "Check your connection and reload the page." }))
 				: h.div.attrs({ "aria-busy": "true", ...sx(styles.loading) }).children(
-					h.div.attrs(sx(styles.loadingBar)).children(Skeleton(h, { label: "Opening the file", count: 1 })),
-					h.div.attrs(sx(styles.loadingBody)).children(Skeleton(h, { label: "Loading layers", shape: "rows", count: 8 }), h.div(), Skeleton(h, { label: "Loading properties", count: 6 })),
+					h.div.attrs(sx(styles.loadingBar)).children(SkeletonList(h, { label: "Opening the file", count: 1 })),
+					h.div.attrs(sx(styles.loadingBody)).children(SkeletonList(h, { label: "Loading layers", shape: "rows", count: 8 }), h.div(), SkeletonList(h, { label: "Loading properties", count: 6 })),
 				)
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(body)
 	},

@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { RouteNav } from "../../../../src/kit/RouteNav.ts"
+import { RouteNav } from "../../../../src/RouteNav.ts"
 
 export const SettingsNav = <M>(h: Html.H<M>, current: string) =>
 	RouteNav(h, {

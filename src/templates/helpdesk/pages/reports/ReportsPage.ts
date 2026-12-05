@@ -10,15 +10,15 @@ import { PieChart } from "../../../../charts/PieChart.ts"
 import { Stat } from "../../../../charts/Stat.ts"
 import { addDays, DateRange, daysBetween, epochDay, formatRange, fromEpochDay } from "../../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, duration, localDate } from "../../components/format.ts"
 import { ChannelId, channelLabels, type SlaPolicy, type TicketFact } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListFacts } from "../../queries/ListFacts.ts"
-import { HelpdeskRoute } from "../../routes.ts"
+import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/reports`: how support is doing over a period, against the period before. How fast customers
@@ -128,10 +128,10 @@ export const ReportsPageNoDeps = Html.component({
 			return answered.length === 0 ? null : answered.filter((f) => f.firstReply! <= target).length / answered.length
 		})()
 		const status = loading ? "loading" as const : "ready" as const
-		const noop = { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined }
+		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const xAxis = { kind: "time" as const, unit: step === 7 ? "week" as const : "day" as const }
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Reports" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(
@@ -141,11 +141,11 @@ export const ReportsPageNoDeps = Html.component({
 					DateRangePicker(h, {
 						key: "range",
 						props: { label: "Period", hideLabel: true, value: range, today, locale: "en-US", max: today, presets: ["last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"] },
-						onEmit: { Picked: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
+						onEmit: { RequestedChange: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
 					}),
 				),
 				!loading && facts.length === 0
-					? Empty(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved.", actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")] })
+					? EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved.", actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")] })
 					: h.div.attrs(sx(styles.sections)).children(
 						h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
 							Stat(h, { label: "Tickets in", value: loading ? null : now.created.length, loading, change: change(now.created.length, before.created.length, period), good: "neither", locale: "en-US",
@@ -167,7 +167,7 @@ export const ReportsPageNoDeps = Html.component({
 								h.h2.attrs({ id: "report-mix", ...sx(styles.cardTitle) }).children("Channel mix"),
 								h.p.attrs(sx(styles.cardHint)).children("Where customers wrote in"),
 								PieChart(h, { key: "mix", props: { label: "Channel mix", data: volume.map((s, i) => ({ id: s.id, label: s.label, color: ([1, 2, 4] as const)[i]!, value: now.created.filter((f) => f.channel === s.id).length })),
-									center: "tickets", size: 200, status, empty: "No tickets in this period.", locale: "en-US" }, onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined } }),
+									center: "tickets", size: 200, status, empty: "No tickets in this period.", locale: "en-US" }, onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined } }),
 							),
 							h.section.attrs({ "aria-labelledby": "report-times", ...sx(styles.card) }).children(
 								h.h2.attrs({ id: "report-times", ...sx(styles.cardTitle) }).children("Reply and resolution times"),

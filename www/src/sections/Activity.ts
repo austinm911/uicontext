@@ -1,13 +1,13 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Activity, ActivityEntry } from "../../../src/kit/Activity.ts"
+import { Activity, ActivityEntry } from "../../../src/Activity.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 import { statusOptions } from "./List.ts"
 
-// K-ACTIVITY: an issue's history with people, an agent acting for a person, a rule, and restorable
+// Activity Feed: an issue's history with people, an agent acting for a person, a rule, and restorable
 // versions. "Add a change" appends one, as a live stream would.
 
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }

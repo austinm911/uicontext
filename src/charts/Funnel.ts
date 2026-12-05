@@ -8,7 +8,7 @@ import type { ChartColor, ChartDatum, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { slotOf } from "./Frame.ts"
 
-// K-FUNNEL: how many reach each step, as bars against the first step, with the share that made it
+// Funnel: how many reach each step, as bars against the first step, with the share that made it
 // and the drop from the step before. Every number is written out, so the list reads the same to
 // everyone; `select` makes each step a button, to filter a report by it.
 //

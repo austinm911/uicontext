@@ -7,15 +7,16 @@ import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { Checkbox } from "../../../Checkbox.ts"
 import { DateTimePicker } from "../../../DateTimePicker.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
-import { KeymapLegend } from "../../../kit/RecordKeys.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { KeymapLegend } from "../../../RecordKeys.ts"
+import { EmptyState } from "../../../States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
-import { frame } from "../../shared/Frame.ts"
+import { frame } from "../../../AppFrame.ts"
 import {
 	applyChange,
 	ChangeReceipt,
@@ -48,10 +49,11 @@ import { ListDrafts } from "../queries/ListDrafts.ts"
 import { ListLabels } from "../queries/ListLabels.ts"
 import { ListOutbox } from "../queries/ListOutbox.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
-import { href, listRoute, MailRoute, threadRoute } from "../routes.ts"
+import { href, listRoute, MailRoute, SIDEBAR, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
 import { formatNumber } from "../../../domain/Format.ts"
-import { pageKeys } from "../../../kit/PageKeys.ts"
+import { pageKeys } from "../../../PageKeys.ts"
+import { SidebarButton } from "../../../AppShell.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -683,7 +685,9 @@ const styles = stylex.create({
 	readPane: { display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, backgroundColor: color.app },
 	head: { display: "grid", gap: space.sm, flexShrink: 0, paddingTop: space.md, paddingInline: space.lg, paddingBottom: space.sm,
 		borderBottomWidth: stroke.hairline, borderBottomStyle: "solid", borderBottomColor: color.line },
-	searchForm: { position: "relative" },
+	// on a phone the mailboxes' button leads the search row, so the list needs no bar of its own
+	searchRow: { display: "flex", alignItems: "center", gap: space.sm },
+	searchForm: { position: "relative", flexGrow: 1, minWidth: 0 },
 	searchField: { display: "flex", alignItems: "center", gap: space.sm, height: `calc(${density.control} + 4px)`, paddingInline: space.md, borderRadius: corner.control, color: color.muted,
 		backgroundColor: color.raised, boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.line}`, ":focus-within": `inset 0 0 0 ${stroke.hairline} ${color.focusRing}` } },
 	searchInput: { flexGrow: 1, minWidth: 0, height: "100%", padding: 0, borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none",
@@ -740,7 +744,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	presetWhen: { color: color.muted, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
-	form: { display: "grid", gap: space.lg },
 	filter: { width: "100%", height: 36, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.line}`, ":focus": `inset 0 0 0 ${stroke.hairline} ${color.focusRing}` },
 		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none", boxSizing: "border-box" },
 	labelList: { display: "grid", gap: space.xxs, marginBlock: space.md, marginInline: 0, padding: 0, listStyle: "none", maxHeight: "18rem", overflowY: "auto", overscrollBehavior: "contain" },
@@ -798,7 +801,7 @@ const MailView = MailPageDef.view((h, model) => {
 	const selecting = model.selected.length > 0
 	const heading = selecting
 		? h.div.attrs({ role: "toolbar", "aria-label": "Selected conversations", ...sx(styles.bulk) }).children(
-			h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(`${model.selected.length.toLocaleString("en-US")} selected`),
+			h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(`${formatNumber(model.selected.length, "en-US")} selected`),
 			model.selected.length < flat.length && tipFor("all", "check", "Select all", MailPageMessage.ClickedSelectAll()),
 			away ? tipFor("bulk-inbox", "inbox", "Move to Inbox", MailPageMessage.ClickedBulk({ action: "inbox" })) : tipFor("bulk-archive", "archive", "Archive", MailPageMessage.ClickedBulk({ action: "archive" }), "e"),
 			box !== "trash" && tipFor("bulk-delete", "trash", "Delete", MailPageMessage.ClickedBulk({ action: "delete" }), "#"),
@@ -836,13 +839,13 @@ const MailView = MailPageDef.view((h, model) => {
 		)
 	}
 	const rows = () => {
-		if (loading) return h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading mail", shape: "rows", count: 9 }))
+		if (loading) return h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading mail", shape: "rows", count: 9 }))
 		if (isPlain) return box === "drafts" ? DraftRows(h, props) : ScheduledRows(h, props)
 		if (flat.length === 0) {
-			if (query !== null) return Empty(h, { title: "No conversations match", hint: parsed?.in === null ? "Spam and trash aren’t searched. Add in:anywhere to search them too, or try fewer words." : "Try fewer words or another operator." })
+			if (query !== null) return EmptyState(h, { title: "No conversations match", hint: parsed?.in === null ? "Spam and trash aren’t searched. Add in:anywhere to search them too, or try fewer words." : "Try fewer words or another operator." })
 			if (box === "inbox") return caughtUp()
 			const empty = empties[box] ?? { title: `Nothing labeled ${boxLabel(box, labels)}`, hint: "Press l on a conversation to label it." }
-			return Empty(h, { title: empty.title, hint: empty.hint })
+			return EmptyState(h, { title: empty.title, hint: empty.hint })
 		}
 		return h.ul.attrs({ "aria-label": query !== null ? "Search results" : `${boxLabel(box, labels)} conversations`, ...sx(listStyle.list) })
 			.onMount(SwipeRows().pipe(Mount.map(({ id, action }) => MailPageMessage.SwipedRow({ id, action })))).children(MessageRows(h, {
@@ -856,7 +859,7 @@ const MailView = MailPageDef.view((h, model) => {
 		}))
 	}
 	const listPane = h.section.attrs({ "aria-label": query !== null ? "Search results" : boxLabel(box, labels), ...sx(styles.listPane, open !== null && styles.hideNarrow) }).children(
-		h.div.attrs(sx(styles.head)).children(searchBox, heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),
+		h.div.attrs(sx(styles.head)).children(h.div.attrs(sx(styles.searchRow)).children(SidebarButton(h, { sidebarId: SIDEBAR, label: "Show mailboxes" }), searchBox), heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),
 		h.div.attrs({ "data-list-scroll": "", ...sx(styles.scroll) }).children(rows()),
 	)
 
@@ -882,7 +885,7 @@ const MailView = MailPageDef.view((h, model) => {
 				RequestedAction: ({ action }) => MailPageMessage.RequestedThreadAction({ action }),
 				RequestedReply: ({ mode, source }) => MailPageMessage.RepliedThread({ mode, source }),
 				RequestedBlock: ({ email, name }) => MailPageMessage.RequestedBlock({ email, name }),
-				Unsubscribed: ({ list }) => MailPageMessage.UnsubscribedThread({ list }),
+				RequestedUnsubscribe: ({ list }) => MailPageMessage.UnsubscribedThread({ list }),
 			},
 		}))
 
@@ -895,14 +898,12 @@ const MailView = MailPageDef.view((h, model) => {
 	return h.div.attrs(sx(frame.page)).children(
 		h.div.attrs(sx(styles.split)).children(listPane, reader),
 		Dialog(h, {
-			key: "snooze", open: snoozing !== null, label: "Snooze until", size: "sm", onClose: MailPageMessage.ClosedSnooze(),
-			children: snoozing === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", MailPageMessage.SubmittedSnooze()).children(
-				DialogHeader(h, { title: "Snooze until…", description: snoozing.ids.length === 1 ? "It leaves the inbox and comes back, unread, at the time you pick." : `${count(snoozing.ids.length, "conversation")} leave the inbox and come back then.` }),
-				DialogBody(h, [snoozing.custom
+			key: "snooze", open: snoozing !== null, title: "Snooze until…", description: snoozing === null || snoozing.ids.length === 1 ? "It leaves the inbox and comes back, unread, at the time you pick." : `${count(snoozing.ids.length, "conversation")} leave the inbox and come back then.`, onSubmit: MailPageMessage.SubmittedSnooze(), size: "sm", onOpenChange: () => MailPageMessage.ClosedSnooze(),
+			children: snoozing === null ? [] : [DialogBody(h, [snoozing.custom
 					? DateTimePicker(h, {
 						key: "snooze-when",
 						props: { label: "Snooze until", hideLabel: true, value: snoozing.value as never, now, timeZone, step: 30, id: "snooze-when" },
-						onEmit: { Picked: ({ value, instant }) => MailPageMessage.PickedSnoozeTime({ value, instant }) },
+						onEmit: { RequestedChange: ({ value, instant }) => MailPageMessage.PickedSnoozeTime({ value, instant }) },
 					})
 					: h.ul.attrs(sx(styles.presets)).children(
 						presets.map((p) => h.li.key(p.id).children(h.button.attrs({ type: "button", ...sx(styles.preset) }).on("click", MailPageMessage.PickedSnoozePreset({ at: p.at })).children(
@@ -911,17 +912,17 @@ const MailView = MailPageDef.view((h, model) => {
 						h.li.key("custom").children(h.button.attrs({ type: "button", ...sx(styles.preset) }).on("click", MailPageMessage.ClickedCustomSnooze()).children(
 							"Pick a date and time", MailIcon(h, "calendar", 15),
 						)),
-					)]),
-				snoozing.custom && DialogFooter(h, [
-					Button(h).on("click", MailPageMessage.ClosedSnooze()).children("Cancel"),
-					Button(h, { tone: "primary", type: "submit" }).attrs({ disabled: snoozing.instant === null || snoozing.instant <= now ? "" : undefined }).children("Snooze"),
-				]),
-			)],
+					)])],
+			footer: snoozing?.custom === true ? [
+				Button(h).on("click", MailPageMessage.ClosedSnooze()).children("Cancel"),
+				Button(h, { tone: "primary", type: "submit" }).attrs({ disabled: snoozing.instant === null || snoozing.instant <= now ? "" : undefined }).children("Snooze"),
+			] : [],
 		}),
 		Dialog(h, {
-			key: "labels", open: labeling !== null, label: "Label as", size: "sm", onClose: MailPageMessage.ClosedLabels(),
-			children: labeling === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", MailPageMessage.SubmittedLabels()).children(
-				DialogHeader(h, labeling.ids.length === 1 ? { title: "Label as…" } : { title: "Label as…", description: count(labeling.ids.length, "conversation") }),
+			key: "labels", open: labeling !== null, title: "Label as…", size: "sm", onOpenChange: () => MailPageMessage.ClosedLabels(),
+			description: labeling === null || labeling.ids.length === 1 ? undefined : count(labeling.ids.length, "conversation"),
+			onSubmit: MailPageMessage.SubmittedLabels(),
+			children: labeling === null ? [] : [
 				DialogBody(h, [
 					h.input.attrs({ id: "label-filter", type: "text", placeholder: "Find or create a label", autocomplete: "off", "aria-label": "Find or create a label", ...sx(styles.filter) })
 						.value(labeling.filter).on("input", ({ value }) => MailPageMessage.TypedLabelFilter({ text: value })),
@@ -933,16 +934,15 @@ const MailView = MailPageDef.view((h, model) => {
 					labeling.filter.trim() !== "" && !exact && Button(h, { size: "sm", style: styles.create }).on("click", MailPageMessage.ClickedCreateLabel()).children(MailIcon(h, "label", 14), `Create “${labeling.filter.trim()}”`),
 					labeling.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(labeling.error),
 				]),
-				DialogFooter(h, [
-					Button(h).on("click", MailPageMessage.ClosedLabels()).children("Cancel"),
-					Button(h, { tone: "primary", type: "submit" }).children("Apply"),
-				]),
-			)],
+			],
+			footer: [
+				Button(h).on("click", MailPageMessage.ClosedLabels()).children("Cancel"),
+				Button(h, { tone: "primary", type: "submit" }).children("Apply"),
+			],
 		}),
 		Dialog(h, {
-			key: "help", open: model.help, label: "Keyboard shortcuts", size: "md", onClose: MailPageMessage.ClosedHelp(),
+			key: "help", open: model.help, title: "Keyboard shortcuts", size: "md", onOpenChange: () => MailPageMessage.ClosedHelp(),
 			children: !model.help ? [] : [
-				DialogHeader(h, { title: "Keyboard shortcuts" }),
 				DialogBody(h, [KeymapLegend(h, [
 					{ keys: ["j", "k"], does: "Next and previous conversation" },
 					{ keys: ["enter", "o"], does: "Open the conversation" },
@@ -961,15 +961,14 @@ const MailView = MailPageDef.view((h, model) => {
 					{ keys: ["z"], does: "Undo the last change" },
 					{ keys: ["mod+enter"], does: "Send, while writing" },
 				])]),
-				DialogFooter(h, [Button(h, { tone: "primary" }).on("click", MailPageMessage.ClosedHelp()).children("Done")]),
-			],
+			], footer: [Button(h, { tone: "primary" }).on("click", MailPageMessage.ClosedHelp()).children("Done")],
 		}),
 	)
 })
 
 const DraftRows = MailPageDef.fragment((h, props: MailPageProps) => {
 	const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
-	if (drafts.length === 0) return Empty(h, { title: "No drafts", hint: "What you start writing and don’t send waits here." })
+	if (drafts.length === 0) return EmptyState(h, { title: "No drafts", hint: "What you start writing and don’t send waits here." })
 	return h.ul.attrs({ "aria-label": "Drafts", ...sx(styles.plainRows) }).children(drafts.map((d) => h.li.key(d.id).attrs(sx(styles.plainRow)).children(
 		h.button.attrs({ type: "button", ...sx(styles.plainButton) }).on("click", MailPageMessage.ClickedDraft({ id: d.id })).children(
 			h.span.attrs(sx(styles.rowTop)).children(h.span.attrs(sx(styles.draftTag)).children("Draft"), " · ", d.to.length === 0 ? "No recipients" : d.to.map(displayName).join(", ")),
@@ -981,7 +980,7 @@ const DraftRows = MailPageDef.fragment((h, props: MailPageProps) => {
 
 const ScheduledRows = MailPageDef.fragment((h, props: MailPageProps) => {
 	const outbox = AsyncResult.getOrElse(h.queries.outbox, () => []).filter((o) => o.at > props.now)
-	if (outbox.length === 0) return Empty(h, { title: "Nothing scheduled", hint: "Pick Send later beside Send to choose when a message goes." })
+	if (outbox.length === 0) return EmptyState(h, { title: "Nothing scheduled", hint: "Pick Send later beside Send to choose when a message goes." })
 	return h.ul.attrs({ "aria-label": "Scheduled", ...sx(styles.plainRows) }).children(outbox.map((o) => h.li.key(o.id).attrs(sx(styles.plainRow)).children(
 		h.span.attrs(sx(styles.plainButton)).children(
 			h.span.attrs(sx(styles.rowTop)).children(`To ${o.draft.to.map(displayName).join(", ")}`),

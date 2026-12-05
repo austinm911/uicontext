@@ -9,7 +9,7 @@ import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, MeasureBox, navigationKeys, type TableData, Tooltip } from "./Frame.ts"
 
-// K-HEATMAP: a year of daily activity as a calendar: a column per week, a row per weekday, each day
+// Activity Heatmap: a year of daily activity as a calendar: a column per week, a row per weekday, each day
 // shaded by how much happened. Darker is more, in one hue, with a Less–More key. On a narrow screen
 // it shows the latest weeks that fit, and says which; the table has every day.
 //
@@ -45,7 +45,7 @@ const HeatmapMessage = UiSchema.TaggedEnum({
 
 export const HeatmapEvents = UiSchema.TaggedEnum({
 	Highlighted: { date: Schema.NullOr(Schema.String) },
-	Selected: { date: Schema.String },
+	RequestedSelect: { date: Schema.String },
 	RequestedRetry: {},
 })
 export type HeatmapEvents = typeof HeatmapEvents.Type
@@ -177,7 +177,7 @@ export const Heatmap = Html.component({
 			const grid = gridOf($.props, $.model.width || fallbackWidth)
 			const at = indexOf(grid, $.model.active)
 			if (key === "Escape") return $.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(HeatmapEvents.Highlighted({ date: null }))
-			if (key === "Enter" || key === " ") return $.model.active === null ? $.model : $.emit(HeatmapEvents.Selected({ date: $.model.active }))
+			if (key === "Enter" || key === " ") return $.model.active === null ? $.model : $.emit(HeatmapEvents.RequestedSelect({ date: $.model.active }))
 			const last = grid.count - 1
 			const from = at ?? last
 			// physical arrows: weeks run left to right along the chart's time axis in every direction
@@ -195,7 +195,7 @@ export const Heatmap = Html.component({
 			const date = isoOf(grid.first + clamped * day)
 			return $.evolve({ active: date, keyboard: true }).emit(HeatmapEvents.Highlighted({ date }))
 		},
-		ClickedDay: ($, { date }) => $.emit(HeatmapEvents.Selected({ date })),
+		ClickedDay: ($, { date }) => $.emit(HeatmapEvents.RequestedSelect({ date })),
 		ClickedTableToggle: ($) => $.evolve({ table: (t) => !t, active: null }),
 		ClickedRetry: ($) => $.emit(HeatmapEvents.RequestedRetry()),
 	},

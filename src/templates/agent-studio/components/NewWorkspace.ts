@@ -9,7 +9,7 @@ import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../tokens.stylex.ts"
 import { Effort, Mode, Model, type ModelInfo, models } from "../domain/Workspace.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../States.ts"
 import { GetCapabilities } from "../queries/GetCapabilities.ts"
 import { ListModels } from "../queries/ListModels.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
@@ -35,7 +35,7 @@ export const NewWorkspaceMessage = UiSchema.TaggedEnum({
 
 export const NewWorkspaceEvents = UiSchema.TaggedEnum({
 	/** the workspace exists and its agent has started */
-	Created: { id: Schema.String },
+	RequestedCreate: { id: Schema.String },
 	RequestedCancel: {},
 })
 
@@ -176,7 +176,7 @@ export const NewWorkspaceNoDeps = Html.component({
 			}))
 		},
 		ClickedCancel: ($) => $.emit(NewWorkspaceEvents.RequestedCancel()),
-		SucceededCreateWorkspace: ($, { id }) => $.evolve({ creating: false, task: "" }).emit(NewWorkspaceEvents.Created({ id })),
+		SucceededCreateWorkspace: ($, { id }) => $.evolve({ creating: false, task: "" }).emit(NewWorkspaceEvents.RequestedCreate({ id })),
 		FailedCreateWorkspace: ($, { reason }) => $.evolve({ creating: false, error: reason }),
 	},
 	view: (h, model) => {
@@ -188,7 +188,7 @@ export const NewWorkspaceNoDeps = Html.component({
 		// no repository yet: there's nothing to start a workspace in, so say where to connect one
 		if (AsyncResult.isSuccess(h.queries.repos) && repos.length === 0) {
 			const href = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value.connectHref : null
-			return h.section.attrs({ "aria-label": "Connect a repository", ...sx(styles.card) }).children(Empty(h, {
+			return h.section.attrs({ "aria-label": "Connect a repository", ...sx(styles.card) }).children(EmptyState(h, {
 				heading: "h2",
 				title: "Connect a repository to start",
 				hint: "An agent works in a branch of one of your repositories. Connect one, and its branches show here.",

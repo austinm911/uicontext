@@ -2,7 +2,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { AccountMenu } from "../../src/kit/AccountMenu.ts"
+import { AccountMenu } from "../../src/AccountMenu.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The account menu in a real browser: the popover opens from the keyboard with focus on its first entry,

@@ -3,11 +3,11 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { formatStamp, relativeTime } from "../../../domain/Time.ts"
 import { type Outcome, pendingOf, refusalOf } from "../../../domain/Outcome.ts"
-import { ComputerPreview } from "../../../kit/Computer.ts"
-import { PersonaAvatar } from "../../../kit/Persona.ts"
+import { ComputerPreview } from "../../../Computer.ts"
+import { PersonaAvatar } from "../../../Persona.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, connections, nextRunOf, possessive, type Report, type Routine, routineLine, type Screen, timeZone, tools } from "../domain/Bot.ts"
 import { screenImage } from "../domain/screen.ts"
 import { memoryHref, reportHref, routineHref, skillsHref } from "../routes.ts"
@@ -125,15 +125,15 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 			h.h2.attrs(sx(styles.name)).children(bot.name),
 			h.p.attrs(sx(styles.role)).children(bot.role),
 			h.div.attrs(sx(styles.badges)).children(
-				bot.primary && h.span.attrs(sx(styles.badge)).children(TemplateIcon(h, "star", 12), "Primary bot"),
+				bot.primary && h.span.attrs(sx(styles.badge)).children(FrameIcon(h, "star", 12), "Primary bot"),
 				h.span.attrs(sx(styles.badge, bot.paused ? styles.paused : styles.active)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }), bot.paused ? "Paused" : options.running ? "Working" : "Active"),
 			),
 			h.div.attrs(sx(styles.actions)).children(
 				first !== undefined && h.button.attrs({ type: "button", disabled: bot.paused || options.running || pendingOf(options.routineOutcome) !== null ? "" : undefined, ...sx(styles.button, styles.primary) })
-					.on("click", on.runRoutine(first.id)).children(TemplateIcon(h, "flow", 14), "Run now"),
+					.on("click", on.runRoutine(first.id)).children(FrameIcon(h, "flow", 14), "Run now"),
 				bot.paused
 					? h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button) }).on("click", on.resume).children("Resume")
-					: h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button) }).on("click", on.pause).children(TemplateIcon(h, "pause", 14), "Pause"),
+					: h.button.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(styles.button) }).on("click", on.pause).children(FrameIcon(h, "pause", 14), "Pause"),
 			),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),
 		),
@@ -141,14 +141,14 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 		h.section.key(`routines-${where}`).attrs({ "aria-labelledby": `routines-${where}`, ...sx(styles.section) }).children(
 			h.div.attrs(sx(styles.sectionHead)).children(
 				h.h3.attrs({ id: `routines-${where}`, ...sx(styles.sectionTitle) }).children("Schedule"),
-				h.button.attrs({ type: "button", "aria-label": "New routine", title: "New routine", ...sx(styles.iconButton) }).on("click", on.newRoutine).children(TemplateIcon(h, "plus", 16)),
+				h.button.attrs({ type: "button", "aria-label": "New routine", title: "New routine", ...sx(styles.iconButton) }).on("click", on.newRoutine).children(FrameIcon(h, "plus", 16)),
 			),
 			routines.length === 0
 				? h.p.attrs(sx(styles.none)).children(`No routines. Ask ${bot.name} to do something every morning, and it sets one up.`)
 				: h.ul.attrs(sx(styles.rows)).children(routines.map((r) => {
 					const next = nextRunOf(r, now)
 					return h.li.key(r.id).children(h.a.attrs({ href: routineHref(bot.id, r.id), ...sx(styles.row) }).children(
-						h.span.attrs(sx(styles.rowIcon, (!r.active || bot.paused) && styles.rowIconOff)).children(TemplateIcon(h, r.active && !bot.paused ? "clock" : "pause", 15)),
+						h.span.attrs(sx(styles.rowIcon, (!r.active || bot.paused) && styles.rowIconOff)).children(FrameIcon(h, r.active && !bot.paused ? "clock" : "pause", 15)),
 						h.span.attrs(sx(styles.rowText)).children(
 							h.span.attrs(sx(styles.rowName)).children(r.name),
 							h.span.attrs(sx(styles.rowMeta)).children(routineLine(r)),
@@ -164,11 +164,11 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 		h.section.key(`knows-${where}`).attrs({ "aria-label": "What it knows", ...sx(styles.section) }).children(
 			h.ul.attrs(sx(styles.rows)).children(
 				h.li.key("memory").children(h.a.attrs({ href: memoryHref(bot.id), ...sx(styles.row) }).children(
-					h.span.attrs(sx(styles.rowIcon, styles.rowIconOff)).children(TemplateIcon(h, "brain", 15)),
+					h.span.attrs(sx(styles.rowIcon, styles.rowIconOff)).children(FrameIcon(h, "brain", 15)),
 					h.span.attrs(sx(styles.rowText)).children(h.span.attrs(sx(styles.rowName)).children("Memory"), h.span.attrs(sx(styles.rowMeta)).children("What it remembers and why")),
 				)),
 				h.li.key("skills").children(h.a.attrs({ href: skillsHref(bot.id), ...sx(styles.row) }).children(
-					h.span.attrs(sx(styles.rowIcon, styles.rowIconOff)).children(TemplateIcon(h, "spark", 15)),
+					h.span.attrs(sx(styles.rowIcon, styles.rowIconOff)).children(FrameIcon(h, "spark", 15)),
 					h.span.attrs(sx(styles.rowText)).children(h.span.attrs(sx(styles.rowName)).children("Skills"), h.span.attrs(sx(styles.rowMeta)).children("What it knows how to do")),
 				)),
 			),
@@ -201,6 +201,6 @@ export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 					h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", on.cancelDelete).children("Keep"),
 				),
 			)
-			: h.button.attrs({ type: "button", ...sx(styles.button, styles.danger) }).on("click", on.delete).children(TemplateIcon(h, "trash", 14), `Delete ${bot.name}`)),
+			: h.button.attrs({ type: "button", ...sx(styles.button, styles.danger) }).on("click", on.delete).children(FrameIcon(h, "trash", 14), `Delete ${bot.name}`)),
 	]
 }

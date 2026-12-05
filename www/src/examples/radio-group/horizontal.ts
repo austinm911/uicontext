@@ -33,7 +33,7 @@ export const DensityRow = Html.component({
 				orientation: "horizontal",
 				value: density,
 				options: densities,
-				onPick: (value) => Message.PickedDensity({ value }),
+				onChange: (value) => Message.PickedDensity({ value }),
 			}),
 			// the workspace sets this one; members see it and can move through it, but not change it
 			RadioGroup(h, {
@@ -44,7 +44,7 @@ export const DensityRow = Html.component({
 				readOnly: true,
 				value: "compact",
 				options: densities,
-				onPick: (value) => Message.PickedDensity({ value }),
+				onChange: (value) => Message.PickedDensity({ value }),
 			}),
 		),
 })

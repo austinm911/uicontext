@@ -1,12 +1,12 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type CommandItem, CommandMenu } from "../../../src/kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu } from "../../../src/CommandMenu.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-CMD: Mod+K anywhere on this page, or the button. Commands act on the issue in `context`; status
+// Command Menu: Mod+K anywhere on this page, or the button. Commands act on the issue in `context`; status
 // and assignee open their own pages; a search from the top reaches into them ("done", "ana").
 
 const Message = UiSchema.TaggedEnum({ RanCommand: { id: Schema.String }, Searched: { query: Schema.String } })
@@ -78,9 +78,9 @@ export const CommandMenuSection = Html.component({
 							},
 							onEmit: {
 								RequestedCommand: ({ id }) => Message.RanCommand({ id }),
-								Searched: ({ query }) => Message.Searched({ query }),
-								Opened: () => undefined,
-								Closed: () => undefined,
+								RequestedSearch: ({ query }) => Message.Searched({ query }),
+								RequestedOpen: () => undefined,
+								RequestedClose: () => undefined,
 							},
 						}),
 					),

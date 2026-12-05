@@ -5,8 +5,8 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { Detail, DetailEvents, DetailMessage, DetailModel, type DetailProps } from "../src/kit/Detail.ts"
-import { Item, Outcome, type Property, Value } from "../src/kit/Property.ts"
+import { Detail, DetailEvents, DetailMessage, DetailModel, type DetailProps } from "../src/Detail.ts"
+import { Item, Outcome, type Property, Value } from "../src/Property.ts"
 
 // K-DETAIL: property edits as requests, the title, header actions (a destructive one names its
 // item), its agent contract, and its server-rendered HTML.

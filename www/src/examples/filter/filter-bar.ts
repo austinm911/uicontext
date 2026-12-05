@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Filter } from "../../../../src/domain/Record.ts"
-import { FilterBar, filterItems } from "../../../../src/kit/Filter.ts"
-import { List } from "../../../../src/kit/List.ts"
+import { FilterBar, filterItems } from "../../../../src/Filter.ts"
+import { List } from "../../../../src/List.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 
@@ -35,8 +35,8 @@ export const BugFilter = Html.component({
 			FilterBar(h, {
 				props: { label: "Issues", properties: filterable, filter, saveAs: false, count: { shown: shown.length, total: issues.length } },
 				onEmit: {
-					ChangedFilter: ({ filter }) => Message.ChangedFilter({ filter }),
-					SelectedView: () => undefined,
+					RequestedChangeFilter: ({ filter }) => Message.ChangedFilter({ filter }),
+					RequestedSelectView: () => undefined,
 					RequestedSaveView: () => undefined,
 					RequestedDeleteView: () => undefined,
 				},

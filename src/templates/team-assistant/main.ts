@@ -10,7 +10,6 @@ import { TeamAssistantRoute } from "./routes.ts"
 export const app = createApp({
 	name: "TeamAssistantRoot",
 	routes: TeamAssistantRoute,
-	auth: false,
 	agent: { allow, tasks },
 	title: (title) => `${title} · Commons`,
 	page: (h, { route }) => TeamAssistantApp(h, { key: "app", props: { route } }),

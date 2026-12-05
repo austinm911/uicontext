@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { RouteNav } from "../../../../src/kit/RouteNav.ts"
+import { RouteNav } from "../../../../src/RouteNav.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 

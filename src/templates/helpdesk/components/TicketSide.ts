@@ -4,7 +4,7 @@ import { Avatar } from "../../../Avatar.ts"
 import { DatePicker } from "../../../DatePicker.ts"
 import type { Value } from "../../../domain/Record.ts"
 import type { Glyph } from "../../../Glyph.ts"
-import { Activity } from "../../../kit/Activity.ts"
+import { Activity } from "../../../Activity.ts"
 import { Picker } from "../../../Picker.ts"
 import { sx } from "../../../Sx.ts"
 import { TagInput } from "../../../TagInput.ts"
@@ -83,26 +83,26 @@ export const TicketSide = <M>(h: Html.H<M>, options: SideOptions<M>) => {
 				key: "status",
 				props: { name: "Status", agentId: "helpdesk-ticket-status", selected: values.status, disabled: locked, empty: { value: "", label: "No status", glyph: ring(statuses[0]!) },
 					options: statuses.filter((s) => s.value !== "new" || values.status === "new").map((s) => ({ value: s.value, label: s.label, glyph: ring(s) })) },
-				onEmit: { Picked: ({ value }) => options.pick("status", value) },
+				onEmit: { RequestedChange: ({ value }) => options.pick("status", value) },
 			})),
 			field("priority", "Priority", Picker(h, {
 				key: "priority",
 				props: { name: "Priority", agentId: "helpdesk-ticket-priority", selected: values.priority, disabled: locked, empty: { value: "", label: "No priority", glyph: { _tag: "Bars", level: 0, label: "No priority" } },
 					options: priorities.map((p) => ({ value: p.value, label: p.label, glyph: { _tag: "Bars", level: p.level, alert: p.value === "urgent", label: p.label } })) },
-				onEmit: { Picked: ({ value }) => options.pick("priority", value) },
+				onEmit: { RequestedChange: ({ value }) => options.pick("priority", value) },
 			})),
 			field("assignee", "Assignee", Picker(h, {
 				key: "assignee",
 				props: { name: "Assignee", agentId: "helpdesk-ticket-assignee", selected: values.assignee, disabled: locked, empty: { value: "", label: "Unassigned", glyph: nobody },
 					options: team.map((t) => ({ value: t.id, label: t.id === me.id ? `${t.name} (you)` : t.name, glyph: { _tag: "Person", id: t.id, name: t.name, agent: false } })) },
-				onEmit: { Picked: ({ value }) => options.pick("assignee", value) },
+				onEmit: { RequestedChange: ({ value }) => options.pick("assignee", value) },
 			})),
 			values.assignee !== me.id && !locked && h.button.attrs({ type: "button", ...sx(styles.take) }).on("click", options.pick("assignee", me.id)).children("Assign to me"),
 			field("group", "Group", Picker(h, {
 				key: "group",
 				props: { name: "Group", agentId: "helpdesk-ticket-group", selected: values.group, disabled: locked, empty: { value: "", label: "No group", glyph: { _tag: "Swatch", color: "#d4d4d8" } },
 					options: groups.map((g, i) => ({ value: g.id, label: g.name, glyph: { _tag: "Swatch", color: ["#6366f1", "#14b8a6", "#f97316"][i % 3]! } })) },
-				onEmit: { Picked: ({ value }) => options.pick("group", value) },
+				onEmit: { RequestedChange: ({ value }) => options.pick("group", value) },
 			})),
 			h.div.attrs(sx(styles.fieldStack)).children(TagInput(h, {
 				key: "tags",
@@ -112,7 +112,7 @@ export const TicketSide = <M>(h: Html.H<M>, options: SideOptions<M>) => {
 			h.div.attrs(sx(styles.fieldStack)).children(DatePicker(h, {
 				key: "due",
 				props: { label: "Due", value: values.due, today, locale: "en-US", description: "The date you promised the customer", disabled: locked },
-				onEmit: { Picked: ({ value }) => options.pick("due", value) },
+				onEmit: { RequestedChange: ({ value }) => options.pick("due", value) },
 			}), refusals["due"] !== undefined && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusals["due"])),
 		),
 		h.section.attrs({ "aria-labelledby": "ticket-requester", ...sx(styles.card) }).children(

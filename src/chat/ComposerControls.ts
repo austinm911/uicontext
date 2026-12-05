@@ -16,7 +16,7 @@ import { iconStroke } from "../IconStroke.ts"
 //
 //   Composer(h, { slots: { tools: [
 //     ResearchToggle(h, { on: model.research, onToggle: Msg.ToggledResearch({ on: !model.research }) }),
-//     EffortPicker(h, { props: { value: model.effort }, onEmit: { Picked: ({ effort }) => Msg.PickedEffort({ effort }) } }),
+//     EffortPicker(h, { props: { value: model.effort }, onEmit: { RequestedChange: ({ effort }) => Msg.PickedEffort({ effort }) } }),
 //   ] } })
 
 const styles = stylex.create({
@@ -175,7 +175,7 @@ const EffortPickerMessage = UiSchema.TaggedEnum({
 })
 
 export const EffortPickerEvents = UiSchema.TaggedEnum({
-	Picked: { effort: Effort },
+	RequestedChange: { effort: Effort },
 })
 
 const EffortPickerModel = Schema.Struct({ open: Schema.Boolean })
@@ -216,7 +216,7 @@ export const EffortPicker = Html.component({
 			const level = effortLevels.find((l) => l.id === value)
 			return level === undefined || level.id === $.props.value || $.props.disabled === true
 				? $.evolve({ open: false })
-				: $.evolve({ open: false }).emit(EffortPickerEvents.Picked({ effort: level.id }))
+				: $.evolve({ open: false }).emit(EffortPickerEvents.RequestedChange({ effort: level.id }))
 		},
 	},
 	view: (h, model) => {

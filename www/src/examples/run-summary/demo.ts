@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { RunSummary, type RunReceipt } from "../../../../src/kit/RunSummary.ts"
+import { RunSummary, type RunReceipt } from "../../../../src/RunSummary.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
@@ -35,7 +35,7 @@ export const FinishedRun = Html.component({
 	init: () => ({ open: false }),
 	update: { ToggledRun: ($, { open }) => $.evolve({ open }) },
 	view: (h, model) => h.div.attrs(sx(styles.frame)).children(
-		RunSummary(h, { seconds: 150, running: false, receipts, open: model.open, onToggle: (open) => Message.ToggledRun({ open }) }),
+		RunSummary(h, { seconds: 150, running: false, receipts, open: model.open, onOpenChange: (open) => Message.ToggledRun({ open }) }),
 		h.p.attrs(sx(styles.reply)).children("Done — I added an executive-ready forecast slide as slide 8, in the deck's own style."),
 	),
 })

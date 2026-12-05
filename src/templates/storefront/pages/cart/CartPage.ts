@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { Button } from "../../../../Button.ts"
 import { FormField, Input, Select } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -113,7 +113,7 @@ export const CartPageNoDeps = Html.component({
 		if (lines.length === 0) {
 			return h.div.attrs(sx(styles.page)).children(
 				h.h1.attrs(sx(styles.title)).children("Your bag"),
-				Empty(h, { heading: "h2", title: "Your bag is empty", hint: "Anything you add shows here, and stays until you check out.",
+				EmptyState(h, { heading: "h2", title: "Your bag is empty", hint: "Anything you add shows here, and stays until you check out.",
 					actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals"), h.a.attrs({ href: collectionHref("all"), ...linkButton({}) }).children("Shop all")] }),
 			)
 		}
@@ -165,7 +165,7 @@ export const CartPageNoDeps = Html.component({
 						RadioGroup(h, {
 							id: "estimate-delivery", label: "Delivery", value: delivery.id,
 							options: options.map((o) => ({ value: o.id, label: `${o.label} · ${o.price === 0 ? "Free" : money(o.price)}`, description: `Arrives ${arrival(today, o.days)}` })),
-							onPick: (value) => CartPageMessage.PickedDelivery({ delivery: value }),
+							onChange: (value) => CartPageMessage.PickedDelivery({ delivery: value }),
 						}),
 					),
 					Summary(h, { totals, code: promo?.problem === null ? promo.code : null, itemCount: itemCount(cart) }),

@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { type ChangedFileStat, ChangeSummary } from "../../../../src/kit/ChangeSummary.ts"
+import { type ChangedFileStat, ChangeSummary } from "../../../../src/ChangeSummary.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

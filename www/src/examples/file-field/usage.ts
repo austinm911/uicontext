@@ -16,7 +16,7 @@ export const ResumeField = (h: Html.H<typeof Message.Type>, value: ReadonlyArray
 		FileField(h, {
 			props: { field, value, accept: { types: [".pdf"], typeLabel: "PDF", typeNoun: "a PDF", maxSize: 5 * 1024 * 1024 } },
 			onEmit: {
-				Picked: ({ files }) => (files[0] === undefined ? undefined : Message.PickedResume({ file: files[0] })),
+				RequestedPick: ({ files }) => (files[0] === undefined ? undefined : Message.PickedResume({ file: files[0] })),
 				Refused: () => undefined,
 				RequestedRemove: ({ id }) => Message.RequestedRemoveResume({ id }),
 				RequestedRetry: () => undefined,

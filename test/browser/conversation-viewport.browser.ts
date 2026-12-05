@@ -4,10 +4,10 @@ import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import type { Actor } from "../../src/domain/Actor.ts"
-import { Composer } from "../../src/kit/Composer.ts"
-import { ConversationViewport } from "../../src/kit/ConversationViewport.ts"
-import { Stream } from "../../src/kit/Stream.ts"
-import { Conversation } from "../../src/kit/Conversation.ts"
+import { Composer } from "../../src/Composer.ts"
+import { ConversationViewport } from "../../src/ConversationViewport.ts"
+import { Stream } from "../../src/Stream.ts"
+import { Conversation } from "../../src/Conversation.ts"
 import { sx } from "../../src/Sx.ts"
 import { scheme } from "../../src/themes.stylex.ts"
 import { mount, until } from "./harness.ts"
@@ -45,7 +45,7 @@ const Host = Html.component({
 		}),
 		Composer(h, {
 			key: "composer", props: { label: "Write a reply" },
-			onEmit: (event) => event._tag === "Sent" ? Message.Sent({ text: event.text }) : undefined,
+			onEmit: (event) => event._tag === "RequestedSend" ? Message.Sent({ text: event.text }) : undefined,
 		}),
 		h.button.attr("type", "button").on("click", Message.Grew()).children("Grow stream"),
 	),

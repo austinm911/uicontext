@@ -17,7 +17,7 @@ export const RevenueAndCustomers = <M>(h: Html.H<M>) =>
 			zero: false,
 			height: 260,
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Revenue and customers" }

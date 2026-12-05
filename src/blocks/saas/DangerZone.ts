@@ -3,10 +3,10 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../Dialog.ts"
+import { Dialog, DialogBody } from "../../Dialog.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select } from "../../FormControls.ts"
-import { SettingsBody, SettingsSection, settingsStyles } from "../../kit/Settings.ts"
+import { SettingsBody, SettingsSection, settingsStyles } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
@@ -146,10 +146,10 @@ export const DangerZone = Html.component({
 			Dialog(h, {
 				key: "danger-transfer",
 				open: model.dialog === "transfer",
-				labelledBy: "danger-transfer-title",
-				onClose: DangerZoneMessage.ClosedDialog(),
+				title: "Transfer ownership",
+				description: "You’ll stay in the workspace as an admin.",
+				onOpenChange: () => DangerZoneMessage.ClosedDialog(),
 				children: [
-					DialogHeader(h, { title: "Transfer ownership", titleId: "danger-transfer-title", description: "You’ll stay in the workspace as an admin." }),
 					DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 						FormField(h, { id: "danger-owner", label: "New owner", ...errorOf(model.tried && model.owner === null ? "Choose who takes over." : undefined) }, (attrs) =>
 							Select(h).attrs({ ...attrs, name: "owner" }).on("change", ({ value }) => DangerZoneMessage.ChoseOwner({ owner: value })).children(
@@ -158,36 +158,32 @@ export const DangerZone = Html.component({
 							),
 						),
 					)]),
-					DialogFooter(h, [
-						Button(h).on("click", DangerZoneMessage.ClosedDialog()).children("Cancel"),
-						Button(h, { tone: "danger" }).on("click", DangerZoneMessage.ConfirmedTransfer()).children(newOwner === undefined ? "Transfer" : `Make ${newOwner.name} owner`),
-					]),
+				],
+				footer: [
+					Button(h).on("click", DangerZoneMessage.ClosedDialog()).children("Cancel"),
+					Button(h, { tone: "danger" }).on("click", DangerZoneMessage.ConfirmedTransfer()).children(newOwner === undefined ? "Transfer" : `Make ${newOwner.name} owner`),
 				],
 			}),
 			Dialog(h, {
 				key: "danger-delete",
 				open: model.dialog === "delete",
 				alert: true,
-				labelledBy: "danger-delete-title",
-				onClose: DangerZoneMessage.ClosedDialog(),
-				children: [
-					DialogHeader(h, { title: `Delete ${props.workspace}?`, titleId: "danger-delete-title" }),
-					h.form.attrs({ novalidate: "", "aria-labelledby": "danger-delete-title" }).on("submit", DangerZoneMessage.ConfirmedDelete()).children(
-						DialogBody(h, [h.div.attrs(sx(styles.form)).children(
-							h.p.attrs(sx(styles.lost)).children(`This deletes ${props.contents}, for everyone. Billing stops today. It can’t be undone.`),
-							FormField(h, { id: "danger-confirm", label: `Type ${props.workspace} to confirm`, ...errorOf(typedProblem) }, (attrs) =>
-								Input(h, { invalid: typedProblem !== undefined })
-									.ref(ConfirmInput)
-									.attrs({ ...attrs, name: "confirm", autocomplete: "off", spellcheck: "false" })
-									.value(model.typed)
-									.on("input", ({ value }) => DangerZoneMessage.UpdatedTyped({ typed: value })),
-							),
-						)]),
-						DialogFooter(h, [
-							Button(h).on("click", DangerZoneMessage.ClosedDialog()).children("Cancel"),
-							Button(h, { tone: "danger", type: "submit" }).disabled(!confirmsName(model.typed, props.workspace)).children("Delete forever"),
-						]),
+				title: `Delete ${props.workspace}?`,
+				onOpenChange: () => DangerZoneMessage.ClosedDialog(),
+				onSubmit: DangerZoneMessage.ConfirmedDelete(),
+				children: DialogBody(h, [h.div.attrs(sx(styles.form)).children(
+					h.p.attrs(sx(styles.lost)).children(`This deletes ${props.contents}, for everyone. Billing stops today. It can’t be undone.`),
+					FormField(h, { id: "danger-confirm", label: `Type ${props.workspace} to confirm`, ...errorOf(typedProblem) }, (attrs) =>
+						Input(h, { invalid: typedProblem !== undefined })
+							.ref(ConfirmInput)
+							.attrs({ ...attrs, name: "confirm", autocomplete: "off", spellcheck: "false" })
+							.value(model.typed)
+							.on("input", ({ value }) => DangerZoneMessage.UpdatedTyped({ typed: value })),
 					),
+				)]),
+				footer: [
+					Button(h).on("click", DangerZoneMessage.ClosedDialog()).children("Cancel"),
+					Button(h, { tone: "danger", type: "submit" }).disabled(!confirmsName(model.typed, props.workspace)).children("Delete forever"),
 				],
 			}),
 		)

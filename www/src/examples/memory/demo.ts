@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { MemoryEntry, MemoryViewer } from "../../../../src/kit/Memory.ts"
+import { MemoryEntry, MemoryViewer } from "../../../../src/Memory.ts"
 
 export const example = {
 	title: "A personal assistant's memory",

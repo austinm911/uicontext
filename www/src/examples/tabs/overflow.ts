@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Tabs } from "../../../../src/kit/Tabs.ts"
+import { Tabs } from "../../../../src/Tabs.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 
@@ -44,7 +44,7 @@ export const WorkflowSections = Html.component({
 				value: section,
 				items: sections,
 				panelMode: "shared",
-				onSelect: (section) => Message.SelectedSection({ section }),
+				onChange: (section) => Message.SelectedSection({ section }),
 				panel: (section) => h.p.attrs(sx(styles.panel)).children(`${labels[section]}: the Invoice sync workflow`),
 			}),
 		),

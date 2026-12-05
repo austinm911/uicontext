@@ -5,9 +5,9 @@ import { expect, it } from "vitest"
 import { page } from "vitest/browser"
 import { Badge } from "../../src/Badge.ts"
 import { Avatar } from "../../src/Glyph.ts"
-import { Breadcrumbs } from "../../src/kit/Breadcrumbs.ts"
-import { Nav } from "../../src/kit/Nav.ts"
-import { Tabs } from "../../src/kit/Tabs.ts"
+import { Breadcrumbs } from "../../src/Breadcrumbs.ts"
+import { Nav } from "../../src/Nav.ts"
+import { Tabs } from "../../src/Tabs.ts"
 import { IssueActivity } from "../../www/src/examples/activity/usage.ts"
 import { TaskBoard } from "../../www/src/examples/board/usage.ts"
 import { IssueComments } from "../../www/src/examples/comments/usage.ts"
@@ -67,7 +67,7 @@ const cases: ReadonlyArray<readonly [name: string, width: number, view: (h: any)
 					{ value: "c", label: "Comments" },
 					{ value: "d", label: "Paramètres de confidentialité et de sécurité" },
 				],
-				onSelect: () => Noop.Noop(),
+				onChange: () => Noop.Noop(),
 				panel: () => h.p.children("Panel"),
 			}),
 	],
@@ -111,8 +111,8 @@ const cases: ReadonlyArray<readonly [name: string, width: number, view: (h: any)
 					RequestedAction: () => Noop.Noop(),
 					RequestedMove: () => Noop.Noop(),
 					RequestedAdd: () => Noop.Noop(),
-					Expanded: () => Noop.Noop(),
-					Collapsed: () => Noop.Noop(),
+					RequestedExpand: () => Noop.Noop(),
+					RequestedCollapse: () => Noop.Noop(),
 				},
 			}),
 	],

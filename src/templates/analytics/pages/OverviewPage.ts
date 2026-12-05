@@ -10,11 +10,11 @@ import type { ChartFormat, ChartSeries } from "../../../charts/Data.ts"
 import { Stat } from "../../../charts/Stat.ts"
 import { CopyButton } from "../../../CopyButton.ts"
 import { DateRange, daysBetween, formatRange } from "../../../dates/DateMath.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
-import { frame, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../AppFrame.ts"
 import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
 import { Dimension, type Overview, project, Segment, type Totals } from "../domain/Analytics.ts"
@@ -29,9 +29,9 @@ import { AnalyticsLive } from "../services/Analytics.ts"
 
 export const OverviewPageEvents = UiSchema.TaggedEnum({
 	/** a chart's day was picked: narrow the period to it */
-	DrilledToDay: { date: Schema.String },
+	RequestedDrillToDay: { date: Schema.String },
 	/** a table's row was picked: narrow the segment to it */
-	DrilledToValue: { dimension: Dimension, value: Schema.String },
+	RequestedDrillToValue: { dimension: Dimension, value: Schema.String },
 })
 
 const OverviewPageMessage = UiSchema.TaggedEnum({
@@ -119,9 +119,9 @@ export const OverviewPageNoDeps = Html.component({
 		PickedMetric: ($, { metric }) => $.evolve({ metric: Schema.is(Metric)(metric) ? metric : "revenue" }),
 		SelectedDay: ($, { x }) => {
 			const date = typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10)
-			return $.emit(OverviewPageEvents.DrilledToDay({ date }))
+			return $.emit(OverviewPageEvents.RequestedDrillToDay({ date }))
 		},
-		ClickedSource: ($, { source }) => $.emit(OverviewPageEvents.DrilledToValue({ dimension: "source", value: source })),
+		ClickedSource: ($, { source }) => $.emit(OverviewPageEvents.RequestedDrillToValue({ dimension: "source", value: source })),
 		ClickedExport: ($) => {
 			if (!AsyncResult.isSuccess($.queries.overview)) return $.model
 			const { days } = $.queries.overview.value
@@ -160,7 +160,7 @@ export const OverviewPageNoDeps = Html.component({
 				points: data.previous.slice(0, data.days.length).map((d, i) => ({ x: data.days[i]!.date, y: d[key] })) }] : []),
 		]
 		const metricLabel = { revenue: "Revenue", visitors: "Visitors", signups: "Signups" }[model.metric]
-		const onChart = { Highlighted: () => undefined, Selected: ({ x }: { readonly x: string | number }) => OverviewPageMessage.SelectedDay({ x }), Toggled: () => undefined, RequestedRetry: () => undefined }
+		const onChart = { Highlighted: () => undefined, RequestedSelect: ({ x }: { readonly x: string | number }) => OverviewPageMessage.SelectedDay({ x }), RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const maxSource = Math.max(1, ...(data?.sources ?? []).map((s) => s.visitors))
 		const maxPage = Math.max(1, ...(data?.pages ?? []).map((p) => p.visitors))
 		return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -177,7 +177,7 @@ export const OverviewPageNoDeps = Html.component({
 						h.h2.attrs({ id: "main-chart", ...sx(styles.cardTitle) }).children(metricLabel),
 						SegmentedControl(h, { label: "Metric", size: "sm", value: model.metric,
 							options: [{ value: "revenue", label: "Revenue" }, { value: "visitors", label: "Visitors" }, { value: "signups", label: "Signups" }],
-							onPick: (metric) => OverviewPageMessage.PickedMetric({ metric }) }),
+							onChange: (metric) => OverviewPageMessage.PickedMetric({ metric }) }),
 					),
 					Chart(h, { key: `main:${model.metric}`, props: { type: "area", label: `${metricLabel} by ${single ? "hour" : "day"}`, series: seriesOf(model.metric, metricLabel), x: { kind: "time", unit: single ? "hour" : "day" },
 						...(model.metric === "revenue" ? { format: usd } : {}), status, height: 280, empty: "Nothing recorded in this period.", locale: "en-US" }, onEmit: onChart }),
@@ -236,7 +236,7 @@ export const OverviewPageNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.head)).children(
 				h.p.attrs(sx(styles.sub)).children(data === undefined ? "" : `Revenue ${money(data.totals.revenue)} from ${number(data.totals.signups)} signups in ${formatRange(range, "en-US")}.`),
-				Button(h, { size: "sm" }).attrs({ disabled: loading ? "" : undefined }).on("click", OverviewPageMessage.ClickedExport()).children(TemplateIcon(h, "download"), "Export CSV"),
+				Button(h, { size: "sm" }).attrs({ disabled: loading ? "" : undefined }).on("click", OverviewPageMessage.ClickedExport()).children(FrameIcon(h, "download"), "Export CSV"),
 			),
 		))
 	},
@@ -245,7 +245,7 @@ export const OverviewPageNoDeps = Html.component({
 /** A project that hasn't sent anything yet: how to start. */
 const Setup = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.setup)).children(
-		Empty(h, { heading: "h2", icon: "◔", title: "No data yet", hint: `Add this snippet to every page of your site. Numbers show here within a minute of the first visit.` }),
+		EmptyState(h, { heading: "h2", icon: "◔", title: "No data yet", hint: `Add this snippet to every page of your site. Numbers show here within a minute of the first visit.` }),
 		h.pre.attrs(sx(styles.snippet)).children(snippet),
 		h.div.attrs(sx(styles.setupActions)).children(
 			CopyButton(h, { props: { value: snippet, label: "Copy snippet", accessibleName: "Copy the tracking snippet" } }),

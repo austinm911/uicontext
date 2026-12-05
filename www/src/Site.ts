@@ -2,7 +2,7 @@ import { Command, Component, Head, Mount, Route, Router, UiSchema } from "effect
 import type { View } from "effect/ui"
 import { Html, HtmlHead } from "effect/ui/html"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
-import { type CommandItem, CommandMenu } from "../../src/kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu } from "../../src/CommandMenu.ts"
 import { blocks } from "../../scripts/blocks.ts"
 import { starters } from "../../scripts/starters.ts"
 import { AiInterfaces, aiInterfaceLinks } from "./AiInterfaces.ts"
@@ -14,7 +14,6 @@ import {
 	preloadComponentDocument, qualityLinks,
 } from "./Docs.ts"
 import { AgentSetup, agentSetupLinks, Installation, installationLinks, Intro, introLinks, Updating, updatingLinks } from "./Installation.ts"
-import { Tailwind, tailwindHref, tailwindLinks } from "./Tailwind.ts"
 import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
@@ -35,7 +34,6 @@ export const SiteRoute = Route.union({
 	Docs: Route.make("/docs"),
 	Installation: Route.make("/docs/installation"),
 	Updating: Route.make("/docs/updating"),
-	Tailwind: Route.make(tailwindHref),
 	AiInterfaces: Route.make(aiInterfacesHref),
 	Agents: Route.make(agentsHref),
 	Quality: Route.make("/quality"),
@@ -275,7 +273,6 @@ const SiteNoDeps = Html.component({
 				case "Docs": return DocsLayout(h, "/docs", [Intro(h)], introLinks)
 				case "Installation": return DocsLayout(h, current, [Installation(h)], installationLinks)
 				case "Updating": return DocsLayout(h, current, [Updating(h)], updatingLinks)
-				case "Tailwind": return DocsLayout(h, current, [Tailwind(h)], tailwindLinks)
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Agents": return DocsLayout(h, current, [AgentSetup(h)], agentSetupLinks)
 				case "Quality": return DocsLayout(h, current, [QualityPage(h, { fallback })], qualityLinks)
@@ -314,7 +311,7 @@ const SiteNoDeps = Html.component({
 				),
 			)
 		}
-		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "Tailwind" || route._tag === "AiInterfaces" || route._tag === "Agents" || route._tag === "Quality"
+		const docsActive = route._tag === "Docs" || route._tag === "Installation" || route._tag === "Updating" || route._tag === "AiInterfaces" || route._tag === "Agents" || route._tag === "Quality"
 		const componentsActive = route._tag === "Components" || route._tag === "Component"
 		const blocksActive = route._tag === "Blocks" || route._tag === "Block" || route._tag === "BlockPreview" || route._tag === "BlockPreviewFixture"
 		const themesActive = route._tag === "Themes" || route._tag === "ThemeEditor" || route._tag === "Theme"
@@ -375,9 +372,9 @@ const SiteNoDeps = Html.component({
 								},
 								onEmit: {
 									RequestedCommand: ({ id }) => Message.PickedSearchResult({ href: id }),
-									Searched: () => undefined,
-									Opened: () => undefined,
-									Closed: () => undefined,
+									RequestedSearch: () => undefined,
+									RequestedOpen: () => undefined,
+									RequestedClose: () => undefined,
 								},
 							}),
 						),

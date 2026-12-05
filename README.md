@@ -1,8 +1,18 @@
-# UiContext
+<p align="center">
+  <img src="www/public/favicon.svg" width="56" height="56" alt="">
+</p>
 
-Components and app templates for [Effect UI](https://effect.website) and StyleX. Installing an item copies its source into your app.
+<h1 align="center">UiContext</h1>
 
-[Docs](https://uicontext.com/docs) · [Components](https://uicontext.com/docs/components) · [Templates](https://uicontext.com/blocks)
+<p align="center">Components and app templates for <a href="https://github.com/Effect-TS/ui">Effect UI</a> and StyleX.<br>Installing an item copies its source into your app.</p>
+
+<p align="center">
+  <a href="https://uicontext.com/launch.mp4"><img src="www/public/launch-poster.jpg" width="720" alt="A 40-second tour of UiContext: live app templates and the install command"></a>
+  <br>
+  <a href="https://uicontext.com/launch.mp4">Watch the 40-second tour</a>
+</p>
+
+<p align="center"><a href="https://uicontext.com/docs">Docs</a> · <a href="https://uicontext.com/docs/components">Components</a> · <a href="https://uicontext.com/blocks">Templates</a></p>
 
 ## Install
 

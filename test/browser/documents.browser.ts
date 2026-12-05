@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Block, paragraph, plainText } from "../../src/kit/Blocks.ts"
-import { Editor } from "../../src/kit/Editor.ts"
-import { movePage, PageSection, PageTree, TreePage } from "../../src/kit/PageTree.ts"
+import { Block, paragraph, plainText } from "../../src/Blocks.ts"
+import { Editor } from "../../src/Editor.ts"
+import { movePage, PageSection, PageTree, TreePage } from "../../src/PageTree.ts"
 import { caretAtEnd, find, mount, until } from "./harness.ts"
 
 // Documents in a real browser: whole blocks from the keyboard (Escape, Alt+Shift+arrows, the
@@ -25,13 +25,13 @@ const Doc = Html.component({
 			Editor(h, {
 				props: { id: "doc", label: "Page", blocks: model.blocks },
 				onEmit: {
-					Changed: ({ blocks }) => DocMessage.Edited({ blocks }),
-					ChoseCommand: () => undefined,
-					QueriedMention: () => undefined,
+					RequestedChange: ({ blocks }) => DocMessage.Edited({ blocks }),
+					RequestedChooseCommand: () => undefined,
+					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
-					OpenedLink: () => undefined,
-					OpenedMention: () => undefined,
-					OpenedComment: () => undefined,
+					RequestedOpenLink: () => undefined,
+					RequestedOpenMention: () => undefined,
+					RequestedOpenComment: () => undefined,
 					Blurred: () => undefined,
 					RequestedUpload: () => undefined,
 				},
@@ -182,7 +182,7 @@ const Tree = Html.component({
 					RequestedDuplicate: () => undefined,
 					RequestedDelete: () => undefined,
 					RequestedCopyLink: () => undefined,
-					Expanded: () => undefined,
+					RequestedExpand: () => undefined,
 				},
 			}),
 			h.output.children(`${model.opened}|${model.pages.map((p) => `${p.title}@${p.parent ?? p.section}`).join(",")}`),

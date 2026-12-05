@@ -1,4 +1,4 @@
-import type { Item, Property } from "../../../../src/kit/Property.ts"
+import type { Item, Property } from "../../../../src/Property.ts"
 import { reps } from "../_shared/deals.ts"
 
 // A CRM's accounts. The cover is a file field; accounts without one (or with one that fails to load)

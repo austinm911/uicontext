@@ -97,6 +97,26 @@ const styles = stylex.create({
 		"::placeholder": { color: color.faint },
 	},
 	textarea: { minBlockSize: 80, resize: "vertical" },
+	// a dense control for toolbars, rows and side panels: a control's height, no taller
+	small: { minBlockSize: density.control, blockSize: density.control, paddingBlock: 0 },
+	// a label above its own control: a click on the text focuses the control
+	wrapLabel: { display: "flex", flexDirection: "column", gap: space.sm, fontSize: font.sm, color: color.muted },
+	// a field with no frame of its own, inside something that draws one
+	bare: {
+		flexGrow: 1,
+		height: 28,
+		borderWidth: 0,
+		padding: 0,
+		backgroundColor: "transparent",
+		color: color.fg,
+		fontFamily: "inherit",
+		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
+		outline: { default: null, ":focus-visible": `2px solid ${color.focusRing}` },
+		outlineOffset: 2,
+		"::placeholder": { color: color.faint },
+	},
+	plainError: { margin: 0, fontSize: font.sm, color: color.danger },
+	plainHint: { fontSize: font.sm, color: color.faint },
 	// an input with fixed text at its start or end ("app.example.com/", "USD"): the frame is the
 	// group's, so the text sits inside the field and the focus ring goes around both
 	group: {
@@ -148,17 +168,33 @@ const styles = stylex.create({
 	addonEnd: { borderInlineStartWidth: stroke.control, borderInlineStartStyle: "solid", borderInlineStartColor: color.line },
 })
 
-interface ControlOptions {
+export interface ControlOptions {
 	/** Marks the value as wrong: a red border, and `aria-invalid` for assistive technology. */
 	readonly invalid?: boolean
+	/** `sm` for toolbars, table rows and side panels, a control's height; `md` for forms; `md` by default. */
+	readonly size?: "sm" | "md"
 	/** StyleX styles applied after the control's own. */
 	readonly style?: Style
 }
 
-const controlAttrs = ({ invalid, style }: ControlOptions, variant?: Style) => ({
-	...sx(styles.control, variant, style),
+const controlAttrs = ({ invalid, size, style }: ControlOptions, variant?: Style) => ({
+	...sx(styles.control, size === "sm" && styles.small, variant, style),
 	"aria-invalid": invalid === true ? ("true" as const) : undefined,
 })
+
+/**
+ * Styles for native controls you lay out yourself, the same as Input's: `sx(field.input)` on an
+ * input, select or textarea; `field.label` on a `<label>` that wraps its text and control;
+ * `field.bare` for a field inside something that draws the frame; `field.error` and `field.hint` for
+ * the lines under it. For a label, a description and an error wired to the control, use FormField.
+ */
+export const field = {
+	input: [styles.control, styles.small],
+	label: styles.wrapLabel,
+	bare: styles.bare,
+	error: styles.plainError,
+	hint: styles.plainHint,
+} as const
 
 export const Input = <M>(h: Pick<Html.H<M>, "input">, options: ControlOptions = {}) =>
 	h.input.attrs(controlAttrs(options))
@@ -244,7 +280,7 @@ export type FieldControlAttrs = {
  *   FormField(h, { id: "digest", label: "Weekly digest", layout: "inline-end" }, (field) =>
  *     Switch(h, { checked: model.digest, onToggle: (checked) => Msg.ToggledDigest({ checked }), field }))
  *   FormField(h, { id: "plan", label: "Plan", group: true }, (field) =>
- *     RadioGroup(h, { id: "plan", value: model.plan, options, onPick: (value) => Msg.PickedPlan({ value }), field }))
+ *     RadioGroup(h, { id: "plan", value: model.plan, options, onChange: (value) => Msg.PickedPlan({ value }), field }))
  */
 export const FormField = <M, C extends View.Input<M, unknown>>(
 	h: Pick<Html.H<M>, "div" | "label" | "p" | "span" | "svg" | "path" | "circle">,

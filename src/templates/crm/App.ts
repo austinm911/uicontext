@@ -3,11 +3,11 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { AppFrame, frame, PageBar } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
 import { CrmTag, me, Stage } from "./domain/Crm.ts"
 import { localDate } from "./components/format.ts"
@@ -28,7 +28,7 @@ import { ListEmails } from "./queries/ListEmails.ts"
 import { ListPeople } from "./queries/ListPeople.ts"
 import { ListTasks } from "./queries/ListTasks.ts"
 import { ListViews } from "./queries/ListViews.ts"
-import { CrmRoute, dealsViewRoute } from "./routes.ts"
+import { CrmRoute, dealsViewRoute, SIDEBAR } from "./routes.ts"
 import { Crm, CrmFixture, CrmLive } from "./services/Crm.ts"
 
 // The CRM's root: it holds the route and the clock, draws the app frame (the pipeline, the record
@@ -148,7 +148,7 @@ export const CrmNoDeps = Html.component({
 		const today = localDate(now)
 		const views = AsyncResult.getOrElse(h.queries.views, () => [])
 		const first = views[0]?.id
-		const link = (id: string, label: string, target: CrmRoute, icon: Parameters<typeof TemplateFrame>[1]["sections"][number]["items"][number]["icon"], n?: number) =>
+		const link = (id: string, label: string, target: CrmRoute, icon: Parameters<typeof AppFrame>[1]["sections"][number]["items"][number]["icon"], n?: number) =>
 			({ id, label, href: CrmRoute.print(target), icon, count: n })
 		const home = CrmRoute.print(CrmRoute.Pipeline())
 		const main = CrmRoute.match(route, {
@@ -166,7 +166,7 @@ export const CrmNoDeps = Html.component({
 			Tasks: () => TasksPage(h, { key: "tasks", props: { now } }),
 			Reports: () => ReportsPage(h, { key: "reports", props: { now } }),
 			Import: () => ImportPage(h, { key: "import", props: {} }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a deal, company or person.",
 				actions: [h.a.attrs({ href: home }).children("Go to the pipeline")],
 			})),
@@ -178,7 +178,8 @@ export const CrmNoDeps = Html.component({
 				const [kind, deal, stage] = toast.id.split(":")
 				return kind === "moved" && deal !== undefined && Schema.is(Stage)(stage) ? { label: "Undo", message: CrmMessage.UndidMove({ deal, stage }) } : undefined
 			},
-			children: [TemplateFrame(h, {
+			children: [AppFrame(h, {
+				sidebarId: SIDEBAR,
 				app: { name: "Ridgeline", mark: "R", href: home },
 				agentId: "crm-shell",
 				account: h.props.account ?? { name: me.name, meta: me.title },

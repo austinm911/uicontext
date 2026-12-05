@@ -1,4 +1,4 @@
-import type { ActivityItem } from "../../../../src/kit/ActivityInbox.ts"
+import type { ActivityItem } from "../../../../src/ActivityInbox.ts"
 import { ben, dana, lena, mira } from "./chat.ts"
 
 // The mentions, replies and reactions aimed at Maya.

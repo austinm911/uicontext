@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Reaction, Reactions, toggleReaction } from "../../src/kit/Reactions.ts"
+import { Reaction, Reactions, toggleReaction } from "../../src/Reactions.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The Reactions picker from the keyboard: opening it focuses the reader's own reaction, arrows move
@@ -29,7 +29,7 @@ const Host = Html.component({
 			Reactions(h, {
 				reactions: model.reactions,
 				onToggle: (emoji, on) => Message.Toggled({ emoji, on }),
-				picker: { id: "react-keyboard", open: model.open, onToggle: (open) => Message.ToggledPicker({ open }) },
+				picker: { id: "react-keyboard", open: model.open, onOpenChange: (open) => Message.ToggledPicker({ open }) },
 			}),
 		),
 })

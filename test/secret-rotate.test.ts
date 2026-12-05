@@ -2,7 +2,7 @@ import { HtmlCommand, HtmlServer } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { Vault, VaultEvents, type VaultProps } from "../src/kit/Secret.ts"
+import { Vault, VaultEvents, type VaultProps } from "../src/Secret.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))
 

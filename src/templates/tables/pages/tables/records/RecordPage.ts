@@ -5,17 +5,18 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../../domain/Outcome.ts"
 import { type Item, Value } from "../../../../../domain/Record.ts"
-import { Detail } from "../../../../../kit/Detail.ts"
-import { Edit } from "../../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { Detail } from "../../../../../Detail.ts"
+import { Edit } from "../../../../../Property.ts"
+import { EmptyState } from "../../../../../States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { sx } from "../../../../../Sx.ts"
 import { Toaster } from "../../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { noun, RecordsTag, TableName } from "../../../domain/Base.ts"
 import { GetRecord } from "../../../queries/GetRecord.ts"
 import { ListFields } from "../../../queries/ListFields.ts"
-import { recordHref, TablesRoute, tableHref } from "../../../routes.ts"
+import { recordHref, SIDEBAR, tableHref, TablesRoute } from "../../../routes.ts"
 import { Base, BaseLive } from "../../../services/Base.ts"
 
 // `/tables/:table/records/:id`: one record on its own page, every field editable in place, with the
@@ -106,13 +107,13 @@ export const RecordPageNoDeps = Html.component({
 		const fields = AsyncResult.getOrElse(h.queries.fields, () => [])
 		const current = AsyncResult.isSuccess(result) ? result.value.record.title : `${noun[table][0][0]!.toUpperCase()}${noun[table][0].slice(1)}`
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: current }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: current }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				AsyncResult.isFailure(result)
-					? Empty(h, { heading: "h2", title: `This ${noun[table][0]} doesn’t exist`, hint: "It may have been deleted, or the link is mistyped.",
+					? EmptyState(h, { heading: "h2", title: `This ${noun[table][0]} doesn’t exist`, hint: "It may have been deleted, or the link is mistyped.",
 						actions: [h.a.attrs({ href: tableHref(table) }).children(`Back to ${noun[table][1]}`)] })
 					: !AsyncResult.isSuccess(result) || fields.length === 0
-						? Skeleton(h, { label: `Loading ${noun[table][0]}`, shape: "text", count: 6 })
+						? SkeletonList(h, { label: `Loading ${noun[table][0]}`, shape: "text", count: 6 })
 						: Detail(h, {
 							key: result.value.record.id,
 							props: { record: result.value.record, fields, outcomes, actions, titleEditable: true, agentId: `tables-record:${table}:${result.value.record.id}`, locale: "en-US" },

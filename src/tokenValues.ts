@@ -11,6 +11,7 @@ export interface ColorPair {
 export const colorValues = {
 	app: { light: "#fafafa", dark: "#09090b" },
 	panel: { light: "#ffffff", dark: "#111113" },
+	sidebar: { light: "#f4f4f5", dark: "#0c0c0e" },
 	raised: { light: "#f7f7f8", dark: "#18181b" },
 	overlay: { light: "#ffffff", dark: "#18181b" },
 	hover: { light: "#f4f4f5", dark: "#1f1f23" },

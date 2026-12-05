@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { AuditLog, type AuditEntry } from "../../../../src/kit/Audit.ts"
+import { AuditLog, type AuditEntry } from "../../../../src/Audit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	FilteredAudit: { selected: Schema.Record(Schema.String, Schema.String) },

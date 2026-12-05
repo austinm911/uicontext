@@ -2,15 +2,15 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { sx } from "../Sx.ts"
-import { Approval } from "../kit/Approval.ts"
-import { Composer } from "../kit/Composer.ts"
-import { ConversationMessage, ConversationView } from "../kit/Conversation.ts"
+import { Approval } from "../Approval.ts"
+import { Composer } from "../Composer.ts"
+import { ConversationMessage, ConversationView } from "../Conversation.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 
 export const AgentWorkspaceEvents = UiSchema.TaggedEnum({
-	Sent: { text: Schema.String, queued: Schema.Boolean },
+	RequestedSend: { text: Schema.String, queued: Schema.Boolean },
 	RequestedMessageAction: { message: Schema.String, action: Schema.String },
-	Answered: { id: Schema.String, digest: Schema.String, choice: Schema.String },
+	RequestedAnswer: { id: Schema.String, digest: Schema.String, choice: Schema.String },
 })
 
 /** An agent conversation with a review pane. The app owns messages, sending, and approval outcomes. */
@@ -44,7 +44,7 @@ export const AgentWorkspace = Html.component({
 					}),
 				Composer(h, {
 					props: { label: "Message the assistant", busy },
-					onEmit: { Sent: ({ text, queued }) => AgentWorkspaceEvents.Sent({ text, queued }), Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+					onEmit: { RequestedSend: ({ text, queued }) => AgentWorkspaceEvents.RequestedSend({ text, queued }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 				}),
 			),
 			approval !== undefined && h.aside.attrs({ "aria-label": "Review action", ...sx(workspace.pane, workspace.secondary) }).children(
@@ -52,7 +52,7 @@ export const AgentWorkspace = Html.component({
 				Approval(h, {
 					key: approval.id,
 					props: approval,
-					onEmit: { Chose: ({ choice }) => AgentWorkspaceEvents.Answered({ id: approval.id, digest: approval.digest, choice }) },
+					onEmit: { RequestedChoose: ({ choice }) => AgentWorkspaceEvents.RequestedAnswer({ id: approval.id, digest: approval.digest, choice }) },
 				}),
 			),
 		))

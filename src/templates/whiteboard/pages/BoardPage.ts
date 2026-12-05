@@ -12,8 +12,8 @@ import { CanvasTool, CanvasViewport, CanvasViewportEvents, DrawStyle } from "../
 import { direction, inlineKey } from "../../../Direction.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { Avatar } from "../../../Glyph.ts"
-import { Comments, CommentsEvents } from "../../../kit/Comments.ts"
-import { makeRequestNonce } from "../../../kit/RequestNonce.ts"
+import { Comments, CommentsEvents } from "../../../Comments.ts"
+import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
@@ -34,7 +34,7 @@ import { Board, type BoardSummary, BoardThread, LinkAccess } from "../domain/Boa
 import { Boards, BoardsLive } from "../services/Boards.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
-import { isTypingTarget } from "../../../kit/PageKeys.ts"
+import { isTypingTarget } from "../../../PageKeys.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a
@@ -387,17 +387,20 @@ const hints: Record<string, string> = {
 
 // --- styles ---------------------------------------------------------------------------------------
 
-// In dark mode the board's floating chrome sits on plain dark surfaces with a quiet border, whatever
-// the theme's elevation: a bright offset around every island fights the board itself.
-const darkChrome = stylex.createTheme(elevation, {
-	control: "0 0 0 1px rgb(255 255 255 / 0.1)",
-	card: "0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.5)",
-	raised: "0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 12px -2px rgb(0 0 0 / 0.5)",
-	menu: "0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
-	modal: "0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
+// The board's chrome floats like the kit's other panels, whatever the theme draws elsewhere: hairline
+// borders and a soft drop, so the hand-drawn board is the loudest thing on screen. The shapes and
+// sticky notes draw their own strokes and shadows, so they keep the theme's hand. The values are the
+// kit's default depths.
+const calmChrome = stylex.createTheme(elevation, {
+	control: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	card: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
+	raised: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
+	menu: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
+	modal: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
 	blur: "0px",
 	opacity: "1",
 })
+const calmStroke = stylex.createTheme(stroke, { hairline: "1px", control: "1px" })
 
 const styles = stylex.create({
 	schemeProbe: { position: "absolute", width: 0, height: 0, overflow: "hidden", pointerEvents: "none", color: "light-dark(#000000, #ffffff)" },
@@ -637,7 +640,7 @@ export const BoardPageNoDeps = Html.component({
 						return pickTool(e.tool)
 					case "RequestedSelect":
 						return $.set({ ...m, canvas: { ...m.canvas, selection: e.ids }, styleOpen: e.ids.length === 0 ? false : m.styleOpen })
-					case "MovedCamera":
+					case "RequestedMoveCamera":
 						// moving the view yourself stops following
 						return $.set({ ...m, camera: e.camera, following: e.camera.zoom === m.camera.zoom && m.following !== null && m.presenting === null ? m.following : m.following })
 					case "RequestedLink":
@@ -928,7 +931,7 @@ export const BoardPageNoDeps = Html.component({
 					{ _tag: "Item", value: "help", label: "Keyboard shortcuts", shortcut: "?" },
 				],
 			},
-			onEmit: (event) => event._tag === "Picked" ? BoardPageMessage.PickedMainMenu({ value: event.value }) : event._tag === "Toggled" ? BoardPageMessage.ToggledMainMenu({ value: event.value, checked: event.checked }) : undefined,
+			onEmit: (event) => event._tag === "RequestedPick" ? BoardPageMessage.PickedMainMenu({ value: event.value }) : event._tag === "RequestedToggle" ? BoardPageMessage.ToggledMainMenu({ value: event.value, checked: event.checked }) : undefined,
 		})
 		const boardMenu = Menu(h, {
 			key: "board-menu",
@@ -944,7 +947,7 @@ export const BoardPageNoDeps = Html.component({
 					{ _tag: "Item", value: "new", label: "New blank board" },
 				],
 			},
-			onEmit: (event) => event._tag === "PickedRadio" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : event._tag === "Picked" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : undefined,
+			onEmit: (event) => event._tag === "RequestedPickRadio" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : event._tag === "RequestedPick" ? BoardPageMessage.PickedBoardMenu({ value: event.value }) : undefined,
 		})
 		const nameControl = m.renaming
 			? h.input.key("name-input").attrs({ "aria-label": "Board name", autofocus: "autofocus", ...sx(styles.name, styles.nameInput) }).value(m.name)
@@ -1159,7 +1162,7 @@ export const BoardPageNoDeps = Html.component({
 			emptyState,
 		)
 
-		return h.div.attrs({ "data-board": "", ...(presenting && { "data-presenting": "" }), ...(m.following !== null && { "data-following": "" }), ...sx(styles.root, m.phone && !presenting && styles.rootPhone, m.dark && darkChrome) }).onMount(TrackKeys()).children(
+		return h.div.attrs({ "data-board": "", ...(presenting && { "data-presenting": "" }), ...(m.following !== null && { "data-following": "" }), ...sx(styles.root, m.phone && !presenting && styles.rootPhone, calmChrome, calmStroke) }).onMount(TrackKeys()).children(
 			h.div.key("scheme").attrs({ "aria-hidden": "true", ...sx(styles.schemeProbe) }).onMount(TrackScheme().pipe(Mount.map((dark) => BoardPageMessage.ChangedScheme({ dark })))),
 			m.phone && !presenting && h.header.key("phone-bar").attrs(sx(styles.phoneBar)).children(
 				mainMenu,

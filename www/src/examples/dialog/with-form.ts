@@ -3,7 +3,7 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../src/Dialog.ts"
+import { Dialog, DialogBody } from "../../../../src/Dialog.ts"
 import { FormField, Input, Select } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
@@ -59,37 +59,31 @@ export const InviteDialog = Html.component({
 			h.p.attrs({ role: "status", ...sx(styles.note) }).children(invited === null ? "No invitations sent yet." : `Invited ${invited}.`),
 			Dialog(h, {
 				open,
-				onClose: Message.ClickedCancel(),
-				labelledBy: "invite-title",
-				describedBy: "invite-description",
+				onOpenChange: () => Message.ClickedCancel(),
 				size: "sm",
-				children: [
-					h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", Message.Submitted()).children(
-						DialogHeader(h, {
-							title: "Invite to Acme Studio",
-							titleId: "invite-title",
-							description: "They'll get an email with a link to join.",
-							descriptionId: "invite-description",
-						}),
-						DialogBody(h, [
-							FormField(h, { id: "invite-email", label: "Email", ...(error === undefined ? {} : { error }) }, (attrs) =>
-								Input(h, { invalid: error !== undefined })
-									.ref(EmailInput)
-									.attrs({ ...attrs, type: "email", autocomplete: "off", placeholder: "sam@example.com" })
-									.value(email)
-									.on("input", ({ value }) => Message.ChangedEmail({ email: value }))),
-							FormField(h, { id: "invite-role", label: "Role" }, (attrs) =>
-								Select(h).attrs(attrs).value(role).on("change", ({ value }) => Message.PickedRole({ role: value })).children(
-									h.option.attr("value", "member").children("Member: create and edit"),
-									h.option.attr("value", "admin").children("Admin: also manage people and billing"),
-									h.option.attr("value", "guest").children("Guest: only what's shared with them"),
-								)),
-						]),
-						DialogFooter(h, [
-							Button(h, { emphasis: "outline" }).on("click", Message.ClickedCancel()).children("Cancel"),
-							Button(h, { tone: "primary", type: "submit" }).children("Send invitation"),
-						]),
+				title: "Invite to Acme Studio",
+				description: "They'll get an email with a link to join.",
+				// Enter in a field or the submit button sends this; the form skips the browser's checks
+				onSubmit: Message.Submitted(),
+				children: DialogBody(h, [
+					h.div.attrs(sx(styles.form)).children(
+						FormField(h, { id: "invite-email", label: "Email", ...(error === undefined ? {} : { error }) }, (attrs) =>
+							Input(h, { invalid: error !== undefined })
+								.ref(EmailInput)
+								.attrs({ ...attrs, type: "email", autocomplete: "off", placeholder: "sam@example.com" })
+								.value(email)
+								.on("input", ({ value }) => Message.ChangedEmail({ email: value }))),
+						FormField(h, { id: "invite-role", label: "Role" }, (attrs) =>
+							Select(h).attrs(attrs).value(role).on("change", ({ value }) => Message.PickedRole({ role: value })).children(
+								h.option.attr("value", "member").children("Member: create and edit"),
+								h.option.attr("value", "admin").children("Admin: also manage people and billing"),
+								h.option.attr("value", "guest").children("Guest: only what's shared with them"),
+							)),
 					),
+				]),
+				footer: [
+					Button(h, { emphasis: "outline" }).on("click", Message.ClickedCancel()).children("Cancel"),
+					Button(h, { tone: "primary", type: "submit" }).children("Send invitation"),
 				],
 			}),
 		)

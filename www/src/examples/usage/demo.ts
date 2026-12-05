@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { UsageMeter } from "../../../../src/kit/Usage.ts"
+import { UsageMeter } from "../../../../src/Usage.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 

@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
-import { ancestorsOf, movePage, PageSection, PageTree } from "../../../kit/PageTree.ts"
-import { Skeleton } from "../../../kit/States.ts"
+import { ancestorsOf, movePage, PageSection, PageTree } from "../../../PageTree.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { PageMove, pageLink, PagesTag, TrashTag, TreeTag } from "../domain/Doc.ts"
@@ -156,7 +156,7 @@ export const PagesSidebarNoDeps = Html.component({
 		RequestedCopyPageLink: ($, { page }) => $.run(CopyPageLink.make({ text: pageLink(page) })),
 	},
 	view: (h) => AsyncResult.match(h.queries.workspace, {
-		onInitial: () => h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading pages", shape: "rows", count: 7 })),
+		onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading pages", shape: "rows", count: 7 })),
 		onFailure: () => h.p.children("Couldn’t load the pages."),
 		onSuccess: ({ value: { pages, favorites } }) => PageTree(h, {
 			props: { label: "Pages", agentId: "doc-workspace-pages", pages, favorites, current: h.props.current, sectionLabels: { workspace: "Teamspaces" } },
@@ -169,7 +169,7 @@ export const PagesSidebarNoDeps = Html.component({
 				RequestedDuplicate: ({ page }) => PagesSidebarMessage.RequestedDuplicatePage({ page }),
 				RequestedDelete: ({ page }) => PagesSidebarMessage.RequestedTrashPage({ page }),
 				RequestedCopyLink: ({ page }) => PagesSidebarMessage.RequestedCopyPageLink({ page }),
-				Expanded: () => undefined,
+				RequestedExpand: () => undefined,
 			},
 		}),
 	}),

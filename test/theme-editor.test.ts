@@ -77,8 +77,8 @@ describe("theme editor", () => {
 		// the compiler does check: a value it can't read statically fails
 		expect(() => compile(`import * as stylex from "@stylexjs/stylex"\nimport { color } from "./tokens.stylex.ts"\nconst x = globalThis.v\nexport const t = stylex.createTheme(color, { accent: x })\n`)).toThrow()
 		const sharp = styleXFile(presets.find((p) => p.id === "sharp")!.spec, deriveTokens(presets.find((p) => p.id === "sharp")!.spec), "")
-		expect(sharp).toContain("export const themeRadius = stylex.createTheme(radius, {")
-		expect(sharp).toContain('\tmd: "0px",')
+		expect(sharp).toContain("export const themeCorner = stylex.createTheme(corner, {")
+		expect(sharp).toContain('\tcontrol: "0px",')
 		expect(sharp).toContain("export const theme = [themeColor, ")
 		const neutral = styleXFile(defaultSpec, deriveTokens(defaultSpec), "")
 		expect(neutral).toContain("export const theme = [] as const")
@@ -139,7 +139,7 @@ describe("theme editor: design languages", () => {
 			const tokens = deriveTokens(spec)
 			const shipped = roleValues(id === "default" ? "default" : id)
 			expect(tokens.color).toEqual(id === "default" ? semantic.color : themes[id].color)
-			for (const group of ["surface", "signal", "typography", "weight", "stroke", "corner", "elevation", "density", "icon", "tempo"] as const) {
+			for (const group of ["signal", "typography", "weight", "stroke", "corner", "elevation", "density", "icon", "motion"] as const) {
 				expect(tokens[group], `${id}.${group}`).toEqual(shipped[group])
 			}
 			const failing = contrastReport(tokens).filter((r) => !r.pass).map((r) => `${r.check.label} (${r.mode}) ${r.ratio.toFixed(2)}`)
@@ -155,20 +155,20 @@ describe("theme editor: design languages", () => {
 		expect(tokens.corner.card).toBe("16px")
 		expect(tokens.corner.modal).toBe("24px")
 		expect(tokens.density).toMatchObject({ row: "44px", control: "38px" })
-		expect(tokens.tempo).toMatchObject({ curve: "cubic-bezier(0.3, 1.3, 0.5, 1)", menu: "75ms", modal: "125ms" })
+		expect(tokens.motion).toMatchObject({ easeOut: "cubic-bezier(0.3, 1.3, 0.5, 1)", menu: "75ms", modal: "125ms" })
 		expect(tokens.elevation.menu.light).toMatch(/^0 0 0 2px rgb\(\d+ \d+ \d+ \/ 1\), 4px 4px 0 2px/u)
 		expect(tokens.typography.pageTitle.family).toBe("serif")
 		expect(tokens.typography.body.family).toBe("sans")
 		expect(tokens.stroke).toEqual({ hairline: "2px", control: "2px" })
-		// a new accent carries into the surface role; the language's own stays until then
-		expect(deriveTokens({ ...midnight, accent: "#0f766e", overrides: midnight.overrides.filter((o) => o.token !== "accent") }).surface.accent.light).toBe("#0f766e")
+		// a new accent replaces the language's own
+		expect(deriveTokens({ ...midnight, accent: "#0f766e", overrides: midnight.overrides.filter((o) => o.token !== "accent") }).color.accent.light).toBe("#0f766e")
 	})
 
 	it("exports a language's roles as CSS variables, and its StyleX file compiles", () => {
 		const spec = languagePresets.find((p) => p.id === "sunburst")!.spec
 		const tokens = deriveTokens(spec)
 		const css = cssVariables(themeValuesOf(tokens, spec, "Sunburst"))
-		expect(css).toContain("--surface-accent: light-dark(#ffd21f, #ffd21f);")
+		expect(css).toContain("--signal-accent: light-dark(#ffd21f, #ffd21f);")
 		expect(css).toContain("--type-page-title-size: 26px;")
 		expect(css).toContain("--elevation-card: 0 0 0 2px light-dark(rgb(20 20 20 / 1), rgb(245 236 208 / 1))")
 		const file = styleXFile(spec, tokens, "")

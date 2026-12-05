@@ -14,14 +14,6 @@ const isPair = (v: string | Pair): v is Pair => typeof v !== "string"
 const css = (v: string | Pair) => (isPair(v) ? `light-dark(${v.light}, ${v.dark})` : v)
 const lit = (s: string) => JSON.stringify(s)
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
-const kebab = (s: string) => s.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)
-
-/**
- * A token's stable custom property: `--uic-surface-canvas`. StyleX names its own variables with a
- * hash of the file's path and package name, which differ from app to app, so CSS outside StyleX
- * (the Tailwind theme) reads these instead. Every theme sets them beside its StyleX variables.
- */
-const publicName = (group: string, key: string) => `--uic-${kebab(group)}-${kebab(key)}`
 
 // A shadow is one or more comma-separated layers, each `x y blur [spread] rgb(r g b / a)`. A light and
 // dark pair must share every layer's geometry: light-dark() can switch colors but not lengths.
@@ -55,11 +47,21 @@ const shadowCss = (pair: Pair) => {
 }
 
 /** Groups whose paired values are shadows rather than colors. */
-const shadowGroups = new Set(["shadow", "elevation"])
+const shadowGroups = new Set(["elevation"])
 const valueCss = (group: string, v: string | Pair) => (shadowGroups.has(group) && isPair(v) ? shadowCss(v) : css(v))
 
-/** A variable's value as StyleX source: a touch role grows to the touch target on a coarse pointer. */
+// fades keep their timing for reduced motion; travel and growth drop out
+const motionValue = (k: string, v: string) => {
+	const reduced: Record<string, string> = reducedMotion
+	return reduced[k] === undefined ? lit(v) : `{ default: ${lit(v)}, "@media (prefers-reduced-motion: reduce)": ${lit(reduced[k])} }`
+}
+
+/**
+ * A variable's value as StyleX source: a touch role grows to the touch target on a coarse pointer, and
+ * motion's travel drops out for reduced motion.
+ */
 const valueSource = (group: string, key: string, v: string | Pair) => {
+	if (group === "motion" && typeof v === "string") return motionValue(key, v)
 	const value = valueCss(group, v)
 	const touch: ReadonlyArray<string> | undefined = (touchRoles as Readonly<Record<string, ReadonlyArray<string>>>)[group]
 	return touch?.includes(key) === true ? `{ default: ${lit(value)}, "@media (pointer: coarse)": ${lit(`max(${value}, ${touchTarget})`)} }` : lit(value)
@@ -97,38 +99,6 @@ const groupVars = (name: string, values: Record<string, string | Pair>) => {
 	return `export const ${name} = stylex.defineVars({\n${body}\n})\n`
 }
 
-// fades keep their timing for reduced motion; travel and growth drop out
-const motionValue = (k: string, v: string) => {
-	const reduced: Record<string, string> = reducedMotion
-	return reduced[k] === undefined ? lit(v) : `{ default: ${lit(v)}, "@media (prefers-reduced-motion: reduce)": ${lit(reduced[k])} }`
-}
-
-const motionVars = () => {
-	const body = Object.entries(semantic.motion)
-		.map(([k, v]) => `\t${k}: ${motionValue(k, v)},`)
-		.join("\n")
-	return `export const motion = stylex.defineVars({\n${body}\n})\n`
-}
-
-/** Every group the StyleX file defines, with its default values. */
-const allGroups: ReadonlyArray<readonly [string, Record<string, string | Pair>]> = [
-	...(["color", "status", "priority", "choice", "font", "space", "radius", "shadow", "motion"] as const).map(
-		(group) => [group, semantic[group] as Record<string, string | Pair>] as const,
-	),
-	...roleGroups.map((group) => [group, roleGroupValues(group, defaults)] as const),
-]
-
-/** A group's entries under their public names, as defineVars or createTheme lines. */
-const publicLines = (group: string, values: Record<string, string | Pair>) =>
-	Object.entries(values).map(([k, v]) =>
-		`\t${lit(publicName(group, k))}: ${group === "motion" && typeof v === "string" ? motionValue(k, v) : lit(valueCss(group, v))},`,
-	)
-
-const publicVars = () =>
-	`// Every token above under a stable name, \`--uic-<group>-<token>\`, for CSS outside StyleX such as
-// the Tailwind theme. StyleX hashes its own variable names from the file's path and package, so they
-// differ from app to app; these don't. Every theme sets them beside its groups.
-export const publicTokens = stylex.defineVars({\n${allGroups.flatMap(([group, values]) => publicLines(group, values)).join("\n")}\n})\n`
 
 const tokensFile =
 	header +
@@ -145,14 +115,10 @@ const tokensFile =
 		groupVars("choice", semantic.choice),
 		groupVars("font", semantic.font),
 		groupVars("space", semantic.space),
-		groupVars("radius", semantic.radius),
-		groupVars("shadow", semantic.shadow),
-		motionVars(),
-		`// Design language roles: surfaces, type, strokes, corners, elevation, density, icons and motion by
-// what they are for. Every theme sets them; components read corner, elevation, stroke, density and icon.
+		`// Design language roles: type, strokes, corners, elevation, density, icons and motion by what they
+// are for. Every theme sets them.
 `,
 		...roleGroups.map((group) => groupVars(group, roleGroupValues(group, defaults))),
-		publicVars(),
 	].join("\n")
 
 writeFileSync(join(root, "src/tokens.stylex.ts"), tokensFile)
@@ -200,7 +166,7 @@ const languageOf = (name: (typeof themeNames)[number] | "default") => {
 	const meta = name === "default"
 		? { label: "Default", summary: "The token set's own neutrals: zinc grays, a near-black accent and Inter.", signature: "command-menu", scheme: "system" }
 		: { label: themes[name].label, summary: themes[name].summary, signature: themes[name].signature, scheme: themes[name].scheme }
-	return { name, ...meta, ...values }
+	return { name, ...meta, color: name === "default" ? semantic.color : themes[name].color, ...values }
 }
 
 writeFileSync(
@@ -235,7 +201,7 @@ export interface ThemeValues {
 	readonly summary: string
 	readonly signature: Signature
 	readonly scheme: "light" | "dark" | "system"
-	readonly surface: { readonly [K in ${Object.keys(roles.surface).map(lit).join(" | ")}]: ColorPair }
+	readonly color: { readonly [K in ${Object.keys(semantic.color).map(lit).join(" | ")}]: ColorPair }
 	readonly signal: { readonly [K in ${Object.keys(roles.signal).map(lit).join(" | ")}]: ColorPair }
 	readonly family: { readonly [K in ${Object.keys(roles.family).map(lit).join(" | ")}]: string }
 	readonly typography: { readonly [K in TypeRoleName]: TypeRoleValue }
@@ -246,7 +212,7 @@ export interface ThemeValues {
 	readonly elevation: { readonly control: ColorPair; readonly card: ColorPair; readonly raised: ColorPair; readonly menu: ColorPair; readonly modal: ColorPair; readonly blur: string; readonly opacity: string }
 	readonly density: { readonly [K in ${Object.keys(roles.density).map(lit).join(" | ")}]: string }
 	readonly icon: { readonly [K in ${Object.keys(roles.icon).map(lit).join(" | ")}]: string }
-	readonly tempo: { readonly [K in ${Object.keys(roles.tempo).map(lit).join(" | ")}]: string }
+	readonly motion: { readonly [K in ${Object.keys(roles.motion).map(lit).join(" | ")}]: string }
 }
 
 export type ThemeName = ${themeNames.map(lit).join(" | ")}
@@ -285,7 +251,7 @@ const themedGroups = [...new Set(Object.values(allThemeGroups).flatMap((groups) 
 const themeFile =
 	header +
 	`import * as stylex from "@stylexjs/stylex"
-import { ${themedGroups.join(", ")}, publicTokens } from "./tokens.stylex.ts"
+import { ${themedGroups.join(", ")} } from "./tokens.stylex.ts"
 
 // Themes: put a theme and a scheme on any element, and everything inside follows. Themes nest
 // (a dark sidebar in a light app): the nearest one wins. Each language exports one theme per group
@@ -306,15 +272,12 @@ export const scheme = stylex.create({
 			const parts = Object.entries(groups).map(([group, entries]) =>
 				`export const ${name}${capital(group)} = stylex.createTheme(${group}, {\n${Object.entries(entries).map(([k, v]) => `\t${k}: ${valueSource(group, k, v)},`).join("\n")}\n})`,
 			)
-			// the same values under their public names, for the groups this language sets and no others
-			const own = Object.entries(groups).flatMap(([group, entries]) => publicLines(group, entries))
-			parts.push(`export const ${name}Public = stylex.createTheme(publicTokens, {\n${own.join("\n")}\n})`)
 			return [
 				`// ${theme.label}: starts ${theme.scheme === "system" ? "in the system scheme" : theme.scheme}`,
 				...parts,
 				`export const ${name}Scheme = scheme.${theme.scheme}`,
 				`/** Every group ${theme.label} sets. */`,
-				`export const ${name} = [${[...Object.keys(groups), "public"].map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
+				`export const ${name} = [${Object.keys(groups).map((group) => `${name}${capital(group)}`).join(", ")}] as const`,
 				"",
 			].join("\n")
 		})
@@ -324,91 +287,13 @@ export const scheme = stylex.create({
 ` +
 	Object.entries(themeAliases)
 		.flatMap(([alias, target]) => [
-			...[...Object.keys(allThemeGroups[target]!), "public"].map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
+			...Object.keys(allThemeGroups[target]!).map((group) => `export const ${alias}${capital(group)} = ${target}${capital(group)}`),
 			`export const ${alias}Scheme = ${target}Scheme`,
 		])
 		.join("\n") +
 	"\n"
 
 writeFileSync(join(root, "src/themes.stylex.ts"), themeFile)
-
-// ---- Tailwind: the roles as theme variables -------------------------------------------------------
-
-/** Each Tailwind theme variable and the public token it reads, a group at a time. */
-const tailwindSections = (): ReadonlyArray<readonly [title: string, entries: ReadonlyArray<readonly [string, string]>]> => {
-	const keys = <G extends object>(group: G) => Object.keys(group).filter((k): k is keyof G & string => k in group)
-	const pub = (group: string, key: string) => `var(${publicName(group, key)})`
-	const prefixed = (group: keyof typeof roles | "status" | "priority" | "choice", values: object) =>
-		keys(values).map((k) => [`--color-${kebab(group)}-${kebab(k)}`, pub(group, k)] as const)
-	const durations = keys(semantic.motion).filter((k) => /^\d/u.test(semantic.motion[k]) && semantic.motion[k].endsWith("ms"))
-	const eases = keys(semantic.motion).filter((k) => k.startsWith("ease"))
-	return [
-		["Colors: bg-panel, text-muted, border-line", keys(semantic.color).map((k) => [`--color-${kebab(k)}`, pub("color", k)] as const)],
-		["Surfaces: bg-surface is the card; bg-surface-canvas, text-surface-ink", [["--color-surface", pub("surface", "card")], ...prefixed("surface", roles.surface)]],
-		["Signals, status, priority and choice colors: bg-signal-success, text-status-done", [
-			...prefixed("signal", roles.signal), ...prefixed("status", semantic.status), ...prefixed("priority", semantic.priority), ...prefixed("choice", semantic.choice),
-		]],
-		["Fonts: font-sans, font-serif, and each type role's family: font-display", [
-			...keys(roles.family).map((k) => [`--font-${k}`, pub("family", k)] as const),
-			...typeRoles.map((r) => [`--font-${kebab(r)}`, pub("typography", `${r}Family`)] as const),
-		]],
-		["Type roles, with their line height, tracking and weight: text-body, text-page-title", typeRoles.flatMap((r) => [
-			[`--text-${kebab(r)}`, pub("typography", `${r}Size`)],
-			[`--text-${kebab(r)}--line-height`, pub("typography", `${r}LineHeight`)],
-			[`--text-${kebab(r)}--letter-spacing`, pub("typography", `${r}Tracking`)],
-			[`--text-${kebab(r)}--font-weight`, pub("typography", `${r}Weight`)],
-		] as const)],
-		["Weights: font-medium", keys(roles.weight).map((k) => [`--font-weight-${k}`, pub("weight", k)] as const)],
-		["Strokes: border-hairline", keys(roles.stroke).map((k) => [`--border-width-${k}`, pub("stroke", k)] as const)],
-		["Corners: rounded-control, rounded-card", keys(roles.corner).map((k) => [`--radius-${k}`, pub("corner", k)] as const)],
-		["Elevation: shadow-card, shadow-menu; backdrop-blur-material, opacity-material", [
-			...keys(roles.elevation).filter((k) => k !== "blur" && k !== "opacity").map((k) => [`--shadow-${k}`, pub("elevation", k)] as const),
-			["--blur-material", pub("elevation", "blur")],
-			["--opacity-material", pub("elevation", "opacity")],
-		]],
-		["Density: h-control, h-row, w-sidebar, max-w-content, size-icon", [
-			...keys(roles.density).map((k) => [`--spacing-${k}`, pub("density", k)] as const),
-			["--container-content", pub("density", "content")],
-			["--container-prose", pub("density", "prose")],
-			["--spacing-icon", pub("icon", "size")],
-		]],
-		["Motion: duration-base, duration-menu, ease-out, ease-tempo", [
-			// the language's tempo wins where the two share a name (drawer)
-			...durations.filter((k) => !(k in roles.tempo)).map((k) => [`--transition-duration-${kebab(k)}`, pub("motion", k)] as const),
-			...keys(roles.tempo).filter((k) => k !== "curve").map((k) => [`--transition-duration-${k}`, pub("tempo", k)] as const),
-			...eases.map((k) => [`--ease-${k === "ease" ? "standard" : kebab(k.slice(4)).slice(1)}`, pub("motion", k)] as const),
-			["--ease-tempo", pub("tempo", "curve")],
-		]],
-	]
-}
-
-const tailwindSectionsList = tailwindSections()
-const tailwindNames = tailwindSectionsList.flatMap(([, entries]) => entries.map(([name]) => name))
-if (new Set(tailwindNames).size !== tailwindNames.length) throw new Error("Two Tailwind theme variables share a name.")
-const publicNames = new Set(allGroups.flatMap(([group, values]) => Object.keys(values).map((k) => publicName(group, k))))
-for (const [, entries] of tailwindSectionsList) {
-	for (const [name, value] of entries) {
-		if (!publicNames.has(value.slice(4, -1))) throw new Error(`${name} reads ${value}, which no token defines.`)
-	}
-}
-
-writeFileSync(
-	join(root, "registry/tailwind-theme.css"),
-	`/* Generated by tokens/generate.ts from tokens/source.ts. Do not edit by hand. */
-
-/* UiContext's tokens as Tailwind theme variables. Import it after tailwindcss:
-
-     @import "tailwindcss";
-     @import "./ui/uicontext/tailwind-theme.css";
-
-   \`inline\` makes each utility read the token itself (bg-surface is background-color:
-   var(--uic-surface-card)), so it follows the nearest theme, scheme and design language, nested ones
-   included, as the components do. */
-@theme inline {
-${tailwindSectionsList.map(([title, entries]) => `\t/* ${title} */\n${entries.map(([name, value]) => `\t${name}: ${value};`).join("\n")}`).join("\n\n")}
-}
-`,
-)
 
 // ---- DTCG JSON ----------------------------------------------------------------------------------------
 
@@ -462,11 +347,8 @@ const token = (group: string, key: string, value: string) => {
 		case "status":
 		case "priority":
 		case "choice":
-		case "surface":
 		case "signal":
 			return { $type: "color", $value: colorValue(value) }
-		case "shadow":
-			return { $type: "shadow", $value: shadowValue(value) }
 		case "elevation":
 			if (key === "opacity") return { $type: "number", $value: Number(value) }
 			if (key === "blur") return { $type: "dimension", $value: dimensionValue(value) }
@@ -475,8 +357,6 @@ const token = (group: string, key: string, value: string) => {
 			return { $type: "fontFamily", $value: familyValue(value) }
 		case "weight":
 			return { $type: "fontWeight", $value: Number(value) }
-		case "tempo":
-			return key === "curve" ? cubicBezier(value) : duration(value)
 		case "motion": {
 			if (key === "press" || key === "pop") return { $type: "number", $value: Number(value) }
 			if (key === "shift") return { $type: "dimension", $value: dimensionValue(value) }

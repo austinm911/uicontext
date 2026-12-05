@@ -8,5 +8,5 @@ const Message = UiSchema.TaggedEnum({ PickedReminder: { value: Schema.NullOr(Sch
 export const Reminder = (h: Html.H<typeof Message.Type>, at: string | null) =>
 	TimePicker(h, {
 		props: { label: "Remind me at", value: at, step: 15 },
-		onEmit: { Picked: ({ value }) => Message.PickedReminder({ value }) },
+		onEmit: { RequestedChange: ({ value }) => Message.PickedReminder({ value }) },
 	})

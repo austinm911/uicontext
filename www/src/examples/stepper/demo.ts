@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { Stepper } from "../../../../src/Stepper.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	card: {
@@ -16,7 +16,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	body: { margin: 0, minBlockSize: "3em", fontSize: font.base, color: color.muted },
@@ -70,7 +70,7 @@ export const ImportWizard = Html.component({
 				current: step,
 				errors,
 				completed: order.slice(0, reached),
-				onSelect: (id) => Message.PickedStep({ id }),
+				onCurrentChange: (id) => Message.PickedStep({ id }),
 			}),
 			h.p.attrs(sx(styles.body)).children(step === "review" && skipped ? "3 rows skipped. 1,281 contacts ready." : bodies[step]),
 			h.div.attrs(sx(styles.actions)).children(

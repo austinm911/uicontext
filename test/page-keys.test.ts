@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { describe, expect, it } from "vitest"
 
-// Single-key shortcuts go through the kit's page keys (src/kit/PageKeys.ts), so none fires while
+// Single-key shortcuts go through the kit's page keys (src/PageKeys.ts), so none fires while
 // someone types into a field, works in a dialog or writes in a composer. This reads every source
 // file and fails on a document or window listener that answers a plain key some other way.
 
@@ -13,7 +13,7 @@ const files = (dir: string): ReadonlyArray<string> =>
 		return statSync(path).isDirectory() ? files(path) : path.endsWith(".ts") ? [path] : []
 	})
 const sources = files(root)
-	.filter((path) => !path.endsWith("kit/PageKeys.ts"))
+	.filter((path) => !path.endsWith("/PageKeys.ts"))
 	.map((path) => ({ path: relative(root, path), text: readFileSync(path, "utf8") }))
 
 /** The text of each call that starts with `opener`, up to its closing parenthesis. */
@@ -51,7 +51,7 @@ const plainKey = /(?:key|\.key)\s*===\s*"[^"\\]"|\["[^"\\]"(?:,\s*"[^"\\]")*\]\.
 describe("page keys", () => {
 	it("nothing registers single-key shortcuts outside the kit's page keys", () => {
 		const offenders = sources.filter((s) => /HtmlSubscription\.(?:shortcuts|keySequences)\(/u.test(s.text)).map((s) => s.path)
-		expect(offenders, "use pageKeys from src/kit/PageKeys.ts").toEqual([])
+		expect(offenders, "use pageKeys from src/PageKeys.ts").toEqual([])
 	})
 
 	it("document keydown handlers answer only modified or named keys", () => {
@@ -71,7 +71,7 @@ describe("page keys", () => {
 				.filter((body) => plainKey.test(body) && !/\b(?:isTypingTarget|takesPageKey)\(/u.test(body))
 				.map(() => s.path),
 		)
-		expect(offenders, "check isTypingTarget or takesPageKey from src/kit/PageKeys.ts").toEqual([])
+		expect(offenders, "check isTypingTarget or takesPageKey from src/PageKeys.ts").toEqual([])
 	})
 
 	it("the check catches a handler that bypasses the guard", () => {

@@ -11,8 +11,7 @@ export const DetailsSheet = (h: Html.H<typeof Message.Type>, open: boolean) =>
 	Sheet(h, {
 		open,
 		title: "Invoice INV-2041",
-		onRequestedOpen: Message.RequestedOpen(),
-		onRequestedClose: Message.RequestedClose(),
+		onOpenChange: (open) => (open ? Message.RequestedOpen() : Message.RequestedClose()),
 		trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Details"),
 		children: [h.p.children("Due on March 3. Sent to accounts@harbor-supply.example.")],
 	})

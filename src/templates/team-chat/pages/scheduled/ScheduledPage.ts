@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
-import { Prose } from "../../../../kit/Prose.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { Prose } from "../../../../Prose.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
@@ -14,6 +15,8 @@ import { fromLocalInput, timeProblem, toLocalInput, whenLabel } from "../../doma
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
+import { formatTime } from "../../../../domain/Time.ts"
+import { RowMenu } from "../../../shared/RowMenu.ts"
 
 // `/scheduled`: the reader's messages waiting to send, soonest first. Each can be edited (its text
 // and time), sent now, or cancelled. A cancel can be undone while the note shows.
@@ -150,21 +153,21 @@ export const ScheduledPageNoDeps = Html.component({
 				Button(h, { size: "sm", emphasis: "outline" }).on("click", ScheduledPageMessage.ClickedUndoCancel()).children("Undo"),
 			),
 			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(Skeleton(h, { label: "Loading scheduled messages", shape: "rows", count: 3 }))
+				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading scheduled messages", shape: "rows", count: 3 }))
 				: all.length === 0
-				? h.div.attrs(sx(styles.empty)).children(Empty(h, { heading: "h2", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." }))
+				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." }))
 				: h.ul.attrs({ "aria-label": "Scheduled messages", ...sx(styles.list) }).children(...all.map((x) => {
 					const c = h.props.conversations.find((c) => c.id === x.conversation)
 					const where = labelOf(c, x.conversation)
 					return h.li.key(x.id).attrs(sx(styles.item)).children(
 						h.div.attrs(sx(styles.meta)).children(
 							h.a.attrs({ href: conversationHref(x.conversation), ...sx(styles.where) }).children(x.parent === null ? where : `Thread in ${where}`),
-							h.span.attrs({ title: new Date(x.at).toLocaleString("en-US"), ...sx(styles.when) }).children(whenLabel(x.at, now)),
+							h.span.attrs({ title: formatTime(x.at, { locale: "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.when) }).children(whenLabel(x.at, now)),
 						),
 						h.div.attrs(sx(styles.actions)).children(
 							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Edit the message to ${where}` }).on("click", ScheduledPageMessage.ClickedEdit({ id: x.id })).children("Edit"),
 							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Send the message to ${where} now` }).on("click", ScheduledPageMessage.ClickedSendNow({ id: x.id })).children("Send now"),
-							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).attrs({ "aria-label": `Cancel the message to ${where}` }).on("click", ScheduledPageMessage.ClickedCancelMessage({ id: x.id })).children("Cancel"),
+							RowMenu(h, { key: `menu-${x.id}`, label: `More for the message to ${where}`, items: [{ value: "cancel", label: "Don’t send", tone: "danger" }], picked: () => ScheduledPageMessage.ClickedCancelMessage({ id: x.id }) }),
 						),
 						h.div.attrs(sx(styles.body)).children(Prose(h, x.body)),
 					)

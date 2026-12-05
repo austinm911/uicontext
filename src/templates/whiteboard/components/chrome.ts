@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex"
-import { color, corner, elevation, font, motion, space } from "../../../tokens.stylex.ts"
+import { color, corner, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 
 // The board's floating chrome: islands that sit over the canvas in its corners, and the square icon
 // buttons inside them. Pressing scales a button down a touch; hover tints only on a mouse.
@@ -12,8 +12,11 @@ export const chrome = stylex.create({
 		padding: space.xxs,
 		borderRadius: corner.card,
 		backgroundColor: color.overlay,
-		// the islands sit lower than menus and dialogs: the chrome stays quiet around the board
-		boxShadow: elevation.card,
+		// the kit's floating panel: a hairline a shade off the surface and a soft drop, not the theme's ink
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: `color-mix(in srgb, ${color.line} 18%, transparent)`,
+		boxShadow: elevation.menu,
 		pointerEvents: "auto",
 	},
 	icon: {
@@ -53,7 +56,10 @@ export const chrome = stylex.create({
 		padding: space.md,
 		borderRadius: corner.card,
 		backgroundColor: color.overlay,
-		boxShadow: elevation.raised,
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: `color-mix(in srgb, ${color.line} 18%, transparent)`,
+		boxShadow: elevation.menu,
 		pointerEvents: "auto",
 		overflowY: "auto",
 		overscrollBehavior: "contain",

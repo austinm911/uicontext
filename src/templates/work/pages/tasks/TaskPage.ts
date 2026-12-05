@@ -5,20 +5,21 @@ import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { BrowserPanel } from "../../../../kit/Browser.ts"
-import { Composer } from "../../../../kit/Composer.ts"
-import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
-import { deliverableDetail, deliverableKind, DeliverableViewer } from "../../../../kit/Deliverable.ts"
-import { ScheduleDraft, ScheduleForm } from "../../../../kit/ScheduledTasks.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { WorkRail, type WorkRailCard } from "../../../../kit/WorkRail.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { BrowserPanel } from "../../../../Browser.ts"
+import { Composer } from "../../../../Composer.ts"
+import { ConversationViewport } from "../../../../ConversationViewport.ts"
+import { deliverableDetail, deliverableKind, DeliverableViewer } from "../../../../Deliverable.ts"
+import { ScheduleDraft, ScheduleForm } from "../../../../ScheduledTasks.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { WorkRail, type WorkRailCard } from "../../../../WorkRail.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
+import { FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { SamplePage } from "../../components/SamplePage.ts"
 import { TaskStateBadge } from "../../components/TaskStateBadge.ts"
@@ -326,12 +327,12 @@ export const TaskPageNoDeps = Html.component({
 		// a file fills the page when expanded, and on a narrow frame
 		const fileFills = viewing && (model.expanded || !model.wide)
 		const showPane = model.wide && model.paneOpen && !fileFills
-		const icon = (name: TemplateIconName) => TemplateIcon(h, name, 18)
-		const headButton = (label: string, name: TemplateIconName, message: TaskPageMessage, on: boolean, dot = false) =>
+		const icon = (name: FrameIconName) => FrameIcon(h, name, 18)
+		const headButton = (label: string, name: FrameIconName, message: TaskPageMessage, on: boolean, dot = false) =>
 			h.button.attrs({ type: "button", "aria-label": label, title: label, "aria-pressed": model.wide ? `${on}` : undefined, ...sx(styles.iconButton, on && styles.on) })
 				.on("click", message).children(icon(name), dot && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }))
 		const rail = (key: string) => detail === undefined
-			? Skeleton(h, { label: "Loading", shape: "rows", count: 3 })
+			? SkeletonList(h, { label: "Loading", shape: "rows", count: 3 })
 			: WorkRail(h, {
 				progress: detail.progress,
 				outputs: detail.deliverables.map((d) => ({
@@ -351,18 +352,18 @@ export const TaskPageNoDeps = Html.component({
 				onToggle: (card: WorkRailCard, open) => TaskPageMessage.ToggledRailCard({ card, open }),
 			})
 		const browser = () => detail === undefined
-			? Skeleton(h, { label: "Loading", shape: "block" })
+			? SkeletonList(h, { label: "Loading", shape: "block" })
 			: h.div.attrs(sx(styles.main, detail.running && styles.driving)).children(
 				detail.running && h.div.attrs({ role: "status", ...sx(styles.drivingBar) }).children(
-					TemplateIcon(h, "globe", 15),
+					FrameIcon(h, "globe", 15),
 					h.span.attrs(sx(styles.drivingText)).children(`${agentName} is using the browser`),
 					h.button.attrs({ type: "button", ...sx(styles.stop) }).on("click", TaskPageMessage.ClickedStop()).children("Take over"),
 				),
 				BrowserPanel(h, {
 					label: `${agentName}'s browser`,
 					tabs: detail.tabs.map(({ id, title, url, mark }) => ({ id, title, url, mark })),
-					active: detail.active ?? undefined,
-					onSelect: (tab) => TaskPageMessage.PickedBrowserTab({ tab }),
+					current: detail.active ?? undefined,
+					onCurrentChange: (tab) => TaskPageMessage.PickedBrowserTab({ tab }),
 					onClose: (tab) => TaskPageMessage.ClosedBrowserTab({ tab }),
 					canBack: false, canForward: false,
 					empty: "Pages the agent opens show here.",
@@ -385,9 +386,9 @@ export const TaskPageNoDeps = Html.component({
 			},
 		})
 		const body = AsyncResult.isFailure(result)
-			? Empty(h, { heading: "h2", title: "This task isn't available", hint: "It may have been deleted." })
+			? EmptyState(h, { heading: "h2", title: "This task isn't available", hint: "It may have been deleted." })
 			: detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the task", shape: "rows", count: 4 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the task", shape: "rows", count: 4 }))
 				: ConversationViewport(h, {
 					key: task.id,
 					props: { label: task.title, latest: detail.entries.findLast((e) => e._tag === "Person")?.id ?? "", ...firstUnread(task.unread, detail.entries) },
@@ -427,8 +428,8 @@ export const TaskPageNoDeps = Html.component({
 						outcome: model.send, busy: working, agentId: `work-composer:${task.id}`, attachments: true,
 					},
 					onEmit: {
-						Sent: ({ text, request }) => TaskPageMessage.SentComposer(request === undefined ? { text } : { text, request }),
-						Attached: () => undefined, RequestedStop: () => TaskPageMessage.ClickedStop(), RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, Drafted: () => undefined,
+						RequestedSend: ({ text, request }) => TaskPageMessage.SentComposer(request === undefined ? { text } : { text, request }),
+						RequestedAttach: () => undefined, RequestedStop: () => TaskPageMessage.ClickedStop(), RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedDraft: () => undefined,
 					},
 				})),
 			),
@@ -441,7 +442,7 @@ export const TaskPageNoDeps = Html.component({
 				open: !model.wide && model.sheetOpen,
 				side: "bottom",
 				title: model.pane === "browser" ? "Browser" : "Progress",
-				onRequestedClose: TaskPageMessage.RequestedCloseSheet(),
+				onOpenChange: () => TaskPageMessage.RequestedCloseSheet(),
 				children: !model.wide && model.sheetOpen
 					? [h.div.attrs(sx(styles.sheetBody, model.pane !== "browser" && styles.sheetRail)).children(model.pane === "browser" ? browser() : rail("sheet"))]
 					: [],
@@ -449,17 +450,17 @@ export const TaskPageNoDeps = Html.component({
 			Dialog(h, {
 				key: "schedule",
 				open: model.scheduling,
-				label: "Make it recurring",
-				onClose: TaskPageMessage.CancelledScheduleForm(),
+				title: "Make it recurring",
+				description: `${agentName} runs it on its own and tells you what it did.`,
+				onOpenChange: () => TaskPageMessage.CancelledScheduleForm(),
 				children: model.scheduling ? [
-					DialogHeader(h, { title: "Make it recurring", description: `${agentName} runs it on its own and tells you what it did.` }),
 					DialogBody(h, [ScheduleForm(h, {
 						key: task.id,
 						props: {
 							initial: { title: task.title, instruction: firstAsk?._tag === "Person" ? firstAsk.text : task.title },
 							saving: model.scheduleSaving, error: model.scheduleError, timeZone, today: h.props.now.slice(0, 10),
 						},
-						onEmit: { Submitted: ({ draft }) => TaskPageMessage.SubmittedScheduleForm({ draft }), Cancelled: () => TaskPageMessage.CancelledScheduleForm() },
+						onEmit: { RequestedSubmit: ({ draft }) => TaskPageMessage.SubmittedScheduleForm({ draft }), RequestedCancel: () => TaskPageMessage.CancelledScheduleForm() },
 					})]),
 				] : [],
 			}),

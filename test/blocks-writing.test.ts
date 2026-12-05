@@ -14,8 +14,8 @@ import {
 	setType,
 	toMarkdown,
 	updateBlock,
-} from "../src/kit/Blocks.ts"
-import { BlocksView } from "../src/kit/EditorBlocks.ts"
+} from "../src/Blocks.ts"
+import { BlocksView } from "../src/EditorBlocks.ts"
 import { serverHtml } from "./kitHarness.ts"
 
 // Writing a long document: the edges found by typing, pasting and linking in a real browser.

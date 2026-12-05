@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { RunSummary } from "../../../../src/kit/RunSummary.ts"
+import { RunSummary } from "../../../../src/RunSummary.ts"
 
 const Message = UiSchema.TaggedEnum({ ToggledRun: { id: Schema.String, open: Schema.Boolean } })
 
@@ -12,5 +12,5 @@ export const Run = (h: Html.H<typeof Message.Type>, open: boolean) =>
 		running: false,
 		receipts: [{ id: "r1", kind: "browser", text: "Opened the pricing page", actions: ["Navigate to URL", "Click"] }],
 		open,
-		onToggle: (isOpen) => Message.ToggledRun({ id: "run-1", open: isOpen }),
+		onOpenChange: (isOpen) => Message.ToggledRun({ id: "run-1", open: isOpen }),
 	})

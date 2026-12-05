@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type SavedView, View, viewOf } from "../../../../src/domain/Record.ts"
-import { filterItems, ViewToolbar } from "../../../../src/kit/Filter.ts"
+import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
 import { dealFields, deals } from "./deals.ts"
 
 // A guest can still filter, sort and switch views for themselves, but can't save, rename or delete
@@ -44,7 +44,7 @@ export const GuestToolbar = Html.component({
 			},
 			onEmit: {
 				RequestedView: ({ view }) => Message.RequestedGuestView({ view }),
-				SelectedView: ({ view }) => Message.SelectedGuestView({ view }),
+				RequestedSelectView: ({ view }) => Message.SelectedGuestView({ view }),
 				RequestedSaveView: () => undefined,
 				RequestedDeleteView: () => undefined,
 				RequestedRenameView: () => undefined,

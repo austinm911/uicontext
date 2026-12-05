@@ -17,6 +17,6 @@ export const FileMenu = (h: Html.H<typeof Message.Type>, menu: ContextMenuState)
 			{ _tag: "Separator" },
 			{ _tag: "Item", value: "trash", label: "Move to trash", tone: "danger" },
 		],
-		onSelect: (event, file) => (event._tag === "Picked" ? Message.Picked({ value: event.value, file }) : undefined),
+		onSelect: (event, file) => (event._tag === "RequestedPick" ? Message.Picked({ value: event.value, file }) : undefined),
 		view: (area) => area(h.div, "report").children("Report.pdf"),
 	})

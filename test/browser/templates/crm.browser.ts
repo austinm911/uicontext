@@ -53,7 +53,7 @@ describe("crm template", () => {
 		const details = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Details"]')
 		await userEvent.type(details, "Budget confirmed for 40 seats.")
 		await userEvent.keyboard(`{${mod}>}{Enter}{/${mod}}`)
-		await until(() => (root.querySelector('section[aria-label^="History of"] li')?.textContent ?? "").includes("Budget confirmed for 40 seats."), "the call is first in the history")
+		await until(() => (root.querySelector('section[aria-label^="History of"] li:not([aria-hidden])')?.textContent ?? "").includes("Budget confirmed for 40 seats."), "the call is first in the history")
 		expect((await find<HTMLTextAreaElement>(root, 'textarea[aria-label="Details"]')).value).toBe("")
 	})
 

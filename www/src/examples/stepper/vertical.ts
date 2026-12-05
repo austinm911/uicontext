@@ -44,7 +44,7 @@ export const SetupChecklist = Html.component({
 				completed: done,
 				orientation: "vertical",
 				label: "Setup",
-				onSelect: (id) => Message.PickedStep({ id }),
+				onCurrentChange: (id) => Message.PickedStep({ id }),
 				content: (s) =>
 					h.div.attrs(sx(styles.content)).children(
 						done.includes(s.id) ? null : Button(h, { size: "sm", tone: "primary" }).on("click", Message.ClickedDone()).children("Mark done"),

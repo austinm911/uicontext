@@ -4,16 +4,16 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
 import type { FieldShortcut } from "../../../src/domain/Record.ts"
-import { List } from "../../../src/kit/List.ts"
-import { Item, Outcome, type Property, Value } from "../../../src/kit/Property.ts"
-import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
+import { List } from "../../../src/List.ts"
+import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
+import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
-// K-LIST as a product backlog: five thousand issues, grouped by status, with every field a team
+// List as a product backlog: five thousand issues, grouped by status, with every field a team
 // triages by. A pretend server answers each edit after a moment and refuses one rule ("Done needs
 // an estimate"), so the optimistic, refused and toasted states all show.
 
@@ -227,7 +227,7 @@ const styles = stylex.create({
 	frame: {
 		height: 460,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -300,7 +300,7 @@ export const ListSection = Html.component({
 							size: "sm",
 							value: model.group,
 							options: groupings,
-							onPick: (group) => ListSectionMessage.PickedGrouping({ group }),
+							onChange: (group) => ListSectionMessage.PickedGrouping({ group }),
 						}),
 					),
 					h.div.attrs(sx(styles.tools)).children(

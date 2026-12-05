@@ -155,7 +155,7 @@ it("settings: the save bar counts changes, a link with changes unsaved asks firs
 	await userEvent.type(name, "Northwind")
 	await until(() => m.root.querySelector("[role=region][aria-label='Unsaved changes']")?.textContent?.includes("Unsaved changes") === true, "the bar rises")
 	await userEvent.click(m.root.querySelector<HTMLAnchorElement>("nav a[href='#/settings/members']")!)
-	await until(() => document.querySelector("[role=alertdialog]") !== null && text(document, "#leave-title") === "Discard unsaved changes?", "leaving asks first")
+	await until(() => document.querySelector("[role=alertdialog]") !== null && document.getElementById(document.querySelector("[role=alertdialog]")?.getAttribute("aria-labelledby") ?? "")?.textContent === "Discard unsaved changes?", "leaving asks first")
 	await userEvent.keyboard("{Escape}")
 	await until(() => m.root.querySelector("#settings-name") !== null && name.value === "Northwind", "Escape keeps editing")
 	await userEvent.click([...m.root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Discard")!)

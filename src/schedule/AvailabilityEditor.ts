@@ -243,7 +243,7 @@ export const AvailabilityEditor = Html.component({
 				model.adding === null
 					? h.div.children(h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm" })) }).on("click", AvailabilityEditorMessage.ClickedAddOverride()).children(Glyph(h, plusPath), "Add an override"))
 					: h.div.attrs({ role: "group", "aria-label": "New override", ...sx(styles.adding) }).children(
-						DatePicker(h, { key: "override-day", props: { label: "Day", value: model.adding.date, today, min: today, id: "availability-override-day", ...(props.locale === undefined ? {} : { locale: props.locale }) }, onEmit: { Picked: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
+						DatePicker(h, { key: "override-day", props: { label: "Day", value: model.adding.date, today, min: today, id: "availability-override-day", ...(props.locale === undefined ? {} : { locale: props.locale }) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
 						Switch(h, { key: "override-off", checked: model.adding.off, label: "Unavailable all day", size: "sm", onToggle: (checked) => AvailabilityEditorMessage.ToggledOverrideOff({ checked }) }),
 						h.div.attrs(sx(styles.row)).children(
 							h.button.attrs({ type: "button", disabled: model.adding.date === null ? "" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", AvailabilityEditorMessage.ClickedSaveOverride()).children(model.adding.off ? "Add day off" : "Add, then set hours"),
@@ -254,7 +254,7 @@ export const AvailabilityEditor = Html.component({
 			h.section.attrs({ "aria-labelledby": "availability-rules", ...sx(styles.section) }).children(
 				h.h3.attrs({ id: "availability-rules", ...sx(styles.heading) }).children(props.hoursOnly === true ? "Time zone" : "Booking rules"),
 				h.div.attrs(sx(styles.grid)).children(
-					TimeZonePicker(h, { key: "zone", props: { label: "Time zone", value: value.timeZone, now: props.now, description: "The zone these hours are in.", ...(props.locale === undefined ? {} : { locale: props.locale }), ...(disabled ? { disabled } : {}) }, onEmit: { Picked: ({ value: v }) => AvailabilityEditorMessage.PickedZone({ value: v }) } }),
+					TimeZonePicker(h, { key: "zone", props: { label: "Time zone", value: value.timeZone, now: props.now, description: "The zone these hours are in.", ...(props.locale === undefined ? {} : { locale: props.locale }), ...(disabled ? { disabled } : {}) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedZone({ value: v }) } }),
 					props.hoursOnly !== true && [
 						numberField("minimumNotice", "Minimum notice", [0, 60, 120, 240, 720, 1440, 2880].map((n) => [String(n), minutes(n)] as const), String(value.minimumNotice), "The soonest a booking can start."),
 						numberField("horizonDays", "Booking window", [["7", "1 week ahead"], ["14", "2 weeks ahead"], ["30", "30 days ahead"], ["60", "60 days ahead"], ["90", "90 days ahead"], ["", "No limit"]], value.horizonDays === undefined ? "" : String(value.horizonDays)),

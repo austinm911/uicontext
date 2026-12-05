@@ -8,7 +8,7 @@ import { fonts, type ThemeSpec } from "./spec.ts"
 // each one whole, because a StyleX theme replaces every variable of its group.
 
 type Group = keyof Tokens
-const groups: ReadonlyArray<Group> = ["color", "status", "priority", "choice", "font", "space", "radius", "shadow", "chart", "series", ...roleGroupNames]
+const groups: ReadonlyArray<Group> = ["color", "status", "priority", "choice", "font", "space", "chart", "series", ...roleGroupNames]
 const chartGroups: ReadonlyArray<Group> = ["chart", "series"]
 
 const lit = (s: string) => JSON.stringify(s)
@@ -21,8 +21,6 @@ const defaults = cssValues({
 	choice: semantic.choice,
 	font: semantic.font,
 	space: semantic.space,
-	radius: semantic.radius,
-	shadow: semantic.shadow,
 	chart: chartDefaults,
 	series: { color: chartDefaults.s1 },
 	...roleValues("default"),
@@ -137,7 +135,7 @@ const pairedShadow = (pair: Pair) => {
 
 /**
  * Every role of a language as plain CSS custom properties, named for what they are
- * (`--surface-canvas`, `--type-page-title-size`), for a stylesheet, a prototype or another framework.
+ * (`--color-panel`, `--type-page-title-size`), for a stylesheet, a prototype or another framework.
  */
 export const cssVariables = (values: ThemeValues, selector = ":root"): string => {
 	const lines: Array<string> = []
@@ -147,7 +145,7 @@ export const cssVariables = (values: ThemeValues, selector = ":root"): string =>
 			lines.push(`\t--${kebab(name)}-${kebab(key)}: ${typeof value === "string" ? value : shadow ? pairedShadow(value) : lightDark(value)};`)
 		}
 	}
-	group("surface", values.surface)
+	group("color", values.color)
 	group("signal", values.signal)
 	group("font", values.family)
 	lines.push("\t/* type */")
@@ -158,7 +156,7 @@ export const cssVariables = (values: ThemeValues, selector = ":root"): string =>
 	group("elevation", values.elevation, true)
 	group("density", values.density)
 	group("icon", values.icon)
-	group("tempo", values.tempo)
+	group("motion", values.motion)
 	const scheme = values.scheme === "system" ? "light dark" : values.scheme
 	// a finger needs a bigger target than a mouse
 	const touch = Object.entries(values.density).filter(([key]) => isTouchRole("density", key))
@@ -176,7 +174,7 @@ export const tokensJson = (values: ThemeValues): string =>
 			name: values.name,
 			label: values.label,
 			scheme: values.scheme,
-			surface: values.surface,
+			color: values.color,
 			signal: values.signal,
 			family: values.family,
 			typography: Object.fromEntries(typeRoles.map((role) => [role, values.typography[role]])),
@@ -186,7 +184,7 @@ export const tokensJson = (values: ThemeValues): string =>
 			elevation: values.elevation,
 			density: values.density,
 			icon: values.icon,
-			tempo: values.tempo,
+			motion: values.motion,
 		},
 		null,
 		"\t",

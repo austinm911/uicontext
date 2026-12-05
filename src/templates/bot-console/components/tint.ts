@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
-import type { PersonaColor } from "../../../kit/Persona.ts"
-import { personaColor } from "../../../kit/persona.stylex.ts"
+import type { PersonaColor } from "../../../Persona.ts"
+import { personaColor } from "../../../persona.stylex.ts"
 import { color } from "../../../tokens.stylex.ts"
 
 // A bot's color, carried from its face into its bubbles and cards: a soft wash of the persona color

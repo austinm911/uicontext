@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "../../../../src/agent/Agent.ts"
 import { Button } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // A support ticket whose controls agents can use too. The contract sits next to the component:
 // what agents read is derived from the Model, and each action is one of the ticket's own Messages,
@@ -59,7 +59,7 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.sm,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 		backgroundColor: color.panel,
 	},

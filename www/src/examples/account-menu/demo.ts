@@ -2,14 +2,14 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { type AccountWorkspace, AccountMenu } from "../../../../src/kit/AccountMenu.ts"
+import { type AccountWorkspace, AccountMenu } from "../../../../src/AccountMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.md, justifyItems: "start" },
 	// the top of a sidebar
-	sidebar: { inlineSize: "min(100%, 260px)", padding: space.sm, borderRadius: radius.lg, backgroundColor: color.app, boxShadow: `inset 0 0 0 1px ${color.line}` },
+	sidebar: { inlineSize: "min(100%, 260px)", padding: space.sm, borderRadius: corner.card, backgroundColor: color.app, boxShadow: `inset 0 0 0 1px ${color.line}` },
 	note: { margin: 0, minBlockSize: "1.4em", fontSize: font.sm, color: color.muted },
 })
 

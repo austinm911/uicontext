@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { CommandMenu } from "../../../../src/kit/CommandMenu.ts"
+import { CommandMenu } from "../../../../src/CommandMenu.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedCommand: { id: Schema.String } })
 
@@ -16,8 +16,8 @@ export const AppCommands = (h: Html.H<typeof Message.Type>) =>
 		},
 		onEmit: {
 			RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-			Searched: () => undefined,
-			Opened: () => undefined,
-			Closed: () => undefined,
+			RequestedSearch: () => undefined,
+			RequestedOpen: () => undefined,
+			RequestedClose: () => undefined,
 		},
 	})

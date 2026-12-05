@@ -2,13 +2,13 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../src/kit/ChannelHeader.ts"
+import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../src/ChannelHeader.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { ben, dana, mira } from "../_shared/chat.ts"
 
 const styles = stylex.create({
-	frame: { inlineSize: "min(100%, 52rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg },
+	frame: { inlineSize: "min(100%, 52rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 })
 
 const Message = UiSchema.TaggedEnum({

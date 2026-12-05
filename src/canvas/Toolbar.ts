@@ -142,7 +142,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 						size: "xs",
 						entries: group.tools.map((t) => ({ _tag: "Item" as const, value: t.tool, label: t.label, ...(t.shortcut !== undefined && { shortcut: t.shortcut }) })),
 					},
-					onEmit: (event) => (event._tag === "Picked" ? options.onPick(event.value as CanvasTool) : undefined),
+					onEmit: (event) => (event._tag === "RequestedPick" ? options.onPick(event.value as CanvasTool) : undefined),
 				})),
 			)
 		}),
@@ -153,7 +153,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 			size: "sm",
 			value: options.mode.value,
 			options: options.mode.options.map((m) => ({ value: m, label: modeNames[m] })),
-			onPick: (value) => options.mode!.onPick(value as CanvasMode),
+			onChange: (value) => options.mode!.onPick(value as CanvasMode),
 		})),
 		options.end !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
 		options.end,

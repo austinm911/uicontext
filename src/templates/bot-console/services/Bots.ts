@@ -1,6 +1,6 @@
 import { Context, Duration, Effect, Fiber, Layer, Stream, SubscriptionRef } from "effect"
-import type { ApprovalField } from "../../../kit/Approval.ts"
-import type { Schedule } from "../../../kit/ScheduledTasks.ts"
+import type { ApprovalField } from "../../../Approval.ts"
+import type { Schedule } from "../../../ScheduledTasks.ts"
 import {
 	type Bot, type BotDraft, BotNotFound, BotRefused, type Entry, type Group, type GroupSession, type MemoryEntry, parseSchedule, type Report, type Routine,
 	routineName, type Screen, type Session, type Skill, slugOf,
@@ -9,6 +9,7 @@ import { jobs, researchReport, runNow, seed, type State } from "./seed.ts"
 import { bestFit, groupLine, reportFor, wrapLine } from "./voices.ts"
 import { roundTrip, SampleLatency } from "../../shared/sample.ts"
 import { sampleClock } from "../../shared/clock.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // Every read and write Bots makes goes through this service. Queries and Commands capture it; no
 // page names it. To run real bots, implement `Bots` over your agent runtime (HTTP, a socket, a queue)
@@ -647,7 +648,7 @@ export class Bots extends Context.Service<Bots, {
 
 /** "every day at 7:00 AM": a schedule inside a sentence. */
 export const routineWords = (schedule: Schedule) => {
-	const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(`2000-01-01T${schedule.time}:00Z`))
+	const time = formatTime(`2000-01-01T${schedule.time}:00Z`, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
 	const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 	switch (schedule.repeat) {
 		case "daily": return `every day at ${time}`

@@ -1,12 +1,12 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ChannelSidebar } from "../../../../src/kit/ChannelSidebar.ts"
+import { ChannelSidebar } from "../../../../src/ChannelSidebar.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { sections } from "../_shared/chat-sidebar.ts"
 
 const styles = stylex.create({
-	frame: { inlineSize: "min(100%, 17rem)", padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.raised },
+	frame: { inlineSize: "min(100%, 17rem)", padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
 })
 
 // Only what's unread, in every section; a muted channel stays out unless it mentions you

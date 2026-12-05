@@ -2,11 +2,11 @@ import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
-import { AgentCreate, AgentCreateEvents, type AgentCreateProps } from "../src/kit/AgentCreate.ts"
-import { splitAddress } from "../src/kit/Browser.ts"
-import { fileKind, formatFileSize } from "../src/kit/FileList.ts"
-import { personaFor, personaShapes } from "../src/kit/Persona.ts"
-import { RoutineEditor, RoutineEditorEvents, type RoutineEditorProps } from "../src/kit/RoutineEditor.ts"
+import { AgentCreate, AgentCreateEvents, type AgentCreateProps } from "../src/AgentCreate.ts"
+import { splitAddress } from "../src/Browser.ts"
+import { fileKind, formatFileSize } from "../src/FileList.ts"
+import { personaFor, personaShapes } from "../src/Persona.ts"
+import { RoutineEditor, RoutineEditorEvents, type RoutineEditorProps } from "../src/RoutineEditor.ts"
 
 // The kit pieces of agent products: the routine editor's draft, the new-agent pane, and the small
 // helpers their views read.
@@ -66,9 +66,9 @@ describe("AgentCreate", () => {
 			s.send({ _tag: "SubmittedForm" })
 			s.send({ _tag: "UpdatedName", value: " Scout " })
 			s.send({ _tag: "PickedColor", color: "teal" })
-			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.Submitted({ name: "Scout", persona: { shape: "circle", color: "teal" } }))
+			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.RequestedSubmit({ name: "Scout", persona: { shape: "circle", color: "teal" } }))
 			s.send({ _tag: "ClickedSuggestion", id: "night" })
-			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.Submitted({
+			s.send({ _tag: "SubmittedForm" }).emitted(AgentCreateEvents.RequestedSubmit({
 				name: "Night Shift", persona: { shape: "hexagon", color: "orange" }, job: "Works overnight and preps your morning digest.",
 			}))
 			s.props({ ...create, outcome: { _tag: "Pending", request: "create" } })

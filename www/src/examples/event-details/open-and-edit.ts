@@ -73,7 +73,7 @@ export const OpenAndEdit = Html.component({
 				key: `editor-${model.editing.key}`,
 				props: { initial: model.editing.event, isNew: model.editing.isNew, open: true, now, locale: "en-US", people: team.map((p) => ({ id: p.id, name: p.name, email: p.email })) },
 				onEmit: {
-					Saved: ({ event: saved }) => Message.SavedEvent({ event: saved }),
+					RequestedSave: ({ event: saved }) => Message.SavedEvent({ event: saved }),
 					RequestedClose: () => Message.ClosedEditor(),
 					RequestedDelete: ({ event: id }) => Message.RequestedDeleteSeries({ event: id }),
 				},

@@ -7,16 +7,16 @@ import { buttonStyle } from "../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { type Item, Value, View, viewOf } from "../../../domain/Record.ts"
 import { Input } from "../../../FormControls.ts"
-import { Edit } from "../../../kit/Property.ts"
-import { Table } from "../../../kit/Table.ts"
+import { Edit } from "../../../Property.ts"
+import { Table } from "../../../Table.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { companyFields, companyItem, CrmTag, personFields, personItem, RecordKind } from "../domain/Crm.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
-import { companyHref, CrmRoute, personHref } from "../routes.ts"
+import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 
 // The companies or the people, in a grid: search, sort by any column, edit in place, and open one
@@ -94,13 +94,13 @@ export const RecordListNoDeps = Html.component({
 		const noun = kind === "company" ? "Companies" : "People"
 		const view = model.view ?? viewOf({ sort: [{ key: kind === "company" ? "openDeals" : "lastTouch", direction: "desc" }] })
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: noun }],
 				actions: [
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": `Search ${noun.toLowerCase()}`, placeholder: `Search ${noun.toLowerCase()}…` })
 						.value(model.query).on("input", ({ value }) => RecordListMessage.SearchedRecords({ query: value }))),
 					kind === "person" && h.a.attrs({ href: CrmRoute.print(CrmRoute.Import()), "aria-label": "Import contacts", ...sx(...buttonStyle({ size: "sm" })) })
-						.children(TemplateIcon(h, "upload"), h.span.attrs(sx(styles.label)).children("Import")),
+						.children(FrameIcon(h, "upload"), h.span.attrs(sx(styles.label)).children("Import")),
 				],
 			}),
 			h.div.attrs(sx(styles.stage)).children(Table(h, {

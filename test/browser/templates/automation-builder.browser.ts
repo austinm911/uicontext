@@ -58,7 +58,7 @@ describe("workflow builder template", () => {
 		await until(() => text(root).includes("Split by company size"), "the editor loads")
 		await userEvent.click(page.getByRole("button", { name: /^Publish/ }))
 		await until(() => text(root).includes("Finish these steps to publish"), "the dialog lists problems")
-		await userEvent.click(page.getByRole("dialog", { name: "Publish" }).getByRole("button", { name: "Open" }).first())
+		await userEvent.click(page.getByRole("dialog", { name: "Finish these steps to publish" }).getByRole("button", { name: "Open" }).first())
 		await until(() => root.querySelector('section[aria-labelledby="step-reply-title"]') !== null, "the step's setup opens")
 		await userEvent.click(page.getByRole("button", { name: "Reconnect" }))
 		await until(() => !text(root).includes("Reconnect the account"), "the account is fixed")

@@ -2,9 +2,9 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { WorkRail, type WorkRailCard } from "../../../../src/kit/WorkRail.ts"
+import { WorkRail, type WorkRailCard } from "../../../../src/WorkRail.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "Beside a running task",
@@ -15,7 +15,7 @@ export const example = {
 const Card = Schema.Literals(["progress", "outputs", "context"])
 const Message = UiSchema.TaggedEnum({ ToggledCard: { card: Card, open: Schema.Boolean }, OpenedOutput: { id: Schema.String } })
 
-const styles = stylex.create({ frame: { width: "min(100%, 19rem)", padding: space.lg, borderRadius: radius.lg, backgroundColor: color.raised } })
+const styles = stylex.create({ frame: { width: "min(100%, 19rem)", padding: space.lg, borderRadius: corner.card, backgroundColor: color.raised } })
 
 export const RunningTask = Html.component({
 	name: "WorkRailExample",

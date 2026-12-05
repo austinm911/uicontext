@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Locator, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { AppShell, layoutScript, shortcutOf, StatusBar, StatusItem } from "../src/kit/AppShell.ts"
+import { AppShell, layoutScript, shortcutOf, StatusBar, StatusItem } from "../src/AppShell.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // K-SHELL: the frame. Its landmarks and slots on the server, the sidebar's collapse and keyboard
@@ -30,9 +30,9 @@ const Host = Html.component({
 					panelHeader: h.props.ownHeader !== true,
 				},
 				onEmit: {
-					ToggledSidebar: ({ collapsed }) => HostMessage.Heard({ event: `collapsed:${collapsed}` }),
-					ResizedSidebar: ({ width }) => HostMessage.Heard({ event: `sidebar:${width}` }),
-					ResizedPanel: ({ width }) => HostMessage.Heard({ event: `panel:${width}` }),
+					RequestedToggleSidebar: ({ collapsed }) => HostMessage.Heard({ event: `collapsed:${collapsed}` }),
+					RequestedResizeSidebar: ({ width }) => HostMessage.Heard({ event: `sidebar:${width}` }),
+					RequestedResizePanel: ({ width }) => HostMessage.Heard({ event: `panel:${width}` }),
 					RequestedClosePanel: () => HostMessage.Heard({ event: "close-panel" }),
 				},
 				slots: {

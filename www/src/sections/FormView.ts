@@ -6,11 +6,11 @@ import { CopyButton } from "../../../src/CopyButton.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { type FormConfig, type Item, type Property, Value } from "../../../src/domain/Record.ts"
 import { Input } from "../../../src/FormControls.ts"
-import { FormView } from "../../../src/kit/FormView.ts"
+import { FormView } from "../../../src/FormView.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Switch } from "../../../src/Switch.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 
 // Form View: the public "Request a demo" form over a CRM's Leads collection. It asks every kind a
@@ -164,7 +164,7 @@ const styles = stylex.create({
 		gap: space.xl,
 		paddingBlock: { default: 32, "@media (max-width: 600px)": 16 },
 		paddingInline: { default: space.xl, "@media (max-width: 600px)": 0 },
-		borderRadius: radius.xl,
+		borderRadius: corner.modal,
 		backgroundColor: color.app,
 		backgroundImage: `radial-gradient(circle at 1px 1px, color-mix(in srgb, ${color.fg} 7%, transparent) 1px, transparent 0)`,
 		backgroundSize: "20px 20px",
@@ -184,7 +184,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "dashed",
 		borderColor: color.lineStrong,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	shareHead: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
@@ -247,7 +247,7 @@ export const FormViewSection = Html.component({
 								{ value: "submitted", label: "Submitted" },
 								{ value: "closed", label: "Closed" },
 							],
-							onPick: (value) => Message.PickedPreviewState({ value }),
+							onChange: (value) => Message.PickedPreviewState({ value }),
 						}),
 						Switch(h, {
 							size: "sm",

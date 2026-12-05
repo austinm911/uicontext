@@ -2,7 +2,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { CiteChip } from "../../src/kit/Cite.ts"
+import { CiteChip } from "../../src/Cite.ts"
 import { find, mount, until } from "./harness.ts"
 
 // A citation's source card shows on hover and focus, and Escape hides it without moving either.

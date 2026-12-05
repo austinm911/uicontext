@@ -8,7 +8,7 @@ import { ProfileSettings } from "../../../../src/blocks/saas/ProfileSettings.ts"
 import { type Session, SecuritySettings } from "../../../../src/blocks/saas/SecuritySettings.ts"
 import { TeamSettings } from "../../../../src/blocks/saas/TeamSettings.ts"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
-import type { Member } from "../../../../src/kit/Members.ts"
+import type { Member } from "../../../../src/Members.ts"
 import { previewState, Settle, worstCase } from "./sample.ts"
 
 const Settled = { CompletedSettle: (request: string) => ({ _tag: "CompletedSettle" as const, request }) }

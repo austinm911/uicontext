@@ -2,8 +2,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { ConversationViewport } from "../../../../src/kit/ConversationViewport.ts"
-import { Conversation, type ConversationMessage } from "../../../../src/kit/Conversation.ts"
+import { ConversationViewport } from "../../../../src/ConversationViewport.ts"
+import { Conversation, type ConversationMessage } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {

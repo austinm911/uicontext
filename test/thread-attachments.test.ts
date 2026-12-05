@@ -1,7 +1,7 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Conversation, type ConversationMessage } from "../src/kit/Conversation.ts"
+import { Conversation, type ConversationMessage } from "../src/Conversation.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
 // A sent message keeps its line breaks and shows its files; files alone never leave an empty bubble.

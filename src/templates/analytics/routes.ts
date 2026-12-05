@@ -20,3 +20,6 @@ export type AnalyticsRoute = typeof AnalyticsRoute.Type
 export const userHref = (id: string) => AnalyticsRoute.print(AnalyticsRoute.User({ params: { id } }))
 export const eventHref = (name: string) => AnalyticsRoute.print(AnalyticsRoute.Event({ params: { name } }))
 export const settingsHref = (tab: string) => AnalyticsRoute.print(tab === "team" ? AnalyticsRoute.Settings() : AnalyticsRoute.SettingsTab({ params: { tab } }))
+
+/** the sidebar's id: each page's header row draws its button on a phone */
+export const SIDEBAR = "analytics-sidebar"

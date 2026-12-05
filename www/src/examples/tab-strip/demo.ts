@@ -2,12 +2,12 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/kit/TabStrip.ts"
+import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	frame: { inlineSize: "min(100%, 36rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.raised },
+	frame: { inlineSize: "min(100%, 36rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
 	page: { minBlockSize: 120, padding: space.xl, backgroundColor: color.panel, color: color.muted, fontSize: font.sm },
 })
 

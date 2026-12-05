@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { FormField, Select } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
 import { sx } from "../../../../Sx.ts"
@@ -98,7 +98,7 @@ export const AccountOrderPageNoDeps = Html.component({
 	},
 	view: (h, model) => AccountFrame(h, "orders", [AsyncResult.match(h.queries.order, {
 		onInitial: () => SkeletonGroup(h, { label: "Loading the order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xl" }), Skeleton(h, { style: styles.box }))),
-		onFailure: () => Empty(h, { heading: "h2", title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] }),
+		onFailure: () => EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] }),
 		onSuccess: ({ value }) => h.div.attrs(sx(styles.stack)).children(OrderView(h, value, AsyncResult.getOrElse(h.queries.returns, () => []).filter((r) => r.order === value.id), model, h.props.now)),
 	})]),
 })

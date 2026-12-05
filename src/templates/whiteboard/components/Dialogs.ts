@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
 import { CopyButton } from "../../../CopyButton.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { formatKeys } from "../../../Kbd.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
@@ -10,6 +10,7 @@ import { Switch } from "../../../Switch.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
 import type { BoardMember, LinkAccess } from "../domain/Board.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The board's dialogs: Share (the link, who it lets in, and the people here), Export (a preview, its
 // options, and a PNG or SVG file), and the keyboard shortcuts.
@@ -75,10 +76,10 @@ export const ShareDialog = <M>(h: Html.H<M>, options: {
 }) => Dialog(h, {
 	key: "share",
 	open: options.open,
-	onClose: options.onClose,
-	labelledBy: "wb-share-title",
+	onOpenChange: () => options.onClose,
+	title: "Share this board",
+	description: "Everyone with access sees changes as they happen.",
 	children: [
-		DialogHeader(h, { title: "Share this board", titleId: "wb-share-title", description: "Everyone with access sees changes as they happen." }),
 		DialogBody(h, [h.div.key("stack").attrs(sx(styles.stack)).children(
 			h.div.key("link").attrs(sx(styles.field)).children(
 				h.input.attrs({ "aria-label": "Board link", readonly: "readonly", ...sx(styles.link) }).value(options.url),
@@ -89,7 +90,7 @@ export const ShareDialog = <M>(h: Html.H<M>, options: {
 				SegmentedControl(h, {
 					key: "access", label: "People with the link", size: "sm", value: options.access,
 					options: [{ value: "edit", label: "Can edit" }, { value: "view", label: "Can view" }, { value: "off", label: "No access" }],
-					onPick: (value) => options.onAccess(value as LinkAccess),
+					onChange: (value) => options.onAccess(value as LinkAccess),
 				}),
 			),
 			h.form.key("invite").attrs(sx(styles.field)).on("submit", options.onInvite, { preventDefault: true }).children(
@@ -132,17 +133,16 @@ export const ExportDialog = <M>(h: Html.H<M>, options: {
 	readonly onDownload: (format: ExportFormat) => M
 	readonly onClose: M
 }) => {
-	const px = options.size === null ? "" : `${new Intl.NumberFormat("en-US").format(Math.round(options.size.w * options.scale))} × ${new Intl.NumberFormat("en-US").format(Math.round(options.size.h * options.scale))} px`
+	const px = options.size === null ? "" : `${formatNumber(Math.round(options.size.w * options.scale), "en-US")} × ${formatNumber(Math.round(options.size.h * options.scale), "en-US")} px`
 	const toggle = (key: string, label: string, checked: boolean, on: (v: boolean) => M) =>
 		h.label.key(key).attrs(sx(styles.toggle)).children(label, Switch(h, { key, checked, onToggle: on }))
 	return Dialog(h, {
 		key: "export",
 		open: options.open,
-		onClose: options.onClose,
-		labelledBy: "wb-export-title",
+		onOpenChange: () => options.onClose,
+		title: "Export image",
 		size: "lg",
 		children: [
-			DialogHeader(h, { title: "Export image", titleId: "wb-export-title" }),
 			DialogBody(h, [h.div.key("stack").attrs(sx(styles.stack)).children(
 				h.div.key("preview").attrs(sx(styles.preview)).children(options.preview === null
 					? h.p.attrs(sx(styles.hint)).children("Nothing to export yet. Draw something first.")
@@ -153,15 +153,15 @@ export const ExportDialog = <M>(h: Html.H<M>, options: {
 					options.hasSelection && toggle("only", "Only selected", options.selectedOnly, options.onSelectedOnly),
 					h.div.key("scale").attrs(sx(styles.toggle)).children(
 						h.span.children("Scale"),
-						SegmentedControl(h, { key: "scale", label: "Scale", size: "sm", value: String(options.scale), options: [{ value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "3", label: "3×" }], onPick: (v) => options.onScale(Number(v)) }),
+						SegmentedControl(h, { key: "scale", label: "Scale", size: "sm", value: String(options.scale), options: [{ value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "3", label: "3×" }], onChange: (v) => options.onScale(Number(v)) }),
 					),
 					px !== "" && h.p.key("px").attrs(sx(styles.size)).children(`PNG size ${px}`),
 				),
 			)]),
-			DialogFooter(h, [
-				Button(h, { emphasis: "outline" }).disabled(options.preview === null).on("click", options.onDownload("svg")).children("Download SVG"),
-				Button(h, { tone: "primary" }).disabled(options.preview === null).on("click", options.onDownload("png")).children("Download PNG"),
-			]),
+		],
+		footer: [
+			Button(h, { emphasis: "outline" }).disabled(options.preview === null).on("click", options.onDownload("svg")).children("Download SVG"),
+			Button(h, { tone: "primary" }).disabled(options.preview === null).on("click", options.onDownload("png")).children("Download PNG"),
 		],
 	})
 }
@@ -182,10 +182,9 @@ const shortcuts: ReadonlyArray<readonly [string, string] | string> = [
 export const HelpDialog = <M>(h: Html.H<M>, options: { readonly open: boolean; readonly onClose: M }) => Dialog(h, {
 	key: "help",
 	open: options.open,
-	onClose: options.onClose,
-	labelledBy: "wb-help-title",
+	onOpenChange: () => options.onClose,
+	title: "Keyboard shortcuts",
 	children: [
-		DialogHeader(h, { title: "Keyboard shortcuts", titleId: "wb-help-title" }),
 		DialogBody(h, [h.div.key("stack").attrs(sx(styles.stack)).children(
 			h.dl.key("keys").attrs(sx(styles.keys)).children(shortcuts.flatMap((row) => typeof row === "string"
 				? [h.dt.key(row).attrs(sx(styles.keyGroup)).children(row)]

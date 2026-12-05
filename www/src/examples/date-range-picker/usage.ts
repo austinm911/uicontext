@@ -9,5 +9,5 @@ const Message = UiSchema.TaggedEnum({ PickedPeriod: { value: DateRange, compare:
 export const Period = (h: Html.H<typeof Message.Type>, period: DateRange | null, compare: boolean, today: string) =>
 	DateRangePicker(h, {
 		props: { label: "Period", value: period, today, offerCompare: true, compare },
-		onEmit: { Picked: ({ value, compare: against }) => Message.PickedPeriod({ value, compare: against !== null }) },
+		onEmit: { RequestedChange: ({ value, compare: against }) => Message.PickedPeriod({ value, compare: against !== null }) },
 	})

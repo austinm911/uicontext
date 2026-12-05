@@ -3,13 +3,13 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { SiteNav } from "../../../../src/blocks/marketing/Nav.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { brand, navItems, signIn, start } from "./sample.ts"
 
 // The header over an empty page, so its panels and sheet have room to open.
 
 const styles = stylex.create({
-	page: { display: "flex", flexDirection: "column", minBlockSize: 420, backgroundColor: color.panel, overflow: "hidden", borderRadius: radius.lg },
+	page: { display: "flex", flexDirection: "column", minBlockSize: 420, backgroundColor: color.panel, overflow: "hidden", borderRadius: corner.card },
 	below: { flexGrow: 1, minBlockSize: 356, backgroundColor: color.app },
 })
 

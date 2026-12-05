@@ -4,18 +4,19 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import type { Item } from "../../../../domain/Record.ts"
 import { ago } from "../../components/ago.ts"
 import { Input } from "../../../../FormControls.ts"
 import { GlyphView } from "../../../../Glyph.ts"
 import { Kbd } from "../../../../Kbd.ts"
-import { BlocksView } from "../../../../kit/EditorBlocks.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { BlocksView } from "../../../../EditorBlocks.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
@@ -27,7 +28,8 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
-import { pageKeys } from "../../../../kit/PageKeys.ts"
+import { pageKeys } from "../../../../PageKeys.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -254,9 +256,9 @@ export const TriagePageNoDeps = Html.component({
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "enter"), "open"),
 			),
 			!AsyncResult.isSuccess(h.queries.issues)
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading triage", shape: "rows", count: 6 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading triage", shape: "rows", count: 6 }))
 				: queue.length === 0
-					? Empty(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." })
+					? EmptyState(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." })
 					: h.div.attrs(sx(styles.split)).children(
 						h.ul.attrs({ role: "listbox", "aria-label": "Issues to triage", "aria-activedescendant": focus === undefined ? undefined : `triage-${focus.id}`, ...sx(styles.queue) }).children(
 							...queue.map((issue) => {
@@ -274,7 +276,7 @@ export const TriagePageNoDeps = Html.component({
 											team !== undefined && h.span.attrs({ "aria-hidden": "true", class: sx(styles.dot).class, style: `background-color:${team.color}` }),
 											h.span.attrs(sx(styles.sourceName)).children(`${String(issue.values["source"] ?? "Someone")} · ${team?.name ?? ""}`),
 										),
-										h.span.attrs({ title: new Date(created).toLocaleString("en-US"), ...sx(styles.age) }).children(ago(created, now)),
+										h.span.attrs({ title: formatTime(created, { locale: "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.age) }).children(ago(created, now)),
 										// without the side panel, the focused row carries the decisions, for touch
 										on && h.div.attrs({ role: "group", "aria-label": `Triage ${issue.id}`, ...sx(styles.rowActions) }).children(
 											h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", decide(issue.id, { _tag: "Accept" })).children("Accept"),
@@ -309,8 +311,7 @@ export const TriagePageNoDeps = Html.component({
 								: h.p.attrs(sx(styles.quiet)).children("Loading…"),
 						]),
 					),
-			Dialog(h, { open: model.merge !== null, label: "Mark as duplicate", size: "md", onClose: TriagePageMessage.ClosedMerge(), children: [
-				DialogHeader(h, { title: merging === undefined ? "Mark as duplicate" : `${merging.id} duplicates…` }),
+			Dialog(h, { open: model.merge !== null, title: merging === undefined ? "Mark as duplicate" : `${merging.id} duplicates…`, size: "md", onOpenChange: () => TriagePageMessage.ClosedMerge(), children: [
 				DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
 					Input(h).attrs({
 						type: "search", role: "combobox", "aria-expanded": "true", "aria-controls": "merge-targets", autofocus: "", autocomplete: "off",

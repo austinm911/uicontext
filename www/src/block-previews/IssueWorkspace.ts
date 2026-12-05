@@ -2,8 +2,8 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { IssueWorkspace } from "../../../src/blocks/IssueWorkspace.ts"
-import { Edit, Item, TITLE } from "../../../src/kit/Property.ts"
-import type { Property } from "../../../src/kit/Property.ts"
+import { Edit, Item, TITLE } from "../../../src/Property.ts"
+import type { Property } from "../../../src/Property.ts"
 
 const fields: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [

@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { BrowserHost, Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { Outcome } from "./ui/uicontext/components/domain/Outcome.ts"
-import { Composer } from "./ui/uicontext/components/kit/Composer.ts"
+import { Composer } from "./ui/uicontext/components/Composer.ts"
 import "./base.css"
 
 const Message = UiSchema.TaggedEnum({

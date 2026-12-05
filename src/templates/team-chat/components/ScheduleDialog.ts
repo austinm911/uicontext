@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, Textarea } from "../../../FormControls.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
@@ -34,20 +34,20 @@ export const ScheduleDialog = <M>(h: Html.H<M>, options: {
 }) => Dialog(h, {
 	key: options.key,
 	open: options.open,
-	label: options.title,
+	title: options.title,
+	description: options.description,
 	size: "sm",
-	onClose: options.onClose,
+	onOpenChange: () => options.onClose,
 	children: [
-		DialogHeader(h, { title: options.title, description: options.description }),
 		DialogBody(h, [h.form.attrs({ novalidate: "", ...sx(styles.fields) }).on("submit", options.onConfirm).children(
 			options.body !== null && FormField(h, { id: `${options.key}-body`, label: "Message" }, (attrs) =>
 				Textarea(h, { style: styles.body }).attrs({ ...attrs, rows: "3" }).value(options.body ?? "").on("input", ({ value }) => options.onBody(value))),
 			FormField(h, { id: `${options.key}-when`, label: "Send at", ...(options.error === null ? {} : { error: options.error }) }, (attrs) =>
 				Input(h, { invalid: options.error !== null }).attrs({ ...attrs, type: "datetime-local", min: options.min }).value(options.when).on("input", ({ value }) => options.onWhen(value))),
 		)]),
-		DialogFooter(h, [
-			Button(h, { emphasis: "outline" }).on("click", options.onClose).children("Cancel"),
-			Button(h, { tone: "primary" }).on("click", options.onConfirm).children(options.confirm),
-		]),
+	],
+	footer: [
+		Button(h, { emphasis: "outline" }).on("click", options.onClose).children("Cancel"),
+		Button(h, { tone: "primary" }).on("click", options.onConfirm).children(options.confirm),
 	],
 })

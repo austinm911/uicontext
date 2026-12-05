@@ -47,7 +47,7 @@ const ResizableMessage = UiSchema.TaggedEnum({
 
 export const ResizableEvents = UiSchema.TaggedEnum({
 	/** The sizes the person settled on, after a drag, a key or a fold: for an app that keeps them on its server. */
-	Resized: { sizes: Sizes },
+	RequestedResize: { sizes: Sizes },
 })
 
 const minOf = (p: ResizablePanel) => p.min ?? 10
@@ -196,7 +196,7 @@ export const ResizableParts = Html.component({
 			const next = $.evolve({ sizes, last, dragging: done ? -1 : handle })
 			if (!done) return next
 			const saved = $.props.storageKey === undefined ? next : next.run(SaveSizes.make({ key: $.props.storageKey, sizes }))
-			return saved.emit(ResizableEvents.Resized({ sizes }))
+			return saved.emit(ResizableEvents.RequestedResize({ sizes }))
 		},
 		PressedKey: ($, { handle, key: pressed, shift }) => {
 			const key = $.props.direction === "vertical" ? pressed : inlineKey(pressed, $.reads.direction)
@@ -224,7 +224,7 @@ export const ResizableParts = Html.component({
 			const last = sizes.map((s, i) => (s > 0 ? s : $.model.last[i] ?? current[i] ?? 0))
 			const next = $.evolve({ sizes, last })
 			const saved = $.props.storageKey === undefined ? next : next.run(SaveSizes.make({ key: $.props.storageKey, sizes }))
-			return saved.emit(ResizableEvents.Resized({ sizes }))
+			return saved.emit(ResizableEvents.RequestedResize({ sizes }))
 		},
 		DoubleClickedHandle: ($, { handle }) => {
 			const panels = $.props.panels
@@ -233,7 +233,7 @@ export const ResizableParts = Html.component({
 			if (sizes === null) return $.model
 			const next = $.evolve({ sizes })
 			const saved = $.props.storageKey === undefined ? next : next.run(SaveSizes.make({ key: $.props.storageKey, sizes }))
-			return saved.emit(ResizableEvents.Resized({ sizes }))
+			return saved.emit(ResizableEvents.RequestedResize({ sizes }))
 		},
 		RestoredSizes: ($, { sizes }) => ($.model.sizes === null ? $.evolve({ sizes, last: sizes }) : $.model),
 	},
@@ -362,7 +362,7 @@ export const Resizable = <M>(h: Html.H<M>, options: ResizableOptions<M>) => {
 			...(options.direction === undefined ? {} : { direction: options.direction }),
 			...(options.storageKey === undefined ? {} : { storageKey: options.storageKey }),
 		},
-		onEmit: { Resized: ({ sizes }) => (options.onResize === undefined ? undefined : options.onResize(sizes)) },
+		onEmit: { RequestedResize: ({ sizes }) => (options.onResize === undefined ? undefined : options.onResize(sizes)) },
 		view: (resizable) =>
 			resizable.root(h.div).attrs(sx(styles.root, vertical && styles.vertical, options.style)).children(
 				options.panels.flatMap((panel, index) => [

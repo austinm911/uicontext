@@ -1,9 +1,9 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { fromMarkdown } from "../../../../src/kit/Blocks.ts"
-import { BlocksView } from "../../../../src/kit/EditorBlocks.ts"
+import { fromMarkdown } from "../../../../src/Blocks.ts"
+import { BlocksView } from "../../../../src/EditorBlocks.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 // A published page, read-only: the same blocks the editor writes, drawn as plain elements with no
 // editing. Use it for a shared page, a printout, a message preview or a version in history.
@@ -13,7 +13,7 @@ const styles = stylex.create({
 		inlineSize: "min(100%, 40rem)",
 		paddingBlock: space.xl,
 		paddingInline: { default: space.xxl, "@media (max-width: 600px)": space.lg },
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { List } from "../../src/kit/List.ts"
-import type { Item, Property } from "../../src/kit/Property.ts"
-import { Table } from "../../src/kit/Table.ts"
+import { List } from "../../src/List.ts"
+import type { Item, Property } from "../../src/Property.ts"
+import { Table } from "../../src/Table.ts"
 import { find, mount, until } from "./harness.ts"
 
 const items: ReadonlyArray<Item> = [

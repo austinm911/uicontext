@@ -10,7 +10,6 @@ import { WorkflowRoute } from "./routes.ts"
 export const app = createApp({
 	name: "AutomationBuilderRoot",
 	routes: WorkflowRoute,
-	auth: false,
 	agent: { allow, tasks },
 	title: (title) => `${title} · Relay`,
 	page: (h, { route }) => AutomationBuilderApp(h, { key: "app", props: { route } }),

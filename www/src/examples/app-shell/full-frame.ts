@@ -3,17 +3,17 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Avatar } from "../../../../src/Glyph.ts"
-import { AppShell, StatusBar, StatusItem } from "../../../../src/kit/AppShell.ts"
-import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/kit/TabStrip.ts"
-import { WorkspaceRail } from "../../../../src/kit/WorkspaceRail.ts"
+import { AppShell, StatusBar, StatusItem } from "../../../../src/AppShell.ts"
+import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.ts"
+import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	box: { inlineSize: "100%", blockSize: 520, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg },
+	box: { inlineSize: "100%", blockSize: 520, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 	list: { display: "grid", gap: space.xxs, margin: 0, paddingInline: space.md, listStyle: "none" },
 	row: {
-		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 32, paddingInline: space.md, borderWidth: 0, borderRadius: radius.md,
+		display: "flex", alignItems: "center", gap: space.md, inlineSize: "100%", minBlockSize: 32, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.fg, fontFamily: "inherit", fontSize: font.sm, textAlign: "start", cursor: "pointer",
 	},
 	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },

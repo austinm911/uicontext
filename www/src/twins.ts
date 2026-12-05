@@ -8,6 +8,7 @@ import editorSource from "../../verification/registry-consumer/cases/contracts/s
 import tableSource from "../../verification/registry-consumer/cases/contracts/src/workflows.ts?raw"
 import type { ApiEntry, ApiRow } from "../../scripts/api-reference.ts"
 import { blockCategories, blocks } from "../../scripts/blocks.ts"
+import { whenInstead } from "../../scripts/catalog.ts"
 import { starters, templateSource } from "../../scripts/starters.ts"
 import { keysOf } from "../../src/Kbd.ts"
 import { type ThemeName, themeNames, themeValues } from "../../src/themeValues.ts"
@@ -26,7 +27,6 @@ import { installCommandFor } from "./Install.ts"
 import { keyboardOf } from "./keymaps.ts"
 import { accessibility } from "./notes.ts"
 import { absolute, pageAt, repository, siteDescription, siteName, twinPath, twinPaths } from "./pages.ts"
-import { tailwindDescription, tailwindGroups, tailwindHref, tailwindInstall, utilityOf } from "./Tailwind.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
 
 const contractSources: Readonly<Record<ContractSlug, string>> = {
@@ -140,17 +140,6 @@ const qualityTwin = () => {
 	)
 }
 
-const tailwindTwin = () =>
-	doc(
-		header("Tailwind", tailwindDescription, tailwindHref),
-		"## Install",
-		fence(tailwindInstall, "sh"),
-		`Then set up Vite and your stylesheet so Tailwind's utilities sit above the components' styles: ${mdLink("Using Tailwind", "/docs/installation")}.`,
-		"## Theme variables",
-		"Each class reads a token, so it changes with the theme. Colors also work as text-, border- and ring-. Heights also work as w-, p- and size-.",
-		...tailwindGroups.map((group) => [`### ${group.title}`, table(["Class", "Reads"], group.variables.map(({ name, token }) => [code(utilityOf(name), true), code(token, true)]))].join("\n\n")),
-	)
-
 // —— Components ——
 
 const exampleSentence = (item: CatalogItem, example: { readonly title: string; readonly description?: string }, demo: boolean) =>
@@ -187,7 +176,7 @@ const keyboardSection = (slug: string) => {
 	const rows = keyboardOf(slug)
 	if (rows === undefined || rows.length === 0) return null
 	return [
-		"## Keyboard",
+		"### Keys",
 		table(["Keys", "Does"], rows.map((row) => [cell(row.keys.map(keyName).join(", ")), cell(row.does)])),
 		"On a Mac, Control is Command and Alt is Option. Left and Right trade places in right-to-left text.",
 	].join("\n\n")
@@ -219,22 +208,34 @@ const componentTwin = async (item: CatalogItem) => {
 	return doc(
 		header(item.title, item.description, path),
 		category === undefined ? null : `Group: ${category.title}.`,
-		"## Installation",
-		install(item.slug),
-		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],
-		dependencies.length === 0 ? null : `And installs the npm packages ${dependencies.map((dependency) => code(dependency)).join(", ")}.`,
+		whenSection(item),
 		usage === undefined ? null : ["## Usage", fence([usage.imports, usage.snippet].filter((part) => part !== "").join("\n\n"))],
 		examples.length === 0 ? null : ["## Examples", "Each example is a complete file. Its imports point where the CLI installs the source.", ...examples],
 		data.length === 0 ? null : ["### Sample data", "The examples above import these files.", ...data],
 		apiSection(item.slug),
 		contract === undefined ? null : ["## Wiring it to your app", ...contract.guidance.map(words), `A complete app example, from ${code(contract.file)}:`,
 			fence(contractSources[contract.slug].trimEnd(), "ts", `verification/registry-consumer/cases/${contract.fixture}/src/${contract.file}`)],
-		keyboardSection(item.slug),
-		Object.hasOwn(accessibility, item.slug) ? ["## Accessibility", (accessibility[item.slug] ?? []).map((note) => `- ${words(note)}`).join("\n")] : null,
+		keyboardSection(item.slug) === null && !Object.hasOwn(accessibility, item.slug) ? null : [
+			"## Keyboard and accessibility",
+			keyboardSection(item.slug),
+			Object.hasOwn(accessibility, item.slug) ? (accessibility[item.slug] ?? []).map((note) => `- ${words(note)}`).join("\n") : null,
+		].filter((part) => part !== null).flat(),
+		"## Installation",
+		install(item.slug),
+		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],
+		dependencies.length === 0 ? null : `And installs the npm packages ${dependencies.map((dependency) => code(dependency)).join(", ")}.`,
 		["## Source", item.sources.map((file) => `- [${file}](${sourceHref(file)})`).join("\n")],
 		used.length === 0 ? null : ["## Used in", used.map((link) => `- ${link}`).join("\n")],
 		related.length === 0 ? null : ["## Related", related.map((other) => itemLine(other.slug)).join("\n")],
 	)
+}
+
+/** When to use a piece, and the one to use instead. */
+const whenSection = (item: CatalogItem) => {
+	const entry = Object.hasOwn(whenInstead, item.slug) ? whenInstead[item.slug] : undefined
+	const other = entry === undefined ? undefined : componentOf(entry[0])
+	if (entry === undefined || other === undefined) return null
+	return ["## When to use", `${words(item.description)} Use ${mdLink(other.title, `/docs/components/${other.slug}`)} instead when ${entry[1]}.`]
 }
 
 /** A component in a list: its title linking to its twin, its install name, and what it's for. */
@@ -387,7 +388,6 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
 		case "/": return homeTwin()
 		case "/docs/ai-interfaces": return aiInterfacesTwin()
 		case "/quality": return qualityTwin()
-		case tailwindHref: return tailwindTwin()
 		case "/docs/components": return componentsTwin()
 		case "/blocks": return blocksTwin()
 		case "/themes": return themesTwin()
@@ -411,7 +411,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
  * then one per component group, the templates, and one per group of blocks. Each page is in one part.
  */
 const fullParts: ReadonlyArray<{ readonly file: string; readonly title: string; readonly pages: ReadonlySet<string> }> = [
-	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", tailwindHref, "/docs/ai-interfaces", "/docs/agents", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
+	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", "/docs/ai-interfaces", "/docs/agents", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
 	...categories.map(({ id, title, items }) => ({ file: `/llms-full-components-${id}.txt`, title: `Components: ${title}`, pages: new Set(items.map(({ slug }) => `/docs/components/${slug}`)) })),
 	{ file: "/llms-full-apps.txt", title: "App templates", pages: new Set(Object.keys(starters).map((slug) => `/blocks/${slug}`)) },
 	...Object.entries(blockCategories).map(([category, { title }]) => ({
@@ -476,7 +476,6 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 			link("Introduction", "/docs", pageAt("/docs").description),
 			link("Installation", "/docs/installation", pageAt("/docs/installation").description),
 			link("Updating", "/docs/updating", pageAt("/docs/updating").description),
-			link("Tailwind", tailwindHref, pageAt(tailwindHref).description),
 			link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 			link("Use with coding agents", "/docs/agents", pageAt("/docs/agents").description),
 			link("Quality", "/quality", pageAt("/quality").description),

@@ -1,4 +1,4 @@
-import type { Member } from "../../../../src/kit/Members.ts"
+import type { Member } from "../../../../src/Members.ts"
 import { aleksandra, christopher, j, fox, xiuying, bot, longEmail } from "./worst-case.ts"
 
 // Members with the worst realistic names and addresses.

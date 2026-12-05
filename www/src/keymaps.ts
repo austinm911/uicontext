@@ -1,4 +1,4 @@
-import { collectionKeymap, gridKeymap } from "../../src/kit/RecordKeys.ts"
+import { collectionKeymap, gridKeymap } from "../../src/RecordKeys.ts"
 
 // Each component page's Keyboard table: the keys a component answers and what they do. The record
 // views take theirs from the keymaps they show people (RecordKeys.ts), so the page and the in-app
@@ -218,6 +218,24 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["f2"], does: "Rename it; Enter keeps the name and Escape cancels" },
 		{ keys: ["shift+f10"], does: "Open the page’s menu" },
 		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the page among its siblings" },
+	],
+	"sortable-list": [
+		{ keys: ["space", "enter"], does: "On a grip, pick the row up, then drop it" },
+		{ keys: ["arrowup", "arrowdown"], does: "Move the picked-up row" },
+		{ keys: ["home", "end"], does: "Move it to the top or the bottom" },
+		{ keys: ["escape"], does: "Put it back where it was" },
+	],
+	"inline-edit": [
+		{ keys: ["enter", "space"], does: "On the text, start editing with it selected" },
+		{ keys: ["enter"], does: "Save" },
+		{ keys: ["escape"], does: "Put the old text back" },
+		{ keys: ["tab"], does: "Save and move on" },
+	],
+	autocomplete: [
+		{ keys: ["letters"], does: "Type; the suggestions follow" },
+		{ keys: ["arrowdown", "arrowup"], does: "Open the suggestions, and move through them" },
+		{ keys: ["enter"], does: "Fill in the highlighted suggestion" },
+		{ keys: ["escape"], does: "Close the suggestions; again, clear the text" },
 	],
 	nav: [
 		{ keys: ["arrowdown", "arrowup"], does: "Move between links" },

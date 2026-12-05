@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { ToolRules, type ToolRule } from "../../../../src/kit/Rules.ts"
+import { ToolRules, type ToolRule } from "../../../../src/Rules.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedToolMode: { id: Schema.String, mode: Schema.String },

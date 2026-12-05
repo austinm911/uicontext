@@ -1,4 +1,4 @@
-import type { SidebarSection } from "../../../../src/kit/ChannelSidebar.ts"
+import type { SidebarSection } from "../../../../src/ChannelSidebar.ts"
 import { dana, mira } from "./chat.ts"
 
 // The team chat sidebar: starred, a custom section, channels, direct messages and apps.

@@ -5,12 +5,13 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Avatar, type Glyph } from "../../Glyph.ts"
-import { AppShell } from "../../kit/AppShell.ts"
-import { Call, CallLayout } from "../../kit/Call.ts"
-import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../kit/ChannelSidebar.ts"
-import { type CommandItem, CommandMenu } from "../../kit/CommandMenu.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
-import { type RailPlace, RailIconView, WorkspaceRail } from "../../kit/WorkspaceRail.ts"
+import { AppShell } from "../../AppShell.ts"
+import { Call, CallLayout } from "../../Call.ts"
+import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../ChannelSidebar.ts"
+import { type CommandItem, CommandMenu } from "../../CommandMenu.ts"
+import { EmptyState } from "../../States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
+import { type RailPlace, RailIconView, WorkspaceRail } from "../../WorkspaceRail.ts"
 import { Popover } from "../../Popover.ts"
 import { sx } from "../../Sx.ts"
 import { touchArea } from "../../touch.stylex.ts"
@@ -30,6 +31,7 @@ import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { activityHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
+import { formatNumber } from "../../domain/Format.ts"
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -296,7 +298,7 @@ export const TeamChatNoDeps = Html.component({
 			if (c.kind === "public") return { _tag: "Text", text: "#" }
 			if (c.kind === "private") return { _tag: "Text", text: "", icon: "lock" }
 			const other = people.find((p) => p.id !== me.id && c.members.includes(p.id))
-			return { _tag: "Person", id: other?.id ?? c.id, name: other?.name ?? c.name, agent: c.kind === "app", ...(c.kind === "dm" && other !== undefined ? { presence: other.presence } : {}) }
+			return { _tag: "Person", id: other?.id ?? c.id, name: other?.name ?? c.name, agent: c.kind === "app" && other?.kind === "agent", app: c.kind === "app" && other?.kind !== "agent", ...(c.kind === "dm" && other !== undefined ? { presence: other.presence } : {}) }
 		}
 		const wants = (c: Conversation) => {
 			const row = rowsById.get(c.id)
@@ -362,7 +364,7 @@ export const TeamChatNoDeps = Html.component({
 				h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w180, styles.placeIcon) })
 					.children(h.path.attrs({ d: placeIcons[id] })),
 				h.span.attrs(sx(styles.placeLabel)).children(text),
-				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(new Intl.NumberFormat("en-US").format(count)),
+				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(formatNumber(count, "en-US")),
 			)
 		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
 			place("unreads", unreadsHref, "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),
@@ -373,7 +375,7 @@ export const TeamChatNoDeps = Html.component({
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
 			: TeamChatRoute.match(route, {
 				Home: () => h.div.attrs(sx(styles.main)).children(
-					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(workspace === undefined ? Skeleton(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "home-list"))),
+					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(workspace === undefined ? SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "home-list"))),
 					h.div.attrs(sx(styles.notPhone)).children(conversationPage(model.last, null)),
 				),
 				Conversation: (r) => conversationPage(r.params.id, null),
@@ -388,7 +390,7 @@ export const TeamChatNoDeps = Html.component({
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),
 					StatusPanel(h, { key: "you", props: { now, timeZone } }),
 				),
-				NotFound: () => Empty(h, {
+				NotFound: () => EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any conversation.",
 					actions: [h.a.attrs({ href: homeHref }).children("Back to your conversations")],
 				}),
@@ -435,7 +437,7 @@ export const TeamChatNoDeps = Html.component({
 							Popover(h, {
 								id: "team-chat-status",
 								open: model.statusOpen,
-								onToggle: (open) => TeamChatMessage.ToggledStatusPopover({ open }),
+								onOpenChange: (open) => TeamChatMessage.ToggledStatusPopover({ open }),
 								label: "Your status",
 								placement: "right-start",
 								style: styles.statusPopover,
@@ -453,7 +455,7 @@ export const TeamChatNoDeps = Html.component({
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.jumpKeys) }).children("⌘K to jump"),
 						),
 						views("views"),
-						h.div.attrs(sx(styles.list)).children(workspace === undefined ? Skeleton(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "sidebar")),
+						h.div.attrs(sx(styles.list)).children(workspace === undefined ? SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "sidebar")),
 						inCall && model.call.layout === "bar" && h.div.attrs(sx(styles.callDock)).children(callView("bar")),
 					),
 					main: page,
@@ -465,9 +467,9 @@ export const TeamChatNoDeps = Html.component({
 				props: { commands, label: "Jump to", placeholder: "Jump to a conversation or person", agentId: "team-chat-switcher" },
 				onEmit: {
 					RequestedCommand: ({ id }) => TeamChatMessage.RequestedCommandSwitcher({ id }),
-					Searched: ({ query }) => TeamChatMessage.SearchedSwitcher({ query }),
-					Opened: () => undefined,
-					Closed: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
+					RequestedSearch: ({ query }) => TeamChatMessage.SearchedSwitcher({ query }),
+					RequestedOpen: () => undefined,
+					RequestedClose: () => TeamChatMessage.SearchedSwitcher({ query: "" }),
 				},
 			}),
 		)

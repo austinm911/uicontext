@@ -11,5 +11,5 @@ const Message = UiSchema.TaggedEnum({
 export const Starts = (h: Html.H<typeof Message.Type>, start: string | null, zone: string, now: string) =>
 	DateTimePicker(h, {
 		props: { label: "Starts", value: start, timeZone: zone, now, zonePicker: true },
-		onEmit: { Picked: (picked) => Message.PickedStart(picked) },
+		onEmit: { RequestedChange: (picked) => Message.PickedStart(picked) },
 	})

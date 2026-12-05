@@ -8,14 +8,14 @@ import { ApiAccess, ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
 import { Billing } from "../../../../blocks/saas/Billing.ts"
 import { TeamSettings } from "../../../../blocks/saas/TeamSettings.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Skeleton } from "../../../../kit/States.ts"
-import { Tabs } from "../../../../kit/Tabs.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { me, project, SettingsTag } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
-import { AnalyticsRoute } from "../../routes.ts"
+import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
 import { Analytics, AnalyticsLive } from "../../services/Analytics.ts"
 
 // `/settings` and `/settings/:tab`: who's in the workspace, the API keys that send and read data,
@@ -130,7 +130,7 @@ export const SettingsPageNoDeps = Html.component({
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "team"
 		const result = h.queries.workspace
 		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading settings", shape: "rows", count: 5 })
+			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
 			const w = result.value
 			switch (value) {
 				case "team": return TeamSettings(h, {
@@ -188,12 +188,12 @@ export const SettingsPageNoDeps = Html.component({
 			}
 		}
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: project.name, href: AnalyticsRoute.print(AnalyticsRoute.Overview()) }, { label: "Settings" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: project.name, href: AnalyticsRoute.print(AnalyticsRoute.Overview()) }, { label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
 				label: "Settings",
 				value: tab,
 				items: [{ value: "team", label: "Team" }, { value: "keys", label: "API keys" }, { value: "billing", label: "Billing" }],
-				onSelect: (tab) => SettingsPageMessage.SelectedTab({ tab }),
+				onChange: (tab) => SettingsPageMessage.SelectedTab({ tab }),
 				panel,
 			}))),
 		)

@@ -6,28 +6,29 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { Toggle } from "../../../../Toggle.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, Property, type SavedView, Value, View } from "../../../../domain/Record.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
-import { Board } from "../../../../kit/Board.ts"
-import { Calendar } from "../../../../kit/Calendar.ts"
-import { FieldEditor } from "../../../../kit/FieldEditor.ts"
-import { filterItems, ViewToolbar } from "../../../../kit/Filter.ts"
-import { FormView } from "../../../../kit/FormView.ts"
-import { List } from "../../../../kit/List.ts"
-import { Edit } from "../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { Table } from "../../../../kit/Table.ts"
+import { Board } from "../../../../Board.ts"
+import { Calendar } from "../../../../Calendar.ts"
+import { FieldEditor } from "../../../../FieldEditor.ts"
+import { filterItems, ViewToolbar } from "../../../../Filter.ts"
+import { FormView } from "../../../../FormView.ts"
+import { List } from "../../../../List.ts"
+import { Edit } from "../../../../Property.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Table } from "../../../../Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
 import { color, corner, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { FieldsTag, noun, RecordsTag, shortcuts, TableName, ViewsTag } from "../../domain/Base.ts"
 import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { recordRoute, TablesRoute, tableHref, viewRoute } from "../../routes.ts"
+import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../routes.ts"
 import { Base, BaseLive } from "../../services/Base.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
@@ -311,8 +312,8 @@ export const TablePageNoDeps = Html.component({
 		const key = `${table}:${saved?.id ?? "unsaved"}:${view?.layout ?? "none"}`
 		const agentId = `tables:${key}`
 		const recordView = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading ${noun[table][1]}`, shape: "rows", count: 9 }))
-			if (view === undefined) return Empty(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view above." })
+			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${noun[table][1]}`, shape: "rows", count: 9 }))
+			if (view === undefined) return EmptyState(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view above." })
 			switch (view.layout) {
 				case "board":
 					return Board(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,
@@ -345,15 +346,15 @@ export const TablePageNoDeps = Html.component({
 		// the record view keeps one parent element whatever the layout, and whether the assistant is open
 		const framed = view?.layout === "calendar" || view?.layout === "form" ? recordView() : h.div.attrs(sx(styles.stage)).children(recordView())
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: saved?.label ?? "View" }],
 				actions: [
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": `Search ${noun[table][1]}`,
 						placeholder: `Search ${noun[table][1]}…` }).value(query).on("input", ({ value }) => TablePageMessage.SearchedRecords({ query: value }))),
 					Toggle(h, { pressed: h.props.assistantOpen, size: "sm" }).attrs({ "aria-label": "Assistant" }).on("click", TablePageMessage.ClickedAssistant())
-						.children(TemplateIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
+						.children(FrameIcon(h, "chat"), h.span.attrs(sx(styles.label)).children("Assistant")),
 					Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-label": `New ${one}` }).on("click", TablePageMessage.RequestedCreate({}))
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children(`New ${one}`)),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children(`New ${one}`)),
 				],
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
@@ -362,7 +363,7 @@ export const TablePageNoDeps = Html.component({
 					count: { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: "en-US" },
 				onEmit: {
 					RequestedView: ({ view }) => TablePageMessage.RequestedView({ view }),
-					SelectedView: ({ view }) => TablePageMessage.SelectedView({ view }),
+					RequestedSelectView: ({ view }) => TablePageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => TablePageMessage.RequestedSaveView(e),
 					RequestedDeleteView: ({ view }) => TablePageMessage.RequestedDeleteView({ view }),
 					// a rename saves the view under its new name, as it was saved
@@ -384,15 +385,11 @@ export const TablePageNoDeps = Html.component({
 					RequestedClose: () => TablePageMessage.ClosedFieldEditor(),
 				},
 			}),
-			Dialog(h, { open: creating !== null, label: `New ${one}`, size: "sm", onClose: TablePageMessage.ClosedDialog(), children: [
-				h.form.on("submit", TablePageMessage.SubmittedCreate()).children(
-					DialogHeader(h, { title: `New ${one}` }),
-					DialogBody(h, [FormField(h, { id: "new-record-name", label: table === "Companies" ? "Company name" : "Full name" }, (attrs) =>
+			Dialog(h, { open: creating !== null, title: `New ${one}`, onSubmit: TablePageMessage.SubmittedCreate(), size: "sm", onOpenChange: () => TablePageMessage.ClosedDialog(), children: [
+				DialogBody(h, [FormField(h, { id: "new-record-name", label: table === "Companies" ? "Company name" : "Full name" }, (attrs) =>
 						Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(draft).on("input", ({ value }) => TablePageMessage.DraftedTitle({ title: value })))]),
-					DialogFooter(h, [Button(h).attr("type", "button").on("click", TablePageMessage.ClosedDialog()).children("Cancel"),
-						Button(h, { tone: "primary" }).attr("type", "submit").children(`Create ${one}`)]),
-				),
-			] }),
+			], footer: [Button(h).attr("type", "button").on("click", TablePageMessage.ClosedDialog()).children("Cancel"),
+						Button(h, { tone: "primary" }).attr("type", "submit").children(`Create ${one}`)] }),
 		)] }))
 	},
 })

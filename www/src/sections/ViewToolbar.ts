@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { accepted, Outcome, pending } from "../../../src/domain/Outcome.ts"
 import { defaultView, SavedView, View, ViewInput, viewOf, visibleFields } from "../../../src/domain/Record.ts"
-import { FieldEditor, type FieldTarget } from "../../../src/kit/FieldEditor.ts"
-import { filterItems, ViewToolbar } from "../../../src/kit/Filter.ts"
+import { FieldEditor, type FieldTarget } from "../../../src/FieldEditor.ts"
+import { filterItems, ViewToolbar } from "../../../src/Filter.ts"
 import {
 	groupItems,
 	type Item,
@@ -14,9 +14,9 @@ import {
 	readValue,
 	sortItems,
 	ValueView,
-} from "../../../src/kit/Property.ts"
+} from "../../../src/Property.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // View Toolbar over a CRM base of deals, with saved views kept in the section's Model as an app
@@ -218,7 +218,7 @@ const styles = stylex.create({
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		maxHeight: 420,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -277,7 +277,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.sm,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -511,7 +511,7 @@ export const ViewToolbarSection = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => Message.RequestedViewToolbar({ view }),
-						SelectedView: ({ view }) => Message.SelectedViewToolbar({ view }),
+						RequestedSelectView: ({ view }) => Message.SelectedViewToolbar({ view }),
 						RequestedSaveView: (e) => Message.RequestedSaveViewToolbar(e),
 						RequestedDeleteView: ({ view }) => Message.RequestedDeleteViewToolbar({ view }),
 						RequestedRenameView: (e) => Message.RequestedRenameViewToolbar(e),
@@ -535,7 +535,7 @@ export const ViewToolbarSection = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => Message.RequestedViewPlainToolbar({ view }),
-						SelectedView: () => undefined,
+						RequestedSelectView: () => undefined,
 						RequestedSaveView: () => undefined,
 						RequestedDeleteView: () => undefined,
 						RequestedRenameView: () => undefined,

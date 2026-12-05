@@ -35,14 +35,14 @@ export const LockedProperties = Html.component({
 			Picker(h, {
 				key: "status",
 				props: { agentId: "locked-status", name: "Status", options: statuses, selected: "review", empty: statuses[0]!, readOnly: true },
-				onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children("Assignee"),
 			// the issue is archived: nothing to open
 			Picker(h, {
 				key: "assignee",
 				props: { agentId: "locked-assignee", name: "Assignee", options: people, selected: "omar", empty: unassigned, disabled: true },
-				onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 			}),
 		),
 })

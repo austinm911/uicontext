@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { View, viewOf } from "../../../../src/domain/Record.ts"
-import { filterItems, ViewToolbar } from "../../../../src/kit/Filter.ts"
-import { Table } from "../../../../src/kit/Table.ts"
+import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
+import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { dealFields, deals } from "./deals.ts"
 
@@ -62,7 +62,7 @@ export const BigDeals = Html.component({
 				},
 				onEmit: {
 					RequestedView: ({ view }) => Message.RequestedPipelineView({ view }),
-					SelectedView: () => undefined,
+					RequestedSelectView: () => undefined,
 					RequestedSaveView: () => undefined,
 					RequestedDeleteView: () => undefined,
 					RequestedRenameView: () => undefined,

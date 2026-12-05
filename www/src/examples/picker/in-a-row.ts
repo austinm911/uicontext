@@ -4,11 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Picker } from "../../../../src/Picker.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { priorities, statuses } from "./options.ts"
 
 const styles = stylex.create({
-	list: { display: "grid", inlineSize: "min(100%, 30rem)", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg },
+	list: { display: "grid", inlineSize: "min(100%, 30rem)", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 	row: {
 		display: "flex",
 		// a grid item sizes to its nowrap title unless told it may be narrower
@@ -57,13 +57,13 @@ export const IssueRows = Html.component({
 					Picker(h, {
 						key: `priority:${issue.id}`,
 						props: { agentId: `priority:${issue.id}`, name: "Priority", options: priorities, selected: issue.priority, empty: priorities[0]!, compact: true },
-						onEmit: { Picked: ({ value }) => Message.PickedPriority({ id: issue.id, value }) },
+						onEmit: { RequestedChange: ({ value }) => Message.PickedPriority({ id: issue.id, value }) },
 					}),
 					h.span.attrs(sx(styles.id)).children(issue.id),
 					Picker(h, {
 						key: `status:${issue.id}`,
 						props: { agentId: `status:${issue.id}`, name: "Status", options: statuses, selected: issue.status, empty: statuses[0]!, compact: true },
-						onEmit: { Picked: ({ value }) => Message.PickedStatus({ id: issue.id, value }) },
+						onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ id: issue.id, value }) },
 					}),
 					h.span.attrs(sx(styles.title)).children(issue.title),
 				)),

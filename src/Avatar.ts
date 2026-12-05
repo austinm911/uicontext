@@ -286,7 +286,7 @@ export const AvatarGroup = Html.component({
 						open,
 						label,
 						placement: "bottom-start",
-						onToggle: (next) => AvatarGroupMessage.ToggledMore({ open: next }),
+						onOpenChange: (next) => AvatarGroupMessage.ToggledMore({ open: next }),
 						children: [
 							h.p.attrs(sx(groupStyles.heading)).children(named),
 							h.ul.attrs(sx(groupStyles.list)).children(

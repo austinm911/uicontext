@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Decision, Diff } from "../../src/kit/Diff.ts"
+import { Decision, Diff } from "../../src/Diff.ts"
 import { find, mount, until } from "./harness.ts"
 
 // Deciding a change disables the pressed button; focus goes on to the next change, not the page.
@@ -23,10 +23,10 @@ const Host = Html.component({
 		Diff(h, {
 			props: { id: "letters", title: "letters.txt", before, after, perHunk: true, context: 1, decisions: model.decisions },
 			onEmit: {
-				Decided: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
-				DecidedAll: () => undefined,
+				RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
+				RequestedDecideAll: () => undefined,
 				RequestedComment: () => undefined,
-				OpenedComment: () => undefined,
+				RequestedOpenComment: () => undefined,
 			},
 		}),
 })

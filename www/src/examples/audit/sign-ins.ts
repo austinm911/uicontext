@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { AuditLog, type AuditEntry } from "../../../../src/kit/Audit.ts"
+import { AuditLog, type AuditEntry } from "../../../../src/Audit.ts"
 import { ana, ben } from "../_shared/workspace.ts"
 
 // Sign-ins with an action on each live one. Ending a session marks the entry ended.

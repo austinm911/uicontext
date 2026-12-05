@@ -7,6 +7,5 @@ import { templatePieces } from "./www/templates.plugin.ts"
 // the apps build with.
 export default defineConfig({
 	plugins: [stylex.vite({ devMode: "full", useCSSLayers: true }), exampleMeta(), templatePieces()],
-	// the docs read the generated Tailwind theme as text (?raw), which needs CSS left on for it
-	test: { include: ["test/**/*.test.ts"], css: { include: [/tailwind-theme\.css/u] } },
+	test: { include: ["test/**/*.test.ts"] },
 })

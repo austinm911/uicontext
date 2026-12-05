@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { Gallery } from "../../../../src/kit/Gallery.ts"
+import { Gallery } from "../../../../src/Gallery.ts"
 import { accountFields } from "./accounts.ts"
 
 // No records match: the gallery says so and what to try next.

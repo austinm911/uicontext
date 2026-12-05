@@ -25,7 +25,7 @@ export const MaintenanceWindow = Html.component({
 	view: (h, { window, zone }) =>
 		h.div.attrs(sx(styles.frame)).children(DateTimePicker(h, {
 			props: { label: "Maintenance starts", value: window, timeZone: zone, now: "2026-12-02T15:00:00Z", localZone: "America/New_York", locale: "en-US", step: 30 },
-			onEmit: { Picked: ({ value, timeZone }) => Message.PickedWindow({ value, timeZone }) },
+			onEmit: { RequestedChange: ({ value, timeZone }) => Message.PickedWindow({ value, timeZone }) },
 		})),
 })
 

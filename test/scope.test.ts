@@ -10,7 +10,7 @@ import {
 	ScopeSettingMessage,
 	type ScopeSettingProps,
 	ScopeTree,
-} from "../src/kit/Scope.ts"
+} from "../src/Scope.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const org = { id: "org", label: "Organization", value: "mention", href: "/settings" }

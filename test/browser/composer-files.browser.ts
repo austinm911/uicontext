@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Composer } from "../../src/kit/Composer.ts"
+import { Composer } from "../../src/Composer.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The Composer in a real browser: pasted, dropped and picked files reach the app as `File`s and
@@ -44,10 +44,10 @@ const Host = Html.component({
 					],
 				},
 				onEmit: {
-					Sent: ({ text, files, command }) =>
+					RequestedSend: ({ text, files, command }) =>
 						Message.Sent({ text, files: (files ?? []).map((f) => f.name), command: command ?? null }),
-					Attached: ({ added }) => Message.Attached({ added: (added ?? []).map((a) => `${a.file.name}:${a.file.size}`) }),
-					RequestedStop: () => Message.Stopped(), RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined,
+					RequestedAttach: ({ added }) => Message.Attached({ added: (added ?? []).map((a) => `${a.file.name}:${a.file.size}`) }),
+					RequestedStop: () => Message.Stopped(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
 				},
 			}),
 			h.output.attrs({ "data-sent": model.sent.join("\n"), "data-added": model.added.join(","), "data-stops": String(model.stops) }),

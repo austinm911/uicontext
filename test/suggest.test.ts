@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Story, TestHost } from "effect/ui/testing"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { Suggest, SuggestEvents, SuggestMessage, type SuggestProps, SuggestStatus } from "../src/kit/Suggest.ts"
+import { Suggest, SuggestEvents, SuggestMessage, type SuggestProps, SuggestStatus } from "../src/Suggest.ts"
 import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
 const pending: SuggestProps = {
@@ -32,7 +32,7 @@ describe("K-SUGGEST", () => {
 
 	it("reports the first time why is opened, so the app can load the reason", () =>
 		story((s) => {
-			s.send(SuggestMessage.ToggledWhy({ open: true })).emitted(SuggestEvents.OpenedWhy({ id: "s1" }))
+			s.send(SuggestMessage.ToggledWhy({ open: true })).emitted(SuggestEvents.RequestedOpenWhy({ id: "s1" }))
 			s.send(SuggestMessage.ToggledWhy({ open: true }))
 			expect(s.model.whyOpen).toBe(true)
 			s.send(SuggestMessage.ToggledWhy({ open: false }))
@@ -91,7 +91,7 @@ describe("K-SUGGEST", () => {
 					RequestedAccept: () => undefined,
 					RequestedDismiss: () => undefined,
 					RequestedUndo: () => undefined,
-					OpenedWhy: () => undefined,
+					RequestedOpenWhy: () => undefined,
 					RequestedAction: () => undefined,
 				},
 				slots: { detail: h.pre.children("- old\n+ new") },
@@ -125,7 +125,7 @@ const Page = Html.component({
 					RequestedAccept: ({ value }) => PageMessage.AcceptedSuggestion({ value }),
 					RequestedDismiss: () => PageMessage.DismissedSuggestion(),
 					RequestedUndo: () => undefined,
-					OpenedWhy: () => undefined,
+					RequestedOpenWhy: () => undefined,
 					RequestedAction: () => undefined,
 				},
 			}),

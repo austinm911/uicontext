@@ -1,4 +1,4 @@
-import type { ShareCandidate, ShareEntry, ShareProps } from "../../../../src/kit/Share.ts"
+import type { ShareCandidate, ShareEntry, ShareProps } from "../../../../src/Share.ts"
 
 // Who can open the "Checkout retries" spec at Northwind Freight, and who else is in the workspace.
 

@@ -6,7 +6,7 @@ import { Badge } from "../../../../src/Badge.ts"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { Sheet } from "../../../../src/Sheet.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 },
@@ -19,7 +19,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 36,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: font.base,
@@ -52,8 +52,7 @@ export const SheetSides = Html.component({
 				open: open === "bottom",
 				side: "bottom",
 				title: "ENG-142 · Invoices fail for annual plans",
-				onRequestedOpen: Message.RequestedOpen({ which: "bottom" }),
-				onRequestedClose: Message.RequestedClose({ which: "bottom" }),
+				onOpenChange: (open) => (open ? Message.RequestedOpen({ which: "bottom" }) : Message.RequestedClose({ which: "bottom" })),
 				trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Bottom sheet"),
 				children: [
 					h.dl.attrs(sx(styles.props)).children(
@@ -73,8 +72,7 @@ export const SheetSides = Html.component({
 				side: "start",
 				size: "sm",
 				title: "Acme Studio",
-				onRequestedOpen: Message.RequestedOpen({ which: "start" }),
-				onRequestedClose: Message.RequestedClose({ which: "start" }),
+				onOpenChange: (open) => (open ? Message.RequestedOpen({ which: "start" }) : Message.RequestedClose({ which: "start" })),
 				trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Start sheet"),
 				children: [
 					h.nav.attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(

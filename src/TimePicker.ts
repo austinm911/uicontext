@@ -19,7 +19,7 @@ import { iconStroke } from "./IconStroke.ts"
 //
 //   TimePicker(h, {
 //     props: { label: "Start", value: model.start, step: 15 },
-//     onEmit: { Picked: ({ value }) => Msg.PickedStart({ value }) },
+//     onEmit: { RequestedChange: ({ value }) => Msg.PickedStart({ value }) },
 //   })
 
 export { TimeFieldProps, SegmentFieldEvents as TimeFieldEvents } from "./dates/SegmentField.ts"
@@ -173,7 +173,7 @@ type TimePickerMessage = typeof TimePickerMessage.Type
 
 export const TimePickerEvents = UiSchema.TaggedEnum({
 	/** a time was picked or typed, or cleared (null): store it and pass it back as `value` */
-	Picked: { value: Schema.NullOr(IsoTime) },
+	RequestedChange: { value: Schema.NullOr(IsoTime) },
 })
 
 const idOf = (props: TimePickerProps) => props.id ?? `time-${(props.name ?? props.label).toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
@@ -242,7 +242,7 @@ export const TimePicker = Html.component({
 		const locked = p.disabled === true || p.readOnly === true
 		const commit = (value: IsoTime | null) => {
 			const step = $.evolve({ text: null, problem: null })
-			return value === p.value ? step : step.emit(TimePickerEvents.Picked({ value }))
+			return value === p.value ? step : step.emit(TimePickerEvents.RequestedChange({ value }))
 		}
 		// what's typed, read as a time and checked: picked, or kept with a problem to fix
 		const settleText = (text: string | null, open: boolean) => {

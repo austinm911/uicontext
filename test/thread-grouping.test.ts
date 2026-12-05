@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../src/domain/Actor.ts"
-import { channelDays, dayLabel } from "../src/kit/Channel.ts"
-import { toggleReaction } from "../src/kit/Reactions.ts"
-import { thoughtFor } from "../src/kit/Stream.ts"
-import { continuesGroup, groupMessages, type ConversationMessage } from "../src/kit/Conversation.ts"
+import { channelDays, dayLabel } from "../src/Channel.ts"
+import { toggleReaction } from "../src/Reactions.ts"
+import { thoughtFor } from "../src/Stream.ts"
+import { continuesGroup, groupMessages, type ConversationMessage } from "../src/Conversation.ts"
 
 // Grouping: consecutive messages from one actor within five minutes share a header.
 

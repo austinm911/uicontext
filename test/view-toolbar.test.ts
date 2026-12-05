@@ -14,8 +14,8 @@ import {
 	ViewToolbarEvents,
 	ViewToolbarMessage,
 	type ViewToolbarProps,
-} from "../src/kit/Filter.ts"
-import type { Property } from "../src/kit/Property.ts"
+} from "../src/Filter.ts"
+import type { Property } from "../src/Property.ts"
 
 // The View Toolbar: every change asks for the whole next View, saved views and their unsaved
 // changes, field editing, and its agent contract.
@@ -155,7 +155,7 @@ describe("ViewToolbar's saved views", () => {
 		const changed: View = { ...base, layout: "board", groupBy: "stage" }
 		const s = Story.start(ViewToolbar, props({ view: changed }))
 		s.send(ViewToolbarMessage.ClickedView({ view: "all" }))
-		s.emitted(ViewToolbarEvents.SelectedView({ view: "all" }))
+		s.emitted(ViewToolbarEvents.RequestedSelectView({ view: "all" }))
 		s.send(ViewToolbarMessage.ClickedSaveView())
 		s.emitted(ViewToolbarEvents.RequestedSaveView({ view: "open", label: "Open deals", config: viewOf(changed) }))
 		s.send(ViewToolbarMessage.UpdatedViewName({ name: " Pipeline board " })).send(ViewToolbarMessage.SubmittedNewView({}))
@@ -348,7 +348,7 @@ const Page = Html.component({
 				props: props({ view: model.view, active: model.active, count: { shown: 3, total: 12 } }),
 				onEmit: {
 					RequestedView: ({ view }) => PageMessage.RequestedViewPage({ view }),
-					SelectedView: ({ view }) => PageMessage.SelectedViewPage({ view }),
+					RequestedSelectView: ({ view }) => PageMessage.SelectedViewPage({ view }),
 					RequestedSaveView: ({ view }) => PageMessage.SavedViewPage({ view }),
 					RequestedDeleteView: () => undefined,
 					RequestedRenameView: () => undefined,

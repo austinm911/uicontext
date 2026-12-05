@@ -1,6 +1,6 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { RouteNav } from "../../../src/kit/RouteNav.ts"
+import { RouteNav } from "../../../src/RouteNav.ts"
 import { Section } from "../Section.ts"
 
 export const RouteNavSection = Html.component({ name: "RouteNavSection", model: Schema.Struct({}), message: Schema.Never }).make({

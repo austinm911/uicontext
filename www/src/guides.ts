@@ -71,29 +71,21 @@ const tsconfig = `{
 }`
 
 const routes = `import { Route } from "effect/ui"
-import { Schema } from "effect"
 
 export const AppRoute = Route.union({
   Home: Route.make("/"),
-  Claim: Route.make("/claim", { search: { code: Schema.optional(Schema.String) } }),
-  Join: Route.make("/join/:id", {
-    params: { id: Schema.String },
-    search: { code: Schema.optional(Schema.String) },
-  }),
   NotFound: Route.make("/*"),
 })`
 
 const appModule = `import { createApp } from "./ui/uicontext/components/app/createApp.ts"
-import { AppShell } from "./ui/uicontext/components/kit/AppShell.ts"
+import { AppShell } from "./ui/uicontext/components/AppShell.ts"
 import { AppRoute } from "./routes.ts"
 
 export const app = createApp({
   routes: AppRoute,
-  page: (h, { route, me }) =>
+  page: (h, { route }) =>
     AppRoute.match(route, {
-      Home: () => h.h1.children(\`Hello, \${me.name}\`),
-      Claim: () => h.h1.children("Welcome"),
-      Join: () => h.h1.children("Welcome"),
+      Home: () => h.h1.children("Hello"),
       NotFound: () => h.h1.children("Page not found"),
     }),
   shell: (h, { page }) =>
@@ -133,14 +125,69 @@ const newAppTree = `my-app/
       ├─ app-setup/webmcp.ts
       └─ components/
          ├─ app/createApp.ts
-         └─ kit/AppShell.ts`
+         └─ AppShell.ts`
 
-const firstComponent = `import { FormField, Input } from "./ui/uicontext/components/FormControls.ts"
+const helloModel = `import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Schema } from "effect"
 
-Home: () =>
-  FormField(h, { id: "project", label: "Project name" }, (attrs) =>
-    Input(h).attrs({ ...attrs, name: "project", required: "" }),
-  ),`
+const Message = UiSchema.TaggedEnum({ ClickedOpen: {}, ClickedClose: {} })
+
+export const HelloPage = Html.component({
+  name: "HelloPage",
+  model: Schema.Struct({ open: Schema.Boolean }),
+  message: Message,
+}).make({
+  init: () => ({ open: false }),
+  update: {
+    ClickedOpen: ($) => $.evolve({ open: true }),
+    ClickedClose: ($) => $.evolve({ open: false }),
+  },
+  view: (h, { open }) => h.p.children(open ? "Open" : "Closed"),
+})`
+
+const helloView = `import { Button } from "./ui/uicontext/components/Button.ts"
+import { Dialog } from "./ui/uicontext/components/Dialog.ts"
+
+  view: (h, { open }) =>
+    h.div.children(
+      Button(h, { tone: "primary" }).on("click", Message.ClickedOpen()).children("Say hello"),
+      Dialog(h, {
+        open,
+        onOpenChange: () => Message.ClickedClose(),
+        title: "Hello",
+        description: "Your first dialog.",
+        children: [],
+        footer: [Button(h).on("click", Message.ClickedClose()).children("Close")],
+      }),
+    ),`
+
+const helloRoute = `import { HelloPage } from "./HelloPage.ts"
+
+Home: () => HelloPage(h, { key: "home" }),`
+
+const signInRoutes = `export const AppRoute = Route.union({
+  Home: Route.make("/"),
+  // the owner's claim link and invitations open these
+  Claim: Route.make("/claim", { search: { code: Schema.optional(Schema.String) } }),
+  Join: Route.make("/join/:id", {
+    params: { id: Schema.String },
+    search: { code: Schema.optional(Schema.String) },
+  }),
+  NotFound: Route.make("/*"),
+})`
+
+const signInApp = `export const app = createApp({
+  routes: AppRoute,
+  auth: true,
+  page: (h, { route, me }) =>
+    AppRoute.match(route, {
+      Home: () => h.h1.children(\`Hello, \${me.name}\`),
+      Claim: () => h.h1.children("Welcome"),
+      Join: () => h.h1.children("Welcome"),
+      NotFound: () => h.h1.children("Page not found"),
+    }),
+})`
 
 const viteMerge = `import stylex from "@stylexjs/unplugin"
 
@@ -151,7 +198,7 @@ export default defineConfig({
   ],
 })`
 
-const ownRoot = `import { Me, SignOut, authPathsLayer } from "./ui/uicontext/components/kit/Session.ts"
+const ownRoot = `import { Me, SignOut, authPathsLayer } from "./ui/uicontext/components/Session.ts"
 import { AuthGate } from "./ui/uicontext/components/app/AuthGate.ts"
 
 // in your root component
@@ -191,42 +238,6 @@ const workspaceApp = `{
     "@stylexjs/stylex": "catalog:"
   }
 }`
-
-const tailwindVite = `import stylex from "@stylexjs/unplugin"
-import tailwindcss from "@tailwindcss/vite"
-import { defineConfig } from "vite"
-
-export default defineConfig({
-  plugins: [
-    stylex.vite({
-      devMode: "full",
-      // UiContext's styles in one layer, between Tailwind's base and its utilities
-      useCSSLayers: {
-        before: ["theme", "base"],
-        prefix: "uicontext",
-        after: ["components", "utilities"],
-      },
-      lightningcssOptions: { targets: {} },
-    }),
-    tailwindcss(),
-  ],
-})`
-
-const tailwindCss = `@layer theme, base, uicontext, components, utilities;
-
-@import "tailwindcss";
-@import "./base.css" layer(base);
-@import "./ui/uicontext/tailwind-theme.css";`
-
-const tailwindUse = `import { buttonStyle } from "./ui/uicontext/components/Button.ts"
-import { sx } from "./ui/uicontext/components/Sx.ts"
-
-// your classes follow the theme
-h.div.attr("class", "bg-surface text-muted rounded-card shadow-card p-4")
-
-// and beat a component's own styles, with no !important
-const save = sx(...buttonStyle({ tone: "primary" }))
-h.button.attrs({ ...save, class: \`\${save.class} px-6\` }).children("Save")`
 
 const monorepoTree = `acme/
 ├─ package.json            workspaces, catalog and overrides
@@ -275,9 +286,9 @@ export const installation: Guide = {
 				{ command: "npx shadcn@latest add checkfu/uicontext/app-bootstrap checkfu/uicontext/app-shell", label: "Copy the bootstrap command" },
 			] },
 			{ title: "Write the routes, the app and the entry", blocks: [
-				{ words: "`src/routes.ts` lists the pages. `Claim` and `Join` open the owner's claim link and invitations." },
+				{ words: "`src/routes.ts` lists the pages: one Home, and a catch-all for the rest." },
 				{ code: routes, label: "src/routes.ts" },
-				{ words: "`src/app.ts` says what each route shows and what frames it. Sign-in comes first, on `/api/auth/*`. Move it with `auth: { paths: \"/auth\" }`, or pass `auth: false` until your server has those routes." },
+				{ words: "`src/app.ts` says what each route shows and what frames it." },
 				{ code: appModule, label: "src/app.ts" },
 				{ words: "`src/entry.ts` starts it. Replace the template's `main.ts` with it in `index.html`:" },
 				{ code: entry, label: "src/entry.ts" },
@@ -288,11 +299,33 @@ export const installation: Guide = {
 				{ words: "Your app now has these files:" },
 				{ code: newAppTree, label: "the app's files", lang: "text" },
 			] },
-			{ title: "Add your first component", blocks: [
-				{ install: "form-controls" },
-				{ code: firstComponent, label: "the first component" },
-			] },
 		] }] },
+		{ id: "hello-dialog", title: "Your first component: a dialog", blocks: [
+			{ words: "A button that opens a dialog, in four steps. The dialog never opens itself: your Model says whether it's open, and its messages ask to change that." },
+			{ steps: [
+				{ title: "Install Button and Dialog", blocks: [
+					{ command: "npx shadcn@latest add checkfu/uicontext/button checkfu/uicontext/dialog", label: "Copy the Button and Dialog command" },
+				] },
+				{ title: "Keep whether it's open", blocks: [
+					{ words: "`src/HelloPage.ts` holds `open` in its Model, and two messages that set it." },
+					{ code: helloModel, label: "src/HelloPage.ts" },
+				] },
+				{ title: "Draw the button and the dialog", blocks: [
+					{ words: "Replace the view. Escape and a click outside call `onOpenChange`, which sends the same message as the Close button." },
+					{ code: helloView, label: "the view" },
+				] },
+				{ title: "Show it on Home", blocks: [
+					{ code: helloRoute, label: "src/app.ts" },
+					{ words: "Press Say hello: the dialog opens, takes focus, and gives it back to the button when it closes." },
+				] },
+			] },
+		] },
+		{ id: "sign-in", title: "Add sign-in", blocks: [
+			{ words: "Sign-in is off until your server serves the session routes at `/api/auth/*`. Then turn it on: people sign in before the app, and each page gets `me`, who is signed in." },
+			{ code: signInApp, label: "src/app.ts" },
+			{ words: "Move the routes with `auth: { paths: \"/auth\" }`. Add `Claim` and `Join` routes for the owner's claim link and invitations:" },
+			{ code: signInRoutes, label: "src/routes.ts" },
+		] },
 		{ id: "existing-app", title: "Add to an existing app", blocks: [
 			{ words: "Install the setup without `--overwrite`. The CLI skips the files you already have, so merge these by hand:" },
 			{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the setup command for an existing app" },
@@ -313,27 +346,6 @@ export const installation: Guide = {
 				{ title: "Your own root", blocks: [
 					{ words: "Keep your root component and add the gate where the app starts. Your session routes go in `authPathsLayer`, or in `createApp`'s `auth.paths`." },
 					{ code: ownRoot, label: "a root with the auth gate" },
-				] },
-			] },
-		] },
-		{ id: "tailwind", title: "Using Tailwind", blocks: [
-			{ words: "UiContext runs beside Tailwind v4 in one Vite app. Your Tailwind classes follow the active theme and win over a component’s own styles." },
-			{ steps: [
-				{ title: "Add the theme", blocks: [
-					{ words: "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable, such as `bg-surface` and `rounded-control`." },
-					{ command: "npx shadcn@latest add checkfu/uicontext/tailwind-theme", label: "Copy the Tailwind theme command" },
-				] },
-				{ title: "Vite", blocks: [
-					{ words: "Run both plugins. StyleX puts its rules in a `uicontext` layer under Tailwind's utilities, so a utility on a component wins." },
-					{ code: tailwindVite, label: "vite.config.ts" },
-				] },
-				{ title: "Stylesheet", blocks: [
-					{ words: "Import this from your entry in place of `base.css`. The first line fixes the layer order, whichever stylesheet loads first." },
-					{ code: tailwindCss, label: "src/app.css", lang: "css" },
-				] },
-				{ title: "Use it", blocks: [
-					{ code: tailwindUse, label: "Tailwind classes on UiContext" },
-					{ links: [{ href: "/docs/tailwind", label: "Every theme variable" }] },
 				] },
 			] },
 		] },
@@ -373,8 +385,8 @@ const lockExample = `{
     "app-shell": {
       "ref": "4464127",
       "files": {
-        "src/ui/uicontext/components/kit/AppShell.ts": "sha256-…",
-        "src/ui/uicontext/components/kit/appShell.stylex.ts": "sha256-…"
+        "src/ui/uicontext/components/AppShell.ts": "sha256-…",
+        "src/ui/uicontext/components/appShell.stylex.ts": "sha256-…"
       }
     }
   }
@@ -384,7 +396,7 @@ const statusExample = `app-shell @ 4464127
 session @ 4464127
 
 Changed since install (keep these edits when you update):
-  edited  src/ui/uicontext/components/kit/AppShell.ts  (app-shell)`
+  edited  src/ui/uicontext/components/AppShell.ts  (app-shell)`
 
 export const updating: Guide = {
 	path: "/docs/updating",

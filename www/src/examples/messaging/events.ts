@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { ThreadEvent } from "../../../../src/kit/Messaging.ts"
+import { ThreadEvent } from "../../../../src/Messaging.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {

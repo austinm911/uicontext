@@ -4,20 +4,22 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Input, Select } from "../../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Sheet } from "../../../../../Sheet.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
 import { since } from "../../../../shared/clock.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { day, fulfillmentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, countryName, moneyExact } from "../../../domain/Shop.ts"
 import type { Customer, Order } from "../../../domain/Store.ts"
 import { ListCustomers } from "../../../queries/ListCustomers.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
-import { adminOrderHref } from "../../../routes.ts"
+import { adminOrderHref, SIDEBAR } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
+import { formatNumber } from "../../../../../domain/Format.ts"
 
 // `/admin/customers`: everyone who has bought or signed up, with what they've spent and when they
 // last ordered. Search by name, email or city; sort by spend, orders or the newest order. A row opens
@@ -82,7 +84,7 @@ export const CustomersPageNoDeps = Html.component({
 		const theirs = open === undefined ? [] : AsyncResult.getOrElse(h.queries.orders, () => [] as ReadonlyArray<Order>).filter((o) => o.customer === open.id)
 		const loading = !AsyncResult.isSuccess(h.queries.customers)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Customers" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				h.div.attrs(sx(styles.tools)).children(
 					Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search customers", placeholder: "Name, email or city", autocomplete: "off" }).value(model.q).on("input", ({ value }) => CustomersPageMessage.UpdatedSearch({ q: value })),
@@ -90,9 +92,9 @@ export const CustomersPageNoDeps = Html.component({
 						.children(sorts.map(([value, label]) => h.option.key(value).attrs({ value }).children(label))),
 				),
 				loading
-					? Skeleton(h, { label: "Loading customers", shape: "text", count: 10 })
+					? SkeletonList(h, { label: "Loading customers", shape: "text", count: 10 })
 					: rows.length === 0
-						? h.div.attrs(sx(admin.empty)).children(Empty(h, { heading: "h2", title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." }))
+						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." }))
 						: h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Customers", ...sx(admin.table) }).children(
 								h.thead.children(h.tr.children(
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Customer"),
@@ -106,7 +108,7 @@ export const CustomersPageNoDeps = Html.component({
 									h.td.attrs(sx(admin.td)).children(h.button.attrs({ type: "button", "aria-haspopup": "dialog", ...sx(styles.nameButton) }).on("click", CustomersPageMessage.ClickedCustomer({ id: c.id }))
 										.children(h.span.attrs(sx(styles.name)).children(c.name), h.span.attrs(sx(styles.email)).children(c.email))),
 									h.td.attrs(sx(admin.td, styles.hideNarrow)).children(`${c.city}, ${countryName(c.country)}`),
-									h.td.attrs(sx(admin.td, admin.end)).children(c.orders.toLocaleString("en-US")),
+									h.td.attrs(sx(admin.td, admin.end)).children(formatNumber(c.orders, "en-US")),
 									h.td.attrs(sx(admin.td, admin.end, admin.nowrap)).children(moneyExact(c.spent)),
 									h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(c.lastOrder === null ? "—" : since(c.lastOrder, h.props.now)),
 									h.td.attrs(sx(admin.td, styles.hideNarrow)).children(c.marketing ? Pill(h, "Subscribed", "success") : Pill(h, "Not subscribed", "neutral")),
@@ -115,7 +117,7 @@ export const CustomersPageNoDeps = Html.component({
 				!loading && rows.length > 0 && h.p.attrs(sx(admin.muted)).children(count(rows.length, "customer")),
 			)),
 			Sheet(h, {
-				key: "customer", open: open !== undefined, title: open?.name ?? "Customer", ...(open === undefined ? {} : { description: open.email }), onRequestedClose: CustomersPageMessage.RequestedCloseCustomer(),
+				key: "customer", open: open !== undefined, title: open?.name ?? "Customer", ...(open === undefined ? {} : { description: open.email }), onOpenChange: () => CustomersPageMessage.RequestedCloseCustomer(),
 				children: open === undefined ? [] : [h.div.attrs(sx(styles.sheet)).children(
 					h.dl.attrs(sx(styles.facts)).children(
 						Fact(h, "Spent", moneyExact(open.spent)), Fact(h, "Orders", String(open.orders)),

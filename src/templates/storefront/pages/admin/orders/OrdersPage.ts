@@ -4,18 +4,20 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Input } from "../../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Pagination } from "../../../../../Pagination.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { count, moneyExact } from "../../../domain/Shop.ts"
 import type { Order } from "../../../domain/Store.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
-import { adminOrderHref, type OrdersRoute, StoreRoute } from "../../../routes.ts"
+import { adminOrderHref, type OrdersRoute, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
+import { formatNumber } from "../../../../../domain/Format.ts"
 
 // `/admin/orders`: every order, newest first, in tabs by where it stands (unfulfilled first in the
 // sidebar, since that's the day's work). Search finds an order by number, name or email. The tab,
@@ -89,7 +91,7 @@ export const OrdersPageNoDeps = Html.component({
 		const loading = !AsyncResult.isSuccess(h.queries.orders)
 		const tabHref = (id: Status) => StoreRoute.print(StoreRoute.Orders({ search: { page: 1, ...(id === undefined ? {} : { status: id }), ...(q === undefined ? {} : { q }) } }))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Orders" }],
 				actions: Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search orders", placeholder: "Number, name or email", autocomplete: "off" })
 					.value(q ?? "").on("input", ({ value }) => OrdersPageMessage.UpdatedSearch({ q: value })),
@@ -98,12 +100,12 @@ export const OrdersPageNoDeps = Html.component({
 				h.nav.attrs({ "aria-label": "Order status", ...sx(styles.tabs) }).children(tabs.map((t) => {
 					const n = searched.filter((o) => inTab(o, t.id)).length
 					return h.a.key(t.label).attrs({ href: tabHref(t.id), "aria-current": t.id === status ? "page" : undefined, ...sx(styles.tab, t.id === status && styles.tabOn) })
-						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(n.toLocaleString("en-US")))
+						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(formatNumber(n, "en-US")))
 				})),
 				loading
-					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading orders", shape: "text", count: 10 }))
+					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading orders", shape: "text", count: 10 }))
 					: rows.length === 0
-						? h.div.attrs(sx(admin.empty)).children(Empty(h, {
+						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, {
 								heading: "h2",
 								title: q !== undefined && q !== "" ? "No orders match" : status === "unfulfilled" ? "All caught up" : "No orders here",
 								hint: q !== undefined && q !== "" ? "Check the number or the spelling, or search all orders." : status === "unfulfilled" ? "Every order has shipped." : "Orders show here as they come in.",

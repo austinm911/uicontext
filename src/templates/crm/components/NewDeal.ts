@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../Button.ts"
 import { isIsoDate } from "../../../dates/DateMath.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup, Select } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
@@ -17,7 +17,6 @@ import { DatePicker } from "../../../DatePicker.ts"
 // emits `Created`'s answer or `RequestedClose`, so the next one starts empty.
 
 const styles = stylex.create({
-	form: { display: "grid" },
 	body: { display: "grid", gap: space.lg },
 	pair: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(10rem, 1fr))", gap: space.lg },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
@@ -35,7 +34,7 @@ const NewDealMessage = UiSchema.TaggedEnum({
 })
 
 export const NewDealEvents = UiSchema.TaggedEnum({
-	Submitted: { deal: NewDeal },
+	RequestedSubmit: { deal: NewDeal },
 	RequestedClose: {},
 })
 
@@ -108,7 +107,7 @@ export const NewDealDialog = Html.component({
 			const typed = m.company.trim()
 			const existing = $.props.companies.find((c) => c.name.toLowerCase() === typed.toLowerCase())
 			const amount = parseAmount(m.amount)
-			return $.evolve({ tried: true }).emit(NewDealEvents.Submitted({ deal: {
+			return $.evolve({ tried: true }).emit(NewDealEvents.RequestedSubmit({ deal: {
 				name: m.name.trim(),
 				company: existing === undefined ? { _tag: "New", name: typed } : { _tag: "Existing", id: existing.id },
 				stage: m.stage,
@@ -123,13 +122,8 @@ export const NewDealDialog = Html.component({
 		const typed = model.company.trim()
 		const isNew = typed !== "" && !h.props.companies.some((c) => c.name.toLowerCase() === typed.toLowerCase())
 		const error = (text: string | null) => (text === null ? {} : { error: text })
-		return Dialog(h, { open: true, label: "New deal", size: "md", onClose: NewDealMessage.ClosedDialog(), children: [
-			h.form.attrs({ novalidate: "", ...sx(styles.form) })
-				.on("submit", NewDealMessage.SubmittedDeal(), { preventDefault: true })
-				.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: NewDealMessage.SubmittedDeal() }]), { preventDefault: true })
-				.children(
-					DialogHeader(h, { title: "New deal" }),
-					DialogBody(h, [h.div.attrs(sx(styles.body)).children(
+		return Dialog(h, { open: true, title: "New deal", onSubmit: NewDealMessage.SubmittedDeal(), size: "md", onOpenChange: () => NewDealMessage.ClosedDialog(), children: [
+			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
 						FormField(h, { id: "new-deal-name", label: "Deal name", ...error(shown.name) }, (attrs) =>
 							Input(h).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Copperline platform rollout" })
 								.value(model.name).on("input", ({ value }) => NewDealMessage.UpdatedName({ value }))),
@@ -146,7 +140,7 @@ export const NewDealDialog = Html.component({
 									.value(model.amount).on("input", ({ value }) => NewDealMessage.UpdatedAmount({ value })))),
 							FormField(h, { id: "new-deal-close", label: "Expected close", ...error(shown.closeDate) }, (attrs) =>
 								DatePicker(h, { key: "close", props: { label: "Expected close", hideLabel: true, value: isIsoDate(model.closeDate) ? model.closeDate : null, today: h.props.today, locale: "en-US", id: attrs.id },
-									onEmit: { Picked: ({ value }) => NewDealMessage.UpdatedCloseDate({ value: value ?? "" }) } })),
+									onEmit: { RequestedChange: ({ value }) => NewDealMessage.UpdatedCloseDate({ value: value ?? "" }) } })),
 						),
 						h.div.attrs(sx(styles.pair)).children(
 							FormField(h, { id: "new-deal-stage", label: "Stage" }, (attrs) =>
@@ -158,12 +152,11 @@ export const NewDealDialog = Html.component({
 						),
 						h.props.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(h.props.error),
 					)]),
-					DialogFooter(h, [
-						Button(h).on("click", NewDealMessage.ClosedDialog()).children("Cancel"),
-						Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-keyshortcuts": "Meta+Enter Control+Enter", "aria-busy": h.props.busy ? "true" : undefined })
-							.children(h.props.busy ? "Adding…" : "Add deal", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
-					]),
-				),
-		] })
+		],
+		footer: [
+					Button(h).on("click", NewDealMessage.ClosedDialog()).children("Cancel"),
+					Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-keyshortcuts": "Meta+Enter Control+Enter", "aria-busy": h.props.busy ? "true" : undefined })
+						.children(h.props.busy ? "Adding…" : "Add deal", Kbd(h, "mod+enter", { size: "sm", tone: "inherit" })),
+				] })
 	},
 })

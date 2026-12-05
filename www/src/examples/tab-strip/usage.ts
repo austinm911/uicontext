@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { closeTab, moveTab, type StripTab, TabStrip } from "../../../../src/kit/TabStrip.ts"
+import { closeTab, moveTab, type StripTab, TabStrip } from "../../../../src/TabStrip.ts"
 
 type Model = { readonly tabs: ReadonlyArray<StripTab>; readonly current: string | null }
 

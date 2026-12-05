@@ -3,8 +3,8 @@
 //
 // Three tiers:
 // - primitive: raw scales, never used by components directly
-// - semantic: roles (surface, text, border, accent, danger, focus ring, ...) in separate groups, so a
-//   theme can swap color without touching density or radius
+// - semantic: color, status, type and spacing in separate groups, so a theme can swap color without
+//   touching the rest
 // - component: only where a component needs a knob the semantic set lacks (none yet)
 //
 // Every text color passes WCAG AA (4.5:1) on every surface, in both schemes and every theme,
@@ -56,6 +56,8 @@ export const semantic = {
 		// zinc neutrals: white panels on a near-white app, gray wells for nested content
 		app: pair("#fafafa", "#09090b"),
 		panel: pair("#ffffff", "#111113"),
+		/** the navigation column beside the page */
+		sidebar: pair("#f4f4f5", "#0c0c0e"),
 		raised: pair("#f7f7f8", "#18181b"),
 		overlay: pair("#ffffff", "#18181b"),
 		hover: pair("#f4f4f5", "#1f1f23"),
@@ -126,51 +128,6 @@ export const semantic = {
 		xxl: "26px",
 	},
 	space: { px: "1px", xxs: "2px", xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px", xxl: "24px" },
-	radius: { sm: "6px", md: "8px", lg: "12px", xl: "16px", full: "9999px" },
-	shadow: {
-		// a hairline ring plus a soft drop, so a card reads as lifted without a heavy border
-		sm: pair("0 1px 2px rgb(24 24 27 / 0.05)", "0 1px 2px rgb(0 0 0 / 0.5)"),
-		md: pair(
-			"0 0 0 1px rgb(24 24 27 / 0.04), 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 12px -2px rgb(24 24 27 / 0.06)",
-			"0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.5)",
-		),
-		lg: pair(
-			"0 0 0 1px rgb(24 24 27 / 0.05), 0 8px 16px -4px rgb(24 24 27 / 0.08), 0 24px 48px -12px rgb(24 24 27 / 0.16)",
-			"0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
-		),
-	},
-	// Durations stay put for reduced motion, so fades still say what changed; the distances and
-	// `move` (anything that travels across the screen) drop to nothing.
-	motion: {
-		/** hover and color changes */
-		fast: "100ms",
-		/** press feedback, tooltips, small fades */
-		base: "150ms",
-		/** menus and popovers opening */
-		slow: "250ms",
-		/** an overlay opening */
-		enter: "200ms",
-		/** an overlay closing: faster than it came, the person has already moved on */
-		exit: "150ms",
-		/** a drawer or sheet sliding in */
-		drawer: "400ms",
-		/** something moving or turning on screen: a thumb, an indicator, a chevron */
-		move: "200ms",
-		/** color and hover */
-		ease: "cubic-bezier(0.2, 0, 0, 1)",
-		/** entering and leaving: starts fast, so the response feels immediate */
-		easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
-		/** moving between two places on screen */
-		easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
-		/** drawers and sheets */
-		easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
-		/** the scale of a pressed button */
-		press: "0.97",
-		/** the scale a menu, popover or dialog grows from */
-		pop: "0.96",
-		/** how far an entering element travels */
-		shift: "4px",
-	},
 } as const
 
 /** Motion values for people who ask for reduced motion: no travel, no growth. */
@@ -178,8 +135,8 @@ export const reducedMotion = { move: "0ms", press: "1", pop: "1", shift: "0px" }
 
 // ---- Design language roles ----------------------------------------------------------------------
 //
-// What a theme says beyond color and a few sizes: surfaces by role, type by role, strokes, corners,
-// elevation, density, icons and motion. Each group is its own set of StyleX variables, so a theme
+// What a theme says beyond color and a few sizes: type by role, strokes, corners, elevation,
+// density, icons and motion. Each group is its own set of StyleX variables, so a theme
 // can replace one and keep the rest. Components take corners, lift, strokes, heights and icon lines
 // from these roles (lint keeps them there), and colors, type and spacing from the semantic groups.
 // The default's roles are the sizes the components were drawn at.
@@ -208,6 +165,19 @@ const serif = '"Newsreader", "Newsreader Fallback", ui-serif, Georgia, Cambria, 
 const grotesk = '"Space Grotesk", "Space Grotesk Fallback", ui-sans-serif, system-ui, sans-serif'
 const groteskMono = '"Space Mono", "Space Mono Fallback", ui-monospace, Menlo, monospace'
 
+/** The default lift: a hairline ring plus a soft drop, so a card reads as lifted without a heavy border. */
+export const lift = {
+	sm: pair("0 1px 2px rgb(24 24 27 / 0.05)", "0 1px 2px rgb(0 0 0 / 0.5)"),
+	md: pair(
+		"0 0 0 1px rgb(24 24 27 / 0.04), 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 12px -2px rgb(24 24 27 / 0.06)",
+		"0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.5)",
+	),
+	lg: pair(
+		"0 0 0 1px rgb(24 24 27 / 0.05), 0 8px 16px -4px rgb(24 24 27 / 0.08), 0 24px 48px -12px rgb(24 24 27 / 0.16)",
+		"0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 16px -4px rgb(0 0 0 / 0.4), 0 24px 48px -12px rgb(0 0 0 / 0.7)",
+	),
+}
+
 /**
  * A finger needs 44×44px. On a coarse pointer, control and row heights grow to at least this, so every
  * button, field and list row a theme sizes is big enough to tap; a theme's taller ones stay as they are.
@@ -216,22 +186,13 @@ export const touchTarget = "44px"
 export const touchRoles = { density: ["control", "row"] } as const
 
 export const roles = {
-	/** surfaces and ink, by what they are for */
-	surface: {
-		canvas: semantic.color.app,
-		sidebar: pair("#f4f4f5", "#0c0c0e"),
-		card: semantic.color.panel,
-		elevated: semantic.color.overlay,
-		subtle: semantic.color.hover,
-		hairline: semantic.color.line,
-		ink: semantic.color.fg,
-		inkMuted: semantic.color.muted,
-		accent: semantic.color.accent,
-		accentInk: semantic.color.accentFg,
-		focus: semantic.color.focusRing,
-	},
-	/** the four signal swatches a language shows beside its accent: fills, not text colors */
+	/**
+	 * the fills a language shows off: its accent with the ink that reads on it, and four signal
+	 * swatches. Fills, not text colors: a bright accent here can be darker as `color.accent`.
+	 */
 	signal: {
+		accent: semantic.color.accent,
+		onAccent: semantic.color.accentFg,
 		success: semantic.color.success,
 		warning: semantic.color.warning,
 		danger: semantic.color.danger,
@@ -255,12 +216,12 @@ export const roles = {
 	/** five levels of lift, each with the ring or border that goes with it; `blur` and `opacity` make a material */
 	elevation: {
 		/** a control's lift: a button, a switch thumb, the chosen segment */
-		control: semantic.shadow.sm,
-		card: semantic.shadow.sm,
+		control: lift.sm,
+		card: lift.sm,
 		/** floating chrome over content: a toolbar, a pinned hint, a jump button */
-		raised: semantic.shadow.md,
-		menu: semantic.shadow.lg,
-		modal: semantic.shadow.lg,
+		raised: lift.md,
+		menu: lift.lg,
+		modal: lift.lg,
 		/** the backdrop blur behind menus and modals */
 		blur: "0px",
 		/** how much of the surface shows through: 1 is solid */
@@ -268,8 +229,45 @@ export const roles = {
 	},
 	density: { row: "36px", control: "32px", sidebar: "240px", header: "52px", content: "1120px", prose: "680px" },
 	icon: { size: "16px", stroke: "1.5px" },
-	/** the language's motion: one curve, and how long each kind of change takes */
-	tempo: { curve: semantic.motion.easeOut, hover: "100ms", menu: "160ms", modal: "220ms", drawer: "320ms" },
+	/**
+	 * the language's motion: its curve, how long each kind of change takes, and how far things travel.
+	 * Durations stay put for reduced motion, so fades still say what changed; the distances and `move`
+	 * (anything that travels across the screen) drop to nothing.
+	 */
+	motion: {
+		/** hover and color changes */
+		fast: "100ms",
+		/** press feedback, tooltips, small fades */
+		base: "150ms",
+		/** menus and popovers opening */
+		slow: "250ms",
+		/** an overlay opening */
+		enter: "200ms",
+		/** an overlay closing: faster than it came, the person has already moved on */
+		exit: "150ms",
+		/** how quickly this language opens a menu */
+		menu: "160ms",
+		/** how quickly this language opens a dialog */
+		modal: "220ms",
+		/** a drawer or sheet sliding in */
+		drawer: "400ms",
+		/** something moving or turning on screen: a thumb, an indicator, a chevron */
+		move: "200ms",
+		/** color and hover */
+		ease: "cubic-bezier(0.2, 0, 0, 1)",
+		/** entering and leaving: starts fast, so the response feels immediate */
+		easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+		/** moving between two places on screen */
+		easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
+		/** drawers and sheets */
+		easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+		/** the scale of a pressed button */
+		press: "0.97",
+		/** the scale a menu, popover or dialog grows from */
+		pop: "0.96",
+		/** how far an entering element travels */
+		shift: "4px",
+	},
 } as const
 
 type Widen<G> = { readonly [P in keyof G]: G[P] extends Pair ? Pair : G[P] extends string ? string : G[P] }
@@ -296,12 +294,13 @@ type Palette = {
 	readonly focus: Pair
 }
 
-/** The semantic colors and the surface roles from one palette, so the two never disagree. */
+/** The semantic colors from one palette. */
 const paint = (p: Palette, color: Partial<Record<keyof typeof semantic.color, Pair>> = {}) => ({
 	color: {
 		...semantic.color,
 		app: p.canvas,
 		panel: p.card,
+		sidebar: p.sidebar,
 		raised: p.raised,
 		overlay: p.elevated,
 		hover: p.subtle,
@@ -320,27 +319,15 @@ const paint = (p: Palette, color: Partial<Record<keyof typeof semantic.color, Pa
 		brandFg: color.accentFg ?? p.accentInk,
 		...color,
 	},
-	surface: {
-		canvas: p.canvas,
-		sidebar: p.sidebar,
-		card: p.card,
-		elevated: p.elevated,
-		subtle: p.subtle,
-		hairline: p.hairline,
-		ink: p.ink,
-		inkMuted: p.inkMuted,
-		accent: p.accent,
-		accentInk: p.accentInk,
-		focus: p.focus,
-	},
+	signal: { accent: p.accent, onAccent: p.accentInk },
 })
 
 /** A value both schemes share. */
 const only = (hex: string) => pair(hex, hex)
 
-/** Durations, in ms, for hover, a menu, a modal and a drawer. */
-const tempo = (curve: string, hover: number, menu: number, modal: number, drawer: number) =>
-	({ curve, hover: `${hover}ms`, menu: `${menu}ms`, modal: `${modal}ms`, drawer: `${drawer}ms` })
+/** A language's curve, and durations in ms for hover, a menu, a modal and a drawer. */
+const motion = (easeOut: string, fast: number, menu: number, modal: number, drawer: number) =>
+	({ easeOut, fast: `${fast}ms`, menu: `${menu}ms`, modal: `${modal}ms`, drawer: `${drawer}ms` })
 
 const density = (row: number, control: number, sidebar: number, header: number, content: number, prose: number) =>
 	({ row: `${row}px`, control: `${control}px`, sidebar: `${sidebar}px`, header: `${header}px`, content: `${content}px`, prose: `${prose}px` })
@@ -416,7 +403,7 @@ export const themes = {
 		},
 		density: density(36, 30, 244, 48, 1080, 680),
 		icon: { size: "16px", stroke: "1.5px" },
-		tempo: tempo("cubic-bezier(0.19, 1, 0.22, 1)", 100, 150, 250, 320),
+		motion: motion("cubic-bezier(0.19, 1, 0.22, 1)", 100, 150, 250, 320),
 	},
 	/** pure black, white rings instead of shadows, one blue */
 	ink: {
@@ -466,7 +453,7 @@ export const themes = {
 		},
 		density: density(40, 32, 240, 64, 1200, 720),
 		icon: { size: "16px", stroke: "1.5px" },
-		tempo: tempo("cubic-bezier(0.2, 0.8, 0.2, 1)", 120, 160, 220, 300),
+		motion: motion("cubic-bezier(0.2, 0.8, 0.2, 1)", 120, 160, 220, 300),
 	},
 	/** white cards on a cool canvas, a vivid violet, figures first */
 	slate: {
@@ -516,7 +503,7 @@ export const themes = {
 		},
 		density: density(40, 36, 232, 60, 1200, 680),
 		icon: { size: "16px", stroke: "1.75px" },
-		tempo: tempo("cubic-bezier(0.25, 1, 0.5, 1)", 120, 180, 240, 320),
+		motion: motion("cubic-bezier(0.25, 1, 0.5, 1)", 120, 180, 240, 320),
 	},
 	/** warm paper, umber hairlines, a calm blue, a narrow page */
 	paper: {
@@ -567,7 +554,7 @@ export const themes = {
 		},
 		density: density(30, 28, 240, 44, 900, 708),
 		icon: { size: "16px", stroke: "1.5px" },
-		tempo: tempo("cubic-bezier(0.25, 0.8, 0.25, 1)", 120, 180, 240, 320),
+		motion: motion("cubic-bezier(0.25, 0.8, 0.25, 1)", 120, 180, 240, 320),
 	},
 	/** warm parchment, terracotta, a literary serif, generous corners */
 	parchment: {
@@ -618,7 +605,7 @@ export const themes = {
 		},
 		density: density(36, 36, 260, 52, 768, 680),
 		icon: { size: "16px", stroke: "1.5px" },
-		tempo: tempo("cubic-bezier(0.22, 0.68, 0.36, 1)", 150, 220, 280, 320),
+		motion: motion("cubic-bezier(0.22, 0.68, 0.36, 1)", 150, 220, 280, 320),
 	},
 	/** carbon studio surfaces, emerald, mono for data */
 	carbon: {
@@ -668,7 +655,7 @@ export const themes = {
 		},
 		density: density(34, 30, 256, 48, 1280, 720),
 		icon: { size: "16px", stroke: "1.5px" },
-		tempo: tempo("cubic-bezier(0.16, 1, 0.3, 1)", 100, 140, 200, 280),
+		motion: motion("cubic-bezier(0.16, 1, 0.3, 1)", 100, 140, 200, 280),
 	},
 	/** a translucent window over whatever is behind it, a coral accent, quick motion */
 	glass: {
@@ -718,7 +705,7 @@ export const themes = {
 		},
 		density: density(40, 32, 220, 52, 960, 750),
 		icon: { size: "16px", stroke: "1.5px" },
-		tempo: tempo("cubic-bezier(0.22, 1, 0.36, 1)", 80, 120, 180, 260),
+		motion: motion("cubic-bezier(0.22, 1, 0.36, 1)", 80, 120, 180, 260),
 	},
 	/** neo-brutal: cream and butter, black ink, hard offsets, chunky corners */
 	sunburst: {
@@ -757,7 +744,7 @@ export const themes = {
 			neutral: pair("#4f4836", "#c4b896"),
 		}),
 		font: { sans: grotesk, mono: groteskMono },
-		signal: { success: only("#b6f04a"), warning: only("#ff9f43"), danger: only("#ff7eb6"), info: only("#62dbe8") },
+		signal: { accent: only("#ffd21f"), onAccent: only("#141414"), success: only("#b6f04a"), warning: only("#ff9f43"), danger: only("#ff7eb6"), info: only("#62dbe8") },
 		family: { sans: grotesk, mono: groteskMono, serif },
 		typography: {
 			display: typeRole("sans", 40, 700, 44, -1.2),
@@ -784,7 +771,7 @@ export const themes = {
 		},
 		density: density(40, 36, 240, 56, 1120, 680),
 		icon: { size: "16px", stroke: "2.5px" },
-		tempo: tempo("cubic-bezier(0.3, 1.3, 0.5, 1)", 120, 180, 240, 300),
+		motion: motion("cubic-bezier(0.3, 1.3, 0.5, 1)", 120, 180, 240, 300),
 	},
 } as const satisfies Record<string, ThemeEntry>
 

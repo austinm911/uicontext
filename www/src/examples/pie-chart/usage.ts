@@ -13,9 +13,9 @@ export const CustomersByPlan = (h: Html.H<typeof Message.Type>, data: ReadonlyAr
 		props: { label: "Active customers by plan", data, center: "customers" },
 		onEmit: {
 			// filter the customer list to the plan
-			Selected: ({ id }) => Message.SelectedPlanSlice({ id }),
+			RequestedSelect: ({ id }) => Message.SelectedPlanSlice({ id }),
 			Highlighted: () => undefined,
-			Toggled: () => undefined,
+			RequestedToggle: () => undefined,
 			RequestedRetry: () => undefined,
 		},
 	})

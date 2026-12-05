@@ -2,7 +2,7 @@ import { HtmlServer } from "effect/ui/html"
 import { Effect, Layer } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
 import { describe, expect, it } from "vitest"
-import { AuthScreen, authPathsUnder, rateLimitReason, resolveAuthPaths } from "../src/kit/Session.ts"
+import { AuthScreen, authPathsUnder, rateLimitReason, resolveAuthPaths } from "../src/Session.ts"
 
 describe("Sign-in methods", () => {
 	it("says when to try again after a rate limit", () => {

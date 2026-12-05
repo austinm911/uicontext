@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { AvatarUpload } from "../../../../src/upload/AvatarUpload.ts"
 import { portrait } from "../_shared/uploads.ts"
 
@@ -36,7 +36,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: corner.modal,
 		backgroundColor: color.panel,
 	},
 	title: { margin: 0, fontSize: font.base, fontWeight: 600 },

@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { ChangedFile, ChangedFiles, DiffComment, DiffSide, FileLineRef } from "../../../../src/kit/Diff.ts"
+import { ChangedFile, ChangedFiles, DiffComment, DiffSide, FileLineRef } from "../../../../src/Diff.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { checkoutAfter, checkoutBefore, metricsAfter, testAfter, testBefore } from "./checkout.ts"
 
 // Reviewing a pull request: every file with a tree to jump between them, side by side or in one
@@ -25,7 +25,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.controlLine,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.panel,
 		color: color.fg,
 		fontFamily: "inherit",
@@ -118,7 +118,7 @@ export const PullRequestReview = Html.component({
 				onEmit: {
 					RequestedLayout: ({ layout }) => Message.ChangedLayout({ layout }),
 					RequestedComment: ({ path, side, line }) => Message.RequestedComment({ path, side, line }),
-					OpenedComment: ({ path, comment }) => Message.OpenedComment({ path, comment }),
+					RequestedOpenComment: ({ path, comment }) => Message.OpenedComment({ path, comment }),
 				},
 				slots: {
 					thread: h.div.attrs(sx(styles.thread)).children(

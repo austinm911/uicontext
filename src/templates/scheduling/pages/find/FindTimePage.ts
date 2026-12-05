@@ -8,7 +8,7 @@ import { Avatar } from "../../../../Avatar.ts"
 import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { addDays, epochDay, IsoDate, startOfWeek, wallTime } from "../../../../dates/DateMath.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { type Availability, availableIntervals, commonFreeTimes, type Interval, subtractIntervals } from "../../../../schedule/Availability.ts"
 import { EventEditor } from "../../../../schedule/EventDetails.ts"
 import { expandEvents, millis, ScheduleEvent } from "../../../../schedule/Events.ts"
@@ -17,14 +17,15 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { CalendarTag, me, type Person, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { SchedulingRoute } from "../../routes.ts"
+import { SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -198,11 +199,12 @@ export const FindTimePageNoDeps = Html.component({
 			if (acc === null) return free
 			return acc.flatMap((a) => free.flatMap((b) => (Math.max(a.start, b.start) < Math.min(a.end, b.end) ? [{ start: Math.max(a.start, b.start), end: Math.min(a.end, b.end) }] : [])))
 		}, null) ?? []
-		const time = (zone: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone })
-		const dayName = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
+		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
+		const dayName = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 		const loading = !AsyncResult.isSuccess(result)
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Calendar", href: SchedulingRoute.print(SchedulingRoute.Calendar()) }, { label: "Find a time" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Calendar", href: SchedulingRoute.print(SchedulingRoute.Calendar()) }, { label: "Find a time" }] }),
 			h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.controls)).children(
 					h.div.attrs({ role: "group", "aria-labelledby": "find-who", ...sx(styles.group) }).children(
@@ -214,35 +216,35 @@ export const FindTimePageNoDeps = Html.component({
 					),
 					h.div.attrs(sx(styles.group)).children(
 						h.span.attrs(sx(styles.groupLabel)).children("How long"),
-						SegmentedControl(h, { key: "duration", label: "How long", size: "sm", value: String(model.duration), options: [{ value: "30", label: "30 min" }, { value: "45", label: "45 min" }, { value: "60", label: "1 hour" }], onPick: (minutes) => FindTimePageMessage.PickedDuration({ minutes }) }),
+						SegmentedControl(h, { key: "duration", label: "How long", size: "sm", value: String(model.duration), options: [{ value: "30", label: "30 min" }, { value: "45", label: "45 min" }, { value: "60", label: "1 hour" }], onChange: (minutes) => FindTimePageMessage.PickedDuration({ minutes }) }),
 					),
 					h.div.attrs(sx(styles.group)).children(
 						h.span.attrs(sx(styles.groupLabel)).children("When"),
-						SegmentedControl(h, { key: "week", label: "When", size: "sm", value: String(model.week), options: [{ value: "0", label: "This week" }, { value: "1", label: "Next week" }], onPick: (week) => FindTimePageMessage.PickedWeek({ week }) }),
+						SegmentedControl(h, { key: "week", label: "When", size: "sm", value: String(model.week), options: [{ value: "0", label: "This week" }, { value: "1", label: "Next week" }], onChange: (week) => FindTimePageMessage.PickedWeek({ week }) }),
 					),
 				),
 				loading
 					? h.p.attrs({ role: "status", ...sx(styles.hint) }).children("Loading calendars…")
 					: days.length === 0
-						? Empty(h, { heading: "h2", title: "This week is over", hint: "Look at next week instead.", actions: [Button(h, { size: "sm" }).on("click", FindTimePageMessage.PickedWeek({ week: "1" })).children("Next week")] })
+						? EmptyState(h, { heading: "h2", title: "This week is over", hint: "Look at next week instead.", actions: [Button(h, { size: "sm" }).on("click", FindTimePageMessage.PickedWeek({ week: "1" })).children("Next week")] })
 						: [
 							h.div.key("days").attrs({ role: "group", "aria-label": "Day", ...sx(styles.days) }).children(days.map((d) => {
 								const n = counts.get(d) ?? 0
-								return h.button.key(d).attrs({ type: "button", "aria-pressed": d === day ? "true" : "false", "aria-label": `${dayName.format(epochDay(d) * 86_400_000)}, ${formatCount(n, "time")}`, ...sx(styles.day, d === day && styles.dayOn) })
+								return h.button.key(d).attrs({ type: "button", "aria-pressed": d === day ? "true" : "false", "aria-label": `${dayName(epochDay(d) * 86_400_000)}, ${formatCount(n, "time")}`, ...sx(styles.day, d === day && styles.dayOn) })
 									.on("click", FindTimePageMessage.ClickedDay({ day: d }))
-									.children(h.span.attrs(sx(styles.dayName)).children(dayName.format(epochDay(d) * 86_400_000)), h.span.attrs(sx(styles.dayCount, n === 0 && styles.dayNone)).children(n === 0 ? "None" : `${formatCount(n, "time")}`))
+									.children(h.span.attrs(sx(styles.dayName)).children(dayName(epochDay(d) * 86_400_000)), h.span.attrs(sx(styles.dayCount, n === 0 && styles.dayNone)).children(n === 0 ? "None" : `${formatCount(n, "time")}`))
 							})),
 							day !== null && h.section.key("tracks").attrs({ "aria-label": "Everyone's day", ...sx(styles.tracks) }).children(
 								h.div.attrs({ "aria-hidden": "true", ...sx(styles.scale) }).children(h.span, h.div.attrs(sx(styles.ticks)).children(
-									[6, 9, 12, 15, 18, 21].map((hour) => h.span.key(String(hour)).attrs(sx(styles.tick, place.at(`${(hour / 24) * 100}%`))).children(time(timeZone).format(dayFrom + hour * 3_600_000).replace(":00", ""))),
+									[6, 9, 12, 15, 18, 21].map((hour) => h.span.key(String(hour)).attrs(sx(styles.tick, place.at(`${(hour / 24) * 100}%`))).children(time(timeZone)(dayFrom + hour * 3_600_000).replace(":00", ""))),
 								)),
 								everyone.map(({ person, availability: a, busy }) => h.div.key(person.id).attrs(sx(styles.trackRow)).children(
 									h.div.attrs(sx(styles.who)).children(
 										Avatar(h, { id: person.id, name: person.name, size: "xs", decorative: true }),
 										h.span.attrs(sx(styles.whoName)).children(person.id === me ? "You" : person.name.split(" ")[0]),
-										h.span.attrs(sx(styles.whoZone)).children(time(person.timeZone).format(millis(now))),
+										h.span.attrs(sx(styles.whoZone)).children(time(person.timeZone)(millis(now))),
 									),
-									h.div.attrs({ role: "img", "aria-label": `${person.name}: free ${subtractIntervals(availableIntervals(a, dayFrom, dayTo), busy.map((b) => ({ start: millis(b.start), end: millis(b.end) }))).map((i) => time(timeZone).formatRange(i.start, i.end)).join(", ") || "no time this day"}`, ...sx(styles.track) }).children(
+									h.div.attrs({ role: "img", "aria-label": `${person.name}: free ${subtractIntervals(availableIntervals(a, dayFrom, dayTo), busy.map((b) => ({ start: millis(b.start), end: millis(b.end) }))).map((i) => span(timeZone, i.start, i.end)).join(", ") || "no time this day"}`, ...sx(styles.track) }).children(
 										availableIntervals(a, dayFrom, dayTo).map((i) => h.span.key(`h${i.start}`).attrs(sx(styles.hours, place.span(pct(i.start), width(i))))),
 										common.map((i) => h.span.key(`f${i.start}`).attrs(sx(styles.free, place.span(pct(i.start), width(i))))),
 										busy.filter((b) => millis(b.end) > dayFrom && millis(b.start) < dayTo).map((b) => h.span.key(`b${b.id}`).attrs(sx(styles.busy, place.span(pct(millis(b.start)), width({ start: millis(b.start), end: millis(b.end) }))))),
@@ -254,13 +256,13 @@ export const FindTimePageNoDeps = Html.component({
 								slots.length === 0
 									? h.p.attrs(sx(styles.hint)).children(model.duration > 30 ? "Try a shorter meeting, another day, or fewer people." : "Try another day, or fewer people.")
 									: h.ul.attrs(sx(styles.slots)).children(slots.map((slot) => h.li.key(slot.start).attrs(sx(styles.slot)).children(
-										h.span.attrs(sx(styles.slotTime)).children(time(timeZone).format(millis(slot.start))),
+										h.span.attrs(sx(styles.slotTime)).children(time(timeZone)(millis(slot.start))),
 										h.span.attrs(sx(styles.slotPeople)).children(everyone.filter((p) => p.person.timeZone !== timeZone).map(({ person }) => {
 											const local = wallTime(millis(slot.start), person.timeZone)
 											const minute = Number(local.time.slice(0, 2)) * 60 + Number(local.time.slice(3))
-											return h.span.key(person.id).attrs(sx(odd(minute) && styles.odd)).children(`${person.name.split(" ")[0]} ${time(person.timeZone).format(millis(slot.start))}`)
+											return h.span.key(person.id).attrs(sx(odd(minute) && styles.odd)).children(`${person.name.split(" ")[0]} ${time(person.timeZone)(millis(slot.start))}`)
 										})),
-										Button(h, { size: "sm" }).attrs({ "aria-label": `Schedule at ${time(timeZone).format(millis(slot.start))}` }).on("click", FindTimePageMessage.ClickedSchedule({ start: slot.start, end: slot.end })).children("Schedule"),
+										Button(h, { size: "sm" }).attrs({ "aria-label": `Schedule at ${time(timeZone)(millis(slot.start))}` }).on("click", FindTimePageMessage.ClickedSchedule({ start: slot.start, end: slot.end })).children("Schedule"),
 									))),
 							),
 						],
@@ -268,7 +270,7 @@ export const FindTimePageNoDeps = Html.component({
 			model.editing !== null && EventEditor(h, {
 				key: `find-editor-${model.editing.key}`,
 				props: { initial: model.editing.initial, isNew: true, open: true, now, locale: "en-US", error: model.editing.error, people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })) },
-				onEmit: { Saved: ({ event }) => FindTimePageMessage.SavedEvent({ event }), RequestedClose: () => FindTimePageMessage.ClosedEditor(), RequestedDelete: () => undefined },
+				onEmit: { RequestedSave: ({ event }) => FindTimePageMessage.SavedEvent({ event }), RequestedClose: () => FindTimePageMessage.ClosedEditor(), RequestedDelete: () => undefined },
 			}),
 		)
 	},

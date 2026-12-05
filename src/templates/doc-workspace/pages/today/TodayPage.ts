@@ -1,14 +1,15 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { frame } from "../../../shared/Frame.ts"
-import { PageSection } from "../../../../kit/PageTree.ts"
+import { frame } from "../../../../AppFrame.ts"
+import { PageSection } from "../../../../PageTree.ts"
 import { TreeTag } from "../../domain/Doc.ts"
 import { DocWorkspaceRoute } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { sampleClock } from "../../../shared/clock.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/today`: the daily note. It asks for today's page (made the first time) and replaces itself with
 // it, so the link is the same every day and Back skips this stop.
@@ -25,7 +26,7 @@ export class OpenDailyNote extends Command.Service<OpenDailyNote>()("doc-workspa
 	static readonly layer = this.toLayer(Docs.useSync((docs) => ({ section }) => Effect.gen(function* () {
 		const date = new Date(yield* sampleClock)
 		const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-		const title = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(date)
+		const title = formatTime(date, { locale: "en" }, { weekday: "long", month: "long", day: "numeric" })
 		return TodayMessage.FoundNote({ id: yield* docs.dailyNote({ day, title, section }) })
 	})))
 }
@@ -40,7 +41,7 @@ export const TodayPageNoDeps = Html.component({
 	update: {
 		FoundNote: ($, { id }) => $.run(Router.replace(DocWorkspaceRoute, DocWorkspaceRoute.Page({ params: { id } })).pipe(Command.asNoop)),
 	},
-	view: (h) => h.div.attrs(sx(frame.page)).children(Skeleton(h, { label: "Opening today’s note", shape: "text", count: 4 })),
+	view: (h) => h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening today’s note", shape: "text", count: 4 })),
 })
 
 export const TodayPage = TodayPageNoDeps.pipe(Component.provide(OpenDailyNote.layer.pipe(Layer.provide(DocsLive))))

@@ -6,27 +6,28 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { BranchStrip } from "../../../../kit/BranchStrip.ts"
-import { Checks, checksSummary } from "../../../../kit/Checks.ts"
-import { Composer } from "../../../../kit/Composer.ts"
-import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
-import { DiffSide } from "../../../../kit/Diff.ts"
-import { DiffReview } from "../../../../kit/DiffReview.ts"
-import { DiffStat } from "../../../../kit/DiffStat.ts"
-import { FileEditor, type FileNode, FileTree, Terminal } from "../../../../kit/Shell.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { WorkspaceGlyph, statusWords } from "../../../../kit/WorkspaceList.ts"
+import { BranchStrip } from "../../../../BranchStrip.ts"
+import { Resizable } from "../../../../Resizable.ts"
+import { Checks, checksSummary } from "../../../../Checks.ts"
+import { Composer } from "../../../../Composer.ts"
+import { ConversationViewport } from "../../../../ConversationViewport.ts"
+import { DiffSide } from "../../../../Diff.ts"
+import { DiffReview } from "../../../../DiffReview.ts"
+import { DiffStat } from "../../../../DiffStat.ts"
+import { FileEditor, type FileNode, FileTree, Terminal } from "../../../../Shell.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { WorkspaceGlyph, statusWords } from "../../../../WorkspaceList.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
-import { TemplateIcon } from "../../../shared/Frame.ts"
+import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { Conversation, itemDomId } from "../../components/Conversation.ts"
 import { TurnPlan } from "../../components/TurnPlan.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "../../components/Pickers.ts"
-import { clampSplit, SPLIT, SplitPane, splitForKey } from "../../components/SplitPane.ts"
 import { BrowserPreview } from "../../components/BrowserPreview.ts"
-import { Prose } from "../../../../kit/Prose.ts"
+import { Prose } from "../../../../Prose.ts"
 import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListModels } from "../../queries/ListModels.ts"
@@ -34,7 +35,6 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
-import { direction, inlineKey } from "../../../../Direction.ts"
 
 // `/w/:id`: one workspace. The conversation with its agent on the start side, and a pane beside it:
 // the changes to review and comment on, the CI checks, the terminal, the dev server's page and the
@@ -130,8 +130,6 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	ReviewedTurn: {},
 	ToggledChecks: { open: Schema.Boolean },
 	ClickedClosePane: {},
-	DraggedSplit: { width: Schema.Number, done: Schema.Boolean },
-	PressedSplitKey: { key: Schema.String },
 	RequestedLayoutReview: { layout: Schema.Literals(["unified", "split"]) },
 	RequestedAddCommentReview: { path: Schema.String, side: DiffSide, line: Schema.Number, body: Schema.String },
 	RequestedDeleteCommentReview: { comment: Schema.String },
@@ -225,7 +223,6 @@ const WorkspacePageModel = Schema.Struct({
 	model: Schema.NullOr(Model),
 	effort: Schema.NullOr(Effort),
 	layout: Schema.Literals(["unified", "split"]),
-	split: Schema.Number,
 	checksOpen: Schema.Boolean,
 	paneHidden: Schema.Boolean,
 	file: Schema.NullOr(Schema.String),
@@ -485,7 +482,6 @@ export const WorkspacePageNoDeps = Html.component({
 	props: WorkspacePageProps,
 	model: WorkspacePageModel,
 	message: WorkspacePageMessage,
-	reads: { direction },
 	queries: {
 		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
 		capabilities: { query: GetCapabilities, args: () => ({}) },
@@ -504,7 +500,7 @@ export const WorkspacePageNoDeps = Html.component({
 	// object URLs and uploads in flight don't outlive the page
 	restore: (model) => ({ ...model, outcomes: {}, error: null, checksOpen: false, uploads: {}, held: null }),
 }).make({
-	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, split: 520, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null }),
+	init: () => ({ wide: true, mode: null, model: null, effort: null, layout: "unified" as const, checksOpen: false, paneHidden: false, file: null, chat: MAIN_CHAT, uploads: {}, held: null, prDraft: null, nameDraft: null, planOpen: null, outcomes: {}, error: null }),
 	subscriptions: ($) => [WorkspaceAgent($), watchUnread($.props.id, workspaceOf($.queries.workspace)?.unread === true)],
 	update: {
 		MeasuredWidth: ($, { wide }) => $.evolve({ wide }),
@@ -607,11 +603,6 @@ export const WorkspacePageNoDeps = Html.component({
 		RequestedPane: ($, { pane }) => $.evolve({ paneHidden: false }).run(push(workspaceRoute($.props.id, pane))),
 		ToggledChecks: ($, { open }) => $.evolve({ checksOpen: open }),
 		ClickedClosePane: ($) => $.evolve({ paneHidden: true }).run(push(workspaceRoute($.props.id))),
-		DraggedSplit: ($, { width }) => $.evolve({ split: clampSplit(width) }),
-		PressedSplitKey: ($, { key }) => {
-			const width = splitForKey($.model.split, inlineKey(key, $.reads.direction))
-			return width === null ? $.model : $.evolve({ split: width })
-		},
 		RequestedLayoutReview: ($, { layout }) => $.evolve({ layout }),
 		RequestedAddCommentReview: ($, { path, side, line, body }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "AddComment", path, side, line, body } })),
 		RequestedDeleteCommentReview: ($, { comment }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "DeleteComment", comment } })),
@@ -630,8 +621,8 @@ export const WorkspacePageNoDeps = Html.component({
 		const w = workspaceOf(result)
 		if (w === undefined) {
 			return h.div.attrs(sx(styles.page)).children(AsyncResult.isFailure(result)
-				? Empty(h, { heading: "h2", title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
-				: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading workspace", shape: "rows", count: 6 })))
+				? EmptyState(h, { heading: "h2", title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
+				: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workspace", shape: "rows", count: 6 })))
 		}
 		const status = statusOf(w)
 		const can: Capabilities = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : noCapabilities
@@ -659,7 +650,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const act = (action: WorkspaceAction) => WorkspacePageMessage.ClickedAction({ action })
 		const drafts = w.comments.filter((c) => c.state === "draft").length
 
-		const paneTabs: ReadonlyArray<{ readonly id: Pane; readonly label: string; readonly icon: Parameters<typeof TemplateIcon>[1]; readonly badge?: string; readonly bad?: boolean }> = [
+		const paneTabs: ReadonlyArray<{ readonly id: Pane; readonly label: string; readonly icon: Parameters<typeof FrameIcon>[1]; readonly badge?: string; readonly bad?: boolean }> = [
 			{ id: "changes", label: "Changes", icon: "files", ...(changed.length > 0 ? { badge: String(changed.length) } : {}) },
 			{ id: "checks", label: "Checks", icon: "check", ...(summary.counts.failed > 0 ? { badge: String(summary.counts.failed), bad: true } : {}) },
 			{ id: "terminal", label: "Terminal", icon: "terminal" },
@@ -694,11 +685,11 @@ export const WorkspacePageNoDeps = Html.component({
 							c.mode === "ask" && h.span.attrs(sx(styles.chatAsk)).children("Ask"),
 						),
 					c.id !== MAIN_CHAT && can.closeChats && h.button.attrs({ type: "button", "aria-label": `Close ${c.title}`, title: "Close chat", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.chatClose })) })
-						.on("click", WorkspacePageMessage.ClickedCloseChat({ chat: c.id })).children(TemplateIcon(h, "close", 12)),
+						.on("click", WorkspacePageMessage.ClickedCloseChat({ chat: c.id })).children(FrameIcon(h, "close", 12)),
 				)
 			}),
 			can.chats && !w.archived && h.button.attrs({ type: "button", "aria-label": "New chat", title: "New chat in this worktree", "aria-disabled": pendingOn("OpenChat") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-				.on("click", WorkspacePageMessage.ClickedNewChat()).children(TemplateIcon(h, "plus", 14)),
+				.on("click", WorkspacePageMessage.ClickedNewChat()).children(FrameIcon(h, "plus", 14)),
 		)
 		const uploading = Object.values(model.uploads).filter((u) => u._tag === "Uploading").length
 
@@ -713,7 +704,7 @@ export const WorkspacePageNoDeps = Html.component({
 					...(onMain && w.unread && chat.turns.at(-1)?.items[0] !== undefined ? { unread: itemDomId(w.id, chat.turns.at(-1)!.items[0]!.id), unreadLabel: "Jump to what's new" } : {}),
 				},
 				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0 && !onMain
-					? Empty(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
+					? EmptyState(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
 					: Conversation(h, {
 					workspace: w, chat, now: props.now, timeZone: props.timeZone, gateOutcome: outcome("AnswerGate"),
 					answeredGate: (approve) => WorkspacePageMessage.AnsweredGate({ approve }),
@@ -765,8 +756,8 @@ export const WorkspacePageNoDeps = Html.component({
 					},
 					onEmit: (event) => {
 						switch (event._tag) {
-							case "Sent": return WorkspacePageMessage.SentComposer({ text: event.text, files: (event.files ?? []).map((f) => f.id), paths: [...(event.paths ?? [])] })
-							case "Attached": return (event.added ?? []).length === 0 ? undefined : WorkspacePageMessage.AttachedComposer({ added: [...(event.added ?? [])] })
+							case "RequestedSend": return WorkspacePageMessage.SentComposer({ text: event.text, files: (event.files ?? []).map((f) => f.id), paths: [...(event.paths ?? [])] })
+							case "RequestedAttach": return (event.added ?? []).length === 0 ? undefined : WorkspacePageMessage.AttachedComposer({ added: [...(event.added ?? [])] })
 							case "RequestedStop": return WorkspacePageMessage.RequestedStopComposer()
 							default: return undefined
 						}
@@ -785,7 +776,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const paneBody = (p: Pane) => {
 			switch (p) {
 				case "changes": return changed.length === 0
-					? Empty(h, { title: "No changes yet", hint: "The agent’s edits show here as it makes them." })
+					? EmptyState(h, { title: "No changes yet", hint: "The agent’s edits show here as it makes them." })
 					: [(can.aiReview || w.aiReview !== undefined) && pr?.state !== "merged" && h.div.key("ai-review").attrs({ role: "status", ...sx(styles.review) }).children(
 						h.p.attrs(sx(styles.reviewText)).children(
 							w.aiReview?.state === "running" ? "An AI is reviewing the change…"
@@ -811,7 +802,7 @@ export const WorkspacePageNoDeps = Html.component({
 						},
 					})]
 				case "checks": return pr === null
-					? Empty(h, { title: "No pull request yet", hint: changed.length > 0 ? "Create a pull request and its checks show here." : "Once the agent changes something, open a pull request to run the checks.",
+					? EmptyState(h, { title: "No pull request yet", hint: changed.length > 0 ? "Create a pull request and its checks show here." : "Once the agent changes something, open a pull request to run the checks.",
 						actions: changed.length > 0 && !busy && w.gate === null ? [h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) }).on("click", act({ _tag: "CreatePullRequest" })).children("Create PR")] : [] })
 					: [
 						model.prDraft !== null
@@ -860,7 +851,7 @@ export const WorkspacePageNoDeps = Html.component({
 						: AsyncResult.isFailure(h.queries.fileText) ? Option.none() : null
 					const reason = AsyncResult.isFailure(h.queries.fileText) ? Option.getOrElse(Option.map(AsyncResult.error(h.queries.fileText), String), () => "It couldn’t be opened.") : "It couldn’t be opened."
 					return known.length === 0
-						? Empty(h, { title: "No files yet", hint: "Files the agent reads or writes show here." })
+						? EmptyState(h, { title: "No files yet", hint: "Files the agent reads or writes show here." })
 						: h.div.attrs(sx(styles.files)).children(
 							h.div.attrs(sx(styles.tree)).children(
 								FileTree(h, {
@@ -879,9 +870,9 @@ export const WorkspacePageNoDeps = Html.component({
 									onEmit: { RequestedSave: () => undefined },
 								}))
 								: read !== null && h.div.attrs(sx(styles.editor)).children(text === null
-									? Skeleton(h, { label: `Opening ${read}`, shape: "rows", count: 8 })
+									? SkeletonList(h, { label: `Opening ${read}`, shape: "rows", count: 8 })
 									: Option.isNone(text)
-										? Empty(h, { title: `${read.split("/").at(-1)} can’t be opened`, hint: reason })
+										? EmptyState(h, { title: `${read.split("/").at(-1)} can’t be opened`, hint: reason })
 										: FileEditor(h, {
 											key: `${w.id}:${read}`,
 											props: { id: `${w.id}:${read}`, path: read, value: text.value, language: languageOf(read),
@@ -898,18 +889,18 @@ export const WorkspacePageNoDeps = Html.component({
 		const paneView = (p: Pane) => h.section.attrs({ "aria-label": paneTabs.find((t) => t.id === p)?.label ?? "Pane", ...sx(styles.pane) }).children(
 			h.nav.attrs({ "aria-label": "Panes", ...sx(styles.tabs) }).children(
 				paneTabs.map((tab) => h.a.key(tab.id).attrs({ href: workspaceHref(w.id, tab.id), "aria-current": tab.id === p ? "page" : undefined, ...sx(styles.tab, tab.id === p && styles.tabOn) }).children(
-					TemplateIcon(h, tab.icon, 14), tab.label,
+					FrameIcon(h, tab.icon, 14), tab.label,
 					tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad === true && styles.badgeBad)).children(tab.badge),
 				)),
 				h.button.attrs({ type: "button", "aria-label": model.wide ? "Close the pane" : "Back to the conversation", title: model.wide ? "Close" : "Back", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })) })
-					.on("click", WorkspacePageMessage.ClickedClosePane()).children(TemplateIcon(h, model.wide ? "close" : "back", 15)),
+					.on("click", WorkspacePageMessage.ClickedClosePane()).children(FrameIcon(h, model.wide ? "close" : "back", 15)),
 			),
 			h.div.attrs(sx(styles.paneBody, (p === "files" || p === "terminal" || p === "browser") && styles.flush)).children(paneBody(p)),
 		)
 
 		return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.measure)).onMount(TrackWidth({ at: 1100 }).pipe(Mount.map((wide) => WorkspacePageMessage.MeasuredWidth({ wide })))).children(
 			h.header.attrs(sx(styles.header)).children(
-				h.a.attrs({ href: homeHref(), "aria-label": "All workspaces", ...sx(styles.back) }).children(TemplateIcon(h, "back", 18)),
+				h.a.attrs({ href: homeHref(), "aria-label": "All workspaces", ...sx(styles.back) }).children(FrameIcon(h, "back", 18)),
 				h.div.attrs(sx(styles.titleBox)).children(
 					model.nameDraft !== null
 						? h.form.key("rename").attrs({ "aria-label": "Rename workspace", ...sx(styles.renameForm) }).on("submit", WorkspacePageMessage.SavedName(), { preventDefault: true }).children(
@@ -922,7 +913,7 @@ export const WorkspacePageNoDeps = Html.component({
 						: h.div.key("name").attrs(sx(styles.nameRow)).children(
 							h.h1.attrs({ title: w.title, ...sx(styles.title) }).children(w.title),
 							can.rename && !w.archived && h.button.attrs({ type: "button", "aria-label": "Rename workspace", title: "Rename", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.renameButton })) })
-								.on("click", WorkspacePageMessage.ClickedRename()).children(TemplateIcon(h, "pencil", 13)),
+								.on("click", WorkspacePageMessage.ClickedRename()).children(FrameIcon(h, "pencil", 13)),
 						),
 					model.nameDraft === null && h.div.attrs(sx(styles.meta)).children(
 						h.span.attrs(sx(styles.hideSmall)).children(w.repo),
@@ -936,11 +927,11 @@ export const WorkspacePageNoDeps = Html.component({
 						.children(pendingOn(onMain ? "Stop" : `stop:${chat.id}`) ? "Stopping…" : "Stop"),
 					w.archived && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", act({ _tag: "Archive", archived: false })).children("Restore"),
 					model.wide && pane === null && h.button.attrs({ type: "button", title: "Show changes", "aria-label": "Show the changes pane", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
-						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(TemplateIcon(h, "panel", 15)),
+						.on("click", WorkspacePageMessage.RequestedPane({ pane: "changes" })).children(FrameIcon(h, "panel", 15)),
 				),
 				!model.wide && pane === null && h.nav.attrs({ "aria-label": "Panes", ...sx(styles.paneLinks) }).children(
 					paneTabs.slice(0, 3).map((tab) => h.a.key(tab.id).attrs({ href: workspaceHref(w.id, tab.id), title: tab.label, "aria-label": tab.badge === undefined ? tab.label : `${tab.label}, ${tab.badge}`, ...sx(styles.paneLink) }).children(
-						TemplateIcon(h, tab.icon, 15), h.span.attrs(sx(styles.paneLinkLabel)).children(tab.label),
+						FrameIcon(h, tab.icon, 15), h.span.attrs(sx(styles.paneLinkLabel)).children(tab.label),
 						tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad === true && styles.badgeBad)).children(tab.badge),
 					)),
 				),
@@ -954,14 +945,13 @@ export const WorkspacePageNoDeps = Html.component({
 			h.div.attrs(sx(styles.body)).children(
 				pane === null ? session
 					: !model.wide ? paneView(pane)
-						: SplitPane(h, {
-							label: "Resize the conversation",
-							width: model.split,
-							shown: "start",
-							start: session,
-							end: paneView(pane),
-							pressedKey: (key) => WorkspacePageMessage.PressedSplitKey({ key }),
-							dragged: ({ width, done }) => WorkspacePageMessage.DraggedSplit({ width, done }),
+						: Resizable(h, {
+							label: "Workspace",
+							storageKey: "agent-studio-workspace",
+							panels: [
+								{ id: "conversation", label: "Conversation", defaultSize: 45, min: 30, max: 70, content: session },
+								{ id: "pane", label: "Pane", defaultSize: 55, min: 30, content: paneView(pane) },
+							],
 						}),
 			),
 		))

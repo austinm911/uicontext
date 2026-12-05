@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../src/domain/Actor.ts"
-import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn, pathMatches, pathsIn } from "../src/kit/Mention.ts"
+import { insertMention, mentionMatches, mentionQuery, mentionSegments, mentionsIn, pathMatches, pathsIn } from "../src/Mention.ts"
 
 // Mentions: "@Name" in plain text, read against who can be mentioned.
 

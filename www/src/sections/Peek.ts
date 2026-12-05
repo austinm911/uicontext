@@ -2,10 +2,10 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { List } from "../../../src/kit/List.ts"
-import { Item, Outcome, Value } from "../../../src/kit/Property.ts"
+import { List } from "../../../src/List.ts"
+import { Item, Outcome, Value } from "../../../src/Property.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { backlogFields, editedRows, sampleItems } from "./List.ts"
 import { Section } from "../Section.ts"
 
@@ -33,7 +33,7 @@ const styles = stylex.create({
 	frame: {
 		height: 336,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

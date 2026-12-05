@@ -16,9 +16,9 @@ import {
 	filterItems,
 	matches,
 	type SavedView,
-} from "../src/kit/Filter.ts"
+} from "../src/Filter.ts"
 import { viewOf } from "../src/domain/Record.ts"
-import type { Item, Property } from "../src/kit/Property.ts"
+import type { Item, Property } from "../src/Property.ts"
 
 // K-FILTER: the matcher on plain data, the bar's events, and its agent contract.
 
@@ -130,7 +130,7 @@ describe("FilterBar logic", () => {
 		const s = Story.start(FilterBar, props())
 		s.send(FilterBarMessage.AddedCondition({ key: "estimate" }))
 		s.emitted(
-			FilterBarEvents.ChangedFilter({
+			FilterBarEvents.RequestedChangeFilter({
 				filter: {
 					match: "all",
 					conditions: [
@@ -147,13 +147,13 @@ describe("FilterBar logic", () => {
 		const s = Story.start(FilterBar, props())
 		s.send(FilterBarMessage.AddedGroup())
 		const top = { match: "all" as const, conditions: [{ key: "status", op: "is" as const, value: ["todo"] }] }
-		s.emitted(FilterBarEvents.ChangedFilter({ filter: { ...top, groups: [{ match: "any", conditions: [] }] } }))
+		s.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { ...top, groups: [{ match: "any", conditions: [] }] } }))
 		// the group's field picker opens next
 		expect(s.model.open).toBe("gadd0")
 		const empty = Story.start(FilterBar, props({ filter: { ...top, groups: [{ match: "any", conditions: [] }] } }))
 		empty.send(FilterBarMessage.AddedCondition({ key: "flagged", group: 0 }))
 		empty.emitted(
-			FilterBarEvents.ChangedFilter({
+			FilterBarEvents.RequestedChangeFilter({
 				filter: { ...top, groups: [{ match: "any", conditions: [{ key: "flagged", op: "is", value: true }] }] },
 			}),
 		)
@@ -162,37 +162,37 @@ describe("FilterBar logic", () => {
 		const bar = Story.start(FilterBar, props({ filter: one }))
 		bar.send(FilterBarMessage.ChangedValue({ index: 0, value: false, group: 0 }))
 		bar.emitted(
-			FilterBarEvents.ChangedFilter({
+			FilterBarEvents.RequestedChangeFilter({
 				filter: { ...top, groups: [{ match: "any", conditions: [{ key: "flagged", op: "is", value: false }] }] },
 			}),
 		)
 		bar.send(FilterBarMessage.ChangedMatch({ match: "all", group: 0 }))
-		bar.emitted(FilterBarEvents.ChangedFilter({ filter: { ...top, groups: [{ ...one.groups[0]!, match: "all" }] } }))
+		bar.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { ...top, groups: [{ ...one.groups[0]!, match: "all" }] } }))
 		// removing a group's last condition removes the group
 		bar.send(FilterBarMessage.RemovedCondition({ index: 0, group: 0 }))
-		bar.emitted(FilterBarEvents.ChangedFilter({ filter: top }))
+		bar.emitted(FilterBarEvents.RequestedChangeFilter({ filter: top }))
 		bar.send(FilterBarMessage.RemovedGroup({ group: 0 }))
-		bar.emitted(FilterBarEvents.ChangedFilter({ filter: top }))
+		bar.emitted(FilterBarEvents.RequestedChangeFilter({ filter: top }))
 		bar.send(FilterBarMessage.ClearedFilter())
-		bar.emitted(FilterBarEvents.ChangedFilter({ filter: { match: "all", conditions: [] } }))
+		bar.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { match: "all", conditions: [] } }))
 	})
 
 	it("ticks a choice, changes the operator, and removes a condition", () => {
 		const s = Story.start(FilterBar, props())
 		s.send(FilterBarMessage.ToggledChoice({ index: 0, choice: "done", on: true }))
 		s.emitted(
-			FilterBarEvents.ChangedFilter({
+			FilterBarEvents.RequestedChangeFilter({
 				filter: { match: "all", conditions: [{ key: "status", op: "is", value: ["todo", "done"] }] },
 			}),
 		)
 		s.send(FilterBarMessage.ChangedOperator({ index: 0, op: "isEmpty" }))
 		s.emitted(
-			FilterBarEvents.ChangedFilter({
+			FilterBarEvents.RequestedChangeFilter({
 				filter: { match: "all", conditions: [{ key: "status", op: "isEmpty", value: ["todo"] }] },
 			}),
 		)
 		s.send(FilterBarMessage.RemovedCondition({ index: 0 }))
-		s.emitted(FilterBarEvents.ChangedFilter({ filter: { match: "all", conditions: [] } }))
+		s.emitted(FilterBarEvents.RequestedChangeFilter({ filter: { match: "all", conditions: [] } }))
 	})
 
 	it("saves to the view, saves as a new one, and resets", () => {
@@ -203,7 +203,7 @@ describe("FilterBar logic", () => {
 		s.send(FilterBarMessage.UpdatedViewName({ name: " Flagged " })).send(FilterBarMessage.SubmittedNewView({}))
 		s.emitted(FilterBarEvents.RequestedSaveView({ view: null, label: "Flagged", config: viewOf({ filter: changed }) }))
 		s.send(FilterBarMessage.ClickedResetView())
-		s.emitted(FilterBarEvents.ChangedFilter({ filter: views[1]!.view.filter }))
+		s.emitted(FilterBarEvents.RequestedChangeFilter({ filter: views[1]!.view.filter }))
 	})
 
 	it("saves the whole view: current with this filter", () => {
@@ -240,8 +240,8 @@ describe("FilterBar logic", () => {
 							FilterBar(h, {
 								props: p,
 								onEmit: {
-									ChangedFilter: () => undefined,
-									SelectedView: () => undefined,
+									RequestedChangeFilter: () => undefined,
+									RequestedSelectView: () => undefined,
 									RequestedSaveView: () => undefined,
 									RequestedDeleteView: () => undefined,
 								},
@@ -300,8 +300,8 @@ describe("FilterBar logic", () => {
 										filter: { match: "all", conditions: [condition] },
 									},
 									onEmit: {
-										ChangedFilter: () => undefined,
-										SelectedView: () => undefined,
+										RequestedChangeFilter: () => undefined,
+										RequestedSelectView: () => undefined,
 										RequestedSaveView: () => undefined,
 										RequestedDeleteView: () => undefined,
 									},
@@ -351,8 +351,8 @@ const Page = Html.component({
 			FilterBar(h, {
 				props: props({ filter: model.filter, view: h.props.view }),
 				onEmit: {
-					ChangedFilter: ({ filter }) => PageMessage.ChangedFilterPage({ filter }),
-					SelectedView: () => undefined,
+					RequestedChangeFilter: ({ filter }) => PageMessage.ChangedFilterPage({ filter }),
+					RequestedSelectView: () => undefined,
 					RequestedSaveView: ({ view }) => PageMessage.SavedViewPage({ view }),
 					RequestedDeleteView: () => undefined,
 				},

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
 import { Button, buttonStyle } from "../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../Dialog.ts"
+import { Dialog, DialogBody } from "../Dialog.ts"
 import { initials } from "../domain/Format.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
@@ -233,7 +233,6 @@ export const AvatarUpload = Html.component({
 		const accept = props.accept ?? defaultAccept
 		const refusal = props.outcome?._tag === "Refused" ? props.outcome.reason : null
 		const hintId = h.id("hint")
-		const titleId = h.id("title")
 		const editing = model.editing
 		const picture = h.div
 			.key("picture")
@@ -296,11 +295,10 @@ export const AvatarUpload = Html.component({
 			Dialog(h, {
 				key: "crop",
 				open: model.cropping,
-				onClose: AvatarUploadMessage.ClickedCancelCrop(),
-				labelledBy: titleId,
+				onOpenChange: () => AvatarUploadMessage.ClickedCancelCrop(),
+				title: circle ? "Crop your photo" : "Crop the logo",
 				size: "sm",
 				children: [
-					DialogHeader(h, { title: circle ? "Crop your photo" : "Crop the logo", titleId }),
 					DialogBody(h, [h.div.attrs(sx(styles.crop)).children(
 						editing !== null &&
 							h.div.key(editing.src).onMount(HoldObjectUrl({ url: editing.src }).pipe(Mount.map(() => Component.noop))).children(
@@ -312,13 +310,13 @@ export const AvatarUpload = Html.component({
 							),
 						model.error !== null && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 					)]),
-					DialogFooter(h, [
-						Button(h).on("click", AvatarUploadMessage.ClickedCancelCrop()).disabled(model.rendering).children("Cancel"),
-						Button(h, { tone: "primary" })
-							.on("click", AvatarUploadMessage.ClickedSaveCrop())
-							.disabled(model.rendering || !model.cropping || editing?.area == null)
-							.children(model.rendering ? "Saving…" : "Save"),
-					]),
+				],
+				footer: [
+					Button(h).on("click", AvatarUploadMessage.ClickedCancelCrop()).disabled(model.rendering).children("Cancel"),
+					Button(h, { tone: "primary" })
+						.on("click", AvatarUploadMessage.ClickedSaveCrop())
+						.disabled(model.rendering || !model.cropping || editing?.area == null)
+						.children(model.rendering ? "Saving…" : "Save"),
 				],
 			}),
 		)

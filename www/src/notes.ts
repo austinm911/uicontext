@@ -36,9 +36,10 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	dialog: [
 		"A modal `<dialog>` in the top layer: focus moves inside and stays there, and the page behind takes no presses and is hidden from screen readers.",
-		"Escape and a click on the dimmed page send `onClose`; your Model decides whether it closes. An alert dialog closes only on Escape or its buttons.",
+		"Escape and a click on the dimmed page call `onOpenChange(false)`; your Model decides whether it closes. An alert dialog closes only on Escape or its buttons.",
 		"Menus opened from inside it and toasts posted while it's open show above it and stay usable.",
-		"Name it with a title and describe it with `labelledBy` and `describedBy`, or give it a `label`.",
+		"Its `title` names it and its `description` describes it; the ids that link them are generated. `hideTitle` keeps the name for screen readers only.",
+		"With `onSubmit`, the body and footer are one form: Enter in a field, the submit button or Cmd/Ctrl+Enter sends it.",
 	],
 	tabs: [
 		"Follows the tabs pattern: arrow keys move between tabs, Home and End jump to the ends, Enter or Space selects.",
@@ -154,13 +155,6 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	gate: [
 		"The prompt is a note beside the feature, or a named region over a screen, with its next step as a real button or link.",
 	],
-	"compact-dashboard": [
-		"Tables have a header row with `scope=\"col\"`, and fields tie their label, description and error to the control.",
-	],
-	"compact-page-header": [
-		"The title is the page's `h1`; with `focus`, it takes focus after navigation so screen readers start there.",
-		"The breadcrumb is a `nav` landmark named Breadcrumb.",
-	],
 	runs: [
 		"The history is a captioned table with times in the reader's time zone.",
 		"Replaying a run that has side effects, and deleting runs, ask first.",
@@ -170,13 +164,10 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"Every theme sets `color-scheme`, so native controls and scrollbars match light or dark, and its focus ring color keeps 3:1 contrast against the theme's surfaces.",
 		"With reduced motion, fades keep their timing and nothing travels or grows: the motion distances and `move` drop to zero.",
 	],
-	controls: [
-		"These are styles for native elements, so buttons, inputs and selects keep the browser's keyboard, form and screen reader behavior.",
-		"Each control shows a focus ring on keyboard focus only, and `Field` wraps its control in a `<label>`, so the label names it and a click on it focuses it.",
-	],
-	layout: [
-		"The page sits in a `main` landmark and each page is a `section` with a `header`.",
-		"A sidebar link to the current page is `aria-current=\"page\"`, and the `›` between crumbs is hidden from screen readers.",
+	"app-frame": [
+		"The page sits in a `main` landmark named by `mainLabel`, and the sidebar is a `nav` named for the app.",
+		"The link for `current` is `aria-current=\"page\"`. PageBar's breadcrumbs are a `nav` named Breadcrumb, and the separators are hidden from screen readers.",
+		"On a phone the sidebar is a drawer that closes with Escape or a press outside; ⌘. toggles the side panel.",
 	],
 	toggle: [
 		"Renders a native `<button>` with `aria-pressed`, so Enter and Space press it and screen readers say whether it's on.",
@@ -184,7 +175,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	status: [
 		"A status badge's dot is hidden from screen readers; its words carry the status.",
-		"A notice is a `status`, or an `alert` when it's a refusal, so it's announced when it appears. `VisuallyHidden` holds text for screen readers only.",
+		"`VisuallyHidden` holds text for screen readers only.",
 		"The confirm dialog is a modal that names what goes; Escape and Cancel back out.",
 	],
 	glyph: [
@@ -192,11 +183,10 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"An avatar shows initials, or a picture with empty `alt`, and carries the name as a tooltip; say the name in text beside it where it matters. A swatch is decoration only.",
 	],
 	callout: [
-		"An error callout is an `alert`, announced when it appears; any other callout is a `note`.",
+		"A danger callout is an `alert`, announced when it appears; any other is a polite `status`. The tone's dot is hidden from screen readers.",
 		"The words must carry the meaning; the tone only colors it.",
 	],
 	states: [
-		"A skeleton is one `status` marked `aria-busy` and named by its `label`; its bars are hidden from screen readers.",
 		"An empty state's title can be an `h2` or `h3` when it stands for a whole page.",
 		"An error banner is an `alert`, or a polite `status` with `urgent: false`; its next step is a real button or link and its dismiss button is labelled.",
 		"Agents read the banner's sentence, next step and action, and can take the next step or dismiss it, as a person would.",
@@ -408,8 +398,8 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The message is marked busy while it runs, and Stop is a real button.",
 		"The agent's reasoning folds into a `<details>` that opens with Enter or Space.",
 	],
-	steps: [
-		"Steps are an ordered list, and each step is a native disclosure: Enter or Space on its title shows its input and result.",
+	"agent-plan": [
+		"The plan is an ordered list, and each step is a native disclosure: Enter or Space on its title shows its input and result.",
 		"Each step's status is said in words beside its title, never by color alone.",
 		"A checklist is a live list, so screen readers hear the plan change as the agent works through it.",
 	],

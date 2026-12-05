@@ -2,14 +2,14 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Outcome } from "../../../domain/Outcome.ts"
 import { formatTime } from "../../../domain/Time.ts"
-import { Approval } from "../../../kit/Approval.ts"
-import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../kit/Messaging.ts"
-import { PersonaAvatar } from "../../../kit/Persona.ts"
-import { Prose } from "../../../kit/Prose.ts"
-import { Thinking } from "../../../kit/Stream.ts"
+import { Approval } from "../../../Approval.ts"
+import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../Messaging.ts"
+import { PersonaAvatar } from "../../../Persona.ts"
+import { Prose } from "../../../Prose.ts"
+import { Thinking } from "../../../Stream.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, type Entry, type Report, timeZone } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
@@ -108,7 +108,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 				const about = reportOf(block.entries[0]?.about)
 				return h.li.key(block.key).attrs({ id: entryDomId(block.key), "data-anchor": "", ...sx(styles.item, styles.mineStack) }).children(
 					about !== undefined && h.a.attrs({ href: reportHref(about.bot, about.id), ...sx(styles.quote) }).children(
-						TemplateIcon(h, "back", 12),
+						FrameIcon(h, "back", 12),
 						h.span.attrs(sx(styles.quoteText)).children(`Re: ${about.title}`),
 					),
 					BubbleGroup(h, {
@@ -169,7 +169,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
 						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
-					onEmit: { Chose: ({ choice }) => options.answer?.(entry.id, choice) },
+					onEmit: { RequestedChoose: ({ choice }) => options.answer?.(entry.id, choice) },
 				}))
 			}
 		}

@@ -5,8 +5,8 @@ import { Effect, Layer, Schema, type Scope } from "effect"
 import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
-import { List, ListEvents, ListMessage, type ListProps } from "../src/kit/List.ts"
-import { Item, Outcome, type Property, Value } from "../src/kit/Property.ts"
+import { List, ListEvents, ListMessage, type ListProps } from "../src/List.ts"
+import { Item, Outcome, type Property, Value } from "../src/Property.ts"
 
 // K-LIST: its logic as Stories, its server-rendered HTML, and its agent contract on TestHost.
 

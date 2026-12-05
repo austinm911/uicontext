@@ -1,26 +1,28 @@
 import { timeZone } from "../../shared/clock.ts"
+import { formatNumber, pluralOf } from "../../../domain/Format.ts"
+import { formatTime, isoDay } from "../../../domain/Time.ts"
 
 // How the CRM writes money, dates and counts. One place, so every screen reads the same.
 
 const locale = "en-US"
-const whole = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
-const short = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 })
-const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 })
-const plural = new Intl.PluralRules(locale)
+const whole = (n: number) => formatNumber(n, locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+const short = (n: number) => formatNumber(n, locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 })
+const percent = (n: number) => formatNumber(n, locale, { style: "percent", maximumFractionDigits: 0 })
+const plural = (n: number) => pluralOf(n, locale)
 
 /** "$48,500", or "No amount" */
-export const money = (n: number | null) => (n === null ? "No amount" : whole.format(n))
+export const money = (n: number | null) => (n === null ? "No amount" : whole(n))
 /** "$1.2M": for totals beside a heading */
-export const moneyShort = (n: number) => short.format(n)
-export const percentOf = (n: number) => percent.format(n)
+export const moneyShort = (n: number) => short(n)
+export const percentOf = (n: number) => percent(n)
 /** "1 deal", "3 deals", "1,284 deals" */
-export const count = (n: number, one: string, other = `${one}s`) => `${n.toLocaleString(locale)} ${plural.select(n) === "one" ? one : other}`
+export const count = (n: number, one: string, other = `${one}s`) => `${formatNumber(n, locale)} ${plural(n) === "one" ? one : other}`
 
 /** "Dec 14" this year, "Dec 14, 2025" otherwise; `today` is an ISO date. */
 export const day = (iso: string, today: string) => {
 	const date = new Date(`${iso.slice(0, 10)}T12:00:00Z`)
 	const sameYear = iso.slice(0, 4) === today.slice(0, 4)
-	return date.toLocaleDateString(locale, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
+	return formatTime(date, { locale }, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
 }
 
 /** "Today", "Tomorrow", "Yesterday", "In 3 days", "4 days ago", or the date after a week. */
@@ -35,12 +37,12 @@ export const due = (iso: string, today: string) => {
 
 /** The reader's calendar date for an ISO time. */
 export const localDate = (iso: string) => {
-	const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso))
+	const parts = isoDay(iso, timeZone)
 	return parts.slice(0, 10)
 }
 
 /** "2:40 PM" in the reader's zone. */
-export const clockTime = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone })
+export const clockTime = (iso: string) => formatTime(iso, { locale }, { hour: "numeric", minute: "2-digit", timeZone })
 
 /** Days between two ISO dates or times, rounded. */
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)

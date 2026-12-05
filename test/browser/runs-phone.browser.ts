@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest"
-import { RunHistory } from "../../src/kit/Runs.ts"
+import { RunHistory } from "../../src/Runs.ts"
 import { find, mount } from "./harness.ts"
 
 // Run history on a phone: each run stacks into lines that fit the width, instead of a row that

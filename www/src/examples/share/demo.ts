@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Share, ShareEntry } from "../../../../src/kit/Share.ts"
+import { Share, ShareEntry } from "../../../../src/Share.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { candidates, entries, generalOptions, link, roles } from "./people.ts"
 

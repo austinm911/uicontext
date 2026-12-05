@@ -3,13 +3,12 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../src/Dialog.ts"
+import { Dialog } from "../../../../src/Dialog.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: 12 },
-	body: { display: "grid", gap: 20 },
 	note: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 
@@ -38,23 +37,14 @@ export const DeleteViewAlert = Html.component({
 			Dialog(h, {
 				open,
 				alert: true,
-				onClose: Message.ClickedKeep(),
-				labelledBy: "delete-view-title",
-				describedBy: "delete-view-description",
+				onOpenChange: () => Message.ClickedKeep(),
+				title: "Delete “Overdue invoices”?",
+				description: "The 6 people it's shared with lose it too. The invoices themselves aren't deleted.",
 				size: "sm",
-				children: [
-					h.div.attrs(sx(styles.body)).children(
-						DialogHeader(h, {
-							title: "Delete “Overdue invoices”?",
-							titleId: "delete-view-title",
-							description: "The 6 people it's shared with lose it too. The invoices themselves aren't deleted.",
-							descriptionId: "delete-view-description",
-						}),
-						DialogFooter(h, [
-							Button(h, { emphasis: "outline" }).attr("autofocus", "").on("click", Message.ClickedKeep()).children("Keep view"),
-							Button(h, { tone: "danger" }).on("click", Message.ClickedConfirm()).children("Delete view"),
-						]),
-					),
+				children: [],
+				footer: [
+					Button(h, { emphasis: "outline" }).attr("autofocus", "").on("click", Message.ClickedKeep()).children("Keep view"),
+					Button(h, { tone: "danger" }).on("click", Message.ClickedConfirm()).children("Delete view"),
 				],
 			}),
 		),

@@ -30,7 +30,7 @@ export const UsageRange = Html.component({
 	update: { PickedRange: ($, { value }) => $.evolve({ range: value }) },
 	view: (h, { range }) =>
 		h.div.attrs(sx(styles.row)).children(
-			SegmentedControl(h, { label: "Range", size: "sm", value: range, options: ranges, onPick: (value) => Message.PickedRange({ value }) }),
+			SegmentedControl(h, { label: "Range", size: "sm", value: range, options: ranges, onChange: (value) => Message.PickedRange({ value }) }),
 			h.p.attrs(sx(styles.caption)).children(`Runs this ${range}: 1,284`),
 		),
 })

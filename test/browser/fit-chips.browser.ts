@@ -2,7 +2,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import type { Property } from "../../src/domain/Record.ts"
-import { ValueView } from "../../src/kit/Property.ts"
+import { ValueView } from "../../src/Property.ts"
 import { mount, until } from "./harness.ts"
 
 // A grid of tagged rows fits every line of chips in one pass: show everything, read every width, then

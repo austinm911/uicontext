@@ -47,9 +47,9 @@ const Host = Html.component({
 					],
 				},
 				onEmit: {
-					Picked: ({ value }) => Message.Picked({ value }),
-					Toggled: ({ value, checked }) => Message.Toggled({ value, checked }),
-					PickedRadio: () => undefined,
+					RequestedPick: ({ value }) => Message.Picked({ value }),
+					RequestedToggle: ({ value, checked }) => Message.Toggled({ value, checked }),
+					RequestedPickRadio: () => undefined,
 				},
 			}),
 			h.output.children(model.picked),

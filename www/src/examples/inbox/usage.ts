@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Inbox, type InboxItem } from "../../../../src/kit/Inbox.ts"
+import { Inbox, type InboxItem } from "../../../../src/Inbox.ts"
 
 const Message = UiSchema.TaggedEnum({
 	OpenedInboxRow: { item: Schema.String },

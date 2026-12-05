@@ -1,8 +1,8 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Gallery } from "../../../../src/kit/Gallery.ts"
-import type { Item, Property } from "../../../../src/kit/Property.ts"
+import { Gallery } from "../../../../src/Gallery.ts"
+import type { Item, Property } from "../../../../src/Property.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedOpenProject: { id: Schema.String } })
 

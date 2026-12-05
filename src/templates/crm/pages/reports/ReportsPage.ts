@@ -11,15 +11,16 @@ import { addMonths, DateRange, formatRange, previousPeriod, startOfMonth } from 
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Avatar } from "../../../../Avatar.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, daysBetween, localDate, money, percentOf } from "../../components/format.ts"
 import { type Deal, isOpen, stages, team, weighted } from "../../domain/Crm.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
-import { CrmRoute } from "../../routes.ts"
+import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { CrmLive } from "../../services/Crm.ts"
+import { formatTime } from "../../../../domain/Time.ts"
 
 // `/reports`: how sales is doing over a period. Won and lost by month, the open pipeline by stage,
 // the win rate and how long a deal takes to win, against the period before, and each teammate's
@@ -61,7 +62,7 @@ const months = (range: DateRange) => {
 	for (let m = startOfMonth(range.start); m <= range.end; m = addMonths(m, 1)) out.push(m.slice(0, 7))
 	return out
 }
-const monthLabel = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })
+const monthLabel = (ym: string) => formatTime(`${ym}-15T12:00:00Z`, { locale: "en-US" }, { month: "short", year: "2-digit", timeZone: "UTC" })
 
 /** Won and lost deals that closed in `range`, and the numbers every card reads. */
 const summarize = (deals: ReadonlyArray<Deal>, range: DateRange) => {
@@ -138,9 +139,9 @@ export const ReportsPageNoDeps = Html.component({
 		}) }]
 		const money0 = { style: "currency", currency: "USD", digits: 0 } as const
 		const chartStatus = loading ? "loading" as const : "ready" as const
-		const noop = { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined }
+		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Reports" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(
@@ -149,11 +150,11 @@ export const ReportsPageNoDeps = Html.component({
 					),
 					DateRangePicker(h, {
 						props: { label: "Closed between", hideLabel: true, value: range, today, locale: "en-US", max: today, presets: ["this-month", "last-month", "this-quarter", "last-quarter"] },
-						onEmit: { Picked: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
+						onEmit: { RequestedChange: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
 					}),
 				),
 				!loading && deals.length === 0
-					? Empty(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] })
+					? EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] })
 					: h.div.attrs(sx(styles.sections)).children(
 						h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
 							Stat(h, { label: "Won", value: loading ? null : now.wonAmount, loading, format: money0, change: (() => { const c = change(now.wonAmount, before.wonAmount); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
@@ -168,7 +169,7 @@ export const ReportsPageNoDeps = Html.component({
 								h.div.attrs(sx(styles.cardHead)).children(
 									h.h2.attrs({ id: "won-lost", ...sx(styles.cardTitle) }).children("Won and lost by month"),
 									SegmentedControl(h, { label: "Measure", size: "sm", value: model.measure, options: [{ value: "amount", label: "Amount" }, { value: "count", label: "Deals" }],
-										onPick: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
+										onChange: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
 								),
 								Chart(h, { key: `won-lost:${model.measure}`, props: { type: "bar", label: "Won and lost by month", series: outcomeSeries, status: chartStatus, height: 260,
 									...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),

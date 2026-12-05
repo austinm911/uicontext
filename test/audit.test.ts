@@ -11,7 +11,7 @@ import {
 	type AuditFilter,
 	auditTime,
 	filterAudit,
-} from "../src/kit/Audit.ts"
+} from "../src/Audit.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const entries: ReadonlyArray<AuditEntry> = [

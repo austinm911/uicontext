@@ -1,6 +1,6 @@
 import { crmAssistant, crmMe } from "../domain/Base.ts"
 import { defaultView, type Item, type Property, type SavedView, type Value } from "../../../domain/Record.ts"
-import type { ConversationMessage } from "../../../kit/Conversation.ts"
+import type { ConversationMessage } from "../../../Conversation.ts"
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 
 // The sample base the in-memory service starts from: companies and the people at them, linked both

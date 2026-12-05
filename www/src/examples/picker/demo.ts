@@ -43,19 +43,19 @@ export const IssueProperties = Html.component({
 			Picker(h, {
 				key: "status",
 				props: { agentId: "issue-eng-142-status", name: "Status", options: statuses, selected: model.status, empty: statuses[0]! },
-				onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children("Priority"),
 			Picker(h, {
 				key: "priority",
 				props: { agentId: "issue-eng-142-priority", name: "Priority", options: priorities, selected: model.priority, empty: priorities[0]! },
-				onEmit: { Picked: ({ value }) => Message.PickedPriority({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedPriority({ value }) },
 			}),
 			h.span.attrs(sx(styles.label)).children("Assignee"),
 			Picker(h, {
 				key: "assignee",
 				props: { agentId: "issue-eng-142-assignee", name: "Assignee", options: people, selected: model.assignee, empty: unassigned },
-				onEmit: { Picked: ({ value }) => Message.PickedAssignee({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedAssignee({ value }) },
 			}),
 		),
 })

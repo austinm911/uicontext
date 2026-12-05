@@ -3,7 +3,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { CodeLines } from "./Code.ts"
 import { contractOf } from "./ComponentContracts.ts"
-import { categories, componentHref, componentIndex, components, previewOf, sourceHref } from "./components.ts"
+import { categories, componentHref, componentIndex, componentOf, components, previewOf, sourceHref } from "./components.ts"
 import type { CatalogItem } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { examplesOf } from "./examples/index.ts"
@@ -14,6 +14,7 @@ import { Icon } from "./icons.ts"
 import { Scrollspy } from "./Motion.ts"
 import { hasKeyboard } from "./keyboardSlugs.ts"
 import { accessibility } from "./notes.ts"
+import { whenInstead } from "../../scripts/catalog.ts"
 import { PageActions } from "./PageActions.ts"
 import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
@@ -39,7 +40,6 @@ export const docPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
 	{ href: "/docs/updating", label: "Updating" },
-	{ href: "/docs/tailwind", label: "Tailwind" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: agentsHref, label: "Coding agents" },
 	{ href: "/quality", label: "Quality" },
@@ -151,6 +151,16 @@ const inlineCode = <M>(h: Html.H<M>, text: string) =>
 /** An example's heading id: `#example-sizes`. */
 const exampleAnchor = (name: string) => `example-${name}`
 
+/** When to use the piece, and the one to use instead: "Use Sheet instead when the content is long." */
+const WhenToUse = <M>(h: Html.H<M>, item: CatalogItem): View.Content<M> | null => {
+	const entry = Object.hasOwn(whenInstead, item.slug) ? whenInstead[item.slug] : undefined
+	const other = entry === undefined ? undefined : componentOf(entry[0])
+	if (entry === undefined || other === undefined) return null
+	return Section(h, "when-to-use", "When to use", [
+		h.p.children(`${item.description} Use `, h.a.attr("href", componentHref(other.slug)).children(other.title), ` instead when ${entry[1]}.`),
+	])
+}
+
 export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Content<M> {
 	const index = components.indexOf(item)
 	const [previous, next] = [components[index - 1], components[index + 1]].map((neighbor): Neighbor =>
@@ -182,7 +192,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 		item.slug === "themes"
 			? h.p.attr("class", "inline-links").children(h.a.attrs({ href: "/themes/editor", class: "pill-link pill-link--primary" }).children("Make your own in the theme editor"))
 			: null,
-		ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
+		WhenToUse(h, item),
 		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),
 		examples.length === 0 ? null : Section(h, "examples", "Examples", examples.map((example) =>
 			h.div.key(example.file).attrs({ class: "doc-example", ...prerenderedPreviewAttrs }).children(
@@ -197,10 +207,11 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			...contract.guidance.map((paragraph) => h.p.key(paragraph).children(paragraph)),
 			ContractExample(h, { key: item.slug, props: { slug: contract.slug }, fallback }),
 		]),
-		hasKeyboard(item.slug) ? KeyboardTable(h, { key: item.slug, props: { slug: item.slug }, fallback }) : null,
-		notes === undefined ? null : Section(h, "accessibility", "Accessibility", [h.ul.attr("class", "doc-list").children(
-			notes.map((note) => h.li.key(note).children(inlineCode(h, note))),
-		)]),
+		!hasKeyboard(item.slug) && notes === undefined ? null : Section(h, "accessibility", "Keyboard and accessibility", [
+			hasKeyboard(item.slug) ? KeyboardTable(h, { key: item.slug, props: { slug: item.slug }, fallback }) : null,
+			notes === undefined ? null : h.ul.attr("class", "doc-list").children(notes.map((note) => h.li.key(note).children(inlineCode(h, note)))),
+		]),
+		ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
 		Section(h, "source", "Source", [h.ul.attr("class", "source-files").children(item.sources.map((path) => h.li.key(path).children(
 			h.a.attr("href", sourceHref(path)).children(Icon(h, "file", 14), h.span.children(path), Icon(h, "diagonal", 13)),
 		)))]),
@@ -216,7 +227,7 @@ export const componentLinks = (slug: string): ReadonlyArray<TocLink> => {
 	const folder = examplesOf(slug)
 	const examples = folder?.examples ?? []
 	return [
-		["installation", "Installation"],
+		...(Object.hasOwn(whenInstead, slug) ? [["when-to-use", "When to use"] as const] : []),
 		...(folder?.usage === undefined ? [] : [["usage", "Usage"] as const]),
 		...(examples.length === 0 ? [] : [
 			["examples", "Examples"] as const,
@@ -224,8 +235,8 @@ export const componentLinks = (slug: string): ReadonlyArray<TocLink> => {
 		]),
 		...(documented.has(slug) ? [["api", "API reference"] as const] : []),
 		...(contractOf(slug) === undefined ? [] : [["integration", "Wiring it to your app"] as const]),
-		...(hasKeyboard(slug) ? [["keyboard", "Keyboard"] as const] : []),
-		...(Object.hasOwn(accessibility, slug) ? [["accessibility", "Accessibility"] as const] : []),
+		...(hasKeyboard(slug) || Object.hasOwn(accessibility, slug) ? [["accessibility", "Keyboard and accessibility"] as const] : []),
+		["installation", "Installation"],
 		["source", "Source"],
 		["related", "Related"],
 	]

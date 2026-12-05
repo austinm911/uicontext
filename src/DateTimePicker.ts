@@ -33,7 +33,7 @@ import {
 //
 //   DateTimePicker(h, {
 //     props: { label: "Starts", value: model.start, timeZone: model.zone, now: model.now, zonePicker: true },
-//     onEmit: { Picked: ({ value, timeZone }) => Msg.PickedStart({ value, timeZone }) },
+//     onEmit: { RequestedChange: ({ value, timeZone }) => Msg.PickedStart({ value, timeZone }) },
 //   })
 
 const styles = stylex.create({
@@ -114,7 +114,7 @@ export const DateTimePickerEvents = UiSchema.TaggedEnum({
 	 * a new day, time or zone: store `value` and `timeZone`; `instant` is the moment they name, as an
 	 * ISO timestamp in UTC (null while the value is)
 	 */
-	Picked: { value: Schema.NullOr(IsoDateTime), timeZone: TimeZoneId, instant: Schema.NullOr(Schema.String) },
+	RequestedChange: { value: Schema.NullOr(IsoDateTime), timeZone: TimeZoneId, instant: Schema.NullOr(Schema.String) },
 })
 
 const idOf = (props: DateTimePickerProps) => props.id ?? `when-${props.label.toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
@@ -145,13 +145,13 @@ export const DateTimePicker = Html.component({
 		const emit = (date: string | null, time: string | null, timeZone: TimeZoneId) => {
 			if (date === null && time === null) {
 				const cleared = $.evolve({ date: null, time: null, moved: null })
-				return p.value === null ? cleared : cleared.emit(DateTimePickerEvents.Picked({ value: null, timeZone, instant: null }))
+				return p.value === null ? cleared : cleared.emit(DateTimePickerEvents.RequestedChange({ value: null, timeZone, instant: null }))
 			}
 			if (date === null || time === null || !isIsoDate(date) || !isIsoTime(time)) return $.evolve({ date, time })
 			// a time the clocks skip becomes the one that happens: the value says what will occur
 			const resolved = resolveDateTime(date, time, timeZone)
 			return $.evolve({ date: null, time: null, moved: resolved.gap ? { from: `${date}T${time}`, to: resolved.wall } : null })
-				.emit(DateTimePickerEvents.Picked({ value: resolved.wall, timeZone, instant: resolved.instant }))
+				.emit(DateTimePickerEvents.RequestedChange({ value: resolved.wall, timeZone, instant: resolved.instant }))
 		}
 		switch (message._tag) {
 			case "PickedDate":
@@ -213,7 +213,7 @@ export const DateTimePicker = Html.component({
 						...(p.error == null ? {} : { error: p.error }),
 						...(missing && model.date === null ? { error: "Pick a day too." } : {}),
 					},
-					onEmit: { Picked: ({ value }) => DateTimePickerMessage.PickedDate({ value }) },
+					onEmit: { RequestedChange: ({ value }) => DateTimePickerMessage.PickedDate({ value }) },
 				}),
 				TimePicker(h, {
 					key: "time",
@@ -227,7 +227,7 @@ export const DateTimePicker = Html.component({
 						...(hour12 === undefined ? {} : { hour12 }),
 						...(missing && model.time === null ? { error: "Pick a time too." } : {}),
 					},
-					onEmit: { Picked: ({ value }) => DateTimePickerMessage.PickedTime({ value }) },
+					onEmit: { RequestedChange: ({ value }) => DateTimePickerMessage.PickedTime({ value }) },
 				}),
 			),
 			p.zonePicker === true &&
@@ -242,7 +242,7 @@ export const DateTimePicker = Html.component({
 						...(p.locale === undefined ? {} : { locale: p.locale }),
 						...(p.disabled === undefined ? {} : { disabled: p.disabled }),
 					},
-					onEmit: { Picked: ({ value }) => DateTimePickerMessage.PickedZone({ value }) },
+					onEmit: { RequestedChange: ({ value }) => DateTimePickerMessage.PickedZone({ value }) },
 				}),
 			notes.length > 0 &&
 				h.div.attrs({ id: `${id}-notes`, "aria-live": "polite", ...sx(styles.notes) }).children(

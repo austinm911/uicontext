@@ -9,7 +9,7 @@ import {
 	FlowDiagram,
 	FlowDiagramEvents,
 	type FlowDiagramProps,
-} from "../src/kit/FlowDiagram.ts"
+} from "../src/FlowDiagram.ts"
 import { agentPage, run } from "./kitHarness.ts"
 
 const scoped = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) => Effect.runPromise(Effect.scoped(effect))

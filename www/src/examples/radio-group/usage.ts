@@ -14,5 +14,5 @@ export const DensityPicker = (h: Html.H<typeof Message.Type>, density: string) =
 			{ value: "compact", label: "Compact" },
 			{ value: "comfortable", label: "Comfortable" },
 		],
-		onPick: (value) => Message.PickedDensity({ value }),
+		onChange: (value) => Message.PickedDensity({ value }),
 	})

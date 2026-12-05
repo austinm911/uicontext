@@ -30,7 +30,7 @@ export const AppearanceField = Html.component({
 					{ value: "system", label: "System" },
 				],
 				field,
-				onPick: (value) => Message.PickedAppearance({ value }),
+				onChange: (value) => Message.PickedAppearance({ value }),
 			})),
 })
 

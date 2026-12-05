@@ -8,19 +8,20 @@ import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, Value } from "../../../../domain/Record.ts"
 import { GlyphView } from "../../../../Glyph.ts"
-import { Activity } from "../../../../kit/Activity.ts"
-import { Block } from "../../../../kit/Blocks.ts"
-import { Comments } from "../../../../kit/Comments.ts"
-import { Detail } from "../../../../kit/Detail.ts"
-import { Editor } from "../../../../kit/Editor.ts"
-import { unsentBlocks } from "../../../../kit/EditorMount.ts"
-import { Edit } from "../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { Activity } from "../../../../Activity.ts"
+import { Block } from "../../../../Blocks.ts"
+import { Comments } from "../../../../Comments.ts"
+import { Detail } from "../../../../Detail.ts"
+import { Editor } from "../../../../Editor.ts"
+import { unsentBlocks } from "../../../../EditorMount.ts"
+import { Edit } from "../../../../Property.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { ProgressCircle } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
@@ -343,8 +344,8 @@ export const IssuePageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
-				onInitial: () => Skeleton(h, { label: "Loading issue", shape: "text", count: 6 }),
-				onFailure: () => Empty(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				onInitial: () => SkeletonList(h, { label: "Loading issue", shape: "text", count: 6 }),
+				onFailure: () => EmptyState(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] }),
 				onSuccess: ({ value: { issue, description, threads, activity } }) => {
 					const children = issues.filter((i) => i.values["parent"] === issue.id)
@@ -379,14 +380,14 @@ export const IssuePageNoDeps = Html.component({
 										placeholder: "Type / for blocks",
 									},
 									onEmit: {
-										Changed: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
+										RequestedChange: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
 										Blurred: () => IssuePageMessage.BlurredDescription(),
-										ChoseCommand: () => undefined,
-										QueriedMention: () => undefined,
+										RequestedChooseCommand: () => undefined,
+										RequestedQueryMention: () => undefined,
 										RequestedAction: () => undefined,
-										OpenedLink: () => undefined,
-										OpenedMention: () => undefined,
-										OpenedComment: () => undefined,
+										RequestedOpenLink: () => undefined,
+										RequestedOpenMention: () => undefined,
+										RequestedOpenComment: () => undefined,
 										RequestedUpload: () => undefined,
 									},
 								}),

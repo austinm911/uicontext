@@ -1,4 +1,4 @@
-import type { Item, Property } from "../../../../src/kit/Property.ts"
+import type { Item, Property } from "../../../../src/Property.ts"
 
 // A sales team's open deals: a pipeline board, a calendar of close dates and a gallery of accounts
 // all read these records and fields.

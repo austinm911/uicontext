@@ -14,7 +14,7 @@ describe("API reference", () => {
 		expect(board?.props.map((row) => row.name)).toContain("view")
 		expect(board?.events.map((row) => row.name)).toContain("RequestedEdit")
 		expect(board?.events.map((row) => row.name)).toContain("RequestedView")
-		expect(api["board"]?.files).toContain("src/ui/uicontext/components/kit/Board.ts")
+		expect(api["board"]?.files).toContain("src/ui/uicontext/components/Board.ts")
 	})
 
 	it("shows the values a type stands for, not how it's written", () => {
@@ -23,9 +23,9 @@ describe("API reference", () => {
 		// a Schema of literals imported from another file
 		expect(type("button", "Button", "size")).toBe(`"sm" | "md" | "lg"`)
 		// type parameters read as their constraint, and the message type as Message
-		expect(type("layout", "AppFrame", "sidebar")).toBe("View.Children")
-		expect(type("dialog", "Dialog", "onClose")).toBe("Message")
-		expect(type("tabs", "Tabs", "onSelect")).toBe("(value: string) => Message")
+		expect(type("app-frame", "AppFrame", "main")).toBe("View.Input")
+		expect(type("dialog", "Dialog", "onSubmit")).toBe("Message")
+		expect(type("tabs", "Tabs", "onChange")).toBe("(value: string) => Message")
 		// an `…Options` interface a function takes isn't listed again on its own
 		expect(api["form-controls"]?.entries.map((entry) => entry.name)).toEqual(["Input", "Select", "Textarea", "InputGroup", "FormField"])
 	}, 30_000)

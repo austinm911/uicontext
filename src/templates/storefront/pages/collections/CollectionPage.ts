@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { Select } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { Progress } from "../../../../Progress.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Slider } from "../../../../Slider.ts"
@@ -231,7 +231,7 @@ export const CollectionPageNoDeps = Html.component({
 		const collection = collections.find((c) => c.id === id)
 		const loading = !AsyncResult.isSuccess(h.queries.catalog) || !AsyncResult.isSuccess(h.queries.collections)
 		if (!loading && collection === undefined) {
-			return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.head)).children(Empty(h, {
+			return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.head)).children(EmptyState(h, {
 				heading: "h2", title: "Collection not found", hint: "It may have ended, or the link is mistyped.",
 				actions: [h.a.attrs({ href: collectionHref("all") }).children("Shop all")],
 			})))
@@ -307,7 +307,7 @@ export const CollectionPageNoDeps = Html.component({
 					loading
 						? GridSkeleton(h, PAGE_SIZE)
 						: results.length === 0
-							? Empty(h, {
+							? EmptyState(h, {
 									heading: "h2",
 									title: base.length === 0 ? "Nothing here yet" : "No products match",
 									hint: base.length === 0 ? "This collection fills up as products are added." : "Try fewer filters, or a different search.",
@@ -321,7 +321,7 @@ export const CollectionPageNoDeps = Html.component({
 				),
 			),
 			Sheet(h, {
-				key: "filters", open: model.filtersOpen, side: "bottom", title: "Filters", onRequestedClose: CollectionPageMessage.RequestedCloseFilters(),
+				key: "filters", open: model.filtersOpen, side: "bottom", title: "Filters", onOpenChange: () => CollectionPageMessage.RequestedCloseFilters(),
 				children: [h.div.attrs(sx(styles.sheetFilters)).children(filters("sheet"))],
 				footer: [
 					active.length > 0 && Button(h, {}).on("click", CollectionPageMessage.ClickedClearFilters()).children("Clear all"),

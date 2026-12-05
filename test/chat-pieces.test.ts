@@ -4,9 +4,9 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { EffortPicker, EffortPickerEvents } from "../src/chat/ComposerControls.ts"
 import { fileKind, ProjectKnowledge, ProjectKnowledgeEvents } from "../src/chat/ProjectKnowledge.ts"
-import { ArtifactPanel, ArtifactPanelEvents, ArtifactPanelMessage, type ArtifactPanelProps, artifactFilename, codeRuns, downloadHref, previewOf } from "../src/kit/Artifact.ts"
-import { ConversationView, ConversationViewEvents, ConversationViewMessage, type ConversationViewProps } from "../src/kit/Conversation.ts"
-import { callLabel, callSummary, type ToolCall, ToolCalls } from "../src/kit/ToolCall.ts"
+import { ArtifactPanel, ArtifactPanelEvents, ArtifactPanelMessage, type ArtifactPanelProps, artifactFilename, codeRuns, downloadHref, previewOf } from "../src/Artifact.ts"
+import { ConversationView, ConversationViewEvents, ConversationViewMessage, type ConversationViewProps } from "../src/Conversation.ts"
+import { callLabel, callSummary, type ToolCall, ToolCalls } from "../src/ToolCall.ts"
 import { renderHtml } from "./kitHarness.ts"
 
 // The pieces an AI chat is built from: tool-call rows, the artifact panel, sources and artifacts in a
@@ -59,7 +59,7 @@ describe("K-ARTIFACT panel", () => {
 		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
 			const s = yield* Story.make(ArtifactPanel, panel)
 			s.send(ArtifactPanelMessage.ClickedView({ view: "code" })).emitted(ArtifactPanelEvents.RequestedView({ id: "a1", view: "code" }))
-			s.send(ArtifactPanelMessage.ClickedVersion({ direction: "previous" })).emitted(ArtifactPanelEvents.ChoseVersion({ id: "a1", version: "1" }))
+			s.send(ArtifactPanelMessage.ClickedVersion({ direction: "previous" })).emitted(ArtifactPanelEvents.RequestedChooseVersion({ id: "a1", version: "1" }))
 			// the newest has no next
 			s.send(ArtifactPanelMessage.ClickedVersion({ direction: "next" }))
 			s.send(ArtifactPanelMessage.ClickedClose()).emitted(ArtifactPanelEvents.RequestedClose({ id: "a1" }))
@@ -125,7 +125,7 @@ describe("composer controls and project knowledge", () => {
 	it("picks an effort level once, and only a real one", () =>
 		Effect.runPromise(Effect.scoped(Effect.gen(function* () {
 			const s = yield* Story.make(EffortPicker, { value: "medium" })
-			s.send({ _tag: "PickedEffort", value: "high" } as never).emitted(EffortPickerEvents.Picked({ effort: "high" }))
+			s.send({ _tag: "PickedEffort", value: "high" } as never).emitted(EffortPickerEvents.RequestedChange({ effort: "high" }))
 			s.send({ _tag: "PickedEffort", value: "medium" } as never)
 			s.send({ _tag: "PickedEffort", value: "extreme" } as never)
 		}))))

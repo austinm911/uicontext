@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Suggest, SuggestStatus } from "../../../src/kit/Suggest.ts"
+import { Suggest, SuggestStatus } from "../../../src/Suggest.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 
@@ -17,7 +17,7 @@ const Message = UiSchema.TaggedEnum({
 
 const silent = {
 	RequestedUndo: () => undefined,
-	OpenedWhy: () => undefined,
+	RequestedOpenWhy: () => undefined,
 	RequestedAction: () => undefined,
 }
 

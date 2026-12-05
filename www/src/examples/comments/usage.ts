@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Comments, type CommentThread } from "../../../../src/kit/Comments.ts"
+import { Comments, type CommentThread } from "../../../../src/Comments.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedPostComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },

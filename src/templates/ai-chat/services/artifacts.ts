@@ -1,4 +1,5 @@
 import type { ArtifactKind } from "../domain/Chat.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // The sample assistant's artifacts: a web page, a chart, a document and a component, each written
 // from the prompt's words, and each revised by a follow-up ("make it dark", "as a line chart",
@@ -123,8 +124,8 @@ const chartSource = (title: string, style: "bar" | "line", goal: boolean) => {
 	const ticks = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500]
 	const band = (width - left - right) / months.length
 	const marks = style === "bar"
-		? signups.map((v, i) => `    <rect x="${(x(i) - band * 0.32).toFixed(1)}" y="${y(v).toFixed(1)}" width="${(band * 0.64).toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" rx="4" class="mark"><title>${months[i]}: ${v.toLocaleString("en-US")} signups</title></rect>`).join("\n")
-		: `    <path d="${signups.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")}" class="line"/>\n${signups.map((v, i) => `    <circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" class="dot"><title>${months[i]}: ${v.toLocaleString("en-US")} signups</title></circle>`).join("\n")}`
+		? signups.map((v, i) => `    <rect x="${(x(i) - band * 0.32).toFixed(1)}" y="${y(v).toFixed(1)}" width="${(band * 0.64).toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" rx="4" class="mark"><title>${months[i]}: ${formatNumber(v, "en-US")} signups</title></rect>`).join("\n")
+		: `    <path d="${signups.map((v, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")}" class="line"/>\n${signups.map((v, i) => `    <circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" class="dot"><title>${months[i]}: ${formatNumber(v, "en-US")} signups</title></circle>`).join("\n")}`
 	return `<!doctype html>
 <html lang="en">
 <head>
@@ -148,9 +149,9 @@ const chartSource = (title: string, style: "bar" | "line", goal: boolean) => {
 </head>
 <body>
   <h1>${title}</h1>
-  <p>${signups.reduce((a, b) => a + b, 0).toLocaleString("en-US")} signups this year, up ${Math.round((signups.at(-1)! / signups[0]! - 1) * 100)}% from January to December.</p>
+  <p>${formatNumber(signups.reduce((a, b) => a + b, 0), "en-US")} signups this year, up ${Math.round((signups.at(-1)! / signups[0]! - 1) * 100)}% from January to December.</p>
   <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}">
-${ticks.map((t) => `    <line x1="${left}" x2="${width - right}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" class="grid"/>\n    <text x="${left - 8}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end" class="axis">${t.toLocaleString("en-US")}</text>`).join("\n")}
+${ticks.map((t) => `    <line x1="${left}" x2="${width - right}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" class="grid"/>\n    <text x="${left - 8}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end" class="axis">${formatNumber(t, "en-US")}</text>`).join("\n")}
 ${months.map((m, i) => `    <text x="${x(i).toFixed(1)}" y="${height - bottom + 20}" text-anchor="middle" class="axis">${m}</text>`).join("\n")}
 ${marks}${goal ? `\n    <line x1="${left}" x2="${width - right}" y1="${y(2500).toFixed(1)}" y2="${y(2500).toFixed(1)}" class="goal"/>\n    <text x="${width - right}" y="${(y(2500) - 6).toFixed(1)}" text-anchor="end" class="goal-label">Goal: 2,500 a month</text>` : ""}
   </svg>

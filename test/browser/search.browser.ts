@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { Search } from "../../src/kit/Search.ts"
+import { Search } from "../../src/Search.ts"
 import { find, mount, until } from "./harness.ts"
 
 const Message = UiSchema.TaggedEnum({

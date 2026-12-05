@@ -65,7 +65,7 @@ const treeOf = (dir: string) => {
 	return [...templateFiles(dir).sort(order), ...templateFiles("shared").sort(order).map((file) => `../shared/${file}`)]
 }
 
-/** The path under `src/templates` a tree entry names: "issue-tracker/App.ts", "shared/Frame.ts". */
+/** The path under `src/templates` a tree entry names: "issue-tracker/App.ts", "shared/words.ts". */
 const sourceOf = (dir: string, file: string) => (file.startsWith("../") ? `src/templates/${file.slice(3)}` : templateSource(dir, file))
 
 const FileTree = <M>(h: Html.H<M>, options: { readonly dir: string; readonly files: ReadonlyArray<string>; readonly current: string; readonly select: (file: string) => M }) => {

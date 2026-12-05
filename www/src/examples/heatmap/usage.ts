@@ -13,7 +13,7 @@ export const DeployCalendar = (h: Html.H<typeof Message.Type>, days: ReadonlyArr
 		props: { label: "Production deploys", days, noun: { one: "deploy", other: "deploys" } },
 		onEmit: {
 			// list that day's deploys
-			Selected: ({ date }) => Message.SelectedDeployDay({ date }),
+			RequestedSelect: ({ date }) => Message.SelectedDeployDay({ date }),
 			Highlighted: () => undefined,
 			RequestedRetry: () => undefined,
 		},

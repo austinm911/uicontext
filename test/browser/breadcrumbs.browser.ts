@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest"
-import { Breadcrumbs } from "../../src/kit/Breadcrumbs.ts"
+import { Breadcrumbs } from "../../src/Breadcrumbs.ts"
 import { find, mount } from "./harness.ts"
 
 // A long trail folds its middle into one "…" button, which sits snug between its neighbours.

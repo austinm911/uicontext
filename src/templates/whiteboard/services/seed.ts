@@ -151,11 +151,11 @@ const minutesAgo = (n: number) => new Date(Date.parse(sampleNow) - n * 60_000).t
 const person = (m: BoardMember) => ({ id: m.id, name: m.name, kind: m.kind })
 
 const retroThreads: ReadonlyArray<BoardThread> = [
-	{ id: "t-flaky", x: 900, y: 70, shape: "i1", comments: [
+	{ id: "t-flaky", x: 668, y: 130, shape: "i1", comments: [
 		{ id: "c1", actor: person(members[1]!), body: "Three of the five failures were the same date test.", at: minutesAgo(12) },
 		{ id: "c1b", actor: person(members[0]!), body: "Let's quarantine it and file a fix for next sprint.", at: minutesAgo(9) },
 	] },
-	{ id: "t-rollout", x: 1000, y: 780, shape: "f-ship", comments: [
+	{ id: "t-rollout", x: 1002, y: 762, shape: "f-ship", comments: [
 		{ id: "c2", actor: person(members[2]!), body: "Should staged rollout start at 5% or 10%?", at: minutesAgo(6) },
 	] },
 ]

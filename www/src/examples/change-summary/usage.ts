@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type ChangedFileStat, ChangeSummary } from "../../../../src/kit/ChangeSummary.ts"
+import { type ChangedFileStat, ChangeSummary } from "../../../../src/ChangeSummary.ts"
 
 const Message = UiSchema.TaggedEnum({ ReviewedTurn: {}, OpenedTurnFile: { path: Schema.String } })
 

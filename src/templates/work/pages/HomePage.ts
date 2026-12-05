@@ -5,13 +5,13 @@ import { Effect, Layer, Schema } from "effect"
 import * as Agent from "../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { buttonStyle } from "../../../Button.ts"
-import { SidebarButton } from "../../../kit/AppShell.ts"
-import { Composer } from "../../../kit/Composer.ts"
-import { ModePicker } from "../../../kit/ModePicker.ts"
-import { CommandCards, PluginMenu } from "../../../kit/PluginMenu.ts"
+import { SidebarButton } from "../../../AppShell.ts"
+import { Composer } from "../../../Composer.ts"
+import { ModePicker } from "../../../ModePicker.ts"
+import { CommandCards, PluginMenu } from "../../../PluginMenu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space, typography } from "../../../tokens.stylex.ts"
-import { TemplateIcon } from "../../shared/Frame.ts"
+import { FrameIcon } from "../../../AppFrame.ts"
 import { App, agentName, Plugin, WorkMode } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
@@ -148,7 +148,7 @@ export const HomePageNoDeps = Html.component({
 			h.header.attrs(sx(styles.head)).children(
 				SidebarButton(h, { sidebarId: h.props.sidebarId, label: "Show tasks" }),
 				h.p.attrs(sx(styles.headName)).children("New task"),
-				h.a.attrs({ href: scheduledHref, ...sx(...buttonStyle({ size: "sm" }), styles.headAction) }).children(TemplateIcon(h, "clock", 14), "Scheduled"),
+				h.a.attrs({ href: scheduledHref, ...sx(...buttonStyle({ size: "sm" }), styles.headAction) }).children(FrameIcon(h, "clock", 14), "Scheduled"),
 			),
 			h.div.attrs(sx(styles.scroll)).children(h.div.attrs(sx(styles.center)).children(
 				h.h1.attrs(sx(styles.title)).children("What do you want done?"),
@@ -171,8 +171,8 @@ export const HomePageNoDeps = Html.component({
 						),
 					},
 					onEmit: {
-						Sent: ({ text, request, command }) => HomePageMessage.SentComposer({ text, ...(request === undefined ? {} : { request }), ...(command === undefined ? {} : { command }) }),
-						Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, Drafted: () => undefined,
+						RequestedSend: ({ text, request, command }) => HomePageMessage.SentComposer({ text, ...(request === undefined ? {} : { request }), ...(command === undefined ? {} : { command }) }),
+						RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedDraft: () => undefined,
 					},
 				}),
 				h.section.attrs({ "aria-labelledby": "work-commands" }).children(

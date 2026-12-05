@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, expect, it } from "vitest"
 import { commands, page, userEvent } from "vitest/browser"
-import { Composer } from "../../src/kit/Composer.ts"
+import { Composer } from "../../src/Composer.ts"
 import { find, mount, until } from "./harness.ts"
 
 // On a slow device the last keys can still be on their way to the composer's update when Enter (or
@@ -35,13 +35,13 @@ const Host = Html.component({
 					shortcuts: [{ id: "standup", label: "Daily standup" }, { id: "request", label: "Request time off" }],
 				},
 				onEmit: {
-					Sent: ({ text }) => Message.Sent({ text }),
-					Attached: () => undefined,
+					RequestedSend: ({ text }) => Message.Sent({ text }),
+					RequestedAttach: () => undefined,
 					RequestedStop: () => undefined,
 					RequestedEditLast: () => undefined,
-					Drafted: () => undefined,
+					RequestedDraft: () => undefined,
 					RequestedSchedule: ({ text, preset }) => Message.Scheduled({ text, preset }),
-					PickedShortcut: () => undefined,
+					RequestedPickShortcut: () => undefined,
 				},
 			}),
 			h.ol.children(...model.sent.map((text, i) => h.li.key(String(i)).attrs({ "data-sent": "" }).children(text))),

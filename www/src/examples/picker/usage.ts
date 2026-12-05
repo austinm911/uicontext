@@ -9,5 +9,5 @@ const Message = UiSchema.TaggedEnum({ PickedStatus: { value: Schema.String } })
 export const StatusPicker = (h: Html.H<typeof Message.Type>, status: string) =>
 	Picker(h, {
 		props: { name: "Status", options: statuses, selected: status, empty: statuses[0]! },
-		onEmit: { Picked: ({ value }) => Message.PickedStatus({ value }) },
+		onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 	})

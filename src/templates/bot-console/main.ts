@@ -10,7 +10,6 @@ import { BotsRoute } from "./routes.ts"
 export const app = createApp({
 	name: "BotsRoot",
 	routes: BotsRoute,
-	auth: false,
 	agent: { allow, tasks },
 	title: (title) => `${title} · Bots`,
 	page: (h, { route }) => BotsApp(h, { key: "app", props: { route } }),

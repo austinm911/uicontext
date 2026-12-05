@@ -2,8 +2,8 @@ import { Command, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { DiffStat } from "../../../kit/DiffStat.ts"
-import { statusWords, WorkspaceGlyph } from "../../../kit/WorkspaceList.ts"
+import { DiffStat } from "../../../DiffStat.ts"
+import { statusWords, WorkspaceGlyph } from "../../../WorkspaceList.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
@@ -64,7 +64,7 @@ export const HomePage = Html.component({
 	},
 	view: (h) => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.body)).children(
 		h.h1.attrs(sx(styles.title)).children("What should an agent work on?"),
-		NewWorkspace(h, { key: "home", props: { autoFocus: true }, onEmit: { Created: ({ id }) => HomePageMessage.CreatedWorkspace({ id }), RequestedCancel: () => undefined } }),
+		NewWorkspace(h, { key: "home", props: { autoFocus: true }, onEmit: { RequestedCreate: ({ id }) => HomePageMessage.CreatedWorkspace({ id }), RequestedCancel: () => undefined } }),
 		NeedsYou(h, { workspaces: h.props.workspaces, now: h.props.now }),
 	)),
 })

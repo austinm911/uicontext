@@ -8,24 +8,25 @@ import { Avatar } from "../../../../Avatar.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
-import { Block, Embed, insertDatabase, plainText, Range } from "../../../../kit/Blocks.ts"
-import { Board } from "../../../../kit/Board.ts"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { Breadcrumbs } from "../../../../kit/Breadcrumbs.ts"
-import { Comments, type CommentThread } from "../../../../kit/Comments.ts"
-import { Editor, type MentionOption } from "../../../../kit/Editor.ts"
-import { unsentBlocks } from "../../../../kit/EditorMount.ts"
-import { InlineDatabase } from "../../../../kit/InlineDatabase.ts"
-import { PageTitle } from "../../../../kit/PageTitle.ts"
-import { trailOf, type TreePage } from "../../../../kit/PageTree.ts"
-import { Share } from "../../../../kit/Share.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { Table } from "../../../../kit/Table.ts"
+import { Block, Embed, insertDatabase, plainText, Range } from "../../../../Blocks.ts"
+import { Board } from "../../../../Board.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { Breadcrumbs } from "../../../../Breadcrumbs.ts"
+import { Comments, type CommentThread } from "../../../../Comments.ts"
+import { Editor, type MentionOption } from "../../../../Editor.ts"
+import { unsentBlocks } from "../../../../EditorMount.ts"
+import { InlineDatabase } from "../../../../InlineDatabase.ts"
+import { PageTitle } from "../../../../PageTitle.ts"
+import { trailOf, type TreePage } from "../../../../PageTree.ts"
+import { Share } from "../../../../Share.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Table } from "../../../../Table.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
-import { frame, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { SaveOnLeave } from "../../../shared/leave.ts"
 import { LinkedFrom } from "../../components/LinkedFrom.ts"
 import { PageAnalyticsPanel, PageHistory } from "../../components/PagePanels.ts"
@@ -675,7 +676,7 @@ export const PagePageNoDeps = Html.component({
 			h.button.attrs({
 				type: "button", "aria-pressed": `${model.panel === panel}`, "aria-label": label, title: label,
 				...sx(styles.iconButton, model.panel === panel && styles.iconButtonOn, hideNarrow && styles.hideNarrow),
-			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : TemplateIcon(h, icon, 16), extra)
+			}).on("click", PagePageMessage.ToggledPanel({ panel })).children(icon === "comment" ? Glyph(h, commentIcon) : FrameIcon(h, icon, 16), extra)
 		const bar = h.header.attrs(sx(styles.bar)).children(
 			h.div.attrs(sx(styles.barLeft)).children(
 				SidebarButton(h, { sidebarId: SIDEBAR, label: "Show navigation" }),
@@ -711,15 +712,15 @@ export const PagePageNoDeps = Html.component({
 							{ _tag: "Item", value: "analytics", label: "Page analytics" },
 						],
 					},
-					onEmit: { Picked: ({ value }) => PagePageMessage.PickedPageMenu({ value }), Toggled: () => undefined, PickedRadio: () => undefined },
+					onEmit: { RequestedPick: ({ value }) => PagePageMessage.PickedPageMenu({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 				}),
 			),
 		)
 		if (loaded === null) {
 			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail)
-				? Empty(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
+				? EmptyState(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
-				: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading page", shape: "text", count: 8 }))))
+				: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading page", shape: "text", count: 8 }))))
 		}
 		const { collections, anchors, sharing } = loaded
 		// the page as the person is writing it
@@ -797,13 +798,13 @@ export const PagePageNoDeps = Html.component({
 									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",
 								},
 								onEmit: {
-									Changed: ({ blocks }) => PagePageMessage.EditedBody({ blocks }),
-									ChoseCommand: ({ command, block }) => PagePageMessage.ChoseEditorCommand({ command, block }),
-									QueriedMention: () => undefined,
+									RequestedChange: ({ blocks }) => PagePageMessage.EditedBody({ blocks }),
+									RequestedChooseCommand: ({ command, block }) => PagePageMessage.ChoseEditorCommand({ command, block }),
+									RequestedQueryMention: () => undefined,
 									RequestedAction: ({ action, range, text }) => (action === "comment" ? PagePageMessage.AskedToComment({ range, text }) : undefined),
-									OpenedLink: () => undefined,
-									OpenedMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
-									OpenedComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
+									RequestedOpenLink: () => undefined,
+									RequestedOpenMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
+									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 									Blurred: () => PagePageMessage.RequestedSave(),
 									RequestedUpload: () => undefined,
 								},
@@ -912,7 +913,7 @@ export const PagePageNoDeps = Html.component({
 							h.button
 								.attrs({ type: "button", "aria-label": `Close ${panelTitle.toLowerCase()}`, ...sx(styles.iconButton) })
 								.on("click", PagePageMessage.ClickedClosePanel())
-								.children(TemplateIcon(h, "close", 15)),
+								.children(FrameIcon(h, "close", 15)),
 						),
 						model.panel === "history" && PageHistory(h, {
 							key: page.id,

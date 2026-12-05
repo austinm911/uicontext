@@ -111,7 +111,7 @@ export const BoardToolbar = <M>(h: Html.H<M>, options: ToolbarOptions<M>) => {
 				align: "end",
 				entries: hidden.map((t) => ({ _tag: "Item" as const, value: t.tool, label: t.label })),
 			},
-			onEmit: (event) => (event._tag === "Picked" ? options.onPick(event.value as CanvasTool) : undefined),
+			onEmit: (event) => (event._tag === "RequestedPick" ? options.onPick(event.value as CanvasTool) : undefined),
 		})),
 		h.span.key("sep-ai").attrs({ "aria-hidden": "true", ...sx(chrome.sep) }),
 		h.button.key("assistant").attrs({

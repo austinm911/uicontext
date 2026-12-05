@@ -5,11 +5,12 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
 import { Button, buttonStyle } from "../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
-import { fromMarkdown } from "../../../kit/Blocks.ts"
-import { BlocksView } from "../../../kit/EditorBlocks.ts"
-import { FileName, KindTile } from "../../../kit/FileList.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
+import { fromMarkdown } from "../../../Blocks.ts"
+import { BlocksView } from "../../../EditorBlocks.ts"
+import { FileName, KindTile } from "../../../FileList.ts"
+import { EmptyState } from "../../../States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -33,6 +34,8 @@ import { ReplyMode, ReplySource } from "./drafts.ts"
 import { bytes, eventSpan, fullTime, listTime } from "./format.ts"
 import { IconButton, LabelChip, MailIcon } from "./parts.ts"
 import { printableThread, PrintThread } from "./print.ts"
+import { formatNumber } from "../../../domain/Format.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // One conversation, as it's read: the subject with its labels and star, then the messages oldest
 // first. The newest message and any unread ones are open; earlier ones fold to a line, and a long
@@ -72,7 +75,7 @@ export const ThreadViewEvents = UiSchema.TaggedEnum({
 	RequestedAction: { action: Schema.String },
 	RequestedReply: { mode: ReplyMode, source: ReplySource },
 	RequestedBlock: { email: Schema.String, name: Schema.String },
-	Unsubscribed: { list: Schema.String },
+	RequestedUnsubscribe: { list: Schema.String },
 })
 
 /** Answers an invitation. */
@@ -272,7 +275,7 @@ export const ThreadViewNoDeps = Html.component({
 		ConfirmedUnsubscribe: ($) => {
 			const confirm = $.model.confirm
 			if (confirm?._tag !== "Unsubscribe") return $.model
-			return $.evolve({ confirm: null, unsubscribed: true }).run(Unsubscribe.make({ thread: $.props.id })).emit(ThreadViewEvents.Unsubscribed({ list: confirm.list }))
+			return $.evolve({ confirm: null, unsubscribed: true }).run(Unsubscribe.make({ thread: $.props.id })).emit(ThreadViewEvents.RequestedUnsubscribe({ list: confirm.list }))
 		},
 		ClosedConfirm: ($) => $.evolve({ confirm: null }),
 		PickedMore: ($, { value }) => {
@@ -337,16 +340,16 @@ export const ThreadViewNoDeps = Html.component({
 						...senders(h.queries.thread.value).slice(0, 3).map((a) => ({ _tag: "Item" as const, value: `block:${a.email}`, label: `Block ${displayName(a)}` })),
 					],
 				},
-				onEmit: { Picked: ({ value }) => ThreadViewMessage.PickedMore({ value }), Toggled: () => undefined, PickedRadio: () => undefined },
+				onEmit: { RequestedPick: ({ value }) => ThreadViewMessage.PickedMore({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 			}),
 			h.span.attrs(sx(styles.spacer)),
-			props.position !== null && h.span.attrs({ "aria-live": "polite", ...sx(styles.position) }).children(`${props.position.index + 1} of ${props.position.total.toLocaleString("en-US")}`),
+			props.position !== null && h.span.attrs({ "aria-live": "polite", ...sx(styles.position) }).children(`${props.position.index + 1} of ${formatNumber(props.position.total, "en-US")}`),
 			props.position !== null && tipped("previous", "up", "Newer", "previous", "k"),
 			props.position !== null && tipped("next", "down", "Older", "next", "j"),
 		)
 		const content = AsyncResult.match(h.queries.thread, {
-			onInitial: () => h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading the conversation", shape: "text", count: 8 })),
-			onFailure: () => Empty(h, { heading: "h2", title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
+			onInitial: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading the conversation", shape: "text", count: 8 })),
+			onFailure: () => EmptyState(h, { heading: "h2", title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
 				actions: [h.a.attrs({ href: props.back }).children("Back to the list")] }),
 			onSuccess: ({ value: thread }) => Conversation(h, thread, model, props),
 		})
@@ -410,37 +413,39 @@ const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: Threa
 			Button(h, { size: "md" }).attrs({ "aria-keyshortcuts": "f" }).on("click", ThreadViewMessage.ClickedReply({ mode: "forward", message: last.id })).children(MailIcon(h, "forward"), "Forward"),
 		),
 		Dialog(h, {
-			key: "preview", open: preview !== undefined, label: preview?.name ?? "Attachment", size: "lg", onClose: ThreadViewMessage.ClosedPreview(),
+			key: "preview", open: preview !== undefined, title: preview?.name ?? "Attachment", description: preview === undefined ? undefined : bytes(preview.size), size: "lg", onOpenChange: () => ThreadViewMessage.ClosedPreview(),
 			children: preview === undefined ? [] : [
-				DialogHeader(h, { title: preview.name, description: bytes(preview.size) }),
 				DialogBody(h, [h.div.attrs(sx(styles.preview)).children(
 					preview.preview !== undefined && preview.type.startsWith("image/")
 						? h.img.attrs({ src: preview.preview, alt: preview.name, ...sx(styles.previewImage) })
 						: h.div.attrs(sx(styles.previewTile)).children(KindTile(h, preview.name), h.span.children("There’s no preview for this kind of file.")),
 				)]),
-				DialogFooter(h, [
-					Button(h).on("click", ThreadViewMessage.ClosedPreview()).children("Close"),
-					preview.preview !== undefined && h.a.attrs({ href: preview.preview, download: preview.name, ...sx(...buttonStyle({ tone: "primary" })) }).children(MailIcon(h, "download"), "Download"),
-				]),
+			],
+			footer: [
+				Button(h).on("click", ThreadViewMessage.ClosedPreview()).children("Close"),
+				preview?.preview !== undefined && h.a.attrs({ href: preview.preview, download: preview.name, ...sx(...buttonStyle({ tone: "primary" })) }).children(MailIcon(h, "download"), "Download"),
 			],
 		}),
 		Dialog(h, {
-			key: "confirm", alert: true, open: confirm !== null, label: confirm?._tag === "Block" ? `Block ${confirm.name}` : "Unsubscribe", size: "sm", onClose: ThreadViewMessage.ClosedConfirm(),
-			children: confirm === null ? [] : confirm._tag === "Unsubscribe"
-				? [
-					DialogHeader(h, { title: `Unsubscribe from ${confirm.list}?`, description: "You’ll stop getting its mail. What’s already here stays." }),
-					DialogFooter(h, [
-						Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
-						Button(h, { tone: "primary" }).on("click", ThreadViewMessage.ConfirmedUnsubscribe()).children("Unsubscribe"),
-					]),
-				]
-				: [
-					DialogHeader(h, { title: `Block ${confirm.name}?`, description: `Mail from ${confirm.email} will go to Spam, starting with what’s here. You can undo this.` }),
-					DialogFooter(h, [
-						Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
-						Button(h, { tone: "danger" }).on("click", ThreadViewMessage.ConfirmedBlock()).children("Block"),
-					]),
-				],
+			key: "confirm", alert: true, open: confirm !== null, size: "sm", onOpenChange: () => ThreadViewMessage.ClosedConfirm(),
+			...(confirm?._tag === "Block"
+				? {
+						title: `Block ${confirm.name}?`,
+						description: `Mail from ${confirm.email} will go to Spam, starting with what’s here. You can undo this.`,
+						footer: [
+							Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
+							Button(h, { tone: "danger" }).on("click", ThreadViewMessage.ConfirmedBlock()).children("Block"),
+						],
+					}
+				: {
+						title: confirm === null ? "Unsubscribe" : `Unsubscribe from ${confirm.list}?`,
+						description: "You’ll stop getting its mail. What’s already here stays.",
+						footer: [
+							Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
+							Button(h, { tone: "primary" }).on("click", ThreadViewMessage.ConfirmedUnsubscribe()).children("Unsubscribe"),
+						],
+					}),
+			children: [],
 		}),
 	)
 }
@@ -514,8 +519,8 @@ const Invitation = (h: Html.H<ThreadViewMessage>, m: Message, response: InviteRe
 	return h.section.attrs({ "aria-label": `Invitation: ${invite.title}`, ...sx(styles.invite) }).children(
 		h.div.attrs(sx(styles.inviteHead)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.inviteDate) }).children(
-				h.span.attrs(sx(styles.inviteMonth)).children(start.toLocaleDateString("en-US", { month: "short" })),
-				h.span.attrs(sx(styles.inviteDay)).children(start.toLocaleDateString("en-US", { day: "numeric" })),
+				h.span.attrs(sx(styles.inviteMonth)).children(formatTime(start, { locale: "en-US" }, { month: "short" })),
+				h.span.attrs(sx(styles.inviteDay)).children(formatTime(start, { locale: "en-US" }, { day: "numeric" })),
 			),
 			h.div.attrs(sx(styles.inviteText)).children(
 				h.h3.attrs(sx(styles.inviteTitle)).children(invite.title),

@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../Dialog.ts"
+import { Dialog } from "../Dialog.ts"
 import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -364,19 +364,12 @@ export const LeaveDialog = <M>(
 		open: options.open,
 		alert: true,
 		size: "sm",
-		labelledBy: "leave-title",
-		describedBy: "leave-description",
-		onClose: options.onStay,
-		children: [
-			DialogHeader(h, {
-				title: "Discard unsaved changes?",
-				titleId: "leave-title",
-				description: `Your changes${options.subject === undefined ? "" : ` to ${options.subject}`} haven't been saved. If you leave, they'll be lost.`,
-				descriptionId: "leave-description",
-			}),
-			DialogFooter(h, [
-				Button(h, {}).on("click", options.onStay).children("Keep editing"),
-				Button(h, { tone: "danger" }).on("click", options.onLeave).children("Discard and leave"),
-			]),
+		title: "Discard unsaved changes?",
+		description: `Your changes${options.subject === undefined ? "" : ` to ${options.subject}`} haven't been saved. If you leave, they'll be lost.`,
+		onOpenChange: () => options.onStay,
+		children: [],
+		footer: [
+			Button(h, {}).on("click", options.onStay).children("Keep editing"),
+			Button(h, { tone: "danger" }).on("click", options.onLeave).children("Discard and leave"),
 		],
 	})

@@ -2,11 +2,11 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Block, fromMarkdown, toMarkdown } from "../../../src/kit/Blocks.ts"
-import { Editor, EditorChangeToken, type MentionOption } from "../../../src/kit/Editor.ts"
-import { BlocksView } from "../../../src/kit/EditorBlocks.ts"
+import { Block, fromMarkdown, toMarkdown } from "../../../src/Blocks.ts"
+import { Editor, EditorChangeToken, type MentionOption } from "../../../src/Editor.ts"
+import { BlocksView } from "../../../src/EditorBlocks.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // A document with every block type, mentions, the app's own `/` commands and a toolbar action; a
@@ -65,7 +65,7 @@ const styles = stylex.create({
 		maxWidth: 720,
 		paddingBlock: space.xxl,
 		paddingInline: "48px",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		borderWidth: 1,
 		borderStyle: "solid",
@@ -74,7 +74,7 @@ const styles = stylex.create({
 	field: {
 		maxWidth: 560,
 		padding: space.lg,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
@@ -86,7 +86,7 @@ const styles = stylex.create({
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		fontFamily: font.mono,
 		fontSize: font.xs,
@@ -127,11 +127,11 @@ export const EditorSection = Html.component({
 		const q = model.query.toLowerCase()
 		const options = people.filter((p) => p.label.toLowerCase().includes(q))
 		const silent = {
-			ChoseCommand: () => undefined,
+			RequestedChooseCommand: () => undefined,
 			RequestedAction: () => undefined,
-			OpenedLink: () => undefined,
-			OpenedMention: () => undefined,
-			OpenedComment: () => undefined,
+			RequestedOpenLink: () => undefined,
+			RequestedOpenMention: () => undefined,
+			RequestedOpenComment: () => undefined,
 			Blurred: () => undefined,
 			RequestedUpload: () => undefined,
 		}
@@ -175,8 +175,8 @@ export const EditorSection = Html.component({
 							},
 							onEmit: {
 								...silent,
-								Changed: ({ blocks, change }) => Message.EditedDoc({ blocks, change }),
-								QueriedMention: ({ query }) => Message.QueriedMention({ query }),
+								RequestedChange: ({ blocks, change }) => Message.EditedDoc({ blocks, change }),
+								RequestedQueryMention: ({ query }) => Message.QueriedMention({ query }),
 							},
 						}),
 					),
@@ -194,8 +194,8 @@ export const EditorSection = Html.component({
 							},
 							onEmit: {
 								...silent,
-								Changed: ({ blocks }) => Message.EditedNote({ blocks }),
-								QueriedMention: () => undefined,
+								RequestedChange: ({ blocks }) => Message.EditedNote({ blocks }),
+								RequestedQueryMention: () => undefined,
 							},
 						}),
 					),

@@ -4,6 +4,7 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import type { Backlink } from "../domain/Doc.ts"
 import { pageHref } from "../routes.ts"
+import { formatNumber } from "../../../domain/Format.ts"
 
 // "Linked from" under a page's body: every page that mentions this one, with the words around the
 // link, so a link written once is found from both ends. Nothing shows until a page links here.
@@ -30,7 +31,7 @@ export const LinkedFrom = <M>(h: Html.H<M>, page: string, links: ReadonlyArray<B
 	if (links.length === 0) return null
 	const heading = `linked-from-${page}`
 	return h.section.attrs({ "aria-labelledby": heading, ...sx(styles.root) }).children(
-		h.h2.attrs({ id: heading, ...sx(styles.heading) }).children(`Linked from ${new Intl.NumberFormat("en").format(links.length)} ${links.length === 1 ? "page" : "pages"}`),
+		h.h2.attrs({ id: heading, ...sx(styles.heading) }).children(`Linked from ${formatNumber(links.length, "en")} ${links.length === 1 ? "page" : "pages"}`),
 		h.ul.attrs(sx(styles.list)).children(links.map((link) => h.li.key(link.id).children(
 			h.a.attrs({ href: pageHref(link.id), ...sx(styles.link) }).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(link.icon ?? "📄"),

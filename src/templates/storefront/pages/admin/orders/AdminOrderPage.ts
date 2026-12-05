@@ -6,21 +6,22 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
 import { Checkbox } from "../../../../../Checkbox.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../../Dialog.ts"
+import { Dialog } from "../../../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Stepper } from "../../../../../Stepper.ts"
 import { sx } from "../../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../../AppFrame.ts"
 import { fulfillmentStatus, moment, paymentStatus, Pill } from "../../../components/Account.ts"
 import { admin } from "../../../components/admin.ts"
 import { ProductArt } from "../../../components/ProductArt.ts"
 import { addressLines, count, countryOf, moneyExact, refundAmount, shippingRefunded, variantLabel } from "../../../domain/Shop.ts"
 import { AccountTag, CatalogTag, type Order, OrdersTag, RefundRequest } from "../../../domain/Store.ts"
 import { GetOrder } from "../../../queries/GetOrder.ts"
-import { ordersHref } from "../../../routes.ts"
+import { ordersHref, SIDEBAR } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 
 // `/admin/orders/:id`: one order, for the person packing and answering. The status path on top says
@@ -217,13 +218,13 @@ export const AdminOrderPageNoDeps = Html.component({
 		const result = h.queries.order
 		const title = AsyncResult.isSuccess(result) ? result.value.number : "Order"
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Orders", href: ordersHref() }, { label: title }],
 				...(AsyncResult.isSuccess(result) && result.value.fulfillment === "unfulfilled" ? { actions: Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).on("click", AdminOrderPageMessage.ClickedCancelOrder()).children("Cancel order") } : {}),
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(AsyncResult.match(result, {
-				onInitial: () => h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the order", shape: "text", count: 8 })),
-				onFailure: () => Empty(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] }),
+				onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the order", shape: "text", count: 8 })),
+				onFailure: () => EmptyState(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] }),
 				onSuccess: ({ value }) => OrderView(h, value, model),
 			}))),
 		)
@@ -314,26 +315,20 @@ const OrderDialogs = (h: H, order: Order, model: AdminOrderModel) => {
 	const close = AdminOrderPageMessage.RequestedCloseDialog()
 	const error = model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error)
 	if (d?._tag === "Fulfill") {
-		return Dialog(h, { key: "fulfill", open: true, labelledBy: "fulfill-title", onClose: close, children: [h.form.attrs({ novalidate: "" }).on("submit", AdminOrderPageMessage.SubmittedFulfill(), { preventDefault: true }).children(
-			DialogHeader(h, { title: `Fulfill ${order.number}`, titleId: "fulfill-title", description: `${order.lines.reduce((n, l) => n + l.quantity - l.refunded, 0)} items to ${order.address.name}, ${order.address.city}` }),
-			h.div.attrs(sx(styles.dialogBody)).children(
+		return Dialog(h, { key: "fulfill", open: true, onOpenChange: () => close, title: `Fulfill ${order.number}`, description: `${order.lines.reduce((n, l) => n + l.quantity - l.refunded, 0)} items to ${order.address.name}, ${order.address.city}`, onSubmit: AdminOrderPageMessage.SubmittedFulfill(), children: [h.div.attrs(sx(styles.dialogBody)).children(
 				FormField(h, { id: "fulfill-carrier", label: "Carrier" }, (attrs) => Select(h).attrs(attrs).value(d.carrier).on("change", ({ value }) => AdminOrderPageMessage.PickedCarrier({ carrier: value }))
 					.children(carriers.map((c) => h.option.key(c).attrs({ value: c }).children(c)))),
 				FormField(h, { id: "fulfill-number", label: "Tracking number", required: true, ...(model.error === null ? {} : { error: model.error }) }, (attrs) =>
 					Input(h, { invalid: model.error !== null }).attrs({ ...attrs, autocomplete: "off", spellcheck: "false", placeholder: "1Z 999 AA1 01 2345 6784" }).value(d.number)
 						.on("input", ({ value }) => AdminOrderPageMessage.UpdatedTracking({ number: value }))),
 				Checkbox(h, { key: "notify", checked: d.notify, label: "Email the customer the tracking link", onToggle: (checked) => AdminOrderPageMessage.ToggledNotify({ checked }) }),
-			),
-			DialogFooter(h, [Button(h, {}).on("click", close).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Fulfilling…" : "Fulfill")]),
-		)] })
+			)], footer: [Button(h, {}).on("click", close).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Fulfilling…" : "Fulfill")] })
 	}
 	if (d?._tag === "Refund") {
 		const lines = Object.entries(d.quantities).map(([variant, quantity]) => ({ variant, quantity }))
 		const amount = refundAmount(order, lines, d.shipping)
 		const over = amount > order.total - order.refunded
-		return Dialog(h, { key: "refund", open: true, labelledBy: "refund-title", onClose: close, children: [h.form.attrs({ novalidate: "" }).on("submit", AdminOrderPageMessage.SubmittedRefund(), { preventDefault: true }).children(
-			DialogHeader(h, { title: `Refund ${order.number}`, titleId: "refund-title", description: `${moneyExact(order.total - order.refunded)} can still be refunded.` }),
-			h.div.attrs(sx(styles.dialogBody)).children(
+		return Dialog(h, { key: "refund", open: true, onOpenChange: () => close, title: `Refund ${order.number}`, description: `${moneyExact(order.total - order.refunded)} can still be refunded.`, onSubmit: AdminOrderPageMessage.SubmittedRefund(), children: [h.div.attrs(sx(styles.dialogBody)).children(
 				refundable(order).map((l) => h.div.key(l.variant).attrs(sx(styles.refundRow)).children(
 					h.label.attrs({ for: `refund-${l.variant}` }).children([l.title, variantLabel(l)].filter(Boolean).join(", "), h.span.attrs(sx(styles.lineMeta)).children(` · ${moneyExact(l.price)} each`)),
 					Select(h).attrs({ id: `refund-${l.variant}` }).value(String(d.quantities[l.variant] ?? 0))
@@ -347,16 +342,12 @@ const OrderDialogs = (h: H, order: Order, model: AdminOrderModel) => {
 				h.div.attrs({ "aria-live": "polite", ...sx(styles.preview) }).children(h.span.children("Refund"), h.span.children(moneyExact(Math.min(amount, order.total - order.refunded)))),
 				over && h.p.attrs(sx(styles.error)).children("That’s more than what’s left; the refund is capped."),
 				error,
-			),
-			DialogFooter(h, [Button(h, {}).on("click", close).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy || amount <= 0 ? "true" : undefined }).children(model.busy ? "Refunding…" : `Refund ${moneyExact(Math.min(amount, order.total - order.refunded))}`)]),
-		)] })
+			)], footer: [Button(h, {}).on("click", close).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy || amount <= 0 ? "true" : undefined }).children(model.busy ? "Refunding…" : `Refund ${moneyExact(Math.min(amount, order.total - order.refunded))}`)] })
 	}
 	if (d?._tag === "Cancel") {
-		return Dialog(h, { key: "cancel", open: true, alert: true, size: "sm", labelledBy: "cancel-title", onClose: close, children: [
-			DialogHeader(h, { title: `Cancel ${order.number}?`, titleId: "cancel-title", description: order.payment === "authorized" ? "The payment hold is released and the customer is emailed." : `${moneyExact(order.total)} is refunded and the customer is emailed.` }),
+		return Dialog(h, { key: "cancel", open: true, alert: true, size: "sm", title: `Cancel ${order.number}?`, description: order.payment === "authorized" ? "The payment hold is released and the customer is emailed." : `${moneyExact(order.total)} is refunded and the customer is emailed.`, onOpenChange: () => close, children: [
 			h.div.attrs(sx(styles.dialogBody)).children(Checkbox(h, { key: "cancel-restock", checked: d.restock, label: "Put the items back in stock", onToggle: (checked) => AdminOrderPageMessage.ToggledCancelRestock({ checked }) }), error),
-			DialogFooter(h, [Button(h, {}).on("click", close).children("Keep order"), Button(h, { tone: "danger" }).on("click", AdminOrderPageMessage.ClickedConfirmCancel()).children(model.busy ? "Canceling…" : "Cancel order")]),
-		] })
+		], footer: [Button(h, {}).on("click", close).children("Keep order"), Button(h, { tone: "danger" }).on("click", AdminOrderPageMessage.ClickedConfirmCancel()).children(model.busy ? "Canceling…" : "Cancel order")] })
 	}
 	return null
 }

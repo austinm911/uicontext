@@ -9,19 +9,20 @@ import { Badge } from "../../../../Badge.ts"
 import { Button } from "../../../../Button.ts"
 import { Input } from "../../../../FormControls.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { clockTime, day, localDate } from "../../components/format.ts"
 import { CrmTag, teammateName, type Touch } from "../../domain/Crm.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListEmails } from "../../queries/ListEmails.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
-import { companyHref, CrmRoute, dealHref, emailHref, personHref } from "../../routes.ts"
+import { companyHref, CrmRoute, dealHref, emailHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 
 // `/inbox` and `/inbox/:id`: the emails logged against deals and people, newest first, beside the
@@ -151,12 +152,12 @@ export const InboxPageNoDeps = Html.component({
 					.value(model.query).on("input", ({ value }) => InboxPageMessage.SearchedEmails({ query: value })),
 				SegmentedControl(h, { label: "Folder", size: "sm", fullWidth: true, value: model.folder,
 					options: [{ value: "all", label: "All" }, { value: "in", label: "Received" }, { value: "out", label: "Sent" }],
-					onPick: (folder) => InboxPageMessage.PickedFolder({ folder }) }),
+					onChange: (folder) => InboxPageMessage.PickedFolder({ folder }) }),
 			),
 			loading
-				? h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading emails", shape: "rows", count: 8 }))
+				? h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading emails", shape: "rows", count: 8 }))
 				: shown.length === 0
-					? Empty(h, { title: emails.length === 0 ? "No emails logged yet" : "No emails match", hint: emails.length === 0 ? "Emails you log on a deal or a person show here." : "Try another word, or show all emails." })
+					? EmptyState(h, { title: emails.length === 0 ? "No emails logged yet" : "No emails match", hint: emails.length === 0 ? "Emails you log on a deal or a person show here." : "Try another word, or show all emails." })
 					: h.ul.attrs({ "aria-label": "Emails", ...sx(styles.list) }).children(shown.map((e) => {
 						const contact = contactOf(e)
 						return h.li.key(e.id).attrs(sx(styles.row)).children(h.a.attrs({ href: emailHref(e.id), "aria-current": e.id === openId ? "page" : undefined, ...sx(styles.rowLink, e.id === openId && styles.rowCurrent) }).children(
@@ -172,8 +173,8 @@ export const InboxPageNoDeps = Html.component({
 		const reading = open === undefined
 			? h.div.attrs(sx(styles.readPane, openId === null && styles.hideNarrow)).children(
 				openId === null || loading
-					? Empty(h, { title: "Pick an email to read", icon: "✉" })
-					: Empty(h, { heading: "h2", title: "This email isn’t here", hint: "It may have been removed.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()) }).children("Back to the inbox")] }),
+					? EmptyState(h, { title: "Pick an email to read", icon: "✉" })
+					: EmptyState(h, { heading: "h2", title: "This email isn’t here", hint: "It may have been removed.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()) }).children("Back to the inbox")] }),
 			)
 			: (() => {
 				const contact = contactOf(open)
@@ -182,7 +183,7 @@ export const InboxPageNoDeps = Html.component({
 				const sender = open.direction === "in" ? contact?.name ?? "A contact" : teammateName(open.actor)
 				const recipient = open.direction === "in" ? teammateName(open.actor) : contact?.name ?? "a contact"
 				return h.article.attrs({ "aria-labelledby": "email-subject", ...sx(styles.readPane) }).children(h.div.attrs(sx(styles.letter)).children(
-					h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()), ...sx(styles.back) }).children(TemplateIcon(h, "back", 16), "Inbox"),
+					h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()), ...sx(styles.back) }).children(FrameIcon(h, "back", 16), "Inbox"),
 					h.h2.attrs({ id: "email-subject", ...sx(styles.heading) }).children(open.subject),
 					h.div.attrs(sx(styles.meta)).children(
 						Avatar(h, { id: open.direction === "in" ? contact?.id ?? "x" : open.actor, name: sender, size: "lg", decorative: true }),
@@ -194,18 +195,18 @@ export const InboxPageNoDeps = Html.component({
 					),
 					h.p.attrs(sx(styles.body)).children(open.body),
 					h.div.attrs({ "aria-label": "Linked to", role: "group", ...sx(styles.links) }).children(
-						contact !== undefined && h.a.attrs({ href: personHref(contact.id), ...sx(styles.chip) }).children(TemplateIcon(h, "person", 13), contact.name),
-						company !== undefined && h.a.attrs({ href: companyHref(company.id), ...sx(styles.chip) }).children(TemplateIcon(h, "building", 13), company.name),
-						deal !== undefined && h.a.attrs({ href: dealHref(deal.id), ...sx(styles.chip) }).children(TemplateIcon(h, "target", 13), deal.name),
+						contact !== undefined && h.a.attrs({ href: personHref(contact.id), ...sx(styles.chip) }).children(FrameIcon(h, "person", 13), contact.name),
+						company !== undefined && h.a.attrs({ href: companyHref(company.id), ...sx(styles.chip) }).children(FrameIcon(h, "building", 13), company.name),
+						deal !== undefined && h.a.attrs({ href: dealHref(deal.id), ...sx(styles.chip) }).children(FrameIcon(h, "target", 13), deal.name),
 					),
 					h.div.attrs(sx(styles.actions)).children(
-						contact !== undefined && h.a.attrs({ href: `mailto:${contact.email}?subject=${encodeURIComponent(open.subject.startsWith("Re:") ? open.subject : `Re: ${open.subject}`)}`, ...sx(styles.chip) }).children(TemplateIcon(h, "mail", 13), "Reply"),
-						Button(h, { size: "sm" }).on("click", InboxPageMessage.ClickedFollowUp({ email: open.id })).children(TemplateIcon(h, "check", 14), "Follow up tomorrow"),
+						contact !== undefined && h.a.attrs({ href: `mailto:${contact.email}?subject=${encodeURIComponent(open.subject.startsWith("Re:") ? open.subject : `Re: ${open.subject}`)}`, ...sx(styles.chip) }).children(FrameIcon(h, "mail", 13), "Reply"),
+						Button(h, { size: "sm" }).on("click", InboxPageMessage.ClickedFollowUp({ email: open.id })).children(FrameIcon(h, "check", 14), "Follow up tomorrow"),
 					),
 				))
 			})()
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Inbox" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Inbox" }] }),
 			h.div.attrs(sx(styles.split)).children(list, reading),
 		)
 	},

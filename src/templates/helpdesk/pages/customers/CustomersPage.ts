@@ -5,9 +5,10 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { Input } from "../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { DirectoryTable, directory } from "../../components/Directory.ts"
 import { since } from "../../../shared/clock.ts"
 import { count } from "../../components/format.ts"
@@ -15,7 +16,7 @@ import { isActive } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListOrgs } from "../../queries/ListOrgs.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { customerHref, orgHref } from "../../routes.ts"
+import { customerHref, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/customers`: everyone who has written in, with their organization, how many of their tickets are
@@ -55,7 +56,7 @@ export const CustomersPageNoDeps = Html.component({
 			})
 			.sort((a, b) => (b.last ?? "").localeCompare(a.last ?? ""))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Customers" }, { label: "People" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "People" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
@@ -66,11 +67,11 @@ export const CustomersPageNoDeps = Html.component({
 						.value(model.query).on("input", ({ value }) => CustomersPageMessage.SearchedCustomers({ query: value }))),
 				),
 				loading
-					? Skeleton(h, { label: "Loading people", shape: "rows", count: 8 })
+					? SkeletonList(h, { label: "Loading people", shape: "rows", count: 8 })
 					: customers.length === 0
-						? Empty(h, { heading: "h2", title: "No customers yet", hint: "People show here once they write in by email, chat or the web form." })
+						? EmptyState(h, { heading: "h2", title: "No customers yet", hint: "People show here once they write in by email, chat or the web form." })
 						: shown.length === 0
-							? Empty(h, { heading: "h2", title: "No one matches", hint: `Nobody’s name, email or organization has “${model.query.trim()}”.` })
+							? EmptyState(h, { heading: "h2", title: "No one matches", hint: `Nobody’s name, email or organization has “${model.query.trim()}”.` })
 							: DirectoryTable(h, {
 								label: "People",
 								columns: [{ label: "Name" }, { label: "Organization", optional: true }, { label: "Open", end: true }, { label: "Tickets", end: true, optional: true }, { label: "Last wrote", end: true, optional: true }],

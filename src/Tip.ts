@@ -11,7 +11,7 @@ import { color, corner, elevation, font, motion, space } from "./tokens.stylex.t
 // trigger by applying `tooltip.trigger` to its own button:
 //
 //   Tip(h, { key: s.id, open: model.tip === s.id, text: "Drag, or press to move with the arrow keys",
-//     onRequestedOpen: Msg.RequestedOpenTip({ id: s.id }), onRequestedClose: Msg.RequestedCloseTip({ id: s.id }),
+//     onOpenChange: (open) => Msg.ChangedTip({ id: open ? s.id : null }),
 //     trigger: (tooltip) => tooltip.trigger(h.button).children("…") })
 //
 // A tooltip doesn't show on touch, so keep it to hints that add to what's on screen: a shortcut, how a
@@ -68,8 +68,8 @@ export interface TipOptions<M> {
 	readonly key?: string
 	readonly open: boolean
 	readonly text: string
-	readonly onRequestedOpen: M
-	readonly onRequestedClose: M
+	/** a request to show (hover or focus) or hide it: the Model decides */
+	readonly onOpenChange: (open: boolean) => M | undefined
 	/**
 	 * the tip adds to the trigger's label (a shortcut, a detail), so it's also the trigger's accessible
 	 * description; leave it off when it repeats the label. True by default.
@@ -92,8 +92,8 @@ export const Tip = <M>(h: Html.H<M>, options: TipOptions<M>) =>
 			disableHoverablePopup: true,
 		},
 		onEmit: {
-			RequestedOpen: () => options.onRequestedOpen,
-			RequestedClose: () => options.onRequestedClose,
+			RequestedOpen: () => options.onOpenChange(true),
+			RequestedClose: () => options.onOpenChange(false),
 		},
 		view: (tooltip) =>
 			h.span.attrs(sx(styles.wrap)).children(

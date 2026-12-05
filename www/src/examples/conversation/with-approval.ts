@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import { Approval } from "../../../../src/kit/Approval.ts"
-import { type ConversationMessage, ConversationViewWithBodies } from "../../../../src/kit/Conversation.ts"
+import { Approval } from "../../../../src/Approval.ts"
+import { type ConversationMessage, ConversationViewWithBodies } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -54,7 +54,7 @@ export const ConversationWithApproval = Html.component({
 							timeZone: "UTC",
 							state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, actor: ada, at: "2026-12-01T09:43:00Z" },
 						},
-						onEmit: { Chose: ({ choice }) => Message.ChoseSend({ choice }) },
+						onEmit: { RequestedChoose: ({ choice }) => Message.ChoseSend({ choice }) },
 					}),
 			}),
 		),

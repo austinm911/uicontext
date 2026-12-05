@@ -5,17 +5,11 @@ import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({ stack: { display: "grid", gap: 12, inlineSize: "min(100%, 30rem)" } })
 
-// info is read as a note; error is announced at once
+// a neutral callout is a quiet status; a danger one is an alert, announced at once
 export const ConnectionNotes = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.stack)).children(
-		Callout(h, "info", [
-			h.strong.children("Invoices sync every hour"),
-			h.span.children("Changes in Northwind Freight's ledger show here within the hour."),
-		]),
-		Callout(h, "error", [
-			h.strong.children("Couldn't reach the ledger"),
-			h.span.children("The API key was revoked. Paste a new one in Settings, then sync again."),
-		]),
+		Callout(h, { title: "Invoices sync every hour" }, "Changes in Northwind Freight's ledger show here within the hour."),
+		Callout(h, { tone: "danger", title: "Couldn't reach the ledger" }, "The API key was revoked. Paste a new one in Settings, then sync again."),
 	)
 
 export const example = { title: "Information and a failure" }

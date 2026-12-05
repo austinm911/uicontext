@@ -12,7 +12,7 @@ export const Help = (h: Html.H<typeof Message.Type>, open: boolean) => [
 		id: "help",
 		open,
 		label: "Cycles",
-		onToggle: (open) => Message.ToggledHelp({ open }),
+		onOpenChange: (open) => Message.ToggledHelp({ open }),
 		children: [h.p.children("A cycle is a fixed stretch of time, usually two weeks, that a team plans work into.")],
 	}),
 ]

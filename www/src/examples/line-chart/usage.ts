@@ -18,9 +18,9 @@ export const LatencyChart = (h: Html.H<typeof Message.Type>, series: ReadonlyArr
 		},
 		onEmit: {
 			// open the traces for the moment someone clicked
-			Selected: ({ x }) => Message.SelectedLatencyPoint({ x }),
+			RequestedSelect: ({ x }) => Message.SelectedLatencyPoint({ x }),
 			Highlighted: () => undefined,
-			Toggled: () => undefined,
+			RequestedToggle: () => undefined,
 			RequestedRetry: () => undefined,
 		},
 	})

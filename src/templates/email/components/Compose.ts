@@ -4,11 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Queue, Schema, Stream } from "effect"
 import { Button, buttonStyle } from "../../../Button.ts"
 import { DateTimePicker } from "../../../DateTimePicker.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
-import { Block, isTextBlock, plainText } from "../../../kit/Blocks.ts"
-import { Editor } from "../../../kit/Editor.ts"
-import { unsentBlocks } from "../../../kit/EditorMount.ts"
-import { FileName, KindTile } from "../../../kit/FileList.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
+import { Block, isTextBlock, plainText } from "../../../Blocks.ts"
+import { Editor } from "../../../Editor.ts"
+import { unsentBlocks } from "../../../EditorMount.ts"
+import { FileName, KindTile } from "../../../FileList.ts"
 import { formatKeys } from "../../../Kbd.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
@@ -220,7 +220,6 @@ const styles = stylex.create({
 	fileInput: { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" },
 	drop: { position: "absolute", inset: space.md, zIndex: 3, display: "grid", placeItems: "center", borderRadius: corner.control, pointerEvents: "none",
 		borderWidth: 2, borderStyle: "dashed", borderColor: color.focusRing, backgroundColor: `color-mix(in srgb, ${color.panel} 88%, transparent)`, color: color.fg, fontWeight: 600 },
-	schedule: { display: "grid", gap: space.lg },
 	scheduleHint: { margin: 0, color: color.muted, fontSize: font.sm },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 })
@@ -400,9 +399,9 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 						placeholder: "Write your message", emptyPlaceholder: "Write your message",
 					},
 					onEmit: {
-						Changed: ({ blocks }) => ComposeWindowMessage.EditedBody({ blocks }),
-						Blurred: () => undefined, ChoseCommand: () => undefined, QueriedMention: () => undefined, RequestedAction: () => undefined,
-						OpenedLink: () => undefined, OpenedMention: () => undefined, OpenedComment: () => undefined, RequestedUpload: () => undefined,
+						RequestedChange: ({ blocks }) => ComposeWindowMessage.EditedBody({ blocks }),
+						Blurred: () => undefined, RequestedChooseCommand: () => undefined, RequestedQueryMention: () => undefined, RequestedAction: () => undefined,
+						RequestedOpenLink: () => undefined, RequestedOpenMention: () => undefined, RequestedOpenComment: () => undefined, RequestedUpload: () => undefined,
 					},
 				}),
 				signature !== undefined && h.p.attrs({ "aria-label": "Signature", ...sx(styles.signature) }).children(`--\n${signature.body}`),
@@ -436,7 +435,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 								{ _tag: "Item", value: "custom", label: "Pick a date and time…" },
 							],
 						},
-						onEmit: { Picked: ({ value }) => ComposeWindowMessage.PickedLater({ value }), Toggled: () => undefined, PickedRadio: () => undefined },
+						onEmit: { RequestedPick: ({ value }) => ComposeWindowMessage.PickedLater({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 					}),
 				),
 				h.label.attrs({ ...sx(...buttonStyle({ size: "md", emphasis: "ghost", iconOnly: true })), title: "Attach files", "aria-label": "Attach files" }).children(
@@ -450,28 +449,25 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 						label: "Signature", emphasis: "ghost", size: "sm", align: "start",
 						entries: [{ _tag: "Radio", group: "signature", value: model.signature ?? "none", options: [...props.signatures.map((s) => ({ value: s.id, label: s.name })), { value: "none", label: "No signature" }] }],
 					},
-					onEmit: { Picked: () => undefined, Toggled: () => undefined, PickedRadio: ({ value }) => ComposeWindowMessage.PickedSignature({ signature: value }) },
+					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => ComposeWindowMessage.PickedSignature({ signature: value }) },
 				}),
 				h.span.attrs({ role: "status", ...sx(styles.status) }).children(status),
 				tip("discard", "trash", "Discard draft", ComposeWindowMessage.ClickedDiscard()),
 			),
 			Dialog(h, {
-				key: "schedule", open: model.scheduling, label: "Schedule send", size: "sm", onClose: ComposeWindowMessage.ClosedSchedule(),
-				children: !model.scheduling ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.schedule) }).on("submit", ComposeWindowMessage.SubmittedSchedule()).children(
-					DialogHeader(h, { title: "Schedule send", description: "It waits in Scheduled until then. You can cancel it there." }),
-					DialogBody(h, [
+				key: "schedule", open: model.scheduling, title: "Schedule send", description: "It waits in Scheduled until then. You can cancel it there.", onSubmit: ComposeWindowMessage.SubmittedSchedule(), size: "sm", onOpenChange: () => ComposeWindowMessage.ClosedSchedule(),
+				children: !model.scheduling ? [] : [DialogBody(h, [
 						DateTimePicker(h, {
 							key: "when",
 							props: { label: "Send at", hideLabel: true, value: model.schedule.value as never, now: props.now, timeZone, step: 15, id: `${id}-when` },
-							onEmit: { Picked: ({ value, instant }) => ComposeWindowMessage.PickedScheduleTime({ value, instant }) },
+							onEmit: { RequestedChange: ({ value, instant }) => ComposeWindowMessage.PickedScheduleTime({ value, instant }) },
 						}),
 						model.schedule.instant !== null && model.schedule.instant <= props.now && h.p.attrs({ role: "alert", ...sx(styles.scheduleHint) }).children("Pick a time in the future."),
-					]),
-					DialogFooter(h, [
+					])],
+					footer: [
 						Button(h).on("click", ComposeWindowMessage.ClosedSchedule()).children("Cancel"),
 						Button(h, { tone: "primary", type: "submit" }).attrs({ disabled: model.schedule.instant === null || model.schedule.instant <= props.now ? "" : undefined }).children("Schedule send"),
-					]),
-				)],
+					],
 			}),
 		)
 		// full screen dims the mailbox; a press on it comes back to the window's usual size

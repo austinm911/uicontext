@@ -9,14 +9,14 @@ import { Badge } from "../../../../Badge.ts"
 import { Sparkline } from "../../../../charts/Sparkline.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
 import { Input, Select } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
 import { Pagination } from "../../../../Pagination.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
-import { frame } from "../../../shared/Frame.ts"
+import { frame } from "../../../../AppFrame.ts"
 import { dateTime, money, number } from "../../components/format.ts"
 import { Segment, type User, type UserDetail } from "../../domain/Analytics.ts"
 import { GetUser } from "../../queries/GetUser.ts"
@@ -161,7 +161,7 @@ export const UsersPageNoDeps = Html.component({
 				? SkeletonGroup(h, { label: "Loading users", delay: false, style: styles.list }).children(Array.from({ length: 8 }, (_, i) => h.div.key(String(i)).attrs(sx(styles.skeletonRow)).children(
 					Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "sm", lines: 2 }))))
 				: page.rows.length === 0
-					? Empty(h, { title: model.query.trim() === "" ? "No users in this segment" : `No one matches “${model.query.trim()}”`, hint: model.query.trim() === "" ? "Clear a filter to see more people." : "Search by part of a name or an email address." })
+					? EmptyState(h, { title: model.query.trim() === "" ? "No users in this segment" : `No one matches “${model.query.trim()}”`, hint: model.query.trim() === "" ? "Clear a filter to see more people." : "Search by part of a name or an email address." })
 					: h.ul.attrs({ "aria-label": "Users", "aria-busy": result.waiting ? "true" : undefined, ...sx(styles.list) }).children(page.rows.map(row)),
 			page !== undefined && page.total > 0 && Pagination(h, {
 				page: model.page, pageSize: model.pageSize, total: page.total, noun: ["user", "users"], pageSizes: [25, 50, 100],
@@ -170,7 +170,7 @@ export const UsersPageNoDeps = Html.component({
 			}),
 			Sheet(h, {
 				open: open !== null, title: "User", side: "right", size: "md",
-				onRequestedClose: UsersPageMessage.RequestedCloseUser(),
+				onOpenChange: () => UsersPageMessage.RequestedCloseUser(),
 				children: [open === null ? null : UserSheet(h, h.queries.user, h.props.now)],
 			}),
 		))
@@ -178,7 +178,7 @@ export const UsersPageNoDeps = Html.component({
 })
 
 const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, unknown>, now: string) => {
-	if (AsyncResult.isFailure(result)) return Empty(h, { title: "This user isn’t here", hint: "They may have deleted their account." })
+	if (AsyncResult.isFailure(result)) return EmptyState(h, { title: "This user isn’t here", hint: "They may have deleted their account." })
 	if (!AsyncResult.isSuccess(result)) return SkeletonGroup(h, { label: "Loading user" }).children(Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "lg", lines: 3 }))
 	const { user, activity, recent } = result.value
 	const fact = (label: string, value: string) => h.div.attrs(sx(styles.fact)).children(h.dt.attrs(sx(styles.factLabel)).children(label), h.dd.attrs(sx(styles.factValue)).children(value))

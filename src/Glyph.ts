@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
 import { sx } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
+import { Glyph } from "./domain/Glyph.ts"
 import { color, corner, font, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 
@@ -49,41 +49,10 @@ const styles = stylex.create({
 	},
 })
 
-/**
- * Small 14px marks that say a lot: how far along something is, how much it matters, who owns it.
- * They're data, so a list of options can carry its marks through a component's props, and an app
- * maps its own values onto them (an issue's status onto a ring, its priority onto bars).
- */
-export const Glyph = Schema.Union([
-	/** progress around a ring: 0 is an empty ring, 1 is full; `mark` stamps a full one */
-	Schema.TaggedStruct("Ring", {
-		color: Schema.String,
-		progress: Schema.Number,
-		dashed: Schema.optional(Schema.Boolean),
-		mark: Schema.optional(Schema.Literals(["check", "cross", "arrow"])),
-		label: Schema.String,
-	}),
-	/** a level from 0 to 3, as signal bars; `alert` replaces them with a filled warning square */
-	Schema.TaggedStruct("Bars", { level: Schema.Int, alert: Schema.optional(Schema.Boolean), label: Schema.String }),
-	/** a person or an agent */
-	Schema.TaggedStruct("Person", {
-		id: Schema.String,
-		name: Schema.String,
-		agent: Schema.Boolean,
-		/** whether they're here: a dot on the face */
-		presence: Schema.optional(Schema.Literals(["active", "away", "dnd", "offline"])),
-	}),
-	/** a colored dot, as a label's */
-	Schema.TaggedStruct("Swatch", { color: Schema.String }),
-	/**
-	 * one character, as an icon; `icon` draws a line icon instead: a padlock (a private channel's), or
-	 * where a message came from (mail, chat, a web form, a phone call)
-	 */
-	Schema.TaggedStruct("Text", { text: Schema.String, icon: Schema.optional(Schema.Literals(["lock", "mail", "chat", "form", "phone"])) }),
-])
-export type Glyph = typeof Glyph.Type
+// the schema is host-free, so shared component logic can carry marks; this file draws them
+export { Glyph }
 
-const svg = <M>(h: Html.H<M>, label: string) =>
+const svg =<M>(h: Html.H<M>, label: string) =>
 	h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", role: "img", "aria-label": label, ...sx(styles.icon) })
 
 const MARKS = {
@@ -202,6 +171,8 @@ export const Avatar = <M>(
 		readonly name: string
 		/** Draws an agent: a rounded square with the agent mark. */
 		readonly agent?: boolean
+		/** Draws an app that isn't an agent (a poll, a build bot): a rounded square with its initials, no mark. */
+		readonly app?: boolean | undefined
 		/** A picture's URL, shown instead of the initials. */
 		readonly image?: string | undefined
 	},
@@ -216,7 +187,7 @@ export const Avatar = <M>(
 		`width:${size}px`,
 		`height:${size}px`,
 		`font-size:${Math.max(8, size * 0.42)}px`,
-		`border-radius:${agent ? Math.round(size * 0.3) : size}px`,
+		`border-radius:${agent || who.app === true ? Math.round(size * 0.3) : size}px`,
 	]
 	// a pale tint with ink of the same hue: people stay distinguishable without loud discs
 	if (!agent && who.image === undefined) {

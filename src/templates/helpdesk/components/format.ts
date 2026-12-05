@@ -1,15 +1,17 @@
 import { timeZone } from "../../shared/clock.ts"
+import { formatNumber, pluralOf } from "../../../domain/Format.ts"
+import { formatTime, isoDay } from "../../../domain/Time.ts"
 
 // How the helpdesk writes money, durations, dates and counts. One place, so every screen reads the same.
 
 const locale = "en-US"
-const whole = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
-const plural = new Intl.PluralRules(locale)
+const whole = (n: number) => formatNumber(n, locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+const plural = (n: number) => pluralOf(n, locale)
 
 /** "$21,480" */
-export const money = (n: number) => whole.format(n)
+export const money = (n: number) => whole(n)
 /** "1 ticket", "3 tickets", "1,284 tickets" */
-export const count = (n: number, one: string, other = `${one}s`) => `${n.toLocaleString(locale)} ${plural.select(n) === "one" ? one : other}`
+export const count = (n: number, one: string, other = `${one}s`) => `${formatNumber(n, locale)} ${plural(n) === "one" ? one : other}`
 
 /** "45m", "2h 30m", "3d 4h": a length of time, for targets and averages. */
 export const duration = (minutes: number) => {
@@ -25,22 +27,22 @@ export const duration = (minutes: number) => {
 export const day = (iso: string, now: string) => {
 	const date = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso)
 	const sameYear = iso.slice(0, 4) === now.slice(0, 4)
-	return date.toLocaleDateString(locale, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: iso.length === 10 ? "UTC" : timeZone })
+	return formatTime(date, { locale }, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: iso.length === 10 ? "UTC" : timeZone })
 }
 
 /** "Since March 2023" */
-export const monthYear = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })
+export const monthYear = (iso: string) => formatTime(`${iso.slice(0, 10)}T12:00:00Z`, { locale }, { month: "long", year: "numeric", timeZone: "UTC" })
 
 /** The reader's calendar date for an ISO time. */
 export const localDate = (iso: string) =>
-	new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)).slice(0, 10)
+	isoDay(iso, timeZone)
 
 /** "9:14 AM" where the customer is, for "Local time". */
 export const theirTime = (now: string, zone: string) => {
 	try {
-		return new Date(now).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: zone })
+		return formatTime(now, { locale }, { hour: "numeric", minute: "2-digit", timeZone: zone })
 	} catch {
-		return new Date(now).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone })
+		return formatTime(now, { locale }, { hour: "numeric", minute: "2-digit", timeZone })
 	}
 }
 

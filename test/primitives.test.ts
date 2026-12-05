@@ -96,12 +96,12 @@ describe("Menu", () => {
 	})
 
 	it("turns a pick into the event the caller hears", () => {
-		expect(eventOf(entries, "rename", undefined)).toEqual(MenuEvents.Picked({ value: "rename" }))
-		expect(eventOf(entries, "pinned", true)).toEqual(MenuEvents.Toggled({ value: "pinned", checked: true }))
-		expect(eventOf(entries, "pinned", undefined)).toEqual(MenuEvents.Toggled({ value: "pinned", checked: true }))
-		expect(eventOf(entries, "radio:sort:created", true)).toEqual(MenuEvents.PickedRadio({ group: "sort", value: "created" }))
-		expect(eventOf(entries, "radio:density:updated", true)).toEqual(MenuEvents.PickedRadio({ group: "density", value: "updated" }))
-		expect(eventOf(entries, "move:billing", undefined)).toEqual(MenuEvents.Picked({ value: "move:billing" }))
+		expect(eventOf(entries, "rename", undefined)).toEqual(MenuEvents.RequestedPick({ value: "rename" }))
+		expect(eventOf(entries, "pinned", true)).toEqual(MenuEvents.RequestedToggle({ value: "pinned", checked: true }))
+		expect(eventOf(entries, "pinned", undefined)).toEqual(MenuEvents.RequestedToggle({ value: "pinned", checked: true }))
+		expect(eventOf(entries, "radio:sort:created", true)).toEqual(MenuEvents.RequestedPickRadio({ group: "sort", value: "created" }))
+		expect(eventOf(entries, "radio:density:updated", true)).toEqual(MenuEvents.RequestedPickRadio({ group: "density", value: "updated" }))
+		expect(eventOf(entries, "move:billing", undefined)).toEqual(MenuEvents.RequestedPick({ value: "move:billing" }))
 		// the current radio value, a disabled item, a submenu's own row and unknown values ask nothing
 		expect(eventOf(entries, "radio:sort:updated", true)).toBeUndefined()
 		expect(eventOf(entries, "archive", undefined)).toBeUndefined()
@@ -117,12 +117,12 @@ describe("Menu", () => {
 					s.send({ _tag: "RequestedOpenMenu" })
 					expect(s.model).toEqual({ open: true, submenu: null })
 					s.send({ _tag: "PickedMenuItem", value: "pinned", checked: true }).emitted(
-						MenuEvents.Toggled({ value: "pinned", checked: true }),
+						MenuEvents.RequestedToggle({ value: "pinned", checked: true }),
 					)
 					expect(s.model.open).toBe(true)
 					s.send({ _tag: "RequestedOpenSubmenu", value: "move" })
 					expect(s.model.submenu).toBe("move")
-					s.send({ _tag: "PickedMenuItem", value: "move:billing" }).emitted(MenuEvents.Picked({ value: "move:billing" }))
+					s.send({ _tag: "PickedMenuItem", value: "move:billing" }).emitted(MenuEvents.RequestedPick({ value: "move:billing" }))
 					expect(s.model).toEqual({ open: false, submenu: null })
 				}),
 			),
@@ -163,10 +163,10 @@ const Controls = Html.component({ name: "Controls", model: Schema.Struct({}), me
 					name: "plan",
 					options: [{ value: "free", label: "Free", description: "For one person" }, { value: "team", label: "Team" }],
 					field,
-					onPick: changed,
+					onChange: changed,
 				}),
 			),
-			SegmentedControl(h, { key: "view", label: "View", value: "board", options: [{ value: "list", label: "List" }, { value: "board", label: "Board" }], onPick: changed }),
+			SegmentedControl(h, { key: "view", label: "View", value: "board", options: [{ value: "list", label: "List" }, { value: "board", label: "Board" }], onChange: changed }),
 			Badge(h, { tone: "success", dot: true }).children("Paid"),
 		),
 })

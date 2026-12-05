@@ -38,9 +38,9 @@ export const ViewOptions = Html.component({
 					],
 				},
 				onEmit: {
-					Picked: () => undefined,
-					Toggled: () => undefined,
-					PickedRadio: ({ group, value }) => Message.PickedRadio({ group, value }),
+					RequestedPick: () => undefined,
+					RequestedToggle: () => undefined,
+					RequestedPickRadio: ({ group, value }) => Message.PickedRadio({ group, value }),
 				},
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.status) }).children(`Sorted by ${sort}, ${density} rows.`),

@@ -1,6 +1,6 @@
 import { Option } from "effect"
 import type { Item, Property, SavedView, Value } from "../../domain/Record.ts"
-import type { CommandItem } from "../../kit/CommandMenu.ts"
+import type { CommandItem } from "../../CommandMenu.ts"
 import { issueShortcuts, type RelationKey, statusGlyph } from "./domain/Issue.ts"
 import { cycleName, cycleState, teams, type Workspace } from "./domain/Workspace.ts"
 import { IssueTrackerRoute, MINE } from "./routes.ts"

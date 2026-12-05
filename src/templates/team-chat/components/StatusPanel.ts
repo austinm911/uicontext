@@ -2,8 +2,8 @@ import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { StatusPicker, UserStatus } from "../../../kit/Presence.ts"
-import { Skeleton } from "../../../kit/States.ts"
+import { StatusPicker, UserStatus } from "../../../Presence.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { MeTag, WorkspaceTag } from "../domain/Chat.ts"
 import { GetMe } from "../queries/GetMe.ts"
 import { Chat, ChatLive } from "../services/Chat.ts"
@@ -49,7 +49,7 @@ export const StatusPanelNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const me = AsyncResult.getOrElse(h.queries.me, () => undefined)
-		if (me === undefined) return Skeleton(h, { label: "Loading your status", shape: "rows", count: 3 })
+		if (me === undefined) return SkeletonList(h, { label: "Loading your status", shape: "rows", count: 3 })
 		return StatusPicker(h, {
 			props: {
 				status: model.status !== undefined ? model.status : me.person.status ?? null,

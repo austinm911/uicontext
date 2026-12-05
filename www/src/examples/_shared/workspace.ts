@@ -1,6 +1,6 @@
 import type { Actor } from "../../../../src/domain/Actor.ts"
-import type { AuditEntry } from "../../../../src/kit/Audit.ts"
-import type { Member, MemberRole } from "../../../../src/kit/Members.ts"
+import type { AuditEntry } from "../../../../src/Audit.ts"
+import type { Member, MemberRole } from "../../../../src/Members.ts"
 
 // The Northwind Freight workspace: its people, their roles, and a month of its audit log. The
 // people and entries are made from fixed lists, so every visitor sees the same workspace.

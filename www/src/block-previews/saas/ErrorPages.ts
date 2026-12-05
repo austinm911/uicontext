@@ -57,7 +57,7 @@ export const ErrorPagesPreview = Html.component({
 	view: (h, { page, retrying, access }) =>
 		h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.picker)).children(
-				SegmentedControl(h, { label: "Error page", value: page, options: pages, size: "sm", style: styles.wide, onPick: (value) => Message.PickedPage({ page: value }) }),
+				SegmentedControl(h, { label: "Error page", value: page, options: pages, size: "sm", style: styles.wide, onChange: (value) => Message.PickedPage({ page: value }) }),
 				Select(h, { style: styles.narrow })
 					.attrs({ "aria-label": "Error page" })
 					.on("change", ({ value }) => Message.PickedPage({ page: value }))

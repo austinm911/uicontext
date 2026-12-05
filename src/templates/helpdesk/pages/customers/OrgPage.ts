@@ -3,15 +3,16 @@ import { Html } from "effect/ui/html"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, money, monthYear } from "../../components/format.ts"
 import { Fact, profile, satisfactionOf, TicketSections } from "../../components/Profile.ts"
 import { DirectoryTable, directory } from "../../components/Directory.ts"
 import { planLabels } from "../../domain/Helpdesk.ts"
 import { GetOrg } from "../../queries/GetOrg.ts"
-import { customerHref, HelpdeskRoute } from "../../routes.ts"
+import { customerHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/orgs/:id`: one organization. Its plan, seats and what it has paid, the team's notes about it, its
@@ -31,10 +32,10 @@ export const OrgPageNoDeps = Html.component({
 		const name = AsyncResult.isSuccess(result) ? result.value.org.name : "Organization"
 		const back = HelpdeskRoute.print(HelpdeskRoute.Orgs())
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Organizations", href: back }, { label: name }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Organizations", href: back }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(AsyncResult.match(result, {
-				onInitial: () => [Skeleton(h, { label: "Loading organization", shape: "text", count: 6 })],
-				onFailure: () => [Empty(h, { heading: "h2", title: "This organization doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to organizations")] })],
+				onInitial: () => [SkeletonList(h, { label: "Loading organization", shape: "text", count: 6 })],
+				onFailure: () => [EmptyState(h, { heading: "h2", title: "This organization doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to organizations")] })],
 				onSuccess: ({ value: { org, people, tickets } }) => [
 					h.div.key("head").attrs(sx(profile.head)).children(h.div.attrs(sx(profile.headText)).children(
 						h.h1.attrs(sx(profile.title)).children(org.name),

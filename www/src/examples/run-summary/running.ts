@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html"
-import { RunSummary } from "../../../../src/kit/RunSummary.ts"
+import { RunSummary } from "../../../../src/RunSummary.ts"
 
 export const example = {
 	title: "While it works",

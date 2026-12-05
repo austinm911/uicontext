@@ -1,4 +1,4 @@
-import type { Item, Property } from "../../../../src/kit/Property.ts"
+import type { Item, Property } from "../../../../src/Property.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 
 // One set of issues for every record view: the list, the board, the data grid, the form and the

@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { PermissionRequest } from "../../../../src/kit/PermissionSheet.ts"
+import { PermissionRequest } from "../../../../src/PermissionSheet.ts"
 
 export const example = {
 	title: "When a task asks",

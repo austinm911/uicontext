@@ -12,7 +12,7 @@ import {
 	RunHistoryEvents,
 	type RunHistoryProps,
 	type RunSummary,
-} from "../src/kit/Runs.ts"
+} from "../src/Runs.ts"
 
 const failed: RunSummary = {
 	id: "r1",

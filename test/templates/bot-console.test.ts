@@ -1,7 +1,7 @@
 import { Effect, Layer, Stream } from "effect"
 import { describe, expect, it } from "vitest"
 import { formatStamp } from "../../src/domain/Time.ts"
-import { scheduleSentence } from "../../src/kit/ScheduledTasks.ts"
+import { scheduleSentence } from "../../src/ScheduledTasks.ts"
 import { draftFrom, type GroupSession, mentionedIn, parseSchedule, possessive, routineName } from "../../src/templates/bot-console/domain/Bot.ts"
 import { BotsRoute, panelOf, reportHref, routineHref } from "../../src/templates/bot-console/routes.ts"
 import { Bots } from "../../src/templates/bot-console/services/Bots.ts"

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { PullRequestCard, PullRequestCheck } from "../../src/kit/PullRequest.ts"
+import { PullRequestCard, PullRequestCheck } from "../../src/PullRequest.ts"
 import { find, mount, until } from "./harness.ts"
 
 // Re-running a failed check: the button leaves as the check runs again, and focus stays with it.

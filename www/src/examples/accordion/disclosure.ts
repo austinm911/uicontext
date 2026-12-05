@@ -24,7 +24,7 @@ export const WebhookForm = Html.component({
 			Disclosure(h, {
 				title: "Advanced options",
 				open: advanced,
-				onToggle: (open) => Message.ToggledAdvanced({ open }),
+				onOpenChange: (open) => Message.ToggledAdvanced({ open }),
 				children: [
 					h.div.attrs(sx(styles.more)).children(
 						FormField(h, { id: "hook-secret", label: "Signing secret", description: "Sent as X-Signature so you can check each delivery came from us." }, (field) =>

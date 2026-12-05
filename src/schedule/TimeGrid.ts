@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { addDays, epochDay, firstDayOfWeek, IsoDate, startOfWeek, TimeZoneId, wallTime, weekdayOf, zoneName } from "../dates/DateMath.ts"
 import { Outcome } from "../domain/Outcome.ts"
-import { makeRequestNonce } from "../kit/RequestNonce.ts"
+import { makeRequestNonce } from "../RequestNonce.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { Spoken } from "../Spoken.ts"
@@ -1086,7 +1086,7 @@ export const TimeGrid = Html.component({
 					size: "sm",
 					value: props.view,
 					options: TimeGridView.literals.map((value) => ({ value, label: viewLabels[value] })),
-					onPick: (value) => TimeGridMessage.PickedView({ view: value as TimeGridView }),
+					onChange: (value) => TimeGridMessage.PickedView({ view: value as TimeGridView }),
 				})),
 			)
 

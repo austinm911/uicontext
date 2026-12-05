@@ -32,7 +32,7 @@ const Host = Html.component({
 				empty: options[0]!,
 				agent: !h.props.embedded,
 			},
-			onEmit: { Picked: ({ value }) => HostMessage.PickedStatus({ value }) },
+			onEmit: { RequestedChange: ({ value }) => HostMessage.PickedStatus({ value }) },
 		}),
 })
 

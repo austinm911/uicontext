@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { middleTruncate } from "../../../../src/domain/Format.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Tip, TipGroup } from "../../../../src/Tip.ts"
-import { color, font, radius, space, density } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	list: {
@@ -16,7 +16,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	file: {
@@ -25,7 +25,7 @@ const styles = stylex.create({
 		inlineSize: "100%",
 		minBlockSize: { default: 32, "@media (pointer: coarse)": density.control },
 		paddingInline: space.md,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		color: color.fg,
 		fontSize: font.sm,
 		textDecoration: "none",
@@ -71,8 +71,7 @@ export const Attachments = Html.component({
 									// the link is named by the words it shows, as voice control needs; the full name
 									// is its description
 									describesTrigger: true,
-									onRequestedOpen: Message.RequestedOpenTip({ file }),
-									onRequestedClose: Message.RequestedCloseTip({ file }),
+									onOpenChange: (open) => (open ? Message.RequestedOpenTip({ file }) : Message.RequestedCloseTip({ file })),
 									trigger: (tooltip) => tooltip.trigger(link).children(shown),
 								}),
 					)

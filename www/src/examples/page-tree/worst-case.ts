@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { PageTree } from "../../../../src/kit/PageTree.ts"
+import { PageTree } from "../../../../src/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { worstPages } from "../_shared/worst-pages.ts"
 
@@ -20,7 +20,7 @@ export const PageTreeWorstCase = <M>(h: Html.H<M>) =>
 				RequestedDuplicate: () => undefined,
 				RequestedDelete: () => undefined,
 				RequestedCopyLink: () => undefined,
-				Expanded: () => undefined,
+				RequestedExpand: () => undefined,
 			},
 		}),
 	)

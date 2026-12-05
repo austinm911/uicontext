@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
-import { Ask } from "../../../../src/kit/Ask.ts"
+import { Ask } from "../../../../src/Ask.ts"
 
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 
@@ -23,5 +23,5 @@ export const OwnerQuestion = (h: Html.H<typeof Message.Type>, outcome: Outcome |
 			outcome,
 		},
 		// send the answer to the agent, then pass back an Outcome with the same request
-		onEmit: { Answered: ({ value, request }) => Message.AnsweredOwner({ value, request }) },
+		onEmit: { RequestedAnswer: ({ value, request }) => Message.AnsweredOwner({ value, request }) },
 	})

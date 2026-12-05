@@ -7,7 +7,7 @@ import { FormField, Input, Select } from "../../../../src/FormControls.ts"
 import { fieldId, focusField, make } from "../../../../src/forms/Form.ts"
 import { ErrorSummary, FieldGrid, FormActions, fullRow } from "../../../../src/forms/FormLayout.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { countries, type Country, countryOf } from "./countries.ts"
 
 // A billing address whose fields follow the country: a ZIP code and a state for the United States,
@@ -74,7 +74,7 @@ class SaveAddress extends Command.Service<SaveAddress>()("example/SaveAddress", 
 const styles = stylex.create({
 	form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 36rem)", containerType: "inline-size" },
 	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
-	saved: { margin: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.md, backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`, color: color.success, fontSize: font.sm },
+	saved: { margin: 0, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.control, backgroundColor: `color-mix(in srgb, ${color.success} 10%, ${color.panel})`, color: color.success, fontSize: font.sm },
 })
 
 const FORM = "billing"

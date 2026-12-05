@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { type CommandItem, CommandMenu } from "../../../../src/kit/CommandMenu.ts"
+import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 
@@ -41,9 +41,9 @@ export const RecentCommands = Html.component({
 				props: { agentId: "command-menu:recent", commands, recent, trigger: "Jump to…", shortcut: false },
 				onEmit: {
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-					Searched: () => undefined,
-					Opened: () => undefined,
-					Closed: () => undefined,
+					RequestedSearch: () => undefined,
+					RequestedOpen: () => undefined,
+					RequestedClose: () => undefined,
 				},
 			}),
 			h.p.attrs(sx(styles.ran)).children("Try “gtr” for Go to roadmap, or “csv”."),

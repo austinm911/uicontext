@@ -1,14 +1,14 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import type { Item, Property } from "../../../domain/Record.ts"
-import { ancestorsOf } from "../../../kit/PageTree.ts"
-import { Table } from "../../../kit/Table.ts"
+import { ancestorsOf } from "../../../PageTree.ts"
+import { Table } from "../../../Table.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { teamspaceOf } from "../domain/Brain.ts"
 import { people, type Workspace } from "../domain/Doc.ts"
 import { verificationState } from "./VerifiedBadge.ts"
-import { formatCount } from "../../../domain/Format.ts"
+import { formatCount, formatNumber } from "../../../domain/Format.ts"
 
 // A wiki's database of pages: every page under it (or, on the company wiki, every wiki page in the
 // workspace) with its owner, whether it's verified, its teamspace and when it last changed. Pages
@@ -66,11 +66,11 @@ export const WikiIndex = <M>(h: Html.H<M>, options: {
 	const rows = wikiRows(options.workspace, options.wiki, options.everywhere, options.now)
 	if (rows.length === 0) return null
 	const attention = rows.filter((r) => r.values["status"] === "expired" || r.values["status"] === "expiring").length
-	const fmt = new Intl.NumberFormat("en")
+	const fmt = (n: number) => formatNumber(n, "en")
 	return h.section.attrs({ "aria-labelledby": `wiki-${options.wiki}`, ...sx(styles.root) }).children(
 		h.div.attrs(sx(styles.head)).children(
 			h.h2.attrs({ id: `wiki-${options.wiki}`, ...sx(styles.title) }).children(options.everywhere ? "All wiki pages" : "Pages in this wiki"),
-			h.span.attrs(sx(styles.meta)).children(`${formatCount(rows.length, "page")}${attention === 0 ? "" : ` · ${fmt.format(attention)} need a look`}`),
+			h.span.attrs(sx(styles.meta)).children(`${formatCount(rows.length, "page")}${attention === 0 ? "" : ` · ${fmt(attention)} need a look`}`),
 		),
 		h.div.attrs(sx(styles.stage)).style({ "--table-height": `${Math.min(rows.length, 14) * 37 + 46}px` }).children(Table(h, {
 			key: `wiki:${options.wiki}`,

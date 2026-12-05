@@ -1,8 +1,8 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { FileList } from "../../../../src/kit/FileList.ts"
+import { FileList } from "../../../../src/FileList.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "A task's files",
@@ -10,7 +10,7 @@ export const example = {
 	order: 1,
 }
 
-const styles = stylex.create({ panel: { width: "min(100%, 26rem)", padding: 6, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line } })
+const styles = stylex.create({ panel: { width: "min(100%, 26rem)", padding: 6, borderRadius: corner.card, borderWidth: 1, borderStyle: "solid", borderColor: color.line } })
 
 export const TaskFiles = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.panel)).children(FileList(h, {

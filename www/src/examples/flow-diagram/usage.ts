@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { type FlowStep, FlowDiagram } from "../../../../src/kit/FlowDiagram.ts"
+import { type FlowStep, FlowDiagram } from "../../../../src/FlowDiagram.ts"
 
 const Message = UiSchema.TaggedEnum({
 	SelectedStep: { step: Schema.String },

@@ -1,6 +1,6 @@
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { FlowDiagram } from "../../../../src/kit/FlowDiagram.ts"
+import { FlowDiagram } from "../../../../src/FlowDiagram.ts"
 
 export const EmptyWorkflow = Html.component({
 	name: "EmptyWorkflow",

@@ -46,7 +46,7 @@ import {
 //
 //   DatePicker(h, {
 //     props: { label: "Due date", value: model.due, today: model.today },
-//     onEmit: { Picked: ({ value }) => Msg.PickedDue({ value }) },
+//     onEmit: { RequestedChange: ({ value }) => Msg.PickedDue({ value }) },
 //   })
 
 const styles = stylex.create({
@@ -118,7 +118,7 @@ type DatePickerMessage = typeof DatePickerMessage.Type
 
 export const DatePickerEvents = UiSchema.TaggedEnum({
 	/** a day was picked, typed or cleared (null): store it and pass it back as `value` */
-	Picked: { value: Schema.NullOr(IsoDate) },
+	RequestedChange: { value: Schema.NullOr(IsoDate) },
 })
 
 const idOf = (props: DatePickerProps) => props.id ?? `date-${(props.name ?? props.label).toLowerCase().replaceAll(/[^a-z0-9]+/gu, "-")}`
@@ -171,7 +171,7 @@ export const DatePicker = Html.component({
 		const opened = () => $.evolve({ open: true, month: openingMonth(p), text: "" }).run(focusInto(`${idOf(p)}-calendar`))
 		const pick = (value: IsoDate | null) => {
 			const closed = $.evolve({ open: false, text: "" })
-			return value === p.value ? closed : closed.emit(DatePickerEvents.Picked({ value }))
+			return value === p.value ? closed : closed.emit(DatePickerEvents.RequestedChange({ value }))
 		}
 		const shown = $.model.month ?? openingMonth(p)
 		switch (message._tag) {
@@ -181,7 +181,7 @@ export const DatePicker = Html.component({
 			case "RequestedOpenField":
 				return p.disabled === true || $.model.open ? $.model : $.run(showPopover(`${idOf(p)}-calendar`))
 			case "CommittedField":
-				return message.value === p.value ? $.model : $.emit(DatePickerEvents.Picked({ value: message.value }))
+				return message.value === p.value ? $.model : $.emit(DatePickerEvents.RequestedChange({ value: message.value }))
 			case "PickedDay":
 				return p.readOnly === true ? $.model : pick(fromCalendarDay(message.date))
 			case "RequestedMonth":

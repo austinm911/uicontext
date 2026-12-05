@@ -10,7 +10,7 @@ import { FormField, Input } from "../../../src/FormControls.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { Switch } from "../../../src/Switch.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { SignInPreview } from "../block-previews/saas/SignIn.ts"
 import { RevenueArea } from "../examples/area-chart/demo.ts"
 import { TicketsByDay } from "../examples/bar-chart/demo.ts"
@@ -21,9 +21,9 @@ import { KpiRow } from "../examples/stat/demo.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { View as RecordView, viewOf } from "../../../src/domain/Record.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
-import { Item, Value } from "../../../src/kit/Property.ts"
-import { Table } from "../../../src/kit/Table.ts"
-import { ConversationView } from "../../../src/kit/Conversation.ts"
+import { Item, Value } from "../../../src/Property.ts"
+import { Table } from "../../../src/Table.ts"
+import { ConversationView } from "../../../src/Conversation.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../examples/_shared/issues.ts"
 
 // The screens a theme is judged on, each a working component with its sample data. The gallery has
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	bare: { display: "grid", gap: space.lg, minWidth: 0 },
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	stack: { display: "grid", gap: space.lg },
 	grid: { blockSize: 360, inlineSize: "100%" },
-	signIn: { display: "grid", minHeight: 0, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	signIn: { display: "grid", minHeight: 0, borderRadius: corner.card, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 })
 
 const GridMessage = UiSchema.TaggedEnum({
@@ -200,7 +200,7 @@ export const ThemeGallery = Html.component({
 							{ value: "team", label: "Team" },
 							{ value: "business", label: "Business" },
 						],
-						onPick: (plan) => Message.PickedPlan({ plan }),
+						onChange: (plan) => Message.PickedPlan({ plan }),
 					}),
 					FormField(h, { id: h.id("seats"), label: "Seats", description: "Billed monthly per member." }, (attrs) =>
 						Input(h).attrs({ ...attrs, type: "number", inputmode: "numeric", min: "1", value: model.seats }).on("input", ({ value }) => Message.UpdatedSeats({ value }))),

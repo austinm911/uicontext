@@ -7,14 +7,14 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { AgentMark } from "../../../../Glyph.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { type AssistantSettings, SettingsTag, SettingSwitch } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
-import { homeHref } from "../../routes.ts"
+import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 
 // `/settings`: what the team's agent is called, what it's told, and what it may do. A switch saves
@@ -134,7 +134,7 @@ export const SettingsPageNoDeps = Html.component({
 		const result = h.queries.settings
 		if (!AsyncResult.isSuccess(result)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { trail: [{ label: "Commons", href: homeHref }, { label: "Assistant settings" }] }),
+				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: "Assistant settings" }] }),
 				h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading settings", shape: "block" })),
 			)
 		}
@@ -143,7 +143,7 @@ export const SettingsPageNoDeps = Html.component({
 		const settingSwitch = (field: SettingSwitch, label: string) =>
 			Switch(h, { key: field, checked: settings[field], label, onToggle: (on) => SettingsPageMessage.ToggledSetting({ field, on }) })
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Commons", href: homeHref }, { label: `${result.value.name} settings` }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: `${result.value.name} settings` }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.section.attrs({ "aria-label": "Identity", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.identity)).children(
@@ -174,7 +174,7 @@ export const SettingsPageNoDeps = Html.component({
 						settingSwitch("privateReplies", "Reply privately when only one person needs to know"),
 					),
 					h.p.attrs(sx(styles.note)).children(
-						TemplateIcon(h, "check", 13), " Changes to issues always show an approval card in the channel while “Ask before changing issues” is on.",
+						FrameIcon(h, "check", 13), " Changes to issues always show an approval card in the channel while “Ask before changing issues” is on.",
 					),
 				),
 			)),

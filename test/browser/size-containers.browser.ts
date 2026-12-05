@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest"
-import { AuditLog } from "../../src/kit/Audit.ts"
-import { FlowDiagram } from "../../src/kit/FlowDiagram.ts"
+import { AuditLog } from "../../src/Audit.ts"
+import { FlowDiagram } from "../../src/FlowDiagram.ts"
 import { find, mount } from "./harness.ts"
 
 // Components that measure themselves with container queries take no width from their content, so in

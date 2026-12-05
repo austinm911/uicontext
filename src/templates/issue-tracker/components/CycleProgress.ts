@@ -7,6 +7,8 @@ import { GlyphView } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { addDays, burnUp, type Cycle, daysBetween, cycleState, cycleTotals, weekdaysLeft } from "../domain/Workspace.ts"
+import { formatNumber } from "../../../domain/Format.ts"
+import { formatTime } from "../../../domain/Time.ts"
 
 // A cycle's progress, as the cycles list and the cycle page show it: how full it is against the
 // team's capacity, how much is started and completed, and the burn-up day by day, with the line a
@@ -27,11 +29,11 @@ const styles = stylex.create({
 })
 
 const percent = (part: number, whole: number) => (whole === 0 ? "0%" : `${Math.round((part / whole) * 100)}%`)
-const pointsText = (n: number) => (n === 1 ? "1 point" : `${n.toLocaleString("en-US")} points`)
+const pointsText = (n: number) => (n === 1 ? "1 point" : `${formatNumber(n, "en-US")} points`)
 
 /** "Nov 23 → Dec 6" */
 export const cycleDates = (cycle: Cycle) => {
-	const day = (iso: string) => new Date(`${iso}T12:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+	const day = (iso: string) => formatTime(`${iso}T12:00:00.000Z`, { locale: "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })
 	return `${day(cycle.start)} → ${day(cycle.end)}`
 }
 
@@ -98,7 +100,7 @@ export const CycleProgress = <M>(h: Html.H<M>, options: { readonly cycle: Cycle;
 					{ id: "target", label: "Target", color: 7, line: "dashed", points: target(cycle, totals.scope) },
 				],
 			},
-			onEmit: { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined },
+			onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 		}),
 	]
 }

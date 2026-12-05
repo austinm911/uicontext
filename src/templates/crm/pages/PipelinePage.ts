@@ -10,21 +10,21 @@ import { addDays } from "../../../dates/DateMath.ts"
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { type Item, Value } from "../../../domain/Record.ts"
 import { Select } from "../../../FormControls.ts"
-import { Board } from "../../../kit/Board.ts"
-import { Edit } from "../../../kit/Property.ts"
-import { Empty } from "../../../kit/States.ts"
+import { Board } from "../../../Board.ts"
+import { Edit } from "../../../Property.ts"
+import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { due, localDate } from "../components/format.ts"
 import { NewDealDialog } from "../components/NewDeal.ts"
 import { CrmTag, type Deal, dealFields, dealItem, isOpen, me, NewDeal, Stage, stageLabel, team, weighted } from "../domain/Crm.ts"
 import { ListCompanies } from "../queries/ListCompanies.ts"
 import { ListDeals } from "../queries/ListDeals.ts"
-import { CrmRoute, dealHref } from "../routes.ts"
+import { CrmRoute, dealHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
-import { pageKeys } from "../../../kit/PageKeys.ts"
+import { pageKeys } from "../../../PageKeys.ts"
 
 // `/`: the pipeline. Open deals in columns by stage, each column's amount on its header, and above
 // them what the pipeline is worth: open, weighted by each stage's odds, closing this month, and won
@@ -225,18 +225,18 @@ export const PipelinePageNoDeps = Html.component({
 		const fields = dealFields(companies)
 		const creating = model.creating
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Sales" }, { label: "Pipeline" }],
 				actions: [
 					h.div.attrs(sx(styles.owner)).children(Select(h, { style: frame.control }).attrs({ "aria-label": "Owner" }).value(model.owner)
 						.on("change", ({ value }) => PipelinePageMessage.PickedOwner({ owner: value }))
 						.children(h.option.attr("value", "all").children("Everyone’s deals"), team.map((t) => h.option.key(t.id).attr("value", t.id).children(t.id === me.id ? "My deals" : t.name)))),
 					Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "New deal", "aria-keyshortcuts": "n" }).on("click", PipelinePageMessage.RequestedNewDeal({}))
-						.children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New deal")),
+						.children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.newLabel)).children("New deal")),
 				],
 			}),
 			!loading && deals.length === 0
-				? Empty(h, {
+				? EmptyState(h, {
 					heading: "h2", title: "No deals yet", icon: "◎",
 					hint: "Add the first deal you’re working on, or bring in your contacts from a spreadsheet.",
 					actions: [
@@ -287,7 +287,7 @@ export const PipelinePageNoDeps = Html.component({
 					owner: model.owner === "all" ? me.id : model.owner, error: creating.error, busy: creating.busy,
 				},
 				onEmit: {
-					Submitted: ({ deal }) => PipelinePageMessage.SubmittedNewDeal({ deal }),
+					RequestedSubmit: ({ deal }) => PipelinePageMessage.SubmittedNewDeal({ deal }),
 					RequestedClose: () => PipelinePageMessage.ClosedNewDeal(),
 				},
 			}),

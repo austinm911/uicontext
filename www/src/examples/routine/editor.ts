@@ -3,8 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
-import { RoutineResult } from "../../../../src/kit/Routine.ts"
-import { RoutineEditor } from "../../../../src/kit/RoutineEditor.ts"
+import { RoutineResult } from "../../../../src/Routine.ts"
+import { RoutineEditor } from "../../../../src/RoutineEditor.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {

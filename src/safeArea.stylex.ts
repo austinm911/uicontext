@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 // while its controls stay clear. The page needs `viewport-fit=cover` in its viewport meta; without
 // it the browser letterboxes the page and these are 0px. A frame shown inside a page instead of at
 // the screen's edges, such as a preview or a dashboard tile, sets them to 0px with `insetFree` from
-// kit/AppShell.ts.
+// AppShell.ts.
 export const safeArea = stylex.defineVars({
 	top: "env(safe-area-inset-top, 0px)",
 	right: "env(safe-area-inset-right, 0px)",

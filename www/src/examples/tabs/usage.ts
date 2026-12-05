@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Tabs } from "../../../../src/kit/Tabs.ts"
+import { Tabs } from "../../../../src/Tabs.ts"
 
 const Tab = Schema.Literals(["activity", "comments"])
 const Message = UiSchema.TaggedEnum({ SelectedTab: { tab: Tab } })
@@ -15,6 +15,6 @@ export const IssueTabs = (h: Html.H<typeof Message.Type>, tab: typeof Tab.Type) 
 			{ value: "activity", label: "Activity" },
 			{ value: "comments", label: "Comments" },
 		],
-		onSelect: (tab) => Message.SelectedTab({ tab }),
+		onChange: (tab) => Message.SelectedTab({ tab }),
 		panel: (tab) => h.p.children(tab === "activity" ? "Grace moved this to In Review." : "No comments yet."),
 	})

@@ -5,17 +5,19 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
-import { field } from "../../../../Controls.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { field } from "../../../../FormControls.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { apps } from "../../domain/Apps.ts"
 import { type Folder, type WorkflowTemplate, WorkflowsTag } from "../../domain/Workflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListTemplates } from "../../queries/ListTemplates.ts"
 import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+import { formatNumber } from "../../../../domain/Format.ts"
 
 // `/templates`: workflows to start from, by category, searchable by name or app. Use template makes
 // a draft with the template's steps in the chosen folder and opens it: each step still needs its
@@ -85,7 +87,7 @@ export const matchesTemplate = (query: string, category: string) => (t: Workflow
 	const hay = `${t.title} ${t.description} ${t.apps.join(" ")} ${t.category}`.toLowerCase()
 	return (category === ALL || t.category === category) && words.every((w) => hay.includes(w))
 }
-const short = new Intl.NumberFormat("en-US", { notation: "compact" })
+const short = (n: number) => formatNumber(n, "en-US", { notation: "compact" })
 
 export const TemplatesPageNoDeps = Html.component({
 	name: "TemplatesPage",
@@ -140,9 +142,9 @@ export const TemplatesPageNoDeps = Html.component({
 						.on("click", TemplatesPageMessage.PickedCategory({ category: c })).children(c === ALL ? "All" : c)),
 				),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading templates", shape: "rows", count: 4 })
+					? SkeletonList(h, { label: "Loading templates", shape: "rows", count: 4 })
 					: shown.length === 0
-						? Empty(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk, or start from scratch.",
+						? EmptyState(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk, or start from scratch.",
 							actions: [Button(h, { size: "sm" }).on("click", TemplatesPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
 						: h.ul.attrs({ "aria-label": "Templates", ...sx(styles.grid) }).children(shown.map((t) =>
 							h.li.key(t.id).attrs(sx(styles.card)).children(
@@ -151,7 +153,7 @@ export const TemplatesPageNoDeps = Html.component({
 								h.h2.attrs(sx(styles.title)).children(t.title),
 								h.p.attrs(sx(styles.desc)).children(t.description),
 								h.div.attrs(sx(styles.meta)).children(
-									h.span.children(`${t.apps.join(" · ")} · ${t.steps} steps · used by ${short.format(t.uses)} teams`),
+									h.span.children(`${t.apps.join(" · ")} · ${t.steps} steps · used by ${short(t.uses)} teams`),
 									Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-label": `Use template: ${t.title}`, disabled: model.using !== null ? "" : undefined })
 										.on("click", TemplatesPageMessage.ClickedUseTemplate({ id: t.id })).children(model.using === t.id ? "Making…" : "Use template"),
 								),

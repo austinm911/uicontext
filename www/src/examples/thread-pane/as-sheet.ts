@@ -3,9 +3,9 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { Channel } from "../../../../src/kit/Channel.ts"
-import { Composer } from "../../../../src/kit/Composer.ts"
-import { ThreadPane } from "../../../../src/kit/ThreadPane.ts"
+import { Channel } from "../../../../src/Channel.ts"
+import { Composer } from "../../../../src/Composer.ts"
+import { ThreadPane } from "../../../../src/ThreadPane.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { ada, members, now } from "../_shared/team.ts"
 import { thread } from "../_shared/triage.ts"
@@ -42,7 +42,7 @@ export const ThreadSheet = Html.component({
 					composer: Composer(h, {
 						key: "reply",
 						props: { label: "Reply in thread", agentId: "thread-pane-sheet:reply", placeholder: "Reply…", mentionables: members, hints: false },
-						onEmit: { Sent: () => undefined, Attached: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined, RequestedEditLast: () => undefined, Drafted: () => undefined },
+						onEmit: { RequestedSend: () => undefined, RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 					}),
 				},
 			}),

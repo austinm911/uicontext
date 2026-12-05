@@ -2,11 +2,12 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { SidebarButton } from "../../../../kit/AppShell.ts"
-import { ConnectorCard } from "../../../../kit/Connect.ts"
+import { SidebarButton } from "../../../../AppShell.ts"
+import { ConnectorCard } from "../../../../Connect.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Bot, connections } from "../../domain/Bot.ts"
+import { formatList } from "../../../../domain/Format.ts"
 
 // `/connections`: the apps bots work in. Each says which bots use it; disconnect one and those bots
 // lose it. A real backend runs each connection's sign-in; here the sample waits a moment and connects.
@@ -38,7 +39,7 @@ const Model = Schema.Struct({ connected: Schema.Array(Schema.String), connecting
 
 const usedBy = (bots: ReadonlyArray<Bot>, id: string) => {
 	const names = bots.filter((b) => b.connections.includes(id)).map((b) => b.name)
-	return names.length === 0 ? "No bot uses it yet." : `${new Intl.ListFormat("en-US", { type: "conjunction" }).format(names)} stop using it.`
+	return names.length === 0 ? "No bot uses it yet." : `${formatList(names, "en-US")} stop using it.`
 }
 
 export const ConnectionsPage = Html.component({

@@ -6,23 +6,24 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
 import { Input, Select } from "../../../../FormControls.ts"
-import { Approval } from "../../../../kit/Approval.ts"
-import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
-import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
-import { Prose } from "../../../../kit/Prose.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { Suggest, SuggestStatus } from "../../../../kit/Suggest.ts"
+import { Approval } from "../../../../Approval.ts"
+import { Composer, ComposerFile } from "../../../../Composer.ts"
+import { ConversationViewport } from "../../../../ConversationViewport.ts"
+import { Prose } from "../../../../Prose.ts"
+import { EmptyState } from "../../../../States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { Suggest, SuggestStatus } from "../../../../Suggest.ts"
 import { Menu } from "../../../../Menu.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar, TemplateIcon } from "../../../shared/Frame.ts"
+import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { since } from "../../../shared/clock.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { ChangeTickets, undoId, unmergeId, UpdateTicket, writeMessages } from "../../components/commands.ts"
@@ -38,10 +39,10 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetTicket } from "../../queries/GetTicket.ts"
 import { ListArticles } from "../../queries/ListArticles.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { articleHref, customerHref, HelpdeskRoute, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
+import { articleHref, customerHref, HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
-import { ownKeys, pageKeys } from "../../../../kit/PageKeys.ts"
+import { ownKeys, pageKeys } from "../../../../PageKeys.ts"
 
 // `/tickets/:id`: one ticket. The conversation runs down the middle, newest at the bottom, with the
 // drafted reply after the customer's last message; the reply box sits under it, as a public reply or
@@ -90,7 +91,7 @@ type TicketPageMessage = typeof TicketPageMessage.Type
 
 export const TicketPageEvents = UiSchema.TaggedEnum({
 	/** the reply or the note changed: keep it until it's sent */
-	Drafted: { ticket: Schema.String, kind: Mode, text: Schema.String },
+	RequestedDraft: { ticket: Schema.String, kind: Mode, text: Schema.String },
 })
 
 // --- commands ----------------------------------------------------------------------------------------
@@ -343,7 +344,7 @@ export const TicketPageNoDeps = Html.component({
 		ToggledSheet: ($, { open }) => $.evolve({ sheet: open }),
 		PickedMode: ($, { mode }) => $.evolve({ mode, afterSend: null }),
 		PressedModeKey: ($, { mode }) => $.evolve({ mode, afterSend: mode === $.model.mode ? $.model.afterSend : null }).run(FocusComposer.make()),
-		DraftedComposer: ($, { text }) => $.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: $.model.mode, text })),
+		DraftedComposer: ($, { text }) => $.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text })),
 		PickedAfterSend: ($, { value }) => $.evolve({ afterSend: Schema.is(AfterSend)(value) ? value : null }),
 		SentComposer: ($, { text, request, files }) => {
 			const next = send($, text, files, request ?? `send:${$.model.seq}`)
@@ -359,7 +360,7 @@ export const TicketPageNoDeps = Html.component({
 			const solved = $.model.afterSend === "solved"
 			// a sent reply starts the next one fresh: back to the default status, no macro tags
 			return $.evolve({ send: accepted(request), sending: null, seed: null, macroTags: [], afterSend: null, suggestion: (s) => (s === "pending" ? "stale" : s) })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: $.model.mode, text: "" }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text: "" }))
 				.send(ToastProvider, showToast({ id: `sent:${request}`, title: solved ? `Replied and solved #${$.props.id}` : $.model.mode === "note" ? "Note added" : "Reply sent", variant: "success" }))
 		},
 		FailedPost: ($, { request, reason }) => ($.model.send?.request === request ? $.evolve({ send: refused(request, reason), sending: null }) : $.model),
@@ -369,7 +370,7 @@ export const TicketPageNoDeps = Html.component({
 			if (detail === undefined || macro === undefined) return $.model
 			const text = append(currentText($.model, $.props), fillMacro(macro.body, { customer: detail.requester.name, org: detail.org?.name ?? null, agent: me.name, ticket: detail.ticket.id }))
 			return $.evolve({ mode: "reply", seed: { mode: "reply", text }, version: (v) => v + 1, macroTags: macro.tags, afterSend: macro.status === null || macro.status === "new" ? $.model.afterSend : macro.status })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: "reply", text }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: "reply", text }))
 				.run(FocusComposer.make())
 		},
 		PickedArticle: ($, { id }) => {
@@ -377,7 +378,7 @@ export const TicketPageNoDeps = Html.component({
 			if (article === undefined) return $.model
 			const text = append(currentText($.model, $.props), `[${article.title}](${articleUrl(article)})`)
 			return $.evolve({ seed: { mode: $.model.mode, text }, version: (v) => v + 1 })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: $.model.mode, text }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text }))
 				.run(FocusComposer.make())
 		},
 		AnsweredSuggestion: ($, { status }) => {
@@ -386,7 +387,7 @@ export const TicketPageNoDeps = Html.component({
 			if (suggestion == null) return $.model
 			// the draft goes into the reply box, to read and change before it's sent
 			return $.evolve({ suggestion: "accepted", mode: "reply", seed: { mode: "reply", text: suggestion.body }, version: (v) => v + 1 })
-				.emit(TicketPageEvents.Drafted({ ticket: $.props.id, kind: "reply", text: suggestion.body }))
+				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: "reply", text: suggestion.body }))
 				.run(FocusComposer.make())
 		},
 		RequestedEdit: ($, { key, value }) => {
@@ -457,14 +458,14 @@ export const TicketPageNoDeps = Html.component({
 		const stepper = view !== null && near.index >= 0 && [
 			h.span.attrs({ ...sx(styles.afterLabel, styles.hideNarrow), "aria-live": "polite" }).children(`${near.index + 1} of ${near.count}`),
 			Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Previous ticket", title: "Previous ticket (K)", "aria-keyshortcuts": "K", disabled: near.previous === null ? "" : undefined })
-				.on("click", TicketPageMessage.PressedStep({ by: -1 })).children(TemplateIcon(h, "back")),
+				.on("click", TicketPageMessage.PressedStep({ by: -1 })).children(FrameIcon(h, "back")),
 			Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next ticket", title: "Next ticket (J)", "aria-keyshortcuts": "J", disabled: near.next === null ? "" : undefined })
-				.on("click", TicketPageMessage.PressedStep({ by: 1 })).children(TemplateIcon(h, "forward")),
+				.on("click", TicketPageMessage.PressedStep({ by: 1 })).children(FrameIcon(h, "forward")),
 		]
 		const ticket = AsyncResult.isSuccess(result) ? result.value.ticket : undefined
 		const closed = ticket !== undefined && (ticket.status === "solved" || ticket.mergedInto !== null)
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 1000 }).pipe(Mount.map((wide) => TicketPageMessage.Resized({ wide })))).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [
 					{ label: "Queue", href: HelpdeskRoute.print(HelpdeskRoute.Queue()) },
 					...(viewLabel === null || view === null ? [] : [{ label: viewLabel, href: HelpdeskRoute.print(viewRoute(view)) }]),
@@ -473,13 +474,13 @@ export const TicketPageNoDeps = Html.component({
 				actions: [
 					...(stepper === false ? [] : stepper),
 					ticket !== undefined && ticket.mergedInto === null && Button(h, { size: "sm", style: styles.hideNarrow }).on("click", TicketPageMessage.OpenedMerge()).children("Merge"),
-					ticket !== undefined && !closed && Button(h, { size: "sm", tone: "primary" }).attrs({ title: "Solve (E)", "aria-keyshortcuts": "E" }).on("click", TicketPageMessage.ClickedSolve()).children(TemplateIcon(h, "check"), "Solve"),
+					ticket !== undefined && !closed && Button(h, { size: "sm", tone: "primary" }).attrs({ title: "Solve (E)", "aria-keyshortcuts": "E" }).on("click", TicketPageMessage.ClickedSolve()).children(FrameIcon(h, "check"), "Solve"),
 					!model.wide && Button(h, { size: "sm" }).attrs({ "aria-haspopup": "dialog", "aria-expanded": `${model.sheet}` }).on("click", TicketPageMessage.ToggledSheet({ open: true })).children("Details"),
 				],
 			}),
 			AsyncResult.match(result, {
-				onInitial: () => h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading ticket", shape: "text", count: 8 })),
-				onFailure: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+				onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading ticket", shape: "text", count: 8 })),
+				onFailure: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 					heading: "h2", title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: HelpdeskRoute.print(view === null ? HelpdeskRoute.Queue() : viewRoute(view)) }).children("Back to the queue")],
 				})),
@@ -561,7 +562,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				state: model.duplicate === "merged" ? { _tag: "Answered", choice: "merge", actor: { id: me.id, name: me.name, kind: "person" }, at: now } : { _tag: "Pending" },
 				locale: "en-US",
 			},
-			onEmit: { Chose: ({ choice: picked }) => TicketPageMessage.ChoseDuplicate({ choice: picked }) },
+			onEmit: { RequestedChoose: ({ choice: picked }) => TicketPageMessage.ChoseDuplicate({ choice: picked }) },
 		}),
 	]
 	const satisfaction = ticket.satisfaction
@@ -593,14 +594,14 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 		onEmit: {
 			RequestedAccept: () => TicketPageMessage.AnsweredSuggestion({ status: "accepted" }),
 			RequestedDismiss: () => TicketPageMessage.AnsweredSuggestion({ status: "dismissed" }),
-			RequestedUndo: () => undefined, OpenedWhy: () => undefined, RequestedAction: () => undefined,
+			RequestedUndo: () => undefined, RequestedOpenWhy: () => undefined, RequestedAction: () => undefined,
 		},
 		slots: {
 			detail: h.div.attrs(sx(styles.suggestion)).children(
 				h.div.attrs(sx(styles.draft)).children(Prose(h, suggestion.body)),
 				h.ul.attrs({ "aria-label": "Sources", ...sx(styles.sources) }).children(
 					h.li.children("Sources"),
-					...suggestion.sources.map((s) => h.li.key(s.id).children(h.a.attrs({ href: articleHref(s.id), ...sx(styles.source) }).children(TemplateIcon(h, "doc", 12), s.title))),
+					...suggestion.sources.map((s) => h.li.key(s.id).children(h.a.attrs({ href: articleHref(s.id), ...sx(styles.source) }).children(FrameIcon(h, "doc", 12), s.title))),
 				),
 			),
 		},
@@ -608,16 +609,16 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...ownKeys, ...sx(styles.reply, note && styles.replyNote) }).children(h.div.attrs(sx(styles.replyInner)).children(
 		h.div.attrs(sx(styles.replyBar)).children(
 			SegmentedControl(h, { label: "Reply or note", size: "sm", value: model.mode, options: [{ value: "reply", label: "Reply" }, { value: "note", label: "Internal note" }],
-				onPick: (mode) => TicketPageMessage.PickedMode({ mode: mode === "note" ? "note" : "reply" }) }),
+				onChange: (mode) => TicketPageMessage.PickedMode({ mode: mode === "note" ? "note" : "reply" }) }),
 			Menu(h, {
 				key: "macros",
 				props: { label: "Macros", size: "sm", entries: extra.macros.length === 0 ? [{ _tag: "Label", label: "No macros yet" }] : extra.macros.map((m) => ({ _tag: "Item" as const, value: m.id, label: m.name })) },
-				onEmit: { Picked: ({ value }) => TicketPageMessage.PickedMacro({ id: value }), Toggled: () => undefined, PickedRadio: () => undefined },
+				onEmit: { RequestedPick: ({ value }) => TicketPageMessage.PickedMacro({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 			}),
 			h.span.attrs(sx(styles.hideNarrow)).children(Menu(h, {
 				key: "articles",
 				props: { label: "Link article", size: "sm", entries: extra.articles.length === 0 ? [{ _tag: "Label", label: "No published articles" }] : extra.articles.map((a) => ({ _tag: "Item" as const, value: a.id, label: a.title })) },
-				onEmit: { Picked: ({ value }) => TicketPageMessage.PickedArticle({ id: value }), Toggled: () => undefined, PickedRadio: () => undefined },
+				onEmit: { RequestedPick: ({ value }) => TicketPageMessage.PickedArticle({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
 			})),
 			replying.length > 0
 				? h.span.attrs({ role: "status", ...sx(styles.replyHint, styles.viewers) }).children(h.span.attrs(sx(styles.pulse)), h.span.attrs(sx(styles.typing)).children(`${replying.map((v) => firstName(v.name)).join(" and ")} ${replying.length === 1 ? "is" : "are"} replying`))
@@ -638,9 +639,9 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				...(note ? { mentionables: team.filter((t) => t.id !== me.id).map((t) => ({ id: t.id, name: t.name, kind: "person" as const })) } : {}),
 			},
 			onEmit: {
-				Sent: ({ text, request, files }) => TicketPageMessage.SentComposer({ text, files: files ?? [], ...(request === undefined ? {} : { request }) }),
-				Drafted: ({ text }) => TicketPageMessage.DraftedComposer({ text }),
-				Attached: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, PickedShortcut: () => undefined,
+				RequestedSend: ({ text, request, files }) => TicketPageMessage.SentComposer({ text, files: files ?? [], ...(request === undefined ? {} : { request }) }),
+				RequestedDraft: ({ text }) => TicketPageMessage.DraftedComposer({ text }),
+				RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined,
 			},
 			slots: {
 				tools: h.label.attrs(sx(styles.afterLabel)).children(
@@ -674,7 +675,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			open: !model.wide && model.sheet,
 			side: "bottom",
 			title: `#${ticket.id} details`,
-			onRequestedClose: TicketPageMessage.ToggledSheet({ open: false }),
+			onOpenChange: () => TicketPageMessage.ToggledSheet({ open: false }),
 			children: !model.wide && model.sheet ? [h.div.attrs(sx(styles.sheetBody)).children(side)] : [],
 		}),
 		MergeDialog(h, model, ticket, extra.tickets, props),
@@ -691,12 +692,12 @@ const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: Read
 		.slice(0, 30)
 	return Dialog(h, {
 		open: merge !== null,
-		label: `Merge #${ticket.id}`,
+		title: `Merge #${ticket.id} into another ticket`,
+		description: "Its messages move to the ticket you pick, and this one closes. You can undo it.",
+		onSubmit: TicketPageMessage.SubmittedMerge(),
 		size: "md",
-		onClose: TicketPageMessage.ClosedMerge(),
-		children: merge === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.mergeBody) }).on("submit", TicketPageMessage.SubmittedMerge(), { preventDefault: true }).children(
-			DialogHeader(h, { title: `Merge #${ticket.id} into another ticket`, description: "Its messages move to the ticket you pick, and this one closes. You can undo it." }),
-			DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
+		onOpenChange: () => TicketPageMessage.ClosedMerge(),
+		children: merge === null ? [] : [DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
 				Input(h).attrs({ type: "search", "aria-label": "Find a ticket", placeholder: "Find by number or subject…", autocomplete: "off", autofocus: "" })
 					.value(merge.query).on("input", ({ value }) => TicketPageMessage.SearchedMerge({ query: value })),
 				candidates.length === 0
@@ -712,13 +713,12 @@ const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: Read
 								),
 							)))),
 				merge.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(merge.error),
-			)]),
-			DialogFooter(h, [
-				Button(h).attrs({ type: "button" }).on("click", TicketPageMessage.ClosedMerge()).children("Cancel"),
-				Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-busy": merge.busy ? "true" : undefined, disabled: merge.target === null || merge.busy ? "" : undefined })
-					.children(merge.target === null ? "Merge" : `Merge into #${merge.target}`),
-			]),
-		)],
+			)])],
+		footer: merge === null ? [] : [
+			Button(h).attrs({ type: "button" }).on("click", TicketPageMessage.ClosedMerge()).children("Cancel"),
+			Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-busy": merge.busy ? "true" : undefined, disabled: merge.target === null || merge.busy ? "" : undefined })
+				.children(merge.target === null ? "Merge" : `Merge into #${merge.target}`),
+		],
 	})
 }
 

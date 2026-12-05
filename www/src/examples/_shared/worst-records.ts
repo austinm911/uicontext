@@ -1,9 +1,9 @@
-import type { ActivityEntry } from "../../../../src/kit/Activity.ts"
-import type { ChannelMessage } from "../../../../src/kit/Channel.ts"
-import type { CommentThread } from "../../../../src/kit/Comments.ts"
-import type { Item } from "../../../../src/kit/Property.ts"
-import type { RunSummary } from "../../../../src/kit/Runs.ts"
-import type { SearchResult } from "../../../../src/kit/Search.ts"
+import type { ActivityEntry } from "../../../../src/Activity.ts"
+import type { ChannelMessage } from "../../../../src/Channel.ts"
+import type { CommentThread } from "../../../../src/Comments.ts"
+import type { Item } from "../../../../src/Property.ts"
+import type { RunSummary } from "../../../../src/Runs.ts"
+import type { SearchResult } from "../../../../src/Search.ts"
 import { aleksandra, christopher, jo, j, fox, bot, longEmail, longUrl, longFile, longTitle, germanLabel } from "./worst-case.ts"
 
 // Records, comments, activity, runs, a channel and search results with the worst realistic data.
