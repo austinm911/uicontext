@@ -32,4 +32,4 @@ export const Watchers = Html.component({
 		),
 })
 
-export const example = { title: "Cut short in place", description: "`moreLabel` writes “Ada, Tomás and 5 more”; `align: \"center\"` stacks the count over the button.", order: 1 }
+export const example = { title: "Cut short in place", description: "`moreLabel` writes “Ada, Tomás, and 5 more” in English; `align: \"center\"` stacks the count over the button.", order: 1 }

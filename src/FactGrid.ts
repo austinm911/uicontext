@@ -66,6 +66,7 @@ export interface Fact<M> {
 export interface FactGridOptions<M> {
 	/** What the facts are about: "Account", "This agent". */
 	readonly label?: string
+	/** The tiles, in order. */
 	readonly facts: ReadonlyArray<Fact<M>>
 	/** The most tiles in a row; 3 by default. */
 	readonly columns?: number

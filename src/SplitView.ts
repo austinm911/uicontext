@@ -63,6 +63,7 @@ const styles = stylex.create({
 })
 
 export interface SplitViewOptions<M> {
+	/** The rows; each opens its detail. */
 	readonly list: View.Content<M>
 	/** The open row's detail, or what shows before one is open. */
 	readonly detail: View.Content<M>

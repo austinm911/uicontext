@@ -51,8 +51,9 @@ const styles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 	},
 	label: { flexGrow: 1, minInlineSize: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	value: { flexShrink: 0, fontVariantNumeric: "tabular-nums", fontWeight: 500 },
-	share: { flexShrink: 0, inlineSize: "3.2em", textAlign: "end", fontVariantNumeric: "tabular-nums", color: color.muted },
+	// a minus sign stays before its number in a right-to-left page
+	value: { flexShrink: 0, fontVariantNumeric: "tabular-nums", fontWeight: 500, unicodeBidi: "plaintext" },
+	share: { flexShrink: 0, unicodeBidi: "plaintext", inlineSize: "3.2em", textAlign: "end", fontVariantNumeric: "tabular-nums", color: color.muted },
 	head: { display: "flex", justifyContent: "space-between", gap: space.md, paddingInline: space.sm, paddingBlockEnd: space.xs, fontSize: font.xs, fontWeight: 500, color: color.muted },
 	icon: { display: "inline-flex", flexShrink: 0 },
 })
@@ -70,8 +71,9 @@ export interface BarListItem<M> {
 export interface BarListOptions<M> {
 	/** What's ranked: "Top pages". */
 	readonly label: string
+	/** The rows, in any order: the largest goes first. */
 	readonly items: ReadonlyArray<BarListItem<M>>
-	/** Writes a value: "4,210" by default; "$1.2K", "38%". */
+	/** Writes a value, such as "$1.2K" or "38%". Plain numbers in the reader's format otherwise. */
 	readonly format?: (value: number) => string
 	/** Shows each row's share of the total after its value. */
 	readonly share?: boolean

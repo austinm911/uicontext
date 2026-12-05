@@ -3,10 +3,12 @@ import * as stylex from "@stylexjs/stylex"
 import { InlineNotice } from "../../../../src/InlineNotice.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { touchArea } from "../../../../src/touch.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },
-	link: { color: color.accent, fontSize: font.sm, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
+	// a finger gets 44px around the short link
+	link: { position: "relative", "::after": { content: touchArea.content, position: "absolute", insetInline: touchArea.reach, insetBlock: touchArea.reach }, color: color.accent, fontSize: font.sm, fontWeight: 500, textDecoration: { default: "none", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "underline" } } },
 })
 
 // what an import, a sync and a deploy say about themselves, one line each
