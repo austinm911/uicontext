@@ -1,7 +1,7 @@
-import { Command, Component, UiSchema } from "effect/ui"
+import { Command, Component, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { buttonStyle } from "../../../Button.ts"
@@ -68,6 +68,8 @@ const NewWorkspaceModel = Schema.Struct({
 	model: Model,
 	effort: Effort,
 	creating: Schema.Boolean,
+	/** Create was pressed before the repositories loaded: it goes once they do */
+	queued: Schema.Boolean,
 	error: Schema.NullOr(Schema.String),
 })
 type NewWorkspaceModel = typeof NewWorkspaceModel.Type
@@ -138,6 +140,10 @@ const BranchGlyph = <M>(h: Html.H<M>) =>
 /** The model the person picked, or the provider's default when the list changed under it. */
 const pickedModel = (picked: string, list: ReadonlyArray<ModelInfo>) => (list.some((m) => m.id === picked) ? picked : list[0]?.id ?? picked)
 
+/** A Create held while the repositories loaded goes as soon as they're in. */
+const sendQueued = (ready: boolean) =>
+	Subscription.make("agent-studio-new-workspace-queued", [ready], () => (ready ? Stream.make(NewWorkspaceMessage.SubmittedTask()) : Stream.empty))
+
 export const NewWorkspaceNoDeps = Html.component({
 	name: "NewWorkspace",
 	props: NewWorkspaceProps,
@@ -145,10 +151,10 @@ export const NewWorkspaceNoDeps = Html.component({
 	message: NewWorkspaceMessage,
 	events: NewWorkspaceEvents,
 	queries: { repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
-	restore: (model) => ({ ...model, creating: false, error: null }),
+	restore: (model) => ({ ...model, creating: false, queued: false, error: null }),
 }).make({
-	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, creating: false, error: null }),
-	subscriptions: ($) => [NewWorkspaceAgent($)],
+	init: () => ({ repo: null, base: null, task: "", mode: "code" as const, model: models[0]?.id ?? "", effort: "medium" as const, creating: false, queued: false, error: null }),
+	subscriptions: ($) => [NewWorkspaceAgent($), sendQueued($.model.queued && !AsyncResult.isInitial($.queries.repos))],
 	update: {
 		PickedRepo: ($, { repo }) => $.evolve({ repo, base: null, error: null }),
 		PickedBase: ($, { base }) => $.evolve({ base }),
@@ -157,11 +163,15 @@ export const NewWorkspaceNoDeps = Html.component({
 		PickedModel: ($, { model }) => Schema.is(Model)(model) ? $.evolve({ model }) : $.model,
 		PickedEffort: ($, { effort }) => Schema.is(Effort)(effort) ? $.evolve({ effort }) : $.model,
 		SubmittedTask: ($) => {
+			if ($.model.creating) return $.model
+			if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on.", queued: false })
+			// the repositories are still loading: hold the submit and send it once they're in
+			if (AsyncResult.isInitial($.queries.repos)) return $.model.queued ? $.model : $.evolve({ queued: true, error: null })
+			if (AsyncResult.isFailure($.queries.repos)) return $.evolve({ queued: false, error: "The repositories didn’t load. Try again in a moment." })
 			const repos = AsyncResult.getOrElse($.queries.repos, () => [])
 			const repo = repos.find((r) => r.id === ($.model.repo ?? $.props.initialRepo)) ?? repos[0]
-			if ($.model.creating || repo === undefined) return $.model
-			if ($.model.task.trim() === "") return $.evolve({ error: "Say what the agent should work on." })
-			return $.evolve({ creating: true, error: null }).run(CreateWorkspace.make({
+			if (repo === undefined) return $.evolve({ queued: false, error: "Connect a repository first." })
+			return $.evolve({ creating: true, queued: false, error: null }).run(CreateWorkspace.make({
 				repo: repo.id, base: $.model.base ?? repo.base, task: $.model.task, model: pickedModel($.model.model, models), effort: $.model.effort, mode: $.model.mode,
 			}))
 		},
@@ -174,6 +184,7 @@ export const NewWorkspaceNoDeps = Html.component({
 		const list = AsyncResult.getOrElse(h.queries.models, () => models)
 		const repo = repos.find((r) => r.id === (model.repo ?? h.props.initialRepo)) ?? repos[0]
 		const errorId = h.id("error")
+		const busy = model.creating || model.queued
 		// no repository yet: there's nothing to start a workspace in, so say where to connect one
 		if (AsyncResult.isSuccess(h.queries.repos) && repos.length === 0) {
 			const href = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value.connectHref : null
@@ -186,9 +197,9 @@ export const NewWorkspaceNoDeps = Html.component({
 		}
 		return h.form.attrs({ "aria-label": "New workspace", novalidate: "", ...sx(styles.card) }).on("submit", NewWorkspaceMessage.SubmittedTask(), { preventDefault: true }).children(
 			h.div.attrs(sx(styles.top)).children(
-				PillSelect(h, { label: "Repository", value: repo?.id ?? "", strong: true, disabled: model.creating,
+				PillSelect(h, { label: "Repository", value: repo?.id ?? "", strong: true, disabled: busy,
 					options: repos.map((r) => ({ value: r.id, label: r.name })), picked: (repo) => NewWorkspaceMessage.PickedRepo({ repo }) }),
-				h.span.attrs(sx(styles.branch)).children(BranchGlyph(h), PillSelect(h, { label: "Start from branch", value: model.base ?? repo?.base ?? "", mono: true, disabled: model.creating,
+				h.span.attrs(sx(styles.branch)).children(BranchGlyph(h), PillSelect(h, { label: "Start from branch", value: model.base ?? repo?.base ?? "", mono: true, disabled: busy,
 					options: (repo?.branches ?? []).map((b) => ({ value: b, label: b })), picked: (base) => NewWorkspaceMessage.PickedBase({ base }) })),
 			),
 			h.textarea.attrs({
@@ -196,7 +207,7 @@ export const NewWorkspaceNoDeps = Html.component({
 				"aria-invalid": model.error === null ? undefined : "true", "aria-describedby": model.error === null ? undefined : errorId,
 				autofocus: h.props.autoFocus === true ? "" : undefined, ...sx(styles.task),
 			})
-				.disabled(model.creating)
+				.disabled(busy)
 				.value(model.task)
 				.on("input", ({ value }) => NewWorkspaceMessage.DraftedTask({ task: value }))
 				.on("keydown", HtmlKeyboard.shortcuts([
@@ -205,13 +216,13 @@ export const NewWorkspaceNoDeps = Html.component({
 				]), { preventDefault: true }),
 			model.error !== null && h.p.attrs({ id: errorId, role: "alert", ...sx(styles.error) }).children(model.error),
 			h.div.attrs(sx(styles.bottom)).children(
-				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: model.creating }),
-				PillSelect(h, { label: "Model", value: pickedModel(model.model, list), options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: model.creating }),
-				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: model.creating }),
+				ModeSwitch(h, { value: model.mode, picked: (mode) => NewWorkspaceMessage.PickedMode({ mode }), disabled: busy }),
+				PillSelect(h, { label: "Model", value: pickedModel(model.model, list), options: modelOptions(list), picked: (m) => NewWorkspaceMessage.PickedModel({ model: m }), disabled: busy }),
+				PillSelect(h, { label: "Effort", value: model.effort, options: effortOptions, picked: (e) => NewWorkspaceMessage.PickedEffort({ effort: e }), disabled: busy }),
 				h.span.attrs(sx(styles.spacer)),
 				h.props.cancellable === true && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", NewWorkspaceMessage.ClickedCancel()).children("Cancel"),
-				h.button.attrs({ type: "submit", "aria-keyshortcuts": "Enter", "aria-disabled": model.creating ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary", style: styles.create })) })
-					.children(model.creating ? "Creating…" : "Create", !model.creating && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hint) }).children(Kbd(h, "enter", { size: "sm" }))),
+				h.button.attrs({ type: "submit", "aria-keyshortcuts": "Enter", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary", style: styles.create })) })
+					.children(model.creating ? "Creating…" : model.queued ? "Loading repositories…" : "Create", !busy && h.span.attrs({ "aria-hidden": "true", ...sx(styles.hint) }).children(Kbd(h, "enter", { size: "sm" }))),
 			),
 		)
 	},
