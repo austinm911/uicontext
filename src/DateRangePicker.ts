@@ -10,6 +10,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
+import { anchoredTo, anchorName } from "./Anchor.ts"
 import {
 	addMonths,
 	boundsOf,
@@ -367,7 +368,7 @@ export const DateRangePicker = Html.component({
 					"aria-haspopup": "dialog",
 					"aria-expanded": model.open ? "true" : "false",
 					"data-field-control": id,
-					...sx(styles.button, p.error != null && styles.buttonInvalid),
+					...sx(styles.button, p.error != null && styles.buttonInvalid, anchorName(id)),
 				})
 				.disabled(p.disabled === true)
 				.children(
@@ -385,7 +386,7 @@ export const DateRangePicker = Html.component({
 			p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),
 			p.error == null ? null : h.p.attrs({ role: "status", ...sx(styles.error) }).children(p.error),
 			h.div
-				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop) })
+				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop, anchoredTo(id)) })
 				.popover("auto", model.open)
 				.on("toggle", ({ open }) => DateRangePickerMessage.ToggledPopover({ open }))
 				.onMount(anchorToField(id))

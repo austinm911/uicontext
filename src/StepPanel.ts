@@ -18,6 +18,7 @@ import { StepPicker, StepPickerApp } from "./StepPicker.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
+import { anchorName } from "./Anchor.ts"
 
 // Step Panel: one step's setup in three stages, Setup › Configure › Test, each marked done, needing
 // attention or not started, with Continue at the foot. Setup chooses what the step does (from a
@@ -1416,7 +1417,7 @@ export const StepPanel = Html.component({
 						popovertarget: id,
 						"aria-label": `Insert data into ${label}`,
 						"aria-expanded": open ? "true" : "false",
-						...sx(styles.insert),
+						...sx(styles.insert, anchorName(id)),
 					})
 					.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.insertIcon) }).children("{ }"), "Insert data"),
 				Popover(h, {

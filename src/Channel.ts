@@ -9,7 +9,7 @@ import { Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { formatTime, relativeTime, type TimeFormat } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
-import { Anchor } from "./Popover.ts"
+import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -1041,7 +1041,7 @@ const ChannelActions = Html.component({
 		popup: p.part("div", (div, message: string, kind: ChannelPopup, id: string, open: boolean) => {
 			const toggled = div.popover("auto", open).on("toggle", ({ open }) => ChannelMessages.ToggledPopup({ message, kind, open }))
 			// the sheet rises from the bottom edge; the picker and the menu sit beside their buttons
-			return kind === "sheet" ? toggled : toggled.onMount(Anchor({ id }).pipe(Mount.map(() => Component.noop)))
+			return kind === "sheet" ? toggled : toggled.onMount(followAnchor(withAttr("popovertarget", id), { side: "bottom", align: "start", sideOffset: 4 }))
 		}),
 	}),
 })
@@ -1162,7 +1162,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 			first && h.div.attrs(sx(styles.head)).children(
 				ctx.profile === undefined
 					? h.span.attrs(sx(styles.name)).children(m.actor.name)
-					: h.button.attrs({ type: "button", popovertarget: profileId, "aria-haspopup": "dialog", ...sx(styles.name, styles.nameButton) }).children(m.actor.name),
+					: h.button.attrs({ type: "button", popovertarget: profileId, "aria-haspopup": "dialog", ...sx(styles.name, styles.nameButton, anchorName(profileId)) }).children(m.actor.name),
 				agentLike && h.span.attrs(sx(styles.badge)).children(m.actor.kind === "agent" ? "Agent" : m.actor.kind === "routine" ? "Routine" : "App"),
 				m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
 				h.time.attrs({ datetime: m.at, title: formatTime(m.at, format), ...sx(styles.meta) }).children(time),
@@ -1214,7 +1214,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					disabled: !reactAllowed,
 					chip: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
 				}),
-				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Add a reaction", title: "Add a reaction", ...sx(addReactionStyle) })
+				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Add a reaction", title: "Add a reaction", ...sx(addReactionStyle, anchorName(pickerId)) })
 					.children(AddReactionIcon(h)),
 			),
 			m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
@@ -1230,7 +1230,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 					...sx(styles.tool, styles.quick),
 				}), m.id, emoji, !mineSet.has(emoji)).children(emoji)),
 				h.span.key("sep").attrs({ "aria-hidden": "true", ...sx(styles.toolSep) }),
-				h.button.key("react").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Find a reaction", title: "Find a reaction", ...sx(addReactionStyle, styles.addInBar) })
+				h.button.key("react").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Find a reaction", title: "Find a reaction", ...sx(addReactionStyle, styles.addInBar, reactions.length === 0 && anchorName(pickerId)) })
 					.children(AddReactionIcon(h)),
 			],
 			canReply(props) &&
@@ -1248,15 +1248,15 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": "Edit message", title: "Edit message", ...sx(styles.tool) }), m.id)
 					.children(ToolGlyph(h, actionIcon["edit"]!)),
 			!(editable && entries.length === 1) && entries.length > 0 &&
-				h.button.key("more").attrs({ type: "button", popovertarget: moreId, "aria-label": "More actions", "aria-haspopup": "true", title: "More actions", ...sx(styles.tool) })
+				h.button.key("more").attrs({ type: "button", popovertarget: moreId, "aria-label": "More actions", "aria-haspopup": "true", title: "More actions", ...sx(styles.tool, anchorName(moreId)) })
 					.children(ToolGlyph(h, actionIcon["more"]!)),
 		),
 		// popups sit on the row, not in the bar, so a hidden bar never hides them
-		first && ctx.profile !== undefined && channel.popup(h.div.key("profile").attrs({ id: profileId, role: "dialog", "aria-label": m.actor.name, ...sx(pickerStyles.popover, pickerStyles.profile) }), m.id, "profile", profileId, open === "profile")
+		first && ctx.profile !== undefined && channel.popup(h.div.key("profile").attrs({ id: profileId, role: "dialog", "aria-label": m.actor.name, ...sx(pickerStyles.popover, pickerStyles.profile, anchoredTo(profileId)) }), m.id, "profile", profileId, open === "profile")
 			.children(open === "profile" && ctx.profile(m.actor)),
-		reactAllowed && channel.popup(h.div.key("picker").attrs({ id: pickerId, role: "dialog", "aria-label": "Pick a reaction", ...sx(reactionPopoverStyle, pickerStyles.popover) }), m.id, "react", pickerId, open === "react")
+		reactAllowed && channel.popup(h.div.key("picker").attrs({ id: pickerId, role: "dialog", "aria-label": "Pick a reaction", ...sx(reactionPopoverStyle, pickerStyles.popover, anchoredTo(pickerId)) }), m.id, "react", pickerId, open === "react")
 			.children(open === "react" && pickerPanel()),
-		actionable(m) && entries.length > 0 && channel.popup(h.div.key("more").attrs({ id: moreId, role: "dialog", "aria-label": "More actions", ...sx(pickerStyles.popover, menuStyles.menu) }), m.id, "more", moreId, open === "more")
+		actionable(m) && entries.length > 0 && channel.popup(h.div.key("more").attrs({ id: moreId, role: "dialog", "aria-label": "More actions", ...sx(pickerStyles.popover, menuStyles.menu, anchoredTo(moreId)) }), m.id, "more", moreId, open === "more")
 			.children(...entries.map((entry) => menuButton(ctx, m, entry, menuStyles.item))),
 		actionable(m) && channel.popup(h.div.key("sheet").attrs({ id: sheetId, role: "dialog", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(menuStyles.sheet) }), m.id, "sheet", sheetId, open === "sheet")
 			.children(

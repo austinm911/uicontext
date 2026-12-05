@@ -7,6 +7,7 @@ import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { sx } from "./Sx.ts"
 import { DateField } from "./DateField.ts"
+import { anchoredTo } from "./Anchor.ts"
 import {
 	anchorToField,
 	calendarIconPath,
@@ -272,7 +273,7 @@ export const DatePicker = Html.component({
 				slots: { end: trigger },
 			}),
 			h.div
-				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop) })
+				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop, anchoredTo(id)) })
 				.popover("auto", model.open)
 				.on("toggle", ({ open }) => DatePickerMessage.ToggledCalendar({ open }))
 				.onMount(anchorToField(id))

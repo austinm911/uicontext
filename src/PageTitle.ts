@@ -9,6 +9,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { anchorName } from "./Anchor.ts"
 
 // PageTitle: the top of a document. A large title the person types into, with "Untitled" until
 // they do; an icon (an emoji) and a cover that "Add icon" and "Add cover" put there, showing as
@@ -660,7 +661,7 @@ export const PageTitle = Html.component({
 							edit &&
 								h.div.attrs(sx(styles.coverActions, styles.coverActionsShown)).children(
 									h.button
-										.attrs({ type: "button", popovertarget: coverPicker, ...sx(styles.tool, styles.onCover) })
+										.attrs({ type: "button", popovertarget: coverPicker, ...sx(styles.tool, styles.onCover, anchorName(coverPicker)) })
 										.children("Change cover"),
 									image &&
 										h.button
@@ -855,6 +856,6 @@ export const PageTitle = Html.component({
 const IconButton = <M>(h: Html.H<M>, icon: string, edit: boolean, picker: string, place: Style) =>
 	edit
 		? h.button
-				.attrs({ type: "button", popovertarget: picker, "aria-label": `Change icon (${iconNames.get(icon)?.split(" ")[0] ?? icon})`, ...sx(styles.icon, place) })
+				.attrs({ type: "button", popovertarget: picker, "aria-label": `Change icon (${iconNames.get(icon)?.split(" ")[0] ?? icon})`, ...sx(styles.icon, place, anchorName(picker)) })
 				.children(icon)
 		: h.span.attrs({ role: "img", "aria-label": `Page icon: ${iconNames.get(icon)?.split(" ")[0] ?? icon}`, ...sx(styles.icon, place) }).children(icon)

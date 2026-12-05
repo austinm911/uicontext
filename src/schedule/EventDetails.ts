@@ -1,7 +1,7 @@
-import { Component, Mount, UiSchema, type View } from "effect/ui"
+import { UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Schema, Stream } from "effect"
+import { Schema } from "effect"
 import { AvatarGroup } from "../Avatar.ts"
 import { buttonStyle } from "../Button.ts"
 import { DatePicker } from "../DatePicker.ts"
@@ -13,8 +13,9 @@ import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
-import { describeRecurrence, EventColor, eventColors, Guest, millis, type Occurrence, Recurrence, ScheduleEvent, Weekday } from "./Events.ts"
+import { describeRecurrence, EventColor, eventAnchor, eventColors, Guest, millis, type Occurrence, Recurrence, ScheduleEvent, Weekday } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { anchoredTo, followAnchor, withAttr } from "../Anchor.ts"
 
 // An event's details beside it, and the form that writes one. EventPopover opens next to the event
 // a TimeGrid marks as `selected` (on a phone, from the bottom): the title, when it is in the reader's
@@ -24,31 +25,6 @@ import { iconStroke } from "../IconStroke.ts"
 // notes. It keeps a draft and hands the finished event back with `RequestedSave`; the app writes it.
 
 // ── The popover ──────────────────────────────────────────────────────────────────────────────────
-
-/** Ties the popover to the event's block: through CSS anchors, or a measured place where they're missing. */
-const AnchorToEvent = Mount.makeStream("EventPopover.AnchorToEvent", { args: { occurrence: Schema.String } }, (node: HTMLElement, args) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const target = () => document.querySelector<HTMLElement>(`[data-tg-occurrence="${CSS.escape(args.occurrence)}"]:not([aria-hidden])`)
-				const anchored = target()
-				if (anchored === null) return () => {}
-				if (CSS.supports("anchor-name: --a")) {
-					anchored.style.setProperty("anchor-name", "--event-popover")
-					node.style.setProperty("position-anchor", "--event-popover")
-					return () => anchored.style.removeProperty("anchor-name")
-				}
-				const rect = anchored.getBoundingClientRect()
-				node.style.setProperty("position", "fixed")
-				node.style.setProperty("inset", "auto")
-				node.style.setProperty("top", `${Math.max(8, Math.min(rect.top, innerHeight - node.offsetHeight - 8))}px`)
-				node.style.setProperty("left", `${rect.right + 8 + node.offsetWidth > innerWidth ? Math.max(8, rect.left - node.offsetWidth - 8) : rect.right + 8}px`)
-				return () => {}
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
-)
 
 const PHONE = "@media (max-width: 599px)"
 
@@ -187,10 +163,10 @@ export const EventPopover = <M, X extends View.Children<M> = []>(h: Html.H<M>, o
 	const locked = event.locked
 	return h.div
 		.key(`event-popover-${o.id}`)
-		.attrs({ role: "dialog", "aria-labelledby": titleId, tabindex: "-1", autofocus: "", ...sx(pop.popover) })
+		.attrs({ role: "dialog", "aria-labelledby": titleId, tabindex: "-1", autofocus: "", ...sx(pop.popover, anchoredTo(eventAnchor)) })
 		.popover("auto", options.open)
 		.on("toggle", ({ open }) => (open ? undefined : options.onClose))
-		.onMount(AnchorToEvent({ occurrence: o.id }).pipe(Mount.map(() => Component.noop)))
+		.onMount(followAnchor(`${withAttr("data-tg-occurrence", o.id)}:not([aria-hidden])`, { side: "right", align: "start", sideOffset: 8, collisionPadding: 8 }))
 		.children(
 			h.div.attrs(sx(pop.head)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(pop.swatch, swatches[o.color ?? "blue"]) }),

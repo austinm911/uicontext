@@ -1,10 +1,11 @@
-import { Command, Component, Mount } from "effect/ui"
+import { Command } from "effect/ui"
 import * as stylex from "@stylexjs/stylex"
-import { DateTime, Effect, Schema, Stream } from "effect"
+import { DateTime, Effect, Schema } from "effect"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { Style } from "../Sx.ts"
 import type { IsoDate } from "./DateMath.ts"
 import { safeArea } from "../safeArea.stylex.ts"
+import { followAnchor, withAttr } from "../Anchor.ts"
 
 // What the date pickers share: the popover that holds a calendar (a dropdown on a wide screen, a
 // sheet from the bottom on a phone), its anchoring to the field, focus on open, and the month
@@ -315,44 +316,12 @@ export const sheetBackdrop = pseudo.backdrop as unknown as Style
 export const todayMark = pseudo.today as unknown as Style
 
 /**
- * Anchors a popover to the field with `data-field-control` set to `field`. CSS anchor positioning
- * places it where supported; elsewhere it's measured below the field each time it opens. Focus
- * moves in with `focusInto`, once the open state has rendered.
+ * Where CSS anchor positioning is missing, places a picker's popover below the field with
+ * `data-field-control` set to `field`; on a phone the popover is a sheet. The field names itself with
+ * `anchorName(field)` and the popover points at it with `anchoredTo(field)`, from Anchor.ts.
  */
-export const AnchorToField = Mount.makeStream("DatePicker.AnchorToField", { args: { field: Schema.String } }, (node: HTMLElement, args) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const field = document.querySelector<HTMLElement>(`[data-field-control="${CSS.escape(args.field)}"]`)
-				const name = `--field-${args.field.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
-				const anchored = field !== null && CSS.supports("anchor-name: --a")
-				if (anchored) {
-					field.style.setProperty("anchor-name", name)
-					node.style.setProperty("position-anchor", name)
-				}
-				const toggled = (event: Event) => {
-					if ((event as ToggleEvent).newState !== "open") return
-					if (!anchored && field !== null && !matchMedia("(max-width: 640px)").matches) {
-						const rect = field.getBoundingClientRect()
-						node.style.setProperty("position", "fixed")
-						node.style.setProperty("inset", "auto")
-						node.style.setProperty("top", `${rect.bottom + 4}px`)
-						node.style.setProperty("left", `${rect.left}px`)
-					}
-				}
-				node.addEventListener("toggle", toggled)
-				return () => {
-					node.removeEventListener("toggle", toggled)
-					if (anchored) field.style.removeProperty("anchor-name")
-				}
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
-)
-
-/** AnchorToField, as a mount that sends no message. */
-export const anchorToField = (field: string) => AnchorToField({ field }).pipe(Mount.map(() => Component.noop))
+export const anchorToField = (field: string) =>
+	followAnchor(withAttr("data-field-control", field), { side: "bottom", align: "start", sideOffset: 4, unless: "(max-width: 640px)" })
 
 /** The calendar icon a picker's button shows. */
 export const calendarIconPath = "M5 2.5v2M11 2.5v2M2.75 6.5h10.5M3.75 3.5h8.5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"

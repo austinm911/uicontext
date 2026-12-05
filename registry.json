@@ -1350,6 +1350,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
           "path": "src/Avatar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Avatar.ts"
@@ -1389,6 +1394,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Avatar.ts",
@@ -2235,6 +2245,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
           "path": "src/DateField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateField.ts"
@@ -2288,6 +2303,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/DatePicker.ts",
@@ -2395,6 +2415,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
           "path": "src/DateRangePicker.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/DateRangePicker.ts"
@@ -2450,6 +2475,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -3266,6 +3296,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Popover.ts",
@@ -5421,6 +5456,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -5516,6 +5556,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -5562,6 +5607,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -7050,6 +7100,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
           "path": "src/Direction.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Direction.ts"
@@ -7554,6 +7609,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Composer.core.ts",
@@ -8077,7 +8137,6 @@
         "checkfu/uicontext/glyphs",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/markdown",
-        "checkfu/uicontext/popover",
         "checkfu/uicontext/reactions",
         "checkfu/uicontext/streaming-text"
       ],
@@ -8086,6 +8145,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Channel.ts",
@@ -8484,6 +8548,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -9010,6 +9079,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Presence.ts",
@@ -10758,6 +10832,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Direction.ts",
@@ -13429,6 +13508,11 @@
           "path": "src/AgentPlan.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AgentPlan.ts"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/AppFrame.ts",
@@ -16378,6 +16462,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/Direction.ts",
@@ -19603,6 +19692,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
+        },
+        {
           "path": "src/EditorBlocks.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/EditorBlocks.ts"
@@ -22710,6 +22804,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Anchor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Anchor.ts"
         },
         {
           "path": "src/IconStroke.ts",

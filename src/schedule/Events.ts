@@ -513,3 +513,6 @@ export const saveInSeries = (events: ReadonlyArray<ScheduleEvent>, occurrence: O
 	}
 	return events.map((e) => (e.id === series.id ? saved : e))
 }
+
+/** The anchor the open event's block names (TimeGrid, Agenda) and EventPopover points at. */
+export const eventAnchor = "event-popover"

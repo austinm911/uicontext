@@ -12,6 +12,7 @@ import { me, nameOf, people, Verification } from "../domain/Doc.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { anchorName } from "../../../Anchor.ts"
 
 // A wiki page's trust: who owns it, and whether someone verified it is still right, and until when.
 // The badge opens "Verify page": for 90 days, for 30 days, with no end, or until a picked date. A
@@ -170,7 +171,7 @@ export const VerifiedBadge = Html.component({
 			h.div.attrs(sx(styles.row)).children(
 				h.button.attrs({
 					type: "button", popovertarget: id, "aria-haspopup": "dialog", "aria-expanded": `${model.open}`,
-					...sx(styles.badge, state === "verified" ? styles.verified : state === "none" ? styles.none : styles.warn),
+					...sx(styles.badge, state === "verified" ? styles.verified : state === "none" ? styles.none : styles.warn, anchorName(id)),
 				}).children(state === "none" ? "" : Seal(h), state === "none" ? "Verify page" : verificationLabel(verification, now)),
 				Popover(h, {
 					id, open: model.open, label: "Verify page", placement: "bottom-start",

@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx, type Style } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { anchorName } from "../Anchor.ts"
 import {
 	dateProblem,
 	dayPeriods,
@@ -543,7 +544,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 						"aria-describedby": describedBy,
 						"aria-disabled": disabled ? "true" : undefined,
 						"data-field-control": id,
-						...sx(styles.control, (readOnly || disabled) && styles.controlQuiet, disabled && styles.controlDisabled, invalid && styles.controlInvalid),
+						...sx(styles.control, (readOnly || disabled) && styles.controlQuiet, disabled && styles.controlDisabled, invalid && styles.controlInvalid, anchorName(id)),
 					})
 					.on("focusout", ({ within }) => (within ? undefined : SegmentFieldMessage.LeftField()))
 					.children(

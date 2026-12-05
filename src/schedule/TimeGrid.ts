@@ -12,9 +12,10 @@ import { Spoken } from "../Spoken.ts"
 import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { HoursRange } from "./Availability.ts"
-import { durationMinutes, type EventColor, millis, Occurrence } from "./Events.ts"
+import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } from "./Events.ts"
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { anchorName } from "../Anchor.ts"
 
 // TimeGrid: a day, three days, a work week or a week of hours, with the events on them. Overlapping
 // events sit side by side; an event past midnight shows on both days; all-day events and trips sit
@@ -1140,7 +1141,7 @@ export const TimeGrid = Html.component({
 						"data-tg-occurrence": o.id,
 						"aria-expanded": selected === o.id ? "true" : undefined,
 						...sx(styles.bar, tints[o.color ?? "blue"], b.continuesBefore && styles.barCutStart, b.continuesAfter && styles.barCutEnd,
-							selected === o.id && styles.eventSelected, o.response === "declined" && styles.eventDeclined,
+							selected === o.id && styles.eventSelected, selected === o.id && anchorName(eventAnchor), o.response === "declined" && styles.eventDeclined,
 							place.area(`${b.from + 1} / ${b.to + 2}`, `${b.lane + 1}`)),
 					}).on("click", TimeGridMessage.ClickedEvent({ occurrence: o.id }))
 						.on("keydown", ({ key }) => (key === "Enter" || key === " " ? TimeGridMessage.ClickedEvent({ occurrence: o.id }) : undefined), { preventDefault: true })
@@ -1183,7 +1184,7 @@ export const TimeGrid = Html.component({
 					...sx(
 						styles.event, tints[o.color ?? "blue"], movable && styles.eventMovable, tiny && styles.eventTiny,
 						p.continuesBefore && styles.eventCutTop, p.continuesAfter && styles.eventCutBottom,
-						selected === o.id && styles.eventSelected, dragged === o.id && styles.eventDragging, isPending && styles.eventPending,
+						selected === o.id && styles.eventSelected, selected === o.id && first && anchorName(eventAnchor), dragged === o.id && styles.eventDragging, isPending && styles.eventPending,
 						millis(o.end) <= nowMs && styles.eventPast, o.free === true && styles.eventFree, o.response === "declined" && styles.eventDeclined,
 						place.box(pct(p.top), pct(height), left, width),
 					),

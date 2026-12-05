@@ -32,6 +32,7 @@ import {
 	typeahead,
 } from "./Composer.core.ts"
 import { ownKeys } from "./PageKeys.ts"
+import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 
 // K-COMPOSER: where a person writes to an agent or a channel. Enter sends, Shift+Enter starts a new
 // line. Typing "@" offers the people and agents in `mentionables`, and the files in `paths`; the
@@ -383,28 +384,6 @@ const FocusDraft = Mount.make("Composer.FocusDraft", { args: { focus: Schema.Boo
 	}).pipe(Effect.as(Component.noop)),
 )
 
-/** Anchors the typeahead to the field through the CSSOM (anchor names are per instance). */
-const AnchorTo = Mount.makeStream("Composer.AnchorTo", { args: { anchor: Schema.String } }, (node: HTMLElement, args) =>
-	Stream.callback<never>(() =>
-		Effect.acquireRelease(
-			Effect.sync(() => {
-				const anchor = document.getElementById(args.anchor)
-				if (anchor === null) return () => {}
-				if (CSS.supports("anchor-name: --a")) {
-					const name = `--${args.anchor.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
-					anchor.style.setProperty("anchor-name", name)
-					node.style.setProperty("position-anchor", name)
-					return () => anchor.style.removeProperty("anchor-name")
-				}
-				const rect = anchor.getBoundingClientRect()
-				node.style.setProperty("left", `${rect.left}px`)
-				node.style.setProperty("bottom", `${window.innerHeight - rect.top + 6}px`)
-				return () => {}
-			}),
-			(cleanup) => Effect.sync(cleanup),
-		),
-	),
-)
 const silent = () => Component.noop
 
 /** A thumbnail for an image the browser can show; nothing for other files (or off the browser). */
@@ -637,7 +616,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 			.children(
 				model.dropping === true && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.dropHint) }).children("Drop to attach"),
 				choices.length > 0 &&
-					h.div.key("mentions").attrs(sx(styles.mentions)).popover("manual", true).onMount(AnchorTo({ anchor: fieldId })).children(
+					h.div.key("mentions").attrs(sx(styles.mentions, anchoredTo(fieldId))).popover("manual", true).onMount(followAnchor(withAttr("id", fieldId), { side: "top", align: "start", sideOffset: 6 })).children(
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(heading),
 						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? "People and agents" : ahead?.kind === "path" ? "Files" : heading }).children(
 							...commands.map((c, i) =>
@@ -732,7 +711,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									: h.span.attrs({ "aria-hidden": "true" }).children(tool.format === "bold" ? "B" : tool.format === "italic" ? "I" : "S")),
 						]).flat(),
 					),
-				h.div.key("field").attrs({ id: fieldId, ...sx(styles.field) }).children(
+				h.div.key("field").attrs({ id: fieldId, ...sx(styles.field, anchorName(fieldId)) }).children(
 					hasChips && h.div.key("mirror").attrs({ "aria-hidden": "true", ...sx(styles.mirror) }).children(
 						...segments.map((s, i) => s._tag === "Text"
 							? s.text

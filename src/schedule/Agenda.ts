@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { addDays, epochDay, type IsoDate, wallTime } from "../dates/DateMath.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
-import { millis, type Occurrence } from "./Events.ts"
+import { eventAnchor, millis, type Occurrence } from "./Events.ts"
 import { allDayRange, dayStart } from "./Layout.ts"
 import { eventTints } from "./TimeGrid.ts"
+import { anchorName } from "../Anchor.ts"
 
 // Agenda: what's coming, as a list grouped by day. Each day says when it is ("Today", "Tomorrow",
 // then the date) and lists its events in order: all-day ones first, then each with its times, place
@@ -149,7 +150,7 @@ export const Agenda = <M, E extends View.Children<M> = []>(h: Html.H<M>, options
 							type: "button",
 							"aria-expanded": options.selected === o.id ? "true" : undefined,
 							"data-tg-occurrence": o.id,
-							...sx(styles.row, options.selected === o.id && styles.selected, past && styles.past),
+							...sx(styles.row, options.selected === o.id && styles.selected, options.selected === o.id && anchorName(eventAnchor), past && styles.past),
 						}).on("click", options.onOpen(o.id)).children(
 							h.span.attrs(sx(styles.time)).children(h.span.children(start), end !== null && h.span.attrs(sx(styles.timeEnd)).children(end)),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, eventTints[o.color ?? "blue"]) }),
