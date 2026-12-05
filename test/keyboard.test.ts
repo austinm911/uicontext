@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest"
 import { keyboardOf, keyboardSlugs } from "../www/src/keymaps.ts"
 import { hasKeyboard } from "../www/src/keyboardSlugs.ts"
 import { catalog } from "../scripts/catalog.ts"
-import { installed, type RegistryItem } from "../scripts/registry-items.ts"
+import { buildItems, installed, type RegistryItem } from "../scripts/registry-items.ts"
 
 // A Keyboard table is only worth having if it's true. Each key it names must be one the component's
 // own source handles, or the kit component it builds on documents: a renamed or dropped key fails
 // here before a docs page can claim it.
 
-const registry = JSON.parse(readFileSync(new URL("../registry.json", import.meta.url), "utf8")) as { readonly items: ReadonlyArray<RegistryItem> }
+const registry: { readonly items: ReadonlyArray<RegistryItem> } = { items: buildItems() }
 
 const kitDir = new URL("../node_modules/effect/src/ui/kit/", import.meta.url)
 const kitFiles = readdirSync(kitDir).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(new URL(f, kitDir), "utf8"))
