@@ -87,5 +87,5 @@ export const example = {
 	title: "Import wizard",
 	description: "Steps already reached are buttons back to them. Leave Review with rows unfixed and it shows the error; Invite is optional.",
 	stage: "fill",
-	uses: "button-family",
+	uses: "button",
 }

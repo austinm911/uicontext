@@ -21,7 +21,7 @@ interface RegistryFile {
 interface RegistryItem {
 	readonly name: string
 	readonly files: ReadonlyArray<RegistryFile>
-	/** the items it installs with it: "checkfu/uicontext/button-family" */
+	/** the items it installs with it: "checkfu/uicontext/button" */
 	readonly registryDependencies?: ReadonlyArray<string>
 }
 interface LockItem {

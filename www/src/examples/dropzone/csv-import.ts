@@ -13,7 +13,7 @@ export const example = {
 	title: "Import a CSV with a size limit",
 	description: "One CSV up to 5 MB. The file is read in the browser and previewed before anything is imported; a bigger file or a spreadsheet is turned away with the reason.",
 	order: 2,
-	uses: "button-family",
+	uses: "button",
 }
 
 const Preview = Schema.Struct({ name: Schema.String, size: Schema.Number, headers: Schema.Array(Schema.String), rows: Schema.Array(Schema.Array(Schema.String)), count: Schema.Number })
