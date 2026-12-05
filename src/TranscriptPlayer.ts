@@ -306,7 +306,7 @@ const marked = <M>(h: Html.H<M>, text: string, query: string) => {
 	if (query === "") return [text]
 	const lower = text.toLocaleLowerCase()
 	const q = query.toLocaleLowerCase()
-	const out: Array<View.Content<M>> = []
+	const out: Array<View.Content<M> | string> = []
 	let at = 0
 	for (let i = lower.indexOf(q); i !== -1; i = lower.indexOf(q, at)) {
 		if (i > at) out.push(text.slice(at, i))
