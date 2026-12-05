@@ -138,14 +138,14 @@ jobs:
         timeout-minutes: 6
 
   layout-shift:
-    name: Layout shift check (${{ matrix.shard }}/3)
+    name: Layout shift check (${{ matrix.shard }}/4)
     needs: site
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,11 +160,11 @@ jobs:
       - name: Layout shift check
         run: bun run test:layout-shift
         env:
-          SHARD: ${{ matrix.shard }}/3
+          SHARD: ${{ matrix.shard }}/4
         timeout-minutes: 8
 
   a11y:
-    name: Accessibility check (${{ matrix.shard }}/3)
+    name: Accessibility check (${{ matrix.shard }}/4)
     # axe on every component page and preview, light and dark
     needs: site
     runs-on: ubuntu-24.04
@@ -172,7 +172,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -187,7 +187,7 @@ jobs:
       - name: Accessibility check
         run: bun run test:a11y
         env:
-          SHARD: ${{ matrix.shard }}/3
+          SHARD: ${{ matrix.shard }}/4
         timeout-minutes: 10
 
   browser:
