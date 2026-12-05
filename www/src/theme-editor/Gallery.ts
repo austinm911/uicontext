@@ -10,7 +10,7 @@ import { FormField, Input } from "../../../src/FormControls.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { Switch } from "../../../src/Switch.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { SignInPreview } from "../block-previews/saas/SignIn.ts"
 import { RevenueArea } from "../examples/area-chart/demo.ts"
 import { TicketsByDay } from "../examples/bar-chart/demo.ts"
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	bare: { display: "grid", gap: space.lg, minWidth: 0 },
@@ -60,7 +60,7 @@ const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	stack: { display: "grid", gap: space.lg },
 	grid: { blockSize: 360, inlineSize: "100%" },
-	signIn: { display: "grid", minHeight: 0, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	signIn: { display: "grid", minHeight: 0, borderRadius: corner.card, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 })
 
 const GridMessage = UiSchema.TaggedEnum({

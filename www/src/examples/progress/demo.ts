@@ -6,7 +6,7 @@ import { Button } from "../../../../src/Button.ts"
 import { formatNumber } from "../../../../src/domain/Format.ts"
 import { Progress } from "../../../../src/Progress.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	card: {
@@ -17,7 +17,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	note: { margin: 0, fontSize: font.sm, color: color.muted },

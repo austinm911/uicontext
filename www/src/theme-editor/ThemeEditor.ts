@@ -15,7 +15,7 @@ import { Sheet } from "../../../src/Sheet.ts"
 import { Slider } from "../../../src/Slider.ts"
 import { sx } from "../../../src/Sx.ts"
 import { scheme } from "../../../src/themes.stylex.ts"
-import { color, font, motion, radius, shadow, space, density } from "../../../src/tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "../../../src/tokens.stylex.ts"
 import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
@@ -376,7 +376,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -393,7 +393,7 @@ const styles = stylex.create({
 	presetOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 1px ${color.fg}` },
 	presetName: { maxWidth: "100%", lineHeight: 1.2, textAlign: "center", textWrap: "balance" },
 	presetDots: { display: "flex" },
-	dot: { width: 14, height: 14, borderRadius: radius.full, boxShadow: `0 0 0 1.5px ${color.panel}`, flexShrink: 0 },
+	dot: { width: 14, height: 14, borderRadius: corner.pill, boxShadow: `0 0 0 1.5px ${color.panel}`, flexShrink: 0 },
 	dotLeft: { marginInlineEnd: -4 },
 	grays: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: space.xs },
 	grayChip: {
@@ -405,7 +405,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		cursor: "pointer",
 		transform: { default: null, ":active": `scale(${motion.press})` },
 		transitionProperty: "transform, box-shadow",
@@ -427,7 +427,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: color.panel, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 		color: color.fg,
 		fontFamily: "inherit",
@@ -440,16 +440,16 @@ const styles = stylex.create({
 		outlineOffset: 1,
 	},
 	swatchButtonOpen: { borderColor: color.focusRing },
-	swatch: { width: 20, height: 20, borderRadius: radius.sm, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`, flexShrink: 0 },
+	swatch: { width: 20, height: 20, borderRadius: corner.tag, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`, flexShrink: 0 },
 	fill: (value: string) => ({ backgroundColor: value }),
 	hex: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	grow: { flex: "1", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	small: { fontSize: font.xs, color: color.muted },
-	scale: { display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: 2, borderRadius: radius.sm, overflow: "hidden" },
+	scale: { display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: 2, borderRadius: corner.tag, overflow: "hidden" },
 	scaleStep: { height: 18, display: "grid", placeItems: "center" },
 	badges: { display: "grid", gridTemplateColumns: "auto 1fr auto", alignItems: "center", columnGap: space.md, rowGap: space.xs, fontSize: font.xs, color: color.muted },
 	ratio: { fontVariantNumeric: "tabular-nums", color: color.fg, textAlign: "end" },
-	picker: { padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.raised },
+	picker: { padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
 	link: {
 		justifySelf: "start",
 		padding: 0,
@@ -474,7 +474,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		cursor: "pointer",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
 		outlineOffset: 1,
@@ -483,18 +483,18 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 	},
 	modeCellOpen: { boxShadow: `0 0 0 2px ${color.panel}, 0 0 0 3.5px ${color.focusRing}` },
-	modeSet: { position: "absolute", top: 3, right: 3, width: 6, height: 6, borderRadius: radius.full, backgroundColor: color.accent, boxShadow: `0 0 0 1.5px ${color.panel}` },
+	modeSet: { position: "absolute", top: 3, right: 3, width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.accent, boxShadow: `0 0 0 1.5px ${color.panel}` },
 	radii: { display: "flex", gap: space.sm, alignItems: "end" },
 	rounded: (value: string) => ({ borderRadius: value }),
 	radiusSample: { width: 22, height: 22, borderWidth: 1.5, borderStyle: "solid", borderColor: color.lineStrong, backgroundColor: color.raised },
 	report: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	check: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: space.md, minWidth: 0 },
-	sample: { display: "grid", placeItems: "center", width: 32, height: 24, borderRadius: radius.sm, fontSize: font.xs, fontWeight: 600, flexShrink: 0, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 10%, transparent)` },
+	sample: { display: "grid", placeItems: "center", width: 32, height: 24, borderRadius: corner.tag, fontSize: font.xs, fontWeight: 600, flexShrink: 0, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 10%, transparent)` },
 	sampleColors: (fg: string, bg: string) => ({ color: fg, backgroundColor: bg }),
 	checkText: { display: "grid", minWidth: 0, fontSize: font.sm, color: color.fg },
 	checkMeta: { fontSize: font.xs, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	fix: { gridColumnStart: "2", gridColumnEnd: "-1", justifySelf: "start" },
-	summary: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.fg, borderRadius: radius.sm, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4 },
+	summary: { margin: 0, display: "flex", alignItems: "center", gap: space.sm, fontSize: font.sm, color: color.fg, borderRadius: corner.tag, outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 4 },
 	notice: {
 		gridColumnStart: "1",
 		gridColumnEnd: "-1",
@@ -523,7 +523,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.xl,
+		borderRadius: corner.modal,
 		backgroundColor: color.app,
 		color: color.fg,
 		fontFamily: font.sans,
@@ -694,9 +694,9 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 					.on("click", M.PickedLanguage({ language: p.id }))
 					.children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.presetDots) }).children(
-							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.surface.canvas.light))),
-							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.surface.accent.light))),
-							h.span.attrs(sx(styles.dot, styles.fill(t.surface.canvas.dark))),
+							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.color.app.light))),
+							h.span.attrs(sx(styles.dot, styles.dotLeft, styles.fill(t.signal.accent.light))),
+							h.span.attrs(sx(styles.dot, styles.fill(t.color.app.dark))),
 						),
 						h.span.attrs(sx(styles.presetName)).children(p.label),
 					)
@@ -820,8 +820,8 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 					scrubber("radius", "R", "Radius"),
 				),
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.radii) }).children(
-					(["sm", "md", "lg", "xl"] as const).map((size) =>
-						h.span.key(size).attrs(sx(styles.radiusSample, styles.rounded(tokens.radius[size]))),
+					(["tag", "control", "card", "modal"] as const).map((size) =>
+						h.span.key(size).attrs(sx(styles.radiusSample, styles.rounded(tokens.corner[size]))),
 					),
 				),
 			),
@@ -865,8 +865,8 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 		Section(h, "Icons", slider("iconStroke", "Stroke", (n) => `${n / 100}px`, [{ value: 150 }, { value: 250, label: "Bold" }])),
 
 		Section(h, "Motion", [
-			choice("theme-curve", "Curve", "curve", spec.curve, CurveChoice.literals, (v) => (v === "auto" ? `Language’s own · ${tokens.tempo.curve}` : curves[v].label)),
-			slider("speed", "Durations", (n) => `${n}% · menu ${tokens.tempo.menu}`, [{ value: 100 }]),
+			choice("theme-curve", "Curve", "curve", spec.curve, CurveChoice.literals, (v) => (v === "auto" ? `Language’s own · ${tokens.motion.easeOut}` : curves[v].label)),
+			slider("speed", "Durations", (n) => `${n}% · menu ${tokens.motion.menu}`, [{ value: 100 }]),
 		]),
 
 		Section(h, "Density", slider("density", "Spacing", percent, [{ value: 85, label: "Compact" }, { value: 100 }, { value: 115, label: "Roomy" }])),

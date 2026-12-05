@@ -8,7 +8,7 @@ import { Item, Outcome, type Property, type PropertyOption, Value } from "../../
 import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // K-BOARD: a product backlog in columns by Status. Triage it from the keyboard: j and k move, x
@@ -242,7 +242,7 @@ const styles = stylex.create({
 	frame: {
 		height: 600,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -252,7 +252,7 @@ const styles = stylex.create({
 		display: "grid",
 		gap: space.md,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

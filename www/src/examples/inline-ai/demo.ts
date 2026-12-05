@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../../src/kit/InlineAi.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	page: {
@@ -14,14 +14,14 @@ const styles = stylex.create({
 		inlineSize: "min(100%, 38rem)",
 		paddingBlock: space.xl,
 		paddingInline: space.xl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
 		backgroundColor: color.panel,
 	},
 	text: { margin: 0, fontSize: font.lg, lineHeight: 1.6, color: color.fg },
-	selected: { backgroundColor: `color-mix(in srgb, ${color.accent} 18%, transparent)`, borderRadius: radius.sm },
+	selected: { backgroundColor: `color-mix(in srgb, ${color.accent} 18%, transparent)`, borderRadius: corner.tag },
 	ask: { justifySelf: "start" },
 })
 

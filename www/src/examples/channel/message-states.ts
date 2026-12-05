@@ -3,10 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Channel, type ChannelMessage } from "../../../../src/kit/Channel.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	frame: { display: "grid", blockSize: 620, inlineSize: "min(100%, 44rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
+	frame: { display: "grid", blockSize: 620, inlineSize: "min(100%, 44rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 })
 
 const maya: Actor = { id: "maya", name: "Maya Chen", kind: "person" }

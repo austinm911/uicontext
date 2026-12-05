@@ -6,10 +6,10 @@ import { FormField, Input, Textarea } from "../../../../src/FormControls.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../src/kit/Settings.ts"
 import { ShowText } from "../../../../src/kit/ShowText.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	frame: { inlineSize: "100%", blockSize: 560, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	frame: { inlineSize: "100%", blockSize: 560, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: corner.card, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	form: { display: "contents" },
 })
 

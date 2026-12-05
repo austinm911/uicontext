@@ -7,7 +7,7 @@ import { Channel, ChannelMessage } from "../../../../src/kit/Channel.ts"
 import { Composer } from "../../../../src/kit/Composer.ts"
 import { toggleReaction } from "../../../../src/kit/Reactions.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { ada, ben, members, now, scout } from "../_shared/team.ts"
 import { channel, moveApproval } from "../_shared/triage.ts"
 
@@ -21,7 +21,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	composer: { padding: 12 },

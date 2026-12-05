@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Checklist } from "../../../../src/kit/Steps.ts"
 import { Thinking } from "../../../../src/kit/Stream.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "An assistant's live plan",
@@ -15,7 +15,7 @@ export const example = {
 const styles = stylex.create({
 	column: { display: "flex", flexDirection: "column", gap: space.md, width: "min(100%, 34rem)" },
 	text: { margin: 0, fontSize: 15, lineHeight: 1.55, color: color.fg },
-	card: { paddingBlock: space.sm, paddingInline: space.lg, borderRadius: radius.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	card: { paddingBlock: space.sm, paddingInline: space.lg, borderRadius: corner.card, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 })
 
 export const LivePlan = <M>(h: Html.H<M>) =>

@@ -4,11 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { EmojiPicker } from "../../../../src/kit/Emoji.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, shadow, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, elevation, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.md, justifyItems: "start" },
-	panel: { borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.overlay, boxShadow: shadow.md },
+	panel: { borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.overlay, boxShadow: elevation.raised },
 	picked: { margin: 0, fontSize: font.sm, color: color.muted, minBlockSize: 20 },
 })
 

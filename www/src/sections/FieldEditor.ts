@@ -8,7 +8,7 @@ import { FieldEditor } from "../../../src/kit/FieldEditor.ts"
 import { kindGlyph, kindLabel, Property } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Switch } from "../../../src/Switch.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { companyTargets, dealFields, fieldsAfter } from "./ViewToolbar.ts"
 
@@ -39,7 +39,7 @@ const styles = stylex.create({
 		padding: space.xs,
 		listStyle: "none",
 		maxWidth: 520,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -51,7 +51,7 @@ const styles = stylex.create({
 		gap: space.md,
 		height: 36,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
 	glyph: { width: 18, flexShrink: 0, color: color.faint, fontSize: font.xs, textAlign: "center" },

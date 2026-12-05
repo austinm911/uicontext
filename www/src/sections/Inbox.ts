@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { Inbox, InboxItem } from "../../../src/kit/Inbox.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius } from "../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { statusOptions } from "./List.ts"
 
@@ -104,7 +104,7 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

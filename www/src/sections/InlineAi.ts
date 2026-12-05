@@ -6,7 +6,7 @@ import { Block, fromMarkdown, fromText, Range, replaceRange } from "../../../src
 import { Editor } from "../../../src/kit/Editor.ts"
 import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../src/kit/InlineAi.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // AI on a selection in the editor (select text, then Ask AI), an AI block on its own, and AI cells.
@@ -52,7 +52,7 @@ const styles = stylex.create({
 		maxWidth: 640,
 		paddingBlock: space.xl,
 		paddingInline: space.xxl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		borderWidth: 1,
 		borderStyle: "solid",

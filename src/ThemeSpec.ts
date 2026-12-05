@@ -6,7 +6,7 @@ import { specPlot } from "./themeSpec.stylex.ts"
 import { scheme } from "./themes.stylex.ts"
 import type { ThemeValues, TypeRoleName } from "./themeValues.ts"
 import { typeRoleNames } from "./themeValues.ts"
-import { corner, density, elevation, family, icon, signal, space, stroke, surface, tempo, typography } from "./tokens.stylex.ts"
+import { color, corner, density, elevation, family, icon, motion, signal, space, stroke, typography } from "./tokens.stylex.ts"
 
 // ThemeSpec: a design language on one sheet, in nine sections: surfaces and ink with their contrast,
 // the type scale, the language's signature piece, elevation, geometry and density, icons, and
@@ -92,17 +92,17 @@ const styles = stylex.create({
 		gap: space.xl,
 		padding: { default: space.xxl, "@media (max-width: 640px)": space.lg },
 		containerType: "inline-size",
-		backgroundColor: surface.canvas,
-		color: surface.ink,
+		backgroundColor: color.app,
+		color: color.fg,
 		fontFamily: typography.bodyFamily,
 		fontSize: typography.bodySize,
 		lineHeight: typography.bodyLineHeight,
 		minWidth: 0,
 	},
 	head: { display: "grid", gap: space.sm, maxWidth: "62ch" },
-	kicker: { color: surface.inkMuted, margin: 0 },
+	kicker: { color: color.muted, margin: 0 },
 	title: { margin: 0 },
-	lede: { margin: 0, color: surface.inkMuted },
+	lede: { margin: 0, color: color.muted },
 	grid: {
 		display: "grid",
 		gap: space.xl,
@@ -116,13 +116,13 @@ const styles = stylex.create({
 		alignContent: "start",
 		minWidth: 0,
 		padding: { default: space.xl, "@container (max-width: 560px)": space.lg },
-		backgroundColor: surface.card,
+		backgroundColor: color.panel,
 		borderRadius: corner.card,
 		boxShadow: elevation.card,
 	},
 	cardHead: { display: "flex", alignItems: "baseline", gap: space.md, margin: 0 },
-	number: { color: surface.inkMuted, fontVariantNumeric: "tabular-nums" },
-	muted: { color: surface.inkMuted },
+	number: { color: color.muted, fontVariantNumeric: "tabular-nums" },
+	muted: { color: color.muted },
 	stack: { display: "grid", gap: space.lg, minWidth: 0 },
 
 	// surfaces
@@ -135,28 +135,28 @@ const styles = stylex.create({
 		placeItems: "center",
 		blockSize: "64px",
 		borderRadius: corner.control,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${surface.hairline}`,
+		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		fontWeight: 600,
 	},
 	chipFill: (fill: string, ink: string) => ({ backgroundColor: fill, color: ink }),
 	swatchName: { minWidth: 0 },
-	hex: { fontFamily: family.mono, color: surface.inkMuted, textTransform: "uppercase" },
+	hex: { fontFamily: family.mono, color: color.muted, textTransform: "uppercase" },
 	badge: {
 		justifySelf: "start",
 		paddingInline: space.xs,
 		borderRadius: corner.tag,
 		fontVariantNumeric: "tabular-nums",
 		whiteSpace: "nowrap",
-		backgroundColor: surface.subtle,
-		color: surface.ink,
+		backgroundColor: color.hover,
+		color: color.fg,
 	},
-	fail: { backgroundColor: "transparent", boxShadow: `inset 0 0 0 1px ${surface.inkMuted}` },
+	fail: { backgroundColor: "transparent", boxShadow: `inset 0 0 0 1px ${color.muted}` },
 	signals: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.md },
 	signal: { blockSize: "28px", borderRadius: corner.tag },
 
 	// type
 	families: { display: "grid", gap: space.md, gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" },
-	family: { display: "grid", gap: space.xxs, padding: space.lg, borderRadius: corner.control, backgroundColor: surface.subtle, minWidth: 0 },
+	family: { display: "grid", gap: space.xxs, padding: space.lg, borderRadius: corner.control, backgroundColor: color.hover, minWidth: 0 },
 	familySample: { fontSize: "28px", lineHeight: "32px" },
 	sans: { fontFamily: family.sans },
 	mono: { fontFamily: family.mono },
@@ -168,7 +168,7 @@ const styles = stylex.create({
 		alignItems: "baseline",
 		gap: space.lg,
 		paddingBlock: space.md,
-		borderBlockEnd: `${stroke.hairline} solid ${surface.hairline}`,
+		borderBlockEnd: `${stroke.hairline} solid ${color.line}`,
 		minWidth: 0,
 	},
 	specimenSample: {
@@ -179,9 +179,9 @@ const styles = stylex.create({
 		gridColumn: { default: null, "@container (max-width: 560px)": "1 / -1" },
 		gridRow: { default: null, "@container (max-width: 560px)": "2" },
 	},
-	spec: { fontFamily: family.mono, color: surface.inkMuted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
+	spec: { fontFamily: family.mono, color: color.muted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" },
 	weights: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: space.md },
-	weight: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.control, boxShadow: `inset 0 0 0 ${stroke.hairline} ${surface.hairline}` },
+	weight: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.control, boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}` },
 	weightSample: (value: string) => ({ fontWeight: value, fontSize: "20px" }),
 
 	// signature
@@ -194,8 +194,8 @@ const styles = stylex.create({
 		gridTemplateColumns: { default: "1fr", "@container (min-width: 560px)": "repeat(auto-fit, minmax(140px, 1fr))" },
 		padding: space.xl,
 		borderRadius: corner.card,
-		backgroundColor: surface.canvas,
-		backgroundImage: `radial-gradient(circle at 20% 30%, color-mix(in srgb, ${surface.accent} 35%, transparent), transparent 40%), radial-gradient(circle at 80% 70%, color-mix(in srgb, ${signal.info} 30%, transparent), transparent 45%)`,
+		backgroundColor: color.app,
+		backgroundImage: `radial-gradient(circle at 20% 30%, color-mix(in srgb, ${signal.accent} 35%, transparent), transparent 40%), radial-gradient(circle at 80% 70%, color-mix(in srgb, ${signal.info} 30%, transparent), transparent 45%)`,
 	},
 	level: {
 		display: "grid",
@@ -204,7 +204,7 @@ const styles = stylex.create({
 		minBlockSize: "120px",
 		padding: space.lg,
 		minWidth: 0,
-		backgroundColor: surface.card,
+		backgroundColor: color.panel,
 	},
 	levelControl: { borderRadius: corner.control, boxShadow: elevation.control },
 	levelCard: { borderRadius: corner.card, boxShadow: elevation.card },
@@ -212,16 +212,16 @@ const styles = stylex.create({
 	levelMenu: {
 		borderRadius: corner.popover,
 		boxShadow: elevation.menu,
-		backgroundColor: `color-mix(in srgb, ${surface.elevated} calc(${elevation.opacity} * 100%), transparent)`,
+		backgroundColor: `color-mix(in srgb, ${color.overlay} calc(${elevation.opacity} * 100%), transparent)`,
 		backdropFilter: `blur(${elevation.blur})`,
 	},
 	levelModal: {
 		borderRadius: corner.modal,
 		boxShadow: elevation.modal,
-		backgroundColor: `color-mix(in srgb, ${surface.elevated} calc(${elevation.opacity} * 100%), transparent)`,
+		backgroundColor: `color-mix(in srgb, ${color.overlay} calc(${elevation.opacity} * 100%), transparent)`,
 		backdropFilter: `blur(${elevation.blur})`,
 	},
-	recipe: { fontFamily: family.mono, fontSize: "11px", lineHeight: "16px", color: surface.inkMuted, overflowWrap: "anywhere" },
+	recipe: { fontFamily: family.mono, fontSize: "11px", lineHeight: "16px", color: color.muted, overflowWrap: "anywhere" },
 
 	// geometry
 	radii: { display: "grid", gap: space.md, gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))" },
@@ -239,22 +239,22 @@ const styles = stylex.create({
 		blockSize: "40px",
 		borderWidth: stroke.control,
 		borderStyle: "solid",
-		borderColor: surface.ink,
+		borderColor: color.fg,
 		borderInlineEndWidth: 0,
 		borderBlockEndWidth: 0,
-		backgroundColor: surface.subtle,
+		backgroundColor: color.hover,
 	},
 	spacing: { display: "grid", gap: space.xs },
 	spacingRow: { display: "grid", gridTemplateColumns: "3rem minmax(0, 1fr)", alignItems: "center", gap: space.md },
 	// drawn at four times the step, so the smallest still reads
 	// fixed shape: a measure on the sheet, not a piece of the theme
-	spacingBar: (width: string) => ({ inlineSize: `calc(${width} * 4)`, blockSize: "10px", borderRadius: "2px", backgroundColor: surface.accent }),
+	spacingBar: (width: string) => ({ inlineSize: `calc(${width} * 4)`, blockSize: "10px", borderRadius: "2px", backgroundColor: signal.accent }),
 	dimensions: { display: "grid", gap: space.md, gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))" },
-	dimension: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.control, backgroundColor: surface.subtle, minWidth: 0 },
+	dimension: { display: "grid", gap: space.xxs, padding: space.md, borderRadius: corner.control, backgroundColor: color.hover, minWidth: 0 },
 	dimensionValue: { fontVariantNumeric: "tabular-nums" },
 
 	// icons
-	icons: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(72px, 1fr))", gap: space.lg, color: surface.ink },
+	icons: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(72px, 1fr))", gap: space.lg, color: color.fg },
 	iconItem: { display: "grid", justifyItems: "center", gap: space.xs, textAlign: "center", minWidth: 0 },
 	iconCell: {
 		display: "grid",
@@ -262,7 +262,7 @@ const styles = stylex.create({
 		inlineSize: "40px",
 		blockSize: "40px",
 		borderRadius: corner.control,
-		backgroundColor: surface.subtle,
+		backgroundColor: color.hover,
 	},
 	icon: { inlineSize: icon.size, blockSize: icon.size, flexShrink: 0, overflow: "visible" },
 	iconLine: { strokeWidth: icon.stroke },
@@ -275,22 +275,22 @@ const styles = stylex.create({
 		maxInlineSize: "320px",
 		inlineSize: "100%",
 		borderRadius: corner.control,
-		backgroundColor: surface.subtle,
+		backgroundColor: color.hover,
 		cursor: "default",
 		// the resting dot sits past the box, and a springy curve overshoots it: keep both from widening the page
 		overflow: "clip",
 		overflowClipMargin: "16px",
 	},
 	plotSvg: { position: "absolute", inset: 0, inlineSize: "100%", blockSize: "100%", overflow: "hidden" },
-	curveGuide: { stroke: surface.hairline, strokeWidth: 1, fill: "none" },
-	curveLine: { stroke: surface.accent, strokeWidth: 2.5, fill: "none", strokeLinecap: "round" },
+	curveGuide: { stroke: color.line, strokeWidth: 1, fill: "none" },
+	curveLine: { stroke: signal.accent, strokeWidth: 2.5, fill: "none", strokeLinecap: "round" },
 	// the dot's box is the plot's unit square: x runs across it at a steady pace, y follows the curve
 	dotBox: { position: "absolute", insetInlineStart: "5%", insetBlockStart: "28.5714%", inlineSize: "90%", blockSize: "53.5714%", pointerEvents: "none" },
 	dotX: {
 		position: "absolute",
 		inset: 0,
 		animationName: { default: "none", [stylex.when.ancestor(":hover", specPlot)]: { default: "none", "@media (hover: hover) and (pointer: fine)": slide, "@media (prefers-reduced-motion: reduce)": "none" } },
-		animationDuration: `calc(${tempo.modal} * 6)`,
+		animationDuration: `calc(${motion.modal} * 6)`,
 		animationTimingFunction: "linear",
 		animationIterationCount: "infinite",
 		transform: { default: "translateX(100%)", [stylex.when.ancestor(":hover", specPlot)]: { default: "translateX(100%)", "@media (hover: hover) and (pointer: fine)": "translateX(0)", "@media (prefers-reduced-motion: reduce)": "translateX(100%)" } },
@@ -299,8 +299,8 @@ const styles = stylex.create({
 		position: "absolute",
 		inset: 0,
 		animationName: { default: "none", [stylex.when.ancestor(":hover", specPlot)]: { default: "none", "@media (hover: hover) and (pointer: fine)": rise, "@media (prefers-reduced-motion: reduce)": "none" } },
-		animationDuration: `calc(${tempo.modal} * 6)`,
-		animationTimingFunction: tempo.curve,
+		animationDuration: `calc(${motion.modal} * 6)`,
+		animationTimingFunction: motion.easeOut,
 		animationIterationCount: "infinite",
 	},
 	dot: {
@@ -310,13 +310,13 @@ const styles = stylex.create({
 		inlineSize: "12px",
 		blockSize: "12px",
 		borderRadius: "50%",
-		backgroundColor: surface.accent,
-		boxShadow: `0 0 0 3px ${surface.card}`,
+		backgroundColor: signal.accent,
+		boxShadow: `0 0 0 3px ${color.panel}`,
 	},
 	durations: { display: "grid", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
 	duration: { display: "grid", gridTemplateColumns: "4rem minmax(0, 1fr) 3.5rem", alignItems: "center", gap: space.md },
 	// fixed shape: a measure on the sheet, not a piece of the theme
-	durationBar: (share: number) => ({ inlineSize: `${Math.round(share * 100)}%`, blockSize: "8px", borderRadius: "4px", backgroundColor: surface.accent }),
+	durationBar: (share: number) => ({ inlineSize: `${Math.round(share * 100)}%`, blockSize: "8px", borderRadius: "4px", backgroundColor: signal.accent }),
 	durationValue: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 })
 
@@ -427,39 +427,30 @@ const ContrastBadge = <M>(h: Html.H<M>, fg: string, bg: string) => {
 }
 
 const surfaceRoles = [
-	{ key: "canvas", label: "Canvas", ink: "ink" },
-	{ key: "sidebar", label: "Sidebar", ink: "ink" },
-	{ key: "card", label: "Card", ink: "ink" },
-	{ key: "subtle", label: "Subtle fill", ink: "ink" },
-	{ key: "hairline", label: "Hairline", ink: null },
-	{ key: "accent", label: "Accent", ink: "accentInk" },
-	{ key: "ink", label: "Ink", ink: "canvas" },
-	{ key: "inkMuted", label: "Muted ink", ink: "canvas" },
-] as const satisfies ReadonlyArray<{ readonly key: keyof ThemeValues["surface"]; readonly label: string; readonly ink: keyof ThemeValues["surface"] | null }>
+	{ key: "app", label: "Canvas", ink: "fg" },
+	{ key: "sidebar", label: "Sidebar", ink: "fg" },
+	{ key: "panel", label: "Card", ink: "fg" },
+	{ key: "hover", label: "Subtle fill", ink: "fg" },
+	{ key: "line", label: "Hairline", ink: null },
+	{ key: "accent", label: "Accent", ink: "accentFg" },
+	{ key: "fg", label: "Ink", ink: "app" },
+	{ key: "muted", label: "Muted ink", ink: "app" },
+] as const satisfies ReadonlyArray<{ readonly key: keyof ThemeValues["color"]; readonly label: string; readonly ink: keyof ThemeValues["color"] | null }>
 
-const fills = {
-	canvas: surface.canvas,
-	sidebar: surface.sidebar,
-	card: surface.card,
-	elevated: surface.elevated,
-	subtle: surface.subtle,
-	hairline: surface.hairline,
-	ink: surface.ink,
-	inkMuted: surface.inkMuted,
-	accent: surface.accent,
-	accentInk: surface.accentInk,
-	focus: surface.focus,
-} as const
+// the accent shows as the language's fill, which can be brighter than its accent as text
+const pairOf = (values: ThemeValues, key: keyof ThemeValues["color"]) =>
+	key === "accent" ? values.signal.accent : key === "accentFg" ? values.signal.onAccent : values.color[key]
+const fillOf = (key: keyof ThemeValues["color"]) => (key === "accent" ? signal.accent : key === "accentFg" ? signal.onAccent : color[key])
 
 const Surfaces = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 	h.div.attrs(sx(styles.stack)).children(
 		h.div.attrs({ role: "list", "aria-label": "Surfaces and ink", ...sx(styles.swatches) }).children(
 			surfaceRoles.map(({ key, label, ink }) => {
-				const hex = values.surface[key][mode]
+				const hex = pairOf(values, key)[mode]
 				// ink and muted ink read on the canvas; every surface is read on by the ink
-				const [fg, bg] = ink === null ? [null, null] : key === "ink" || key === "inkMuted" ? [hex, values.surface.canvas[mode]] : [values.surface[ink][mode], hex]
+				const [fg, bg] = ink === null ? [null, null] : key === "fg" || key === "muted" ? [hex, values.color.app[mode]] : [pairOf(values, ink)[mode], hex]
 				return h.div.key(key).attrs({ role: "listitem", ...sx(styles.swatchCell) }).children(
-					h.div.attrs({ "aria-hidden": "true", ...sx(styles.chip, styles.chipFill(fills[key], ink === null ? surface.ink : key === "ink" || key === "inkMuted" ? surface.canvas : fills[ink]), text.cardTitle) }).children(ink === null ? null : "Aa"),
+					h.div.attrs({ "aria-hidden": "true", ...sx(styles.chip, styles.chipFill(fillOf(key), ink === null ? color.fg : key === "fg" || key === "muted" ? color.app : fillOf(ink)), text.cardTitle) }).children(ink === null ? null : "Aa"),
 					h.span.attrs(sx(styles.swatchName, text.control)).children(label),
 					fg === null || bg === null ? h.span.attrs(sx(styles.muted, text.meta)).children("No text") : ContrastBadge(h, fg, bg),
 					h.span.attrs(sx(styles.hex, text.meta)).children(hex),
@@ -469,7 +460,7 @@ const Surfaces = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 		h.div.attrs({ role: "list", "aria-label": "Signal colors", ...sx(styles.signals) }).children(
 			(["success", "warning", "danger", "info"] as const).map((key) =>
 				h.div.key(key).attrs({ role: "listitem", ...sx(styles.swatch) }).children(
-					h.div.attrs({ "aria-hidden": "true", ...sx(styles.signal, styles.chipFill(signal[key], surface.ink)) }),
+					h.div.attrs({ "aria-hidden": "true", ...sx(styles.signal, styles.chipFill(signal[key], color.fg)) }),
 					h.span.attrs(sx(text.meta)).children(key[0]!.toUpperCase() + key.slice(1)),
 					h.span.attrs(sx(styles.hex, text.meta)).children(values.signal[key][mode]),
 				),
@@ -591,15 +582,15 @@ const Icons = <M>(h: Html.H<M>, values: ThemeValues) =>
 	] as const
 
 const Motion = <M>(h: Html.H<M>, values: ThemeValues) => {
-	const [x1, y1, x2, y2] = bezierOf(values.tempo.curve)
+	const [x1, y1, x2, y2] = bezierOf(values.motion.easeOut)
 	// the plot shows y from -0.2 to 1.4, so a curve that overshoots, and its handles, stay in the box
 	const X = (x: number) => 10 + x * 180
 	const Y = (y: number) => 10 + ((1.4 - Math.min(1.4, Math.max(-0.2, y))) / 1.6) * 120
 	const d = `M${X(0)} ${Y(0)} C${X(x1)} ${Y(y1)} ${X(x2)} ${Y(y2)} ${X(1)} ${Y(1)}`
-	const kinds = [["Hover", values.tempo.hover], ["Menu", values.tempo.menu], ["Modal", values.tempo.modal], ["Drawer", values.tempo.drawer]] as const
+	const kinds = [["Hover", values.motion.fast], ["Menu", values.motion.menu], ["Modal", values.motion.modal], ["Drawer", values.motion.drawer]] as const
 	const longest = Math.max(...kinds.map(([, v]) => px(v)), 1)
 	return h.div.attrs(sx(styles.motion)).children(
-		h.div.attrs({ dir: "ltr", role: "img", "aria-label": `Motion curve ${values.tempo.curve}. Hover to play it.`, ...sx(styles.plot, specPlot) }).children(
+		h.div.attrs({ dir: "ltr", role: "img", "aria-label": `Motion curve ${values.motion.easeOut}. Hover to play it.`, ...sx(styles.plot, specPlot) }).children(
 			h.svg.attrs({ viewBox: "0 0 200 140", "aria-hidden": "true", ...sx(styles.plotSvg) }).children(
 				h.path.attrs({ d: `M${X(0)} ${Y(0)} H${X(1)} V${Y(1)}`, ...sx(styles.curveGuide) }),
 				h.path.attrs({ d: `M${X(0)} ${Y(0)} L${X(x1)} ${Y(y1)} M${X(1)} ${Y(1)} L${X(x2)} ${Y(y2)}`, ...sx(styles.curveGuide) }),
@@ -610,7 +601,7 @@ const Motion = <M>(h: Html.H<M>, values: ThemeValues) => {
 			),
 		),
 		h.div.attrs(sx(styles.spacing)).children(
-			h.p.attrs(sx(styles.spec, text.meta)).children(values.tempo.curve),
+			h.p.attrs(sx(styles.spec, text.meta)).children(values.motion.easeOut),
 			h.ul.attrs({ "aria-label": "Durations", ...sx(styles.durations) }).children(
 				kinds.map(([label, value]) =>
 					h.li.key(label).attrs(sx(styles.duration, text.meta)).children(

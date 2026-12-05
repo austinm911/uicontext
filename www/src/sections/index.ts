@@ -11,7 +11,6 @@ const previews = {
 	"board": Component.lazy("BoardSection", () => import("./Board.ts").then((m) => m.BoardSection)),
 	"flow-diagram": Component.lazy("FlowDiagramSection", () => import("./FlowDiagram.ts").then((m) => m.FlowDiagramSection)),
 	"command-menu": Component.lazy("CommandMenuSection", () => import("./CommandMenu.ts").then((m) => m.CommandMenuSection)),
-	"compact-dashboard": Component.lazy("CompactDashboardSection", () => import("./CompactDashboard.ts").then((m) => m.CompactDashboardSection)),
 	"comments": Component.lazy("CommentsSection", () => import("./Comments.ts").then((m) => m.CommentsSection)),
 	"computer": Component.lazy("ComputerSection", () => import("./Computer.ts").then((m) => m.ComputerSection)),
 	"connect": Component.lazy("ConnectSection", () => import("./Connect.ts").then((m) => m.ConnectSection)),

@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { HttpClient, HttpClientResponse } from "effect/http"
 import { AuthScreen, arrivalOf } from "../../../src/kit/Session.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 
 // K-AUTH: the three ways in, on a pretend server. Signing in is refused (nothing signs in here), the
@@ -44,7 +44,7 @@ const styles = stylex.create({
 	frame: {
 		height: 440,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

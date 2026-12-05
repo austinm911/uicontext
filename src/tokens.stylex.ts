@@ -7,6 +7,7 @@ import * as stylex from "@stylexjs/stylex"
 export const color = stylex.defineVars({
 	app: "light-dark(#fafafa, #09090b)",
 	panel: "light-dark(#ffffff, #111113)",
+	sidebar: "light-dark(#f4f4f5, #0c0c0e)",
 	raised: "light-dark(#f7f7f8, #18181b)",
 	overlay: "light-dark(#ffffff, #18181b)",
 	hover: "light-dark(#f4f4f5, #1f1f23)",
@@ -84,55 +85,12 @@ export const space = stylex.defineVars({
 	xxl: "24px",
 })
 
-export const radius = stylex.defineVars({
-	sm: "6px",
-	md: "8px",
-	lg: "12px",
-	xl: "16px",
-	full: "9999px",
-})
-
-export const shadow = stylex.defineVars({
-	sm: "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
-	md: "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
-	lg: "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
-})
-
-export const motion = stylex.defineVars({
-	fast: "100ms",
-	base: "150ms",
-	slow: "250ms",
-	enter: "200ms",
-	exit: "150ms",
-	drawer: "400ms",
-	move: { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
-	ease: "cubic-bezier(0.2, 0, 0, 1)",
-	easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
-	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
-	easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
-	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
-	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
-	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
-})
-
-// Design language roles: surfaces, type, strokes, corners, elevation, density, icons and motion by
-// what they are for. Every theme sets them; components read corner, elevation, stroke, density and icon.
-
-export const surface = stylex.defineVars({
-	canvas: "light-dark(#fafafa, #09090b)",
-	sidebar: "light-dark(#f4f4f5, #0c0c0e)",
-	card: "light-dark(#ffffff, #111113)",
-	elevated: "light-dark(#ffffff, #18181b)",
-	subtle: "light-dark(#f4f4f5, #1f1f23)",
-	hairline: "light-dark(#ececef, #232327)",
-	ink: "light-dark(#18181b, #fafafa)",
-	inkMuted: "light-dark(#5c5c66, #a1a1aa)",
-	accent: "light-dark(#18181b, #fafafa)",
-	accentInk: "light-dark(#ffffff, #18181b)",
-	focus: "light-dark(#71717a, #a1a1aa)",
-})
+// Design language roles: type, strokes, corners, elevation, density, icons and motion by what they
+// are for. Every theme sets them.
 
 export const signal = stylex.defineVars({
+	accent: "light-dark(#18181b, #fafafa)",
+	onAccent: "light-dark(#ffffff, #18181b)",
 	success: "light-dark(#13723a, #4ade80)",
 	warning: "light-dark(#a34a0b, #fb923c)",
 	danger: "light-dark(#c4302b, #f87171)",
@@ -238,12 +196,23 @@ export const icon = stylex.defineVars({
 	stroke: "1.5px",
 })
 
-export const tempo = stylex.defineVars({
-	curve: "cubic-bezier(0.23, 1, 0.32, 1)",
-	hover: "100ms",
+export const motion = stylex.defineVars({
+	fast: "100ms",
+	base: "150ms",
+	slow: "250ms",
+	enter: "200ms",
+	exit: "150ms",
 	menu: "160ms",
 	modal: "220ms",
-	drawer: "320ms",
+	drawer: "400ms",
+	move: { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
+	ease: "cubic-bezier(0.2, 0, 0, 1)",
+	easeOut: "cubic-bezier(0.23, 1, 0.32, 1)",
+	easeInOut: "cubic-bezier(0.77, 0, 0.175, 1)",
+	easeDrawer: "cubic-bezier(0.32, 0.72, 0, 1)",
+	press: { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
+	pop: { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
+	shift: { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })
 
 // Every token above under a stable name, `--uic-<group>-<token>`, for CSS outside StyleX such as
@@ -252,6 +221,7 @@ export const tempo = stylex.defineVars({
 export const publicTokens = stylex.defineVars({
 	"--uic-color-app": "light-dark(#fafafa, #09090b)",
 	"--uic-color-panel": "light-dark(#ffffff, #111113)",
+	"--uic-color-sidebar": "light-dark(#f4f4f5, #0c0c0e)",
 	"--uic-color-raised": "light-dark(#f7f7f8, #18181b)",
 	"--uic-color-overlay": "light-dark(#ffffff, #18181b)",
 	"--uic-color-hover": "light-dark(#f4f4f5, #1f1f23)",
@@ -273,6 +243,8 @@ export const publicTokens = stylex.defineVars({
 	"--uic-color-done": "light-dark(#4f46e5, #a5b4fc)",
 	"--uic-color-neutral": "light-dark(#66666f, #a1a1aa)",
 	"--uic-color-agent": "light-dark(#6d3fd6, #c4b5fd)",
+	"--uic-color-brand": "light-dark(#4353d6, #929dff)",
+	"--uic-color-brand-fg": "light-dark(#ffffff, #0b0c10)",
 	"--uic-status-triage": "light-dark(#a34a0b, #fb923c)",
 	"--uic-status-backlog": "light-dark(#66666f, #9a9aa3)",
 	"--uic-status-todo": "light-dark(#4b4b55, #c4c4cc)",
@@ -310,39 +282,8 @@ export const publicTokens = stylex.defineVars({
 	"--uic-space-lg": "12px",
 	"--uic-space-xl": "16px",
 	"--uic-space-xxl": "24px",
-	"--uic-radius-sm": "6px",
-	"--uic-radius-md": "8px",
-	"--uic-radius-lg": "12px",
-	"--uic-radius-xl": "16px",
-	"--uic-radius-full": "9999px",
-	"--uic-shadow-sm": "0 1px 2px light-dark(rgb(24 24 27 / 0.05), rgb(0 0 0 / 0.5))",
-	"--uic-shadow-md": "0 0 0 1px light-dark(rgb(24 24 27 / 0.04), rgb(255 255 255 / 0.06)), 0 1px 2px light-dark(rgb(24 24 27 / 0.04), rgb(0 0 0 / 0.4)), 0 4px 12px -2px light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.5))",
-	"--uic-shadow-lg": "0 0 0 1px light-dark(rgb(24 24 27 / 0.05), rgb(255 255 255 / 0.08)), 0 8px 16px -4px light-dark(rgb(24 24 27 / 0.08), rgb(0 0 0 / 0.4)), 0 24px 48px -12px light-dark(rgb(24 24 27 / 0.16), rgb(0 0 0 / 0.7))",
-	"--uic-motion-fast": "100ms",
-	"--uic-motion-base": "150ms",
-	"--uic-motion-slow": "250ms",
-	"--uic-motion-enter": "200ms",
-	"--uic-motion-exit": "150ms",
-	"--uic-motion-drawer": "400ms",
-	"--uic-motion-move": { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
-	"--uic-motion-ease": "cubic-bezier(0.2, 0, 0, 1)",
-	"--uic-motion-ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
-	"--uic-motion-ease-in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
-	"--uic-motion-ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
-	"--uic-motion-press": { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
-	"--uic-motion-pop": { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
-	"--uic-motion-shift": { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
-	"--uic-surface-canvas": "light-dark(#fafafa, #09090b)",
-	"--uic-surface-sidebar": "light-dark(#f4f4f5, #0c0c0e)",
-	"--uic-surface-card": "light-dark(#ffffff, #111113)",
-	"--uic-surface-elevated": "light-dark(#ffffff, #18181b)",
-	"--uic-surface-subtle": "light-dark(#f4f4f5, #1f1f23)",
-	"--uic-surface-hairline": "light-dark(#ececef, #232327)",
-	"--uic-surface-ink": "light-dark(#18181b, #fafafa)",
-	"--uic-surface-ink-muted": "light-dark(#5c5c66, #a1a1aa)",
-	"--uic-surface-accent": "light-dark(#18181b, #fafafa)",
-	"--uic-surface-accent-ink": "light-dark(#ffffff, #18181b)",
-	"--uic-surface-focus": "light-dark(#71717a, #a1a1aa)",
+	"--uic-signal-accent": "light-dark(#18181b, #fafafa)",
+	"--uic-signal-on-accent": "light-dark(#ffffff, #18181b)",
 	"--uic-signal-success": "light-dark(#13723a, #4ade80)",
 	"--uic-signal-warning": "light-dark(#a34a0b, #fb923c)",
 	"--uic-signal-danger": "light-dark(#c4302b, #f87171)",
@@ -352,7 +293,7 @@ export const publicTokens = stylex.defineVars({
 	"--uic-family-serif": "\"Newsreader\", \"Newsreader Fallback\", ui-serif, Georgia, Cambria, serif",
 	"--uic-typography-display-family": "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
 	"--uic-typography-display-size": "32px",
-	"--uic-typography-display-weight": "600",
+	"--uic-typography-display-weight": "700",
 	"--uic-typography-display-line-height": "38px",
 	"--uic-typography-display-tracking": "-0.8px",
 	"--uic-typography-page-title-family": "\"Inter Variable\", \"Inter\", \"Inter Fallback\", ui-sans-serif, system-ui, -apple-system, sans-serif",
@@ -422,9 +363,20 @@ export const publicTokens = stylex.defineVars({
 	"--uic-density-prose": "680px",
 	"--uic-icon-size": "16px",
 	"--uic-icon-stroke": "1.5px",
-	"--uic-tempo-curve": "cubic-bezier(0.23, 1, 0.32, 1)",
-	"--uic-tempo-hover": "100ms",
-	"--uic-tempo-menu": "160ms",
-	"--uic-tempo-modal": "220ms",
-	"--uic-tempo-drawer": "320ms",
+	"--uic-motion-fast": "100ms",
+	"--uic-motion-base": "150ms",
+	"--uic-motion-slow": "250ms",
+	"--uic-motion-enter": "200ms",
+	"--uic-motion-exit": "150ms",
+	"--uic-motion-menu": "160ms",
+	"--uic-motion-modal": "220ms",
+	"--uic-motion-drawer": "400ms",
+	"--uic-motion-move": { default: "200ms", "@media (prefers-reduced-motion: reduce)": "0ms" },
+	"--uic-motion-ease": "cubic-bezier(0.2, 0, 0, 1)",
+	"--uic-motion-ease-out": "cubic-bezier(0.23, 1, 0.32, 1)",
+	"--uic-motion-ease-in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+	"--uic-motion-ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
+	"--uic-motion-press": { default: "0.97", "@media (prefers-reduced-motion: reduce)": "1" },
+	"--uic-motion-pop": { default: "0.96", "@media (prefers-reduced-motion: reduce)": "1" },
+	"--uic-motion-shift": { default: "4px", "@media (prefers-reduced-motion: reduce)": "0px" },
 })

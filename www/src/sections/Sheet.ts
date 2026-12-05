@@ -8,7 +8,7 @@ import { Checkbox } from "../../../src/Checkbox.ts"
 import { FormField, Input } from "../../../src/FormControls.ts"
 import { Sheet, SheetPreview } from "../../../src/Sheet.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 const styles = stylex.create({
@@ -24,7 +24,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 36,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: font.base,

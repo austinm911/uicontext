@@ -4,11 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { StatusPicker, UserStatus } from "../../../../src/kit/Presence.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { now } from "../_shared/chat.ts"
 
 const styles = stylex.create({
-	frame: { inlineSize: "min(100%, 24rem)", padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
+	frame: { inlineSize: "min(100%, 24rem)", padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 })
 
 const Message = UiSchema.TaggedEnum({

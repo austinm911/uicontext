@@ -71,8 +71,8 @@ const styles = stylex.create({
 const Sample = <M>(h: Html.H<M>, { name, token }: Variable): View.Content<M> => {
 	const v = `var(${token})`
 	if (name.startsWith("--color-")) return h.span.attrs({ ...sx(styles.swatch), style: `background: ${v}` })
-	if (name.startsWith("--radius-")) return h.span.attrs({ ...sx(styles.swatch), style: `border-radius: ${v}; background: var(--uic-surface-subtle)` })
-	if (name.startsWith("--shadow-")) return h.span.attrs({ ...sx(styles.swatch), style: `box-shadow: ${v}; background: var(--uic-surface-card); border-color: transparent` })
+	if (name.startsWith("--radius-")) return h.span.attrs({ ...sx(styles.swatch), style: `border-radius: ${v}; background: var(--uic-color-hover)` })
+	if (name.startsWith("--shadow-")) return h.span.attrs({ ...sx(styles.swatch), style: `box-shadow: ${v}; background: var(--uic-color-panel); border-color: transparent` })
 	if (name.startsWith("--border-width-")) return h.span.attrs({ ...sx(styles.swatch), style: `border-width: ${v}; border-color: var(--uic-color-fg)` })
 	if (name.startsWith("--spacing-") || name.startsWith("--container-")) return h.span.attrs({ ...sx(styles.length), style: `inline-size: ${v}` })
 	if (name.startsWith("--font-weight-")) return h.span.attrs({ ...sx(styles.text), style: `font-weight: ${v}` }).children("Aa")

@@ -33,11 +33,11 @@ export const themeLabels: Readonly<Record<PreviewTheme, string>> = Object.fromEn
 export const ThemeDots = <M>(h: Html.H<M>, current: PreviewTheme, choose: (theme: PreviewTheme) => M, hidden?: boolean) =>
 	h.div.attrs({ class: "theme-dots", role: "group", "aria-label": "Preview theme", "data-copy-skip": "", hidden: hidden === true ? "" : undefined }).children(
 		PreviewTheme.literals.map((option) => {
-			const { surface } = valuesOf(option)
+			const { color, signal } = valuesOf(option)
 			return h.button.key(option).attrs({
 				type: "button",
 				class: "theme-dot",
-				style: `--dot-canvas: light-dark(${surface.canvas.light}, ${surface.canvas.dark}); --dot-accent: light-dark(${surface.accent.light}, ${surface.accent.dark})`,
+				style: `--dot-canvas: light-dark(${color.app.light}, ${color.app.dark}); --dot-accent: light-dark(${signal.accent.light}, ${signal.accent.dark})`,
 				"aria-pressed": `${option === current}`,
 				"aria-label": themeLabels[option],
 				title: themeLabels[option],

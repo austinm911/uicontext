@@ -6,7 +6,7 @@ import { Calendar } from "../../../src/kit/Calendar.ts"
 import { Gallery } from "../../../src/kit/Gallery.ts"
 import { type Item, type Property, ValueView } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { backlogFields, backlogRecords, customers, people, statusOptions } from "./Board.ts"
 
@@ -28,7 +28,7 @@ const styles = stylex.create({
 		maxHeight: 640,
 		overflow: "auto",
 		overscrollBehavior: "contain",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

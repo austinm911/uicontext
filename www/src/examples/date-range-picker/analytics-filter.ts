@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { addDays, DateRange, epochDay, previousPeriod } from "../../../../src/dates/DateMath.ts"
 import { DateRangePicker } from "../../../../src/DateRangePicker.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // A dashboard's period. Presets apply at once; a range picked on the calendar applies with Apply,
 // so the numbers reload once. Turn on the comparison to see the change against the period before.
@@ -17,7 +17,7 @@ const styles = stylex.create({
 	bar: { display: "flex", flexWrap: "wrap", alignItems: "end", justifyContent: "space-between", gap: space.lg },
 	heading: { margin: 0, fontSize: font.xl, fontWeight: 600, letterSpacing: "-0.02em" },
 	stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))", gap: space.md },
-	stat: { display: "grid", gap: space.xs, padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.panel },
+	stat: { display: "grid", gap: space.xs, padding: space.lg, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
 	statLabel: { fontSize: font.sm, color: color.muted },
 	statValue: { fontSize: font.xxl, fontWeight: 600, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" },
 	up: { fontSize: font.sm, color: color.success, fontVariantNumeric: "tabular-nums" },

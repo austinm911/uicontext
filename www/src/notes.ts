@@ -154,13 +154,6 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	gate: [
 		"The prompt is a note beside the feature, or a named region over a screen, with its next step as a real button or link.",
 	],
-	"compact-dashboard": [
-		"Tables have a header row with `scope=\"col\"`, and fields tie their label, description and error to the control.",
-	],
-	"compact-page-header": [
-		"The title is the page's `h1`; with `focus`, it takes focus after navigation so screen readers start there.",
-		"The breadcrumb is a `nav` landmark named Breadcrumb.",
-	],
 	runs: [
 		"The history is a captioned table with times in the reader's time zone.",
 		"Replaying a run that has side effects, and deleting runs, ask first.",

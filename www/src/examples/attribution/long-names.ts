@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Attribution } from "../../../../src/kit/Attribution.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 // A narrow side panel: the line wraps between parts, and a name too long for the panel ends in an
 // ellipsis, with the whole name in its tooltip.
@@ -13,7 +13,7 @@ const styles = stylex.create({
 		inlineSize: 240,
 		maxInlineSize: "100%",
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

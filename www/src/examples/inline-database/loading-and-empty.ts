@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { InlineDatabase } from "../../../../src/kit/InlineDatabase.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // A narrow column of a support handbook with six saved views: below 520px the views fold into one
 // menu, so none hides off the edge. While a view loads, the last one stays, dimmed; "Escalated" has
@@ -12,7 +12,7 @@ import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(26rem, 100%)" },
-	list: { margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
+	list: { margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },
 	row: { display: "flex", justifyContent: "space-between", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, color: color.fg },
 	meta: { color: color.muted, flexShrink: 0 },
 })

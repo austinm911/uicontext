@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { type BrowserTab, BrowserPanel } from "../../../../src/kit/Browser.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "An assistant's browser",
@@ -29,7 +29,7 @@ const all: ReadonlyArray<BrowserTab> = [
 const Message = UiSchema.TaggedEnum({ PickedTab: { tab: Schema.String }, ClosedTab: { tab: Schema.String }, ClickedNewTab: {} })
 
 const styles = stylex.create({
-	frame: { height: 420, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	frame: { height: 420, borderRadius: corner.card, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	page: { display: "flex", flexDirection: "column", gap: space.sm, padding: space.xl },
 	heading: { margin: 0, fontSize: font.xl, fontWeight: 600 },
 	line: { margin: 0, color: color.muted, fontSize: font.sm },

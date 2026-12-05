@@ -10,7 +10,7 @@ import { collectionKeymap, KeymapLegend } from "../../../src/kit/RecordKeys.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // K-LIST as a product backlog: five thousand issues, grouped by status, with every field a team
@@ -227,7 +227,7 @@ const styles = stylex.create({
 	frame: {
 		height: 460,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

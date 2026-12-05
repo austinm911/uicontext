@@ -2,12 +2,12 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { ProfileCard } from "../../../../src/kit/Presence.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, shadow, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, elevation, space } from "../../../../src/tokens.stylex.ts"
 import { now } from "../_shared/chat.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", gap: space.lg },
-	card: { borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg, backgroundColor: color.overlay, boxShadow: shadow.md },
+	card: { borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.overlay, boxShadow: elevation.raised },
 })
 
 // What opens on a name: presence, title, a status that clears itself, and the time where they are

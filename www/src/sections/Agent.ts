@@ -6,7 +6,7 @@ import { AgentRegistry } from "../../../src/agent/Agent.ts"
 import { Button } from "../../../src/Button.ts"
 import { AgentCard, AgentEditor } from "../../../src/kit/AgentEditor.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { formatCount } from "../../../src/domain/Format.ts"
 
@@ -80,7 +80,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.md,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.raised,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},

@@ -11,13 +11,13 @@ const mapped = [...css.matchAll(/^\t(--[\w-]+): var\((--uic-[\w-]+)\);$/gmu)].ma
 describe("the Tailwind theme", () => {
 	it("maps the roles people reach for to Tailwind's namespaces", () => {
 		const names = new Map(mapped.map(({ name, token }) => [name, token]))
-		expect(names.get("--color-surface")).toBe("--uic-surface-card")
+		expect(names.get("--color-panel")).toBe("--uic-color-panel")
 		expect(names.get("--color-muted")).toBe("--uic-color-muted")
 		expect(names.get("--radius-control")).toBe("--uic-corner-control")
 		expect(names.get("--shadow-menu")).toBe("--uic-elevation-menu")
 		expect(names.get("--spacing-control")).toBe("--uic-density-control")
 		expect(names.get("--transition-duration-base")).toBe("--uic-motion-base")
-		expect(names.get("--transition-duration-drawer")).toBe("--uic-tempo-drawer")
+		expect(names.get("--transition-duration-drawer")).toBe("--uic-motion-drawer")
 		expect(names.get("--text-page-title--line-height")).toBe("--uic-typography-page-title-line-height")
 		expect(new Set(mapped.map(({ name }) => name)).size).toBe(mapped.length)
 	})
@@ -26,7 +26,7 @@ describe("the Tailwind theme", () => {
 		const defined = new Set(Object.keys(publicTokens))
 		for (const { token } of mapped) expect(defined, token).toContain(token)
 		// a stable name is the variable itself, not a hash
-		expect(publicTokens["--uic-surface-card"]).toBe("var(--uic-surface-card)")
+		expect(publicTokens["--uic-color-panel"]).toBe("var(--uic-color-panel)")
 	})
 
 	it("is set by every design language, beside its StyleX groups", () => {
@@ -41,7 +41,7 @@ describe("the Tailwind theme", () => {
 		const listed = groups.flatMap((group) => group.variables)
 		expect(listed.length).toBe(mapped.filter(({ name }) => !name.slice(2).includes("--")).length)
 		expect(groups.map((group) => group.title)).toContain("Colors")
-		expect(utilityOf("--color-surface")).toBe("bg-surface")
+		expect(utilityOf("--color-panel")).toBe("bg-panel")
 		expect(utilityOf("--font-weight-medium")).toBe("font-medium")
 		expect(utilityOf("--transition-duration-base")).toBe("duration-base")
 		expect(utilityOf("--spacing-control")).toBe("h-control")

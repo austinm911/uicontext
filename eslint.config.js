@@ -156,7 +156,7 @@ const MOTION = [{
 
 // Shape, density and depth come from the theme's roles (tokens/source.ts), so switching the design
 // language reshapes every component: corners from `corner`, lift from `elevation`, control and row
-// heights from `density`. The generic `radius` and `shadow` scales stay for app code, not components.
+// heights from `density`.
 // Where a value is the drawing itself (a chart bar, a canvas handle, a phone frame's glass), say so on
 // the line before it: `// fixed shape: <why>`.
 const CONTROL_KEY = /(button|btn|input|field|select|trigger|control|segment|toggle|tab|option|item|entry|link|action|tool|search|send|clear|remove|close|step|switch|chevron|arrow|more|add|choice|zoom|stepper|picker|combobox|chip)/i
@@ -201,12 +201,6 @@ const shapeRoles = {
 			return undefined
 		}
 		return {
-			"MemberExpression[object.name='radius'][property.name=/^(sm|md|lg|xl|full)$/]"(node) {
-				report(node, "Use a corner role so the theme sets the shape: corner.control (buttons, inputs, selects), corner.tag (tags, badges, chips), corner.card (cards, panels), corner.popover (menus, popovers, tooltips), corner.modal (dialogs, sheets) or corner.pill, or calc() from one.")
-			},
-			"MemberExpression[object.name='shadow'][property.name=/^(sm|md|lg)$/]"(node) {
-				report(node, "Use an elevation role so the theme sets the depth: elevation.control (a button, a thumb), elevation.card (cards, panels), elevation.raised (floating toolbars and hints), elevation.menu (menus, popovers, tooltips) or elevation.modal (dialogs, sheets).")
-			},
 			"Property[key.name=/Radius$/]"(node) {
 				const style = styleOf(node)
 				if (style === undefined) return
@@ -282,8 +276,8 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		// the tokens and themes define the roles; the compact dashboard carries its own token set
-		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts", "src/compact-dashboard/**"],
+		// the tokens and themes define the roles
+		ignores: ["src/tokens.stylex.ts", "src/themes.stylex.ts", "src/themeValues.ts", "src/tokenValues.ts"],
 		plugins: { roles: { rules: { shape: shapeRoles } } },
 		rules: { "roles/shape": "error" },
 	},

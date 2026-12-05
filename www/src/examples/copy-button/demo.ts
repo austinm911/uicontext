@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../../../../src/CopyButton.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	list: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)", margin: 0 },
@@ -18,7 +18,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		textOverflow: "ellipsis",
 		whiteSpace: "nowrap",
-		borderRadius: radius.sm,
+		borderRadius: corner.tag,
 		backgroundColor: color.raised,
 		fontSize: font.sm,
 	},

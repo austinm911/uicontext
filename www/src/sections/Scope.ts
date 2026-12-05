@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ScopeSetting, ScopeTree } from "../../../src/kit/Scope.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 
 // Settings that inherit: a channel's settings under its team and organization, with the tree of
@@ -24,7 +24,7 @@ const styles = stylex.create({
 	},
 	tree: {
 		padding: space.md,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -35,7 +35,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.xl,
 		padding: space.xl,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

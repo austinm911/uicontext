@@ -30,14 +30,16 @@ describe("design languages", () => {
 	for (const name of themeNames) {
 		describe(name, () => {
 			const values = roleValues(name)
+			const colors = themes[name].color
 
 			it("defines every role in every group", () => {
 				for (const [group, defaults] of Object.entries(roles)) {
 					const own = (themes[name] as unknown as Record<string, Record<string, unknown> | undefined>)[group]
 					const merged = values[group as keyof typeof values] as Record<string, unknown>
 					for (const key of Object.keys(defaults)) expect(merged[key], `${name}.${group}.${key}`).toBeDefined()
-					// a theme that sets a group sets all of it, so a reader never mixes two languages
-					if (own !== undefined && group !== "signal" && group !== "family") {
+					// a theme that sets a group sets all of it, so a reader never mixes two languages; motion's
+					// shared scale (enter, exit, press) stays the default's
+					if (own !== undefined && group !== "signal" && group !== "family" && group !== "motion") {
 						expect(Object.keys(own).toSorted(), `${name}.${group}`).toEqual(Object.keys(defaults).toSorted())
 					}
 				}
@@ -49,28 +51,28 @@ describe("design languages", () => {
 
 			for (const mode of ["light", "dark"] as const) {
 				it(`reads in ${mode} (WCAG AA)`, () => {
-					const s = values.surface as unknown as Record<string, Pair>
+					const s = colors as unknown as Record<string, Pair>
 					const pairs = [
-						["ink", "canvas"],
-						["ink", "card"],
-						["ink", "sidebar"],
-						["ink", "elevated"],
-						["inkMuted", "canvas"],
-						["inkMuted", "card"],
-						["accentInk", "accent"],
+						["fg", "app"],
+						["fg", "panel"],
+						["fg", "sidebar"],
+						["fg", "overlay"],
+						["muted", "app"],
+						["muted", "panel"],
+						["accentFg", "accent"],
 					] as const
 					const failures = pairs
 						.map(([fg, bg]) => [fg, bg, ratio(s[fg]![mode], s[bg]![mode])] as const)
 						.filter(([, , r]) => r < 4.5)
 						.map(([fg, bg, r]) => `${fg} on ${bg}: ${r.toFixed(2)}`)
-					const focus = ratio(s["focus"]![mode], s["card"]![mode])
+					const focus = ratio(s["focusRing"]![mode], s["panel"]![mode])
 					if (focus < 3) failures.push(`focus on card: ${focus.toFixed(2)}`)
 					expect(failures).toEqual([])
 				})
 			}
 
 			it("keeps motion under 300ms, except drawers", () => {
-				const { hover, menu, modal, drawer, curve } = values.tempo
+				const { fast: hover, menu, modal, drawer, easeOut: curve } = values.motion
 				for (const [kind, value] of [["hover", hover], ["menu", menu], ["modal", modal]] as const) {
 					expect(ms(value), `${name} ${kind}`).toBeLessThan(300)
 				}

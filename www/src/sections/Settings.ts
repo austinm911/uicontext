@@ -6,7 +6,7 @@ import { Button } from "../../../src/Button.ts"
 import { SettingItem, SettingList } from "../../../src/kit/SettingList.ts"
 import { SettingsBody, SettingsSection } from "../../../src/kit/Settings.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius } from "../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 
 // K-SETTINGS: a settings page with two sections. Each switch or choice asks; here the answer comes back
@@ -43,7 +43,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 		display: "flex",
 		flexDirection: "column",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

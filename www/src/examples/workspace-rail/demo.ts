@@ -3,10 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Avatar } from "../../../../src/Glyph.ts"
 import { WorkspaceRail } from "../../../../src/kit/WorkspaceRail.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	frame: { blockSize: 420, inlineSize: "fit-content", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg },
+	frame: { blockSize: 420, inlineSize: "fit-content", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 })
 
 // Two workspaces, then the app's places: a number only for DMs, a dot for activity that isn't for you

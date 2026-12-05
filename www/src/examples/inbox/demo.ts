@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Inbox, InboxItem } from "../../../../src/kit/Inbox.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { now, requests, snoozeChoices } from "./requests.ts"
 
 const styles = stylex.create({
@@ -14,7 +14,7 @@ const styles = stylex.create({
 		inlineSize: "min(100%, 40rem)",
 		blockSize: 440,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

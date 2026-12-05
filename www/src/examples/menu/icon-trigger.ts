@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Menu } from "../../../../src/Menu.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	list: { display: "grid", inlineSize: "min(100%, 26rem)", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.lg },
+	list: { display: "grid", inlineSize: "min(100%, 26rem)", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
 	row: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, paddingBlock: space.sm, paddingInline: space.md, fontSize: font.sm, color: color.fg },
 	divider: { borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	muted: { color: color.muted },

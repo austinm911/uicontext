@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import type { Persona } from "../../../../src/kit/Persona.ts"
 import { TaskTree, type TreeTask } from "../../../../src/kit/TaskTree.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "A workspace's assistants",
@@ -30,7 +30,7 @@ const assistants: ReadonlyArray<{ readonly id: string; readonly name: string; re
 	] },
 ]
 
-const styles = stylex.create({ frame: { width: "min(100%, 17rem)", padding: 8, borderRadius: radius.lg, backgroundColor: color.raised } })
+const styles = stylex.create({ frame: { width: "min(100%, 17rem)", padding: 8, borderRadius: corner.card, backgroundColor: color.raised } })
 
 export const Workspace = Html.component({
 	name: "WorkspaceTree",

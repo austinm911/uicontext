@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../../src/Button.ts"
 import { DialogFooter, DialogHeader } from "../../../../src/Dialog.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, shadow } from "../../../../src/tokens.stylex.ts"
+import { color, corner, elevation, font } from "../../../../src/tokens.stylex.ts"
 
 // The dialog the demo opens, drawn at rest under its trigger.
 
@@ -14,10 +14,10 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		fontSize: font.base,
 		textAlign: "start",
 	},

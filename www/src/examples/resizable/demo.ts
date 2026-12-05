@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Resizable } from "../../../../src/Resizable.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, density, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -11,12 +11,12 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		overflow: "hidden",
 	},
 	list: { margin: 0, padding: space.xs, listStyle: "none" },
-	row: { display: "grid", gap: 2, paddingBlock: space.sm, paddingInline: space.md, borderRadius: radius.sm, fontSize: font.sm },
+	row: { display: "grid", gap: 2, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.tag, fontSize: font.sm },
 	current: { backgroundColor: color.selected },
 	from: { fontWeight: 600, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	subject: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

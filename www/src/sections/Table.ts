@@ -10,7 +10,7 @@ import { Table } from "../../../src/kit/Table.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
 import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // The Data Grid over a CRM base: five hundred companies with a field of every kind. A pretend
@@ -274,7 +274,7 @@ const styles = stylex.create({
 	frame: {
 		height: 500,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { FormField } from "../../../../src/FormControls.ts"
 import { Switch } from "../../../../src/Switch.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	list: {
@@ -15,7 +15,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
 	row: {

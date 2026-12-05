@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Citation, CitedProse } from "../../../../src/kit/Cite.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // An issue's summary, written by an agent from the thread and two linked records. Each claim
 // points at what it came from; one source was deleted since, and says so.
@@ -12,7 +12,7 @@ const styles = stylex.create({
 		inlineSize: "min(100%, 30rem)",
 		marginBlockStart: space.xxl,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

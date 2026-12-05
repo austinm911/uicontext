@@ -6,7 +6,7 @@ import { Button } from "../../../../src/Button.ts"
 import { formatCount } from "../../../../src/domain/Format.ts"
 import { formatBytes } from "../../../../src/domain/Upload.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { Dropzone } from "../../../../src/upload/Dropzone.ts"
 
 export const example = {
@@ -55,7 +55,7 @@ const styles = stylex.create({
 	panel: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" },
 	note: { margin: 0, color: color.muted, fontSize: font.sm },
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm, tableLayout: "fixed" },
-	scroll: { overflowX: "auto", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: radius.md },
+	scroll: { overflowX: "auto", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.control },
 	th: { paddingBlock: space.sm, paddingInline: space.md, textAlign: "start", fontWeight: 500, color: color.muted, backgroundColor: color.raised, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	td: { paddingBlock: space.sm, paddingInline: space.md, borderBlockStartWidth: 1, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 	row: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap" },

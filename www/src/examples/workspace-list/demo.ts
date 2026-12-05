@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { WorkspaceGroup, WorkspaceList } from "../../../../src/kit/WorkspaceList.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
 	title: "Parallel agents",
@@ -56,7 +56,7 @@ const FollowRowLinks = Subscription.make("example-workspace-links", null, () =>
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 18rem)" },
-	side: { padding: space.sm, borderRadius: radius.lg, backgroundColor: color.raised, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
+	side: { padding: space.sm, borderRadius: corner.card, backgroundColor: color.raised, borderWidth: 1, borderStyle: "solid", borderColor: color.line },
 	status: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.sm, margin: 0, minBlockSize: 28, fontSize: font.sm, color: color.muted },
 	undo: { borderWidth: 0, backgroundColor: "transparent", color: color.fg, fontFamily: "inherit", fontSize: font.sm, fontWeight: 600, cursor: "pointer", textDecoration: "underline" },
 })

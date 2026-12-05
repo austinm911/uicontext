@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
 import { Empty, ErrorBanner, type RejectionCopy, Skeleton } from "../../../src/kit/States.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // Loading, empty and error: skeletons in three shapes, a purposeful empty state, and a banner that
@@ -49,7 +49,7 @@ const Message = UiSchema.TaggedEnum({
 const styles = stylex.create({
 	frame: {
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "dashed",
 		borderColor: color.line,
@@ -57,7 +57,7 @@ const styles = stylex.create({
 	select: {
 		height: 28,
 		paddingInline: space.sm,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		backgroundColor: color.raised,
 		color: color.fg,
 		borderWidth: 1,

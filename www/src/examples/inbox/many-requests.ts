@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Inbox, InboxItem } from "../../../../src/kit/Inbox.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { now, snoozeChoices } from "./requests.ts"
 
 const styles = stylex.create({
@@ -15,7 +15,7 @@ const styles = stylex.create({
 		inlineSize: "min(100%, 40rem)",
 		blockSize: 420,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

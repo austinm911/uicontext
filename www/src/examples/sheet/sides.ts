@@ -6,7 +6,7 @@ import { Badge } from "../../../../src/Badge.ts"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { Sheet } from "../../../../src/Sheet.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 },
@@ -19,7 +19,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		height: 36,
 		paddingInline: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		color: color.fg,
 		textDecoration: "none",
 		fontSize: font.base,

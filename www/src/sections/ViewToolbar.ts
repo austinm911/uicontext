@@ -16,7 +16,7 @@ import {
 	ValueView,
 } from "../../../src/kit/Property.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // View Toolbar over a CRM base of deals, with saved views kept in the section's Model as an app
@@ -218,7 +218,7 @@ const styles = stylex.create({
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		maxHeight: 420,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -277,7 +277,7 @@ const styles = stylex.create({
 		flexDirection: "column",
 		gap: space.sm,
 		padding: space.md,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { AgentList, AgentRow, PinnedAgents } from "../../../../src/kit/AgentList.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, radius } from "../../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { agents } from "./agents.ts"
 
 export const example = {
@@ -11,7 +11,7 @@ export const example = {
 	order: 2,
 }
 
-const styles = stylex.create({ phone: { width: "min(100%, 360px)", padding: 8, borderRadius: radius.xl, backgroundColor: color.raised } })
+const styles = stylex.create({ phone: { width: "min(100%, 360px)", padding: 8, borderRadius: corner.modal, backgroundColor: color.raised } })
 
 export const PhoneHome = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.phone)).children(

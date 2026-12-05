@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Item, Outcome, type Property, Value } from "../../../src/kit/Property.ts"
 import { Timeline } from "../../../src/kit/Timeline.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, radius } from "../../../src/tokens.stylex.ts"
+import { color, corner } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { people, statusOptions } from "./Board.ts"
@@ -95,7 +95,7 @@ const styles = stylex.create({
 	frame: {
 		height: 404,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

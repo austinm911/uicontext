@@ -5,13 +5,14 @@
      @import "tailwindcss";
      @import "./ui/uicontext/tailwind-theme.css";
 
-   `inline` makes each utility read the token itself (bg-surface is background-color:
-   var(--uic-surface-card)), so it follows the nearest theme, scheme and design language, nested ones
+   `inline` makes each utility read the token itself (bg-panel is background-color:
+   var(--uic-color-panel)), so it follows the nearest theme, scheme and design language, nested ones
    included, as the components do. */
 @theme inline {
 	/* Colors: bg-panel, text-muted, border-line */
 	--color-app: var(--uic-color-app);
 	--color-panel: var(--uic-color-panel);
+	--color-sidebar: var(--uic-color-sidebar);
 	--color-raised: var(--uic-color-raised);
 	--color-overlay: var(--uic-color-overlay);
 	--color-hover: var(--uic-color-hover);
@@ -33,22 +34,12 @@
 	--color-done: var(--uic-color-done);
 	--color-neutral: var(--uic-color-neutral);
 	--color-agent: var(--uic-color-agent);
-
-	/* Surfaces: bg-surface is the card; bg-surface-canvas, text-surface-ink */
-	--color-surface: var(--uic-surface-card);
-	--color-surface-canvas: var(--uic-surface-canvas);
-	--color-surface-sidebar: var(--uic-surface-sidebar);
-	--color-surface-card: var(--uic-surface-card);
-	--color-surface-elevated: var(--uic-surface-elevated);
-	--color-surface-subtle: var(--uic-surface-subtle);
-	--color-surface-hairline: var(--uic-surface-hairline);
-	--color-surface-ink: var(--uic-surface-ink);
-	--color-surface-ink-muted: var(--uic-surface-ink-muted);
-	--color-surface-accent: var(--uic-surface-accent);
-	--color-surface-accent-ink: var(--uic-surface-accent-ink);
-	--color-surface-focus: var(--uic-surface-focus);
+	--color-brand: var(--uic-color-brand);
+	--color-brand-fg: var(--uic-color-brand-fg);
 
 	/* Signals, status, priority and choice colors: bg-signal-success, text-status-done */
+	--color-signal-accent: var(--uic-signal-accent);
+	--color-signal-on-accent: var(--uic-signal-on-accent);
 	--color-signal-success: var(--uic-signal-success);
 	--color-signal-warning: var(--uic-signal-warning);
 	--color-signal-danger: var(--uic-signal-danger);
@@ -165,20 +156,18 @@
 	--container-prose: var(--uic-density-prose);
 	--spacing-icon: var(--uic-icon-size);
 
-	/* Motion: duration-base, duration-menu, ease-out, ease-tempo */
+	/* Motion: duration-fast, duration-menu, ease-out */
 	--transition-duration-fast: var(--uic-motion-fast);
 	--transition-duration-base: var(--uic-motion-base);
 	--transition-duration-slow: var(--uic-motion-slow);
 	--transition-duration-enter: var(--uic-motion-enter);
 	--transition-duration-exit: var(--uic-motion-exit);
+	--transition-duration-menu: var(--uic-motion-menu);
+	--transition-duration-modal: var(--uic-motion-modal);
+	--transition-duration-drawer: var(--uic-motion-drawer);
 	--transition-duration-move: var(--uic-motion-move);
-	--transition-duration-hover: var(--uic-tempo-hover);
-	--transition-duration-menu: var(--uic-tempo-menu);
-	--transition-duration-modal: var(--uic-tempo-modal);
-	--transition-duration-drawer: var(--uic-tempo-drawer);
 	--ease-standard: var(--uic-motion-ease);
 	--ease-out: var(--uic-motion-ease-out);
 	--ease-in-out: var(--uic-motion-ease-in-out);
 	--ease-drawer: var(--uic-motion-ease-drawer);
-	--ease-tempo: var(--uic-tempo-curve);
 }

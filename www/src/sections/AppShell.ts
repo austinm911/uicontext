@@ -7,7 +7,7 @@ import { Nav, type NavItem, type NavSection } from "../../../src/kit/Nav.ts"
 import { AccountMenu } from "../../../src/kit/AccountMenu.ts"
 import { AppShell } from "../../../src/kit/AppShell.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, motion, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, motion, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 // K-SHELL and K-NAV together: a workspace frame with sections, a team tree, lazily loaded pages,
@@ -33,7 +33,7 @@ const styles = stylex.create({
 	box: {
 		height: 520,
 		overflow: "hidden",
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,

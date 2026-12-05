@@ -6,7 +6,7 @@ import { Button } from "../../../../src/Button.ts"
 import { Empty, ErrorBanner, Skeleton } from "../../../../src/kit/States.ts"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" },
@@ -14,7 +14,7 @@ const styles = stylex.create({
 	panel: {
 		minBlockSize: 200,
 		padding: space.lg,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.panel,
 		boxShadow: `inset 0 0 0 1px ${color.line}`,
 	},

@@ -9,6 +9,7 @@ type CatalogEntry = readonly [title: string, description: string, ...sources: st
  * sends readers to the new one.
  */
 export const renamed: Readonly<Record<string, string>> = {
+	"compact-page-header": "page-header",
 	"tool-palette": "toolbar",
 	canvas: "flow-diagram",
 	mapper: "step-panel",
@@ -306,18 +307,5 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"image-crop": ["Image Crop", "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.", "src/upload/ImageCrop.ts", "src/upload/crop.ts"],
 		"avatar-upload": ["Avatar Upload", "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.", "src/upload/AvatarUpload.ts"],
 		"file-field": ["File Field", "A file input that fits a form: one file held in the field, or several listed under it.", "src/upload/FileField.ts"],
-	},
-	"Dashboard Kit": {
-		"compact-dashboard": [
-			"Compact Dashboard",
-			"Dense controls, lists and styles for admin screens.",
-			"src/compact-dashboard/collection.ts",
-			"src/compact-dashboard/shell-styles.ts",
-		],
-		"compact-page-header": [
-			"Compact Page Header",
-			"A dense page heading with a breadcrumb, a description and actions.",
-			"src/compact-dashboard/page-header.ts",
-		],
 	},
 }

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Kbd } from "../../../src/Kbd.ts"
 import { sx } from "../../../src/Sx.ts"
-import { color, font, radius, space } from "../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
 const styles = stylex.create({
@@ -18,7 +18,7 @@ const styles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 	},
 	term: { paddingBlock: space.sm, fontSize: font.base, color: color.fg },
 	keys: { margin: 0, display: "flex", justifyContent: "flex-end", gap: space.xs, alignItems: "center" },

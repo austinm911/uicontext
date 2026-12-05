@@ -12,12 +12,11 @@ import { Crumbs, EmptyState, Page } from "../../src/Layout.ts"
 import { PageHeader } from "../../src/PageHeader.ts"
 import { Picker } from "../../src/Picker.ts"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
-import { PageHeader as CompactPageHeader } from "../../src/compact-dashboard/page-header.ts"
 import { NoticeView, StatusBadge } from "../../src/kit/Status.ts"
 import * as stylex from "@stylexjs/stylex"
 import { button as buttonStyles, Field as ControlField, field as fieldStyles } from "../../src/Controls.ts"
 import { sx } from "../../src/Sx.ts"
-import { choice, color, font, priority, radius, shadow, space, status } from "../../src/tokens.stylex.ts"
+import { choice, color, corner, elevation, font, priority, space, status } from "../../src/tokens.stylex.ts"
 
 // The Themes preview: the theme's tokens as swatches and a type ramp, so the theme dots above it
 // show what changes.
@@ -28,7 +27,7 @@ const tokenStyles = stylex.create({
 		width: "min(100%, 34rem)",
 		padding: space.xl,
 		boxSizing: "border-box",
-		borderRadius: radius.xl,
+		borderRadius: corner.modal,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
@@ -43,7 +42,7 @@ const tokenStyles = stylex.create({
 	chip: {
 		width: "100%",
 		height: 32,
-		borderRadius: radius.md,
+		borderRadius: corner.control,
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.lineStrong,
@@ -77,10 +76,10 @@ const tokenStyles = stylex.create({
 		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: color.line,
-		borderRadius: radius.lg,
+		borderRadius: corner.card,
 		backgroundColor: color.overlay,
 		color: color.fg,
-		boxShadow: shadow.lg,
+		boxShadow: elevation.menu,
 		textAlign: "start",
 		pointerEvents: "none",
 		userSelect: "none",
@@ -110,7 +109,7 @@ const tokenStyles = stylex.create({
 		fontSize: font.sm,
 		color: color.faint,
 	},
-	option: { display: "flex", alignItems: "center", gap: space.md, height: 32, paddingInline: space.md, borderRadius: radius.md, fontSize: font.sm },
+	option: { display: "flex", alignItems: "center", gap: space.md, height: 32, paddingInline: space.md, borderRadius: corner.control, fontSize: font.sm },
 	optionActive: { backgroundColor: color.selected },
 	optionLabel: { flexGrow: 1 },
 	check: { color: color.muted },
@@ -234,19 +233,6 @@ export const ControlPreview = Html.component({
 						headingLevel: 2,
 						description: "Plan and share work across your team.",
 						actions: Button(h, { tone: "primary" }).children("New project"),
-					}),
-				)
-			case "compact-page-header":
-				return h.div.attr("class", "preview-wide").children(
-					CompactPageHeader(h, {
-						title: "Environments",
-						description: "Manage where your workflows run.",
-						breadcrumb: [h.span.children("Settings / Deployments")],
-						accessory: [StatusBadge(h, { tone: "success", label: "3 live" })],
-						actions: [
-							Button(h).children("Import"),
-							Button(h, { tone: "primary" }).children("New environment"),
-						],
 					}),
 				)
 			case "form-controls":
