@@ -79,9 +79,11 @@ const styles = stylex.create({
 			backgroundColor: color.focusRing,
 			animationName: breathe,
 			animationDuration: "1.6s",
-			animationIterationCount: { default: "infinite", "@media (prefers-reduced-motion: reduce)": 0 },
+			animationIterationCount: "var(--pulse-count)",
 			animationTimingFunction: motion.ease,
 		},
+		// set on the mark: a pseudo-element's style can't hold conditions
+		"--pulse-count": { default: "infinite", "@media (prefers-reduced-motion: reduce)": "0" },
 	},
 	mark: { inlineSize: 10, blockSize: 10 },
 	body: { display: "grid", gap: space.xxs, minInlineSize: 0, paddingBlockStart: 1 },

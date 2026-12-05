@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Autocomplete as KitAutocomplete } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { formatCount } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -209,7 +210,7 @@ export const Autocomplete = Html.component({
 								}),
 							),
 							auto.status(h.div).attrs(sx(styles.hidden)).children(
-								props.loading === true ? "Looking for suggestions" : shown.length === 0 ? "" : `${shown.length} ${shown.length === 1 ? "suggestion" : "suggestions"}`,
+								props.loading === true ? "Looking for suggestions" : shown.length === 0 ? "" : formatCount(shown.length, "suggestion"),
 							),
 						),
 					),

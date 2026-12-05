@@ -62,10 +62,14 @@ const styles = stylex.create({
 			blockSize: 2,
 			borderRadius: corner.pill,
 			backgroundColor: color.focusRing,
-			opacity: { default: 0, ":is([data-drop-position])": 1 },
-			insetBlockStart: { default: null, ":is([data-drop-position=before])": -5, ":is([data-drop-position=after])": "auto" },
-			insetBlockEnd: { default: null, ":is([data-drop-position=after])": -5 },
+			opacity: "var(--drop-shown)",
+			insetBlockStart: "var(--drop-start)",
+			insetBlockEnd: "var(--drop-end)",
 		},
+		// the drop line's place, set on the row: a pseudo-element's style can't hold conditions
+		"--drop-shown": { default: "0", ":is([data-drop-position])": "1" },
+		"--drop-start": { default: "auto", ":is([data-drop-position=before])": "-5px" },
+		"--drop-end": { default: "auto", ":is([data-drop-position=after])": "-5px" },
 	},
 	plain: { gridTemplateColumns: "auto minmax(0, 1fr) auto" },
 	handle: {
