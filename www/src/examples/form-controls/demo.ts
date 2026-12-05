@@ -46,4 +46,4 @@ export const NewProjectForm = Html.component({
 	},
 })
 
-export const example = { title: "A new project form" }
+export const example = { title: "A new project form", uses: "button-family" }

@@ -12,7 +12,8 @@ import { FormAlert } from "./AuthFrame.ts"
 // Notification preferences as a matrix: what happens down the side, where it reaches you across the
 // top (in the app, by email, on your phone). Each box applies at once. A column's head box turns the
 // whole channel on or off, and shows mixed when only some are on. A box the app requires (billing
-// emails to owners) shows its value, stays put, and says why. Below, how often email arrives.
+// emails to owners) shows its value, stays put, and says why. Below, how often email arrives. On a
+// phone each row stacks: what it is, then its channels side by side, each named beside its box.
 
 export const NotificationChannel = Schema.Struct({ id: Schema.String, label: Schema.String })
 export const NotificationEvent = Schema.Struct({
@@ -51,18 +52,38 @@ export const NotificationSettingsEvents = UiSchema.TaggedEnum({
 const cellKey = (event: string, channel: string) => `${event}:${channel}`
 const lockedOf = (event: typeof NotificationEvent.Type, channel: string) => event.locked?.channels.includes(channel) === true
 
+// below 560px of the section's width the table's parts lay out as rows of boxes instead of a grid
+const wide = "@container (min-width: 560px)"
+
 const styles = stylex.create({
-	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm },
+	table: { display: { default: "block", [wide]: "table" }, inlineSize: "100%", borderCollapse: "collapse", fontSize: font.sm },
+	part: { display: { default: "block", [wide]: "table-row-group" } },
+	headPart: { display: { default: "block", [wide]: "table-header-group" } },
+	row: {
+		display: { default: "flex", [wide]: "table-row" },
+		flexWrap: "wrap",
+		columnGap: space.lg,
+		paddingBlockEnd: { default: space.md, [wide]: 0 },
+	},
 	head: {
+		flexGrow: 1,
+		flexBasis: 0,
 		paddingBlock: space.md,
-		paddingInline: { default: space.xs, "@container (min-width: 560px)": space.md },
-		textAlign: "center",
+		paddingInline: { default: 0, [wide]: space.md },
+		textAlign: { default: "start", [wide]: "center" },
 		fontWeight: 500,
 		color: color.muted,
-		width: { default: 56, "@container (min-width: 560px)": 96 },
+		width: { default: "auto", [wide]: 96 },
 		verticalAlign: "bottom",
 	},
-	headInner: { display: "grid", justifyItems: "center", gap: space.sm },
+	headInner: {
+		display: { default: "flex", [wide]: "grid" },
+		flexDirection: "row-reverse",
+		justifyContent: "flex-end",
+		alignItems: "center",
+		justifyItems: "center",
+		gap: space.sm,
+	},
 	group: {
 		paddingTop: space.xl,
 		paddingBottom: space.sm,
@@ -73,11 +94,34 @@ const styles = stylex.create({
 		textTransform: "uppercase",
 		color: color.muted,
 	},
-	rowHead: { textAlign: "start", fontWeight: 400, paddingBlock: space.md, paddingInlineEnd: space.md, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
+	full: { flexBasis: "100%" },
+	groupRow: { display: { default: "block", [wide]: "table-row" } },
+	groupCell: { display: { default: "block", [wide]: "table-cell" } },
+	rowHead: {
+		flexBasis: "100%",
+		textAlign: "start",
+		fontWeight: 400,
+		paddingBlock: space.md,
+		paddingInlineEnd: space.md,
+		borderTopWidth: stroke.hairline,
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+	},
 	label: { display: "block", fontWeight: 500, color: color.fg, fontSize: font.base },
 	description: { display: "block", color: color.muted, marginTop: 2, lineHeight: 1.45 },
 	reason: { display: "block", color: color.muted, marginTop: space.xs, fontStyle: "italic" },
-	cell: { textAlign: "center", borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line, verticalAlign: "middle" },
+	cell: {
+		flexGrow: 1,
+		flexBasis: 0,
+		textAlign: { default: "start", [wide]: "center" },
+		borderTopWidth: { default: 0, [wide]: stroke.hairline },
+		borderTopStyle: "solid",
+		borderTopColor: color.line,
+		verticalAlign: "middle",
+	},
+	// on a phone each box is named beside it, and the name is part of what a finger can press
+	cellLabel: { display: "inline-flex", alignItems: "center", gap: space.sm, minBlockSize: { default: 32, [wide]: 0 }, color: color.muted, cursor: "pointer" },
+	cellName: { display: { default: "inline", [wide]: "none" } },
 	digest: { paddingBlock: space.xl, maxWidth: 360 },
 	// the box is 16px; a finger gets the cell around it
 	hit: { position: "relative", "::after": { content: '""', position: "absolute", inset: -12 } },
@@ -113,9 +157,9 @@ export const NotificationSettings = Html.component({
 					title: "What you hear about",
 					card: "plain",
 					children: [h.table.attrs(sx(styles.table)).children(
-						h.thead.children(
-							h.tr.children(
-								h.th.attrs({ scope: "col", ...sx(styles.group) }).children("Activity"),
+						h.thead.attrs(sx(styles.headPart)).children(
+							h.tr.attrs(sx(styles.row)).children(
+								h.th.attrs({ scope: "col", ...sx(styles.group, styles.full) }).children("Activity"),
 								props.channels.map((channel) => {
 									const changeable = events.filter((e) => !lockedOf(e, channel.id))
 									const count = changeable.filter((e) => on.has(cellKey(e.id, channel.id))).length
@@ -137,10 +181,10 @@ export const NotificationSettings = Html.component({
 							),
 						),
 						props.groups.map((group) =>
-							h.tbody.key(group.title).children(
-								h.tr.children(h.th.attrs({ scope: "colgroup", colspan: String(props.channels.length + 1), ...sx(styles.group) }).children(group.title)),
+							h.tbody.key(group.title).attrs(sx(styles.part)).children(
+								h.tr.attrs(sx(styles.groupRow)).children(h.th.attrs({ scope: "colgroup", colspan: String(props.channels.length + 1), ...sx(styles.group, styles.groupCell) }).children(group.title)),
 								group.events.map((event) =>
-									h.tr.key(event.id).children(
+									h.tr.key(event.id).attrs(sx(styles.row)).children(
 										h.th.attrs({ scope: "row", ...sx(styles.rowHead) }).children(
 											h.span.attrs({ id: `notify-${event.id}`, ...sx(styles.label) }).children(event.label),
 											event.description !== undefined && h.span.attrs(sx(styles.description)).children(event.description),
@@ -149,14 +193,17 @@ export const NotificationSettings = Html.component({
 										props.channels.map((channel) => {
 											const key = cellKey(event.id, channel.id)
 											return h.td.key(channel.id).attrs(sx(styles.cell)).children(
-												Checkbox(h, {
-													key,
-													checked: on.has(key),
-													readOnly: lockedOf(event, channel.id),
-													ariaLabel: `${event.label}: ${channel.label}`,
-													style: styles.hit,
-													onToggle: (checked) => NotificationSettingsMessage.ToggledCell({ event: event.id, channel: channel.id, on: checked }),
-												}),
+												h.label.attrs(sx(styles.cellLabel)).children(
+													Checkbox(h, {
+														key,
+														checked: on.has(key),
+														readOnly: lockedOf(event, channel.id),
+														ariaLabel: `${event.label}: ${channel.label}`,
+														style: styles.hit,
+														onToggle: (checked) => NotificationSettingsMessage.ToggledCell({ event: event.id, channel: channel.id, on: checked }),
+													}),
+													h.span.attrs({ "aria-hidden": "true", ...sx(styles.cellName) }).children(channel.label),
+												),
 											)
 										}),
 									),

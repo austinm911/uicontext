@@ -109,7 +109,8 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 						return members.length > 0 && AgentGroup(h, {
 							key: cadence, label: cadence,
 							children: members.map((b) => AgentRow(h, {
-								key: b.id, href: botHref(b.id), name: b.name, persona: b.persona, role: b.role,
+								// no role chip: in a sidebar row it only fits cut off; the bot's page shows it under the name
+								key: b.id, href: botHref(b.id), name: b.name, persona: b.persona,
 								state: b.paused ? "idle" : b.state, ...(b.activity === undefined ? {} : { activity: b.activity }),
 								stamp: stamp(b.at), preview: b.status, lines: 1, unread: b.unread, current: b.id === options.bot, starred: b.primary,
 							})),

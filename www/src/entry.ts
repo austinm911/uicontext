@@ -7,6 +7,7 @@ import { allow, tasks } from "./agent.config.ts"
 import { pathForGalleryHash } from "./components.ts"
 import { Site, SiteRoute, preloadRoute } from "./Site.ts"
 import "./base.css"
+import "./quality.css"
 
 if (import.meta.env.DEV) await import("@w3c/webmcp-polyfill/auto")
 

@@ -50,4 +50,5 @@ export const example = {
 	description: "A row action on each live session. Ending one marks its entry ended.",
 	order: 2,
 	stage: "fill",
+	uses: "members",
 }

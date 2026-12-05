@@ -240,4 +240,5 @@ export const example = {
 	title: "Create a workspace",
 	description: "Type a name: the URL follows it and the server checks it's free. Try “Acme”, then submit empty, or pick Asia Pacific to see the server refuse.",
 	order: 1,
+	uses: "radio-group",
 }

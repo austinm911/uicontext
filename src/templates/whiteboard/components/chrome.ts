@@ -12,7 +12,8 @@ export const chrome = stylex.create({
 		padding: space.xxs,
 		borderRadius: corner.card,
 		backgroundColor: color.overlay,
-		boxShadow: elevation.raised,
+		// the islands sit lower than menus and dialogs: the chrome stays quiet around the board
+		boxShadow: elevation.card,
 		pointerEvents: "auto",
 	},
 	icon: {

@@ -96,4 +96,5 @@ export const example = {
 	description: "The arrows in the header, or `j` and `k`, open the previous and next record. Activity sits under the body.",
 	order: 2,
 	stage: "fill",
+	uses: "activity domain",
 }

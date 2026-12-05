@@ -124,7 +124,7 @@ const styles = stylex.create({
 	},
 	zoom: {
 		position: "absolute", inset: 0, transformOrigin: "var(--zoom-x, 50%) var(--zoom-y, 50%)",
-		transform: { default: "none", "@media (hover: hover) and (pointer: fine)": { default: "none", [stylex.when.ancestor(":hover", galleryMarker)]: "scale(2)" } },
+		transform: { default: "none", "@media (hover: hover) and (pointer: fine)": { default: "none", [stylex.when.ancestor(":hover", galleryMarker)]: "scale(var(--zoom-scale, 1))" } },
 		transitionProperty: "transform", transitionDuration: motion.slow, transitionTimingFunction: motion.easeOut,
 	},
 	zoomHint: {

@@ -1,18 +1,14 @@
-import { Command, UiSchema } from "effect/ui"
+import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { EmptyState, type EmptyStateProps } from "../../../../src/blocks/saas/EmptyState.ts"
 import { Icon } from "../../../../src/blocks/saas/Icons.ts"
 import { type Notice, NotificationCenter } from "../../../../src/blocks/saas/NotificationCenter.ts"
-import { NoAccess, StatusPage, type StatusKind } from "../../../../src/blocks/saas/StatusPages.ts"
-import { accepted, Outcome, pending } from "../../../../src/domain/Outcome.ts"
 import { Mark } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, radius, space } from "../../../../src/tokens.stylex.ts"
-import { previewState, Settle, worstCase } from "./sample.ts"
-
-const settle = <A>(request: string, map: (request: string) => A, ms = 900) => Settle.make({ request, ms }).pipe(Command.map(map))
+import { previewState, worstCase } from "./sample.ts"
 
 // ---------------------------------------------------------------------------
 // Notification center, in a stand-in app header
@@ -72,63 +68,6 @@ export const NotificationCenterPreview = Html.component({
 			h.div.attrs({ "aria-hidden": "true", ...sx(app.page) }).children(h.div.attrs(sx(app.line)), h.div.attrs(sx(app.line, app.short)), h.div.attrs(sx(app.line))),
 		)
 	},
-})
-
-// ---------------------------------------------------------------------------
-// Status pages
-
-const StatusMessage = UiSchema.TaggedEnum({ RequestedRetry: {}, CompletedSettle: { request: Schema.String } })
-
-const statusPreview = (name: string, kind: StatusKind) =>
-	Html.component({ name, model: Schema.Struct({ retrying: Schema.Boolean }), message: StatusMessage }).make({
-		init: () => ({ retrying: false }),
-		update: {
-			RequestedRetry: ($) => $.evolve({ retrying: true }).run(settle("retry", (request) => StatusMessage.CompletedSettle({ request }), 1200)),
-			CompletedSettle: ($) => $.evolve({ retrying: false }),
-		},
-		view: (h, { retrying }) =>
-			StatusPage(h, {
-				props: {
-					kind,
-					homeHref: "#home",
-					reference: "req_7f3c9a1e·2026-12-01T15:30Z",
-					until: "2:00 PM UTC, in about 25 minutes",
-					reason: "We’re moving to faster databases.",
-					statusHref: "#status",
-					supportHref: "#support",
-					retrying,
-				},
-				onEmit: { RequestedRetry: () => StatusMessage.RequestedRetry(), RequestedSearch: () => undefined },
-			}),
-	})
-
-export const NotFoundPreview = statusPreview("NotFoundPreview", "not-found")
-export const ServerErrorPreview = statusPreview("ServerErrorPreview", "server-error")
-export const MaintenancePreview = statusPreview("MaintenancePreview", "maintenance")
-export const OfflinePreview = statusPreview("OfflinePreview", "offline")
-
-const AccessMessage = UiSchema.TaggedEnum({ RequestedAccess: {}, CompletedSettle: { request: Schema.String } })
-
-export const NoAccessPreview = Html.component({ name: "NoAccessPreview", model: Schema.Struct({ outcome: Schema.NullOr(Outcome) }), message: AccessMessage }).make({
-	init: () => ({ outcome: null }),
-	update: {
-		RequestedAccess: ($) => $.evolve({ outcome: pending("access") }).run(settle("access", (request) => AccessMessage.CompletedSettle({ request }))),
-		CompletedSettle: ($, { request }) => $.evolve({ outcome: accepted(request) }),
-	},
-	view: (h, { outcome }) =>
-		NoAccess(h, {
-			props: {
-				resource: worstCase ? "Consolidated Logistics Holdings — North American Freight Operations quarterly plan" : "Q4 roadmap",
-				workspace: "Larkspur Studio",
-				signedInAs: worstCase ? "maximiliana.oyelaran-featherstonehaugh@consolidated-logistics-holdings.example" : "ada@larkspur.studio",
-				owner: "Marcus Chen",
-				requested: previewState("") === "requested" ? "You asked 2 days ago" : null,
-				homeHref: "#home",
-				switchAccountHref: "#switch",
-				outcome,
-			},
-			onEmit: { RequestedAccess: () => AccessMessage.RequestedAccess() },
-		}),
 })
 
 // ---------------------------------------------------------------------------

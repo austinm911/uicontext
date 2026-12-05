@@ -108,4 +108,5 @@ export const MembersDemo = Html.component({
 export const example = {
 	title: "Members",
 	description: "Search 240 people, change roles, remove someone, and invite, resend or revoke.",
+	uses: "audit",
 }

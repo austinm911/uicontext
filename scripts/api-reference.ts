@@ -11,6 +11,7 @@ import { traverseFast } from "@babel/types"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, posix } from "node:path"
 import { catalog } from "./catalog.ts"
+import { installed, type RegistryItem } from "./registry-items.ts"
 
 export interface ApiRow {
 	readonly name: string
@@ -36,14 +37,6 @@ export interface ApiItem {
 	readonly entries: ReadonlyArray<ApiEntry>
 	readonly files: ReadonlyArray<string>
 	readonly dependencies: ReadonlyArray<string>
-}
-
-type Registry = {
-	readonly items: ReadonlyArray<{
-		readonly name: string
-		readonly dependencies?: ReadonlyArray<string>
-		readonly files: ReadonlyArray<{ readonly path: string; readonly target: string }>
-	}>
 }
 
 const output = "www/src/generated/api.ts"
@@ -493,16 +486,17 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 }
 
 export const buildApi = (): Readonly<Record<string, ApiItem>> => {
-	const registry = JSON.parse(readFileSync("registry.json", "utf8")) as Registry
+	const registry = JSON.parse(readFileSync("registry.json", "utf8")) as { readonly items: ReadonlyArray<RegistryItem> }
 	const result: Record<string, ApiItem> = {}
 	for (const group of Object.values(catalog)) {
 		for (const [slug, [, , ...sources]] of Object.entries(group)) {
-			const item = registry.items.find((i) => i.name === slug)
+			// the Manual tab lists what an install brings: the item and the items it depends on
+			const brought = installed(registry.items, slug)
 			result[slug] = {
 				// configuration and stylesheets have no API to list
 				entries: sources.filter((source) => /\.[cm]?ts$/u.test(source)).flatMap(entriesOf),
-				files: (item?.files ?? []).map((f) => f.target.replace(/^~\//u, "")).filter((f) => !f.endsWith("/LICENSE")),
-				dependencies: (item?.dependencies ?? []).map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),
+				files: [...new Set(brought.flatMap((item) => item.files).map((f) => f.target.replace(/^~\//u, "")))].filter((f) => !f.endsWith("/LICENSE")).sort(),
+				dependencies: [...new Set(brought.flatMap((item) => item.dependencies ?? []))].sort().map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),
 			}
 		}
 	}
