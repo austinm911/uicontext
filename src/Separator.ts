@@ -60,7 +60,7 @@ export const Separator = <M>(h: Html.H<M>, options: SeparatorOptions = {}) => {
 	const element = KitSeparator(h, { props: { orientation } }).attrs(options.decorative === true ? { role: "none" } : {})
 	if (options.label !== undefined && !vertical)
 		return element
-			.attrs(sx(styles.labelled, options.align === "start" && styles.start, options.tone === "accent" && styles.accent, options.spaced === true && styles.spaced, options.style))
+			.attrs(sx(styles.labelled, options.align === "start" && styles.start, options.tone === "accent" && styles.accent, options.spaced && styles.spaced, options.style))
 			.children(h.span.attrs(sx(styles.words)).children(options.label))
 	return element.attrs(
 		sx(styles.line, vertical ? styles.vertical : styles.horizontal, options.spaced === true && (vertical ? styles.spacedVertical : styles.spaced), options.style),

@@ -2455,7 +2455,7 @@ export const Table = Html.component({
 				.attrs({
 					role: "columnheader",
 					"aria-label": "Row",
-					...sx(styles.th, styles.lead, props.openable === true && styles.leadOpenable, styles.frozenLead, styles.thFrozen),
+					...sx(styles.th, styles.lead, props.openable && styles.leadOpenable, styles.frozenLead, styles.thFrozen),
 				})
 				.children(
 					selectable &&
@@ -2491,7 +2491,7 @@ export const Table = Html.component({
 						...sx(
 							styles.th,
 							i === 0 && styles.frozenTitle,
-							i === 0 && props.openable === true && styles.frozenTitleOpenable,
+							i === 0 && props.openable && styles.frozenTitleOpenable,
 							i === 0 && styles.thFrozen,
 							i > 0 && column.left !== undefined && styles.frozenField,
 							i > 0 && column.left !== undefined && styles.stickAt(column.left),
@@ -2789,7 +2789,7 @@ export const Table = Html.component({
 						isFocus && lockNote !== undefined && styles.anchor(lockAnchor),
 						styles.td,
 						isTitle && styles.frozenTitle,
-						isTitle && props.openable === true && styles.frozenTitleOpenable,
+						isTitle && props.openable && styles.frozenTitleOpenable,
 						!isTitle && column.left !== undefined && styles.frozenField,
 						!isTitle && column.left !== undefined && styles.stickAt(column.left),
 						!isTitle && index === layout.frozen && styles.frozenEdge,
@@ -2918,7 +2918,7 @@ export const Table = Html.component({
 										styles.td,
 										styles.tdEditing,
 										column.key === TITLE && styles.frozenTitle,
-										column.key === TITLE && props.openable === true && styles.frozenTitleOpenable,
+										column.key === TITLE && props.openable && styles.frozenTitleOpenable,
 										column.key !== TITLE && column.left !== undefined && styles.frozenField,
 										column.key !== TITLE && column.left !== undefined && styles.stickAt(column.left),
 									),
@@ -2957,7 +2957,7 @@ export const Table = Html.component({
 							.children(
 								h.td
 									.key(":lead")
-									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, props.openable === true && styles.leadOpenable, styles.frozenLead, props.rowHeight === undefined ? styles.tdCoarse : styles.tdTouch) })
+									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, props.openable && styles.leadOpenable, styles.frozenLead, props.rowHeight === undefined ? styles.tdCoarse : styles.tdTouch) })
 									// the row number puts focus on the row's first cell; its checkbox selects
 									.on("click", TableMessage.ClickedRowNumber({ item: item.id }))
 									.children(
@@ -3132,7 +3132,7 @@ export const Table = Html.component({
 																			.attrs({ "aria-label": mi.label, ...sx(styles.menuItem) })
 																			.children(
 																				...body,
-																				mi.checked === true && h.span.attrs(sx(styles.menuCheck)).children("✓"),
+																				mi.checked && h.span.attrs(sx(styles.menuCheck)).children("✓"),
 																			)
 															}),
 															menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),

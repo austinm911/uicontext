@@ -279,7 +279,7 @@ export const TreeView = Html.component({
 						"aria-disabled": node.disabled === true ? "true" : undefined,
 						"aria-busy": row.loading ? "true" : undefined,
 						tabindex: node.id === stop ? "0" : "-1",
-						...sx(styles.row, node.disabled === true && styles.disabled, indent(row.level)),
+						...sx(styles.row, node.disabled && styles.disabled, indent(row.level)),
 					})
 					.on("click", TreeViewMessage.ClickedRow({ id: node.id }))
 					.on("focus", TreeViewMessage.FocusedRow({ id: node.id }))

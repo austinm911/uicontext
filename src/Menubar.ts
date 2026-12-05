@@ -101,7 +101,7 @@ export const Menubar = <M>(h: Html.H<M>, options: MenubarOptions<M>) => {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { disabled: options.disabled === true },
 		view: (menubar) =>
-			menubar.root(h.div).attrs({ "aria-label": options.label, ...sx(styles.bar, options.framed === true && styles.framed, options.style) }).children(
+			menubar.root(h.div).attrs({ "aria-label": options.label, ...sx(styles.bar, options.framed && styles.framed, options.style) }).children(
 				options.menus.map((m) => {
 					const open = state.open === m.name
 					const pick = (value: string, checked: boolean | undefined) => {
@@ -122,7 +122,7 @@ export const Menubar = <M>(h: Html.H<M>, options: MenubarOptions<M>) => {
 						},
 						view: (menu) =>
 							h.div.attrs(sx(styles.item)).children(
-								menu.trigger({ element: h.button }).attrs(sx(styles.trigger, m.disabled === true && styles.disabled)).children(m.name),
+								menu.trigger({ element: h.button }).attrs(sx(styles.trigger, m.disabled && styles.disabled)).children(m.name),
 								menu.positioner(h.div).attrs(sx(menuPopupStyle.positioner)).children(
 									menu.popup(h.div).attrs(sx(motionStyles.popup, menuPopupStyle.popup)).children(
 										...(open || menu.mounted

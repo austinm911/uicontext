@@ -121,7 +121,7 @@ export const GroupHeader = <M>(h: Html.H<M>, options: GroupHeaderOptions<M>): Vi
 				.on("click", options.onToggle)
 				.children(Chevron(h), ...words),
 	)
-	return h.div.attrs(sx(styles.root, options.sticky === true && styles.sticky, options.style)).children(
+	return h.div.attrs(sx(styles.root, options.sticky && styles.sticky, options.style)).children(
 		heading,
 		options.end === undefined ? null : h.div.attrs(sx(styles.end)).children(options.end),
 	)

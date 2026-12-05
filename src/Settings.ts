@@ -67,7 +67,7 @@ export const SettingsBody = <M, C extends View.Children<M>>(
 		.attrs(sx(settingsStyles.body))
 		.children(
 			h.div
-				.attrs(sx(settingsStyles.column, options.wide === true && settingsStyles.wide))
+				.attrs(sx(settingsStyles.column, options.wide && settingsStyles.wide))
 				.children(
 					h.div
 						.attrs(sx(settingsStyles.intro))

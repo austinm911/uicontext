@@ -153,7 +153,7 @@ export const Checkbox = <M>(h: Html.H<M>, options: CheckboxOptions<M>) =>
 			return options.label === undefined
 				? box
 				: h.label
-						.attrs(sx(styles.row, checkbox.disabled && styles.rowDisabled, options.readOnly === true && styles.rowReadOnly, options.style))
+						.attrs(sx(styles.row, checkbox.disabled && styles.rowDisabled, options.readOnly && styles.rowReadOnly, options.style))
 						.children(box, h.span.children(options.label))
 		},
 	})

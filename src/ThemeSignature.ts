@@ -365,7 +365,7 @@ const Menu = (h: H, model: ThemeSignatureModel, options: { readonly items: Reado
 	const active = Math.min(model.active, items.length - 1)
 	const id = (index: number) => h.id("item", String(index))
 	return [
-		h.div.attrs(sx(styles.field, options.big === true && styles.big)).children(
+		h.div.attrs(sx(styles.field, options.big && styles.big)).children(
 			SpecIcon(h, "search"),
 			h.input
 				.attrs({
@@ -377,7 +377,7 @@ const Menu = (h: H, model: ThemeSignatureModel, options: { readonly items: Reado
 					"aria-activedescendant": items.length === 0 ? undefined : id(active),
 					placeholder: options.placeholder,
 					autocomplete: "off",
-					...sx(styles.input, typeStyle(options.big === true ? "section" : "control"), options.big === true && styles.big),
+					...sx(styles.input, typeStyle(options.big === true ? "section" : "control"), options.big && styles.big),
 				})
 				.value(model.query)
 				.on("input", ({ value }) => M.UpdatedQuery({ query: value }))

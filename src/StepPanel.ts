@@ -1624,7 +1624,7 @@ export const StepPanel = Html.component({
 				.children(
 					f.label,
 					f.required === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.required) }).children("*"),
-					f.required === true && h.span.attrs(sx(styles.sr)).children(" (required)"),
+					f.required && h.span.attrs(sx(styles.sr)).children(" (required)"),
 				)
 			const errorView =
 				(f.error !== undefined || isBroken) &&

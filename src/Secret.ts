@@ -364,7 +364,7 @@ const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 									pattern: input.pattern,
 									value: input.value,
 									readonly: input.readonly === true ? "" : undefined,
-									...sx(field.input, styles.plain, input.readonly === true && styles.readonly),
+									...sx(field.input, styles.plain, input.readonly && styles.readonly),
 								})
 				return h.div
 					.key(input.name)

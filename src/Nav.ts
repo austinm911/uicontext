@@ -997,7 +997,7 @@ export const Nav = Html.component({
 							GlyphView(h, item.glyph).attr("aria-hidden", item.glyph._tag === "Text" ? "true" : undefined),
 						h.span.attrs(sx(styles.label)).children(item.label),
 						item.attention === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-						item.attention === true && h.span.attrs(sx(styles.sr)).children(", needs you"),
+						item.attention && h.span.attrs(sx(styles.sr)).children(", needs you"),
 						item.badge !== undefined && h.span.attrs(sx(styles.badge)).children(item.badge),
 						item.count !== undefined &&
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(formatNumber(item.count)),
@@ -1022,7 +1022,7 @@ export const Nav = Html.component({
 							styles.row,
 							levels[Math.min(row.level, levels.length) - 1],
 							current && styles.current,
-							item.muted === true && styles.muted,
+							item.muted && styles.muted,
 							actions.length > 0 && styles.withMore,
 							model.drop?.id === item.id && dropStyles[model.drop.place],
 							stylex.defaultMarker(),
@@ -1224,7 +1224,7 @@ export const Nav = Html.component({
 												"aria-describedby": action.disabled === undefined ? undefined : reasonId,
 												...sx(
 													styles.menuItem,
-													action.consequential === true && styles.menuItemDanger,
+													action.consequential && styles.menuItemDanger,
 													action.disabled !== undefined && styles.menuItemDisabled,
 													action.disabled !== undefined && styles.menuItemWithReason,
 												),

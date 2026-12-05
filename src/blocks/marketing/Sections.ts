@@ -323,7 +323,7 @@ export const Comparison = <M>(
 					h.thead.children(
 						h.tr.children(
 							h.td.attrs(sx(styles.th, styles.rowHead)),
-							options.columns.map((column) => h.th.key(column.id).attrs({ scope: "col", ...sx(styles.th, column.ours === true && styles.ours) }).children(column.label)),
+							options.columns.map((column) => h.th.key(column.id).attrs({ scope: "col", ...sx(styles.th, column.ours && styles.ours) }).children(column.label)),
 						),
 					),
 					options.groups.map((group) =>
@@ -333,7 +333,7 @@ export const Comparison = <M>(
 								h.tr.key(row.label).children(
 									h.th.attrs({ scope: "row", ...sx(styles.rowHead) }).children(row.label),
 									options.columns.map((column) =>
-										h.td.key(column.id).attrs(sx(styles.td, column.ours === true && styles.ours)).children(cell(row.values[column.id])),
+										h.td.key(column.id).attrs(sx(styles.td, column.ours && styles.ours)).children(cell(row.values[column.id])),
 									),
 								),
 							),

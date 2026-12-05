@@ -424,7 +424,7 @@ export const ChannelSidebar = Html.component({
 		const dropLine = (section: string, index: number) => model.drop?.section === section && model.drop.index === index
 		return h.div.attrs(sx(styles.root)).children(
 			props.unreadsFilter !== false && h.div.attrs(sx(styles.filter)).children(
-				h.button.attrs({ type: "button", "aria-pressed": `${props.unreadsOnly === true}`, ...sx(styles.unreads, props.unreadsOnly === true && styles.unreadsOn) })
+				h.button.attrs({ type: "button", "aria-pressed": `${props.unreadsOnly === true}`, ...sx(styles.unreads, props.unreadsOnly && styles.unreadsOn) })
 					.on("click", ChannelSidebarMessage.ClickedUnreadsOnly())
 					.children("Unreads"),
 			),

@@ -206,7 +206,7 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Children<
 	const key = options.key
 	const header = (dialog: AlertDialogParts) =>
 		h.header
-			.attrs(sx(styles.header, options.hideTitle === true && styles.hidden))
+			.attrs(sx(styles.header, options.hideTitle && styles.hidden))
 			.children(
 				dialog.title(h.h2).attrs(sx(styles.title)).children(options.title),
 				options.description !== undefined && dialog.description(h.p).attrs(sx(styles.description)).children(options.description),
@@ -221,12 +221,12 @@ export const Dialog = <M, C extends View.Input<M, any>, F extends View.Children<
 			// on a phone it's a bottom sheet: toasts rise above it
 			.attrs({
 				"data-toast-avoid": "",
-				...sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style),
+				...sx(styles.dialog, styles[options.size ?? "md"], options.instant && styles.instant, options.style),
 			})
 		return h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
 			options.trigger?.(dialog),
 			dialog.portal(h.div)?.children(
-				dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant === true && styles.instant)),
+				dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant && styles.instant)),
 				dialog
 					.viewport(h.div)
 					.attrs(sx(styles.viewport))

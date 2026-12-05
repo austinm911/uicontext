@@ -293,7 +293,7 @@ export const PhoneInput = Html.component({
 		const name = countryName(country.code, props.locale)
 		const example = formatPhone("1234567890123".slice(0, Math.max(...country.lengths)), country)
 		return h.div.attrs(sx(styles.root)).children(
-			h.div.attrs(sx(styles.picker, invalid && styles.pickerInvalid, props.disabled === true && styles.pickerDisabled)).children(
+			h.div.attrs(sx(styles.picker, invalid && styles.pickerInvalid, props.disabled && styles.pickerDisabled)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.flag) }).children(flagOf(country.code)),
 				h.span.attrs({ "aria-hidden": "true", dir: "ltr" }).children(`+${country.dial}`),
 				h.svg.attrs({ viewBox: "0 0 12 12", width: "12", height: "12", fill: "none", "aria-hidden": "true", ...sx(styles.caret) }).children(

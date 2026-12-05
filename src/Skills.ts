@@ -561,7 +561,7 @@ export const SkillLibrary = Html.component({
 			const meta = [s.origin, s.version, s.usage].filter((x) => x !== undefined).join(" · ")
 			const deletePending = busy("delete", s.id)
 			return h.li.key(s.id).attrs(sx(styles.item)).children(
-				h.article.attrs({ "aria-labelledby": titleId, ...sx(styles.skill, s.draft === true && styles.draft) }).children(
+				h.article.attrs({ "aria-labelledby": titleId, ...sx(styles.skill, s.draft && styles.draft) }).children(
 					h.div.attrs(sx(styles.top)).children(
 						h.div.attrs(sx(styles.titles)).children(
 							h.div

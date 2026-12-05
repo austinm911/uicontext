@@ -1107,7 +1107,7 @@ export const Diff = Html.component({
 							type: "button",
 							"aria-label": `${plural(count, "comment")} on line ${c.line}${c.resolved === true ? ", resolved" : ""}`,
 							"aria-expanded": opened === lineKey(c) ? "true" : "false",
-							...sx(styles.marker, opened === lineKey(c) && styles.markerOpen, c.resolved === true && styles.markerResolved),
+							...sx(styles.marker, opened === lineKey(c) && styles.markerOpen, c.resolved && styles.markerResolved),
 						})
 						.on("click", DiffMessage.ClickedComment({ comment: c.id }))
 						.children(CommentGlyph(h), String(count))
@@ -1313,7 +1313,7 @@ export const Diff = Html.component({
 							h.span.attrs({ role: "img", "aria-label": `${diffed.added} added`, ...sx(styles.plus) }).children(`+${diffed.added.toLocaleString("en-US")}`),
 							h.span.attrs({ role: "img", "aria-label": `${diffed.removed} removed`, ...sx(styles.minus) }).children(`−${diffed.removed.toLocaleString("en-US")}`),
 						),
-				p.stale === true && h.span.attrs(sx(styles.stale)).children("No longer current"),
+				p.stale && h.span.attrs(sx(styles.stale)).children("No longer current"),
 				open(p) &&
 					multi &&
 					!folded &&

@@ -1123,7 +1123,7 @@ export const FilterBar = Html.component({
 							.on("click", FilterBarMessage.ClickedView({ view: v.id }))
 							.children(
 								v.label,
-								v.shared === true && h.span.attrs(sx(styles.shared)).children("Shared"),
+								v.shared && h.span.attrs(sx(styles.shared)).children("Shared"),
 								v.id === props.view &&
 									unsaved &&
 									h.span.attrs({ role: "img", "aria-label": "unsaved changes", ...sx(styles.dirty) }),

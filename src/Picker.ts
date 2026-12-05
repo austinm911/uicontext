@@ -210,7 +210,7 @@ export const Picker = Html.component({
 							"aria-label": `${name}: ${current.label}`,
 							"aria-disabled": disabled === true ? "true" : undefined,
 							title: readOnly === true ? `${name} (read-only)` : name,
-							...sx(styles.trigger, compact === true && styles.compact, model.open && styles.open, disabled === true && styles.disabled),
+							...sx(styles.trigger, compact && styles.compact, model.open && styles.open, disabled && styles.disabled),
 						})
 						.children(
 							GlyphView(h, current.glyph),

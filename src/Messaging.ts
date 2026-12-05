@@ -111,7 +111,7 @@ export const Bubble = <M, C extends View.Children<M> = []>(h: Html.H<M>, options
 	const mine = options.mine === true
 	const tone = mine ? (options.tone ?? "ink") : "theirs"
 	const parts = options.text === undefined ? [] : splitMentions(options.text, options.mentions ?? [])
-	return h.div.attrs(sx(styles.bubble, styles[tone], options.wide === true && styles.wide, options.text !== undefined && styles.text, options.style)).children(
+	return h.div.attrs(sx(styles.bubble, styles[tone], options.wide && styles.wide, options.text !== undefined && styles.text, options.style)).children(
 		parts.map((part, index) => part.mention
 			? h.strong.key(`m${index}`).attrs(sx(styles.mention, tone === "ink" && styles.mentionInk)).children(part.text)
 			: part.text),

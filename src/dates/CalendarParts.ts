@@ -311,9 +311,9 @@ const pseudo = stylex.create({
 	},
 })
 /** The dimmed page behind the phone sheet. */
-export const sheetBackdrop = pseudo.backdrop as unknown as Style
+export const sheetBackdrop: Style = pseudo.backdrop
 /** Today's dot under a day's number. */
-export const todayMark = pseudo.today as unknown as Style
+export const todayMark: Style = pseudo.today
 
 /**
  * Where CSS anchor positioning is missing, places a picker's popover below the field with

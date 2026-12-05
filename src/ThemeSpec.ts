@@ -412,7 +412,7 @@ export const SpecIcon = <M>(h: Html.H<M>, name: SpecIcon, label?: string) =>
 // ---- sections ----------------------------------------------------------------------------------------
 
 const Section = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: { readonly n: number; readonly title: string; readonly wide?: boolean; readonly children: C }) =>
-	h.section.attrs({ "aria-labelledby": `spec-${options.n}`, ...sx(styles.card, options.wide === true && styles.wide) }).children(
+	h.section.attrs({ "aria-labelledby": `spec-${options.n}`, ...sx(styles.card, options.wide && styles.wide) }).children(
 		h.h3.attrs({ id: `spec-${options.n}`, ...sx(styles.cardHead, text.cardTitle) }).children(
 			h.span.attrs(sx(styles.number, text.meta)).children(String(options.n).padStart(2, "0")),
 			options.title,

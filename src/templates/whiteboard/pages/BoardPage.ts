@@ -1022,7 +1022,7 @@ export const BoardPageNoDeps = Html.component({
 						: h.ul.key("list").attrs({ "aria-label": "Threads", ...sx(styles.threadList) }).children((m.showResolved ? m.threads : openThreads).map((t) => {
 							const first = t.comments[0]
 							const replies = t.comments.length - 1
-							return h.li.key(t.id).children(h.button.attrs({ type: "button", ...sx(styles.threadRow, t.id === m.activeThread && styles.threadOn, t.resolved === true && styles.resolved) }).on("click", BoardPageMessage.ClickedThread({ id: t.id })).children(
+							return h.li.key(t.id).children(h.button.attrs({ type: "button", ...sx(styles.threadRow, t.id === m.activeThread && styles.threadOn, t.resolved && styles.resolved) }).on("click", BoardPageMessage.ClickedThread({ id: t.id })).children(
 								h.span.attrs(sx(styles.threadWho)).children(first?.actor.name ?? ""),
 								h.span.attrs(sx(styles.threadBody)).children(first?.body ?? ""),
 								h.span.attrs(sx(styles.threadMeta)).children(`${replies === 0 ? "No replies" : replies === 1 ? "1 reply" : `${replies} replies`}${t.resolved === true ? " · Resolved" : ""}`),

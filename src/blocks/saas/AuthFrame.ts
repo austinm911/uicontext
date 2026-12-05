@@ -262,7 +262,7 @@ export const AuthFrame = <M, C extends View.Children<M>>(h: Html.H<M>, options: 
 		h.div.attrs(sx(authStyles.layout, split && authStyles.split)).children(
 			h.div.attrs(sx(authStyles.column)).children(
 				BrandMark(h, options.brand),
-				h.div.attrs(sx(authStyles.card, authStyles.cardBare, options.wide === true && authStyles.wide)).children(options.children),
+				h.div.attrs(sx(authStyles.card, authStyles.cardBare, options.wide && authStyles.wide)).children(options.children),
 				options.footer,
 				options.legal !== undefined && LegalLine(h, options.legal),
 			),

@@ -79,7 +79,7 @@ export interface EmptyNoteOptions<M> {
 /** A one-line note that a section has nothing to show, with an optional action. */
 export const EmptyNote = <M>(h: Html.H<M>, options: EmptyNoteOptions<M>): View.Content<M> => {
 	const { action } = options
-	return h.p.attrs(sx(styles.root, options.framed === true && styles.framed, options.style)).children(
+	return h.p.attrs(sx(styles.root, options.framed && styles.framed, options.style)).children(
 		options.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(options.icon),
 		h.span.attrs({ dir: "auto" }).children(options.text),
 		action === undefined

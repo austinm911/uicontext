@@ -1620,9 +1620,9 @@ const ShapeView = (h: H, index: SceneIndex, shape: Shape, ox: number, oy: number
 		...(s.kind === "component" || s.kind === "instance" ? { "data-kind": s.kind } : {}),
 		...sx(
 			styles.shape, place, turn, look, type,
-			s.clip === true && styles.clip,
+			s.clip && styles.clip,
 			s.kind === "sticky" && styles.sticky,
-			s.componentSet === true && styles.componentSet,
+			s.componentSet && styles.componentSet,
 			s.kind === "image" && styles.image,
 			s.kind === "image" && s.src !== undefined && dyn.image(`url("${s.src.replaceAll("\"", "%22")}")`),
 		),
@@ -2030,7 +2030,7 @@ export const CanvasViewport = Html.component({
 						"aria-pressed": props.activePin === pin.id ? "true" : "false",
 						// the initials are drawn: the pin is named by its comment
 						"data-initials": initials,
-						...sx(styles.pin, styles.pinInitials, dyn.tint(deepen(pin.color ?? "#3d7eff")), props.activePin === pin.id && styles.pinActive, pin.resolved === true && styles.pinResolved, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)),
+						...sx(styles.pin, styles.pinInitials, dyn.tint(deepen(pin.color ?? "#3d7eff")), props.activePin === pin.id && styles.pinActive, pin.resolved && styles.pinResolved, dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y, 1)}px)`)),
 					}).on("click", CanvasViewportMessage.ClickedPin({ id: pin.id }))
 				}),
 				editingShape !== undefined && (() => {

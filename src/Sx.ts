@@ -1,7 +1,11 @@
 import * as stylex from "@stylexjs/stylex"
 import type { StyleXStyles, Theme, VarGroup } from "@stylexjs/stylex"
 
-export type Style = StyleXStyles | Theme<VarGroup<Record<never, never>>> | false | null | undefined
+/**
+ * What `sx` takes: styles, themes, pseudo-element and dynamic styles, `false`, `null` or `undefined`,
+ * and lists of them. `cond && styles.x` needs `cond` to be a boolean: `""` or `0` would leak through.
+ */
+export type Style = Parameters<typeof stylex.attrs>[number] | StyleXStyles | Theme<VarGroup<Record<never, never>>>
 
 export type SxAttrs = { readonly class: string | undefined; readonly style: string | undefined }
 

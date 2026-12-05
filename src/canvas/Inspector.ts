@@ -200,7 +200,7 @@ export const IconButton = <M>(h: Html.H<M>, options: { readonly label: string; r
 		"aria-label": options.label,
 		title: options.label,
 		...(options.pressed === undefined ? {} : { "aria-pressed": options.pressed ? "true" : "false" }),
-		...sx(styles.icon, options.pressed === true && styles.iconOn) }).disabled(options.disabled === true).on("click", options.onClick).children(InspectorIcon(h, options.icon))
+		...sx(styles.icon, options.pressed && styles.iconOn) }).disabled(options.disabled === true).on("click", options.onClick).children(InspectorIcon(h, options.icon))
 
 /** One group of the properties panel: a title, actions beside it, and its controls. */
 export const InspectorSection = <M, C extends View.Children<M>, A extends View.Children<M> = never>(h: Html.H<M>, options: {

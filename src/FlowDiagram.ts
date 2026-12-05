@@ -921,12 +921,12 @@ export const FlowDiagram = Html.component({
 						styles.card,
 						needsSetup(s) && (s.status === "error" ? styles.cardError : styles.cardAttention),
 						(s.status === "failed" || s.status === "refused") && styles.cardError,
-						s.disabled === true && styles.cardOff,
+						s.disabled && styles.cardOff,
 						p.selected === s.id && styles.cardSelected,
 					),
 				)
 				.children(
-					h.span.attrs(sx(s.disabled === true && styles.dim)).children(
+					h.span.attrs(sx(s.disabled && styles.dim)).children(
 						AgentAvatar(h, { id: s.app ?? s.kind, name: s.app ?? kindWords[s.kind], picture: s.picture }, "md"),
 					),
 					h.button
@@ -948,11 +948,11 @@ export const FlowDiagram = Html.component({
 						)
 						.children(
 							h.span
-								.attrs(sx(styles.kind, s.disabled === true && styles.dim))
+								.attrs(sx(styles.kind, s.disabled && styles.dim))
 								.children(kindLine),
 							// word breaks between the card's lines; the flex column drops them
 							" ",
-							h.span.attrs(sx(styles.title, s.disabled === true && styles.dim)).children(s.title),
+							h.span.attrs(sx(styles.title, s.disabled && styles.dim)).children(s.title),
 							" ",
 							(s.status !== undefined || s.badge !== undefined || s.disabled === true) &&
 								h.span

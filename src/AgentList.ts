@@ -178,11 +178,11 @@ export const PinnedAgents = <M>(h: Html.H<M>, options: { readonly label?: string
 	h.ul.attrs({ "aria-label": options.label ?? "Pinned", ...sx(styles.pinned) }).children(
 		options.agents.map((agent) =>
 			h.li.key(agent.id).children(
-				h.a.attrs({ href: agent.href, "aria-current": agent.current === true ? "page" : undefined, ...sx(styles.pin, agent.current === true && styles.pinCurrent) }).children(
+				h.a.attrs({ href: agent.href, "aria-current": agent.current === true ? "page" : undefined, ...sx(styles.pin, agent.current && styles.pinCurrent) }).children(
 					PersonaAvatar(h, { persona: agent.persona, size: "lg", state: agent.state ?? "idle" }),
 					h.span.attrs(sx(styles.pinName)).children(agent.name),
 					agent.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.pinDot) }),
-					agent.unread === true && h.span.attrs(sx(styles.hidden)).children("Unread"),
+					agent.unread && h.span.attrs(sx(styles.hidden)).children("Unread"),
 				),
 			)
 		),

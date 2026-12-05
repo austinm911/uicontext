@@ -134,7 +134,7 @@ export const SwatchPicker = <M>(h: Html.H<M>, options: SwatchPickerOptions<M>): 
 			)
 	}
 	return h.fieldset.attrs(sx(styles.group, options.style)).children(
-		h.legend.attrs(sx(styles.legend, options.hideLabel === true && styles.legendHidden)).children(options.label),
+		h.legend.attrs(sx(styles.legend, options.hideLabel && styles.legendHidden)).children(options.label),
 		h.div.attrs(sx(styles.row, gaps[size])).children(
 			options.none === undefined ? null : one(null, options.none, "dark"),
 			...options.swatches.map((s) => one(s.value, s.name, s.ink ?? (isDark(s.value) ? "light" : "dark"))),

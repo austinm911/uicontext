@@ -105,7 +105,7 @@ export const IconButton = <M>(h: Html.H<M>, options: IconButtonOptions<M>): View
 			"aria-pressed": options.pressed === undefined ? undefined : `${options.pressed}`,
 			"aria-keyshortcuts": options.shortcut,
 			disabled: options.disabled === true ? "" : undefined,
-			...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.iconButton, options.pressed === true && options.filled === true && styles.on, options.style),
+			...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.iconButton, options.pressed === true && options.filled && styles.on, options.style),
 		}).on("click", options.onClick).children(MailIcon(h, options.icon, 16, options.filled === true && options.pressed === true)),
 	})
 

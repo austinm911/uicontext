@@ -228,7 +228,7 @@ export const SignIn = Html.component({
 								isPending(outcome, "sign-in") ? "Signing in…" : isPending(outcome, `link:${model.attempt}`) ? "Sending…" : byLink ? "Email me a sign-in link" : "Sign in",
 							),
 					),
-				props.magicLink === true && h.p.attrs(sx(authStyles.foot)).children(
+				props.magicLink && h.p.attrs(sx(authStyles.foot)).children(
 					byLink
 						? TextButton(h, true).on("click", SignInMessage.ClickedUsePassword()).children("Use a password instead")
 						: TextButton(h, true).on("click", SignInMessage.ClickedUseLink()).children("Email me a sign-in link instead"),

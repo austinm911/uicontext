@@ -67,7 +67,7 @@ export const PillSelect = <M>(h: Html.H<M>, o: {
 	readonly disabled?: boolean
 	readonly id?: string
 }) => h.span.attrs(sx(styles.wrap)).children(
-	h.select.attrs({ "aria-label": o.label, title: o.label, id: o.id, ...sx(styles.select, o.strong === true && styles.strong, o.mono === true && styles.mono) })
+	h.select.attrs({ "aria-label": o.label, title: o.label, id: o.id, ...sx(styles.select, o.strong && styles.strong, o.mono && styles.mono) })
 		.disabled(o.disabled === true)
 		.value(o.value)
 		.on("change", ({ value }) => o.picked(value))

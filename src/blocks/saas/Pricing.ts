@@ -256,7 +256,7 @@ export const Pricing = Html.component({
 					props.plans.map((plan) => {
 						const price = yearly ? plan.yearly : plan.monthly
 						const current = plan.id === props.current
-						return h.li.key(plan.id).attrs({ "aria-labelledby": `plan-${plan.id}`, ...sx(styles.plan, plan.highlight === true && styles.planHighlight) }).children(
+						return h.li.key(plan.id).attrs({ "aria-labelledby": `plan-${plan.id}`, ...sx(styles.plan, plan.highlight && styles.planHighlight) }).children(
 							h.div.attrs(sx(styles.planHead)).children(
 								sub.attrs({ id: `plan-${plan.id}`, ...sx(styles.planName) }).children(
 									plan.name,

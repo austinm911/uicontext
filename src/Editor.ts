@@ -1486,7 +1486,7 @@ export const Editor = Html.component({
 						contenteditable: "true",
 						spellcheck: "true",
 						"data-editor": p.id,
-						...sx(blockStyles.doc, p.compact === true && blockStyles.compact, styles.root, !model.live && styles.hidden),
+						...sx(blockStyles.doc, p.compact && blockStyles.compact, styles.root, !model.live && styles.hidden),
 					})
 					.onMount(
 						AttachEditor({
@@ -1733,7 +1733,7 @@ export const Editor = Html.component({
 									...(p.actions ?? []).map((action) =>
 										h.button
 											.key(action.id)
-											.attrs({ type: "button", ...sx(styles.tool, action.agent === true && styles.toolAgent) })
+											.attrs({ type: "button", ...sx(styles.tool, action.agent && styles.toolAgent) })
 											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 											.on("click", EditorMessage.ClickedAction({ action: action.id }))
 											.children(action.agent === true ? `✦ ${action.label}` : action.label),
@@ -1816,7 +1816,7 @@ const menuRow = <M>(h: Html.H<M>, item: MenuItem, active: boolean) => {
 		case "Command":
 			return [
 				h.span
-					.attrs({ "aria-hidden": "true", ...sx(styles.tile, item.command.agent === true && styles.tileAgent) })
+					.attrs({ "aria-hidden": "true", ...sx(styles.tile, item.command.agent && styles.tileAgent) })
 					.children(item.command.glyph ?? (item.command.agent === true ? "✦" : "›")),
 				h.span
 					.attrs(sx(styles.itemText))

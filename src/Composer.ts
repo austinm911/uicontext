@@ -606,7 +606,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 				...sx(styles.option, i === active && styles.optionActive),
 			})
 		const form = h.form
-			.attrs({ "aria-label": h.props.label, ...ownKeys, ...sx(styles.composer, model.dropping === true && styles.dropping) })
+			.attrs({ "aria-label": h.props.label, ...ownKeys, ...sx(styles.composer, model.dropping && styles.dropping) })
 			.on("submit", ComposerMessage.SubmittedDraft())
 		// files come in three ways: the picker, a paste, and a drop on the composer
 		const receiving = accepts
@@ -797,7 +797,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 								"aria-label": "Formatting",
 								"aria-pressed": `${model.formatting === true}`,
 								title: model.formatting === true ? "Hide formatting" : "Show formatting",
-								...sx(styles.tool, model.formatting === true && styles.toolOn),
+								...sx(styles.tool, model.formatting && styles.toolOn),
 							})
 							// the field keeps focus and its selection; a key press on the button toggles too
 							.on("mousedown", ComposerMessage.ClickedFormatting(), { preventDefault: true })

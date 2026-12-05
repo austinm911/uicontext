@@ -860,7 +860,7 @@ export const WorkspacePageNoDeps = Html.component({
 										defaultOpen: [...new Set([...w.files.flatMap((f) => dirsOf(f.path)), ...(selected === null ? [] : dirsOf(selected))])] },
 									onEmit: { RequestedOpenFile: ({ path }) => WorkspacePageMessage.RequestedOpenFileTree({ path }) },
 								}),
-								listed?.truncated === true && h.p.attrs(sx(styles.truncated)).children("This repository is too big to list whole. Mention a file with @ to open it."),
+								listed?.truncated && h.p.attrs(sx(styles.truncated)).children("This repository is too big to list whole. Mention a file with @ to open it."),
 							),
 							open !== undefined
 								? h.div.attrs(sx(styles.editor)).children(FileEditor(h, {
@@ -890,7 +890,7 @@ export const WorkspacePageNoDeps = Html.component({
 			h.nav.attrs({ "aria-label": "Panes", ...sx(styles.tabs) }).children(
 				paneTabs.map((tab) => h.a.key(tab.id).attrs({ href: workspaceHref(w.id, tab.id), "aria-current": tab.id === p ? "page" : undefined, ...sx(styles.tab, tab.id === p && styles.tabOn) }).children(
 					FrameIcon(h, tab.icon, 14), tab.label,
-					tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad === true && styles.badgeBad)).children(tab.badge),
+					tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad && styles.badgeBad)).children(tab.badge),
 				)),
 				h.button.attrs({ type: "button", "aria-label": model.wide ? "Close the pane" : "Back to the conversation", title: model.wide ? "Close" : "Back", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })) })
 					.on("click", WorkspacePageMessage.ClickedClosePane()).children(FrameIcon(h, model.wide ? "close" : "back", 15)),
@@ -932,7 +932,7 @@ export const WorkspacePageNoDeps = Html.component({
 				!model.wide && pane === null && h.nav.attrs({ "aria-label": "Panes", ...sx(styles.paneLinks) }).children(
 					paneTabs.slice(0, 3).map((tab) => h.a.key(tab.id).attrs({ href: workspaceHref(w.id, tab.id), title: tab.label, "aria-label": tab.badge === undefined ? tab.label : `${tab.label}, ${tab.badge}`, ...sx(styles.paneLink) }).children(
 						FrameIcon(h, tab.icon, 15), h.span.attrs(sx(styles.paneLinkLabel)).children(tab.label),
-						tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad === true && styles.badgeBad)).children(tab.badge),
+						tab.badge !== undefined && h.span.attrs(sx(styles.badge, tab.bad && styles.badgeBad)).children(tab.badge),
 					)),
 				),
 			),

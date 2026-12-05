@@ -846,7 +846,7 @@ export const BlocksView = <M>(
 		.attrs({
 			role: options.label === undefined ? undefined : "group",
 			"aria-label": options.label,
-			...sx(blockStyles.doc, options.compact === true && blockStyles.compact, options.style),
+			...sx(blockStyles.doc, options.compact && blockStyles.compact, options.style),
 		})
 		.children(...children)
 }

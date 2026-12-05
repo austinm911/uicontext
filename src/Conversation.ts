@@ -560,7 +560,7 @@ const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ConversationMessage, "at"
 		m?.onBehalfOf !== undefined &&
 			h.span.attrs({ title: `for ${m.onBehalfOf.name}`, ...sx(styles.meta, styles.behalf) }).children(`for ${m.onBehalfOf.name}`),
 		m !== null && h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
-		m?.edited === true && h.span.attrs(sx(styles.meta)).children("edited"),
+		m?.edited && h.span.attrs(sx(styles.meta)).children("edited"),
 		m?.meta !== undefined && h.span.attrs(sx(styles.meta)).children(m.meta),
 	)
 
@@ -1149,7 +1149,7 @@ const messageTools = <M>(
 		.attrs({
 			role: "group",
 			"aria-label": `Actions for ${m.actor.name}'s message`,
-			...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools, below && styles.toolsBelow, below && layout.pinned === true && styles.toolsPinned),
+			...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools, below && styles.toolsBelow, below && layout.pinned && styles.toolsPinned),
 		})
 		.children(...actions.map((a): View.Input<M, never> => {
 			const done = copied && a.id === "copy"
@@ -1160,7 +1160,7 @@ const messageTools = <M>(
 				type: "button" as const,
 				title: glyph === undefined ? undefined : done ? "Copied" : a.label,
 				"aria-pressed": pressed === undefined ? undefined : pressed ? "true" : "false",
-				...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger, pressed === true && styles.pressed),
+				...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger, pressed && styles.pressed),
 			}
 			const menu = layout.choices
 			if (menu === undefined || (a.choices ?? []).length === 0) return bind(h.button.key(a.id).attrs(attrs), a.id).children(done ? "Copied" : a.label)

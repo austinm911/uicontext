@@ -101,6 +101,6 @@ export interface DateDividerOptions {
 
 /** A line across a feed with the day in it: a separator named for the day. */
 export const DateDivider = <M>(h: Html.H<M>, options: DateDividerOptions): View.Content<M> =>
-	h.div.attrs({ role: "separator", "aria-label": options.label, ...sx(styles.root, options.align === "start" && styles.start, options.sticky === true && styles.sticky, options.style) }).children(
-		h.span.attrs({ "aria-hidden": "true", ...sx(styles.pill, options.sticky === true && styles.pillSticky) }).children(options.label),
+	h.div.attrs({ role: "separator", "aria-label": options.label, ...sx(styles.root, options.align === "start" && styles.start, options.sticky && styles.sticky, options.style) }).children(
+		h.span.attrs({ "aria-hidden": "true", ...sx(styles.pill, options.sticky && styles.pillSticky) }).children(options.label),
 	)

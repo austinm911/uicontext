@@ -150,6 +150,6 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 		SegmentedControl(h, { key: "dash", label: "Line", size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: "Solid" }, { value: "dashed", label: "Dashed" }, { value: "dotted", label: "Dotted" }], onChange: (dash) => options.onPick({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),
 		SegmentedControl(h, { key: "size", label: "Size", size: "sm", fullWidth: true, value: sizeOf(v), options: [{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }, { value: "xl", label: "XL" }], onChange: (size) => options.onPick({ _tag: "size", size: size as BoardSize }) }),
 		options.show?.route === true && SegmentedControl(h, { key: "route", label: "Connector", size: "sm", fullWidth: true, value: v.route, options: [{ value: "straight", label: "Straight" }, { value: "elbow", label: "Elbow" }, { value: "curved", label: "Curved" }], onChange: (route) => options.onPick({ _tag: "route", route: route as DrawStyle["route"] }) }),
-		options.show?.sticky === true && [h.p.attrs(sx(styles.label)).children("Note"), swatchRow("Note color", stickyColors, v.sticky, (c) => ({ _tag: "sticky", color: c }), "note")],
+		options.show?.sticky && [h.p.attrs(sx(styles.label)).children("Note"), swatchRow("Note color", stickyColors, v.sticky, (c) => ({ _tag: "sticky", color: c }), "note")],
 	)
 }

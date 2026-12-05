@@ -361,7 +361,7 @@ export const WorkspaceList = Html.component({
 							return h.li.key(row.id).attrs(sx(styles.item, stylex.defaultMarker())).children(
 								h.a.attrs({ href: row.href, "aria-current": current ? "page" : undefined, ...sx(styles.row, current && styles.rowCurrent) }).children(...Spoken(h, spoken(row),
 									h.span.attrs(sx(styles.glyph)).children(WorkspaceGlyph(h, row.status)),
-									h.span.attrs(sx(styles.title, row.unread === true && styles.titleUnread)).children(row.title),
+									h.span.attrs(sx(styles.title, row.unread && styles.titleUnread)).children(row.title),
 									h.span.attrs(sx(styles.stat)).children(
 										row.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.unread) }),
 										hasStat && DiffStat(h, { additions: row.additions ?? 0, deletions: row.deletions ?? 0, boxed: true }),

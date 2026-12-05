@@ -197,7 +197,7 @@ export const DateTimePicker = Html.component({
 		}
 		const missing = p.error == null && (model.date !== null) !== (model.time !== null) && p.value === null
 		return h.fieldset.attrs({ id, "aria-describedby": notes.length > 0 ? `${id}-notes` : undefined, ...sx(styles.root) }).children(
-			h.legend.attrs(sx(styles.legend, p.hideLabel === true && styles.hidden)).children(p.label),
+			h.legend.attrs(sx(styles.legend, p.hideLabel && styles.hidden)).children(p.label),
 			h.div.attrs(sx(styles.row)).children(
 				DatePicker(h, {
 					key: "date",

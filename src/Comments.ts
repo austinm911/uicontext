@@ -863,7 +863,7 @@ export const Comments = Html.component({
 								.children(timeText(comment.at, props.now, props.locale, props.timeZone)),
 							saving
 								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? "Deleting…" : "Saving…")
-								: comment.edited === true && h.span.attrs(sx(styles.meta)).children("(edited)"),
+								: comment.edited && h.span.attrs(sx(styles.meta)).children("(edited)"),
 							// the picker and the tools stay together, so a narrow head wraps them as one group
 							idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
 							comment.mine === true &&

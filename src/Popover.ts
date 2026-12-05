@@ -95,12 +95,6 @@ const placements: Record<Placement, Style> = {
 	"right-start": styles.rightStart,
 }
 
-/** A style list, told apart from one style (a readonly array isn't narrowed by `Array.isArray`). */
-const isStyleList = (style: Style | ReadonlyArray<Style>): style is ReadonlyArray<Style> => Array.isArray(style)
-
-/** One style or a list of them, as a list for `sx`. */
-const styleList = (style: Style | ReadonlyArray<Style>): ReadonlyArray<Style> => (isStyleList(style) ? style : [style])
-
 /** The button that opens the popover with this id. Style it with `buttonStyle` from Button.ts. */
 export const PopoverTrigger = <M>(
 	h: Html.H<M>,
@@ -108,10 +102,10 @@ export const PopoverTrigger = <M>(
 		/** The id of the popover it opens and closes. */
 		readonly target: string
 		/** StyleX styles for the button: one style, or a list such as `buttonStyle()` */
-		readonly style?: Style | ReadonlyArray<Style>
+		readonly style?: Style
 	},
 ) =>
-	h.button.attrs({ type: "button", popovertarget: options.target, ...sx(anchorName(options.target), ...styleList(options.style)) })
+	h.button.attrs({ type: "button", popovertarget: options.target, ...sx(anchorName(options.target), options.style) })
 
 export interface PopoverOptions<M, C extends View.Children<M>> {
 	/** The popover's id, which its PopoverTrigger names as `target`. */

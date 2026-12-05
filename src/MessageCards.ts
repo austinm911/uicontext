@@ -255,7 +255,7 @@ export const AppCardView = <M>(h: Html.H<M>, card: AppCard, action: (button: But
 			)),
 		),
 		(card.actions ?? []).length > 0 && h.div.attrs(sx(styles.actions)).children(
-			...(card.actions ?? []).map((a) => action(h.button.key(a.id).attrs({ type: "button", ...sx(styles.action, a.primary === true && styles.primary) }), a.id).children(a.label)),
+			...(card.actions ?? []).map((a) => action(h.button.key(a.id).attrs({ type: "button", ...sx(styles.action, a.primary && styles.primary) }), a.id).children(a.label)),
 		),
 		card.footer !== undefined && h.span.attrs(sx(styles.footer)).children(card.footer),
 	)

@@ -128,7 +128,7 @@ export const OrderSummary = <M>(h: Html.H<M>, options: OrderSummaryOptions): Vie
 	const taxLabel = options.taxLabel ?? "Tax"
 	const row = (key: string, label: View.Content<M> | string, value: string, valueStyle?: Style) =>
 		h.div.key(key).attrs(sx(styles.row)).children(h.dt.attrs(sx(styles.key)).children(label), h.dd.attrs(sx(styles.value, valueStyle)).children(value))
-	return h.section.attrs(sx(styles.root, options.card === true && styles.card, options.style)).children(
+	return h.section.attrs(sx(styles.root, options.card && styles.card, options.style)).children(
 		options.title === undefined ? null : h.h3.attrs(sx(styles.title)).children(options.title),
 		h.ul.attrs({ "aria-label": formatCount(t.items, "item", undefined, options.locale), ...sx(styles.lines) }).children(
 			options.lines.map((l) =>

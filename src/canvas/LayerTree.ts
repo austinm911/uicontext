@@ -524,7 +524,7 @@ export const LayerTree = Html.component({
 						p.readOnly !== true && !renaming && [
 							h.button.key("lock").attrs({ type: "button", tabindex: "-1", "aria-label": s.locked === true ? `Unlock ${s.name}` : `Lock ${s.name}`, "aria-pressed": s.locked === true ? "true" : "false", ...sx(styles.toggle, (s.locked === true || row.lockedByParent) && styles.toggleShown) })
 								.on("click", LayerTreeMessage.ClickedLock({ id: s.id })).children(Glyph(h, s.locked === true ? lock : unlock)),
-							h.button.key("hide").attrs({ type: "button", tabindex: "-1", "aria-label": s.hidden === true ? `Show ${s.name}` : `Hide ${s.name}`, "aria-pressed": s.hidden === true ? "true" : "false", ...sx(styles.toggle, s.hidden === true && styles.toggleShown) })
+							h.button.key("hide").attrs({ type: "button", tabindex: "-1", "aria-label": s.hidden === true ? `Show ${s.name}` : `Hide ${s.name}`, "aria-pressed": s.hidden === true ? "true" : "false", ...sx(styles.toggle, s.hidden && styles.toggleShown) })
 								.on("click", LayerTreeMessage.ClickedHide({ id: s.id })).children(Glyph(h, s.hidden === true ? eyeOff : eye)),
 						],
 					)

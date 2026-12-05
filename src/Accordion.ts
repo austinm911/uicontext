@@ -139,7 +139,7 @@ export const Accordion = <M, I extends AccordionItemData>(h: Html.H<M>, options:
 		props: { value: options.open, multiple: options.multiple === true, hiddenUntilFound: true },
 		onEmit: { Toggled: ({ value }) => options.onOpenChange(value) },
 		view: (accordion) =>
-			accordion.root(h.div).attrs(sx(styles.root, options.boxed === true && styles.boxed, options.style)).children(
+			accordion.root(h.div).attrs(sx(styles.root, options.boxed && styles.boxed, options.style)).children(
 				options.items.map((item, index) =>
 					AccordionItem(h, {
 						key: item.value,
