@@ -18,7 +18,7 @@ const App = Html.component({
 	update: { Selected: ($, { value }) => $.evolve({ value }) },
 	view: (h, model) => Picker(h, {
 		props: { agent: false, name: "Status", options, selected: model.value, empty: options[0]! },
-		onEmit: { Picked: ({ value }) => Message.Selected({ value }) },
+		onEmit: { RequestedChange: ({ value }) => Message.Selected({ value }) },
 	}),
 })
 

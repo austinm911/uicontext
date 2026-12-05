@@ -20,12 +20,12 @@ const run = <A, E>(effect: Effect.Effect<A, E, import("effect").Scope.Scope | Te
 describe("command menu core", () => {
 	it("runs with no host: opens, finds a command inside a page, and runs it", () => {
 		const s = Story.start(CommandMenuLogic, { commands })
-		s.send(CommandMenuMessage.PressedOpenShortcut()).emitted(CommandMenuEvents.Opened())
+		s.send(CommandMenuMessage.PressedOpenShortcut()).emitted(CommandMenuEvents.RequestedOpen())
 		expect(s.model.active).toBe("new")
-		s.send(CommandMenuMessage.UpdatedQuery({ query: "done" })).emitted(CommandMenuEvents.Searched({ query: "done" }))
+		s.send(CommandMenuMessage.UpdatedQuery({ query: "done" })).emitted(CommandMenuEvents.RequestedSearch({ query: "done" }))
 		expect(s.model.active).toBe("status:done")
 		s.send(CommandMenuMessage.PressedKey({ key: "Enter" }))
-		s.emitted(CommandMenuEvents.RequestedCommand({ id: "status:done" }), CommandMenuEvents.Closed())
+		s.emitted(CommandMenuEvents.RequestedCommand({ id: "status:done" }), CommandMenuEvents.RequestedClose())
 		expect(s.model.open).toBe(false)
 	})
 })
