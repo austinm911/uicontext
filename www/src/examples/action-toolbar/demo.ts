@@ -3,17 +3,18 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ActionToolbar } from "../../../../src/ActionToolbar.ts"
-import { mirrorInRtl } from "../../../../src/Direction.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 40rem)" },
 	status: { margin: 0, fontSize: font.sm, color: color.muted, minBlockSize: "1.4em" },
+	// arrows that point along the line flip in right-to-left text
+	mirror: { scale: { default: null, ":dir(rtl)": "-1 1" } },
 })
 
 const icon = <M>(h: Html.H<M>, d: string, mirror = false) =>
-	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(mirror && mirrorInRtl) }).children(h.path.attrs({ d }))
+	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(mirror && styles.mirror) }).children(h.path.attrs({ d }))
 
 const paths = {
 	bold: "M4.5 3h4.25a2.5 2.5 0 0 1 0 5H4.5zM4.5 8h5a2.5 2.5 0 0 1 0 5h-5z",
