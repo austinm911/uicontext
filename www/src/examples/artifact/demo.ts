@@ -7,6 +7,7 @@ import { Sheet } from "../../../../src/Sheet.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { artifacts, forge } from "./artifacts.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	reply: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },
@@ -39,7 +40,7 @@ export const AgentDeliverables = Html.component({
 					key: a.id,
 					props: { agentId: `artifact-demo:${a.id}`, id: a.id, kind: a.kind, title: a.title, detail: a.detail, origin: { label: "Session: checkout retries" }, actions: [{ id: "download", label: "Download" }] },
 					// no `href`: opening asks the app, which shows the viewer
-					onEmit: { RequestedOpen: ({ id }) => Message.OpenedArtifact({ id }), RequestedAction: () => undefined },
+					onEmit: only({ RequestedOpen: ({ id }) => Message.OpenedArtifact({ id }) }),
 				})),
 			Sheet(h, {
 				open: shown !== undefined,
@@ -60,7 +61,7 @@ export const AgentDeliverables = Html.component({
 							actions: [{ id: "download", label: "Download" }],
 							attribution: { actor: forge },
 						},
-						onEmit: { RequestedAction: () => undefined, RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }) },
+						onEmit: only({ RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }) }),
 					}),
 				],
 			}),

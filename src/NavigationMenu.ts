@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // NavigationMenu: an app's or a docs site's top links, where some open a panel of links: Products,
 // Reports, Docs. Each panel link can say what's there in a line. It's for moving between pages,
@@ -166,11 +167,10 @@ export const NavigationMenu = Html.component({
 		const props = h.props
 		return KitNavigationMenu(h, {
 			props: { value: model.open, side: "bottom", align: "start", sideOffset: 4, collisionPadding: 16 },
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: ({ value }) => Message.RequestedPanel({ value }),
 				RequestedClose: () => Message.ClosedPanel(),
-				Settled: () => undefined,
-			},
+			}),
 			view: (menu) => {
 				const open = props.items.find((item) => item._tag === "Group" && item.value === menu.value)
 				const group = open?._tag === "Group" ? open : undefined

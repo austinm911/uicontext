@@ -22,6 +22,7 @@ import { ListRuns } from "../../../queries/ListRuns.ts"
 import { runRoute, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../../services/Workflows.ts"
 import { Callout } from "../../../../../Callout.ts"
+import { only } from "../../../../../Emit.ts"
 
 // `/workflows/:id/runs` and `/workflows/:id/runs/:run`: a workflow's runs, newest first, filtered by
 // outcome, with the selected run's steps, inputs and outputs beside them. Replay runs one again with
@@ -208,21 +209,18 @@ export const RunsPageNoDeps = Html.component({
 							? EmptyState(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
 								actions: [Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTestWorkflow()).children("Test workflow")] })
 							: RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId, selectable: true,
-								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone }, onEmit: {
+								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone }, onEmit: only({
 								RequestedOpen: ({ id }) => RunsPageMessage.OpenedRun({ id }),
 								RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
 								RequestedDelete: ({ ids }) => RunsPageMessage.RequestedDeleteRuns({ ids }),
-								RequestedStop: () => undefined,
-								RequestedMore: () => undefined,
-							} })),
+							}) })),
 						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail) }).children(
 							AsyncResult.isSuccess(selected) && selected.value !== null
-								? RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone }, onEmit: {
+								? RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone }, onEmit: only({
 									RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
 									RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
 									RequestedFix: ({ id, step }) => RunsPageMessage.RequestedFix({ run: id, step }),
-									RequestedStop: () => undefined,
-								} })
+								}) })
 								: AsyncResult.isSuccess(selected) || runs.length === 0
 									? h.p.attrs(sx(styles.none)).children(h.props.run === null ? "Pick a run to see its steps." : "This run isn’t in the history any more.")
 									: SkeletonList(h, { label: "Loading run", shape: "text", count: 5 }),

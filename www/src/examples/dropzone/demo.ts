@@ -9,6 +9,7 @@ import { Dropzone } from "../../../../src/upload/Dropzone.ts"
 import { UploadQueue } from "../../../../src/upload/UploadQueue.ts"
 import { AddUploads, ChangeUpload, ClearDoneUploads, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../src/upload/Uploads.ts"
 import { fileFromDataUrl, receiptImage } from "../_shared/uploads.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Attach receipts to an expense",
@@ -71,10 +72,9 @@ const ExpenseReceiptsNoDeps = Html.component({
 					count: receipts.length,
 					page: true,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedPick: ({ files }) => Message.PickedReceipts({ files }),
-					Refused: () => undefined,
-				},
+				}),
 			}),
 			receipts.length > 0 &&
 				UploadQueue(h, {

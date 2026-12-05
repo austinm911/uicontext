@@ -18,6 +18,7 @@ import type { Workspace } from "../domain/Workspace.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
+import { only } from "../../../Emit.ts"
 
 // The new-issue dialog: a title, a description in Markdown, and a chip per property (team, status,
 // priority, assignee, estimate, cycle, project, labels). Mod+Enter creates from anywhere in it;
@@ -164,11 +165,9 @@ const Chip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Property>,
 			],
 			}],
 		},
-		onEmit: {
-			RequestedPick: () => undefined,
-			RequestedToggle: () => undefined,
+		onEmit: only({
 			RequestedPickRadio: ({ group, value }) => NewIssueDialogMessage.PickedChipValue({ key: group, value }),
-		},
+		}),
 	})
 }
 
@@ -181,11 +180,9 @@ const LabelsChip = (h: Html.H<NewIssueDialogMessage>, fields: ReadonlyArray<Prop
 	return Menu(h, {
 		key: "chip:labels",
 		props: { label: names.length === 0 ? "Labels" : `Labels: ${names.join(", ")}`, size: "sm", entries },
-		onEmit: {
-			RequestedPick: () => undefined,
-			RequestedPickRadio: () => undefined,
+		onEmit: only({
 			RequestedToggle: ({ value, checked }) => NewIssueDialogMessage.ToggledLabel({ value, checked }),
-		},
+		}),
 	})
 }
 

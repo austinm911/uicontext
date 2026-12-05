@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { DateField } from "../../../../src/DateField.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // One day in four readers' fields: the parts follow each locale's order and mark, and a
 // right-to-left page keeps the numbers left to right.
@@ -36,7 +37,7 @@ export const LocaleDates = Html.component({
 					DateField(h, {
 						key: reader.locale,
 						props: { label: reader.label, id: `ship-${reader.locale}`, value: day, locale: reader.locale, today: "2026-12-02" },
-						onEmit: { Committed: ({ value }) => Message.CommittedDay({ value }), RequestedOpen: () => undefined },
+						onEmit: only({ Committed: ({ value }) => Message.CommittedDay({ value }) }),
 					}),
 				),
 			),

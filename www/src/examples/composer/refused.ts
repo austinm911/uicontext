@@ -6,6 +6,7 @@ import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 34rem)" },
@@ -33,19 +34,14 @@ export const RefusedComposer = Html.component({
 			Composer(h, {
 				key: "archived",
 				props: { agentId: "composer:refused", label: "Message #launch-review", placeholder: "Write a message and press Enter", outcome },
-				onEmit: {
+				onEmit: only({
 					RequestedSend: ({ request }) => Message.SentToArchived({ request }),
-					RequestedAttach: () => undefined,
-					RequestedStop: () => undefined,
-					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
-					RequestedDraft: () => undefined,
-				},
+				}),
 			}),
 			// a limit known in advance disables sending and says why
 			Composer(h, {
 				key: "limit",
 				props: { agentId: "composer:limit", label: "Message Scout", placeholder: "Ask Scout…", disabledReason: "You've used this week's 500 agent messages. They reset on Monday." },
-				onEmit: { RequestedSend: () => undefined, RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 			}),
 		),
 })

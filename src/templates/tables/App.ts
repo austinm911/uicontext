@@ -18,6 +18,7 @@ import { ListRecords } from "./queries/ListRecords.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { recordRoute, SIDEBAR, TablesRoute, viewRoute } from "./routes.ts"
 import { Base, BaseLive } from "./services/Base.ts"
+import { only } from "../../Emit.ts"
 
 // The database's root: it holds the route, draws the app frame (the base's tables and the current
 // table's saved views in the sidebar), docks the assistant in the shell's end panel, and picks the
@@ -197,16 +198,15 @@ export const TablesNoDeps = Html.component({
 					props: { agentId: "tables-assistant", agent: crmAssistant, me: crmMe.id, mode: assistant.mode, context: "Customer CRM",
 						messages: AsyncResult.isSuccess(talk) ? talk.value.messages : [], changes: AsyncResult.isSuccess(talk) ? talk.value.changes : [],
 						outcomes: assistant.outcomes, running: assistant.asking },
-					onEmit: {
+					onEmit: only({
 						RequestedMode: ({ mode }) => TablesMessage.PickedAssistantMode({ mode }),
 						RequestedSend: ({ text }) => TablesMessage.SentAssistant({ text }),
-						RequestedStop: () => undefined,
 						RequestedAccept: ({ change, request }) => TablesMessage.AcceptedAssistantChanges({ changes: [change], request }),
 						RequestedAcceptAll: ({ changes, request }) => TablesMessage.AcceptedAssistantChanges({ changes, request }),
 						RequestedUndo: ({ change, request }) => TablesMessage.UndidAssistantChange({ change, request }),
 						RequestedDismiss: ({ change, request }) => TablesMessage.DismissedAssistantChange({ change, request }),
 						RequestedOpenTarget: ({ change }) => TablesMessage.OpenedAssistantTarget({ change }),
-					},
+					}),
 				}),
 			},
 			main: route._tag === "Record" && table !== undefined

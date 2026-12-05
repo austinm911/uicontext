@@ -21,7 +21,6 @@ export const ClockChange = Html.component({ name: "ClockChange", model: Schema.S
 				initialTimeZone: "Europe/London",
 				locale: "en-GB",
 			},
-			onEmit: { RequestedBooking: () => undefined },
 		}),
 })
 

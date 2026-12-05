@@ -22,6 +22,7 @@ import { Actor } from "./domain/Actor.ts"
 import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
+import { only } from "./Emit.ts"
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -687,11 +688,9 @@ export const RunHistory = Html.component({
 										align: "end",
 										entries: [{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" }],
 									},
-									onEmit: {
+									onEmit: only({
 										RequestedPick: () => RunHistoryMessage.ClickedDelete({ id: run.id }),
-										RequestedToggle: () => undefined,
-										RequestedPickRadio: () => undefined,
-									},
+									}),
 								}),
 						),
 					),
@@ -1023,11 +1022,9 @@ export const RunDetail = Html.component({
 								...steps.map((s) => ({ _tag: "Item" as const, value: s.id, label: s.title })),
 							],
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedPick: ({ value }) => RunDetailMessage.PickedReplayFrom({ step: value }),
-							RequestedToggle: () => undefined,
-							RequestedPickRadio: () => undefined,
-						},
+						}),
 					}),
 			),
 			run.reason !== undefined &&

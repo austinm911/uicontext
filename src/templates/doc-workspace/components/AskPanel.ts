@@ -18,6 +18,7 @@ import { askHref, pageHref } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { only } from "../../../Emit.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -354,7 +355,7 @@ export const AskPanelNoDeps = Html.component({
 						Menu(h, {
 							key: "scope",
 							props: { label: scopeLabel, entries, emphasis: "ghost", size: "sm" },
-							onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => AskPanelMessage.PickedScope({ value }) },
+							onEmit: only({ RequestedPickRadio: ({ value }) => AskPanelMessage.PickedScope({ value }) }),
 						}),
 						h.button.attrs({ type: "button", "aria-label": "Send", disabled: model.draft.trim() === "" || model.pending !== null ? "" : undefined, ...sx(styles.send) })
 							.on("click", AskPanelMessage.ClickedSend())

@@ -6,6 +6,7 @@ import { Approval } from "../Approval.ts"
 import { Composer } from "../Composer.ts"
 import { ConversationMessage, ConversationView } from "../Conversation.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
+import { only } from "../Emit.ts"
 
 export const AgentWorkspaceEvents = UiSchema.TaggedEnum({
 	RequestedSend: { text: Schema.String, queued: Schema.Boolean },
@@ -44,7 +45,7 @@ export const AgentWorkspace = Html.component({
 					}),
 				Composer(h, {
 					props: { label: "Message the assistant", busy },
-					onEmit: { RequestedSend: ({ text, queued }) => AgentWorkspaceEvents.RequestedSend({ text, queued }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
+					onEmit: only({ RequestedSend: ({ text, queued }) => AgentWorkspaceEvents.RequestedSend({ text, queued }) }),
 				}),
 			),
 			approval !== undefined && h.aside.attrs({ "aria-label": "Review action", ...sx(workspace.pane, workspace.secondary) }).children(

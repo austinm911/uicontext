@@ -27,7 +27,6 @@ export const GateLayouts = Html.component({
 					action: { label: "Upgrade" },
 					layout: "banner",
 				},
-				onEmit: { RequestedAction: () => undefined, RequestedSecondary: () => undefined },
 			}),
 			Gate(h, {
 				key: "role",
@@ -38,7 +37,6 @@ export const GateLayouts = Html.component({
 					needs: "an admin",
 					layout: "inline",
 				},
-				onEmit: { RequestedAction: () => undefined, RequestedSecondary: () => undefined },
 			}),
 		),
 })

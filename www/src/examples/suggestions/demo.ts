@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Suggest, SuggestStatus } from "../../../../src/Suggest.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	// an issue's properties, label on the left and value on the right, as in a side panel
@@ -72,13 +73,13 @@ export const IssueSuggestions = Html.component({
 					reason: "Four of the last five VAT bugs were filed under EU invoicing.",
 					source: "Triage assistant",
 				},
-				onEmit: { ...silent, RequestedAccept: () => undefined, RequestedDismiss: () => undefined, RequestedUndo: () => Message.UndidProject() },
+				onEmit: only({ ...silent, RequestedUndo: () => Message.UndidProject() }),
 			})),
 			h.dt.attrs(sx(styles.label)).children("Labels"),
 			h.dd.attrs(sx(styles.value)).children(Suggest(h, {
 				key: "labels",
 				props: { agentId: "suggest-demo:labels", id: "pay-415-labels", field: "Labels", value: { value: "", label: "" }, status: "processing" },
-				onEmit: { ...silent, RequestedAccept: () => undefined, RequestedDismiss: () => undefined },
+				onEmit: only({ ...silent }),
 			})),
 		),
 })

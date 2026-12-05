@@ -17,6 +17,7 @@ import { me, SettingsTag } from "../../domain/Dashboard.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { DashboardRoute } from "../../routes.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/settings` and `/settings/:tab`: your profile, what you're notified about, and the team. Each tab
 // is an app block; this page wires their requests to the service and passes back how each settled.
@@ -143,12 +144,9 @@ export const SettingsPageNoDeps = Html.component({
 				case "profile": return ProfileSettings(h, {
 					key: "profile",
 					props: { profile: s.profile, now: h.props.now, outcome: model.outcome },
-					onEmit: {
+					onEmit: only({
 						RequestedSave: (draft) => SettingsPageMessage.RequestedSaveProfile(draft),
-						RequestedPhoto: () => undefined,
-						RequestedRemovePhoto: () => undefined,
-						RequestedEmailChange: () => undefined,
-					},
+					}),
 				})
 				case "notifications": return NotificationSettings(h, {
 					key: "notifications",
@@ -169,14 +167,12 @@ export const SettingsPageNoDeps = Html.component({
 						seats: { used: s.members.length + s.invitations.length, limit: 10 },
 						outcome: model.outcome,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
 						RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
 						RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
-						RequestedResend: () => undefined,
 						RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
-						RequestedAddSeats: () => undefined,
-					},
+					}),
 				})
 			}
 		}

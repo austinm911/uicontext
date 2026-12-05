@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type Property, View } from "../../../../src/domain/Record.ts"
 import { ViewToolbar } from "../../../../src/Filter.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ ChangedView: { view: View } })
 
@@ -10,13 +11,7 @@ const Message = UiSchema.TaggedEnum({ ChangedView: { view: View } })
 export const TaskToolbar = (h: Html.H<typeof Message.Type>, fields: ReadonlyArray<Property>, view: View) =>
 	ViewToolbar(h, {
 		props: { label: "Tasks", fields, view, layouts: ["list", "board", "table"] },
-		onEmit: {
+		onEmit: only({
 			RequestedView: ({ view }) => Message.ChangedView({ view }),
-			RequestedSelectView: () => undefined,
-			RequestedSaveView: () => undefined,
-			RequestedDeleteView: () => undefined,
-			RequestedRenameView: () => undefined,
-			RequestedShareView: () => undefined,
-			RequestedEditField: () => undefined,
-		},
+		}),
 	})

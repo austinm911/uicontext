@@ -8,6 +8,7 @@ import { Timeline } from "../../../../src/Timeline.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
 import { people } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A quarter's roadmap. Drag a bar to move it or an edge to change one date, or focus it and press
 // Left or Right (Alt changes the end). The app refuses a target past March, so that bar goes back
@@ -97,17 +98,11 @@ export const Roadmap = Html.component({
 						controls: true,
 						locale: "en-US",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (edit) => Message.RequestedEditRoadmap(edit),
 						RequestedRange: ({ from, to }) => Message.RequestedRoadmapRange({ from, to }),
 						RequestedScale: ({ scale }) => Message.RequestedRoadmapScale({ scale }),
-						RequestedOpen: () => undefined,
-						RequestedCreate: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedView: () => undefined,
-						Selected: () => undefined,
-					},
+					}),
 				}),
 			)],
 		}),

@@ -27,6 +27,7 @@ import { entryDomId, Transcript } from "../../components/Transcript.ts"
 import { App, agentName, Task, type TaskDetail } from "../../domain/Work.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/tasks/:task`: one task. The conversation in the middle; beside it the rail (Progress, Outputs,
 // Context), the agent's browser, or a file open in the viewer. A file can expand to fill the page.
@@ -427,10 +428,10 @@ export const TaskPageNoDeps = Html.component({
 						label: `Message ${agentName}`, placeholder: working ? "Add to the task; it reads it after this step" : "Ask for a change, or a follow-up",
 						outcome: model.send, busy: working, agentId: `work-composer:${task.id}`, attachments: true,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedSend: ({ text, request }) => TaskPageMessage.SentComposer(request === undefined ? { text } : { text, request }),
-						RequestedAttach: () => undefined, RequestedStop: () => TaskPageMessage.ClickedStop(), RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedDraft: () => undefined,
-					},
+						RequestedStop: () => TaskPageMessage.ClickedStop(),
+					}),
 				})),
 			),
 			showPane && (model.pane === "rail" || (model.pane === "viewer" && file === undefined))

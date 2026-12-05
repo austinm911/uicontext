@@ -7,6 +7,7 @@ import { Inbox, InboxItem } from "../../../../src/Inbox.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { now, snoozeChoices } from "./requests.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -87,14 +88,12 @@ export const SupportQueue = Html.component({
 					timeZone: "UTC",
 					snoozeChoices,
 				},
-				onEmit: {
-					RequestedOpen: () => undefined,
+				onEmit: only({
 					RequestedDone: ({ item }) => Message.DoneRequest({ item }),
 					RequestedRead: (e) => Message.ReadRequests(e),
 					RequestedSnooze: (e) => Message.SnoozedRequest(e),
 					RequestedAction: (e) => Message.AnsweredRequest(e),
-					RequestedUndo: () => undefined,
-				},
+				}),
 			}),
 		),
 })

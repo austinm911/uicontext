@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { ComputerView } from "../../../../src/Computer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { screen } from "./screen.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Losing the connection",
@@ -64,14 +65,10 @@ export const ConnectionLost = Html.component({
 					timeZone: "UTC",
 					actions: [{ id: "drop", label: "Simulate a dropped connection" }],
 				},
-				onEmit: {
-					RequestedTakeControl: () => undefined,
-					RequestedReturnControl: () => undefined,
-					RequestedStartRecording: () => undefined,
-					RequestedStopRecording: () => undefined,
+				onEmit: only({
 					RequestedAction: () => Message.ClickedDropConnection(),
 					RequestedReconnect: () => Message.RequestedReconnectComputer(),
-				},
+				}),
 			}),
 		),
 })

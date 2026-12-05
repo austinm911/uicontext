@@ -6,6 +6,7 @@ import { expandEvents } from "../../../../src/schedule/Events.ts"
 import { TimeGrid, TimeGridView } from "../../../../src/schedule/TimeGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { hours, now, teamEvents, today, zone } from "../_shared/schedule.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Three days in New York with London's hours beside them, for a team split across the Atlantic.
 // The working hours come from the same weekly hours a booking page uses, so lunch is shaded too.
@@ -42,14 +43,10 @@ export const TwoZones = Html.component({
 				locale: "en-US",
 				agentId: "time-grid-two-zones",
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedDate: ({ date: d }) => Message.RequestedDateGrid({ date: d }),
 				RequestedView: ({ view: v }) => Message.RequestedViewGrid({ view: v }),
-				RequestedCreate: () => undefined,
-				RequestedChange: () => undefined,
-				RequestedDelete: () => undefined,
-				RequestedOpen: () => undefined,
-			},
+			}),
 		})),
 })
 

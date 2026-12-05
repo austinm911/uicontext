@@ -7,6 +7,7 @@ import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Composer, ComposerFile } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Slash commands, files and a busy agent",
@@ -89,7 +90,7 @@ export const CodingComposer = Html.component({
 					busy: model.running,
 					outcome: model.outcome,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedSend: ({ text, command, files, queued, request }) =>
 						Message.SentComposer({
 							sent: { text, command: command ?? null, files: files ?? [], queued },
@@ -98,9 +99,7 @@ export const CodingComposer = Html.component({
 					// a real app uploads the new files here, keyed by their ids
 					RequestedAttach: () => undefined,
 					RequestedStop: () => Message.RequestedStopComposer(),
-					RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
-					RequestedDraft: () => undefined,
-				},
+				}),
 			}),
 		),
 })

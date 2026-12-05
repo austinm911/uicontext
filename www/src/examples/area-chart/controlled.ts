@@ -8,6 +8,7 @@ import { formatTime } from "../../../../src/charts/Format.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { mrr } from "../_shared/metrics.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	root: { display: "grid", gap: space.md, inlineSize: "100%" },
@@ -45,12 +46,11 @@ export const ControlledRevenue = Html.component({
 					x: { kind: "time", unit: "month" },
 					format: { style: "currency", currency: "USD", digits: 0 },
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedToggle: ({ id, hidden }) => Message.ToggledRevenueSeries({ id, hidden }),
 					Highlighted: ({ x }) => Message.HighlightedRevenueMonth({ x }),
 					RequestedSelect: ({ x }) => Message.SelectedRevenueMonth({ x }),
-					RequestedRetry: () => undefined,
-				},
+				}),
 			}),
 			h.p.attrs(sx(styles.note)).children(
 				model.picked !== null

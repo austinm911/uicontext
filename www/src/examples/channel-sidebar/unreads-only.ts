@@ -13,7 +13,6 @@ const styles = stylex.create({
 export const UnreadsOnly = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(ChannelSidebar(h, {
 		props: { label: "Unread conversations", sections, current: "general", unreadsOnly: true },
-		onEmit: { RequestedToggleSection: () => undefined, RequestedUnreadsOnly: () => undefined, RequestedMove: () => undefined, RequestedOpen: () => undefined },
 	}))
 
 export const example = { title: "Unreads only", uses: "domain" }

@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type FlowStep, FlowDiagram } from "../../../../src/FlowDiagram.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	SelectedStep: { step: Schema.String },
@@ -13,15 +14,10 @@ const Message = UiSchema.TaggedEnum({
 export const Steps = (h: Html.H<typeof Message.Type>, steps: ReadonlyArray<FlowStep>, selected: string | null) =>
 	FlowDiagram(h, {
 		props: { id: "lead-intake", label: "New lead intake", steps, selected, can: ["add", "move", "remove"] },
-		onEmit: {
+		onEmit: only({
 			RequestedSelect: ({ step }) => Message.SelectedStep({ step }),
 			RequestedAdd: ({ path, index }) => Message.AddedStep({ path, index }),
 			RequestedMove: ({ path, from, to }) => Message.MovedStep({ path, from, to }),
 			RequestedRemove: ({ step }) => Message.RemovedStep({ step }),
-			RequestedSelectPath: () => undefined,
-			RequestedAddPath: () => undefined,
-			RequestedDuplicate: () => undefined,
-			RequestedDisable: () => undefined,
-			RequestedEdit: () => undefined,
-		},
+		}),
 	})

@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { expandEvents, type ScheduleEvent } from "../../../../src/schedule/Events.ts"
 import { TimeGrid } from "../../../../src/schedule/TimeGrid.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedDateCalendar: { date: Schema.String },
@@ -21,13 +22,10 @@ export const Week = (h: Html.H<typeof Message.Type>, events: ReadonlyArray<Sched
 			timeZone: "America/New_York",
 			now,
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedDate: ({ date }) => Message.RequestedDateCalendar({ date }),
 			RequestedCreate: ({ start, end }) => Message.RequestedNewEvent({ start, end }),
 			// move it at once with moveOccurrence; keep `previous` for an Undo
 			RequestedChange: ({ occurrence, start, end }) => Message.RequestedMoveEvent({ occurrence, start, end }),
-			RequestedOpen: () => undefined,
-			RequestedDelete: () => undefined,
-			RequestedView: () => undefined,
-		},
+		}),
 	})

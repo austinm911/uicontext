@@ -32,7 +32,6 @@ export const ConversationWithApproval = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			ConversationViewWithBodies(h, {
 				props: { label: "Expenses", me: ada.id, messages, timeZone: "UTC" },
-				onEmit: { RequestedAction: () => undefined },
 				// the agent's last message is an approval; the others render their text
 				renderBody: (message) =>
 					message.id !== "m3" ? undefined : Approval(h, {

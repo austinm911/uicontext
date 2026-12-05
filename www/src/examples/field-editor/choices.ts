@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Property } from "../../../../src/domain/Record.ts"
 import { FieldEditor } from "../../../../src/FieldEditor.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A pipeline's Stage field, edited in place. Type a choice and press Enter for the next one; drag a
 // choice by its handle, or press Alt+Up or Alt+Down, to move it; click its dot for a color. Remove a
@@ -57,11 +58,10 @@ export const StageChoices = Html.component({
 				outcome,
 				locale: "en-US",
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedSaveField: ({ request, field }) => Message.RequestedSaveStage({ request, field }),
-				RequestedDeleteField: () => undefined,
 				RequestedClose: () => Message.RequestedCloseStage(),
-			},
+			}),
 		}),
 })
 

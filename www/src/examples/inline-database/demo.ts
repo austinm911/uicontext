@@ -8,6 +8,7 @@ import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 import { Item, Value, type Property } from "../../../../src/Property.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A hiring tracker inside a page. InlineDatabase draws the frame: the collection's title, its saved
 // views and the add button. The app draws the records in the `view` slot with any record view, here
@@ -79,45 +80,31 @@ export const HiringTracker = Html.component({
 					Board(h, {
 						key: "board",
 						props: { label: title, records, fields, view: viewOf({ groupBy: "stage" }, "board"), create: "New candidate" },
-						onEmit: {
+						onEmit: only({
 							RequestedEdit: ({ item, key, value }) => Message.EditedCandidate({ item, key, value }),
 							RequestedCreate: () => Message.AddedCandidate(),
-							RequestedView: () => undefined,
-							RequestedReorder: () => undefined,
-							RequestedOpen: () => undefined,
-							RequestedAction: () => undefined,
-							Selected: () => undefined,
-						},
+						}),
 					}),
 				)
 				: h.div.attrs(sx(styles.grid(`${(records.length + 1) * 37 + 46}px`))).children(
 					Table(h, {
 						key: "table",
 						props: { label: title, records, fields, title: { label: "Candidate", width: 220, editable: true }, selectable: false, rowHeight: 37, ...(added === null ? {} : { focusRecord: added }) },
-						onEmit: {
+						onEmit: only({
 							RequestedEdit: ({ item, key, value }) => Message.EditedCandidate({ item, key, value }),
 							RequestedCreate: () => Message.AddedCandidate(),
-							RequestedOpen: () => undefined,
-							RequestedAction: () => undefined,
-							RequestedAddColumn: () => undefined,
-							RequestedCellAction: () => undefined,
-							RequestedColumnAction: () => undefined,
-							RequestedView: () => undefined,
-							RequestedReorder: () => undefined,
-							Selected: () => undefined,
-						},
+						}),
 					}),
 				)
 		)
 		return h.div.attrs(sx(styles.frame)).children(
 			InlineDatabase(h, {
 				props: { block: "hiring", title, views, view, count: records.length, create: "New candidate" },
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => Message.PickedView({ view }),
 					RequestedTitle: ({ title }) => Message.RenamedDatabase({ title }),
 					RequestedCreate: () => Message.AddedCandidate(),
-					RequestedOpen: () => undefined,
-				},
+				}),
 				slots: { view: body },
 			}),
 		)

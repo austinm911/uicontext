@@ -75,6 +75,7 @@ import {
 } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
+import { only } from "./Emit.ts"
 
 // Data Grid, the Data Grid: records as rows and fields as typed columns. A real <table> in the
 // WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter
@@ -2842,14 +2843,11 @@ export const Table = Html.component({
 					align: "start",
 					sideOffset: 0,
 				},
-				onEmit: {
-					RequestedOpen: () => undefined,
+				onEmit: only({
 					RequestedClose: () => TableMessage.RequestedCloseEditor(),
 					RequestedQuery: ({ query }) => TableMessage.RequestedEditorQuery({ query }),
 					Picked: ({ value, checked }) => TableMessage.PickedEditorOption({ value, checked }),
-					Highlighted: () => undefined,
-					Settled: () => undefined,
-				},
+				}),
 				view: (menu) => {
 					const groupView = (entry: Extract<Entry, { _tag: "Group" }>, element: ReturnType<typeof rowElement>) => {
 						const { group } = entry
@@ -3019,7 +3017,6 @@ export const Table = Html.component({
 						// a new grouping starts at the top, not where the old first row went
 						key: `rows:${layout.view.groupBy ?? ""}`,
 						props: virtualProps,
-						onEmit: { Scrolled: () => undefined },
 						view: (virtualList) =>
 							virtualList
 								.viewport(h.div)

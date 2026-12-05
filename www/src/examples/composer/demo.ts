@@ -8,6 +8,7 @@ import { Composer } from "../../../../src/Composer.ts"
 import { Conversation, ConversationMessage } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.xl, inlineSize: "min(100%, 36rem)" },
@@ -75,13 +76,12 @@ export const AskAgent = Html.component({
 					running,
 					outcome,
 				},
-				onEmit: {
+				onEmit: only({
 					// `mentions` lists who the message names, to notify them or start the agent
 					RequestedSend: ({ text, files, request }) =>
 						Message.SentMessage({ text, files: (files ?? []).map(({ id, name, size, type }) => ({ id, name, size, type })), request }),
-					RequestedAttach: () => undefined,
-					RequestedStop: () => Message.RequestedStopScout(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
-				},
+					RequestedStop: () => Message.RequestedStopScout(),
+				}),
 			}),
 		),
 })

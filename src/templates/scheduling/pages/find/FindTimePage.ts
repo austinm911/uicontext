@@ -28,6 +28,7 @@ import { SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -276,7 +277,7 @@ export const FindTimePageNoDeps = Html.component({
 			model.editing !== null && EventEditor(h, {
 				key: `find-editor-${model.editing.key}`,
 				props: { initial: model.editing.initial, isNew: true, open: true, now, locale: "en-US", error: model.editing.error, people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })) },
-				onEmit: { RequestedSave: ({ event }) => FindTimePageMessage.SavedEvent({ event }), RequestedClose: () => FindTimePageMessage.ClosedEditor(), RequestedDelete: () => undefined },
+				onEmit: only({ RequestedSave: ({ event }) => FindTimePageMessage.SavedEvent({ event }), RequestedClose: () => FindTimePageMessage.ClosedEditor() }),
 			}),
 		)
 	},

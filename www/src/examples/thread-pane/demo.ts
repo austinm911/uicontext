@@ -10,6 +10,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { ada, members, now } from "../_shared/team.ts"
 import { channel, thread } from "../_shared/triage.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	// the channel and the pane share one row; the pane measures it to choose a side panel or a sheet
@@ -117,7 +118,7 @@ export const TriageThread = Html.component({
 					composer: Composer(h, {
 						key: "reply",
 						props: { label: "Reply in thread", agentId: "thread-pane-demo:reply", placeholder: "Reply…", mentionables: members, hints: false },
-						onEmit: { RequestedSend: ({ text }) => Message.SentReply({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
+						onEmit: only({ RequestedSend: ({ text }) => Message.SentReply({ text }) }),
 					}),
 				},
 			}),

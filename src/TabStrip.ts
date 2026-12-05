@@ -8,6 +8,7 @@ import { Menu } from "./Menu.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // Tab Strip: document tabs over the app's main area, as an editor or a browser has them: one per
 // open thing, opened, closed and reordered by the person. Not the tabs inside a page (`Tabs`), which
@@ -465,7 +466,7 @@ export const TabStrip = Html.component({
 							align: "end",
 							entries: tabs.map((tab) => ({ _tag: "Item" as const, value: tab.id, label: tab.id === current ? `${tab.label} (open)` : tab.label })),
 						},
-						onEmit: { RequestedPick: ({ value }) => TabStripMessage.PickedAllTabsItem({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+						onEmit: only({ RequestedPick: ({ value }) => TabStripMessage.PickedAllTabsItem({ id: value }) }),
 					}),
 			),
 		)

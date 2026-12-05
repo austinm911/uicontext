@@ -12,6 +12,7 @@ import { PageMove, pageLink, PagesTag, TrashTag, TreeTag } from "../domain/Doc.t
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
+import { only } from "../../../Emit.ts"
 
 // The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
 // page; the tree's own menus create, rename, move, star, duplicate and trash pages through the
@@ -160,7 +161,7 @@ export const PagesSidebarNoDeps = Html.component({
 		onFailure: () => h.p.children("Couldn’t load the pages."),
 		onSuccess: ({ value: { pages, favorites } }) => PageTree(h, {
 			props: { label: "Pages", agentId: "doc-workspace-pages", pages, favorites, current: h.props.current, sectionLabels: { workspace: "Teamspaces" } },
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: ({ page }) => PagesSidebarMessage.RequestedOpenPage({ page }),
 				RequestedCreate: ({ parent, section }) => PagesSidebarMessage.RequestedCreatePage({ parent, section }),
 				RequestedRename: ({ page, title }) => PagesSidebarMessage.RequestedRenamePage({ page, title }),
@@ -169,8 +170,7 @@ export const PagesSidebarNoDeps = Html.component({
 				RequestedDuplicate: ({ page }) => PagesSidebarMessage.RequestedDuplicatePage({ page }),
 				RequestedDelete: ({ page }) => PagesSidebarMessage.RequestedTrashPage({ page }),
 				RequestedCopyLink: ({ page }) => PagesSidebarMessage.RequestedCopyPageLink({ page }),
-				RequestedExpand: () => undefined,
-			},
+			}),
 		}),
 	}),
 })

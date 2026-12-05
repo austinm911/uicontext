@@ -26,6 +26,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/cycles/:id`: one cycle's issues by status, beside its progress: capacity, scope, started and
 // completed, and the burn-up. When work is left at the end, "Move unfinished issues" carries every
@@ -176,15 +177,11 @@ export const CyclePageNoDeps = Html.component({
 						columns: IssueListColumns, create: "New issue", rowHeight: 40, locale: "en-US",
 						empty: { title: "Nothing is planned into this cycle", hint: "Set an issue’s cycle, or create one here.", create: "New issue" },
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (e) => CyclePageMessage.RequestedEdit(e),
 						RequestedOpen: ({ item }) => CyclePageMessage.RequestedOpen({ item }),
 						RequestedCreate: ({ group }) => CyclePageMessage.RequestedCreate(group === undefined ? {} : { group }),
-						RequestedAction: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedView: () => undefined,
-						Selected: () => undefined,
-					},
+					}),
 				})),
 				h.aside.attrs({ "aria-label": `${cycleName(cycle)} progress`, ...sx(styles.side) }).children(
 					h.div.attrs(sx(styles.head)).children(

@@ -15,15 +15,6 @@ export const EmptyGallery = <M>(h: Html.H<M>) =>
 			view: { cover: "cover" },
 			empty: { title: "No churned accounts", hint: "Accounts move here when their stage is Churned." },
 		},
-		onEmit: {
-			RequestedOpen: () => undefined,
-			RequestedCreate: () => undefined,
-			RequestedEdit: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedView: () => undefined,
-			Selected: () => undefined,
-		},
 	})
 
 export const example = { title: "Empty", description: "What the gallery says when no card is left to show.", order: 2 }

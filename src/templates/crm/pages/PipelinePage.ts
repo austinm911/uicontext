@@ -25,6 +25,7 @@ import { ListDeals } from "../queries/ListDeals.ts"
 import { CrmRoute, dealHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { pageKeys } from "../../../PageKeys.ts"
+import { only } from "../../../Emit.ts"
 
 // `/`: the pipeline. Open deals in columns by stage, each column's amount on its header, and above
 // them what the pipeline is worth: open, weighted by each stage's odds, closing this month, and won
@@ -269,15 +270,11 @@ export const PipelinePageNoDeps = Html.component({
 							loading,
 							locale: "en-US",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedEdit: (e) => PipelinePageMessage.RequestedEdit(e),
 							RequestedOpen: ({ item }) => PipelinePageMessage.RequestedOpen({ item }),
 							RequestedCreate: ({ group }) => PipelinePageMessage.RequestedNewDeal(group === undefined ? {} : { stage: group }),
-							RequestedAction: () => undefined,
-							RequestedReorder: () => undefined,
-							RequestedView: () => undefined,
-							Selected: () => undefined,
-						},
+						}),
 					})),
 				),
 			creating !== null && NewDealDialog(h, {

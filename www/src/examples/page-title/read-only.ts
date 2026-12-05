@@ -13,7 +13,6 @@ export const SharedPolicy = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
 		PageTitle(h, {
 			props: { id: "travel-policy", title: "Travel and expenses policy", icon: "🧾", cover: "gradient:tide", can: [] },
-			onEmit: { RequestedTitle: () => undefined, RequestedIcon: () => undefined, RequestedCover: () => undefined },
 		}),
 	)
 

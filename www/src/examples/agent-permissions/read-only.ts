@@ -23,7 +23,6 @@ export const CalendarRulesReadOnly = <M>(h: Html.H<M>) =>
 				can: [],
 				readOnlyReason: "Only Ada can change what her assistant may do.",
 			},
-			onEmit: { RequestedMode: () => undefined, RequestedReset: () => undefined },
 		}),
 	)
 

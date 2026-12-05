@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Gate } from "../../../../src/Gate.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 32rem)" } })
 
@@ -30,7 +31,7 @@ export const WorkflowLimit = Html.component({
 					action: { label: "Ask an admin to upgrade" },
 					secondary: { label: "Compare plans", href: "#plans" },
 				},
-				onEmit: { RequestedAction: () => Message.Asked(), RequestedSecondary: () => undefined },
+				onEmit: only({ RequestedAction: () => Message.Asked() }),
 			}),
 		),
 })

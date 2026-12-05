@@ -8,6 +8,7 @@ import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Bot, connections } from "../../domain/Bot.ts"
 import { formatList } from "../../../../domain/Format.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/connections`: the apps bots work in. Each says which bots use it; disconnect one and those bots
 // lose it. A real backend runs each connection's sign-in; here the sample waits a moment and connects.
@@ -71,13 +72,11 @@ export const ConnectionsPage = Html.component({
 						...(model.connected.includes(c.id) ? { account: c.account } : {}),
 						can: ["connect", "disconnect"], disconnectWarning: usedBy(h.props.bots, c.id),
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedConnect: () => ConnectionsPageMessage.RequestedConnect({ connection: c.id }),
 						RequestedReconnect: () => ConnectionsPageMessage.RequestedConnect({ connection: c.id }),
 						RequestedDisconnect: () => ConnectionsPageMessage.RequestedDisconnect({ connection: c.id }),
-						RequestedSecondary: () => undefined,
-						RequestedApplies: () => undefined,
-					},
+					}),
 				})),
 			)),
 		),

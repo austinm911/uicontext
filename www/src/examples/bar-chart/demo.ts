@@ -11,7 +11,6 @@ export const TicketsByDay = <M>(h: Html.H<M>) =>
 			series: ticketsByStatus,
 			x: { kind: "category", label: "Day" },
 		},
-		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Tickets by status" }

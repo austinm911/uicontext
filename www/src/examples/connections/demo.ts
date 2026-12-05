@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { CatalogConnector, ConnectorCatalog } from "../../../../src/Connect.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "100%" } })
 
@@ -42,13 +43,11 @@ export const Connections = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			ConnectorCatalog(h, {
 				props: { label: "Connections", agentId: "connections-demo", connectors, searchable: true },
-				onEmit: {
+				onEmit: only({
 					RequestedConnect: ({ id }) => Message.Connect({ id }),
 					RequestedReconnect: ({ id }) => Message.Connect({ id }),
 					RequestedDisconnect: ({ id }) => Message.Disconnect({ id }),
-					RequestedSecondary: () => undefined,
-					RequestedApplies: () => undefined,
-				},
+				}),
 			}),
 		),
 })

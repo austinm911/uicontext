@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Property } from "../../../../src/domain/Record.ts"
 import { FieldEditor } from "../../../../src/FieldEditor.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedSaveField: { request: Schema.String, field: Property },
@@ -20,10 +21,9 @@ export const EditField = (
 ) =>
 	FieldEditor(h, {
 		props: { open, field: editing, fields, outcome },
-		onEmit: {
+		onEmit: only({
 			// save the field, then answer with { _tag: "Accepted", request } as `outcome`
 			RequestedSaveField: (save) => Message.RequestedSaveField(save),
-			RequestedDeleteField: () => undefined,
 			RequestedClose: () => Message.ClosedFieldEditor(),
-		},
+		}),
 	})

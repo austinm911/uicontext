@@ -11,6 +11,7 @@ import { Dropzone } from "../../../../src/upload/Dropzone.ts"
 import { UploadQueue } from "../../../../src/upload/UploadQueue.ts"
 import { AddUploads, ChangeUpload, ClearDoneUploads, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../src/upload/Uploads.ts"
 import { errorScreenshot, fileFromDataUrl, sampleFile } from "../_shared/uploads.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "A ticket's attachments",
@@ -77,7 +78,7 @@ const TicketReplyNoDeps = Html.component({
 			}),
 			Dropzone(h, {
 				props: { label: "Attach files", size: "sm", accept: { maxSize: 25 * 1024 * 1024 } },
-				onEmit: { RequestedPick: ({ files }) => Message.PickedAttachments({ files }), Refused: () => undefined },
+				onEmit: only({ RequestedPick: ({ files }) => Message.PickedAttachments({ files }) }),
 			}),
 			h.div.attrs(sx(styles.foot)).children(
 				h.p.attrs({ role: "status", ...sx(styles.status) }).children(

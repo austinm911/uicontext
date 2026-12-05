@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { RunHistory, type RunSummary } from "../../../../src/Runs.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%" },
@@ -57,13 +58,11 @@ export const AutomationRuns = Html.component({
 						.filter((run) => !deleted.includes(run.id))
 						.map((run) => (stopped.includes(run.id) ? { ...run, status: "stopped", reason: "Stopped by you", can: ["replay", "delete"] } : run)),
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: ({ id }) => Message.OpenedRun({ id }),
 					RequestedStop: ({ id }) => Message.StoppedRun({ id }),
 					RequestedDelete: ({ ids }) => Message.DeletedRuns({ ids }),
-					RequestedMore: () => undefined,
-					RequestedReplay: () => undefined,
-				},
+				}),
 			}),
 		),
 })

@@ -6,6 +6,7 @@ import { RecordList } from "../../../../src/RecordList.ts"
 import { Item } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // With no records, the list shows its empty state, and `empty.create` offers the first one.
 
@@ -40,15 +41,9 @@ export const EmptyList = Html.component({
 					columns: [{ key: "status", at: "start", compact: true }],
 					empty: { title: "No issues yet", hint: "Issues for the mobile app show up here.", create: "New issue" },
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedCreate: () => Message.RequestedNewIssue(),
-					RequestedEdit: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedView: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReorder: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

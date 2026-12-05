@@ -32,17 +32,6 @@ export const LockedPage = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Editor(h, {
 				props: { id: "handbook", label: "On-call handbook", blocks, readOnly: true },
-				onEmit: {
-					RequestedChange: () => undefined,
-					RequestedChooseCommand: () => undefined,
-					RequestedQueryMention: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedOpenLink: () => undefined,
-					RequestedOpenMention: () => undefined,
-					RequestedOpenComment: () => undefined,
-					Blurred: () => undefined,
-					RequestedUpload: () => undefined,
-				},
 			}),
 		),
 })

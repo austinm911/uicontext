@@ -6,6 +6,7 @@ import { VoiceInput } from "../../../../src/chat/VoiceInput.ts"
 import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Talk to the assistant",
@@ -43,16 +44,14 @@ export const VoiceDemo = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Composer(h, {
 				props: { label: "Message the assistant", placeholder: "Ask anything", hints: false },
-				onEmit: { RequestedSend: () => undefined, RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
 				slots: {
 					tools: VoiceInput(h, {
 						props: { transcript: model.heard },
-						onEmit: {
-							Started: () => undefined,
+						onEmit: only({
 							Spoke: ({ seconds }) => Message.SpokeVoice({ seconds }),
 							Finished: ({ seconds }) => Message.FinishedVoice({ seconds }),
 							RequestedCancel: () => Message.CancelledVoice(),
-						},
+						}),
 					}),
 				},
 			}),

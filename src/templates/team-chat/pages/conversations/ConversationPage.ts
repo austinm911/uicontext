@@ -34,6 +34,7 @@ import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { only } from "../../../../Emit.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -802,15 +803,14 @@ export const ConversationPageNoDeps = Html.component({
 					back,
 					agentId: "team-chat-header",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedTab: ({ tab }) => ConversationPageMessage.RequestedTabHeader({ tab }),
 					RequestedCall: () => ConversationPageMessage.RequestedCallHeader(),
-					RequestedMembers: () => undefined,
 					RequestedNotify: ({ level }) => ConversationPageMessage.RequestedNotifyHeader({ level }),
 					RequestedMute: ({ muted }) => ConversationPageMessage.RequestedMuteHeader({ muted }),
 					RequestedCopyLink: () => ConversationPageMessage.RequestedShareCanvas(),
 					RequestedSummary: () => ConversationPageMessage.RequestedSummaryHeader(),
-				},
+				}),
 			})),
 			detail === undefined
 				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
@@ -882,15 +882,13 @@ export const ConversationPageNoDeps = Html.component({
 										shortcuts,
 										initialDraft: model.draft?.text ?? detail.draft,
 									},
-									onEmit: {
+									onEmit: only({
 										RequestedSend: ({ text, files }) => ConversationPageMessage.SentComposer({ text, files: files ?? [] }),
-										RequestedAttach: () => undefined,
-										RequestedStop: () => undefined,
 										RequestedEditLast: () => ConversationPageMessage.RequestedEditLastComposer(),
 										RequestedDraft: ({ text }) => ConversationPageMessage.DraftedComposer({ text }),
 										RequestedSchedule: ({ preset, text }) => ConversationPageMessage.RequestedScheduleComposer({ preset, text }),
 										RequestedPickShortcut: ({ id }) => ConversationPageMessage.PickedShortcutComposer({ id }),
-									},
+									}),
 								}),
 							),
 					),
@@ -923,15 +921,9 @@ export const ConversationPageNoDeps = Html.component({
 									formatting: true,
 									...(channelLike && !readOnly ? { broadcast: `Also send to ${label}` } : {}),
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedSend: ({ text, broadcast }) => ConversationPageMessage.SentReplyComposer({ text, broadcast: broadcast === true }),
-									RequestedAttach: () => undefined,
-									RequestedStop: () => undefined,
-									RequestedEditLast: () => undefined,
-									RequestedDraft: () => undefined,
-									RequestedSchedule: () => undefined,
-									RequestedPickShortcut: () => undefined,
-								},
+								}),
 							}),
 						},
 					}),

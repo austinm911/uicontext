@@ -2,6 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { Skill, SkillLibrary } from "../../../../src/Skills.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "A coding agent's skills",
@@ -91,17 +92,13 @@ export const CodingSkills = Html.component({
 				can: ["create", "edit", "delete", "enable", "accept", "import"],
 				limit: { used: model.skills.length, max: 40 },
 			},
-			onEmit: {
-				RequestedScope: () => undefined,
+			onEmit: only({
 				RequestedSave: ({ skill, name, description, body }) => Message.Saved({ skill, name, description, body }),
 				RequestedEnable: ({ skill, on }) => Message.Enabled({ skill, on }),
-				RequestedPublish: () => undefined,
-				RequestedSync: () => undefined,
-				RequestedDefault: () => undefined,
 				RequestedAccept: ({ skill }) => Message.Accepted({ skill }),
 				RequestedDecline: ({ skill }) => Message.Declined({ skill }),
 				RequestedDelete: ({ skill }) => Message.Deleted({ skill }),
 				RequestedImport: ({ files }) => Message.PickedSkillFiles({ files }),
-			},
+			}),
 		}),
 })

@@ -15,6 +15,7 @@ import { accessOptions, me, nameOf, people, roles, type Teamspace, TeamspaceAcce
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/teamspaces/:id`: a teamspace's members and permissions. Who may find and join it (open, closed
 // or private), what members may do with its pages by default, and its members with their roles.
@@ -163,7 +164,7 @@ export const TeamspacePageNoDeps = Html.component({
 						owner && outside.length > 0 && Menu(h, {
 							key: "add",
 							props: { label: "Add member", size: "sm", align: "end", entries: outside.map((p) => ({ _tag: "Item" as const, value: p.id, label: p.name })) },
-							onEmit: { RequestedPick: ({ value }) => TeamspacePageMessage.AddedMember({ person: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+							onEmit: only({ RequestedPick: ({ value }) => TeamspacePageMessage.AddedMember({ person: value }) }),
 						}),
 					),
 					Members(h, {
@@ -176,13 +177,10 @@ export const TeamspacePageNoDeps = Html.component({
 							...(owner ? { editable: teamspace.members.map((m) => m.person).filter((p) => p !== me.id), removable: teamspace.members.map((m) => m.person).filter((p) => p !== me.id) } : {}),
 							removeNote: "They keep access to pages shared with them directly.",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedRole: ({ person, role }) => (role === "owner" || role === "member" ? TeamspacePageMessage.ChangedMemberRole({ person, role }) : undefined),
 							RequestedRemove: ({ person }) => TeamspacePageMessage.RemovedMember({ person }),
-							RequestedInvite: () => undefined,
-							RequestedResend: () => undefined,
-							RequestedRevoke: () => undefined,
-						},
+						}),
 					}),
 				),
 			)),

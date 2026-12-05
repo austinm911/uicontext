@@ -8,6 +8,7 @@ import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.
 import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	box: { inlineSize: "100%", blockSize: 520, overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
@@ -86,12 +87,11 @@ export const FullFrame = Html.component({
 					))),
 					tabs: TabStrip(h, {
 						props: { label: "Open tabs", tabs: model.tabs, current: model.tab },
-						onEmit: {
+						onEmit: only({
 							RequestedSelect: ({ id }) => Message.OpenedTab({ id }),
 							RequestedClose: ({ id }) => Message.ClosedTab({ id }),
 							RequestedMove: ({ id, index }) => Message.MovedTab({ id, index }),
-							RequestedNew: () => undefined,
-						},
+						}),
 					}),
 					main: h.div.attrs(sx(styles.page)).children(h.h3.attrs(sx(styles.title)).children(tab?.label ?? "No tabs open"), h.p.children("The page for the open tab.")),
 					panel: h.div.attrs(sx(styles.details)).children(h.h3.attrs(sx(styles.title)).children(customer.name), h.span.children(`${customer.plan} plan`)),

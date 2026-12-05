@@ -9,6 +9,7 @@ import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A CRM base of companies: money, percents, stars, links, files, a relation to contacts, a rollup
 // over open deals and a formula. The pretend app refuses lowering ARR mid-contract, so the old value
@@ -138,18 +139,10 @@ export const CompanyGrid = Html.component({
 							outcomes,
 							locale: "en-US",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedEdit: (edit) => Message.RequestedEditCompany(edit),
 							RequestedView: ({ view }) => Message.RequestedCompanyView({ view }),
-							RequestedOpen: () => undefined,
-							RequestedAction: () => undefined,
-							RequestedCreate: () => undefined,
-							RequestedReorder: () => undefined,
-							RequestedCellAction: () => undefined,
-							RequestedAddColumn: () => undefined,
-							RequestedColumnAction: () => undefined,
-							Selected: () => undefined,
-						},
+						}),
 					}),
 				),
 				h.p.attrs(sx(styles.hint)).children("Try lowering Northwind Freight's ARR: the app refuses, the old value comes back and a toast says why."),

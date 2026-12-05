@@ -24,7 +24,6 @@ export const CallStage = <M>(h: Html.H<M>) =>
 			startedAt: "2026-12-01T13:52:00Z",
 			now,
 		},
-		onEmit: { RequestedMute: () => undefined, RequestedVideo: () => undefined, RequestedShare: () => undefined, RequestedLeave: () => undefined, RequestedLayout: () => undefined },
 	}))
 
 export const example = { title: "Stage", stage: "fill", uses: "domain" }

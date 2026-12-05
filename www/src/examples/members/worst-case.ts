@@ -21,13 +21,6 @@ export const MembersWorstCase = <M>(h: Html.H<M>) =>
 				invite: { roles: ["member", "admin"] },
 				outcome: null,
 			},
-			onEmit: {
-				RequestedRole: () => undefined,
-				RequestedRemove: () => undefined,
-				RequestedInvite: () => undefined,
-				RequestedResend: () => undefined,
-				RequestedRevoke: () => undefined,
-			},
 		}),
 	)
 

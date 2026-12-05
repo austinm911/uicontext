@@ -10,6 +10,7 @@ import { Editor } from "../../../Editor.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { CanvasDoc } from "../domain/ChannelTools.ts"
+import { only } from "../../../Emit.ts"
 
 // A channel's Canvas tab: one doc the channel writes together, in the kit's block editor, with who
 // edited it last and a Share button. Edits come back as `RequestedChange`; the app keeps the blocks.
@@ -103,17 +104,9 @@ export const ChannelCanvas = Html.component({
 						placeholder: "Type '/' for blocks, '@' to mention",
 						emptyPlaceholder: "Write the plan, notes or decisions this channel keeps coming back to…",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedChange: ({ blocks }) => ChannelCanvasMessage.EditedBody({ blocks }),
-						RequestedChooseCommand: () => undefined,
-						RequestedQueryMention: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedOpenLink: () => undefined,
-						RequestedOpenMention: () => undefined,
-						RequestedOpenComment: () => undefined,
-						Blurred: () => undefined,
-						RequestedUpload: () => undefined,
-					},
+					}),
 				}),
 			),
 		)

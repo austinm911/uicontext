@@ -25,7 +25,6 @@ export const AccountsBySize = <M>(h: Html.H<M>) =>
 				{ id: "enterprise", label: "Enterprise", points: [] as Array<{ id: string; label: string; x: number; y: number }> },
 			].map((s) => ({ ...s, points: accounts.filter(([, , seats]) => plan(seats) === s.id).map(([id, label, x, y]) => ({ id, label, x, y })) })),
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Accounts by plan" }

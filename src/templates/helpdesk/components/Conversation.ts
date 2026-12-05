@@ -60,7 +60,6 @@ export const Conversation = <M>(h: Html.H<M>, options: ConversationOptions) => {
 	return ConversationViewWithBodies(h, {
 		key: `conversation:${options.ticket}`,
 		props: { label: "Conversation", agentId: `helpdesk-conversation:${options.ticket}`, messages: posts.map((p) => asMessage(p, options.requester)), locale: "en-US", timeZone },
-		onEmit: { RequestedAction: () => undefined },
 		renderBody: (message) => {
 			const post = byId.get(message.id)
 			if (post === undefined) return undefined

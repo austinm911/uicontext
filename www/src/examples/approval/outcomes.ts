@@ -39,7 +39,6 @@ const card = <M>(
 			timeZone: "UTC",
 			state,
 		},
-		onEmit: { RequestedChoose: () => undefined },
 	})
 
 // Each state the app can hand back: answered, expired, ended another way, and one this reader can't answer

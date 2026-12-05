@@ -37,7 +37,6 @@ export const FailedRun = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			RunDetail(h, {
 				props: { run, steps, timeZone: "Europe/London" },
-				onEmit: { RequestedReplay: () => undefined, RequestedReplayFromStep: () => undefined, RequestedFix: () => undefined, RequestedStop: () => undefined },
 			}),
 		),
 })

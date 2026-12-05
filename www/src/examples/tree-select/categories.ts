@@ -31,7 +31,6 @@ export const ProductCategory = <M>(h: Html.H<M>) =>
 					{ id: "prints", label: "Prints and posters", parent: "home" },
 				],
 			},
-			onEmit: { RequestedChange: () => undefined },
 		}),
 	)
 

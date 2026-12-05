@@ -167,7 +167,7 @@ export const ReportsPageNoDeps = Html.component({
 								h.h2.attrs({ id: "report-mix", ...sx(styles.cardTitle) }).children("Channel mix"),
 								h.p.attrs(sx(styles.cardHint)).children("Where customers wrote in"),
 								PieChart(h, { key: "mix", props: { label: "Channel mix", data: volume.map((s, i) => ({ id: s.id, label: s.label, color: ([1, 2, 4] as const)[i]!, value: now.created.filter((f) => f.channel === s.id).length })),
-									center: "tickets", size: 200, status, empty: "No tickets in this period.", locale: "en-US" }, onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined } }),
+									center: "tickets", size: 200, status, empty: "No tickets in this period.", locale: "en-US" } }),
 							),
 							h.section.attrs({ "aria-labelledby": "report-times", ...sx(styles.card) }).children(
 								h.h2.attrs({ id: "report-times", ...sx(styles.cardTitle) }).children("Reply and resolution times"),

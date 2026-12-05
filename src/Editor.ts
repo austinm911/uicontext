@@ -52,6 +52,7 @@ import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
 import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFile, Trigger } from "./EditorMount.ts"
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -1555,11 +1556,10 @@ export const Editor = Html.component({
 											emphasis: "ghost",
 											size: "xs",
 										},
-										onEmit: {
+										onEmit: only({
 											RequestedPick: ({ value }) => EditorMessage.PickedBlockAction({ value }),
-											RequestedToggle: () => undefined,
 											RequestedPickRadio: ({ group, value }) => EditorMessage.PickedBlockOption({ group, value }),
-										},
+										}),
 									}),
 								),
 						),

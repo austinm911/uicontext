@@ -4,6 +4,7 @@ import { Menu, type MenuEntry, type MenuSubmenu } from "./Menu.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // Plugin Menu: what a task can draw on, from the composer's + button, and the commands to start
 // one with.
@@ -92,7 +93,7 @@ export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 			label: "Add to task", iconOnly: true, icon: "+", emphasis: "ghost", size: "sm",
 			entries: pluginMenuEntries(options), ...(options.disabled === true ? { disabled: true } : {}),
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedPick: ({ value }) => {
 				if (value === "manage") return options.onManage
 				if (value === "files") return options.onFiles
@@ -100,8 +101,7 @@ export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 				return kind === "command" && plugin !== undefined && name !== undefined ? options.onCommand(plugin, name) : undefined
 			},
 			RequestedToggle: ({ value, checked }) => (value.startsWith("connector:") ? options.onConnector(value.slice("connector:".length), checked) : undefined),
-			RequestedPickRadio: () => undefined,
-		},
+		}),
 	})
 
 const fine = "@media (hover: hover) and (pointer: fine)"

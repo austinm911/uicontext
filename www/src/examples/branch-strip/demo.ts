@@ -7,6 +7,7 @@ import { BranchStrip } from "../../../../src/BranchStrip.ts"
 import { CheckRun, Checks, checksSummary } from "../../../../src/Checks.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "From branch to merge",
@@ -67,7 +68,7 @@ export const BranchToMerge = Html.component({
 			toggledChecks: (open) => Message.ToggledChecks({ open }),
 			checksPanel: [Checks(h, {
 				props: { id: "514", checks: model.checks, autoMerge: model.autoMerge, can: model.stage === "merged" ? [] : ["auto"], label: "Checks on #514" },
-				onEmit: { RequestedRerun: () => undefined, RequestedAutoFix: () => undefined, RequestedAutoMerge: ({ on }) => Message.RequestedAutoMergeChecks({ on }) },
+				onEmit: only({ RequestedAutoMerge: ({ on }) => Message.RequestedAutoMergeChecks({ on }) }),
 			})],
 			actions: [
 				!pr && Button(h, { size: "sm", tone: "primary" }).disabled(model.stage === "behind").on("click", Message.ClickedCreatePullRequest()).children("Create PR"),

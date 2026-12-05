@@ -6,6 +6,7 @@ import { eventOf, itemsOf, type MenuEntry, type MenuEvents, menuPopupStyle, menu
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // Menubar: File, Edit, View along the top of an editor, a design tool or a desktop-style app. Each
 // name opens a menu with the same rows as Menu (shortcuts, checkboxes, radio groups, submenus),
@@ -111,15 +112,12 @@ export const Menubar = <M>(h: Html.H<M>, options: MenubarOptions<M>) => {
 					return KitMenu(h, {
 						key: `${options.key ?? "menubar"}-${m.name}`,
 						props: { open, items: itemsOf(m.entries), disabled: m.disabled === true },
-						onEmit: {
+						onEmit: only({
 							RequestedOpen: () => options.onState({ open: m.name, submenu: null }),
 							// a menu that closes because the next one opened reports after it: keep the new one
 							RequestedClose: () => (state.open === m.name ? options.onState(menubarClosed) : undefined),
 							Picked: ({ value, checked }) => pick(value, checked),
-							Highlighted: () => undefined,
-							RequestedQuery: () => undefined,
-							Settled: () => undefined,
-						},
+						}),
 						view: (menu) =>
 							h.div.attrs(sx(styles.item)).children(
 								menu.trigger({ element: h.button }).attrs(sx(styles.trigger, m.disabled && styles.disabled)).children(m.name),

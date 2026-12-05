@@ -27,7 +27,6 @@ export const InvoiceOutput = <M>(h: Html.H<M>) =>
 		SchemaEditor(h, {
 			key: "invoice",
 			props: { id: "invoice", label: "Invoice fields to extract", value: invoice },
-			onEmit: { RequestedChange: () => undefined },
 		}),
 	)
 

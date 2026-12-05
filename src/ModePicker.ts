@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { Menu } from "./Menu.ts"
+import { only } from "./Emit.ts"
 
 // Mode Picker: how the agent takes what you write. Each mode has a name and a line on what it's
 // for ("Work: does the task in your apps", "Ask: answers, changes nothing"); the button shows the
@@ -42,10 +43,8 @@ export const ModePicker = <M>(h: Html.H<M>, options: ModePickerOptions<M>) => {
 				options: options.modes.map((m) => ({ value: m.id, label: m.label, description: m.description })),
 			}],
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedPickRadio: ({ value }) => options.onPick(value),
-			RequestedPick: () => undefined,
-			RequestedToggle: () => undefined,
-		},
+		}),
 	})
 }

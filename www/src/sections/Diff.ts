@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Decision, Diff } from "../../../src/Diff.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Code with per-hunk accept, the same change side by side, and a text change.
 
@@ -74,17 +75,14 @@ export const DiffSection = Html.component({
 							context: 1,
 							decisions,
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
 							RequestedDecideAll: ({ decision }) => Message.DecidedAll({ decision }),
-							RequestedComment: () => undefined,
-							RequestedOpenComment: () => undefined,
-						},
+						}),
 					}),
 					Diff(h, {
 						key: "split",
 						props: { id: "gallery-diff-split", title: "src/checkout.ts", before, after, layout: "split", context: 1 },
-						onEmit: { RequestedDecide: () => undefined, RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined },
 					}),
 					Diff(h, {
 						key: "text",
@@ -97,7 +95,6 @@ export const DiffSection = Html.component({
 							after:
 								'Only continue if the email subject contains "invoice" or "receipt".\nSend the attachment to the finance folder.',
 						},
-						onEmit: { RequestedDecide: () => undefined, RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined },
 					}),
 					h.div
 						.attrs(sx(gallery.row))

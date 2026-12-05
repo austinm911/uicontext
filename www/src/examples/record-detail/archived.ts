@@ -7,6 +7,7 @@ import { Item } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // An archived issue: a banner says so and offers Restore, `readOnly` locks every field with the
 // reason, and `panel` shows only the fields that matter here.
@@ -38,11 +39,9 @@ export const ArchivedIssue = Html.component({
 						: null,
 					...(archived ? { readOnly: "Restore the issue to edit it." } : {}),
 				},
-				onEmit: {
-					RequestedOpen: () => undefined,
+				onEmit: only({
 					RequestedAction: () => Message.RequestedRestore(),
-					RequestedEdit: () => undefined,
-				},
+				}),
 				slots: {
 					body: h.p.attrs(sx(styles.body)).children("Badge text on the dark theme was 3.9:1. Raised it to 4.6:1 for every status color."),
 				},

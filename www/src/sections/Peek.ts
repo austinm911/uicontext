@@ -8,6 +8,7 @@ import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { backlogFields, editedRows, sampleItems } from "./RecordList.ts"
 import { Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Peek: a short backlog where Space on a row, or the eye on a hovered row, opens the issue in a
 // side sheet. j and k step through the backlog without closing it, Mod+Enter opens the issue's page,
@@ -85,15 +86,10 @@ export const PeekSection = Html.component({
 							shortcuts: [{ key: "s", field: "status" }],
 							outcomes: model.outcomes,
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedEdit: (e) => PeekSectionMessage.RequestedEditBacklog(e),
 							RequestedOpen: ({ item }) => PeekSectionMessage.RequestedOpenBacklog({ item }),
-							RequestedAction: () => undefined,
-							RequestedReorder: () => undefined,
-							RequestedCreate: () => undefined,
-							RequestedView: () => undefined,
-							Selected: () => undefined,
-						},
+						}),
 					}),
 				),
 				h.p

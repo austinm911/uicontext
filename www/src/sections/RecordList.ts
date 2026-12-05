@@ -12,6 +12,7 @@ import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // RecordList as a product backlog: five thousand issues, grouped by status, with every field a team
 // triages by. A pretend server answers each edit after a moment and refuses one rule ("Done needs
@@ -348,18 +349,15 @@ export const ListSection = Html.component({
 									],
 									outcomes: model.outcomes,
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedEdit: (e) => ListSectionMessage.RequestedEditList(e),
 									RequestedAction: ({ action, items }) => ListSectionMessage.RequestedActionList({ action, items }),
 									RequestedOpen: ({ item }) => ListSectionMessage.RequestedOpenList({ item }),
-									RequestedReorder: () => undefined,
 									RequestedCreate: ({ group }) =>
 										model.empty
 											? ListSectionMessage.ClickedEmpty()
 											: ListSectionMessage.RequestedCreateList(group === undefined ? {} : { group }),
-									RequestedView: () => undefined,
-									Selected: () => undefined,
-								},
+								}),
 							}),
 						),
 					],

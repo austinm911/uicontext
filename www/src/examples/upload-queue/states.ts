@@ -24,13 +24,5 @@ export const QueueStates = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
 		UploadQueue(h, {
 			props: { label: "Files", files, pausable: true, locale: "en-US" },
-			onEmit: {
-				RequestedPause: () => undefined,
-				RequestedResume: () => undefined,
-				RequestedCancel: () => undefined,
-				RequestedRetry: () => undefined,
-				RequestedRemove: () => undefined,
-				RequestedClearDone: () => undefined,
-			},
 		}),
 	)

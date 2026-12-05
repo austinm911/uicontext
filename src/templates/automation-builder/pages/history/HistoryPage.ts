@@ -30,6 +30,7 @@ import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
 // with the filters in the URL so a link shows the same runs. The open run sits beside the list with
@@ -375,13 +376,11 @@ export const HistoryPageNoDeps = Html.component({
 								: RunHistory(h, { props: {
 									label: "Runs", agentId: "runs:all", runs, selected: selectedId, selectable: true, filters: false,
 									status: AsyncResult.isSuccess(history) ? "ready" : "loading", timeZone, hideColumns: ["trigger"],
-								}, onEmit: {
+								}, onEmit: only({
 									RequestedOpen: ({ id }) => HistoryPageMessage.OpenedRun({ id }),
 									RequestedReplay: ({ ids, from }) => HistoryPageMessage.RequestedReplay({ ids, from }),
 									RequestedDelete: ({ ids }) => HistoryPageMessage.RequestedDeleteRuns({ ids }),
-									RequestedStop: () => undefined,
-									RequestedMore: () => undefined,
-								} }),
+								}) }),
 						),
 						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail, search.run === undefined && styles.away) }).children(
 							AsyncResult.isSuccess(selected) && selected.value !== null
@@ -390,12 +389,11 @@ export const HistoryPageNoDeps = Html.component({
 										h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.History({ search: withSearch(search, "status", search.status) })), ...sx(styles.link, styles.back) }).children("‹ All runs"),
 										h.a.attrs({ href: workflowHref(selectedWorkflow.id), ...sx(styles.link) }).children(`Open ${selectedWorkflow.title}`),
 									),
-									RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone }, onEmit: {
+									RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone }, onEmit: only({
 										RequestedReplay: ({ ids, from }) => HistoryPageMessage.RequestedReplay({ ids, from }),
 										RequestedReplayFromStep: ({ id, step }) => HistoryPageMessage.RequestedReplayFromStep({ run: id, step }),
 										RequestedFix: ({ id, step }) => HistoryPageMessage.RequestedFix({ run: id, step }),
-										RequestedStop: () => undefined,
-									} }),
+									}) }),
 								]
 								: AsyncResult.isSuccess(history) && shown.length === 0
 									? h.p.attrs(sx(styles.none)).children("Pick a run to see its steps.")

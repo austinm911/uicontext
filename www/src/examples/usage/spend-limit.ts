@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { accepted, Outcome, pending } from "../../../../src/domain/Outcome.ts"
 import { UsageLimit } from "../../../../src/Usage.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 26rem)" } })
 
@@ -46,11 +47,10 @@ export const SpendLimit = Html.component({
 					note: "A new limit applies to the next run.",
 					...(model.outcome === null ? {} : { outcome: model.outcome }),
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedLimit: ({ limit }) => Message.SetLimit({ limit }),
 					RequestedClearLimit: () => Message.SetLimit({ limit: null }),
-					RequestedMore: () => undefined,
-				},
+				}),
 			}),
 		),
 })

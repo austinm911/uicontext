@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { type SavedView, View, viewOf } from "../../../../src/domain/Record.ts"
 import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
 import { dealFields, deals } from "./deals.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A guest can still filter, sort and switch views for themselves, but can't save, rename or delete
 // the team's views: `locked` says why, and the save and view menus don't show.
@@ -42,15 +43,10 @@ export const GuestToolbar = Html.component({
 				count: { shown: filterItems(deals, view.filter, dealFields).length, total: deals.length },
 				locale: "en-US",
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedView: ({ view }) => Message.RequestedGuestView({ view }),
 				RequestedSelectView: ({ view }) => Message.SelectedGuestView({ view }),
-				RequestedSaveView: () => undefined,
-				RequestedDeleteView: () => undefined,
-				RequestedRenameView: () => undefined,
-				RequestedShareView: () => undefined,
-				RequestedEditField: () => undefined,
-			},
+			}),
 		}),
 })
 

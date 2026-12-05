@@ -23,16 +23,6 @@ export const ClosedForm = Html.component({
 	view: (h) =>
 		FormView(h, {
 			props: { label: "Beta sign-up", records: issues, fields: issueFields, view: { layout: "form", form } },
-			onEmit: {
-				RequestedSubmit: () => undefined,
-				RequestedEdit: () => undefined,
-				RequestedOpen: () => undefined,
-				RequestedCreate: () => undefined,
-				RequestedAction: () => undefined,
-				RequestedReorder: () => undefined,
-				RequestedView: () => undefined,
-				Selected: () => undefined,
-			},
 		}),
 })
 

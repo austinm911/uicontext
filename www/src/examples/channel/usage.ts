@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Channel } from "../../../../src/Channel.ts"
 import type { ChannelMessage } from "../../../../src/Channel.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	Reacted: { message: Schema.String, emoji: Schema.String, on: Schema.Boolean },
@@ -12,15 +13,8 @@ const Message = UiSchema.TaggedEnum({
 export const TriageChannel = (h: Html.H<typeof Message.Type>, messages: ReadonlyArray<ChannelMessage>) =>
 	Channel(h, {
 		props: { label: "#triage", messages, me: "ada", can: ["react", "reply"] },
-		onEmit: {
+		onEmit: only({
 			RequestedReaction: ({ message, emoji, on }) => Message.Reacted({ message, emoji, on }),
 			RequestedOpenThread: ({ message }) => Message.OpenedThread({ message }),
-			RequestedDismiss: () => undefined,
-			RequestedEdit: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedSave: () => undefined,
-			RequestedDelete: () => undefined,
-			RequestedRetry: () => undefined,
-			RequestedMarkUnread: () => undefined,
-		},
+		}),
 	})

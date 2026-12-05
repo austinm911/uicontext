@@ -13,6 +13,7 @@ import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { anchorName } from "../../../Anchor.ts"
+import { only } from "../../../Emit.ts"
 
 // A wiki page's trust: who owns it, and whether someone verified it is still right, and until when.
 // The badge opens "Verify page": for 90 days, for 30 days, with no end, or until a picked date. A
@@ -197,7 +198,7 @@ export const VerifiedBadge = Html.component({
 						label: `Owner: ${nameOf(owner)}`, emphasis: "ghost", size: "sm",
 						entries: [{ _tag: "Radio", group: "owner", label: "Owner", value: owner, options: people.filter((p) => p.kind === "person").map((p) => ({ value: p.id, label: p.name })) }],
 					},
-					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => VerifiedBadgeMessage.PickedOwner({ person: value }) },
+					onEmit: only({ RequestedPickRadio: ({ value }) => VerifiedBadgeMessage.PickedOwner({ person: value }) }),
 				}),
 			),
 		)

@@ -7,13 +7,6 @@ import { people, roles } from "../_shared/workspace.ts"
 export const AsAMember = <M>(h: Html.H<M>) =>
 	Members(h, {
 		props: { agentId: "members-read-only", people: people(6), roles, me: "mira" },
-		onEmit: {
-			RequestedRole: () => undefined,
-			RequestedRemove: () => undefined,
-			RequestedInvite: () => undefined,
-			RequestedResend: () => undefined,
-			RequestedRevoke: () => undefined,
-		},
 	})
 
 export const example = {

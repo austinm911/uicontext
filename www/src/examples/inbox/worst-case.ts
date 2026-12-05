@@ -11,14 +11,6 @@ export const InboxWorstCase = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
 		Inbox(h, {
 			props: { label: "Inbox", items: worstInbox },
-			onEmit: {
-				RequestedOpen: () => undefined,
-				RequestedDone: () => undefined,
-				RequestedRead: () => undefined,
-				RequestedSnooze: () => undefined,
-				RequestedAction: () => undefined,
-				RequestedUndo: () => undefined,
-			},
 		}),
 	)
 

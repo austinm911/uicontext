@@ -12,5 +12,4 @@ export const RevenueArea = <M>(h: Html.H<M>, series: ReadonlyArray<ChartSeries>)
 			x: { kind: "time", unit: "month" },
 			format: { style: "currency", currency: "USD", digits: 0 },
 		},
-		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})

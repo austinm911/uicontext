@@ -29,6 +29,7 @@ import { ListTickets } from "../../queries/ListTickets.ts"
 import { HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/` and `/views/:view`: the queue. One view of the tickets, nearest SLA first, as a keyboard list:
 // j/k to move, x to select, a to assign, s for the status, p for the priority, t to tag, e to solve,
@@ -281,15 +282,12 @@ export const QueuePageNoDeps = Html.component({
 						? { title: "No tickets yet", hint: "Tickets arrive by email, chat and the web form. Make sure the channels you use are on.", create: "Check channels" }
 						: needle === "" ? { title: label.empty, hint: label.hint } : { title: "No tickets match", hint: `Nothing in ${label.label} matches “${model.query.trim()}”. Clear the search to see them all.` },
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: (e) => QueuePageMessage.RequestedEdit(e),
 					RequestedOpen: ({ item }) => QueuePageMessage.RequestedOpen({ item }),
 					RequestedAction: ({ action, items }) => QueuePageMessage.RequestedAction({ action, items }),
 					RequestedCreate: () => QueuePageMessage.ClickedChannels(),
-					RequestedReorder: () => undefined,
-					RequestedView: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			})
 		}
 		return h.div.attrs(sx(frame.page)).onMount(TrackWidth({ at: 600 }).pipe(Mount.map((wide) => QueuePageMessage.Resized({ compact: !wide })))).children(

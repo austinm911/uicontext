@@ -19,6 +19,7 @@ import { PreviewAnswer } from "../queries/PreviewAnswer.ts"
 import { SearchPages } from "../queries/SearchPages.ts"
 import { DocWorkspaceRoute, pageRoute } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
+import { only } from "../../../Emit.ts"
 
 // Search: a modal over every page, opened with Mod+K or the sidebar's Search. Filters narrow it by
 // teamspace, author, kind and date, or to titles only. Before anything is typed it lists recent
@@ -202,7 +203,7 @@ export const SearchModalNoDeps = Html.component({
 			Menu(h, {
 				key: group,
 				props: { label, emphasis: "ghost", size: "sm", entries: [{ _tag: "Radio", group, value, options }] satisfies ReadonlyArray<MenuEntry> },
-				onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ group, value }) => SearchModalMessage.PickedFilter({ group, value }) },
+				onEmit: only({ RequestedPickRadio: ({ group, value }) => SearchModalMessage.PickedFilter({ group, value }) }),
 			})
 		const teamspace = workspace?.teamspaces.find((t) => t.id === filters.teamspace)
 		const typeLabels: Record<string, string> = { page: "Pages", wiki: "Wiki pages", database: "Databases" }

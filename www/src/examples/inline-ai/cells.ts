@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { InlineAi, InlineAiStatus } from "../../../../src/InlineAi.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	wrap: { inlineSize: "min(100%, 38rem)", overflowX: "auto" },
@@ -113,13 +114,11 @@ export const LeadIndustries = Html.component({
 										usage: "Uses 1 credit",
 										notice: lead.notice,
 									},
-									onEmit: {
+									onEmit: only({
 										RequestedGenerate: () => Message.RequestedCell({ company: lead.company }),
 										RequestedRetry: () => Message.RequestedCell({ company: lead.company }),
 										RequestedStop: () => Message.StoppedCell({ company: lead.company }),
-										RequestedKeep: () => undefined,
-										RequestedDiscard: () => undefined,
-									},
+									}),
 								}),
 							),
 						),

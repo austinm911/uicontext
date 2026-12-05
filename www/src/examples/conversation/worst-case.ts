@@ -9,7 +9,7 @@ const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)" } })
 // a URL and an email with nowhere to break, a 48 MB file with a long name, a one-letter name, Chinese
 export const ConversationWorstCase = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
-		ConversationView(h, { props: { label: "Discussion", messages: worstMessages, me: "aleksandra" }, onEmit: { RequestedAction: () => undefined } }),
+		ConversationView(h, { props: { label: "Discussion", messages: worstMessages, me: "aleksandra" } }),
 	)
 
 export const example = { title: "Worst case" }

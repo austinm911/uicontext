@@ -10,6 +10,7 @@ import { TeamSettings } from "../../../../src/blocks/saas/TeamSettings.ts"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
 import type { Member } from "../../../../src/Members.ts"
 import { previewState, Settle, worstCase } from "./sample.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Settled = { CompletedSettle: (request: string) => ({ _tag: "CompletedSettle" as const, request }) }
 const settle = (request: string, ms = 800) => Settle.make({ request, ms }).pipe(Command.map((request) => Settled.CompletedSettle(request)))
@@ -144,16 +145,14 @@ export const SecuritySettingsPreview = Html.component({
 				sessions: sessionsFor(worstCase).filter((s) => !model.gone.includes(s.id)),
 				outcome: model.outcome,
 			},
-			onEmit: {
-				RequestedChangePassword: () => undefined,
-				RequestedRecoveryCodes: () => undefined,
+			onEmit: only({
 				RequestedSetUpTwoFactor: () => SecurityMessage.RequestedSetUpTwoFactor(),
 				RequestedTurnOffTwoFactor: () => SecurityMessage.RequestedTurnOffTwoFactor(),
 				RequestedAddPasskey: () => SecurityMessage.RequestedAddPasskey(),
 				RequestedRemovePasskey: ({ id }) => SecurityMessage.RequestedRemovePasskey({ id }),
 				RequestedSignOut: ({ id }) => SecurityMessage.RequestedSignOut({ id }),
 				RequestedSignOutOthers: () => SecurityMessage.RequestedSignOutOthers(),
-			},
+			}),
 		})
 	},
 })
@@ -289,14 +288,12 @@ export const TeamSettingsPreview = Html.component({
 				invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://tidewater.app/join/7Qm2-k9Xp") : null,
 				outcome: model.outcome,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedInvite: (invite) => TeamMessage.RequestedInvite(invite),
 				RequestedRole: (change) => TeamMessage.RequestedRole(change),
 				RequestedRemove: ({ person }) => TeamMessage.RequestedRemove({ person }),
-				RequestedResend: () => undefined,
 				RequestedRevoke: ({ invitation }) => TeamMessage.RequestedRevoke({ invitation }),
-				RequestedAddSeats: () => undefined,
-			},
+			}),
 		})
 	},
 })

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Calendar } from "../../../../src/Calendar.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A calendar shared with people who can look but not change: `readOnly` turns off dragging and
 // adding, and the month is in the address as links the app prints.
@@ -36,16 +37,9 @@ export const SharedCalendar = Html.component({
 					locale: "en-US",
 					agentId: "calendar-shared",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedMonth: ({ month }) => Message.RequestedMonthShared({ month }),
-					RequestedEdit: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedView: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

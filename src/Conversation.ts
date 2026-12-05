@@ -21,6 +21,7 @@ import { Citation, splitCitations, CiteChip } from "./Cite.ts"
 import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // Conversation: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
@@ -1274,14 +1275,11 @@ export const ConversationView = Html.component({
 										align: "start",
 										sideOffset: 4,
 									},
-									onEmit: {
+									onEmit: only({
 										RequestedOpen: () => ConversationViewMessage.RequestedOpenChoices({ key }),
 										RequestedClose: () => ConversationViewMessage.RequestedCloseChoices(),
 										Picked: ({ value }) => ConversationViewMessage.PickedActionChoice({ message: m.id, action: a.id, choice: value === SAME ? null : value }),
-										Highlighted: () => undefined,
-										RequestedQuery: () => undefined,
-										Settled: () => undefined,
-									},
+									}),
 									view: (kitMenu) => h.span.key(a.id).attrs(sx(styles.choiceMenu)).children(
 										kitMenu.trigger({ element: h.button }).attrs({ ...attrs, "aria-label": `${a.label}…`, title: `${a.label}, or pick a model` }).children(a.label),
 										kitMenu.positioner(h.div).attrs(sx(styles.menuPositioner)).children(

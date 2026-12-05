@@ -18,4 +18,4 @@ const files: ReadonlyArray<ChangedFileStat> = [
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 26rem)" } })
 
 export const HugeChange = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.frame)).children(ChangeSummary(h, { props: { id: "huge", files, can: ["review"] }, onEmit: { RequestedReview: () => undefined, RequestedOpen: () => undefined } }))
+	h.div.attrs(sx(styles.frame)).children(ChangeSummary(h, { props: { id: "huge", files, can: ["review"] } }))

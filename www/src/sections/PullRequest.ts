@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { PullRequestCard } from "../../../src/PullRequest.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Pull Request: pull requests an agent opened, open with checks, merged, and refused.
 
@@ -44,7 +45,7 @@ export const PullRequestSection = Html.component({
 							owner: { label: "Session: fix the failing test", href: "#session" },
 							can: ["review"],
 						},
-						onEmit: { RequestedReview: () => Message.Reviewed(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
+						onEmit: only({ RequestedReview: () => Message.Reviewed() }),
 					}),
 					PullRequestCard(h, {
 						key: "merged",
@@ -67,7 +68,7 @@ export const PullRequestSection = Html.component({
 							attribution: "Opened by the agent as Ada Lovelace",
 							can: [],
 						},
-						onEmit: { RequestedReview: () => Message.Reviewed(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
+						onEmit: only({ RequestedReview: () => Message.Reviewed() }),
 					}),
 					PullRequestCard(h, {
 						key: "refused",
@@ -80,7 +81,7 @@ export const PullRequestSection = Html.component({
 							reason: "This repository isn't granted to the agent. An admin can grant it in Settings.",
 							can: [],
 						},
-						onEmit: { RequestedReview: () => Message.Reviewed(), RequestedMerge: () => undefined, RequestedRerun: () => undefined },
+						onEmit: only({ RequestedReview: () => Message.Reviewed() }),
 					}),
 				),
 			],

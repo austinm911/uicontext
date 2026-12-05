@@ -6,6 +6,7 @@ import { UploadItem } from "../../../../src/domain/Upload.ts"
 import { FormField } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { FileField } from "../../../../src/upload/FileField.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Several files, kept for the form",
@@ -49,12 +50,10 @@ export const DealContracts = Html.component({
 						multiple: true,
 						accept: { types: [".pdf"], typeLabel: "PDF", typeNoun: "a PDF", maxSize: 20 * 1024 * 1024, maxFiles: 5 },
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedPick: ({ files }) => Message.PickedContracts({ files: files.map((f) => ({ name: f.name, size: f.size, type: f.type })) }),
-						Refused: () => undefined,
 						RequestedRemove: ({ id }) => Message.RequestedRemoveContract({ id }),
-						RequestedRetry: () => undefined,
-					},
+					}),
 				})),
 		),
 })

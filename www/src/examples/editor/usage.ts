@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Block } from "../../../../src/Blocks.ts"
 import { Editor } from "../../../../src/Editor.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ EditedBody: { blocks: Schema.Array(Block) } })
 
@@ -10,15 +11,7 @@ const Message = UiSchema.TaggedEnum({ EditedBody: { blocks: Schema.Array(Block) 
 export const PageBody = (h: Html.H<typeof Message.Type>, blocks: ReadonlyArray<Block>) =>
 	Editor(h, {
 		props: { id: "page-body", label: "Page content", blocks, placeholder: "Type / for blocks" },
-		onEmit: {
+		onEmit: only({
 			RequestedChange: ({ blocks }) => Message.EditedBody({ blocks }),
-			RequestedChooseCommand: () => undefined,
-			RequestedQueryMention: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedOpenLink: () => undefined,
-			RequestedOpenMention: () => undefined,
-			RequestedOpenComment: () => undefined,
-			Blurred: () => undefined,
-			RequestedUpload: () => undefined,
-		},
+		}),
 	})

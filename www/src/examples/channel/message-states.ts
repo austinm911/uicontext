@@ -32,10 +32,6 @@ export const MessageStates = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(Channel(h, {
 		key: "states",
 		props: { label: "#design-crit", messages, me: maya.id, now: "2026-12-01T12:00:00Z", timeZone: "UTC", can: ["react", "reply", "edit", "delete", "save"] },
-		onEmit: {
-			RequestedReaction: () => undefined, RequestedOpenThread: () => undefined, RequestedDismiss: () => undefined, RequestedAction: () => undefined,
-			RequestedEdit: () => undefined, RequestedSave: () => undefined, RequestedDelete: () => undefined, RequestedRetry: () => undefined, RequestedMarkUnread: () => undefined,
-		},
 	}))
 
 export const example = { title: "Message states" }

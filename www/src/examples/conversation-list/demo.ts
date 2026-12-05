@@ -7,6 +7,7 @@ import { ConversationSummary } from "../../../../src/domain/Chat.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { chatList, chatNow, chatProjects } from "../_shared/ai-chat.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "A chat app's sidebar",
@@ -41,13 +42,12 @@ export const ChatSidebarDemo = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			ConversationList(h, {
 				props: { conversations: model.chats, projects: chatProjects, now: chatNow, current: "webhooks", href: "#:id", timeZone: "UTC" },
-				onEmit: {
+				onEmit: only({
 					RequestedRename: ({ id, title }) => Message.RenamedChat({ id, title }),
 					RequestedPin: ({ id, pinned }) => Message.PinnedChat({ id, pinned }),
 					RequestedMove: ({ id, project }) => Message.MovedChat({ id, project }),
-					RequestedShare: () => undefined,
 					RequestedDelete: ({ id }) => Message.DeletedChat({ id }),
-				},
+				}),
 			}),
 		),
 })

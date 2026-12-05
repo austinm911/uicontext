@@ -8,6 +8,7 @@ import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { dealFields, deals } from "./deals.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A filter with a group: Ana's deals that are won or worth at least $50,000. A group counts as one
 // condition, with its own "all of" or "any of". The sort stack orders by stage, then by amount.
@@ -61,15 +62,9 @@ export const BigDeals = Html.component({
 					count: { shown: filterItems(deals, view.filter, dealFields).length, total: deals.length },
 					locale: "en-US",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => Message.RequestedPipelineView({ view }),
-					RequestedSelectView: () => undefined,
-					RequestedSaveView: () => undefined,
-					RequestedDeleteView: () => undefined,
-					RequestedRenameView: () => undefined,
-					RequestedShareView: () => undefined,
-					RequestedEditField: () => undefined,
-				},
+				}),
 			}),
 			h.div.attrs(sx(styles.frame)).children(
 				Table(h, {
@@ -84,18 +79,9 @@ export const BigDeals = Html.component({
 						selectable: false,
 						locale: "en-US",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedView: ({ view }) => Message.RequestedPipelineView({ view }),
-						RequestedEdit: () => undefined,
-						RequestedOpen: () => undefined,
-						RequestedCreate: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedReorder: () => undefined,
-						Selected: () => undefined,
-						RequestedCellAction: () => undefined,
-						RequestedAddColumn: () => undefined,
-						RequestedColumnAction: () => undefined,
-					},
+					}),
 				}),
 			),
 		),

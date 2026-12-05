@@ -8,6 +8,7 @@ import { Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 export const PickerOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
 export type PickerOption = typeof PickerOption.Type
@@ -194,14 +195,13 @@ export const Picker = Html.component({
 				align: "start",
 				sideOffset: 4,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: () => PickerMessage.RequestedOpen(),
 				RequestedClose: () => PickerMessage.RequestedClose(),
 				RequestedQuery: ({ query }) => PickerMessage.RequestedQuery({ query }),
 				Picked: ({ value }) => PickerMessage.PickedOption({ value }),
 				Highlighted: ({ value }) => PickerMessage.Highlighted({ value }),
-				Settled: () => undefined,
-			},
+			}),
 			view: (menu) =>
 				h.div.children(
 					menu

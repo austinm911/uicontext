@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { Summary, SummaryStatus } from "../../../../src/Summary.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { sources, summary } from "./incident.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 34rem)" },
@@ -57,12 +58,11 @@ export const IncidentSummary = Html.component({
 					now: "2026-12-01T12:00:00Z",
 					usage: "Summarizes 38 comments. Uses 1 credit.",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedGenerate: () => Message.RequestedSummary(),
 					RequestedRegenerate: () => Message.RequestedSummary(),
 					RequestedStop: () => Message.StoppedSummary(),
-					RequestedOpenSource: () => undefined,
-				},
+				}),
 			}),
 		),
 })

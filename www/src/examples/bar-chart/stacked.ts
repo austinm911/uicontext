@@ -13,7 +13,6 @@ export const DeploysPerDay = <M>(h: Html.H<M>) =>
 			x: { kind: "time", unit: "day", label: "Day" },
 			empty: "No deploys in this period.",
 		},
-		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Stacked", description: "Ninety bars, stacked, with a total in the tooltip. Labels thin out to fit." }

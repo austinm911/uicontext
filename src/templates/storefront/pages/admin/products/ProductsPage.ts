@@ -18,6 +18,7 @@ import { CatalogTag, type Product, ProductStatus } from "../../../domain/Store.t
 import { ListProducts } from "../../../queries/ListProducts.ts"
 import { productEditorHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
+import { only } from "../../../../../Emit.ts"
 
 // `/admin/products`: every product in the data grid. Sort and resize the columns, change a status in
 // place, or select several and set them active, draft or archived at once. A row opens the editor.
@@ -122,18 +123,13 @@ export const ProductsPageNoDeps = Html.component({
 						actions: [{ id: "active", label: "Set active" }, { id: "draft", label: "Set draft" }, { id: "archived", label: "Archive", tone: "danger" }],
 						empty: model.q !== "" || model.status !== "all" ? { title: "No products match", hint: "Clear the search or pick All." } : { title: "No products yet", hint: "Add one to start selling." },
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (e) => ProductsPageMessage.RequestedEdit(e),
 						RequestedOpen: ({ item }) => ProductsPageMessage.RequestedOpen({ item }),
 						RequestedAction: ({ action, items }) => ProductsPageMessage.RequestedAction({ action, items }),
 						RequestedView: ({ view }) => ProductsPageMessage.RequestedView({ view }),
 						RequestedCreate: () => ProductsPageMessage.ClickedNew(),
-						RequestedReorder: () => undefined,
-						Selected: () => undefined,
-						RequestedCellAction: () => undefined,
-						RequestedAddColumn: () => undefined,
-						RequestedColumnAction: () => undefined,
-					},
+					}),
 				})),
 				h.p.attrs(sx(admin.muted)).children(`${count(shown.length, "product")} shown`),
 			)),

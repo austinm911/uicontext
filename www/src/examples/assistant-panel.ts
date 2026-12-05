@@ -8,6 +8,7 @@ import { Outcome } from "../../../src/domain/Outcome.ts"
 import { ConversationMessage } from "../../../src/Conversation.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
+import { only } from "../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -111,16 +112,15 @@ export const WorkflowAssistant = Html.component({
 			),
 			h.div.attrs(sx(styles.side)).children(AssistantPanel(h, {
 				props: { agent: relay, me: ada.id, mode, messages, changes, outcomes, context: "New lead intake" },
-				onEmit: {
+				onEmit: only({
 					RequestedMode: ({ mode }) => Message.PickedAssistantMode({ mode }),
 					RequestedSend: ({ text }) => Message.SentAssistant({ text }),
-					RequestedStop: () => undefined,
 					RequestedAccept: ({ change, request }) => Message.AcceptedChanges({ changes: [change], request }),
 					RequestedAcceptAll: ({ changes, request }) => Message.AcceptedChanges({ changes, request }),
 					RequestedDismiss: ({ change, request }) => Message.DismissedChange({ change, request }),
 					RequestedUndo: ({ change, request }) => Message.UndidChange({ change, request }),
 					RequestedOpenTarget: ({ target }) => Message.OpenedTarget({ target }),
-				},
+				}),
 			})),
 		)),
 })

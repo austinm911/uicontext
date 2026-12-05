@@ -6,6 +6,7 @@ import { SecretField, type SecretFieldProps, ShownOnce, Vault, type VaultItem } 
 import { sx } from "../../../src/Sx.ts"
 import { space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Write-only secrets: an empty key, a saved one, a site sign-in with a countdown, a vault, and a
 // token shown once. Saving here only records the date: the typed value is dropped.
@@ -132,11 +133,10 @@ export const SecretSection = Html.component({
 							inputs: [{ name: "value", label: "API key", placeholder: "sk-…", pattern: String.raw`\S+` }],
 							timeZone: "UTC",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedSave: () => Message.SavedKey(),
 							RequestedRemove: () => Message.RemovedKey(),
-							RequestedCancel: () => undefined,
-						},
+						}),
 					}),
 					SecretField(h, {
 						key: "token",
@@ -150,20 +150,18 @@ export const SecretSection = Html.component({
 							removeWarning: "The 2 setup scripts that use it will fail until it's added again.",
 							timeZone: "UTC",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedSave: () => Message.ReplacedToken(),
 							RequestedRemove: () => Message.RemovedToken(),
-							RequestedCancel: () => undefined,
-						},
+						}),
 					}),
 					SecretField(h, {
 						key: "sign-in",
 						props: signInProps(model.signIn),
-						onEmit: {
+						onEmit: only({
 							RequestedSave: () => Message.SignedIn(),
-							RequestedRemove: () => undefined,
 							RequestedCancel: () => Message.CancelledSignIn(),
-						},
+						}),
 					}),
 					model.shown &&
 						ShownOnce(h, {
@@ -193,12 +191,10 @@ export const SecretSection = Html.component({
 							}),
 							timeZone: "UTC",
 						},
-						onEmit: {
-							RequestedAdd: () => undefined,
+						onEmit: only({
 							RequestedReplace: ({ id }) => Message.ReplacedItem({ id }),
 							RequestedRemove: ({ id }) => Message.RemovedItem({ id }),
-							RequestedRotate: () => undefined,
-						},
+						}),
 					}),
 				),
 			],

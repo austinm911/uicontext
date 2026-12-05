@@ -21,6 +21,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
 import { Callout } from "./Callout.ts"
+import { only } from "./Emit.ts"
 
 // Flow Diagram: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
@@ -974,11 +975,9 @@ export const FlowDiagram = Html.component({
 							Menu(h, {
 								key: `menu-${s.id}`,
 								props: { label: `Actions for ${name(s)}`, entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
-								onEmit: {
+								onEmit: only({
 									RequestedPick: ({ value }) => FlowDiagramMessage.PickedStepMenu({ step: s.id, value }),
-									RequestedToggle: () => undefined,
-									RequestedPickRadio: () => undefined,
-								},
+								}),
 							}),
 					),
 				)

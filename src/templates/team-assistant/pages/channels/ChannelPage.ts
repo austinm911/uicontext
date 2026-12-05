@@ -22,6 +22,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { homeHref, SIDEBAR, TeamAssistantRoute } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/`, `/channels/:channel` and `/channels/:channel/threads/:thread`: a channel where the team and
 // Scout work together. Mention @Scout and its message appears at once with its run status, then
@@ -337,11 +338,10 @@ export const ChannelPageNoDeps = Html.component({
 									attachments: true,
 									running,
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedSend: ({ text, mentions }) => ChannelPageMessage.SentComposer({ text, mentions: mentions ?? [] }),
-									RequestedAttach: () => undefined,
-									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
-								},
+									RequestedStop: () => ChannelPageMessage.RequestedStopComposer(),
+								}),
 							}),
 						),
 					),
@@ -360,7 +360,7 @@ export const ChannelPageNoDeps = Html.component({
 							composer: thread !== null && Composer(h, {
 								key: `reply:${thread}`,
 								props: { label: "Reply in thread", agentId: `team-assistant-reply:${thread}`, placeholder: "Reply…", mentionables: members, hints: false },
-								onEmit: { RequestedSend: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
+								onEmit: only({ RequestedSend: ({ text }) => ChannelPageMessage.SentReplyComposer({ text }) }),
 							}),
 						},
 					}),

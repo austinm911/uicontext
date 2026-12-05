@@ -9,6 +9,7 @@ import { AppShell } from "../../../src/AppShell.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, motion, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // App Shell and Sidebar together: a workspace frame with sections, a team tree, lazily loaded pages,
 // item actions, drag to move, and an end panel. "Narrow" squeezes the frame to show the drawer.
@@ -301,15 +302,14 @@ export const AppShellSection = Html.component({
 					current: model.current,
 					agentId: "gallery-nav",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: ({ id }) => Message.OpenedItem({ id }),
 					RequestedAction: ({ id, action }) => Message.RequestedNavAction({ id, action }),
 					RequestedMove: ({ id, into, before }) => Message.RequestedNavMove({ id, into, before }),
 					RequestedAdd: ({ section }) => Message.RequestedNavAdd({ section }),
 					// a placement's link names the page whose children to load
 					RequestedExpand: ({ link }) => Message.ExpandedItem({ id: link }),
-					RequestedCollapse: () => undefined,
-				},
+				}),
 			})
 		if (h.props.example === "account-menu" || h.props.example === "sidebar") {
 			const isMenu = h.props.example === "account-menu"
@@ -334,12 +334,9 @@ export const AppShellSection = Html.component({
 				h.div.attrs(sx(styles.box, model.narrow && styles.narrow)).children(
 					AppShell(h, {
 						props: { label: "Workspace", panelOpen: model.panel, panelLabel: "Agent", agentId: "gallery-shell" },
-						onEmit: {
+						onEmit: only({
 							RequestedClosePanel: () => Message.ClosedPanel(),
-							RequestedToggleSidebar: () => undefined,
-							RequestedResizeSidebar: () => undefined,
-							RequestedResizePanel: () => undefined,
-						},
+						}),
 						slots: {
 							sidebar: [
 								h.div.attrs(sx(styles.workspace)).children(account()),

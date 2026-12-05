@@ -11,6 +11,7 @@ import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { only } from "../Emit.ts"
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30
@@ -469,14 +470,11 @@ export const ConversationList = Html.component({
 				align: "end",
 				sideOffset: 4,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: ({ triggerId: trigger }) => ConversationListMessage.RequestedOpenRowMenu({ trigger }),
 				RequestedClose: () => ConversationListMessage.RequestedCloseRowMenu(),
 				Picked: ({ value }) => ConversationListMessage.PickedRowMenuItem({ value }),
-				Highlighted: () => undefined,
-				RequestedQuery: () => undefined,
-				Settled: () => undefined,
-			},
+			}),
 			view: (menu) => {
 			const row = (conversation: ConversationSummary, nested: boolean) => {
 				const renaming = model.renaming?.id === conversation.id ? model.renaming : null

@@ -25,7 +25,6 @@ export const SkuHistory = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
 		Activity(h, {
 			props: { label: "History of SKU-2210", agentId: "activity-long", entries, now, shown: 25 },
-			onEmit: { RequestedRestore: () => undefined },
 		}),
 	)
 

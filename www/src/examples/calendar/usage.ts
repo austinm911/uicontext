@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Item, type Property, Value } from "../../../../src/domain/Record.ts"
 import { Calendar } from "../../../../src/Calendar.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedMonth: { month: Schema.String },
@@ -20,16 +21,11 @@ export const TaskCalendar = (
 ) =>
 	Calendar(h, {
 		props: { label: "Tasks", records: tasks, fields, view: { start: "due" }, month, create: "New task", outcomes },
-		onEmit: {
+		onEmit: only({
 			// the app owns the month, usually in the URL
 			RequestedMonth: ({ month }) => Message.RequestedMonth({ month }),
 			// dropping a task on another day is an edit of `due`; answer it through `outcomes`
 			RequestedEdit: (edit) => Message.RequestedEditTask(edit),
 			RequestedCreate: ({ values }) => Message.RequestedNewTask({ due: values?.["due"] ?? null }),
-			RequestedOpen: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedView: () => undefined,
-			Selected: () => undefined,
-		},
+		}),
 	})

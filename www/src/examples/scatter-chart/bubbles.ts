@@ -18,7 +18,6 @@ export const PageSpeed = <M>(h: Html.H<M>) =>
 			size: { label: "Visits" },
 			series: [{ id: "pages", label: "Pages", color: 7, points: pages.map(([path, x, y, size]) => ({ id: path, label: path, x, y, size })) }],
 		},
-		onEmit: { Highlighted: () => undefined, Selected: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = {

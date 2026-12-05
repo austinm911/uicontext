@@ -5,6 +5,7 @@ import { type CommandItem, CommandMenu } from "../../../src/CommandMenu.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Command Menu: Mod+K anywhere on this page, or the button. Commands act on the issue in `context`; status
 // and assignee open their own pages; a search from the top reaches into them ("done", "ana").
@@ -76,12 +77,10 @@ export const CommandMenuSection = Html.component({
 								trigger: "Search or run a command",
 								agentId: "gallery-command-menu",
 							},
-							onEmit: {
+							onEmit: only({
 								RequestedCommand: ({ id }) => Message.RanCommand({ id }),
 								RequestedSearch: ({ query }) => Message.Searched({ query }),
-								RequestedOpen: () => undefined,
-								RequestedClose: () => undefined,
-							},
+							}),
 						}),
 					),
 					h.span

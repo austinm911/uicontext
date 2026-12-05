@@ -25,7 +25,6 @@ export const EditorBindings = <M>(h: Html.H<M>) =>
 				],
 				value: { find: "mod+e" },
 			},
-			onEmit: { RequestedChange: () => undefined },
 		}),
 	)
 

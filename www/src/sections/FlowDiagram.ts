@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type FlowPath, FlowStep, ROOT, FlowDiagram } from "../../../src/FlowDiagram.ts"
 import { Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Flow Diagram: a workflow with a trigger, steps and two paths. The section plays the app: it applies
 // adds, moves and removes to its own copy of the steps and numbers them.
@@ -141,17 +142,13 @@ export const FlowDiagramSection = Html.component({
 						can: ["add", "move", "remove"],
 						maxSteps: 100,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedSelect: ({ step }) => Message.Selected({ step }),
 						RequestedAdd: ({ path, index }) => Message.Added({ path, index }),
 						RequestedMove: ({ path, from, to }) => Message.Moved({ path, from, to }),
 						RequestedRemove: ({ step }) => Message.Removed({ step }),
 						RequestedEdit: () => Message.Edited(),
-						RequestedSelectPath: () => undefined,
-						RequestedAddPath: () => undefined,
-						RequestedDuplicate: () => undefined,
-						RequestedDisable: () => undefined,
-					},
+					}),
 				}),
 			],
 		}),

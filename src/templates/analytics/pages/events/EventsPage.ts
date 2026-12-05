@@ -19,6 +19,7 @@ import { GetEvent } from "../../queries/GetEvent.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/events` and `/events/:name`: every event the product sends, with its count and trend in the
 // period; pick one to see it by day against the period before, who sends it, and its latest
@@ -161,7 +162,7 @@ export const EventsPageNoDeps = Html.component({
 									{ id: "count", label: "This period", points: value.days.map((d) => ({ x: d.date, y: d.count })) },
 									...(compare && !single ? [{ id: "previous", label: "Period before", color: "quiet" as const, points: value.days.map((d) => ({ x: d.date, y: d.previous })) }] : []),
 								],
-							}, onEmit: { Highlighted: () => undefined, RequestedSelect: ({ x }) => EventsPageMessage.SelectedDay({ x }), RequestedToggle: () => undefined, RequestedRetry: () => undefined } }),
+							}, onEmit: only({ RequestedSelect: ({ x }) => EventsPageMessage.SelectedDay({ x }) }) }),
 						),
 						h.section.attrs({ "aria-label": "Breakdown", ...sx(styles.card, styles.breakdowns) }).children(value.breakdown.map((b) => h.div.key(b.dimension).attrs(sx(styles.breakdown)).children(
 							h.h3.attrs(sx(styles.breakdownTitle)).children(`By ${dimensionLabel(b.dimension).toLowerCase()}`),

@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Suggest, SuggestStatus } from "../../../src/Suggest.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Suggestions beside properties, an auto-applied value, and an offer card.
 
@@ -75,12 +76,10 @@ export const SuggestSection = Html.component({
 								source: "Triage assistant",
 								reason: "Similar issues were filed under this project.",
 							},
-							onEmit: {
+							onEmit: only({
 								...silent,
-								RequestedAccept: () => undefined,
-								RequestedDismiss: () => undefined,
 								RequestedUndo: () => Message.UndidProject(),
-							},
+							}),
 						}),
 					),
 					h.div.attrs(sx(gallery.row)).children(
@@ -88,7 +87,7 @@ export const SuggestSection = Html.component({
 						Suggest(h, {
 							key: "labels",
 							props: { id: "gallery-labels", field: "Labels", value: { value: "", label: "" }, status: "processing" },
-							onEmit: { ...silent, RequestedAccept: () => undefined, RequestedDismiss: () => undefined },
+							onEmit: only({ ...silent }),
 						}),
 					),
 					Suggest(h, {

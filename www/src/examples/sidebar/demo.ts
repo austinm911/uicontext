@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Nav, type NavItem, type NavSection } from "../../../../src/Nav.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { choice, color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.md, justifyItems: "start" },
@@ -120,14 +121,12 @@ export const WorkspaceSidebar = Html.component({
 			h.div.attrs(sx(styles.sidebar)).children(
 				Nav(h, {
 					props: { label: "Workspace", sections, current: model.current, expanded: ["handbook", "eng", "oncall", "runbooks"], agentId: "nav-demo" },
-					onEmit: {
+					onEmit: only({
 						RequestedOpen: ({ id }) => Message.RequestedOpenItem({ id }),
 						RequestedAction: ({ id, action }) => Message.RequestedItemAction({ id, action }),
 						RequestedMove: ({ id, into, before }) => Message.RequestedMoveItem({ id, into, before }),
 						RequestedAdd: () => Message.RequestedAddPage(),
-						RequestedExpand: () => undefined,
-						RequestedCollapse: () => undefined,
-					},
+					}),
 				}),
 			),
 			h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),

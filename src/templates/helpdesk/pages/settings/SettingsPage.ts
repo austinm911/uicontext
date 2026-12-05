@@ -23,6 +23,7 @@ import { ListTickets } from "../../queries/ListTickets.ts"
 import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive, SettingsChange } from "../../services/Helpdesk.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/settings` and `/settings/:tab`: the SLA targets each priority runs against, the macros agents
 // reply with, the team, and the channels customers write in on. Each tab is a block or a plain form;
@@ -208,14 +209,12 @@ export const SettingsPageNoDeps = Html.component({
 						invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://fernhill.example/join/support-8Kq2") : null,
 						outcome: model.outcome,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
 						RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
 						RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
-						RequestedResend: () => undefined,
 						RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
-						RequestedAddSeats: () => undefined,
-					},
+					}),
 				})
 				case "channels": return SettingsSection(h, {
 					title: "Channels",
@@ -230,7 +229,7 @@ export const SettingsPageNoDeps = Html.component({
 								...(model.outcome !== null && model.outcome.request === `channel:${c.id}` ? { outcome: { ...model.outcome, request: c.id } } : {}),
 							})),
 						},
-						onEmit: { RequestedSwitch: ({ id, on }) => SettingsPageMessage.RequestedChannel({ id, on }), RequestedChoice: () => undefined },
+						onEmit: only({ RequestedSwitch: ({ id, on }) => SettingsPageMessage.RequestedChannel({ id, on }) }),
 					})],
 				})
 			}

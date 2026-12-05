@@ -10,6 +10,7 @@ import { since } from "../../shared/clock.ts"
 import { NewWorkspace } from "../components/NewWorkspace.ts"
 import { diffSize, statusOf, Workspace } from "../domain/Workspace.ts"
 import { StudioRoute, workspaceHref, workspaceRoute } from "../routes.ts"
+import { only } from "../../../Emit.ts"
 
 // `/`: start a workspace, and see what needs you across every one. The agent starts as soon as the
 // workspace is created, and the page opens it.
@@ -64,7 +65,7 @@ export const HomePage = Html.component({
 	},
 	view: (h) => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.body)).children(
 		h.h1.attrs(sx(styles.title)).children("What should an agent work on?"),
-		NewWorkspace(h, { key: "home", props: { autoFocus: true }, onEmit: { RequestedCreate: ({ id }) => HomePageMessage.CreatedWorkspace({ id }), RequestedCancel: () => undefined } }),
+		NewWorkspace(h, { key: "home", props: { autoFocus: true }, onEmit: only({ RequestedCreate: ({ id }) => HomePageMessage.CreatedWorkspace({ id }) }) }),
 		NeedsYou(h, { workspaces: h.props.workspaces, now: h.props.now }),
 	)),
 })

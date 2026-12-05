@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { movePage, PageSection, PageTree, TreePage } from "../../../../src/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Two thousand pages: 40 teams, each with meeting notes, specs and runbooks. Only open pages draw
 // their subpages, so the tree stays quick however large the workspace grows.
@@ -51,17 +52,10 @@ export const LargeWorkspace = Html.component({
 		h.nav.attrs({ "aria-label": "Workspace pages", ...sx(styles.frame) }).children(
 			PageTree(h, {
 				props: { label: "Workspace pages", pages: model.pages, current: model.current, agentId: "page-tree:large" },
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: ({ page }) => Message.OpenedPage({ page }),
 					RequestedMove: (move) => Message.MovedPage(move),
-					RequestedCreate: () => undefined,
-					RequestedRename: () => undefined,
-					RequestedFavorite: () => undefined,
-					RequestedDuplicate: () => undefined,
-					RequestedDelete: () => undefined,
-					RequestedCopyLink: () => undefined,
-					RequestedExpand: () => undefined,
-				},
+				}),
 			}),
 		),
 })

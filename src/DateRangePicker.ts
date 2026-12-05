@@ -29,6 +29,7 @@ import {
 	startOfMonth,
 	UnavailableDates,
 } from "./dates/DateMath.ts"
+import { only } from "./Emit.ts"
 
 // DateRangePicker: a report's period. The button shows the range, or the preset it matches ("Last
 // 7 days"). It opens two months side by side: press a first day, see the range follow the pointer
@@ -416,12 +417,12 @@ export const DateRangePicker = Html.component({
 								DateField(h, {
 									key: "start",
 									props: { ...fieldProps, label: "Start", id: `${id}-start`, value: current?.start ?? null },
-									onEmit: { Committed: ({ value }) => DateRangePickerMessage.CommittedStart({ value }), RequestedOpen: () => undefined },
+									onEmit: only({ Committed: ({ value }) => DateRangePickerMessage.CommittedStart({ value }) }),
 								}),
 								DateField(h, {
 									key: "end",
 									props: { ...fieldProps, label: "End", id: `${id}-end`, value: current?.end ?? null },
-									onEmit: { Committed: ({ value }) => DateRangePickerMessage.CommittedEnd({ value }), RequestedOpen: () => undefined },
+									onEmit: only({ Committed: ({ value }) => DateRangePickerMessage.CommittedEnd({ value }) }),
 								}),
 							),
 							RangeCalendar(h, {

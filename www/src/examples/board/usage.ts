@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Item, type Property, Value } from "../../../../src/domain/Record.ts"
 import { Board } from "../../../../src/Board.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditTask: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -18,14 +19,9 @@ export const TaskBoard = (
 ) =>
 	Board(h, {
 		props: { label: "Tasks", records: tasks, fields, view: { groupBy: "status" }, create: "New task", outcomes },
-		onEmit: {
+		onEmit: only({
 			// dropping a card in another column is an edit of `status`
 			RequestedEdit: (edit) => Message.RequestedEditTask(edit),
 			RequestedCreate: ({ group }) => Message.RequestedNewTask({ status: group ?? "" }),
-			RequestedView: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedOpen: () => undefined,
-			RequestedAction: () => undefined,
-			Selected: () => undefined,
-		},
+		}),
 	})

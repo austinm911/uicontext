@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import type { Citation } from "../../../../src/Cite.ts"
 import { Summary, type SummaryStatus } from "../../../../src/Summary.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedThreadSummary: {},
@@ -15,10 +16,9 @@ export const ThreadSummary = (
 ) =>
 	Summary(h, {
 		props: { id: "thread-summary", title: "Summary", ...run },
-		onEmit: {
+		onEmit: only({
 			RequestedGenerate: () => Message.RequestedThreadSummary(),
 			RequestedRegenerate: () => Message.RequestedThreadSummary(),
 			RequestedStop: () => Message.RequestedStopThreadSummary(),
-			RequestedOpenSource: () => undefined,
-		},
+		}),
 	})

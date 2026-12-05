@@ -108,7 +108,6 @@ export const SettingsPageSection = Html.component({
 											readOnly: "Only the Owner can change these.",
 											items: [{ id: "retention", label: "Keep conversations for a year", on: true }],
 										},
-										onEmit: { RequestedSwitch: () => undefined, RequestedChoice: () => undefined },
 									}),
 								],
 							}),

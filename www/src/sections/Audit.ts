@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type AuditEntry, type AuditFilter, AuditLog, filterAudit } from "../../../src/Audit.ts"
 import { Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // An activity log: agents named as agents and the person they acted for, admins' changes,
 // a refused network call with its reason, filters, and a session that can be ended from its row.
@@ -150,13 +151,11 @@ export const AuditSection = Html.component({
 						hasMore: matching.length > model.shown,
 						timeZone: "UTC",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedFilters: ({ selected }) => Message.Filtered({ selected }),
 						RequestedMore: () => Message.More(),
 						RequestedRowAction: ({ id }) => Message.Ended({ id }),
-						RequestedQuery: () => undefined,
-						RequestedExport: () => undefined,
-					},
+					}),
 				}),
 			],
 		})

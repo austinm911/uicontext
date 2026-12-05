@@ -16,13 +16,6 @@ export const Refused = <M>(h: Html.H<M>) =>
 			removable: ["ben", "mira", "p3"],
 			outcome: refused("ben", "Ben is the last admin with billing access. Make someone else an admin first."),
 		},
-		onEmit: {
-			RequestedRole: () => undefined,
-			RequestedRemove: () => undefined,
-			RequestedInvite: () => undefined,
-			RequestedResend: () => undefined,
-			RequestedRevoke: () => undefined,
-		},
 	})
 
 export const example = {

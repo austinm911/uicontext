@@ -8,6 +8,7 @@ import { BlocksView } from "../../../src/EditorBlocks.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // A document with every block type, mentions, the app's own `/` commands and a toolbar action; a
 // compact editor as a description field would use it; and the same blocks read-only.
@@ -192,11 +193,10 @@ export const EditorSection = Html.component({
 								emptyPlaceholder: "Add a description…",
 								blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "quote", "code"],
 							},
-							onEmit: {
+							onEmit: only({
 								...silent,
 								RequestedChange: ({ blocks }) => Message.EditedNote({ blocks }),
-								RequestedQueryMention: () => undefined,
-							},
+							}),
 						}),
 					),
 					h.span.attrs(sx(gallery.label)).children("Read-only"),

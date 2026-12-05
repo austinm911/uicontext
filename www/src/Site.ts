@@ -18,6 +18,7 @@ import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
 import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
+import { only } from "../../src/Emit.ts"
 
 const Blocks = Component.lazy("Blocks", () => import("./Blocks.ts").then((module) => module.Blocks))
 const StarterDetail = Component.lazy("StarterDetail", () => import("./Starters.ts").then((module) => module.StarterDetail))
@@ -377,12 +378,9 @@ const SiteNoDeps = Html.component({
 									// a page whose example is a command menu, or an app template with its own, keeps ⌘K for it
 									shortcut: !(route._tag === "Component" && route.params.slug === "command-menu") && starter === undefined,
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedCommand: ({ id }) => Message.PickedSearchResult({ href: id }),
-									RequestedSearch: () => undefined,
-									RequestedOpen: () => undefined,
-									RequestedClose: () => undefined,
-								},
+								}),
 							}),
 						),
 						h.a.attrs({ href: github, class: "site-icon-action github-link", "aria-label": "UiContext on GitHub", title: "GitHub" }).children(Icon(h, "github", 17)),

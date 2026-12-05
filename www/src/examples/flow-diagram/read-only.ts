@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { FlowDiagram } from "../../../../src/FlowDiagram.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { leadSteps } from "./steps.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "100%", minInlineSize: 0 } })
 
@@ -28,17 +29,9 @@ export const PublishedVersion = Html.component({
 					can: ["add", "move", "remove", "duplicate", "disable"],
 					...(readOnly ? { readOnly: { notice: { tone: "neutral" as const, text: "You’re viewing version 3, which is live." }, editLabel: "Edit workflow" } } : {}),
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: () => Message.ClickedEdit(),
-					RequestedSelect: () => undefined,
-					RequestedSelectPath: () => undefined,
-					RequestedAdd: () => undefined,
-					RequestedAddPath: () => undefined,
-					RequestedMove: () => undefined,
-					RequestedDuplicate: () => undefined,
-					RequestedDisable: () => undefined,
-					RequestedRemove: () => undefined,
-				},
+				}),
 			}),
 		),
 })

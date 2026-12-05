@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Dashboard, type DashboardKpi, DashboardRange } from "../../../src/blocks/Dashboard.ts"
 import type { ChartSeries } from "../../../src/charts/Data.ts"
 import { customersByPlan, mrr, signupsByPlan, ticketsByStatus } from "../examples/_shared/metrics.ts"
+import { only } from "../../../src/Emit.ts"
 
 const months: Record<DashboardRange, number> = { quarter: 3, half: 6, year: 12 }
 const lastMonths = (series: ReadonlyArray<ChartSeries>, n: number) => series.map((s) => ({ ...s, points: s.points.slice(-n) }))
@@ -37,11 +38,8 @@ export const DashboardPreview = Html.component({
 	view: (h, { range }) =>
 		Dashboard(h, {
 			props: { title: "Overview", range, kpis: kpisFor(range), revenue: revenueBy[range], plans: customersByPlan, tickets: ticketsByStatus },
-			onEmit: {
+			onEmit: only({
 				RequestedRange: ({ range }) => Message.RequestedDashboardRange({ range }),
-				RequestedRetry: () => undefined,
-				RequestedSelectMonth: () => undefined,
-				RequestedSelectPlan: () => undefined,
-			},
+			}),
 		}),
 })

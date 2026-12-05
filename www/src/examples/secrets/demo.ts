@@ -5,6 +5,7 @@ import { Redacted, Schema } from "effect"
 import { SecretField, SecretValues, ShownOnce, Vault, VaultItem } from "../../../../src/Secret.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: space.xl } })
 
@@ -89,11 +90,10 @@ export const ProjectSecrets = Html.component({
 						],
 						cancel: { label: "Cancel" },
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedSave: ({ values }) => Message.SavedNewSecret({ values }),
-						RequestedRemove: () => undefined,
 						RequestedCancel: () => Message.CancelledNewSecret(),
-					},
+					}),
 				}),
 			model.fresh !== null &&
 				ShownOnce(h, {

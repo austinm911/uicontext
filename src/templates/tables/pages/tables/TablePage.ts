@@ -31,6 +31,7 @@ import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../routes.ts"
 import { Base, BaseLive } from "../../services/Base.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
 // Toolbar holds the saved views, the layout switcher (table, board, list, calendar, form), Sort,
@@ -350,10 +351,9 @@ export const TablePageNoDeps = Html.component({
 						title: { label: table === "Companies" ? "Company" : "Name", width: 200, editable: true },
 						create: `New ${one}`, openable: true, resizable: true, hideable: true, addColumn: "Add a field", rowHeight: 36,
 						columnActions: [{ id: "edit", label: "Edit field" }] },
-					onEmit: { ...common,
+					onEmit: only({ ...common,
 						RequestedAddColumn: () => TablePageMessage.RequestedEditField({ key: null }),
-						RequestedColumnAction: ({ key }) => TablePageMessage.RequestedEditField({ key }),
-						RequestedCellAction: () => undefined } })
+						RequestedColumnAction: ({ key }) => TablePageMessage.RequestedEditField({ key }) }) })
 			}
 		}
 		// the record view keeps one parent element whatever the layout, and whether the assistant is open
@@ -374,7 +374,7 @@ export const TablePageNoDeps = Html.component({
 				key: table,
 				props: { label: table, agentId: `tables-view:${table}`, fields, view, views, active: saved?.id ?? null, layouts: ["table", "board", "list", "calendar", "form"],
 					count: { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: "en-US" },
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => TablePageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => TablePageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => TablePageMessage.RequestedSaveView(e),
@@ -384,9 +384,8 @@ export const TablePageNoDeps = Html.component({
 						const renamed = views.find((v) => v.id === id)
 						return renamed === undefined ? undefined : TablePageMessage.RequestedSaveView({ view: id, label, config: renamed.view })
 					},
-					RequestedShareView: () => undefined,
 					RequestedEditField: ({ key }) => TablePageMessage.RequestedEditField({ key }),
-				},
+				}),
 			})),
 			framed,
 			FieldEditor(h, {

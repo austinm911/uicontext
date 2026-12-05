@@ -32,6 +32,7 @@ import { ListViews } from "../queries/ListViews.ts"
 import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../routes.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
 import { pageKeys } from "../../../PageKeys.ts"
+import { only } from "../../../Emit.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -394,7 +395,7 @@ export const IssuesPageNoDeps = Html.component({
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true,
 					count: { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: "en-US" },
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => IssuesPageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => IssuesPageMessage.SelectedView({ view }),
 					RequestedSaveView: (e) => IssuesPageMessage.RequestedSaveView(e),
@@ -404,9 +405,7 @@ export const IssuesPageNoDeps = Html.component({
 						const renamed = views.find((v) => v.id === id)
 						return renamed === undefined ? undefined : IssuesPageMessage.RequestedSaveView({ view: id, label, config: renamed.view })
 					},
-					RequestedShareView: () => undefined,
-					RequestedEditField: () => undefined,
-				},
+				}),
 			})),
 			h.div.attrs({ "data-issues-stage": "", ...sx(styles.stage) }).children(stage()),
 			h.details.attrs(sx(styles.footer)).children(

@@ -6,6 +6,7 @@ import { Block, makeBlock } from "../../../../src/Blocks.ts"
 import { Editor } from "../../../../src/Editor.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // An issue's description: smaller type, no block handles, and only the blocks a description needs.
 
@@ -41,17 +42,9 @@ export const IssueDescription = Html.component({
 					emptyPlaceholder: "Add a description…",
 					blockTypes: ["paragraph", "bulleted", "numbered", "todo", "quote", "code"],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedChange: ({ blocks }) => Message.EditedDescription({ blocks }),
-					RequestedChooseCommand: () => undefined,
-					RequestedQueryMention: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedOpenLink: () => undefined,
-					RequestedOpenMention: () => undefined,
-					RequestedOpenComment: () => undefined,
-					Blurred: () => undefined,
-					RequestedUpload: () => undefined,
-				},
+				}),
 			}),
 		),
 })

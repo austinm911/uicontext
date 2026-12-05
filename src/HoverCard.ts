@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // HoverCard: a preview of what a link leads to, shown while the pointer rests on it or keyboard focus
 // lands on it: a person behind an @mention, an issue behind "ENG-142", a pull request, a customer.
@@ -91,11 +92,10 @@ export const HoverCard = <M, C extends View.Content<M>>(h: Html.H<M>, options: H
 	return PreviewCard(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: state.open, triggerId: state.target, side: options.side ?? "bottom", align: "start", sideOffset: 6 },
-		onEmit: {
+		onEmit: only({
 			RequestedOpen: ({ triggerId }) => options.onState({ open: true, target: triggerId }),
 			RequestedClose: () => options.onState({ ...state, open: false }),
-			Settled: () => undefined,
-		},
+		}),
 		view: (previewCard) => {
 			const link: HoverCardLink = (builder, id, style) =>
 				previewCard

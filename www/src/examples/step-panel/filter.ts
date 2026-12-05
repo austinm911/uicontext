@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { encodeConditions, StepPanel } from "../../../../src/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog, formData, operators } from "../_shared/automation.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)" } })
 
@@ -40,19 +41,9 @@ export const OnlyBigCompanies = Html.component({
 					data: formData.slice(0, 1),
 					can: ["change"],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedField: ({ value }) => Message.SetConditions({ value }),
-					RequestedAppEvent: () => undefined,
-					RequestedApp: () => undefined,
-					RequestedEvent: () => undefined,
-					RequestedAccount: () => undefined,
-					RequestedConnect: () => undefined,
-					RequestedOptions: () => undefined,
-					RequestedSample: () => undefined,
-					RequestedRename: () => undefined,
-					RequestedTest: () => undefined,
-					RequestedContinue: () => undefined,
-				},
+				}),
 			}),
 		),
 })

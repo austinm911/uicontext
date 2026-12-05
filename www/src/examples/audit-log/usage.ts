@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AuditLog, type AuditEntry } from "../../../../src/Audit.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	FilteredAudit: { selected: Schema.Record(Schema.String, Schema.String) },
@@ -22,11 +23,8 @@ export const WorkspaceAudit = (
 			selected,
 			filters: [{ id: "who", label: "Who", field: "actorKind", options: [{ value: "agent", label: "Agents" }] }],
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedFilters: ({ selected }) => Message.FilteredAudit({ selected }),
 			RequestedMore: () => Message.RequestedMoreAudit(),
-			RequestedQuery: () => undefined,
-			RequestedExport: () => undefined,
-			RequestedRowAction: () => undefined,
-		},
+		}),
 	})

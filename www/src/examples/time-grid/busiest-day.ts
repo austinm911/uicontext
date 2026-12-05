@@ -6,6 +6,7 @@ import { expandEvents, moveOccurrence, ScheduleEvent } from "../../../../src/sch
 import { TimeGrid } from "../../../../src/schedule/TimeGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { busyDay, now, today, zone } from "../_shared/schedule.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // The most a day should hold: thirty calls, three at a time, some long enough to overlap the next
 // three, and titles that need several lines. Columns share the width and each block keeps its title
@@ -40,14 +41,9 @@ export const BusiestDay = Html.component({
 				controls: false,
 				agentId: "time-grid-busiest",
 			},
-			onEmit: {
-				RequestedDate: () => undefined,
-				RequestedView: () => undefined,
-				RequestedCreate: () => undefined,
+			onEmit: only({
 				RequestedChange: ({ occurrence, start, end }) => Message.RequestedChangeGrid({ occurrence, start, end }),
-				RequestedDelete: () => undefined,
-				RequestedOpen: () => undefined,
-			},
+			}),
 		})),
 })
 

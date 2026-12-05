@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { PullRequestCard, PullRequestCheck } from "../../../../src/PullRequest.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A pull request an agent opened: one check failed, so it can't merge yet. Re-run the check; once it
 // passes, Merge is on. Two Commands stand in for the code host.
@@ -84,11 +85,10 @@ export const AgentPullRequest = Html.component({
 					can: ["merge", "rerun"],
 					outcome: model.outcome,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedRerun: ({ check }) => Message.RequestedRerun({ check }),
 					RequestedMerge: () => Message.RequestedMerge(),
-					RequestedReview: () => undefined,
-				},
+				}),
 			}),
 		),
 })

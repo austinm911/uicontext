@@ -30,6 +30,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/projects/:id`: one project. Its summary and properties (status, lead, members, dates, teams),
 // its milestones with their progress, the latest update with its health, and a composer to post the
@@ -285,12 +286,11 @@ export const ProjectPageNoDeps = Html.component({
 							columns, create: "New issue", rowHeight: 40, locale: "en-US",
 							empty: { title: "No issues in this project yet", create: "New issue" },
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedEdit: (e) => ProjectPageMessage.RequestedEdit(e),
 							RequestedOpen: ({ item }) => ProjectPageMessage.RequestedOpen({ item }),
 							RequestedCreate: ({ group }) => ProjectPageMessage.RequestedCreate(group === undefined ? {} : { group }),
-							RequestedAction: () => undefined, RequestedReorder: () => undefined, RequestedView: () => undefined, Selected: () => undefined,
-						},
+						}),
 					})),
 				),
 			)

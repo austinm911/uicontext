@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { RoutineCard, RoutineState } from "../../../../src/Routine.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 36rem)" } })
 
@@ -30,16 +31,10 @@ export const ProposedRoutine = Html.component({
 					timeZone: "Europe/London",
 					can: state === "proposed" ? ["approve", "decline"] : [],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedApprove: () => Message.Approved(),
 					RequestedDecline: () => Message.Declined(),
-					RequestedPause: () => undefined,
-					RequestedResume: () => undefined,
-					RequestedTest: () => undefined,
-					RequestedPreview: () => undefined,
-					RequestedReschedule: () => undefined,
-					RequestedDelete: () => undefined,
-				},
+				}),
 			}),
 		),
 })

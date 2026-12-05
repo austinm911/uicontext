@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: space.lg },
@@ -47,12 +48,9 @@ export const IssueCommands = Html.component({
 		h.div.attrs(sx(styles.stack)).children(
 			CommandMenu(h, {
 				props: { commands, context: "ENG-142 Sign-in link expires early", trigger: "Search or run a command" },
-				onEmit: {
+				onEmit: only({
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-					RequestedSearch: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedClose: () => undefined,
-				},
+				}),
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.ran) }).children(ran === null ? "Press ⌘K, or click the button." : `Ran “${commands.find((command) => command.id === ran)?.label ?? ran}”`),
 		),

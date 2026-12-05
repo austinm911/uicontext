@@ -37,7 +37,6 @@ export const AlertRouting = <M>(h: Html.H<M>) =>
 				],
 				value: { down: ["page", "room"], errors: ["page", "room"], latency: ["room"], queue: ["room", "email"], deploy: ["room"], dependency: [] },
 			},
-			onEmit: { RequestedChange: () => undefined },
 		}),
 	)
 

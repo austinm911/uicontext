@@ -37,6 +37,7 @@ import { ListVersions } from "../../queries/ListVersions.ts"
 import { runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup
@@ -767,7 +768,7 @@ export const WorkflowPageNoDeps = Html.component({
 							id: workflow.id, agentId: `canvas:${workflow.id}`, label: "Workflow steps", selected: model.detail || model.selected !== null ? selected : null,
 							can: ["add", "move", "remove", "duplicate", "disable"], maxSteps: 60,
 							steps: toCanvas(steps, steps, numbers, connections),
-						}, onEmit: {
+						}, onEmit: only({
 							RequestedSelect: ({ step }) => WorkflowPageMessage.Selected({ step }),
 							RequestedSelectPath: ({ path }) => WorkflowPageMessage.SelectedPath({ path }),
 							RequestedAdd: ({ path, index }) => WorkflowPageMessage.Added({ path, index }),
@@ -776,8 +777,7 @@ export const WorkflowPageNoDeps = Html.component({
 							RequestedDuplicate: ({ step }) => WorkflowPageMessage.Duplicated({ step }),
 							RequestedDisable: ({ step, disabled }) => WorkflowPageMessage.Disabled({ step, disabled }),
 							RequestedRemove: ({ step }) => WorkflowPageMessage.Removed({ step }),
-							RequestedEdit: () => undefined,
-						} })),
+						}) })),
 						// the assistant docks where step setup sits; following a change's link selects its step
 						panel.open
 							? h.div.key("assistant").attrs(sx(styles.assistant, model.detail && styles.inspectorHere)).children(
@@ -787,16 +787,15 @@ export const WorkflowPageNoDeps = Html.component({
 									props: { agentId: `assistant:${workflow.id}`, agent: assistant, me: builder.id, mode: panel.mode, context: workflow.title,
 										messages: AsyncResult.isSuccess(talk) ? talk.value.messages : [], changes: AsyncResult.isSuccess(talk) ? talk.value.changes : [],
 										outcomes: panel.outcomes, running: panel.asking },
-									onEmit: {
+									onEmit: only({
 										RequestedMode: ({ mode }) => WorkflowPageMessage.PickedAssistantMode({ mode }),
 										RequestedSend: ({ text }) => WorkflowPageMessage.SentAssistant({ text }),
-										RequestedStop: () => undefined,
 										RequestedAccept: ({ change, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "accept", changes: [change], request }),
 										RequestedAcceptAll: ({ changes, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "accept", changes, request }),
 										RequestedDismiss: ({ change, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "dismiss", changes: [change], request }),
 										RequestedUndo: ({ change, request }) => WorkflowPageMessage.AnsweredAssistant({ answer: "undo", changes: [change], request }),
 										RequestedOpenTarget: ({ target }) => (findPath(steps, target) === undefined ? WorkflowPageMessage.Selected({ step: target }) : WorkflowPageMessage.SelectedPath({ path: target })),
-									},
+									}),
 								}),
 							)
 							: h.aside.key("setup").attrs({ "aria-label": "Step setup", ...sx(styles.inspector, model.detail && styles.inspectorHere) }).children(
@@ -805,38 +804,27 @@ export const WorkflowPageNoDeps = Html.component({
 									? StepPanel(h, {
 										key: step.id,
 										props: setupOf(step, steps, numbers, connections, model, workflow.id),
-										onEmit: {
-											RequestedApp: () => undefined,
-											RequestedEvent: () => undefined,
+										onEmit: only({
 											RequestedAppEvent: ({ id, app, event }) => WorkflowPageMessage.PickedStep({ id, app, event }),
 											RequestedAccount: ({ id, account }) => WorkflowPageMessage.ChoseAccount({ id, account }),
 											RequestedConnect: ({ id, account }) => WorkflowPageMessage.RequestedConnectAccount({ id, account: account ?? null }),
-											RequestedOptions: () => undefined,
 											RequestedField: ({ id, field, value }) => WorkflowPageMessage.SetField({ id, field, value }),
 											RequestedSample: ({ id, sample }) => WorkflowPageMessage.ChoseSample({ id, sample }),
 											RequestedRename: ({ id, title }) => WorkflowPageMessage.Renamed({ id, title }),
 											RequestedTest: ({ id }) => WorkflowPageMessage.TestedStep({ id }),
 											RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
-										},
+										}),
 									})
 									: path !== undefined && pathOwner !== undefined
 										? [
 											StepPanel(h, {
 												key: path.id,
 												props: pathSetupOf(path, pathOwner, steps, numbers, workflow.id),
-												onEmit: {
-													RequestedApp: () => undefined,
-													RequestedEvent: () => undefined,
-													RequestedAppEvent: () => undefined,
-													RequestedAccount: () => undefined,
-													RequestedConnect: () => undefined,
-													RequestedOptions: () => undefined,
+												onEmit: only({
 													RequestedField: ({ id, field, value }) => WorkflowPageMessage.SetField({ id, field, value }),
-													RequestedSample: () => undefined,
 													RequestedRename: ({ id, title }) => WorkflowPageMessage.Renamed({ id, title }),
-													RequestedTest: () => undefined,
 													RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
-												},
+												}),
 											}),
 											pathOwner.paths.length > 2 &&
 												Button(h, { size: "sm", tone: "danger", emphasis: "ghost", style: styles.deletePath })

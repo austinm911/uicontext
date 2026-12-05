@@ -7,6 +7,7 @@ import { eventOf, expandEvents, removeOccurrence, ScheduleEvent } from "../../..
 import { TimeGrid } from "../../../../src/schedule/TimeGrid.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { now, team, teamEvents, zone } from "../_shared/schedule.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Press an event for its details beside it: when, how it repeats, where, the call link and who's
 // coming. Edit opens the whole event; drag on empty time and the editor opens for a new one.
@@ -56,14 +57,10 @@ export const OpenAndEdit = Html.component({
 		return h.div.attrs(sx(styles.frame)).children(
 			TimeGrid(h, {
 				props: { label: "Calendar", occurrences, date: "2026-12-07", view: "3day", timeZone: zone, now, selected: model.selected, locale: "en-US", agentId: "event-details-grid" },
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: ({ occurrence }) => Message.RequestedOpenGrid({ occurrence }),
 					RequestedCreate: ({ start, end }) => Message.RequestedCreateGrid({ start, end }),
-					RequestedDate: () => undefined,
-					RequestedView: () => undefined,
-					RequestedChange: () => undefined,
-					RequestedDelete: () => undefined,
-				},
+				}),
 			}),
 			selected !== undefined && event !== undefined && EventPopover(h, {
 				open: true, occurrence: selected, event, timeZone: zone, locale: "en-US",

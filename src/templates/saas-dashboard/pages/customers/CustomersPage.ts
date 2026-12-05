@@ -17,6 +17,7 @@ import { atRisk, type Customer, statusLabel } from "../../domain/Dashboard.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { customerHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/customers`, the Customers tab: every account in a data grid, sorted by any column, searched,
 // and narrowed to the ones at risk or on a trial. Enter or a row's open button shows the account in
@@ -122,18 +123,10 @@ export const CustomersPageNoDeps = Html.component({
 					empty: model.query !== "" ? { title: "No accounts match", hint: "Try a name, a domain or a contact’s email." } : { title: "No accounts here", hint: "Show all accounts instead." },
 					notice: model.query === "" && model.show === "all" ? null : `${count(shown.length, "account")} shown`,
 				},
-				onEmit: {
-					RequestedEdit: () => undefined,
+				onEmit: only({
 					RequestedOpen: ({ item }) => CustomersPageMessage.RequestedOpenTable({ item }),
-					RequestedCreate: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReorder: () => undefined,
 					RequestedView: ({ view }) => CustomersPageMessage.RequestedViewTable({ view }),
-					Selected: () => undefined,
-					RequestedCellAction: () => undefined,
-					RequestedAddColumn: () => undefined,
-					RequestedColumnAction: () => undefined,
-				},
+				}),
 			})),
 		)
 	},

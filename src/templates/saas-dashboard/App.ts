@@ -36,6 +36,7 @@ import { ListNotices } from "./queries/ListNotices.ts"
 import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
 import { pageKeys } from "../../PageKeys.ts"
+import { only } from "../../Emit.ts"
 
 // The dashboard's root, and the frame's every region at work: the rail of places with the account,
 // the sidebar of accounts with its switcher, a tab per open screen or account, the page, the picked
@@ -310,7 +311,7 @@ export const DashboardNoDeps = Html.component({
 						emphasis: "ghost",
 						entries: [{ _tag: "Radio", group: "list", label: "Show in the sidebar", value: model.list, options: List.literals.map((list) => ({ value: list, label: lists[list] })) }],
 					},
-					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => DashboardMessage.PickedList({ list: value }) },
+					onEmit: only({ RequestedPickRadio: ({ value }) => DashboardMessage.PickedList({ list: value }) }),
 				})),
 				sidebar,
 				tabs: TabStrip(h, {
@@ -318,12 +319,11 @@ export const DashboardNoDeps = Html.component({
 						label: "Open tabs", agentId: "dashboard-tabs", current,
 						tabs: model.tabs.map((id) => ({ id, label: tabLabel(id, customers), ...(id === "overview" ? { closable: false } : {}) })),
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedSelect: ({ id }) => DashboardMessage.RequestedSelectTab({ id }),
 						RequestedClose: ({ id }) => DashboardMessage.RequestedCloseTab({ id }),
 						RequestedMove: ({ id, index }) => DashboardMessage.RequestedMoveTab({ id, index }),
-						RequestedNew: () => undefined,
-					},
+					}),
 				}),
 				main,
 				panel: {

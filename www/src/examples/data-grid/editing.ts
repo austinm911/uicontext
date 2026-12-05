@@ -9,6 +9,7 @@ import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Every edit is a request. The cell shows the new value at once; the app checks it and answers with
 // an Outcome. A refusal puts the old value back, marks the cell and says why.
@@ -65,18 +66,9 @@ export const EditingGrid = Html.component({
 						selectable: false,
 						outcomes,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
-						RequestedView: () => undefined,
-						RequestedOpen: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedCreate: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedCellAction: () => undefined,
-						RequestedAddColumn: () => undefined,
-						RequestedColumnAction: () => undefined,
-						Selected: () => undefined,
-					},
+					}),
 				}),
 			),
 			h.p.attrs(sx(styles.log)).children("Estimates above 8, and closing an unassigned issue, are refused in this example."),

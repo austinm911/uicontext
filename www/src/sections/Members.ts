@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Redacted, Schema } from "effect"
 import { Member, Members } from "../../../src/Members.ts"
 import { Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Members: a workspace's people. Change Bo's role, remove someone (confirmed inline), or make an
 // invitation link; the pretend server answers after a moment, and refuses to make anyone an Owner.
@@ -84,13 +85,11 @@ export const MembersSection = Html.component({
 								: { _tag: "Refused", request: model.refusedFor ?? "", reason: model.error },
 						agentId: "gallery-members",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedInvite: ({ email, role }) => Message.RequestedInvite({ email, role }),
 						RequestedRole: ({ person, role }) => Message.RequestedRole({ person, role }),
 						RequestedRemove: ({ person }) => Message.RequestedRemove({ person }),
-						RequestedResend: () => undefined,
-						RequestedRevoke: () => undefined,
-					},
+					}),
 				}),
 			],
 		}),

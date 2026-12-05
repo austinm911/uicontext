@@ -19,7 +19,6 @@ export const NewPrint = <M>(h: Html.H<M>) =>
 				skuPrefix: "PRT",
 				locale: "de-DE",
 			},
-			onEmit: { RequestedChange: () => undefined },
 		}),
 	)
 

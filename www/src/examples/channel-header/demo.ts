@@ -6,6 +6,7 @@ import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../src/ChannelH
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
 import { ben, dana, mira } from "../_shared/chat.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 52rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
@@ -45,14 +46,12 @@ export const DesignCritHeader = Html.component({
 				files: 12,
 				pins: 2,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedTab: ({ tab }) => Message.ChoseTab({ tab }),
 				RequestedNotify: ({ level }) => Message.ChoseNotify({ level }),
 				RequestedMute: ({ muted }) => Message.ToggledMute({ muted }),
 				RequestedCall: () => Message.JoinedCall(),
-				RequestedMembers: () => undefined,
-				RequestedCopyLink: () => undefined, RequestedSummary: () => undefined,
-			},
+			}),
 		})),
 })
 

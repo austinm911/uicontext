@@ -18,6 +18,7 @@ import { Thinking } from "../Stream.ts"
 import { Suggest, SuggestValue } from "../Suggest.ts"
 import { Conversation, ConversationMessage } from "../Conversation.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { only } from "../Emit.ts"
 
 // Assistant Panel: a side chat docked beside any work surface (a workflow, a table, a document). In
 // Ask it answers; in Build it proposes changes to the surface: each change shows as a diff or a
@@ -385,7 +386,7 @@ export const AssistantPanel = Html.component({
 									kind: change.change.kind ?? "text",
 									context: 1,
 									stale: status !== "proposed",
-								}, onEmit: { RequestedDecide: () => undefined, RequestedDecideAll: () => undefined, RequestedComment: () => undefined, RequestedOpenComment: () => undefined } })
+								} })
 							: allowed
 								// the chip's ✕ turns the suggestion down, as Dismiss would; ? shows the reason
 								? Suggest(h, { key: change.id, props: {
@@ -397,10 +398,9 @@ export const AssistantPanel = Html.component({
 									...(change.change.reason === undefined ? {} : { reason: change.change.reason }),
 									...(refusal === null ? {} : { notice: refusal }),
 									source: props.agent.name,
-								}, onEmit: {
+								}, onEmit: only({
 									RequestedDismiss: () => AssistantPanelMessage.ClickedDismiss({ change: change.id }),
-									RequestedAccept: () => undefined, RequestedUndo: () => undefined, RequestedOpenWhy: () => undefined, RequestedAction: () => undefined,
-								} })
+								}) })
 								// someone who can't apply changes reads the proposal, with nothing to press
 								: h.div.attrs(sx(styles.valueRow)).children(
 									h.span.attrs(sx(styles.field)).children(change.change.field),
@@ -477,11 +477,10 @@ export const AssistantPanel = Html.component({
 					...(props.disabledReason === undefined ? {} : { disabledReason: props.disabledReason }),
 					...(props.mentionables === undefined ? {} : { mentionables: props.mentionables }),
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedSend: ({ text, mentions }) => AssistantPanelMessage.SentComposer({ text, mentions: mentions ?? [] }),
-					RequestedAttach: () => undefined,
-					RequestedStop: () => AssistantPanelMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
-				},
+					RequestedStop: () => AssistantPanelMessage.RequestedStopComposer(),
+				}),
 			})),
 		)
 	},

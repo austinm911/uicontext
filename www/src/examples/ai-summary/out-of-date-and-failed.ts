@@ -6,6 +6,7 @@ import { Summary, SummaryStatus } from "../../../../src/Summary.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { sources, summary } from "./incident.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	column: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" },
@@ -58,12 +59,9 @@ export const SummaryRecovery = Html.component({
 					generatedAt: model.stale ? "2026-12-01T07:10:00Z" : "2026-12-01T12:00:00Z",
 					now: "2026-12-01T12:00:00Z",
 				},
-				onEmit: {
-					RequestedGenerate: () => undefined,
+				onEmit: only({
 					RequestedRegenerate: () => Message.RequestedThreadSummary(),
-					RequestedStop: () => undefined,
-					RequestedOpenSource: () => undefined,
-				},
+				}),
 			}),
 			Summary(h, {
 				key: "meeting",
@@ -84,12 +82,9 @@ export const SummaryRecovery = Html.component({
 					// no Stop: the transcript service runs to the end
 					can: ["regenerate"],
 				},
-				onEmit: {
-					RequestedGenerate: () => undefined,
+				onEmit: only({
 					RequestedRegenerate: () => Message.RequestedMeetingSummary(),
-					RequestedStop: () => undefined,
-					RequestedOpenSource: () => undefined,
-				},
+				}),
 			}),
 		),
 })
