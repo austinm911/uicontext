@@ -63,4 +63,5 @@ export const example = {
 	description: "Focus a card and press Space to peek; j and k move between cards without closing it.",
 	order: 2,
 	stage: "fill",
+	uses: "board",
 }

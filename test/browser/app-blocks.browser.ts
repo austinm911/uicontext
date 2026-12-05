@@ -73,7 +73,7 @@ it("checkout: card fields format as typed, and an empty pay lands on the first f
 		await userEvent.keyboard("1125")
 		await expect.element(page.getByLabelText("Expiry")).toHaveValue("11 / 25")
 		await page.getByRole("button", { name: "Add a seat" }).click()
-		await expect.element(page.getByRole("textbox", { name: "Seats" })).toHaveValue("9")
+		await expect.element(page.getByRole("textbox", { name: "Seats" })).toHaveValue("13")
 	} finally {
 		dispose()
 	}

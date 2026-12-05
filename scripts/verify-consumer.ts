@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { cp, lstat, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path"
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { parseArgs } from "node:util"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { chromium, type Browser, type Page } from "playwright"
@@ -36,8 +36,10 @@ type Case = {
 	lock?: boolean
 	/** the case's `after/` folder: files the app's author edits after the install, copied over it */
 	after?: boolean
+	/** copy this docs page's examples into src/ as the docs show them, so they compile against the install */
+	examples?: string
 }
-type RegistryItem = { dependencies?: string[]; devDependencies?: string[]; files: Array<{ path: string; target: string }> }
+type RegistryItem = { dependencies?: string[]; devDependencies?: string[]; registryDependencies?: string[]; files: Array<{ path: string; target: string }> }
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
 type Journey = { name: string; passed: true }
 type Smoke = {
@@ -70,6 +72,9 @@ const builtIn: ReadonlyArray<Case> = [
 	{ name: "issue-tracker-template", items: ["issue-tracker"], platform: webMcp },
 	// a Vite and Tailwind app: the theme's classes follow UiContext's themes, and a utility beats a component
 	{ name: "tailwind", items: ["app-setup", "tailwind-theme", "themes", "button-family", "badge", "switch"], overwrite: true, after: true },
+	// one item, then its docs page's examples: the install brings what they import, through its dependencies
+	{ name: "dialog-examples", items: ["dialog"], examples: "dialog" },
+	{ name: "list-examples", items: ["list"], examples: "list" },
 ]
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
 const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])
@@ -82,7 +87,37 @@ const { NODE_PATH: _, ...env } = process.env
 const bun = process.execPath
 const artifactPath = (item: string) => {
 	assert(/^[a-z][a-z\d-]*$/u.test(item), `Invalid registry item ${item}`)
-	return join(root, "www/public/r", `${item}.json`)
+	return join(localRegistry, `${item}.json`)
+}
+const examplesDir = join(root, "www/src/examples")
+/** An example's text as the docs show it: imports point where the registry installs the source. */
+const asShown = (source: string) => source
+	.replaceAll('"../../../../src/', '"./ui/uicontext/components/')
+	.replaceAll('"../../../../registry/app-setup/base.css"', '"./base.css"')
+	.replaceAll('"../../../../registry/', '"./ui/uicontext/')
+	.replaceAll('"../_shared/', '"./')
+
+/** Copies a docs page's examples, and the sample data they import, into the app's src/. */
+async function copyExamples(slug: string, src: string) {
+	const folder = join(examplesDir, slug)
+	const pending = (await readdir(folder)).filter((file) => file.endsWith(".ts") && !file.endsWith(".still.ts")).map((file) => join(folder, file))
+	const copied = new Set<string>()
+	for (const file of pending) {
+		if (copied.has(file)) continue
+		const source = await readFile(file, "utf8")
+		// an example that names other items in `uses` needs more than this install
+		if (/^\s*uses: "/mu.test(source) || /, uses: "/u.test(source)) continue
+		copied.add(file)
+		const target = join(src, basename(file))
+		assert(!existsSync(target), `Two example files would land at ${target}`)
+		await writeFile(target, asShown(source))
+		for (const [, specifier] of source.matchAll(/from "(\.\.?\/[^"]+\.ts)"/gu)) {
+			const imported = resolve(dirname(file), specifier!)
+			if (inside(examplesDir, imported)) pending.push(imported)
+		}
+	}
+	assert(copied.size > 0, `No examples for ${slug}`)
+	return [...copied].map((file) => relative(examplesDir, file))
 }
 const json = async <A>(path: string): Promise<A> => JSON.parse(await readFile(path, "utf8")) as A
 const command = (cwd: string, executable: string, args: ReadonlyArray<string>) => {
@@ -206,17 +241,20 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 			await install(pkg, path, test.overwrite)
 		}
 		if (test.after) await copyTemplate(join(fixtures, "cases", test.name, "after"), pkg)
+		const examples = test.examples === undefined ? [] : await copyExamples(test.examples, join(pkg, "src"))
 		await verifyLinks(app)
 		// a workspace package may have its own bins (isolated installs) or share the root's
 		const bin = (name: string) => [pkg, app].map((dir) => join(dir, "node_modules/.bin", name)).find((path) => existsSync(path)) ?? join(app, "node_modules/.bin", name)
 		const tsc = bin("tsc")
 		const setupSteps = ["fresh app", "built registry local JSON install", "installed targets and dependency pins"]
 		if (test.cwd) setupSteps.push("workspace package install")
+		if (examples.length > 0) setupSteps.push(`docs examples: ${examples.join(", ")}`)
 		if (test.lock) {
 			const lockScript = join(pkg, "scripts/uicontext-lock.ts")
 			run(pkg, bun, [lockScript, "record", "local", ...test.items, "--registry", join(root, "registry.json")])
 			const lock = await json<{ items: Record<string, { ref: string; files: Record<string, string> }> }>(join(pkg, "uicontext.lock.json"))
-			assert.deepEqual(Object.keys(lock.items).toSorted(), [...test.items].toSorted())
+			// the named items and the items they depend on
+			assert(test.items.every((name) => Object.hasOwn(lock.items, name)), Object.keys(lock.items).join(", "))
 			assert(Object.values(lock.items).every((item) => item.ref === "local" && Object.keys(item.files).length > 0))
 			const status = command(pkg, bun, [lockScript, "status"])
 			assert(status.status === 0 && /as it was installed/u.test(status.output), status.output)
@@ -242,6 +280,15 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 }
 
 run(root, bun, ["run", "registry:build"])
+// The built items name their dependencies the way the CLI installs them from GitHub. Point those at
+// this build, so every case installs this branch's items.
+const localRegistry = await realpath(await mkdtemp(join(tmpdir(), "uicontext-registry-")))
+for (const file of await readdir(join(root, "www/public/r"))) {
+	if (!file.endsWith(".json")) continue
+	const item = await json<RegistryItem>(join(root, "www/public/r", file))
+	item.registryDependencies &&= item.registryDependencies.map((address) => join(localRegistry, `${address.slice(address.lastIndexOf("/") + 1)}.json`))
+	await writeFile(join(localRegistry, file), JSON.stringify(item))
+}
 const chrome = env["CHROME_PATH"]
 const browser = await chromium.launch(chrome ? { executablePath: chrome } : {})
 const results = []
@@ -259,5 +306,6 @@ try {
 	}
 } finally {
 	await browser.close()
+	await rm(localRegistry, { recursive: true, force: true })
 }
 if (values.report) await writeFile(resolve(values.report), `${JSON.stringify({ passed: true, cases: results }, null, 2)}\n`)

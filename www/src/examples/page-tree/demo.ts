@@ -107,4 +107,4 @@ export const WorkspacePages = Html.component({
 	},
 })
 
-export const example = { title: "With breadcrumbs" }
+export const example = { title: "With breadcrumbs", uses: "breadcrumbs" }

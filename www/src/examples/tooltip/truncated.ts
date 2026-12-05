@@ -85,4 +85,5 @@ export const example = {
 	title: "Full name of a cut-off file",
 	description: "Only the names cut short get a tip. It sits below, and the link's label is the whole name.",
 	order: 1,
+	uses: "domain",
 }

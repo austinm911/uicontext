@@ -58,12 +58,16 @@ export const fitBounds = (bounds: Box, viewport: { readonly w: number; readonly 
 
 /**
  * The camera that fills a narrow viewport with the content's width, from its top: on a phone a
- * wide board fitted whole is a sliver between empty bands, so people scroll down instead.
+ * wide board fitted whole is a sliver between empty bands, so people scroll down instead. Past
+ * `minZoom` it stops shrinking and starts at the content's top-left corner instead, so the words
+ * stay readable and the rest is a pan away.
  */
-export const fitWidth = (bounds: Box, viewport: { readonly w: number; readonly h: number }, options: { readonly padding?: number; readonly maxZoom?: number } = {}): Camera => {
+export const fitWidth = (bounds: Box, viewport: { readonly w: number; readonly h: number }, options: { readonly padding?: number; readonly maxZoom?: number; readonly minZoom?: number } = {}): Camera => {
 	const padding = options.padding ?? 16
-	const zoom = clampZoom(Math.min(options.maxZoom ?? 1, Math.max(1, viewport.w - padding * 2) / Math.max(1, bounds.w)))
-	return { zoom, x: bounds.x + bounds.w / 2 - viewport.w / 2 / zoom, y: bounds.y - (padding * 2) / zoom }
+	const whole = Math.min(options.maxZoom ?? 1, Math.max(1, viewport.w - padding * 2) / Math.max(1, bounds.w))
+	const zoom = clampZoom(Math.max(whole, options.minZoom ?? 0))
+	const x = whole >= (options.minZoom ?? 0) ? bounds.x + bounds.w / 2 - viewport.w / 2 / zoom : bounds.x - padding / zoom
+	return { zoom, x, y: bounds.y - (padding * 2) / zoom }
 }
 
 /** Keeps the zoom and puts `point` in the middle of the viewport. */

@@ -7,7 +7,8 @@ import { Channel } from "../../../../src/kit/Channel.ts"
 import { Composer } from "../../../../src/kit/Composer.ts"
 import { ThreadPane } from "../../../../src/kit/ThreadPane.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { ada, members, now, thread } from "../_shared/team.ts"
+import { ada, members, now } from "../_shared/team.ts"
+import { thread } from "../_shared/triage.ts"
 
 const styles = stylex.create({
 	frame: { display: "flex", alignItems: "center", gap: 12 },
@@ -52,4 +53,5 @@ export const example = {
 	title: "As a sheet",
 	description: "When the space it sits in is narrower than `breakpoint`, the thread opens as a bottom sheet instead of a side panel.",
 	order: 1,
+	uses: "channel composer domain",
 }

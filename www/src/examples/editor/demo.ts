@@ -209,4 +209,4 @@ export const SpecPage = Html.component({
 	},
 })
 
-export const example = { title: "A spec page" }
+export const example = { title: "A spec page", uses: "inline-database page-title property table" }

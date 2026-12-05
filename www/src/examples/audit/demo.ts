@@ -97,4 +97,4 @@ export const AuditDemo = Html.component({
 	},
 })
 
-export const example = { title: "Audit log", description: "Search, filter, load older entries and export what matches.", stage: "fill" }
+export const example = { title: "Audit log", description: "Search, filter, load older entries and export what matches.", stage: "fill", uses: "members" }
