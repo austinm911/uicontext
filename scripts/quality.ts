@@ -4,6 +4,8 @@
 //
 //   bun scripts/quality.ts                  every piece (CI)
 //   bun scripts/quality.ts button board     only these pieces
+//   SHARD=2/3 QUALITY_SIZES=dir bun scripts/quality.ts   builds every third piece from the second; writes only their sizes, to dir
+//   QUALITY_SIZES=dir bun scripts/quality.ts             every piece, with the sizes the shards wrote (CI)
 //
 // Writes www/src/generated/quality.json (not committed). A run on some pieces marks the file partial,
 // and CI's build refuses a partial file.
@@ -16,7 +18,7 @@ import { gzipSync } from "node:zlib"
 import { allPaths } from "../www/src/pages.ts"
 import { blocks } from "./blocks.ts"
 import { catalog } from "./catalog.ts"
-import { a11yPages } from "./check-pages.ts"
+import { a11yPages, shard } from "./check-pages.ts"
 import { starters } from "./starters.ts"
 
 // The Keyboard tables import the record views' keymaps, which call StyleX; outside a build those calls
@@ -185,15 +187,37 @@ const lanes = Number(process.env["QUALITY_LANES"] ?? Math.max(1, availableParall
 const sizes = new Map<string, Size | null>()
 // App Setup is build configuration, not code that ships to the browser: it has no size
 const shipped = (piece: Piece) => !piece.roots.every((path) => path.startsWith("registry/app-setup/"))
-const queue = pieces.filter(shipped)
-let done = 0
-await Promise.all(Array.from({ length: Math.max(0, Math.min(lanes, queue.length)) }, async () => {
-	for (let piece = queue.shift(); piece !== undefined; piece = queue.shift()) {
-		sizes.set(piece.slug, await sizeOf(piece))
-		if (++done % 25 === 0) console.log(`Built ${done} of ${pieces.length}…`)
+// CI builds the pieces in several jobs at once, each writing its share's sizes, then one job reads them all
+const sizesDir = process.env["QUALITY_SIZES"]
+const part = process.env["SHARD"]
+if (part !== undefined && sizesDir === undefined) throw new Error("SHARD needs QUALITY_SIZES, the folder to write sizes to.")
+if (sizesDir !== undefined && part === undefined) {
+	for (const file of readdirSync(sizesDir).filter((name) => name.endsWith(".json"))) {
+		for (const [slug, size] of Object.entries(JSON.parse(readFileSync(join(sizesDir, file), "utf8")) as Record<string, Size | null>)) sizes.set(slug, size)
 	}
-}))
-rmSync(work, { recursive: true, force: true })
+} else {
+	const queue = [...shard(pieces.filter(shipped))]
+	const total = queue.length
+	let done = 0
+	await Promise.all(Array.from({ length: Math.max(0, Math.min(lanes, queue.length)) }, async () => {
+		for (let piece = queue.shift(); piece !== undefined; piece = queue.shift()) {
+			sizes.set(piece.slug, await sizeOf(piece))
+			if (++done % 25 === 0) console.log(`Built ${done} of ${total}…`)
+		}
+	}))
+	rmSync(work, { recursive: true, force: true })
+}
+if (part !== undefined) {
+	mkdirSync(sizesDir!, { recursive: true })
+	writeFileSync(join(sizesDir!, `${part.replace("/", "-of-")}.json`), JSON.stringify(Object.fromEntries(sizes)) + "\n")
+	const failed = [...sizes].filter(([, size]) => size === null).map(([slug]) => slug)
+	console.log(`Built ${sizes.size} pieces (${part}) in ${((performance.now() - started) / 1000).toFixed(0)}s.`)
+	if (failed.length > 0) {
+		console.error(`Couldn't build ${failed.join(", ")}.`)
+		process.exit(1)
+	}
+	process.exit(0)
+}
 
 const report: QualityReport = {
 	complete: filters.length === 0,
