@@ -3,7 +3,8 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { clock, sampleNow } from "../shared/clock.ts"
 import { frame } from "../shared/Frame.ts"
@@ -96,7 +97,7 @@ export const WhiteboardNoDeps = Html.component({
 		const section = sectionOf(route)
 		const home = BoardRoute.print(BoardRoute.Home({ search: {} }))
 		const body = route._tag === "NotFound"
-			? h.div.attrs(sx(frame.page)).children(Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+			? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 			: AsyncResult.isSuccess(result)
 				? BoardPage(h, {
 					key: result.value.id,
@@ -104,8 +105,8 @@ export const WhiteboardNoDeps = Html.component({
 					onEmit: (event) => (event._tag === "RequestedBoard" ? WhiteboardMessage.RequestedBoard({ id: event.id }) : WhiteboardMessage.RequestedNewBoard()),
 				})
 				: AsyncResult.isFailure(result)
-					? h.div.attrs(sx(frame.page)).children(Empty(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
-					: h.div.attrs(sx(frame.page)).children(Skeleton(h, { label: "Opening the board", shape: "block" }))
+					? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+					: h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening the board", shape: "block" }))
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(body)
 	},
 })

@@ -4,13 +4,15 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
-import { field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { PaneSwitcher } from "./Shell.ts"
-import { Empty, Skeleton } from "./States.ts"
-import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
+import { ConfirmDialog, Notice, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { Callout } from "../Callout.ts"
 
 // K-SKILLS: a library of reusable skills (playbooks, plugins): list them by scope, read and edit one,
 // publish it to others and sync later edits, turn it on per agent, make it a default, accept a draft
@@ -593,7 +595,7 @@ export const SkillLibrary = Html.component({
 						h.details
 							.attrs(sx(styles.body))
 							.children(h.summary.attrs(sx(styles.summary)).children("Instructions"), h.pre.attrs({ dir: "auto", ...sx(styles.pre) }).children(s.body)),
-					s.readOnly !== undefined && NoticeView(h, s.readOnly),
+					s.readOnly !== undefined && Callout(h, s.readOnly, s.readOnly.text),
 					s.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(s.error),
 					s.readOnly === undefined &&
 						h.div.attrs(sx(styles.actions)).children(
@@ -688,9 +690,9 @@ export const SkillLibrary = Html.component({
 						onSelect: (scope) => SkillLibraryMessage.ChoseScope({ scope }),
 					}),
 				),
-			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
+			refusalOf(p.outcome) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
 			full(p) &&
-				h.div.key("full").children(NoticeView(h, { tone: "warning", text: `You've reached the limit of ${p.limit?.max} ${noun}s. ${deleteLabel} one to add another.` })),
+				h.div.key("full").children(Callout(h, { tone: "warning" }, `You've reached the limit of ${p.limit?.max} ${noun}s. ${deleteLabel} one to add another.`)),
 			model.editing !== null && model.editing.id === null && h.div.key("new").children(editor(model.editing)),
 			p.status !== "loading" &&
 				p.skills.length > 0 &&
@@ -703,9 +705,9 @@ export const SkillLibrary = Html.component({
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? SkillLibraryMessage.ClickedClearQuery() : undefined)),
 			h.div.key("list").children(
 				p.status === "loading"
-					? Skeleton(h, { label: `Loading ${noun}s`, shape: "rows", count: 4 })
+					? SkeletonList(h, { label: `Loading ${noun}s`, shape: "rows", count: 4 })
 					: p.skills.length === 0
-						? Empty(h, p.empty ?? { title: `No ${noun}s yet` })
+						? EmptyState(h, p.empty ?? { title: `No ${noun}s yet` })
 						: shown.length === 0
 							? h.div.attrs(sx(styles.noMatch)).children(
 									h.p.attrs({ role: "status" }).children(`No ${noun}s match “${model.query.trim()}”.`),

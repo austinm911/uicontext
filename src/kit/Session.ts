@@ -6,7 +6,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../Button.ts"
 import { ActorKind, Member } from "../domain/Actor.ts"
-import { Field, field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { color, corner, font, space, density } from "../tokens.stylex.ts"
@@ -594,18 +594,15 @@ export const AuthScreenNoDeps = Html.component({
 								),
 						),
 					signingUp &&
-						Field(h, {
-							label: "Name",
-							children: [
+						h.label.attrs(sx(field.label)).children(
+							"Name",
 								h.input
 									.attrs({ name: "name", autocomplete: "name", required: "", ...sx(field.input) })
 									.value(model.name)
 									.on("input", ({ value }) => AuthMessage.ChangedName({ name: value })),
-							],
-						}),
-					Field(h, {
-						label: "Email",
-						children: [
+						),
+					h.label.attrs(sx(field.label)).children(
+						"Email",
 							h.input
 								.attrs({
 									type: "email",
@@ -617,8 +614,7 @@ export const AuthScreenNoDeps = Html.component({
 								})
 								.value(email)
 								.on("input", ({ value }) => AuthMessage.ChangedEmail({ email: value })),
-						],
-					}),
+					),
 					!byLink &&
 						// the show button sits outside the label, so the field is named "Password" alone
 						h.div.attrs(sx(field.label)).children(

@@ -5,7 +5,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 
 // The frame work apps share: a sidebar on the window, the page in an inset panel, a header bar
-// on each page, and empty states.
+// on each page.
 
 export const layout = stylex.create({
 	frame: { display: "flex", height: "100%", backgroundColor: color.app, color: color.fg, fontSize: font.base },
@@ -77,18 +77,6 @@ export const layout = stylex.create({
 	headerSeparator: { color: color.faint },
 	spacer: { flexGrow: 1 },
 	scroll: { flexGrow: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain" },
-	empty: {
-		display: "flex",
-		flexGrow: 1,
-		flexDirection: "column",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: space.xs,
-		textAlign: "center",
-		padding: space.xxl,
-	},
-	emptyTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
-	emptyHint: { margin: 0, fontSize: font.sm, color: color.muted },
 	note: { padding: space.xxl, color: color.faint },
 })
 
@@ -161,20 +149,3 @@ export const Crumbs = <M>(h: Html.H<M>, crumbs: ReadonlyArray<string>) =>
 		i > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(layout.headerSeparator) }).children("›"),
 		h.span.attrs(sx(i === crumbs.length - 1 ? layout.headerTitle : layout.headerCrumb)).children(crumb),
 	])
-
-/** Nothing here yet, and what to do about it. */
-export const EmptyState = <M>(
-	h: Html.H<M>,
-	options: {
-		/** What's missing, in a few words: "No projects yet". */
-		readonly title: string
-		/** What will fill it, or what to do next. */
-		readonly hint?: string
-	},
-) =>
-	h.div
-		.attrs(sx(layout.empty))
-		.children(
-			h.p.attrs(sx(layout.emptyTitle)).children(options.title),
-			options.hint !== undefined && h.p.attrs(sx(layout.emptyHint)).children(options.hint),
-		)

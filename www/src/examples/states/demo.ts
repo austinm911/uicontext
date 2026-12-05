@@ -3,7 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { Empty, ErrorBanner, Skeleton } from "../../../../src/kit/States.ts"
+import { EmptyState, ErrorBanner } from "../../../../src/kit/States.ts"
+import { SkeletonList } from "../../../../src/Skeleton.ts"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
@@ -73,9 +74,9 @@ export const RunStates = Html.component({
 			}),
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
 				state === "loading"
-					? Skeleton(h, { label: "Loading runs", shape: "rows", count: 4 })
+					? SkeletonList(h, { label: "Loading runs", shape: "rows", count: 4 })
 					: state === "empty"
-						? Empty(h, {
+						? EmptyState(h, {
 								icon: "↻",
 								title: "No runs yet",
 								hint: "Runs show here once Invoice sync is triggered. Run it now to see one.",
@@ -93,4 +94,4 @@ export const RunStates = Html.component({
 		),
 })
 
-export const example = { title: "Loading, empty, failed and no access", uses: "segmented-control" }
+export const example = { title: "Loading, empty, failed and no access", uses: "segmented-control skeleton" }

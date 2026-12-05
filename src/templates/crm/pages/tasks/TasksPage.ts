@@ -10,7 +10,8 @@ import { Checkbox } from "../../../../Checkbox.ts"
 import { addDays, isIsoDate } from "../../../../dates/DateMath.ts"
 import { Input } from "../../../../FormControls.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
@@ -189,9 +190,9 @@ export const TasksPageNoDeps = Html.component({
 				),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading tasks", shape: "rows", count: 6 })
+					? SkeletonList(h, { label: "Loading tasks", shape: "rows", count: 6 })
 					: groups.length === 0
-						? Empty(h, { title: "You’re all caught up", hint: "Tasks you add here, or on a deal, show up on their due date.", icon: "✓" })
+						? EmptyState(h, { title: "You’re all caught up", hint: "Tasks you add here, or on a deal, show up on their due date.", icon: "✓" })
 						: groups.map((g) => h.section.key(g.id).attrs({ "aria-labelledby": `tasks-${g.id}`, ...sx(styles.group) }).children(
 							h.h2.attrs({ id: `tasks-${g.id}`, ...sx(styles.groupHead, g.late && styles.late) }).children(g.label, h.span.attrs(sx(styles.groupCount)).children(String(g.tasks.length))),
 							h.ul.attrs(sx(styles.list)).children(g.tasks.map(row)),

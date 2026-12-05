@@ -16,7 +16,8 @@ import { filterItems, ViewToolbar } from "../../../../kit/Filter.ts"
 import { FormView } from "../../../../kit/FormView.ts"
 import { List } from "../../../../kit/List.ts"
 import { Edit } from "../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Table } from "../../../../kit/Table.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
@@ -310,8 +311,8 @@ export const TablePageNoDeps = Html.component({
 		const key = `${table}:${saved?.id ?? "unsaved"}:${view?.layout ?? "none"}`
 		const agentId = `tables:${key}`
 		const recordView = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading ${noun[table][1]}`, shape: "rows", count: 9 }))
-			if (view === undefined) return Empty(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view above." })
+			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${noun[table][1]}`, shape: "rows", count: 9 }))
+			if (view === undefined) return EmptyState(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view above." })
 			switch (view.layout) {
 				case "board":
 					return Board(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,

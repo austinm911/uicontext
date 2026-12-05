@@ -7,7 +7,8 @@ import * as Agent from "../../agent/Agent.ts"
 import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { AppShell } from "../../kit/AppShell.ts"
 import { type AppAccess, PermissionList } from "../../kit/PermissionSheet.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { iconStroke } from "../../IconStroke.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
@@ -143,14 +144,14 @@ export const WorkAppNoDeps = Html.component({
 		})
 		const task = route._tag === "Task" ? overview?.tasks.find((t) => t.id === route.params.task) : undefined
 		const main = () => {
-			if (overview === undefined) return h.div.attrs(sx(styles.page)).children(Skeleton(h, { label: "Loading", shape: "rows", count: 6 }))
+			if (overview === undefined) return h.div.attrs(sx(styles.page)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }))
 			switch (route._tag) {
 				case "Home": return HomePage(h, { key: "home", props: { apps, plugins: overview.plugins, sidebarId: SIDEBAR } })
 				case "Scheduled": return ScheduledPage(h, { key: "scheduled", props: { scheduled: overview.scheduled, now, sidebarId: SIDEBAR } })
 				case "Task": return task === undefined
-					? h.div.attrs(sx(styles.page)).children(Empty(h, { heading: "h2", title: "This task doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a task")] }))
+					? h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title: "This task doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a task")] }))
 					: TaskPage(h, { key: task.id, props: { task, apps, now, sidebarId: SIDEBAR } })
-				case "NotFound": return h.div.attrs(sx(styles.page)).children(Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match any page.", actions: [h.a.attrs({ href: homeHref }).children("Start a task")] }))
+				case "NotFound": return h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match any page.", actions: [h.a.attrs({ href: homeHref }).children("Start a task")] }))
 			}
 		}
 		return h.div.attrs(sx(frame.root, styles.shell)).onMount(FollowLinks()).children(

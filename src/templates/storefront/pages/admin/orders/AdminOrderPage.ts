@@ -8,7 +8,8 @@ import { Button } from "../../../../../Button.ts"
 import { Checkbox } from "../../../../../Checkbox.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../kit/States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Stepper } from "../../../../../Stepper.ts"
 import { sx } from "../../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
@@ -222,8 +223,8 @@ export const AdminOrderPageNoDeps = Html.component({
 				...(AsyncResult.isSuccess(result) && result.value.fulfillment === "unfulfilled" ? { actions: Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).on("click", AdminOrderPageMessage.ClickedCancelOrder()).children("Cancel order") } : {}),
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(AsyncResult.match(result, {
-				onInitial: () => h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the order", shape: "text", count: 8 })),
-				onFailure: () => Empty(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] }),
+				onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the order", shape: "text", count: 8 })),
+				onFailure: () => EmptyState(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] }),
 				onSuccess: ({ value }) => OrderView(h, value, model),
 			}))),
 		)

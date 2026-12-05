@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Input, Select } from "../../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../kit/States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Sheet } from "../../../../../Sheet.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
@@ -90,9 +91,9 @@ export const CustomersPageNoDeps = Html.component({
 						.children(sorts.map(([value, label]) => h.option.key(value).attrs({ value }).children(label))),
 				),
 				loading
-					? Skeleton(h, { label: "Loading customers", shape: "text", count: 10 })
+					? SkeletonList(h, { label: "Loading customers", shape: "text", count: 10 })
 					: rows.length === 0
-						? h.div.attrs(sx(admin.empty)).children(Empty(h, { heading: "h2", title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." }))
+						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." }))
 						: h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Customers", ...sx(admin.table) }).children(
 								h.thead.children(h.tr.children(
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Customer"),

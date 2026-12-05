@@ -5,10 +5,11 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button, buttonStyle } from "../../../Button.ts"
-import { field } from "../../../Controls.ts"
+import { field } from "../../../FormControls.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
 import { FormField, Input } from "../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { formatDateTime } from "../../../kit/Status.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -264,13 +265,13 @@ export const WorkflowsPageNoDeps = Html.component({
 					))),
 				),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading workflows", shape: "rows", count: 5 })
+					? SkeletonList(h, { label: "Loading workflows", shape: "rows", count: 5 })
 					: inScope.length === 0
-						? Empty(h, { title: folder === undefined ? "No workflows yet" : "This folder is empty",
+						? EmptyState(h, { title: folder === undefined ? "No workflows yet" : "This folder is empty",
 							hint: "Start from a template, or make one from scratch: a trigger and the steps after it.",
 							actions: [newButton("New workflow").children("New workflow"), h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()) }).children("Browse templates")] })
 						: shown.length === 0
-							? Empty(h, { title: "No workflows match", hint: `Nothing here is called “${model.query.trim()}”, or uses an app by that name.`,
+							? EmptyState(h, { title: "No workflows match", hint: `Nothing here is called “${model.query.trim()}”, or uses an app by that name.`,
 								actions: [Button(h, { size: "sm" }).on("click", WorkflowsPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
 							: folder !== undefined
 								? table(shown, folder.name)

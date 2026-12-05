@@ -8,10 +8,12 @@ import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { CopyButton } from "../CopyButton.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
-import { Empty, Skeleton } from "./States.ts"
-import { NoticeView, StatusBadge } from "./Status.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
+import { StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { Callout } from "../Callout.ts"
 
 // K-SHELL-PANE: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
@@ -362,9 +364,9 @@ export const Terminal = <M>(
 	},
 ) =>
 	options.status === "loading"
-		? Skeleton(h, { label: `Loading ${options.label.toLowerCase()}`, shape: "rows", count: 6 })
+		? SkeletonList(h, { label: `Loading ${options.label.toLowerCase()}`, shape: "rows", count: 6 })
 		: options.entries.length === 0 && options.streaming !== true
-			? Empty(h, options.empty ?? { title: "Nothing has run yet" })
+			? EmptyState(h, options.empty ?? { title: "Nothing has run yet" })
 			: h.div
 					.attrs({
 						role: "log",
@@ -583,8 +585,8 @@ export const FileTree = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		if (p.status === "loading") return Skeleton(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 6 })
-		if (p.nodes.length === 0) return Empty(h, { title: "No files yet" })
+		if (p.status === "loading") return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 6 })
+		if (p.nodes.length === 0) return EmptyState(h, { title: "No files yet" })
 		const mark = (n: FileNode) =>
 			n.status === undefined
 				? h.span.attrs({ "aria-hidden": "true", ...sx(treeStyles.mark) })
@@ -891,15 +893,12 @@ export const FileEditor = Html.component({
 						.children(pendingOf(p.outcome) === "save" ? "Saving…" : (p.saveLabel ?? "Save")),
 			),
 			refusalOf(p.outcome) !== null &&
-				h.div.key("refusal").attrs(sx(editorStyles.notice)).children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
+				h.div.key("refusal").attrs(sx(editorStyles.notice)).children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
 			p.readOnly !== undefined &&
-				h.div.key("readonly").attrs(sx(editorStyles.notice)).children(NoticeView(h, { tone: "neutral", text: p.readOnly })),
+				h.div.key("readonly").attrs(sx(editorStyles.notice)).children(Callout(h, { tone: "neutral" }, p.readOnly)),
 			elsewhere &&
 				h.div.key("elsewhere").attrs(sx(editorStyles.notice)).children(
-					NoticeView(h, {
-						tone: "warning",
-						text: "This file changed since you started editing. Saving replaces that change; Discard keeps it.",
-					}),
+					Callout(h, { tone: "warning" }, "This file changed since you started editing. Saving replaces that change; Discard keeps it."),
 				),
 			editable(p)
 				? h.textarea

@@ -8,11 +8,11 @@ import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
 
-// Small pieces the automation and agent-configuration kit share: a status badge, a notice banner for
-// refusals and read-only reasons, a confirm dialog for destructive actions, and Intl formatting for
-// times, durations and amounts.
+// Small pieces the automation and agent-configuration kit share: a status badge, the notice a piece
+// shows (as a Callout) for refusals and read-only reasons, a confirm dialog for destructive actions,
+// and Intl formatting for times, durations and amounts.
 
-/** A banner: why something is read-only, paused or refused, with an optional next step. */
+/** Why something is read-only, paused or refused, with an optional next step: show it with Callout. */
 export const Notice = Schema.Struct({
 	tone: Tone,
 	text: Schema.String,
@@ -46,26 +46,6 @@ const styles = stylex.create({
 		fontVariantNumeric: "tabular-nums",
 	},
 	dot: { width: 6, height: 6, borderRadius: corner.pill, flexShrink: 0 },
-	// the dot stays beside the first line however the text wraps
-	notice: {
-		display: "flex",
-		alignItems: "flex-start",
-		gap: space.md,
-		margin: 0,
-		paddingInline: space.lg,
-		paddingBlock: space.md,
-		borderRadius: corner.control,
-		backgroundColor: color.raised,
-		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
-		fontSize: font.sm,
-		lineHeight: 1.45,
-		color: color.fg,
-	},
-	link: {
-		color: color.accent,
-		textUnderlineOffset: 2,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-	},
 	sr: {
 		position: "absolute",
 		width: 1,
@@ -98,12 +78,6 @@ const dotTone = stylex.create({
 	info: { backgroundColor: color.info },
 })
 
-const noticeDot = stylex.create({
-	// centered on the first line: half of what the line height leaves around the 6px dot
-	dot: { width: 6, height: 6, marginTop: "calc((1.45em - 6px) / 2)", marginInlineEnd: -2, borderRadius: corner.pill, flexShrink: 0 },
-	text: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" },
-})
-
 /** A status as a hairline pill with a colored dot: "Running", "Paused", "Failed". */
 export const StatusBadge = <M>(
 	h: Html.H<M>,
@@ -117,21 +91,6 @@ export const StatusBadge = <M>(
 	h.span
 		.attrs(sx(styles.badge, tint[options.tone]))
 		.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, dotTone[options.tone]) }), options.label)
-
-/** A notice banner. Refusals (danger) are alerts; everything else is a status. */
-export const NoticeView = <M>(h: Html.H<M>, notice: Notice) =>
-	h.p
-		.attrs({ role: notice.tone === "danger" ? "alert" : "status", ...sx(styles.notice) })
-		.children(
-			notice.tone !== "neutral" &&
-				h.span.attrs({ "aria-hidden": "true", ...sx(noticeDot.dot, dotTone[notice.tone]) }),
-			h.span.attrs(sx(noticeDot.text)).children(
-				notice.text,
-				notice.href !== undefined && " ",
-				notice.href !== undefined &&
-					h.a.attrs({ href: notice.href, ...sx(styles.link) }).children(notice.linkLabel ?? "Learn more"),
-			),
-		)
 
 /** Text for screen readers only. */
 export const VisuallyHidden = <M>(h: Html.H<M>, text: string) => h.span.attrs(sx(styles.sr)).children(text)

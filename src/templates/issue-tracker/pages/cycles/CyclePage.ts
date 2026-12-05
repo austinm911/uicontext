@@ -9,7 +9,8 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { defaultView, Value } from "../../../../domain/Record.ts"
 import { List } from "../../../../kit/List.ts"
 import { Edit } from "../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, font, space } from "../../../../tokens.stylex.ts"
@@ -162,9 +163,9 @@ export const CyclePageNoDeps = Html.component({
 		const unfinishedPoints = totals?.unfinished.reduce((n, i) => n + points(i), 0) ?? 0
 		const state = cycle === undefined ? undefined : cycleState(cycle, now)
 		const body = () => {
-			if (!loaded) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading cycle", shape: "rows", count: 8 }))
+			if (!loaded) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycle", shape: "rows", count: 8 }))
 			if (cycle === undefined || totals === undefined) {
-				return Empty(h, { heading: "h2", title: "This cycle doesn’t exist", hint: "It may have been removed.",
+				return EmptyState(h, { heading: "h2", title: "This cycle doesn’t exist", hint: "It may have been removed.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }).children("All cycles")] })
 			}
 			return h.div.attrs(sx(styles.split)).children(

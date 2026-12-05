@@ -7,54 +7,17 @@ import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
-import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 
 // K-STATES: the states every screen has besides "here is your data".
 //
-// - `Skeleton`: a placeholder while something loads, announced once as busy.
-// - `Empty`: nothing here yet, why, and the one thing to do about it.
+// - `EmptyState`: nothing here yet, why, and the one thing to do about it.
+// - Loading placeholders are Skeleton's (`SkeletonList` for a ready-made one).
 // - `ErrorBanner`: a typed rejection, by its `_tag`, as one sentence and one next step. The app
 //   gives the table from its doc ("`NotAnAdministrator` → Only admins can change this. Ask an
 //   admin."), so the copy lives with the app and the banner never shows a raw tag.
 
-const pulse = stylex.keyframes({
-	"0%": { opacity: 1 },
-	"50%": { opacity: 0.45 },
-	"100%": { opacity: 1 },
-})
-
-const appear = stylex.keyframes({ from: { opacity: 0 } })
-
 const styles = stylex.create({
-	// waits a moment before it shows, so a fast load never flashes a placeholder
-	skeleton: {
-		display: "flex", flexDirection: "column", gap: space.md, paddingBlock: space.xs,
-		// a fade only, so it stays with reduced motion: without it the placeholder would flash
-		animationName: appear,
-		animationDuration: motion.slow,
-		animationDelay: motion.base,
-		animationFillMode: "both",
-	},
-	bar: {
-		height: 12,
-		borderRadius: corner.tag,
-		backgroundColor: color.hover,
-		animationName: { default: pulse, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "1.4s",
-		animationIterationCount: "infinite",
-		animationTimingFunction: motion.easeInOut,
-	},
-	row: { display: "flex", alignItems: "center", gap: space.lg, height: `calc(${density.row} - 4px)` },
-	dot: { flexShrink: 0, width: 16, height: 16, borderRadius: corner.pill, backgroundColor: color.hover },
-	block: { height: 96, borderRadius: corner.card },
-	// line widths vary so the placeholder reads as text, not a grid
-	w0: { width: "92%" },
-	w1: { width: "76%" },
-	w2: { width: "84%" },
-	w3: { width: "64%" },
-	w4: { width: "88%" },
-	w5: { width: "70%" },
-	grow: { flexGrow: 1 },
 	empty: {
 		display: "flex",
 		flexDirection: "column",
@@ -65,6 +28,10 @@ const styles = stylex.create({
 		paddingInline: space.xl,
 		textAlign: "center",
 	},
+	// inside a table, a list or a panel: smaller type, and it fills the space it's given
+	emptyCompact: { flexGrow: 1, gap: space.xs, paddingInline: space.xxl },
+	emptyCompactTitle: { fontSize: font.base },
+	emptyCompactHint: { fontSize: font.sm },
 	emptyIcon: { fontSize: font.xl, color: color.faint, lineHeight: 1 },
 	emptyTitle: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	emptyHint: { margin: 0, maxWidth: "48ch", fontSize: font.base, lineHeight: 1.5, color: color.muted },
@@ -105,49 +72,10 @@ const styles = stylex.create({
 })
 
 // ---------------------------------------------------------------------------
-// Skeleton
+// EmptyState
 // ---------------------------------------------------------------------------
 
-export interface SkeletonOptions {
-	/** what is loading, for screen readers: "Loading members" */
-	readonly label: string
-	/** text lines, list rows with a leading mark, or one block (a card, a chart) */
-	readonly shape?: "text" | "rows" | "block"
-	/** how many lines or rows; 3 by default */
-	readonly count?: number
-	/** StyleX styles applied after the placeholder's own. */
-	readonly style?: Style
-}
-
-const widths = [styles.w0, styles.w1, styles.w2, styles.w3, styles.w4, styles.w5]
-
-/** A loading placeholder in the shape of what will come. Announced as busy, never read line by line. */
-export const Skeleton = <M>(h: Html.H<M>, options: SkeletonOptions) => {
-	const count = Math.max(1, options.count ?? 3)
-	const shape = options.shape ?? "text"
-	return h.div
-		.attrs({ role: "status", "aria-busy": "true", "aria-label": options.label, ...sx(styles.skeleton, options.style) })
-		.children(
-			shape === "block"
-				? h.div.attrs({ "aria-hidden": "true", ...sx(styles.bar, styles.block) })
-				: Array.from({ length: count }, (_, i) =>
-						shape === "rows"
-							? h.div
-									.attrs({ "aria-hidden": "true", ...sx(styles.row) })
-									.children(
-										h.span.attrs(sx(styles.dot)),
-										h.span.attrs(sx(styles.bar, styles.grow, widths[i % widths.length])),
-									)
-							: h.div.attrs({ "aria-hidden": "true", ...sx(styles.bar, widths[i % widths.length]) }),
-					),
-		)
-}
-
-// ---------------------------------------------------------------------------
-// Empty
-// ---------------------------------------------------------------------------
-
-export interface EmptyOptions<C> {
+export interface EmptyStateOptions<C> {
 	/** what isn't here, plainly: "No connectors yet" */
 	readonly title: string
 	/** why, or what will appear here: "Connected apps show here. Agents use only the ones you connect." */
@@ -158,20 +86,23 @@ export interface EmptyOptions<C> {
 	readonly actions?: C
 	/** a heading level for the title when the empty state stands for a whole page */
 	readonly heading?: "h2" | "h3" | "p"
+	/** `page` for a whole page or section; `compact` inside a table, a list or a panel; `page` by default */
+	readonly variant?: "page" | "compact"
 	/** StyleX styles applied after the empty state's own. */
 	readonly style?: Style
 }
 
 /** A purposeful empty state: what isn't here, why, and what to do. Also the "not found" page of an object. */
-export const Empty = <M, C extends View.Children<M> = never>(h: Html.H<M>, options: EmptyOptions<C>) => {
+export const EmptyState = <M, C extends View.Children<M> = never>(h: Html.H<M>, options: EmptyStateOptions<C>) => {
 	const title = options.heading === "h2" ? h.h2 : options.heading === "h3" ? h.h3 : h.p
+	const compact = options.variant === "compact"
 	return h.div
-		.attrs(sx(styles.empty, options.style))
+		.attrs(sx(styles.empty, compact && styles.emptyCompact, options.style))
 		.children(
 			options.icon !== undefined &&
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.emptyIcon) }).children(options.icon),
-			title.attrs(sx(styles.emptyTitle)).children(options.title),
-			options.hint !== undefined && h.p.attrs(sx(styles.emptyHint)).children(options.hint),
+			title.attrs(sx(styles.emptyTitle, compact && styles.emptyCompactTitle)).children(options.title),
+			options.hint !== undefined && h.p.attrs(sx(styles.emptyHint, compact && styles.emptyCompactHint)).children(options.hint),
 			options.actions !== undefined && h.div.attrs(sx(styles.emptyActions)).children(options.actions),
 		)
 }

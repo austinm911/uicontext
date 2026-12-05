@@ -9,22 +9,14 @@ import { sx } from "../Sx.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
-import { Empty, Skeleton } from "./States.ts"
-import {
-	Amount,
-	ConfirmDialog,
-	formatAmount,
-	formatDateTime,
-	formatDuration,
-	Notice,
-	NoticeView,
-	StatusBadge,
-	VisuallyHidden,
-} from "./Status.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
+import { Amount, ConfirmDialog, formatAmount, formatDateTime, formatDuration, Notice, StatusBadge, VisuallyHidden } from "./Status.ts"
 import { type Step, Steps } from "./Steps.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"
 import { isLive, RunStatus } from "../domain/Run.ts"
+import { Callout } from "../Callout.ts"
 
 // K-RUNS: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -576,10 +568,10 @@ export const RunHistory = Html.component({
 		const where = { timeZone: p.timeZone, locale: p.locale }
 		const selectable = p.selectable === true
 		if (p.status === "loading") {
-			return Skeleton(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 5 })
+			return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 5 })
 		}
 		if (p.runs.length === 0) {
-			return Empty(h, {
+			return EmptyState(h, {
 				title: p.empty?.title ?? "No runs yet",
 				...(p.empty === undefined
 					? { hint: "Runs show here once something starts one." }
@@ -701,7 +693,7 @@ export const RunHistory = Html.component({
 		}
 		// Siblings that come and go are keyed, so the table keeps its nodes (and focus) when they do.
 		return h.section.attrs({ "aria-label": p.label, ...sx(styles.wrap) }).children(
-			p.notice !== undefined && p.notice !== null && h.div.key("notice").children(NoticeView(h, p.notice)),
+			p.notice !== undefined && p.notice !== null && h.div.key("notice").children(Callout(h, p.notice, p.notice.text)),
 			h.div.key("bar").attrs(sx(styles.bar)).children(
 				h.p.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(p.label),
 				selectable &&
@@ -1039,8 +1031,8 @@ export const RunDetail = Html.component({
 					}),
 			),
 			run.reason !== undefined &&
-				NoticeView(h, { tone: run.status === "failed" ? "danger" : "neutral", text: run.reason }),
-			refusalOf(run.outcome) !== null && NoticeView(h, { tone: "danger", text: refusalOf(run.outcome) ?? "" }),
+				Callout(h, { tone: run.status === "failed" ? "danger" : "neutral" }, run.reason),
+			refusalOf(run.outcome) !== null && Callout(h, { tone: "danger" }, refusalOf(run.outcome) ?? ""),
 			h.dl
 				.attrs(sx(styles.facts))
 				.children(
@@ -1057,8 +1049,8 @@ export const RunDetail = Html.component({
 				.children(
 					steps.length === 0
 						? streaming
-							? Skeleton(h, { label: "Waiting for the first step", shape: "rows", count: 2 })
-							: Empty(h, { title: "No steps", hint: "This run ended before it did anything." })
+							? SkeletonList(h, { label: "Waiting for the first step", shape: "rows", count: 2 })
+							: EmptyState(h, { title: "No steps", hint: "This run ended before it did anything." })
 						: Steps(h, { steps: steps.map((s) => toStep(s, locale)), label: "Steps" }),
 				),
 			failed.length > 0 &&

@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AssistantMode, AssistantPanel } from "../../blocks/AssistantPanel.ts"
 import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
@@ -213,7 +213,7 @@ export const TablesNoDeps = Html.component({
 				: route._tag !== "NotFound" && table !== undefined
 					// one page per table: a view change keeps the search, and the record view keeps its parent
 					? TablePage(h, { key: table, props: { table, view: route._tag === "View" ? route.params.view : null, assistantOpen: assistant.open, now }, onEmit: toggled })
-					: h.div.attrs(sx(frame.page)).children(Empty(h, {
+					: h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 						heading: "h2", title: "Page not found", hint: "This link doesn’t match a table or record in the base.",
 						actions: [h.a.attrs({ href: home }).children("Go to companies")],
 					})),

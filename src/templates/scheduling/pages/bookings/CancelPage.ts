@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { BookingCancel } from "../../../../schedule/Booking.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
@@ -66,7 +66,7 @@ export const CancelPageNoDeps = Html.component({
 		const content = !loaded
 			? h.p.attrs({ role: "status" }).children("Loading…")
 			: booking === undefined || type === undefined || host === undefined
-				? Empty(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
+				? EmptyState(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
 				: BookingCancel(h, {
 					key: `cancel-${booking.id}`,
 					props: {

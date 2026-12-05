@@ -9,7 +9,8 @@ import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.
 import { fromMarkdown } from "../../../kit/Blocks.ts"
 import { BlocksView } from "../../../kit/EditorBlocks.ts"
 import { FileName, KindTile } from "../../../kit/FileList.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -345,8 +346,8 @@ export const ThreadViewNoDeps = Html.component({
 			props.position !== null && tipped("next", "down", "Older", "next", "j"),
 		)
 		const content = AsyncResult.match(h.queries.thread, {
-			onInitial: () => h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading the conversation", shape: "text", count: 8 })),
-			onFailure: () => Empty(h, { heading: "h2", title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
+			onInitial: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading the conversation", shape: "text", count: 8 })),
+			onFailure: () => EmptyState(h, { heading: "h2", title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
 				actions: [h.a.attrs({ href: props.back }).children("Back to the list")] }),
 			onSuccess: ({ value: thread }) => Conversation(h, thread, model, props),
 		})

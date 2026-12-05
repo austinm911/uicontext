@@ -10,7 +10,7 @@ import type { ChartFormat, ChartSeries } from "../../../charts/Data.ts"
 import { Stat } from "../../../charts/Stat.ts"
 import { CopyButton } from "../../../CopyButton.ts"
 import { DateRange, daysBetween, formatRange } from "../../../dates/DateMath.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -245,7 +245,7 @@ export const OverviewPageNoDeps = Html.component({
 /** A project that hasn't sent anything yet: how to start. */
 const Setup = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.setup)).children(
-		Empty(h, { heading: "h2", icon: "◔", title: "No data yet", hint: `Add this snippet to every page of your site. Numbers show here within a minute of the first visit.` }),
+		EmptyState(h, { heading: "h2", icon: "◔", title: "No data yet", hint: `Add this snippet to every page of your site. Numbers show here within a minute of the first visit.` }),
 		h.pre.attrs(sx(styles.snippet)).children(snippet),
 		h.div.attrs(sx(styles.setupActions)).children(
 			CopyButton(h, { props: { value: snippet, label: "Copy snippet", accessibleName: "Copy the tracking snippet" } }),

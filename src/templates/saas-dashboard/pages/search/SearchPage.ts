@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { Input } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { frame, TemplateIcon, type TemplateIconName } from "../../../shared/Frame.ts"
@@ -97,7 +97,7 @@ export const SearchPageNoDeps = Html.component({
 					q === "" ? "Type a name, a domain or a contact’s email." : accounts.length + screens.length === 0 ? "" : `${count(accounts.length, "account")}, ${count(screens.length, "page")}`,
 				),
 				q !== "" && accounts.length === 0 && screens.length === 0
-					? Empty(h, { title: `Nothing matches “${model.query.trim()}”`, hint: "Check the spelling, or search for a domain such as northwind-freight.example." })
+					? EmptyState(h, { title: `Nothing matches “${model.query.trim()}”`, hint: "Check the spelling, or search for a domain such as northwind-freight.example." })
 					: null,
 				accounts.length > 0 && h.section.attrs({ "aria-labelledby": "hits-accounts", ...sx(styles.group) }).children(
 					h.h2.attrs({ id: "hits-accounts", ...sx(styles.heading) }).children("Accounts"),

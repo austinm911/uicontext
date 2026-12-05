@@ -9,7 +9,8 @@ import { AppShell } from "../../kit/AppShell.ts"
 import { Call, CallLayout } from "../../kit/Call.ts"
 import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../kit/ChannelSidebar.ts"
 import { type CommandItem, CommandMenu } from "../../kit/CommandMenu.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { type RailPlace, RailIconView, WorkspaceRail } from "../../kit/WorkspaceRail.ts"
 import { Popover } from "../../Popover.ts"
 import { sx } from "../../Sx.ts"
@@ -373,7 +374,7 @@ export const TeamChatNoDeps = Html.component({
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
 			: TeamChatRoute.match(route, {
 				Home: () => h.div.attrs(sx(styles.main)).children(
-					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(workspace === undefined ? Skeleton(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "home-list"))),
+					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(workspace === undefined ? SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "home-list"))),
 					h.div.attrs(sx(styles.notPhone)).children(conversationPage(model.last, null)),
 				),
 				Conversation: (r) => conversationPage(r.params.id, null),
@@ -388,7 +389,7 @@ export const TeamChatNoDeps = Html.component({
 					h.h1.attrs(sx(styles.pageTitle)).children("You"),
 					StatusPanel(h, { key: "you", props: { now, timeZone } }),
 				),
-				NotFound: () => Empty(h, {
+				NotFound: () => EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any conversation.",
 					actions: [h.a.attrs({ href: homeHref }).children("Back to your conversations")],
 				}),
@@ -453,7 +454,7 @@ export const TeamChatNoDeps = Html.component({
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.jumpKeys) }).children("⌘K to jump"),
 						),
 						views("views"),
-						h.div.attrs(sx(styles.list)).children(workspace === undefined ? Skeleton(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "sidebar")),
+						h.div.attrs(sx(styles.list)).children(workspace === undefined ? SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "sidebar")),
 						inCall && model.call.layout === "bar" && h.div.attrs(sx(styles.callDock)).children(callView("bar")),
 					),
 					main: page,

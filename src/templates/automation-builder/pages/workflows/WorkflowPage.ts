@@ -11,8 +11,9 @@ import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { type FlowPath, type FlowStep, ROOT, FlowDiagram } from "../../../../kit/FlowDiagram.ts"
 import { type MapperData, type MapperField, StepPanel, type StepPanelProps } from "../../../../kit/StepPanel.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "../../../../kit/Status.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+import { ConfirmDialog, formatDateTime, StatusBadge } from "../../../../kit/Status.ts"
 import type { StepPickerApp } from "../../../../kit/StepPicker.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
@@ -33,6 +34,7 @@ import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListVersions } from "../../queries/ListVersions.ts"
 import { runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+import { Callout } from "../../../../Callout.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup
@@ -703,7 +705,7 @@ export const WorkflowPageNoDeps = Html.component({
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
-				Empty(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				EmptyState(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: home }).children("All workflows")] }),
 			)
 		}
@@ -741,7 +743,7 @@ export const WorkflowPageNoDeps = Html.component({
 				],
 			}),
 			workflow === undefined
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading workflow", shape: "block" }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workflow", shape: "block" }))
 				: [
 					WorkflowHeader(h, {
 						id: workflow.id, title: workflow.title, description: workflow.description, status: workflow.status, tab: "editor",
@@ -757,7 +759,7 @@ export const WorkflowPageNoDeps = Html.component({
 							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Versions" }).on("click", WorkflowPageMessage.ClickedVersions()).children(TemplateIcon(h, "clock"), h.span.attrs(sx(styles.label)).children("Versions")),
 						],
 					}),
-					model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(NoticeView(h, { tone: "neutral", text: model.notice })),
+					model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "neutral" }, model.notice)),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.canvas, model.detail && styles.canvasAway)).children(FlowDiagram(h, { key: "canvas", props: {
 							id: workflow.id, agentId: `canvas:${workflow.id}`, label: "Workflow steps", selected: model.detail || model.selected !== null ? selected : null,
@@ -904,7 +906,7 @@ export const WorkflowPageNoDeps = Html.component({
 					workflow !== undefined && workflow.changed && h.p.attrs(sx(styles.draftRow)).children(live === null ? "Draft · never published" : "Draft · has changes that aren’t live yet"),
 					AsyncResult.isSuccess(h.queries.versions)
 						? versions.length === 0
-							? Empty(h, { title: "No versions yet", hint: "Publish the workflow to make its first version." })
+							? EmptyState(h, { title: "No versions yet", hint: "Publish the workflow to make its first version." })
 							: h.ul.attrs({ "aria-label": "Versions", ...sx(styles.versions) }).children(
 								...versions.map((v) =>
 									h.li.key(String(v.number)).attrs(sx(styles.version)).children(
@@ -918,7 +920,7 @@ export const WorkflowPageNoDeps = Html.component({
 									),
 								),
 							)
-						: Skeleton(h, { label: "Loading versions", shape: "rows", count: 3 }),
+						: SkeletonList(h, { label: "Loading versions", shape: "rows", count: 3 }),
 				],
 			}),
 			ConfirmDialog(h, {

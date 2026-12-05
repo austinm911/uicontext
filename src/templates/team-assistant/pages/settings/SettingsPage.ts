@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { AgentMark } from "../../../../Glyph.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -135,7 +135,7 @@ export const SettingsPageNoDeps = Html.component({
 		if (!AsyncResult.isSuccess(result)) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { trail: [{ label: "Commons", href: homeHref }, { label: "Assistant settings" }] }),
-				h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading settings", shape: "block" })),
+				h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading settings", shape: "block" })),
 			)
 		}
 		const settings = effective(model, result.value)

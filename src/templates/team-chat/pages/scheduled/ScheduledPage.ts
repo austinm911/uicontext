@@ -5,7 +5,8 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Prose } from "../../../../kit/Prose.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
@@ -150,9 +151,9 @@ export const ScheduledPageNoDeps = Html.component({
 				Button(h, { size: "sm", emphasis: "outline" }).on("click", ScheduledPageMessage.ClickedUndoCancel()).children("Undo"),
 			),
 			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(Skeleton(h, { label: "Loading scheduled messages", shape: "rows", count: 3 }))
+				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading scheduled messages", shape: "rows", count: 3 }))
 				: all.length === 0
-				? h.div.attrs(sx(styles.empty)).children(Empty(h, { heading: "h2", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." }))
+				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." }))
 				: h.ul.attrs({ "aria-label": "Scheduled messages", ...sx(styles.list) }).children(...all.map((x) => {
 					const c = h.props.conversations.find((c) => c.id === x.conversation)
 					const where = labelOf(c, x.conversation)

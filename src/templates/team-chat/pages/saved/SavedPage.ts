@@ -5,7 +5,8 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Glyph.ts"
 import { Prose } from "../../../../kit/Prose.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -118,9 +119,9 @@ export const SavedPageNoDeps = Html.component({
 				h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.tabs) }).children(tab("open", "In progress", open.length), tab("done", "Done", done.length)),
 			),
 			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(Skeleton(h, { label: "Loading saved messages", shape: "rows", count: 3 }))
+				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading saved messages", shape: "rows", count: 3 }))
 				: shown.length === 0
-				? h.div.attrs(sx(styles.empty)).children(Empty(h, model.filter === "open"
+				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, model.filter === "open"
 					? { heading: "h2", title: "Nothing saved", hint: "Hover a message and choose Save for later. It waits here, with a reminder if you want one." }
 					: { heading: "h2", title: "Nothing done yet", hint: "Tick a saved message when you’ve dealt with it." }))
 				: h.ul.attrs({ "aria-label": model.filter === "open" ? "Saved messages" : "Done", ...sx(styles.list) }).children(...shown.map((x) => {

@@ -12,7 +12,8 @@ import { Textarea } from "../../../../FormControls.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { List } from "../../../../kit/List.ts"
 import { Edit } from "../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Progress } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
@@ -191,9 +192,9 @@ export const ProjectPageNoDeps = Html.component({
 		const project = workspace.projects.find((p) => p.id === id)
 		const fields = issueFieldsFor(workspace, all)
 		const body = () => {
-			if (!loaded) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading project", shape: "text", count: 6 }))
+			if (!loaded) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading project", shape: "text", count: 6 }))
 			if (project === undefined) {
-				return Empty(h, { heading: "h2", title: "This project doesn’t exist", hint: "It may have been deleted.",
+				return EmptyState(h, { heading: "h2", title: "This project doesn’t exist", hint: "It may have been deleted.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }).children("All projects")] })
 			}
 			const progress = projectProgress(project.id, all)

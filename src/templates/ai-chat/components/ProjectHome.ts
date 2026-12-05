@@ -5,7 +5,8 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ProjectKnowledge } from "../../../chat/ProjectKnowledge.ts"
 import { formatAge } from "../../../domain/Time.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { TemplateIcon } from "../../shared/Frame.ts"
@@ -139,9 +140,9 @@ export const ProjectHomeNoDeps = Html.component({
 		const result = h.queries.project
 		const project = AsyncResult.getOrElse(result, () => undefined)
 		if (AsyncResult.isFailure(result)) {
-			return Empty(h, { heading: "h2", title: "This project doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a new chat")] })
+			return EmptyState(h, { heading: "h2", title: "This project doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a new chat")] })
 		}
-		if (project === undefined) return h.div.attrs(sx(styles.home)).children(Skeleton(h, { label: "Loading the project", shape: "rows", count: 4 }))
+		if (project === undefined) return h.div.attrs(sx(styles.home)).children(SkeletonList(h, { label: "Loading the project", shape: "rows", count: 4 }))
 		const chats = (AsyncResult.getOrElse(h.queries.list, () => undefined)?.conversations ?? [])
 			.filter((c) => c.project === project.id)
 			.toSorted((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))

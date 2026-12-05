@@ -5,14 +5,15 @@ import { ShowText } from "./ShowText.ts"
 import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
-import { field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { DialogBody } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
 import { initials } from "../domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
-import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { ConfirmDialog, Notice, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { Callout } from "../Callout.ts"
 
 // K-AGENT: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and
@@ -337,7 +338,7 @@ export const AgentCard = Html.component({
 						.children(h.span.attrs({ "aria-hidden": "true" }).children(p.primary.on ? "★" : "☆")),
 			),
 			refusalOf(p.outcome) !== null &&
-				h.div.attrs(sx(cardStyles.refusal)).children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
+				h.div.attrs(sx(cardStyles.refusal)).children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
 		)
 	},
 })
@@ -1048,15 +1049,12 @@ export const AgentEditor = Html.component({
 								.on("click", AgentEditorMessage.ClickedEdit())
 								.children(pending === "edit" ? "Opening…" : "Edit"),
 					),
-			p.readOnly !== undefined && h.div.key("readonly").children(NoticeView(h, p.readOnly)),
+			p.readOnly !== undefined && h.div.key("readonly").children(Callout(h, p.readOnly, p.readOnly.text)),
 			refusalOf(p.outcome) !== null &&
-				h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
+				h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
 			elsewhere &&
 				h.div.key("elsewhere").children(
-					NoticeView(h, {
-						tone: "warning",
-						text: "Someone changed these settings while you were editing. Saving replaces their change; Discard keeps it.",
-					}),
+					Callout(h, { tone: "warning" }, "Someone changed these settings while you were editing. Saving replaces their change; Discard keeps it."),
 				),
 			h.form
 				.key("form")

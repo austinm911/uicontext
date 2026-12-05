@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
@@ -78,10 +79,10 @@ export const InboxPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
 			h.div.attrs(sx(frame.scroll)).children(AsyncResult.match(h.queries.inbox, {
-				onInitial: () => h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading inbox", shape: "rows", count: 5 })),
-				onFailure: () => Empty(h, { heading: "h2", title: "Couldn’t load your inbox", hint: "Check your connection, then reload the page." }),
+				onInitial: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading inbox", shape: "rows", count: 5 })),
+				onFailure: () => EmptyState(h, { heading: "h2", title: "Couldn’t load your inbox", hint: "Check your connection, then reload the page." }),
 				onSuccess: ({ value: items }) => {
-					if (items.length === 0) return Empty(h, { heading: "h2", title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." })
+					if (items.length === 0) return EmptyState(h, { heading: "h2", title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." })
 					const reminders = items.filter((i) => i.kind !== "mention")
 					const mentions = items.filter((i) => i.kind === "mention")
 					return h.div.attrs(sx(styles.body)).children(

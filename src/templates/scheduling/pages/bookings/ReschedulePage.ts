@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { BookingDetails, BookingPage } from "../../../../schedule/Booking.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
@@ -70,11 +70,11 @@ export const ReschedulePageNoDeps = Html.component({
 		const content = !loaded
 			? h.p.attrs({ role: "status" }).children("Loading…")
 			: booking === undefined || type === undefined || host === undefined || hours === undefined
-				? Empty(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
+				? EmptyState(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
 				: booking.status === "cancelled" && !settled
-					? Empty(h, { heading: "h2", title: "This booking was cancelled", hint: "Book a new time instead.", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book a time")] })
+					? EmptyState(h, { heading: "h2", title: "This booking was cancelled", hint: "Book a new time instead.", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book a time")] })
 					: millis(booking.end) < millis(h.props.now) && !settled
-						? Empty(h, { heading: "h2", title: "This meeting already happened", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book another")] })
+						? EmptyState(h, { heading: "h2", title: "This meeting already happened", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book another")] })
 						: BookingPage(h, {
 							key: `reschedule-${booking.id}`,
 							props: {

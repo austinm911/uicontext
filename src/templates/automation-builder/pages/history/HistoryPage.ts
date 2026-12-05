@@ -5,11 +5,12 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
-import { field } from "../../../../Controls.ts"
+import { field } from "../../../../FormControls.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { RunDetail, RunHistory, type RunSummary } from "../../../../kit/Runs.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
-import { NoticeView } from "../../../../kit/Status.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
+
 import { UsageMeter } from "../../../../kit/Usage.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
@@ -26,6 +27,7 @@ import { ListHistory } from "../../queries/ListHistory.ts"
 import { ListWorkflows } from "../../queries/ListWorkflows.ts"
 import { HistoryRange, HistoryStatus, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
+import { Callout } from "../../../../Callout.ts"
 
 // `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
 // with the filters in the URL so a link shows the same runs. The open run sits beside the list with
@@ -341,7 +343,7 @@ export const HistoryPageNoDeps = Html.component({
 				h.a.attrs({ href: tabHref("runs"), "aria-current": usageTab ? undefined : "page", ...sx(styles.tab, !usageTab && styles.tabOn) }).children("Runs"),
 				h.a.attrs({ href: tabHref("usage"), "aria-current": usageTab ? "page" : undefined, ...sx(styles.tab, usageTab && styles.tabOn) }).children("Task usage"),
 			),
-			model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(NoticeView(h, { tone: "neutral", text: model.notice })),
+			model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "neutral" }, model.notice)),
 			usageTab
 				? UsageTab(h, h.queries.usage, now)
 				: [
@@ -366,7 +368,7 @@ export const HistoryPageNoDeps = Html.component({
 							AsyncResult.isSuccess(history) && h.p.attrs({ role: "status", ...sx(styles.count) }).children(
 								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${new Intl.NumberFormat("en-US").format(entries.length)}` : ""}`),
 							AsyncResult.isSuccess(history) && shown.length === 0
-								? Empty(h, { title: entries.length === 0 ? "No runs yet" : "No runs match", hint: entries.length === 0 ? "Runs show here once a published workflow starts." : "Try another outcome, workflow or date.",
+								? EmptyState(h, { title: entries.length === 0 ? "No runs yet" : "No runs match", hint: entries.length === 0 ? "Runs show here once a published workflow starts." : "Try another outcome, workflow or date.",
 									actions: chips.length > 0 ? [Button(h, { size: "sm" }).on("click", HistoryPageMessage.ClickedClearFilters()).children("Clear filters")] : [] })
 								: RunHistory(h, { props: {
 									label: "Runs", agentId: "runs:all", runs, selected: selectedId, selectable: true, filters: false,
@@ -395,7 +397,7 @@ export const HistoryPageNoDeps = Html.component({
 								]
 								: AsyncResult.isSuccess(history) && shown.length === 0
 									? h.p.attrs(sx(styles.none)).children("Pick a run to see its steps.")
-									: Skeleton(h, { label: "Loading run", shape: "text", count: 5 }),
+									: SkeletonList(h, { label: "Loading run", shape: "text", count: 5 }),
 						),
 					),
 				],
@@ -403,7 +405,7 @@ export const HistoryPageNoDeps = Html.component({
 				key: "notifications", open: model.notifications, title: "Notifications", size: "sm",
 				description: "Who hears about a failed run, and how.",
 				onRequestedClose: HistoryPageMessage.ClosedNotifications(),
-				children: [settings === undefined ? Skeleton(h, { label: "Loading settings", shape: "text", count: 3 }) : h.div.attrs(sx(styles.stack)).children(
+				children: [settings === undefined ? SkeletonList(h, { label: "Loading settings", shape: "text", count: 3 }) : h.div.attrs(sx(styles.stack)).children(
 					RadioGroup(h, {
 						id: "notify", label: "Email the workflow’s owner", value: settings.notify,
 						options: [
@@ -429,7 +431,7 @@ export const resetsAfter = (now: string) => {
 }
 
 const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, unknown>, now: string) => {
-	if (!AsyncResult.isSuccess(usage)) return h.div.key("usage").attrs(sx(styles.usage)).children(Skeleton(h, { label: "Loading task usage", shape: "rows", count: 4 }))
+	if (!AsyncResult.isSuccess(usage)) return h.div.key("usage").attrs(sx(styles.usage)).children(SkeletonList(h, { label: "Loading task usage", shape: "rows", count: 4 }))
 	const u = usage.value
 	const top = Math.max(1, ...u.byWorkflow.map((w) => w.tasks))
 	return h.div.key("usage").attrs(sx(styles.usage)).children(
@@ -439,7 +441,7 @@ const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, unk
 			h.p.attrs(sx(styles.settingNote)).children("A task is one action step that did its work. Triggers, filters, paths, tests and steps a replay reuses are free."),
 		),
 		h.section.attrs({ "aria-label": "By workflow", ...sx(styles.card) }).children(
-			u.byWorkflow.length === 0 ? Empty(h, { title: "No tasks yet this month" }) : h.table.attrs(sx(styles.table)).children(
+			u.byWorkflow.length === 0 ? EmptyState(h, { title: "No tasks yet this month" }) : h.table.attrs(sx(styles.table)).children(
 				h.thead.children(h.tr.children(
 					h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Workflow"),
 					h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Runs"),

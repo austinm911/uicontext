@@ -12,7 +12,7 @@ import type { ChartFormat } from "../../../charts/Data.ts"
 import { Stat } from "../../../charts/Stat.ts"
 import { DateRange, formatRange } from "../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../DateRangePicker.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
 import { Spoken } from "../../../Spoken.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
@@ -306,7 +306,7 @@ export const OverviewPageNoDeps = Html.component({
 						h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Customers()), ...sx(styles.more) }).children(`All ${count(customers.length, "account")}`),
 					),
 					customers.length === 0 && !AsyncResult.isSuccess(h.queries.customers)
-						? Empty(h, { title: "Loading accounts…" })
+						? EmptyState(h, { title: "Loading accounts…" })
 						: h.div.attrs(sx(styles.tableWrap)).children(h.table.attrs(sx(styles.table)).children(
 							h.thead.children(h.tr.children(header("name", "Account"), header("plan", "Plan", false, true), header("mrr", "MRR", true), header("health", "Health", true), header("lastActive", "Last active", true, true))),
 							h.tbody.children(sorted.map((c) => h.tr.key(c.id).attrs(sx(styles.row, c.id === selected && styles.rowCurrent)).children(

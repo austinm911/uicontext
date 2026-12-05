@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { frame } from "../../../shared/Frame.ts"
 import { PageSection } from "../../../../kit/PageTree.ts"
@@ -40,7 +40,7 @@ export const TodayPageNoDeps = Html.component({
 	update: {
 		FoundNote: ($, { id }) => $.run(Router.replace(DocWorkspaceRoute, DocWorkspaceRoute.Page({ params: { id } })).pipe(Command.asNoop)),
 	},
-	view: (h) => h.div.attrs(sx(frame.page)).children(Skeleton(h, { label: "Opening today’s note", shape: "text", count: 4 })),
+	view: (h) => h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening today’s note", shape: "text", count: 4 })),
 })
 
 export const TodayPage = TodayPageNoDeps.pipe(Component.provide(OpenDailyNote.layer.pipe(Layer.provide(DocsLive))))

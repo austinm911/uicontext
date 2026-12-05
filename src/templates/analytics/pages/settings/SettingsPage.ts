@@ -8,7 +8,7 @@ import { ApiAccess, ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
 import { Billing } from "../../../../blocks/saas/Billing.ts"
 import { TeamSettings } from "../../../../blocks/saas/TeamSettings.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../kit/Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
@@ -130,7 +130,7 @@ export const SettingsPageNoDeps = Html.component({
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "team"
 		const result = h.queries.workspace
 		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading settings", shape: "rows", count: 5 })
+			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
 			const w = result.value
 			switch (value) {
 				case "team": return TeamSettings(h, {

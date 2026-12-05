@@ -7,7 +7,7 @@ import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
 import { buttonStyle } from "../../../Button.ts"
 import { Editor } from "../../../kit/Editor.ts"
-import { Skeleton } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
@@ -110,7 +110,7 @@ export const PageHistoryNoDeps = Html.component({
 		ClickedRestore: ($, { version }) => $.evolve({ picked: null }).emit(PageHistoryEvents.RequestedRestore({ version })),
 	},
 	view: (h, model) => AsyncResult.match(h.queries.versions, {
-		onInitial: () => Skeleton(h, { label: "Loading history", shape: "rows", count: 4 }),
+		onInitial: () => SkeletonList(h, { label: "Loading history", shape: "rows", count: 4 }),
 		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load this page’s history."),
 		onSuccess: ({ value: versions }) => {
 			if (versions.length === 0) return h.p.attrs(sx(styles.note)).children("No earlier versions yet. Each editing session saves one.")
@@ -180,7 +180,7 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 	init: () => ({}),
 	update: {},
 	view: (h) => AsyncResult.match(h.queries.analytics, {
-		onInitial: () => Skeleton(h, { label: "Loading analytics", shape: "rows", count: 4 }),
+		onInitial: () => SkeletonList(h, { label: "Loading analytics", shape: "rows", count: 4 }),
 		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load who read this page."),
 		onSuccess: ({ value: { days, viewers } }) => {
 			const total = days.reduce((a, b) => a + b, 0)

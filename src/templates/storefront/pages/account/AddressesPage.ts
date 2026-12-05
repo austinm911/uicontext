@@ -7,7 +7,7 @@ import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -128,7 +128,7 @@ export const AddressesPageNoDeps = Html.component({
 			),
 			AsyncResult.isSuccess(h.queries.addresses)
 				? addresses.length === 0
-					? Empty(h, { heading: "h3", title: "No saved addresses", hint: "Save one to check out faster next time.", actions: [Button(h, { tone: "primary" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address")] })
+					? EmptyState(h, { heading: "h3", title: "No saved addresses", hint: "Save one to check out faster next time.", actions: [Button(h, { tone: "primary" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address")] })
 					: h.ul.key("list").attrs({ "aria-label": "Saved addresses", ...sx(styles.list) }).children(addresses.map((a) =>
 						h.li.key(a.id).attrs(sx(styles.card)).children(
 							h.div.children(

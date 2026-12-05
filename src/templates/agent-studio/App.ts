@@ -6,7 +6,8 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { buttonStyle } from "../../Button.ts"
 import { Dialog } from "../../Dialog.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../kit/TurnFooter.ts"
 import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../kit/WorkspaceList.ts"
 import { sx } from "../../Sx.ts"
@@ -322,7 +323,7 @@ export const AgentStudioNoDeps = Html.component({
 			Home: () => HomePage(h, { key: "home", props: { now: model.now, workspaces } }),
 			Workspace: (r) => WorkspacePage(h, { key: `workspace:${r.params.id}`, props: { id: r.params.id, now: model.now, timeZone, ...(r.search.pane === undefined ? {} : { pane: r.search.pane }) } }),
 			Usage: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
-			NotFound: () => Empty(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
+			NotFound: () => EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
 		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
 			h.aside.attrs({ "aria-label": "Workspaces", ...sx(styles.side, route._tag !== "Home" && styles.sideHidden) }).children(
@@ -333,7 +334,7 @@ export const AgentStudioNoDeps = Html.component({
 				),
 				h.div.attrs(sx(styles.list)).children(
 					!loaded
-						? Skeleton(h, { label: "Loading workspaces", shape: "rows", count: 6 })
+						? SkeletonList(h, { label: "Loading workspaces", shape: "rows", count: 6 })
 						: WorkspaceList(h, {
 							props: { label: "Workspaces", groups, archivable: true, newShortcut: "n", agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
 							onEmit: {

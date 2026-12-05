@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
-import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 
 // Skeleton: grey shapes in the place of content that's loading. Build one from the real layout: the
 // same container, the same gaps, a text line for each line of text at its font size, a circle for an
@@ -117,4 +117,52 @@ export const SkeletonGroup = <M>(h: Html.H<M>, options: SkeletonGroupOptions) =>
 	h.div.attrs({ role: "status", "aria-busy": "true", ...sx(styles.block, options.delay !== false && styles.delayed, options.style) }).forward((group) =>
 		group.children(h.span.attrs(sx(styles.hidden)).children(options.label)),
 	)
+
+const list = stylex.create({
+	row: { display: "flex", alignItems: "center", gap: space.lg, blockSize: `calc(${density.row} - 4px)` },
+	dot: { inlineSize: 16, blockSize: 16 },
+	block: { blockSize: 96, borderRadius: corner.card },
+	// line widths vary so the placeholder reads as text, not a grid
+	w0: { inlineSize: "92%" },
+	w1: { inlineSize: "76%" },
+	w2: { inlineSize: "84%" },
+	w3: { inlineSize: "64%" },
+	w4: { inlineSize: "88%" },
+	w5: { inlineSize: "70%" },
+})
+const widths = [list.w0, list.w1, list.w2, list.w3, list.w4, list.w5]
+
+export interface SkeletonListOptions {
+	/** What's loading, read once to a screen reader: "Loading members". */
+	readonly label: string
+	/** Lines of text, list rows with a leading mark, or one block such as a card or a chart; `text` by default. */
+	readonly shape?: "text" | "rows" | "block"
+	/** How many lines or rows; 3 by default. */
+	readonly count?: number
+	/** StyleX styles applied after the placeholder's own. */
+	readonly style?: Style
+}
+
+/**
+ * A ready-made placeholder for a panel whose layout isn't worth drawing: lines, rows or one block, in
+ * a SkeletonGroup. For a screen whose layout is known, build it from Skeleton shapes instead.
+ *
+ *   SkeletonList(h, { label: "Loading members", shape: "rows", count: 5 })
+ */
+export const SkeletonList = <M>(h: Html.H<M>, options: SkeletonListOptions) => {
+	const count = Math.max(1, Math.floor(options.count ?? 3))
+	const shape = options.shape ?? "text"
+	return SkeletonGroup(h, options.style === undefined ? { label: options.label } : { label: options.label, style: options.style }).children(
+		shape === "block"
+			? Skeleton(h, { style: list.block })
+			: Array.from({ length: count }, (_, i) =>
+					shape === "rows"
+						? h.div.key(String(i)).attrs(sx(list.row)).children(
+								Skeleton(h, { shape: "circle", style: list.dot }),
+								Skeleton(h, { text: "sm", style: widths[i % widths.length] }),
+							)
+						: h.div.key(String(i)).children(Skeleton(h, { text: "sm", style: widths[i % widths.length] })),
+				),
+	)
+}
 

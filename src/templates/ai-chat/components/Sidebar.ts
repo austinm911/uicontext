@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ConversationList } from "../../../chat/ConversationList.ts"
 import type { ConversationSummary } from "../../../domain/Chat.ts"
-import { Skeleton } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../../tokens.stylex.ts"
@@ -186,7 +186,7 @@ export const SidebarNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.scroll)).children(
 				list === undefined
-					? Skeleton(h, { label: "Loading chats", shape: "rows", count: 8 })
+					? SkeletonList(h, { label: "Loading chats", shape: "rows", count: 8 })
 					: ConversationList(h, {
 						props: {
 							conversations: apply(list.conversations, model.edits),

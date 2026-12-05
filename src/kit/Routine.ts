@@ -4,15 +4,17 @@ import * as stylex from "@stylexjs/stylex"
 import { Redacted, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
-import { field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { RunStatus } from "../domain/Run.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { Empty, Skeleton } from "./States.ts"
-import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
+import { ConfirmDialog, formatDateTime, StatusBadge } from "./Status.ts"
+import { Callout } from "../Callout.ts"
 
 // K-ROUTINE: one routine (a schedule or a trigger that starts an agent or automation). Its trigger
 // in plain words with the parsed result, the time zone, the next run in the person's time zone,
@@ -564,9 +566,9 @@ export const RoutineCard = Html.component({
 					),
 				p.state === "paused" &&
 					p.pausedReason !== undefined &&
-					NoticeView(h, { tone: "warning", text: p.pausedReason }),
-				p.readOnly !== undefined && NoticeView(h, { tone: "neutral", text: p.readOnly }),
-				refusalOf(p.outcome) !== null && NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" }),
+					Callout(h, { tone: "warning" }, p.pausedReason),
+				p.readOnly !== undefined && Callout(h, { tone: "neutral" }, p.readOnly),
+				refusalOf(p.outcome) !== null && Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? ""),
 				p.lastResults !== undefined &&
 					p.lastResults.length > 0 &&
 					h.ul.attrs({ "aria-label": "Recent results", ...sx(styles.results) }).children(
@@ -726,7 +728,7 @@ export const RoutineList = <M, C extends View.Children<M>>(
 	},
 ) =>
 	options.status === "loading"
-		? Skeleton(h, { label: "Loading routines", shape: "block" })
+		? SkeletonList(h, { label: "Loading routines", shape: "block" })
 		: options.children.length === 0
-			? Empty(h, options.empty)
+			? EmptyState(h, options.empty)
 			: h.section.attrs({ "aria-label": options.label ?? "Routines", ...sx(styles.list) }).children(options.children)

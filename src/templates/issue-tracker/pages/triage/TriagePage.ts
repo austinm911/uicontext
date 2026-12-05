@@ -11,7 +11,8 @@ import { Input } from "../../../../FormControls.ts"
 import { GlyphView } from "../../../../Glyph.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { BlocksView } from "../../../../kit/EditorBlocks.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -254,9 +255,9 @@ export const TriagePageNoDeps = Html.component({
 				h.span.attrs(sx(styles.barKeys)).children(Kbd(h, "enter"), "open"),
 			),
 			!AsyncResult.isSuccess(h.queries.issues)
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading triage", shape: "rows", count: 6 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading triage", shape: "rows", count: 6 }))
 				: queue.length === 0
-					? Empty(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." })
+					? EmptyState(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." })
 					: h.div.attrs(sx(styles.split)).children(
 						h.ul.attrs({ role: "listbox", "aria-label": "Issues to triage", "aria-activedescendant": focus === undefined ? undefined : `triage-${focus.id}`, ...sx(styles.queue) }).children(
 							...queue.map((issue) => {

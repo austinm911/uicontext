@@ -8,7 +8,7 @@ import { Button } from "../../../../Button.ts"
 import { Carousel } from "../../../../Carousel.ts"
 import { Dialog } from "../../../../Dialog.ts"
 import { direction, inlineKey } from "../../../../Direction.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -269,7 +269,7 @@ export const ProductPageNoDeps = Html.component({
 			Skeleton(h, { style: styles.loadingImage }),
 			h.div.attrs(sx(styles.loadingInfo)).children(Skeleton(h, { text: "xxl", style: styles.w60 }), Skeleton(h, { text: "xl", style: styles.w30 }), Skeleton(h, { lines: 4 }), Skeleton(h, { style: styles.add })),
 		))),
-		onFailure: () => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.loading)).children(Empty(h, {
+		onFailure: () => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.loading)).children(EmptyState(h, {
 			heading: "h2", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
 			actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 		}))),
@@ -371,7 +371,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 		Section(h, {
 			id: "reviews", title: "Reviews",
 			children: total === 0
-				? Empty(h, { heading: "h3", title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
+				? EmptyState(h, { heading: "h3", title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
 				: h.div.attrs(sx(styles.reviews)).children(
 						h.div.attrs(sx(styles.summaryCard)).children(
 							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), Stars(h, average, { large: true, id: "reviews-average" })),

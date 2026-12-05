@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ActivityFilter, ActivityInbox } from "../../../../kit/ActivityInbox.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { ActivityTag, WorkspaceTag } from "../../domain/Chat.ts"
@@ -51,7 +51,7 @@ export const ActivityPageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.page)).children(
 			h.h1.attrs(sx(styles.head)).children("Activity"),
 			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading activity", shape: "rows", count: 6 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading activity", shape: "rows", count: 6 }))
 				: ActivityInbox(h, {
 					props: {
 						items: result.value.items.map((i) => (read.has(i.id) ? { ...i, unread: false } : i)),

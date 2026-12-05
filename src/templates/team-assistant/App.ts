@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
 import { frame, TemplateFrame } from "../shared/Frame.ts"
@@ -99,7 +99,7 @@ export const TeamAssistantNoDeps = Html.component({
 				Channel: (route) => channel(route.params.channel, null),
 				Thread: (route) => channel(route.params.channel, route.params.thread),
 				Settings: () => SettingsPage(h, { key: "settings" }),
-				NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+				NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any channel or page.",
 					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")],
 				})),

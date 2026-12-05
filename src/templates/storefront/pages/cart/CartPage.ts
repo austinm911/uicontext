@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { Button } from "../../../../Button.ts"
 import { FormField, Input, Select } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -113,7 +113,7 @@ export const CartPageNoDeps = Html.component({
 		if (lines.length === 0) {
 			return h.div.attrs(sx(styles.page)).children(
 				h.h1.attrs(sx(styles.title)).children("Your bag"),
-				Empty(h, { heading: "h2", title: "Your bag is empty", hint: "Anything you add shows here, and stays until you check out.",
+				EmptyState(h, { heading: "h2", title: "Your bag is empty", hint: "Anything you add shows here, and stays until you check out.",
 					actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals"), h.a.attrs({ href: collectionHref("all"), ...linkButton({}) }).children("Shop all")] }),
 			)
 		}

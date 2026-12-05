@@ -7,7 +7,8 @@ import { accepted, Outcome, pending, refused } from "../../../../../domain/Outco
 import { type Item, Value } from "../../../../../domain/Record.ts"
 import { Detail } from "../../../../../kit/Detail.ts"
 import { Edit } from "../../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../kit/States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { sx } from "../../../../../Sx.ts"
 import { Toaster } from "../../../../../Toast.ts"
 import { color, corner, font, space, stroke } from "../../../../../tokens.stylex.ts"
@@ -109,10 +110,10 @@ export const RecordPageNoDeps = Html.component({
 			PageBar(h, { trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: current }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				AsyncResult.isFailure(result)
-					? Empty(h, { heading: "h2", title: `This ${noun[table][0]} doesn’t exist`, hint: "It may have been deleted, or the link is mistyped.",
+					? EmptyState(h, { heading: "h2", title: `This ${noun[table][0]} doesn’t exist`, hint: "It may have been deleted, or the link is mistyped.",
 						actions: [h.a.attrs({ href: tableHref(table) }).children(`Back to ${noun[table][1]}`)] })
 					: !AsyncResult.isSuccess(result) || fields.length === 0
-						? Skeleton(h, { label: `Loading ${noun[table][0]}`, shape: "text", count: 6 })
+						? SkeletonList(h, { label: `Loading ${noun[table][0]}`, shape: "text", count: 6 })
 						: Detail(h, {
 							key: result.value.record.id,
 							props: { record: result.value.record, fields, outcomes, actions, titleEditable: true, agentId: `tables-record:${table}:${result.value.record.id}`, locale: "en-US" },

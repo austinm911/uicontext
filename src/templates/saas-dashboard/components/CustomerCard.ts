@@ -8,7 +8,8 @@ import { Avatar } from "../../../Avatar.ts"
 import { Badge } from "../../../Badge.ts"
 import { Button } from "../../../Button.ts"
 import { Textarea } from "../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
@@ -129,9 +130,9 @@ export const CustomerCardNoDeps = Html.component({
 		const result = h.queries.detail
 		const { wide, now } = h.props
 		if (AsyncResult.isFailure(result)) {
-			return h.div.attrs(sx(styles.root)).children(Empty(h, { heading: "h2", title: "Account not found", hint: "It may have been deleted. Pick another one from the list." }))
+			return h.div.attrs(sx(styles.root)).children(EmptyState(h, { heading: "h2", title: "Account not found", hint: "It may have been deleted. Pick another one from the list." }))
 		}
-		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(styles.root)).children(Skeleton(h, { label: "Loading the account", shape: "rows", count: 6 }))
+		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(styles.root)).children(SkeletonList(h, { label: "Loading the account", shape: "rows", count: 6 }))
 		const { customer: c, activity, notes } = result.value
 		const change = c.mrr - c.mrrBefore
 		const titleId = `customer-${wide ? "page" : "panel"}-title`
@@ -206,6 +207,6 @@ const ActivityList = <M>(h: Html.H<M>, activity: ReadonlyArray<Activity>, now: s
 
 /** What the side panel says before an account is picked. */
 export const NoCustomer = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.root)).children(Empty(h, { heading: "h2", icon: "◎", title: "No account picked", hint: "Pick an account in the sidebar, a card or the table to see its details here." }))
+	h.div.attrs(sx(styles.root)).children(EmptyState(h, { heading: "h2", icon: "◎", title: "No account picked", hint: "Pick an account in the sidebar, a card or the table to see its details here." }))
 
 export const CustomerCard = CustomerCardNoDeps.pipe(Component.provide(Layer.mergeAll(GetCustomer.layer, AddNote.layer).pipe(Layer.provide(DashboardLive))))

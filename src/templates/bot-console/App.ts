@@ -6,7 +6,8 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { AppShell } from "../../kit/AppShell.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
@@ -126,9 +127,9 @@ export const BotsAppNoDeps = Html.component({
 		const bot = bots.find((b) => b.id === botId)
 		const group = route._tag === "Group" ? groups.find((g) => g.id === route.params.group) : undefined
 		const empty = (title: string, hint: string, href = directoryHref, action = "See all bots") =>
-			h.div.attrs(sx(styles.page)).children(Empty(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href }).children(action)] }))
+			h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href }).children(action)] }))
 		const main = () => {
-			if (!ready) return h.div.attrs(sx(styles.page)).children(Skeleton(h, { label: "Loading", shape: "rows", count: 6 }))
+			if (!ready) return h.div.attrs(sx(styles.page)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }))
 			switch (route._tag) {
 				case "Today": return TodayPage(h, { bots, reports, routines, waiting, now, sidebarId: SIDEBAR })
 				case "Directory": return DirectoryPage(h, { bots, routines, reports, now, sidebarId: SIDEBAR })

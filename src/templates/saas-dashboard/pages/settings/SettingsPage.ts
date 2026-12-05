@@ -8,7 +8,7 @@ import { NotificationSettings } from "../../../../blocks/saas/NotificationSettin
 import { ProfileSettings } from "../../../../blocks/saas/ProfileSettings.ts"
 import { TeamSettings } from "../../../../blocks/saas/TeamSettings.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../kit/Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
@@ -137,7 +137,7 @@ export const SettingsPageNoDeps = Html.component({
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "profile"
 		const result = h.queries.settings
 		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading settings", shape: "rows", count: 5 })
+			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
 			const s = result.value
 			switch (value) {
 				case "profile": return ProfileSettings(h, {

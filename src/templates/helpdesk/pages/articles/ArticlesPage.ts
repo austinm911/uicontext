@@ -6,7 +6,8 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { Input } from "../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -113,11 +114,11 @@ export const ArticlesPageNoDeps = Html.component({
 					),
 				),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading articles", shape: "rows", count: 8 })
+					? SkeletonList(h, { label: "Loading articles", shape: "rows", count: 8 })
 					: articles.length === 0
-						? Empty(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] })
+						? EmptyState(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] })
 						: shown.length === 0
-							? Empty(h, { heading: "h2", title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
+							? EmptyState(h, { heading: "h2", title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
 							: [...sections, ...new Set(shown.map((a) => a.section).filter((s) => !(sections as ReadonlyArray<string>).includes(s)))].map((section) => {
 								const inSection = shown.filter((a) => a.section === section).sort((a, b) => b.views - a.views)
 								return inSection.length === 0 ? null : h.section.key(section).attrs({ "aria-label": section, ...sx(styles.section) }).children(

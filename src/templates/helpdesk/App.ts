@@ -4,7 +4,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { CommandMenu, type CommandItem } from "../../kit/CommandMenu.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
@@ -234,7 +234,7 @@ export const HelpdeskNoDeps = Html.component({
 	},
 })
 
-const notFound = <M>(h: Html.H<M>, hint: string) => h.div.attrs(sx(frame.page)).children(Empty(h, {
+const notFound = <M>(h: Html.H<M>, hint: string) => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 	heading: "h2", title: "Page not found", hint,
 	actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")],
 }))

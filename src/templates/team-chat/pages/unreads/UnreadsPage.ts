@@ -7,7 +7,8 @@ import { Button } from "../../../../Button.ts"
 import { Avatar } from "../../../../Glyph.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { Prose } from "../../../../kit/Prose.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
@@ -133,9 +134,9 @@ export const UnreadsPageNoDeps = Html.component({
 				),
 			),
 			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(Skeleton(h, { label: "Loading unread messages", shape: "rows", count: 4 }))
+				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading unread messages", shape: "rows", count: 4 }))
 				: groups.length === 0
-				? h.div.attrs(sx(styles.empty)).children(Empty(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." }))
+				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." }))
 				: h.div.children(...groups.map((g) => {
 					const c = g.conversation
 					const label = c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name

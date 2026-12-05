@@ -20,7 +20,8 @@ import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { type ConversationMessage, ConversationView, type MessageAction, type MessageArtifact } from "../../../../kit/Conversation.ts"
 import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, TemplateIcon } from "../../../shared/Frame.ts"
@@ -730,7 +731,7 @@ export const ChatPageNoDeps = Html.component({
 		const missing = AsyncResult.isFailure(result) && model.working === null
 		if (missing) {
 			return h.div.attrs(sx(frame.page)).children(
-				Empty(h, { heading: "h2", title: "This chat doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a new chat")] }),
+				EmptyState(h, { heading: "h2", title: "This chat doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref }).children("Start a new chat")] }),
 			)
 		}
 		const loading = !isFresh && conversation === undefined && model.working === null
@@ -911,7 +912,7 @@ export const ChatPageNoDeps = Html.component({
 					.children(TemplateIcon(h, "upload"), h.span.attrs(sx(frame.hideNarrow)).children("Share")),
 			),
 			loading
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the chat", shape: "rows", count: 5 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the chat", shape: "rows", count: 5 }))
 				: empty && project !== undefined
 					? h.div.key("project").attrs(sx(styles.projectHero)).children(
 						ProjectHome(h, { key: project, props: { project, now }, slots: { composer: h.div.children(notice, composer) } }),

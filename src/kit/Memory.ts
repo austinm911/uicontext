@@ -4,14 +4,16 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button, buttonStyle } from "../Button.ts"
-import { field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { Empty, Skeleton } from "./States.ts"
-import { ConfirmDialog, formatDateTime, Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
+import { ConfirmDialog, formatDateTime, Notice, StatusBadge } from "./Status.ts"
+import { Callout } from "../Callout.ts"
 
 // K-MEMORY: what an agent remembers in one scope. Each entry says what it is, where it came from and
 // when. A person corrects it in place, forgets it (after a confirmation that quotes it), approves or
@@ -611,9 +613,9 @@ export const MemoryViewer = Html.component({
 
 		const body =
 			p.status === "loading"
-				? Skeleton(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 4 })
+				? SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 4 })
 				: p.entries.length === 0
-					? Empty(h, p.empty ?? { title: "Nothing remembered yet" })
+					? EmptyState(h, p.empty ?? { title: "Nothing remembered yet" })
 					: shown.length === 0
 						? h.div.attrs(sx(styles.row)).children(
 								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(`Nothing remembered matches “${model.query.trim()}”.`),
@@ -661,8 +663,8 @@ export const MemoryViewer = Html.component({
 						p.memory.state === "locked" && StatusBadge(h, { tone: "neutral", label: "Locked" }),
 					),
 			),
-			p.notice !== undefined && h.div.key("notice").children(NoticeView(h, p.notice)),
-			(p.refusal ?? null) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: p.refusal ?? "" })),
+			p.notice !== undefined && h.div.key("notice").children(Callout(h, p.notice, p.notice.text)),
+			(p.refusal ?? null) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, p.refusal ?? "")),
 			correctionHidden(model, p) &&
 				h.div.key("hidden-correction").attrs(sx(styles.row)).children(
 					h.p.attrs({ role: "status", ...sx(styles.sub) }).children(

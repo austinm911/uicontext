@@ -18,7 +18,7 @@ import {
 	visibleFields,
 } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
-import { EmptyState } from "../Layout.ts"
+import { EmptyState } from "./States.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
@@ -1533,7 +1533,7 @@ export const List = Html.component({
 
 		if (layout.order.length === 0) {
 			const title = props.empty?.title ?? "Nothing here"
-			const emptyState = props.empty?.hint === undefined ? { title } : { title, hint: props.empty.hint }
+			const emptyState = props.empty?.hint === undefined ? { title, variant: "compact" as const } : { title, hint: props.empty.hint, variant: "compact" as const }
 			return h.div.attrs(sx(styles.root)).children(
 				actionBar,
 				EmptyState(h, emptyState),

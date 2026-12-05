@@ -5,17 +5,18 @@ import { ShowText } from "./ShowText.ts"
 import { Option, Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { Button } from "../Button.ts"
-import { field as fieldStyles } from "../Controls.ts"
+import { field as fieldStyles } from "../FormControls.ts"
 import { Popover } from "../Popover.ts"
 import { sx } from "../Sx.ts"
 import { touchArea } from "../touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { AgentAvatar, AgentOption, AgentPicture } from "./AgentEditor.ts"
-import { Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { Notice, StatusBadge } from "./Status.ts"
 import { StepPicker, StepPickerApp } from "./StepPicker.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { RunStatus } from "../domain/Run.ts"
+import { Callout } from "../Callout.ts"
 
 // K-STEP-PANEL: one step's setup in three stages, Setup › Configure › Test, each marked done, needing
 // attention or not started, with Continue at the foot. Setup chooses what the step does (from a
@@ -1869,8 +1870,8 @@ export const StepPanel = Html.component({
 					editable(p) &&
 					Button(h, { size: "sm", emphasis: "ghost" }).on("click", StepPanelMessage.ClickedRename()).children("Rename"),
 			),
-			p.readOnly !== undefined && h.div.key("readonly").children(NoticeView(h, p.readOnly)),
-			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
+			p.readOnly !== undefined && h.div.key("readonly").children(Callout(h, p.readOnly, p.readOnly.text)),
+			refusalOf(p.outcome) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
 			h.nav.key("stages").attrs({ "aria-label": "Setup stages" }).children(
 				h.ol.attrs(sx(styles.stages)).children(
 					stages.map((stage, i) => {
@@ -1953,7 +1954,7 @@ export const StepPanel = Html.component({
 							: select("account", "Account", account, (value) => StepPanelMessage.ChoseAccount({ value })),
 						account.reconnect !== undefined &&
 							h.div.attrs(sx(styles.reconnect)).children(
-								NoticeView(h, { tone: "warning", text: account.reconnect }),
+								Callout(h, { tone: "warning" }, account.reconnect),
 								p.can.includes("connect") &&
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(busy)
@@ -2019,7 +2020,7 @@ export const StepPanel = Html.component({
 						.children(
 							(test.status === "failed" || test.status === "refused") &&
 								test.error !== undefined &&
-								NoticeView(h, { tone: "danger", text: test.error }),
+								Callout(h, { tone: "danger" }, test.error),
 						),
 					test.samples !== undefined &&
 						test.samples.options.length > 0 &&

@@ -11,7 +11,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
 import { SettingList } from "../../../../kit/SettingList.ts"
 import { SettingsSection } from "../../../../kit/Settings.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../kit/Tabs.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
@@ -186,7 +186,7 @@ export const SettingsPageNoDeps = Html.component({
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "slas"
 		const result = h.queries.settings
 		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return Skeleton(h, { label: "Loading settings", shape: "rows", count: 5 })
+			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
 			const s = result.value
 			switch (value) {
 				case "slas": return SlaPanel(h, s, model)

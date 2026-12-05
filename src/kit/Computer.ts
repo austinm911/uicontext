@@ -7,8 +7,9 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
-import { ConfirmDialog, formatDateTime, NoticeView, StatusBadge } from "./Status.ts"
+import { ConfirmDialog, formatDateTime, StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
+import { Callout } from "../Callout.ts"
 
 // K-COMPUTER: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
@@ -571,7 +572,7 @@ export const ComputerView = Html.component({
 				),
 			),
 			refusalOf(p.outcome) !== null &&
-				h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
+				h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
 			h.div
 				.key("window")
 				.attrs(

@@ -8,7 +8,8 @@ import { Button } from "../../../../Button.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
 import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../kit/Settings.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { sx } from "../../../../Sx.ts"
 import { Switch } from "../../../../Switch.ts"
@@ -182,8 +183,8 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 			href: href(MailRoute.SettingsTab({ params: { tab: t.id } })), "aria-current": t.id === tab ? "page" : undefined, ...sx(styles.tab, t.id === tab && styles.tabOn),
 		}).children(t.label)))
 		const body = AsyncResult.match(h.queries.settings, {
-			onInitial: () => h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading settings", shape: "text", count: 6 })),
-			onFailure: () => Empty(h, { title: "Couldn’t load settings", hint: "Reload the page to try again." }),
+			onInitial: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading settings", shape: "text", count: 6 })),
+			onFailure: () => EmptyState(h, { title: "Couldn’t load settings", hint: "Reload the page to try again." }),
 			onSuccess: ({ value: saved }) => {
 				const s = model.edit ?? saved
 				const changes = model.edit === null ? 0 : changesOf(saved, model.edit)
@@ -215,7 +216,7 @@ const Signatures = (h: Html.H<SettingsPageMessage>, s: Settings) => [
 		card: false,
 		children: [h.div.attrs(sx(styles.list)).children(
 			s.signatures.length === 0
-				? Empty(h, { title: "No signatures", hint: "Add one to sign your messages without typing it." })
+				? EmptyState(h, { title: "No signatures", hint: "Add one to sign your messages without typing it." })
 				: s.signatures.map((sig: Signature) => h.div.key(sig.id).attrs({ role: "group", "aria-label": sig.name || "New signature", ...sx(styles.item) }).children(
 					h.div.attrs(sx(styles.itemHead)).children(
 						h.div.attrs(sx(styles.grow)).children(FormField(h, { id: `sig-name-${sig.id}`, label: "Name", ...(sig.name.trim() === "" ? { error: "Name it, as Work or Personal." } : {}) }, (attrs) =>
@@ -246,7 +247,7 @@ const Filters = (h: Html.H<SettingsPageMessage>, s: Settings, labels: ReadonlyAr
 		card: false,
 		children: [h.div.attrs(sx(styles.list)).children(
 			s.filters.length === 0
-				? Empty(h, { title: "No filters", hint: "Add one to label, star or file mail as it arrives." })
+				? EmptyState(h, { title: "No filters", hint: "Add one to label, star or file mail as it arrives." })
 				: s.filters.map((f: Filter) => {
 					const n = f.query.trim() === "" ? null : matching(f.query)
 					return h.div.key(f.id).attrs({ role: "group", "aria-label": f.query || "New filter", ...sx(styles.item) }).children(

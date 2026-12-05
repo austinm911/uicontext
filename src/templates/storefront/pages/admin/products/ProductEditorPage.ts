@@ -8,7 +8,8 @@ import { Button } from "../../../../../Button.ts"
 import { Checkbox } from "../../../../../Checkbox.ts"
 import { FormField, Input, InputGroup, inGroup, Select, Textarea } from "../../../../../FormControls.ts"
 import { FieldGrid, FormBody, FormSection, fullRow, SaveBar } from "../../../../../forms/FormLayout.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../kit/States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { sx } from "../../../../../Sx.ts"
 import { TagInput } from "../../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../../Toast.ts"
@@ -232,8 +233,8 @@ export const ProductEditorPageNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				saved === undefined
 					? AsyncResult.isFailure(result)
-						? Empty(h, { heading: "h2", title: "This product doesn’t exist", hint: "It may have been deleted.", actions: [h.a.attrs({ href: href(StoreRoute.Products()) }).children("All products")] })
-						: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the product", shape: "text", count: 10 }))
+						? EmptyState(h, { heading: "h2", title: "This product doesn’t exist", hint: "It may have been deleted.", actions: [h.a.attrs({ href: href(StoreRoute.Products()) }).children("All products")] })
+						: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the product", shape: "text", count: 10 }))
 					: Editor(h, model.draft ?? saved, saved, model, isNew),
 			)),
 		)

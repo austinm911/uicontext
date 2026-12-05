@@ -271,7 +271,7 @@ export const ImportPageNoDeps = Html.component({
 						bad.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(formatNumber(bad.length)), bad.length === 1 ? " can’t be imported" : " can’t be imported"),
 						skipped.length > 0 && h.span.children(h.span.attrs(sx(styles.strong)).children(formatNumber(skipped.length)), " skipped"),
 					),
-					bad.length > 0 && Callout(h, "info", "Fix the marked rows in the file and import it again. The rest can come in now."),
+					bad.length > 0 && Callout(h, {}, "Fix the marked rows in the file and import it again. The rest can come in now."),
 					h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
 						h.thead.children(h.tr.children(
 							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Row"),

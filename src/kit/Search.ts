@@ -10,7 +10,8 @@ import { Glyph, GlyphView } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
-import { Empty, Skeleton } from "./States.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
 
 // K-SEARCH: search with an AI answer. A search field (an ARIA combobox over the results), filters by
 // source with counts, the results as real links with the matched words marked, and above them an AI
@@ -588,9 +589,9 @@ export const Search = Html.component({
 					? recentList
 					: props.hint !== undefined && h.p.attrs(sx(styles.hint)).children(props.hint)
 				: props.status === "loading" && props.results.length === 0
-					? Skeleton(h, { label: "Searching", shape: "rows", count: 4 })
+					? SkeletonList(h, { label: "Searching", shape: "rows", count: 4 })
 					: props.status === "ready" && props.results.length === 0
-						? Empty(h, {
+						? EmptyState(h, {
 								title: `No results for “${props.query}”`,
 								hint: selected.length > 0
 									? "Search only shows what you can open. Try other words, or every source."

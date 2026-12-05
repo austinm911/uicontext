@@ -9,7 +9,8 @@ import { Badge } from "../../../../Badge.ts"
 import { Button } from "../../../../Button.ts"
 import { Input } from "../../../../FormControls.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -154,9 +155,9 @@ export const InboxPageNoDeps = Html.component({
 					onPick: (folder) => InboxPageMessage.PickedFolder({ folder }) }),
 			),
 			loading
-				? h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading emails", shape: "rows", count: 8 }))
+				? h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading emails", shape: "rows", count: 8 }))
 				: shown.length === 0
-					? Empty(h, { title: emails.length === 0 ? "No emails logged yet" : "No emails match", hint: emails.length === 0 ? "Emails you log on a deal or a person show here." : "Try another word, or show all emails." })
+					? EmptyState(h, { title: emails.length === 0 ? "No emails logged yet" : "No emails match", hint: emails.length === 0 ? "Emails you log on a deal or a person show here." : "Try another word, or show all emails." })
 					: h.ul.attrs({ "aria-label": "Emails", ...sx(styles.list) }).children(shown.map((e) => {
 						const contact = contactOf(e)
 						return h.li.key(e.id).attrs(sx(styles.row)).children(h.a.attrs({ href: emailHref(e.id), "aria-current": e.id === openId ? "page" : undefined, ...sx(styles.rowLink, e.id === openId && styles.rowCurrent) }).children(
@@ -172,8 +173,8 @@ export const InboxPageNoDeps = Html.component({
 		const reading = open === undefined
 			? h.div.attrs(sx(styles.readPane, openId === null && styles.hideNarrow)).children(
 				openId === null || loading
-					? Empty(h, { title: "Pick an email to read", icon: "✉" })
-					: Empty(h, { heading: "h2", title: "This email isn’t here", hint: "It may have been removed.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()) }).children("Back to the inbox")] }),
+					? EmptyState(h, { title: "Pick an email to read", icon: "✉" })
+					: EmptyState(h, { heading: "h2", title: "This email isn’t here", hint: "It may have been removed.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()) }).children("Back to the inbox")] }),
 			)
 			: (() => {
 				const contact = contactOf(open)

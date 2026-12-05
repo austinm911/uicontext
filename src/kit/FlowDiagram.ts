@@ -15,9 +15,10 @@ import { Can } from "../domain/Permission.ts"
 import { RunStatus } from "../domain/Run.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { Tip } from "../Tip.ts"
-import { Skeleton } from "./States.ts"
-import { ConfirmDialog, Notice, NoticeView, StatusBadge } from "./Status.ts"
+import { SkeletonList } from "../Skeleton.ts"
+import { ConfirmDialog, Notice, StatusBadge } from "./Status.ts"
 import { formatCount } from "../domain/Format.ts"
+import { Callout } from "../Callout.ts"
 
 // K-FLOW-DIAGRAM: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
@@ -856,7 +857,7 @@ export const FlowDiagram = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		if (p.status === "loading") return Skeleton(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "block" })
+		if (p.status === "loading") return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "block" })
 		const adding = canAdd(p)
 		const fullText = p.maxSteps === undefined ? undefined : `A workflow can have at most ${p.maxSteps} steps.`
 		const confirming = model.confirming === null ? undefined : stepOf(p, model.confirming)
@@ -1150,12 +1151,12 @@ export const FlowDiagram = Html.component({
 		return h.section.attrs({ "aria-label": p.label, ...sx(styles.wrap) }).children(
 			p.readOnly !== undefined &&
 				h.div.key("readonly").attrs(sx(styles.editBar)).children(
-					h.div.attrs(sx(styles.grow)).children(NoticeView(h, p.readOnly.notice)),
+					h.div.attrs(sx(styles.grow)).children(Callout(h, p.readOnly.notice, p.readOnly.notice.text)),
 					p.readOnly.editLabel !== undefined &&
 						Button(h, { size: "sm", tone: "primary" }).on("click", FlowDiagramMessage.ClickedEdit()).children(p.readOnly.editLabel),
 				),
-			refusalOf(p.outcome) !== null && h.div.key("refusal").children(NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" })),
-			full(p) && p.readOnly === undefined && h.div.key("full").children(NoticeView(h, { tone: "neutral", text: fullText ?? "" })),
+			refusalOf(p.outcome) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
+			full(p) && p.readOnly === undefined && h.div.key("full").children(Callout(h, { tone: "neutral" }, fullText ?? "")),
 			p.steps.length > 0 &&
 				h.div.key("bar").attrs(sx(styles.bar)).children(
 					h.p.attrs({ role: "status", ...sx(styles.barText, toFix.length > 0 && styles.barWarn) }).children(

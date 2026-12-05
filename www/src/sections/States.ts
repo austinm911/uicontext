@@ -3,7 +3,8 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
-import { Empty, ErrorBanner, type RejectionCopy, Skeleton } from "../../../src/kit/States.ts"
+import { EmptyState, ErrorBanner, type RejectionCopy } from "../../../src/kit/States.ts"
+import { SkeletonList } from "../../../src/Skeleton.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -105,11 +106,11 @@ export const StatesSection = Html.component({
 							RequestedDismiss: () => Message.DismissedBanner(),
 						},
 					}),
-					h.div.attrs(sx(styles.frame)).children(Skeleton(h, { label: "Loading issues", shape: "rows", count: 3 })),
-					h.div.attrs(sx(styles.frame)).children(Skeleton(h, { label: "Loading the summary", count: 4 })),
-					h.div.attrs(sx(styles.frame)).children(Skeleton(h, { label: "Loading the chart", shape: "block" })),
+					h.div.attrs(sx(styles.frame)).children(SkeletonList(h, { label: "Loading issues", shape: "rows", count: 3 })),
+					h.div.attrs(sx(styles.frame)).children(SkeletonList(h, { label: "Loading the summary", count: 4 })),
+					h.div.attrs(sx(styles.frame)).children(SkeletonList(h, { label: "Loading the chart", shape: "block" })),
 					h.div.attrs(sx(styles.frame)).children(
-						Empty(h, {
+						EmptyState(h, {
 							icon: "◇",
 							title: "No connectors yet",
 							hint: "Connected apps show here. Agents use only the ones you connect.",

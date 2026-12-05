@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Billing } from "../../../../blocks/saas/Billing.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Select } from "../../../../FormControls.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
@@ -134,7 +134,7 @@ export const BillingPageNoDeps = Html.component({
 							RequestedEditEmail: () => BillingPageMessage.RequestedElsewhere({ what: "Changing the billing email" }),
 						},
 					})
-					: Skeleton(h, { label: "Loading billing", shape: "block" }),
+					: SkeletonList(h, { label: "Loading billing", shape: "block" }),
 			)),
 		)
 	},

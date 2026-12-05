@@ -15,7 +15,8 @@ import { Detail } from "../../../../kit/Detail.ts"
 import { Editor } from "../../../../kit/Editor.ts"
 import { unsentBlocks } from "../../../../kit/EditorMount.ts"
 import { Edit } from "../../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { ProgressCircle } from "../../../../Progress.ts"
 import { sx } from "../../../../Sx.ts"
 import { Toaster } from "../../../../Toast.ts"
@@ -343,8 +344,8 @@ export const IssuePageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(AsyncResult.match(result, {
-				onInitial: () => Skeleton(h, { label: "Loading issue", shape: "text", count: 6 }),
-				onFailure: () => Empty(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				onInitial: () => SkeletonList(h, { label: "Loading issue", shape: "text", count: 6 }),
+				onFailure: () => EmptyState(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] }),
 				onSuccess: ({ value: { issue, description, threads, activity } }) => {
 					const children = issues.filter((i) => i.values["parent"] === issue.id)

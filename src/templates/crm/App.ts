@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { clock, clockStart } from "../shared/clock.ts"
@@ -166,7 +166,7 @@ export const CrmNoDeps = Html.component({
 			Tasks: () => TasksPage(h, { key: "tasks", props: { now } }),
 			Reports: () => ReportsPage(h, { key: "reports", props: { now } }),
 			Import: () => ImportPage(h, { key: "import", props: {} }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a deal, company or person.",
 				actions: [h.a.attrs({ href: home }).children("Go to the pipeline")],
 			})),

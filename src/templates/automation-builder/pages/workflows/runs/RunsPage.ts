@@ -6,8 +6,9 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
 import { RunDetail, RunHistory } from "../../../../../kit/Runs.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
-import { NoticeView } from "../../../../../kit/Status.ts"
+import { EmptyState } from "../../../../../kit/States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
+
 import { Switch } from "../../../../../Switch.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, font, space } from "../../../../../tokens.stylex.ts"
@@ -20,6 +21,7 @@ import { GetWorkflow } from "../../../queries/GetWorkflow.ts"
 import { ListRuns } from "../../../queries/ListRuns.ts"
 import { runRoute, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../../services/Workflows.ts"
+import { Callout } from "../../../../../Callout.ts"
 
 // `/workflows/:id/runs` and `/workflows/:id/runs/:run`: a workflow's runs, newest first, filtered by
 // outcome, with the selected run's steps, inputs and outputs beside them. Replay runs one again with
@@ -180,7 +182,7 @@ export const RunsPageNoDeps = Html.component({
 		if (AsyncResult.isFailure(workflow)) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
-				Empty(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				EmptyState(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: home }).children("All workflows")] }),
 			)
 		}
@@ -193,17 +195,17 @@ export const RunsPageNoDeps = Html.component({
 					.on("click", RunsPageMessage.ClickedTestWorkflow()).children(TemplateIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(busy ? "Running…" : "Test workflow"))],
 			}),
 			!AsyncResult.isSuccess(workflow)
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading runs", shape: "rows", count: 5 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading runs", shape: "rows", count: 5 }))
 				: [
 					WorkflowHeader(h, {
 						id: h.props.id, title, description: workflow.value.description, status: workflow.value.status, tab: "runs", runs: runs.length,
 						live: workflow.value.live, changed: workflow.value.changed,
 						aside: [Switch(h, { checked: workflow.value.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) })],
 					}),
-					reconnected && h.div.attrs({ role: "status" }).children(NoticeView(h, { tone: "success", text: "Reconnected. Replay the run to try the step again." })),
+					reconnected && h.div.attrs({ role: "status" }).children(Callout(h, { tone: "success" }, "Reconnected. Replay the run to try the step again.")),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list)).children(runs.length === 0 && AsyncResult.isSuccess(h.queries.runs)
-							? Empty(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
+							? EmptyState(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
 								actions: [Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTestWorkflow()).children("Test workflow")] })
 							: RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId, selectable: true,
 								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone }, onEmit: {
@@ -223,7 +225,7 @@ export const RunsPageNoDeps = Html.component({
 								} })
 								: AsyncResult.isSuccess(selected) || runs.length === 0
 									? h.p.attrs(sx(styles.none)).children(h.props.run === null ? "Pick a run to see its steps." : "This run isn’t in the history any more.")
-									: Skeleton(h, { label: "Loading run", shape: "text", count: 5 }),
+									: SkeletonList(h, { label: "Loading run", shape: "text", count: 5 }),
 						),
 					),
 				],

@@ -8,7 +8,8 @@ import { Button } from "../../../../../Button.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup } from "../../../../../FormControls.ts"
 import { FieldGrid, fullRow } from "../../../../../forms/FormLayout.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../kit/States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { RadioGroup } from "../../../../../RadioGroup.ts"
 import { sx } from "../../../../../Sx.ts"
 import { Switch } from "../../../../../Switch.ts"
@@ -166,9 +167,9 @@ export const DiscountsPageNoDeps = Html.component({
 			PageBar(h, { trail: [{ label: "Discounts" }], actions: Button(h, { tone: "primary", size: "sm" }).attrs({ "data-create-discount": "" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
 				!AsyncResult.isSuccess(h.queries.discounts)
-					? Skeleton(h, { label: "Loading discounts", shape: "text", count: 6 })
+					? SkeletonList(h, { label: "Loading discounts", shape: "text", count: 6 })
 					: all.length === 0
-						? h.div.attrs(sx(admin.empty)).children(Empty(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] }))
+						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] }))
 						: h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Discount codes", ...sx(admin.table) }).children(
 								h.thead.children(h.tr.children(
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Code"),

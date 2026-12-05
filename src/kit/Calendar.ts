@@ -24,7 +24,7 @@ import {
 import { titleOf } from "./Gallery.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { Empty } from "./States.ts"
+import { EmptyState } from "./States.ts"
 import { direction, inlineKey } from "../Direction.ts"
 
 // K-CALENDAR: records on a month of days, by a date field (`view.start`, a database's calendar
@@ -636,7 +636,7 @@ export const Calendar = Html.component({
 		const props = h.props
 		const date = dateProperty(props)
 		if (date === undefined) {
-			return Empty(h, {
+			return EmptyState(h, {
 				title: "No date field",
 				hint: "A calendar places records on a date field. Add one to see these records by date.",
 			})

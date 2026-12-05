@@ -7,7 +7,7 @@ import { buttonStyle } from "../../../../Button.ts"
 import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { ScheduleDraft, ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../kit/ScheduledTasks.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
@@ -136,7 +136,7 @@ export const ScheduledPageNoDeps = Html.component({
 			model.notice !== null && h.p.attrs({ role: "alert", ...sx(styles.notice) }).children(model.notice),
 			h.div.attrs(sx(styles.scroll)).children(
 				scheduled.length === 0
-					? Empty(h, { heading: "h2", title: "Nothing scheduled", hint: "Make a task recurring from its page, or start one here." })
+					? EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Make a task recurring from its page, or start one here." })
 					: [
 						h.p.key("intro").attrs(sx(styles.intro)).children("Work runs these on their own and tells you what it did."),
 						h.ul.key("list").attrs({ "aria-label": "Scheduled tasks", ...sx(styles.list) }).children(scheduled.map((task) => h.li.key(task.id).children(ScheduledTaskCard(h, {

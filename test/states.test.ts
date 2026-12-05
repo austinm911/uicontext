@@ -5,15 +5,15 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import {
 	describeRejection,
-	Empty,
+	EmptyState,
 	ErrorBanner,
 	ErrorBannerEvents,
 	ErrorBannerMessage,
-	type RejectionCopy,
 	rejectionTag,
 	sentenceOf,
-	Skeleton,
+	type RejectionCopy,
 } from "../src/kit/States.ts"
+import { SkeletonList } from "../src/Skeleton.ts"
 import { run, ssr, textOf, withAgent } from "./kit-harness.ts"
 
 const copy = {
@@ -126,21 +126,21 @@ describe("K-STATES", () => {
 			}),
 		))
 
-	it("skeletons are one busy status; empty states say what to do", async () => {
+	it("a placeholder list is one busy status; empty states say what to do", async () => {
 		const Loading = Html.component({ name: "Loading", model: Schema.Null, message: Schema.Never }).make({
 			init: () => null,
 			update: {},
 			view: (h) =>
 				h.div.children(
-					Skeleton(h, { label: "Loading members", shape: "rows", count: 2 }),
-					Empty(h, { title: "No connectors yet", hint: "Connect an app to use it here." }),
+					SkeletonList(h, { label: "Loading members", shape: "rows", count: 2 }),
+					EmptyState(h, { title: "No connectors yet", hint: "Connect an app to use it here." }),
 				),
 		})
 		const html = await ssr(Loading, {})
 		expect(html).toContain('role="status"')
 		expect(html).toContain('aria-busy="true"')
-		expect(html).toContain('aria-label="Loading members"')
-		expect(textOf(html)).toBe("No connectors yet Connect an app to use it here.")
+		// the placeholder says what's loading once, in words a screen reader reads
+		expect(textOf(html)).toBe("Loading members No connectors yet Connect an app to use it here.")
 	})
 })
 

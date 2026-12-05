@@ -7,7 +7,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { Button } from "../../Button.ts"
 import { Kbd } from "../../Kbd.ts"
 import { fromMarkdown } from "../../kit/Blocks.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, corner, elevation, space } from "../../tokens.stylex.ts"
@@ -330,7 +330,7 @@ export const EmailNoDeps = EmailDef.make({
 			} })
 			: route._tag === "Settings" || (route._tag === "SettingsTab" && Schema.is(SettingsTab)(route.params.tab))
 				? SettingsPage(h, { key: "settings", props: { tab: route._tag === "SettingsTab" ? route.params.tab as SettingsTab : "signatures", now } })
-				: h.div.attrs(sx(frame.page)).children(Empty(h, {
+				: h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match a mailbox or a conversation.",
 					actions: [h.a.attrs({ href: home }).children("Go to the inbox")],
 				}))

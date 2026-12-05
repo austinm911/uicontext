@@ -10,7 +10,7 @@ import { PieChart } from "../../../../charts/PieChart.ts"
 import { Stat } from "../../../../charts/Stat.ts"
 import { addDays, DateRange, daysBetween, epochDay, formatRange, fromEpochDay } from "../../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
@@ -145,7 +145,7 @@ export const ReportsPageNoDeps = Html.component({
 					}),
 				),
 				!loading && facts.length === 0
-					? Empty(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved.", actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")] })
+					? EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved.", actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")] })
 					: h.div.attrs(sx(styles.sections)).children(
 						h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
 							Stat(h, { label: "Tickets in", value: loading ? null : now.created.length, loading, change: change(now.created.length, before.created.length, period), good: "neither", locale: "en-US",

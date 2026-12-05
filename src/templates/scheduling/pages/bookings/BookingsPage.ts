@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Badge } from "../../../../Badge.ts"
 import { buttonStyle } from "../../../../Button.ts"
 import { zoneCity } from "../../../../dates/DateMath.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -85,7 +85,7 @@ export const BookingsPageNoDeps = Html.component({
 				!AsyncResult.isSuccess(result)
 					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")
 					: all.length === 0
-						? Empty(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] })
+						? EmptyState(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] })
 						: [
 							h.h2.key("up").attrs(sx(styles.heading)).children(`Upcoming · ${upcoming.length}`),
 							upcoming.length === 0 ? h.p.key("none").attrs(sx(styles.meta)).children("Nothing booked ahead.") : h.ul.key("upcoming").attrs(sx(styles.list)).children(upcoming.map(row)),

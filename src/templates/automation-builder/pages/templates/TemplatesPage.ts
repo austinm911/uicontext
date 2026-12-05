@@ -5,8 +5,9 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
-import { field } from "../../../../Controls.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { field } from "../../../../FormControls.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
@@ -140,9 +141,9 @@ export const TemplatesPageNoDeps = Html.component({
 						.on("click", TemplatesPageMessage.PickedCategory({ category: c })).children(c === ALL ? "All" : c)),
 				),
 				!AsyncResult.isSuccess(result)
-					? Skeleton(h, { label: "Loading templates", shape: "rows", count: 4 })
+					? SkeletonList(h, { label: "Loading templates", shape: "rows", count: 4 })
 					: shown.length === 0
-						? Empty(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk, or start from scratch.",
+						? EmptyState(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk, or start from scratch.",
 							actions: [Button(h, { size: "sm" }).on("click", TemplatesPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
 						: h.ul.attrs({ "aria-label": "Templates", ...sx(styles.grid) }).children(shown.map((t) =>
 							h.li.key(t.id).attrs(sx(styles.card)).children(

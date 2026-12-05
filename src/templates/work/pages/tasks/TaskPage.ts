@@ -12,7 +12,8 @@ import { Composer } from "../../../../kit/Composer.ts"
 import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
 import { deliverableDetail, deliverableKind, DeliverableViewer } from "../../../../kit/Deliverable.ts"
 import { ScheduleDraft, ScheduleForm } from "../../../../kit/ScheduledTasks.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkRail, type WorkRailCard } from "../../../../kit/WorkRail.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
@@ -331,7 +332,7 @@ export const TaskPageNoDeps = Html.component({
 			h.button.attrs({ type: "button", "aria-label": label, title: label, "aria-pressed": model.wide ? `${on}` : undefined, ...sx(styles.iconButton, on && styles.on) })
 				.on("click", message).children(icon(name), dot && h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }))
 		const rail = (key: string) => detail === undefined
-			? Skeleton(h, { label: "Loading", shape: "rows", count: 3 })
+			? SkeletonList(h, { label: "Loading", shape: "rows", count: 3 })
 			: WorkRail(h, {
 				progress: detail.progress,
 				outputs: detail.deliverables.map((d) => ({
@@ -351,7 +352,7 @@ export const TaskPageNoDeps = Html.component({
 				onToggle: (card: WorkRailCard, open) => TaskPageMessage.ToggledRailCard({ card, open }),
 			})
 		const browser = () => detail === undefined
-			? Skeleton(h, { label: "Loading", shape: "block" })
+			? SkeletonList(h, { label: "Loading", shape: "block" })
 			: h.div.attrs(sx(styles.main, detail.running && styles.driving)).children(
 				detail.running && h.div.attrs({ role: "status", ...sx(styles.drivingBar) }).children(
 					TemplateIcon(h, "globe", 15),
@@ -385,9 +386,9 @@ export const TaskPageNoDeps = Html.component({
 			},
 		})
 		const body = AsyncResult.isFailure(result)
-			? Empty(h, { heading: "h2", title: "This task isn't available", hint: "It may have been deleted." })
+			? EmptyState(h, { heading: "h2", title: "This task isn't available", hint: "It may have been deleted." })
 			: detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the task", shape: "rows", count: 4 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the task", shape: "rows", count: 4 }))
 				: ConversationViewport(h, {
 					key: task.id,
 					props: { label: task.title, latest: detail.entries.findLast((e) => e._tag === "Person")?.id ?? "", ...firstUnread(task.unread, detail.entries) },

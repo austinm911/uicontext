@@ -9,7 +9,8 @@ import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { Composer } from "../../../../kit/Composer.ts"
 import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Thinking } from "../../../../kit/Stream.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -132,9 +133,9 @@ export const GroupPageNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.thread)).children(
 				AsyncResult.isFailure(result)
-					? Empty(h, { heading: "h2", title: "This group is gone", hint: "It may have been deleted." })
+					? EmptyState(h, { heading: "h2", title: "This group is gone", hint: "It may have been deleted." })
 					: session === undefined
-					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
+					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
 					: ConversationViewport(h, {
 						key: group.id,
 						props: { label: group.name, latest: [...session.entries].reverse().find((e) => e._tag === "Person")?.id ?? "" },

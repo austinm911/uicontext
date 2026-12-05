@@ -9,7 +9,7 @@ import { Checkbox } from "../../../../Checkbox.ts"
 import { CopyButton } from "../../../../CopyButton.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup, Textarea } from "../../../../FormControls.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { eventColors } from "../../../../schedule/Events.ts"
 import { eventTints } from "../../../../schedule/TimeGrid.ts"
 import { Switch } from "../../../../Switch.ts"
@@ -184,7 +184,7 @@ export const EventTypesPageNoDeps = Html.component({
 				!AsyncResult.isSuccess(result)
 					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")
 					: types.length === 0
-						? Empty(h, { heading: "h2", title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] })
+						? EmptyState(h, { heading: "h2", title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] })
 						: [
 							h.h2.key("mine-h").attrs(sx(styles.heading)).children("Yours"),
 							mine.length === 0 ? h.p.key("mine-empty").attrs(sx(styles.meta)).children("None yet.") : h.ul.key("mine").attrs(sx(styles.list)).children(mine.map(card)),

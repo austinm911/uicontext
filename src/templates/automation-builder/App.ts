@@ -5,7 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { HelpButton, StatusBar, StatusItem } from "../../kit/AppShell.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
@@ -154,7 +154,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				History: (route) => HistoryPage(h, { key: "history", props: { search: route.search, now } }),
 				Templates: () => TemplatesPage(h, { key: "templates", props: {} }),
 				Connections: () => ConnectionsPage(h, { key: "connections", props: {} }),
-				NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+				NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match a workflow or a run.",
 					actions: [h.a.attrs({ href: homeHref }).children("All workflows")],
 				})),

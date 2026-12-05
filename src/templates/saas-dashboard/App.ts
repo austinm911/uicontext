@@ -8,7 +8,8 @@ import { Avatar } from "../../Avatar.ts"
 import { Spoken } from "../../Spoken.ts"
 import { addDays, DateRange } from "../../dates/DateMath.ts"
 import { HelpButton, StatusAction, StatusBar, StatusItem } from "../../kit/AppShell.ts"
-import { Empty, Skeleton } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
+import { SkeletonList } from "../../Skeleton.ts"
 import { closeTab, moveTab, TabStrip } from "../../kit/TabStrip.ts"
 import { WorkspaceRail } from "../../kit/WorkspaceRail.ts"
 import { Menu } from "../../Menu.ts"
@@ -240,7 +241,7 @@ export const DashboardNoDeps = Html.component({
 			Docs: () => DocsPage(h),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "profile", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a screen.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
 			})),
 		})
@@ -255,9 +256,9 @@ export const DashboardNoDeps = Html.component({
 				AsyncResult.isSuccess(h.queries.customers) ? `${count(shown.length, "account")}${model.list === "all" ? "" : `, ${lists[model.list].toLowerCase()}`}` : "Loading accounts…",
 			),
 			!AsyncResult.isSuccess(h.queries.customers)
-				? Skeleton(h, { label: "Loading accounts", shape: "rows", count: 8 })
+				? SkeletonList(h, { label: "Loading accounts", shape: "rows", count: 8 })
 				: shown.length === 0
-					? Empty(h, { title: "No accounts here", hint: "Pick another list above." })
+					? EmptyState(h, { title: "No accounts here", hint: "Pick another list above." })
 					: h.ul.attrs({ "aria-labelledby": "sidebar-count", ...sx(styles.list) }).children(shown.map((c) => h.li.key(c.id).children(
 						h.button.attrs({ type: "button", "aria-current": c.id === model.selected ? "true" : undefined, ...sx(styles.row, c.id === model.selected && styles.rowCurrent) })
 							.on("click", DashboardMessage.SelectedCustomer({ id: c.id }))

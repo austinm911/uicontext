@@ -14,7 +14,8 @@ import { Approval } from "../../../../kit/Approval.ts"
 import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
 import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
 import { Prose } from "../../../../kit/Prose.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Suggest, SuggestStatus } from "../../../../kit/Suggest.ts"
 import { Menu } from "../../../../Menu.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
@@ -478,8 +479,8 @@ export const TicketPageNoDeps = Html.component({
 				],
 			}),
 			AsyncResult.match(result, {
-				onInitial: () => h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading ticket", shape: "text", count: 8 })),
-				onFailure: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+				onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading ticket", shape: "text", count: 8 })),
+				onFailure: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 					heading: "h2", title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: HelpdeskRoute.print(view === null ? HelpdeskRoute.Queue() : viewRoute(view)) }).children("Back to the queue")],
 				})),

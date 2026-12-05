@@ -14,7 +14,8 @@ import { filterItems, ViewToolbar } from "../../../kit/Filter.ts"
 import { List } from "../../../kit/List.ts"
 import { Edit } from "../../../kit/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../kit/RecordKeys.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { Timeline } from "../../../kit/Timeline.ts"
 import { sx } from "../../../Sx.ts"
 import { Toaster } from "../../../Toast.ts"
@@ -346,9 +347,9 @@ export const IssuesPageNoDeps = Html.component({
 		}
 		const loading = !AsyncResult.isSuccess(issuesResult) || !AsyncResult.isSuccess(viewsResult)
 		const stage = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading issues", shape: "rows", count: 8 }))
+			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading issues", shape: "rows", count: 8 }))
 			if (view === undefined) {
-				return Empty(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view in the sidebar." })
+				return EmptyState(h, { title: "This view doesn’t exist", hint: "It may have been deleted. Pick another view in the sidebar." })
 			}
 			const shown = compact ? { ...view, hidden: [...view.hidden, ...compactHidden] } : view
 			const key = `${saved?.id ?? "unsaved"}:${view.layout}`

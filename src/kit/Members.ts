@@ -6,13 +6,14 @@ import * as Agent from "../agent/Agent.ts"
 import { Member as DomainMember } from "../domain/Actor.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { buttonStyle } from "../Button.ts"
-import { field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { Avatar } from "../Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { formatCount, formatNumber } from "../domain/Format.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
-import { Empty, Skeleton } from "./States.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
 
 // K-MEMBERS: a workspace's people and invitations. Who is here with their role, searchable once the
 // list is long and shown a page at a time; a role change (a native select) and removal (an inline
@@ -512,7 +513,7 @@ export const Members = Html.component({
 
 		const list =
 			people === null
-				? Skeleton(h, { label: "Loading people", shape: "rows" })
+				? SkeletonList(h, { label: "Loading people", shape: "rows" })
 				: h.div.attrs(sx(styles.section)).children(
 						searchable &&
 							h.div.attrs({ role: "search", ...sx(styles.toolbar) }).children(
@@ -541,7 +542,7 @@ export const Members = Html.component({
 									: formatCount(total, "member"),
 							),
 						matching.length === 0
-							? Empty(h, {
+							? EmptyState(h, {
 									title: searching ? "No one matches" : "No members yet",
 									...(searching
 										? {

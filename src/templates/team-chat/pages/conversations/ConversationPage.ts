@@ -14,7 +14,8 @@ import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
 import { AttachmentCards } from "../../../../kit/MessageCards.ts"
 import { ProfileCard } from "../../../../kit/Presence.ts"
 import { toggleReaction } from "../../../../kit/Reactions.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { ThreadPane } from "../../../../kit/ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../../../tokens.stylex.ts"
@@ -655,7 +656,7 @@ export const ConversationPageNoDeps = Html.component({
 		const result = h.queries.detail
 		const summary = conversations.find((c) => c.id === props.id)
 		if (AsyncResult.isFailure(result)) {
-			return h.div.attrs(sx(styles.page)).children(Empty(h, {
+			return h.div.attrs(sx(styles.page)).children(EmptyState(h, {
 				heading: "h2", title: "This conversation doesn’t exist", hint: "It may have been archived, or you were removed from it.",
 				actions: [h.a.attrs({ href: homeHref }).children("Back to your conversations")],
 			}))
@@ -750,7 +751,7 @@ export const ConversationPageNoDeps = Html.component({
 		]
 		const toolBody = model.tab === "canvas"
 			? canvas === null
-				? h.div.attrs(sx(styles.toolEmpty)).children(Empty(h, {
+				? h.div.attrs(sx(styles.toolEmpty)).children(EmptyState(h, {
 					heading: "h2", title: "No canvas yet", hint: "A canvas is a doc that lives with this channel: plans, notes, decisions.",
 					actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "canvas" })).children("Create a canvas")],
 				}))
@@ -763,7 +764,7 @@ export const ConversationPageNoDeps = Html.component({
 					},
 				})
 			: list === null
-			? h.div.attrs(sx(styles.toolEmpty)).children(Empty(h, {
+			? h.div.attrs(sx(styles.toolEmpty)).children(EmptyState(h, {
 				heading: "h2", title: "No list yet", hint: "A list tracks work with this channel: tasks, owners, status and dates.",
 				actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "list" })).children("Create a list")],
 			}))
@@ -811,11 +812,11 @@ export const ConversationPageNoDeps = Html.component({
 				},
 			})),
 			detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
 				: model.tab === "canvas" || model.tab === "list"
 				? h.div.attrs({ role: "tabpanel", "aria-label": model.tab === "canvas" ? "Canvas" : "List", ...sx(styles.tool) }).children(
 					model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
-					tools === undefined ? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading", shape: "rows", count: 4 })) : toolBody,
+					tools === undefined ? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 4 })) : toolBody,
 				)
 				: model.tab === "files"
 				? h.div.attrs(sx(styles.panel)).children(files.length === 0
@@ -897,7 +898,7 @@ export const ConversationPageNoDeps = Html.component({
 						onEmit: { RequestedClose: () => ConversationPageMessage.RequestedCloseThreadPane() },
 						slots: {
 							content: parent === undefined
-								? props.thread === null ? null : Skeleton(h, { label: "Loading the thread", shape: "rows", count: 3 })
+								? props.thread === null ? null : SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 })
 								: h.div.children(
 									(parent.replies?.count ?? replies.length) > 1 && h.div.attrs(sx(styles.threadTools)).children(
 										h.button.attrs({ type: "button", ...sx(styles.summarize) }).on("click", ConversationPageMessage.ClickedSummarizeThread()).children(SparkIcon(h), "Summarize thread"),

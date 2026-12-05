@@ -9,7 +9,8 @@ import { Approval } from "../../../../kit/Approval.ts"
 import { Channel, ChannelMessage } from "../../../../kit/Channel.ts"
 import { Composer } from "../../../../kit/Composer.ts"
 import { toggleReaction } from "../../../../kit/Reactions.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { ThreadPane } from "../../../../kit/ThreadPane.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
@@ -258,7 +259,7 @@ export const ChannelPageNoDeps = Html.component({
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { trail: [{ label: "Commons", href: homeHref }, { label: "Channel not found" }] }),
-				Empty(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
+				EmptyState(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")] }),
 			)
 		}
@@ -315,7 +316,7 @@ export const ChannelPageNoDeps = Html.component({
 				actions: detail !== undefined && h.span.attrs(sx(styles.topic)).children(detail.channel.topic),
 			}),
 			detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: `Loading #${name}`, shape: "rows", count: 6 }))
+				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading #${name}`, shape: "rows", count: 6 }))
 				: h.div.attrs(sx(styles.row)).children(
 					h.div.attrs(sx(styles.timeline)).children(
 						Channel(h, {
@@ -349,7 +350,7 @@ export const ChannelPageNoDeps = Html.component({
 						onEmit: { RequestedClose: () => ChannelPageMessage.RequestedCloseThreadPane() },
 						slots: {
 							content: parent === undefined
-								? thread === null ? null : Skeleton(h, { label: "Loading the thread", shape: "rows", count: 3 })
+								? thread === null ? null : SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 })
 								: Channel(h, {
 									key: `thread:${parent.id}`,
 									props: { label: "Thread", agentId: `team-assistant-thread:${parent.id}`, messages: threadMessages, me: me.id, now, thread: true },

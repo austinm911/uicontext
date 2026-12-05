@@ -6,7 +6,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { addDays, DateRange, formatRange } from "../../dates/DateMath.ts"
 import { DateRangePicker } from "../../DateRangePicker.ts"
 import { Button } from "../../Button.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
@@ -173,7 +173,7 @@ export const AnalyticsNoDeps = Html.component({
 			Event: (r) => reportPage("Events", EventsPage(h, { key: "events", props: { ...report, event: r.params.name }, onEmit: drills })),
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "team", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a report.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
 			})),
 		})

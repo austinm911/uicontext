@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { GlyphView } from "../../../../Glyph.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
@@ -84,9 +85,9 @@ export const CyclesPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				!loaded
-					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading cycles", shape: "rows", count: 3 }))
+					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycles", shape: "rows", count: 3 }))
 					: cycles.length === 0
-						? Empty(h, { heading: "h2", title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." })
+						? EmptyState(h, { heading: "h2", title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." })
 						: h.ol.attrs({ "aria-label": "Cycles", ...sx(styles.list) }).children(...cycles.map((cycle) => {
 							const state = cycleState(cycle, now)
 							const totals = cycleTotals(cycle, issues)

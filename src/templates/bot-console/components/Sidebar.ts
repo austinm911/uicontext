@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { field } from "../../../Controls.ts"
+import { field } from "../../../FormControls.ts"
 import { formatStamp } from "../../../domain/Time.ts"
 import { AgentGroup, AgentList, AgentRow } from "../../../kit/AgentList.ts"
 import { PersonaAvatar } from "../../../kit/Persona.ts"

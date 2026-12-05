@@ -19,7 +19,8 @@ import { InlineDatabase } from "../../../../kit/InlineDatabase.ts"
 import { PageTitle } from "../../../../kit/PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../kit/PageTree.ts"
 import { Share } from "../../../../kit/Share.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Table } from "../../../../kit/Table.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
@@ -717,9 +718,9 @@ export const PagePageNoDeps = Html.component({
 		)
 		if (loaded === null) {
 			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail)
-				? Empty(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
+				? EmptyState(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
-				: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading page", shape: "text", count: 8 }))))
+				: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading page", shape: "text", count: 8 }))))
 		}
 		const { collections, anchors, sharing } = loaded
 		// the page as the person is writing it

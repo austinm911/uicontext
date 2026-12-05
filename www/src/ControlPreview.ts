@@ -8,13 +8,13 @@ import { CopyButton } from "../../src/CopyButton.ts"
 import { DataTable } from "../../src/DataTable.ts"
 import { FormField, Input, Select, Textarea } from "../../src/FormControls.ts"
 import { type Glyph, GlyphView } from "../../src/Glyph.ts"
-import { Crumbs, EmptyState, Page } from "../../src/Layout.ts"
+import { Crumbs, Page } from "../../src/Layout.ts"
 import { PageHeader } from "../../src/PageHeader.ts"
 import { Picker } from "../../src/Picker.ts"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
-import { NoticeView, StatusBadge } from "../../src/kit/Status.ts"
+import { StatusBadge } from "../../src/kit/Status.ts"
 import * as stylex from "@stylexjs/stylex"
-import { button as buttonStyles, Field as ControlField, field as fieldStyles } from "../../src/Controls.ts"
+import { EmptyState } from "../../src/kit/States.ts"
 import { sx } from "../../src/Sx.ts"
 import { choice, color, corner, elevation, font, priority, space, status } from "../../src/tokens.stylex.ts"
 
@@ -66,8 +66,6 @@ const tokenStyles = stylex.create({
 	warning: { backgroundColor: color.warning },
 	danger: { backgroundColor: color.danger },
 	agent: { backgroundColor: color.agent },
-	form: { display: "grid", gap: space.lg, width: "min(100%, 22rem)" },
-	actions: { display: "flex", flexWrap: "wrap", gap: space.md },
 	// Popover and Combobox: the trigger, then the surface it opens, drawn in place
 	overlayStage: { display: "grid", justifyItems: "center", gap: space.md, width: "100%" },
 	surface: {
@@ -195,7 +193,7 @@ export const ControlPreview = Html.component({
 				return h.div.attr("class", "preview-wide preview-layout").children(
 					Page(h, {
 						header: Crumbs(h, ["Workspace", "Projects"]),
-						body: [EmptyState(h, { title: "No projects yet", hint: "New projects will appear here." })],
+						body: [EmptyState(h, { title: "No projects yet", hint: "New projects will appear here.", variant: "compact" })],
 					}),
 				)
 			case "status":
@@ -209,8 +207,6 @@ export const ControlPreview = Html.component({
 							StatusBadge(h, { tone: "success", label: "Completed" }),
 							StatusBadge(h, { tone: "danger", label: "Failed" }),
 						]),
-						NoticeView(h, { tone: "warning", text: "This workflow is paused.", href: "#status", linkLabel: "Resume" }),
-						NoticeView(h, { tone: "info", text: "Runs every weekday at 9:00." }),
 					)
 			case "data-table":
 				return h.div.attr("class", "preview-wide").children(
@@ -293,14 +289,8 @@ export const ControlPreview = Html.component({
 				return h.div
 					.attr("class", "preview-stack")
 					.children(
-						Callout(h, "info", [
-							h.strong.children("Runs every weekday"),
-							h.span.children("This workflow starts at 9:00 in the workspace’s time zone."),
-						]),
-						Callout(h, "error", [
-							h.strong.children("Couldn’t reach the API"),
-							h.span.children("Check the connection’s key in Settings, then run it again."),
-						]),
+						Callout(h, { title: "Runs every weekday" }, "This workflow starts at 9:00 in the workspace’s time zone."),
+						Callout(h, { tone: "danger", title: "Couldn’t reach the API" }, "Check the connection’s key in Settings, then run it again."),
 					)
 			case "glyph":
 				return h.div.attr("class", "preview-stack").children(
@@ -346,18 +336,6 @@ export const ControlPreview = Html.component({
 									}).children(key)),
 							),
 						)),
-				)
-			case "controls":
-				return h.div.attrs(sx(tokenStyles.form)).children(
-					ControlField(h, {
-						label: "Project name",
-						children: [h.input.attrs({ name: "project", value: "Operations", ...sx(fieldStyles.input) })],
-					}),
-					h.div.attrs(sx(tokenStyles.actions)).children(
-						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.primary) }).children("Save changes"),
-						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.secondary) }).children("Cancel"),
-						h.button.attrs({ type: "button", ...sx(buttonStyles.base, buttonStyles.ghost) }).children("Reset"),
-					),
 				)
 			default:
 				return h.p.attr("role", "status").children("See the source below for this component’s API.")

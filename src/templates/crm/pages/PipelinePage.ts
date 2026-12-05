@@ -12,7 +12,7 @@ import { type Item, Value } from "../../../domain/Record.ts"
 import { Select } from "../../../FormControls.ts"
 import { Board } from "../../../kit/Board.ts"
 import { Edit } from "../../../kit/Property.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
@@ -236,7 +236,7 @@ export const PipelinePageNoDeps = Html.component({
 				],
 			}),
 			!loading && deals.length === 0
-				? Empty(h, {
+				? EmptyState(h, {
 					heading: "h2", title: "No deals yet", icon: "◎",
 					hint: "Add the first deal you’re working on, or bring in your contacts from a spreadsheet.",
 					actions: [

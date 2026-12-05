@@ -5,7 +5,7 @@ import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Kbd } from "../../Kbd.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
@@ -199,7 +199,7 @@ export const DocWorkspaceNoDeps = Html.component({
 					Teamspace: (route) => TeamspacePage(h, { key: `teamspace:${route.params.id}`, props: { id: route.params.id } }),
 					Trash: () => TrashPage(h, { key: "trash" }),
 					Today: () => TodayPage(h, { key: "today" }),
-					NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+					NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 						heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 						actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")],
 					})),

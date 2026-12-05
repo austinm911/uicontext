@@ -11,7 +11,7 @@ import { addMonths, DateRange, formatRange, previousPeriod, startOfMonth } from 
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Avatar } from "../../../../Avatar.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../shared/Frame.ts"
@@ -153,7 +153,7 @@ export const ReportsPageNoDeps = Html.component({
 					}),
 				),
 				!loading && deals.length === 0
-					? Empty(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] })
+					? EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] })
 					: h.div.attrs(sx(styles.sections)).children(
 						h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
 							Stat(h, { label: "Won", value: loading ? null : now.wonAmount, loading, format: money0, change: (() => { const c = change(now.wonAmount, before.wonAmount); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),

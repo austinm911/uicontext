@@ -10,7 +10,7 @@ import { addDays, addMonths, epochDay, firstDayOfWeek, IsoDate, isoInstant, wall
 import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
 import { Calendar } from "../../../kit/Calendar.ts"
-import { Empty } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
 import { Popover, PopoverTrigger } from "../../../Popover.ts"
 import { Agenda } from "../../../schedule/Agenda.ts"
@@ -507,7 +507,7 @@ export const CalendarPageNoDeps = Html.component({
 				Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(TemplateIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
 			),
 			!loading && model.people.length === 0
-				? Empty(h, { heading: "h2", title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })
+				? EmptyState(h, { heading: "h2", title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })
 				: body,
 			selected !== undefined && selectedEvent !== undefined && model.view !== "month" && EventPopover(h, {
 				open: true,

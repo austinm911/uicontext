@@ -14,7 +14,8 @@ import { DiffSide } from "../../../../kit/Diff.ts"
 import { DiffReview } from "../../../../kit/DiffReview.ts"
 import { DiffStat } from "../../../../kit/DiffStat.ts"
 import { FileEditor, type FileNode, FileTree, Terminal } from "../../../../kit/Shell.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkspaceGlyph, statusWords } from "../../../../kit/WorkspaceList.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -630,8 +631,8 @@ export const WorkspacePageNoDeps = Html.component({
 		const w = workspaceOf(result)
 		if (w === undefined) {
 			return h.div.attrs(sx(styles.page)).children(AsyncResult.isFailure(result)
-				? Empty(h, { heading: "h2", title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
-				: h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading workspace", shape: "rows", count: 6 })))
+				? EmptyState(h, { heading: "h2", title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
+				: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workspace", shape: "rows", count: 6 })))
 		}
 		const status = statusOf(w)
 		const can: Capabilities = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : noCapabilities
@@ -713,7 +714,7 @@ export const WorkspacePageNoDeps = Html.component({
 					...(onMain && w.unread && chat.turns.at(-1)?.items[0] !== undefined ? { unread: itemDomId(w.id, chat.turns.at(-1)!.items[0]!.id), unreadLabel: "Jump to what's new" } : {}),
 				},
 				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0 && !onMain
-					? Empty(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
+					? EmptyState(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
 					: Conversation(h, {
 					workspace: w, chat, now: props.now, timeZone: props.timeZone, gateOutcome: outcome("AnswerGate"),
 					answeredGate: (approve) => WorkspacePageMessage.AnsweredGate({ approve }),
@@ -785,7 +786,7 @@ export const WorkspacePageNoDeps = Html.component({
 		const paneBody = (p: Pane) => {
 			switch (p) {
 				case "changes": return changed.length === 0
-					? Empty(h, { title: "No changes yet", hint: "The agent’s edits show here as it makes them." })
+					? EmptyState(h, { title: "No changes yet", hint: "The agent’s edits show here as it makes them." })
 					: [(can.aiReview || w.aiReview !== undefined) && pr?.state !== "merged" && h.div.key("ai-review").attrs({ role: "status", ...sx(styles.review) }).children(
 						h.p.attrs(sx(styles.reviewText)).children(
 							w.aiReview?.state === "running" ? "An AI is reviewing the change…"
@@ -811,7 +812,7 @@ export const WorkspacePageNoDeps = Html.component({
 						},
 					})]
 				case "checks": return pr === null
-					? Empty(h, { title: "No pull request yet", hint: changed.length > 0 ? "Create a pull request and its checks show here." : "Once the agent changes something, open a pull request to run the checks.",
+					? EmptyState(h, { title: "No pull request yet", hint: changed.length > 0 ? "Create a pull request and its checks show here." : "Once the agent changes something, open a pull request to run the checks.",
 						actions: changed.length > 0 && !busy && w.gate === null ? [h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) }).on("click", act({ _tag: "CreatePullRequest" })).children("Create PR")] : [] })
 					: [
 						model.prDraft !== null
@@ -860,7 +861,7 @@ export const WorkspacePageNoDeps = Html.component({
 						: AsyncResult.isFailure(h.queries.fileText) ? Option.none() : null
 					const reason = AsyncResult.isFailure(h.queries.fileText) ? Option.getOrElse(Option.map(AsyncResult.error(h.queries.fileText), String), () => "It couldn’t be opened.") : "It couldn’t be opened."
 					return known.length === 0
-						? Empty(h, { title: "No files yet", hint: "Files the agent reads or writes show here." })
+						? EmptyState(h, { title: "No files yet", hint: "Files the agent reads or writes show here." })
 						: h.div.attrs(sx(styles.files)).children(
 							h.div.attrs(sx(styles.tree)).children(
 								FileTree(h, {
@@ -879,9 +880,9 @@ export const WorkspacePageNoDeps = Html.component({
 									onEmit: { RequestedSave: () => undefined },
 								}))
 								: read !== null && h.div.attrs(sx(styles.editor)).children(text === null
-									? Skeleton(h, { label: `Opening ${read}`, shape: "rows", count: 8 })
+									? SkeletonList(h, { label: `Opening ${read}`, shape: "rows", count: 8 })
 									: Option.isNone(text)
-										? Empty(h, { title: `${read.split("/").at(-1)} can’t be opened`, hint: reason })
+										? EmptyState(h, { title: `${read.split("/").at(-1)} can’t be opened`, hint: reason })
 										: FileEditor(h, {
 											key: `${w.id}:${read}`,
 											props: { id: `${w.id}:${read}`, path: read, value: text.value, language: languageOf(read),

@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type Citation as KitCitation, CiteChip, CiteList } from "../../../kit/Cite.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
@@ -65,10 +66,10 @@ export const RecapPanelNoDeps = Html.component({
 	view: (h) => {
 		const result = h.queries.recap
 		if (AsyncResult.isFailure(result)) {
-			return h.div.attrs(sx(styles.panel)).children(Empty(h, { title: "Couldn’t summarize this", hint: "The conversation may have been archived. Try again from the channel." }))
+			return h.div.attrs(sx(styles.panel)).children(EmptyState(h, { title: "Couldn’t summarize this", hint: "The conversation may have been archived. Try again from the channel." }))
 		}
 		if (!AsyncResult.isSuccess(result)) {
-			return h.div.attrs(sx(styles.panel)).children(Skeleton(h, { label: "Dispatch is reading the messages", shape: "text", count: 5 }))
+			return h.div.attrs(sx(styles.panel)).children(SkeletonList(h, { label: "Dispatch is reading the messages", shape: "text", count: 5 }))
 		}
 		const recap = result.value
 		const citations = recap.citations.map(kitCitation)

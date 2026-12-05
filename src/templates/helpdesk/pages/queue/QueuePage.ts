@@ -12,7 +12,7 @@ import { Kbd } from "../../../../Kbd.ts"
 import { List } from "../../../../kit/List.ts"
 import { Edit } from "../../../../kit/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../kit/RecordKeys.ts"
-import { Skeleton } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Picker } from "../../../../Picker.ts"
 import { sx } from "../../../../Sx.ts"
 import { TagInput } from "../../../../TagInput.ts"
@@ -272,7 +272,7 @@ export const QueuePageNoDeps = Html.component({
 		const loading = !AsyncResult.isSuccess(result)
 		const bulk = model.bulk
 		const stage = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading tickets", shape: "rows", count: 10 }))
+			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading tickets", shape: "rows", count: 10 }))
 			return List(h, {
 				key: `queue:${view}`,
 				props: {

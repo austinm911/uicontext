@@ -12,7 +12,8 @@ import { ConversationViewport } from "../../../../kit/ConversationViewport.ts"
 import { PersonaAvatar } from "../../../../kit/Persona.ts"
 import { RoutineEditor } from "../../../../kit/RoutineEditor.ts"
 import { scheduleSentence } from "../../../../kit/ScheduledTasks.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -411,9 +412,9 @@ export const BotPageNoDeps = Html.component({
 		const caption = bot.paused ? "Paused" : bot.activity !== undefined ? `${bot.activity}…` : running ? "Thinking…" : bot.role
 
 		const thread = AsyncResult.isFailure(sessionResult)
-			? Empty(h, { heading: "h2", title: "This bot isn't available", hint: "It may have been deleted." })
+			? EmptyState(h, { heading: "h2", title: "This bot isn't available", hint: "It may have been deleted." })
 			: session === undefined
-			? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
+			? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
 			: session.entries.length === 0
 			? h.div.attrs(sx(styles.hello)).children(
 				PersonaAvatar(h, { persona: bot.persona, size: "xl", state: "idle" }),
@@ -576,7 +577,7 @@ export const BotPageNoDeps = Html.component({
 				...(model.wide ? {} : { style: styles.sheet }),
 				children: h.props.report === undefined ? [] : [h.div.attrs(sx(styles.report)).children(
 					report === undefined
-						? Empty(h, { heading: "h2", title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref }).children("See all bots")] })
+						? EmptyState(h, { heading: "h2", title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref }).children("See all bots")] })
 						: ReportBody(h, { report, bot: bots.find((b) => b.id === report.bot) ?? bot, onFollowUp: BotPageMessage.ClickedFollowUp({ report: report.id }) }),
 				)],
 			}),

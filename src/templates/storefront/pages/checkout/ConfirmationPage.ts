@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -49,7 +49,7 @@ export const ConfirmationPageNoDeps = Html.component({
 	update: ({ model }) => model,
 	view: (h) => h.div.attrs(sx(styles.page)).children(AsyncResult.match(h.queries.order, {
 		onInitial: () => SkeletonGroup(h, { label: "Loading your order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xxl", lines: 2 }), Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
-		onFailure: () => Empty(h, { heading: "h2", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] }),
+		onFailure: () => EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] }),
 		onSuccess: ({ value }) => Confirmed(h, value, h.props.now),
 	})),
 })

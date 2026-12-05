@@ -1,6 +1,6 @@
 import * as Agent from "../agent/Agent.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
-import { field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"

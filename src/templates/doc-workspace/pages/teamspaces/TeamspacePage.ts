@@ -5,7 +5,8 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Members } from "../../../../kit/Members.ts"
-import { Empty, Skeleton } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
+import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -116,13 +117,13 @@ export const TeamspacePageNoDeps = Html.component({
 		const workspace = h.queries.workspace
 		if (!AsyncResult.isSuccess(workspace)) {
 			return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Teamspace" }] }),
-				AsyncResult.isFailure(workspace) ? Empty(h, { heading: "h2", title: "Couldn’t load the teamspace", hint: "Reload the page to try again." })
-					: h.div.attrs(sx(styles.body)).children(Skeleton(h, { label: "Loading teamspace", shape: "rows", count: 6 })))
+				AsyncResult.isFailure(workspace) ? EmptyState(h, { heading: "h2", title: "Couldn’t load the teamspace", hint: "Reload the page to try again." })
+					: h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading teamspace", shape: "rows", count: 6 })))
 		}
 		const teamspace = workspace.value.teamspaces.find((t) => t.id === h.props.id)
 		if (teamspace === undefined) {
 			return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Teamspace" }] }),
-				Empty(h, { heading: "h2", title: "No such teamspace", hint: "It may have been deleted, or the link is mistyped." }))
+				EmptyState(h, { heading: "h2", title: "No such teamspace", hint: "It may have been deleted, or the link is mistyped." }))
 		}
 		const owner = teamspace.members.some((m) => m.person === me.id && m.role === "owner")
 		const memberIds = new Set(teamspace.members.map((m) => m.person))

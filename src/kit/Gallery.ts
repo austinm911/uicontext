@@ -9,7 +9,8 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { filterItems } from "./Filter.ts"
 import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
-import { Empty, Skeleton } from "./States.ts"
+import { EmptyState } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
 
 // K-GALLERY: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
@@ -310,10 +311,10 @@ export const Gallery = Html.component({
 		const props = h.props
 		const records = shownRecords(props)
 		if (props.loading === true && records.length === 0) {
-			return Skeleton(h, { label: `Loading ${props.label}`, shape: "block" })
+			return SkeletonList(h, { label: `Loading ${props.label}`, shape: "block" })
 		}
 		if (records.length === 0 && props.create === undefined) {
-			return Empty(
+			return EmptyState(
 				h,
 				props.empty?.hint === undefined
 					? { title: props.empty?.title ?? "No records yet" }

@@ -4,7 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Input } from "../../../../../FormControls.ts"
-import { Empty, Skeleton } from "../../../../../kit/States.ts"
+import { EmptyState } from "../../../../../kit/States.ts"
+import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Pagination } from "../../../../../Pagination.ts"
 import { sx } from "../../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../../tokens.stylex.ts"
@@ -101,9 +102,9 @@ export const OrdersPageNoDeps = Html.component({
 						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(n.toLocaleString("en-US")))
 				})),
 				loading
-					? h.div.attrs(sx(styles.loading)).children(Skeleton(h, { label: "Loading orders", shape: "text", count: 10 }))
+					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading orders", shape: "text", count: 10 }))
 					: rows.length === 0
-						? h.div.attrs(sx(admin.empty)).children(Empty(h, {
+						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, {
 								heading: "h2",
 								title: q !== undefined && q !== "" ? "No orders match" : status === "unfulfilled" ? "All caught up" : "No orders here",
 								hint: q !== undefined && q !== "" ? "Check the number or the spelling, or search all orders." : status === "unfulfilled" ? "Every order has shipped." : "Orders show here as they come in.",

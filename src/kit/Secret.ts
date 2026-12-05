@@ -7,10 +7,10 @@ import { Actor } from "../domain/Actor.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { allows, Can } from "../domain/Permission.ts"
 import { Button } from "../Button.ts"
-import { field } from "../Controls.ts"
+import { field } from "../FormControls.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
-import { Empty } from "./States.ts"
+import { EmptyState } from "./States.ts"
 
 // K-SECRET: write-only entry for a credential. A saved value is never shown again: the field says
 // when it was saved and by whom, and offers Replace and Remove.
@@ -983,7 +983,7 @@ export const Vault = Html.component({
 				),
 			props.items.length === 0
 				? h.div.attrs(sx(styles.list)).children(
-						Empty(h, {
+						EmptyState(h, {
 							title: props.emptyTitle ?? "Nothing saved yet",
 							hint: props.emptyHint ?? "Saved secrets show here by name. Their values can't be viewed.",
 						}),

@@ -8,7 +8,8 @@ import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
 import { Detail } from "../../../kit/Detail.ts"
 import { Edit } from "../../../kit/Property.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../shared/Frame.ts"
@@ -220,13 +221,13 @@ export const ProfileNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				kind === "company"
 					? AsyncResult.match(h.queries.company, {
-						onInitial: () => Skeleton(h, { label: "Loading company", shape: "text", count: 8 }),
-						onFailure: () => Empty(h, { heading: "h2", title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] }),
+						onInitial: () => SkeletonList(h, { label: "Loading company", shape: "text", count: 8 }),
+						onFailure: () => EmptyState(h, { heading: "h2", title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] }),
 						onSuccess: ({ value }) => company(value),
 					})
 					: AsyncResult.match(h.queries.person, {
-						onInitial: () => Skeleton(h, { label: "Loading person", shape: "text", count: 8 }),
-						onFailure: () => Empty(h, { heading: "h2", title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] }),
+						onInitial: () => SkeletonList(h, { label: "Loading person", shape: "text", count: 8 }),
+						onFailure: () => EmptyState(h, { heading: "h2", title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] }),
 						onSuccess: ({ value }) => person(value),
 					}),
 			)),

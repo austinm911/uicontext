@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { FormField, Input, Select } from "../../../../FormControls.ts"
 import { FormWizard, goToStep, nextStep, previousStep, startWizard, stepHeadingId, WizardReview, WizardState } from "../../../../forms/Wizard.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import type { Step } from "../../../../Stepper.ts"
@@ -187,7 +187,7 @@ export const CheckoutPageNoDeps = Html.component({
 		if (cart.lines.length === 0 && !model.placing) {
 			return h.div.attrs(sx(styles.page)).children(
 				h.h1.attrs(sx(styles.title)).children("Checkout"),
-				Empty(h, { heading: "h2", title: "Your bag is empty", hint: "Add something to check out.", actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")] }),
+				EmptyState(h, { heading: "h2", title: "Your bag is empty", hint: "Add something to check out.", actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")] }),
 			)
 		}
 		const rules = countryOf(model.address.country)

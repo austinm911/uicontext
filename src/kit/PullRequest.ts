@@ -9,9 +9,10 @@ import { formatCount, formatNumber, initials } from "../domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
 import type { Tone } from "../variants.ts"
-import { NoticeView, StatusBadge } from "./Status.ts"
+import { StatusBadge } from "./Status.ts"
 import { Outcome, pendingOf, refusalOf } from "../domain/Outcome.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { Callout } from "../Callout.ts"
 
 // K-PR: a pull request: its state, branch and base, the size of the change, checks, reviewers, and
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a
@@ -488,7 +489,7 @@ export const PullRequestCard = Html.component({
 			),
 			(p.state === "refused" || p.state === "closed" || p.state === "merged") &&
 				p.reason !== undefined &&
-				NoticeView(h, { tone: p.state === "refused" ? "danger" : "neutral", text: p.reason }),
+				Callout(h, { tone: p.state === "refused" ? "danger" : "neutral" }, p.reason),
 			(p.diff !== undefined || p.review !== undefined) &&
 				h.ul.attrs(sx(styles.facts)).children(
 					p.diff !== undefined &&
@@ -589,7 +590,7 @@ export const PullRequestCard = Html.component({
 							),
 					),
 			p.note !== undefined && h.p.attrs(sx(styles.sub)).children(p.note),
-			refusalOf(p.outcome) !== null && NoticeView(h, { tone: "danger", text: refusalOf(p.outcome) ?? "" }),
+			refusalOf(p.outcome) !== null && Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? ""),
 			(p.attribution !== undefined || p.owner !== undefined || p.can.includes("review")) &&
 				h.footer.attrs(sx(styles.foot)).children(
 					h.p

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
-import { Empty } from "../../kit/States.ts"
+import { EmptyState } from "../../kit/States.ts"
 import { millis } from "../../schedule/Events.ts"
 import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
@@ -133,7 +133,7 @@ export const SchedulingNoDeps = Html.component({
 			Book: (r) => BookPage(h, { key: SchedulingRoute.printPath(r), props: { host: r.params.host, type: r.params.type, now } }),
 			Reschedule: (r) => ReschedulePage(h, { key: SchedulingRoute.printPath(r), props: { id: r.params.id, now } }),
 			Cancel: (r) => CancelPage(h, { key: SchedulingRoute.printPath(r), props: { id: r.params.id, now } }),
-			NotFound: () => h.div.attrs(sx(frame.page)).children(Empty(h, {
+			NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 				heading: "h2", title: "Page not found", hint: "This link doesn't match a page here.",
 				actions: [h.a.attrs({ href: home }).children("Go to the calendar")],
 			})),

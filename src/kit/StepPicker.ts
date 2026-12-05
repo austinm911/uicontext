@@ -7,7 +7,7 @@ import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
-import { Skeleton } from "./States.ts"
+import { SkeletonList } from "../Skeleton.ts"
 import { iconStroke } from "../IconStroke.ts"
 
 // K-STEP-PICKER: what a workflow step does, chosen from a catalog. Search apps and what they do
@@ -481,7 +481,7 @@ export const StepPicker = Html.component({
 		const base = `step-picker-${p.agentId ?? p.for}`.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
 		const listId = `${base}-results`
 		if (p.status === "loading") {
-			return h.div.attrs(sx(styles.wrap)).children(Skeleton(h, { label: "Loading apps", shape: "rows", count: 6 }))
+			return h.div.attrs(sx(styles.wrap)).children(SkeletonList(h, { label: "Loading apps", shape: "rows", count: 6 }))
 		}
 		const groups = groupsOf(model, p)
 		const active = activeOf(model, p)

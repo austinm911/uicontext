@@ -8,7 +8,7 @@ import { Avatar } from "../../../../Avatar.ts"
 import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { addDays, epochDay, IsoDate, startOfWeek, wallTime } from "../../../../dates/DateMath.ts"
-import { Empty } from "../../../../kit/States.ts"
+import { EmptyState } from "../../../../kit/States.ts"
 import { type Availability, availableIntervals, commonFreeTimes, type Interval, subtractIntervals } from "../../../../schedule/Availability.ts"
 import { EventEditor } from "../../../../schedule/EventDetails.ts"
 import { expandEvents, millis, ScheduleEvent } from "../../../../schedule/Events.ts"
@@ -224,7 +224,7 @@ export const FindTimePageNoDeps = Html.component({
 				loading
 					? h.p.attrs({ role: "status", ...sx(styles.hint) }).children("Loading calendars…")
 					: days.length === 0
-						? Empty(h, { heading: "h2", title: "This week is over", hint: "Look at next week instead.", actions: [Button(h, { size: "sm" }).on("click", FindTimePageMessage.PickedWeek({ week: "1" })).children("Next week")] })
+						? EmptyState(h, { heading: "h2", title: "This week is over", hint: "Look at next week instead.", actions: [Button(h, { size: "sm" }).on("click", FindTimePageMessage.PickedWeek({ week: "1" })).children("Next week")] })
 						: [
 							h.div.key("days").attrs({ role: "group", "aria-label": "Day", ...sx(styles.days) }).children(days.map((d) => {
 								const n = counts.get(d) ?? 0

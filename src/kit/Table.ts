@@ -20,8 +20,8 @@ import {
 	visibleFields,
 } from "../domain/Record.ts"
 import { GlyphView } from "../Glyph.ts"
-import { EmptyState } from "../Layout.ts"
 import { Popover, PopoverTrigger } from "../Popover.ts"
+import { EmptyState } from "./States.ts"
 import { sx } from "../Sx.ts"
 import { formatCount } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
@@ -3053,8 +3053,8 @@ export const Table = Html.component({
 										EmptyState(
 											h,
 											props.empty?.hint === undefined
-												? { title: props.empty?.title ?? "No rows" }
-												: { title: props.empty.title, hint: props.empty.hint },
+												? { title: props.empty?.title ?? "No rows", variant: "compact" }
+												: { title: props.empty.title, hint: props.empty.hint, variant: "compact" },
 										),
 									props.create !== undefined &&
 										props.readOnly === undefined &&

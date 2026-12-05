@@ -10,7 +10,8 @@ import { DateTimePicker } from "../../../DateTimePicker.ts"
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { KeymapLegend } from "../../../kit/RecordKeys.ts"
-import { Empty, Skeleton } from "../../../kit/States.ts"
+import { EmptyState } from "../../../kit/States.ts"
+import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -836,13 +837,13 @@ const MailView = MailPageDef.view((h, model) => {
 		)
 	}
 	const rows = () => {
-		if (loading) return h.div.attrs(sx(styles.pad)).children(Skeleton(h, { label: "Loading mail", shape: "rows", count: 9 }))
+		if (loading) return h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading mail", shape: "rows", count: 9 }))
 		if (isPlain) return box === "drafts" ? DraftRows(h, props) : ScheduledRows(h, props)
 		if (flat.length === 0) {
-			if (query !== null) return Empty(h, { title: "No conversations match", hint: parsed?.in === null ? "Spam and trash aren’t searched. Add in:anywhere to search them too, or try fewer words." : "Try fewer words or another operator." })
+			if (query !== null) return EmptyState(h, { title: "No conversations match", hint: parsed?.in === null ? "Spam and trash aren’t searched. Add in:anywhere to search them too, or try fewer words." : "Try fewer words or another operator." })
 			if (box === "inbox") return caughtUp()
 			const empty = empties[box] ?? { title: `Nothing labeled ${boxLabel(box, labels)}`, hint: "Press l on a conversation to label it." }
-			return Empty(h, { title: empty.title, hint: empty.hint })
+			return EmptyState(h, { title: empty.title, hint: empty.hint })
 		}
 		return h.ul.attrs({ "aria-label": query !== null ? "Search results" : `${boxLabel(box, labels)} conversations`, ...sx(listStyle.list) })
 			.onMount(SwipeRows().pipe(Mount.map(({ id, action }) => MailPageMessage.SwipedRow({ id, action })))).children(MessageRows(h, {
@@ -969,7 +970,7 @@ const MailView = MailPageDef.view((h, model) => {
 
 const DraftRows = MailPageDef.fragment((h, props: MailPageProps) => {
 	const drafts = AsyncResult.getOrElse(h.queries.drafts, () => [])
-	if (drafts.length === 0) return Empty(h, { title: "No drafts", hint: "What you start writing and don’t send waits here." })
+	if (drafts.length === 0) return EmptyState(h, { title: "No drafts", hint: "What you start writing and don’t send waits here." })
 	return h.ul.attrs({ "aria-label": "Drafts", ...sx(styles.plainRows) }).children(drafts.map((d) => h.li.key(d.id).attrs(sx(styles.plainRow)).children(
 		h.button.attrs({ type: "button", ...sx(styles.plainButton) }).on("click", MailPageMessage.ClickedDraft({ id: d.id })).children(
 			h.span.attrs(sx(styles.rowTop)).children(h.span.attrs(sx(styles.draftTag)).children("Draft"), " · ", d.to.length === 0 ? "No recipients" : d.to.map(displayName).join(", ")),
@@ -981,7 +982,7 @@ const DraftRows = MailPageDef.fragment((h, props: MailPageProps) => {
 
 const ScheduledRows = MailPageDef.fragment((h, props: MailPageProps) => {
 	const outbox = AsyncResult.getOrElse(h.queries.outbox, () => []).filter((o) => o.at > props.now)
-	if (outbox.length === 0) return Empty(h, { title: "Nothing scheduled", hint: "Pick Send later beside Send to choose when a message goes." })
+	if (outbox.length === 0) return EmptyState(h, { title: "Nothing scheduled", hint: "Pick Send later beside Send to choose when a message goes." })
 	return h.ul.attrs({ "aria-label": "Scheduled", ...sx(styles.plainRows) }).children(outbox.map((o) => h.li.key(o.id).attrs(sx(styles.plainRow)).children(
 		h.span.attrs(sx(styles.plainButton)).children(
 			h.span.attrs(sx(styles.rowTop)).children(`To ${o.draft.to.map(displayName).join(", ")}`),
