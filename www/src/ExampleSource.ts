@@ -2,7 +2,8 @@ import { Component } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { CodeBlock } from "./CodeBlock.ts"
-import { displaySource, examplesOf, loadText, previewOf, tabName } from "./examples/index.ts"
+import { displaySource, splitUsage } from "./exampleText.ts"
+import { examplesOf, loadText, previewOf, tabName } from "./examples/index.ts"
 import type { ExampleFile } from "./examples/index.ts"
 
 // The text of example files, each in its own chunk, as code blocks: a whole file for a Code tab, and
@@ -32,21 +33,6 @@ export const fileSource = memo((file) =>
 				view: (h) => CodeBlock(h, { key: file, props: { source, label, numbered: true } }),
 			})
 		})))
-
-/**
- * `usage.ts` as the Usage section shows it: the import lines for the item's files, then the rest of
- * the file, which is the snippet.
- */
-export const splitUsage = (text: string): { readonly imports: string; readonly snippet: string } => {
-	const source = displaySource(text)
-	const statements = /^(?:(?:\/\/[^\n]*|\s*)\n|import\s[^;]*?\sfrom\s+"[^"]+"[^\n]*\n)*/u.exec(source)?.[0] ?? ""
-	const imports = [...statements.matchAll(/import\s[^;]*?\sfrom\s+"([^"]+)"[^\n]*/gu)]
-	const own = imports.filter((match) => match[1]!.startsWith("./ui/uicontext/"))
-	return {
-		imports: (own.length > 0 ? own : imports).map((match) => match[0]).join("\n"),
-		snippet: source.slice(statements.length).replace(/^\s*\n/u, "").trimEnd(),
-	}
-}
 
 export const usageSource = memo((file) =>
 	Component.lazy(`Usage:${file}`, () =>

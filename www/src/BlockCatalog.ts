@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { blockCategories, blocks } from "../../scripts/blocks.ts"
+import { renamed } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
@@ -9,7 +10,11 @@ export const BlockSlug = Schema.Literals(Object.keys(blocks) as Array<keyof type
 export type BlockSlug = typeof BlockSlug.Type
 export const blocksHref = "/blocks"
 export const blockHref = (slug: string) => `${blocksHref}/${slug}`
-export const blockOf = (slug: string) => Schema.is(BlockSlug)(slug) ? { slug, ...blocks[slug] } : undefined
+/** A block by its slug, or by a slug it had before a merge: `/blocks/nav-bar` shows the header. */
+export const blockOf = (slug: string) => {
+	const current = Object.hasOwn(renamed, slug) ? renamed[slug]! : slug
+	return Schema.is(BlockSlug)(current) ? { slug: current, ...blocks[current] } : undefined
+}
 
 export const StarterSlug = Schema.Literals(Object.keys(starters))
 export type StarterSlug = typeof StarterSlug.Type

@@ -677,11 +677,24 @@ export const RunHistory = Html.component({
 									.attrs({ "aria-label": `Replay: ${name}` })
 									.on("click", RunHistoryMessage.ClickedReplay({ id: run.id, from: "failed" }))
 									.children("Replay"),
+							// delete waits behind the row's menu: a red word on every row shouts
 							canDelete(run) &&
-								Button(h, { size: "sm", tone: "danger", emphasis: "ghost" })
-									.attrs({ "aria-label": `Delete ${name}` })
-									.on("click", RunHistoryMessage.ClickedDelete({ id: run.id }))
-									.children("Delete"),
+								Menu(h, {
+									key: `more-${run.id}`,
+									props: {
+										label: `More for ${name}`,
+										iconOnly: true,
+										size: "sm",
+										emphasis: "ghost",
+										align: "end",
+										entries: [{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" }],
+									},
+									onEmit: {
+										Picked: () => RunHistoryMessage.ClickedDelete({ id: run.id }),
+										Toggled: () => undefined,
+										PickedRadio: () => undefined,
+									},
+								}),
 						),
 					),
 				)

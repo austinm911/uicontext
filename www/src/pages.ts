@@ -2,7 +2,7 @@
 // description and breadcrumb trail, plus the list of pages to prerender and put in the sitemap.
 // Plain data, so the Vite config and the server entry can both import it.
 import { blocks } from "../../scripts/blocks.ts"
-import { catalog } from "../../scripts/catalog.ts"
+import { catalog, renamed } from "../../scripts/catalog.ts"
 import { starters } from "../../scripts/starters.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 
@@ -51,7 +51,15 @@ const blockEntry = (slug: string) =>
 		: Object.hasOwn(blocks, slug) ? { ...blocks[slug as keyof typeof blocks], starter: false }
 		: undefined
 
+/** Blocks merged into another: their old pages show the new one, which is the page to index. */
+const movedBlocks = Object.entries(renamed).filter(([, now]) => Object.hasOwn(blocks, now))
+
 const blockPage = (slug: string): Page | undefined => {
+	const moved = movedBlocks.find(([old]) => old === slug)?.[1]
+	if (moved !== undefined) {
+		const page = blockPage(moved)
+		return page === undefined ? undefined : { ...page, index: false }
+	}
 	const entry = blockEntry(slug)
 	if (entry === undefined) return undefined
 	return {
@@ -140,6 +148,24 @@ export const pageAt = (path: string): Page => {
 				kind: "doc",
 				index: true,
 			}
+		case "docs/agents":
+			return {
+				title: "Use with coding agents",
+				description: "Add UiContext's MCP server to your coding agent in one line, or connect to it remotely: it searches the components, reads their APIs and examples, and installs them.",
+				path: "/docs/agents",
+				crumbs: [docs, { name: "Coding agents", path: "/docs/agents" }],
+				kind: "doc",
+				index: true,
+			}
+		case "quality":
+			return {
+				title: "Quality",
+				description: "What every UiContext piece must pass before the site deploys: lints, accessibility, touch, layout shift and install checks, with each piece's size and tests measured in CI.",
+				path: "/quality",
+				crumbs: [docs, { name: "Quality", path: "/quality" }],
+				kind: "doc",
+				index: true,
+			}
 		case "docs/components":
 			return {
 				title: "Effect UI components",
@@ -203,13 +229,15 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs/updating",
 	"/docs/tailwind",
 	"/docs/ai-interfaces",
+	"/docs/agents",
+	"/quality",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),
 	"/blocks",
 	"/themes",
 	"/themes/editor",
 	...themeNames.map((name) => `/themes/${name}`),
-	...[...Object.keys(starters), ...Object.keys(blocks)].flatMap((slug) => [`/blocks/${slug}`, `/blocks/${slug}/preview`]),
+	...[...Object.keys(starters), ...Object.keys(blocks), ...movedBlocks.map(([old]) => old)].flatMap((slug) => [`/blocks/${slug}`, `/blocks/${slug}/preview`]),
 	...Object.entries(starters).flatMap(([slug, starter]) => (starter.preview?.fixtures ?? []).map((fixture) => `/blocks/${slug}/preview/${fixture}`)),
 ]
 

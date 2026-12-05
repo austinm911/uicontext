@@ -762,9 +762,12 @@ const styles = stylex.create({
 		paddingBlock: { default: null, "@media (pointer: coarse)": 12 },
 		marginBlock: { default: null, "@media (pointer: coarse)": -12 },
 	},
-	// the note gives way first, so the title keeps its words
+	// the note takes only the room the title leaves: it starts from nothing and grows into the rest,
+	// so the title keeps its words and the note is what ends in an ellipsis
 	note: {
-		flexShrink: 100,
+		flexGrow: 1,
+		flexShrink: 1,
+		flexBasis: 0,
 		minWidth: 0,
 		overflow: "hidden",
 		textOverflow: "ellipsis",

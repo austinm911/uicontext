@@ -3,9 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Kbd } from "../../../../Kbd.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
-import { company } from "../../domain/Dashboard.ts"
-import { DashboardRoute } from "../../routes.ts"
+import { frame } from "../../../shared/Frame.ts"
 
 // `/docs`: short help for the team, each article folded until it's opened. Replace them with links
 // to your own help center.
@@ -47,7 +45,6 @@ const styles = stylex.create({
 
 export const DocsPage = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(frame.page)).children(
-		PageBar(h, { trail: [{ label: company.name, href: DashboardRoute.print(DashboardRoute.Overview()) }, { label: "Docs" }] }),
 		h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 			h.div.attrs(sx(styles.intro)).children(
 				h.h1.attrs(sx(frame.title)).children("Help"),

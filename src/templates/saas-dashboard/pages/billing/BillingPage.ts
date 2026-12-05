@@ -11,11 +11,10 @@ import { Skeleton } from "../../../../kit/States.ts"
 import { sx } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
-import { frame, PageBar } from "../../../shared/Frame.ts"
-import { company, type Customer, CustomersTag } from "../../domain/Dashboard.ts"
+import { frame } from "../../../shared/Frame.ts"
+import { type Customer, CustomersTag } from "../../domain/Dashboard.ts"
 import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
-import { DashboardRoute } from "../../routes.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
 
 // `/billing`, the Billing tab: an account's plan, usage, card and invoices, as they see it on their
@@ -111,7 +110,6 @@ export const BillingPageNoDeps = Html.component({
 		const id = shownAccount(model, h.props.selected, list)
 		const detail = h.queries.detail
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: company.name, href: DashboardRoute.print(DashboardRoute.Overview()) }, { label: "Billing" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.label.attrs(sx(styles.picker)).children(
 					h.span.attrs(sx(styles.label)).children("Account"),
