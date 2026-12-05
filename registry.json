@@ -523,6 +523,42 @@
       ]
     },
     {
+      "name": "action-toolbar",
+      "type": "registry:item",
+      "title": "Action Toolbar",
+      "description": "A row of buttons in groups with one Tab stop: formatting toggles, actions on selected rows, icon buttons with shortcuts.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button-family",
+        "checkfu/uicontext/kbd"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ActionToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActionToolbar.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "callout",
       "type": "registry:item",
       "title": "Alert",
@@ -990,6 +1026,56 @@
       ]
     },
     {
+      "name": "input-addons",
+      "type": "registry:item",
+      "title": "Input Group",
+      "description": "An input with icons, fixed words, a key hint, a button or a picker inside its frame: search, URLs, prices, secrets.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/kbd"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FormControls.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FormControls.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/InputAddons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InputAddons.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "one-time-code",
       "type": "registry:item",
       "title": "One-Time Code",
@@ -1095,6 +1181,70 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "aspect-ratio",
+      "type": "registry:item",
+      "title": "Aspect Ratio",
+      "description": "A box that keeps its shape before its picture loads: square product photos, a 16:9 video frame, a round avatar.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/AspectRatio.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AspectRatio.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "masonry",
+      "type": "registry:item",
+      "title": "Masonry",
+      "description": "A wall of photos or cards of different heights, packed into columns, kept in their own order for the keyboard.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Masonry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Masonry.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -3180,6 +3330,43 @@
           "path": "src/touch.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "navigation-menu",
+      "type": "registry:item",
+      "title": "Navigation Menu",
+      "description": "An app's top links, where some open a panel of pages with a line about each.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/NavigationMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NavigationMenu.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -10713,9 +10900,19 @@
           "target": "~/src/ui/uicontext/components/Accordion.ts"
         },
         {
+          "path": "src/ActionToolbar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ActionToolbar.ts"
+        },
+        {
           "path": "src/AppTheme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/AppTheme.ts"
+        },
+        {
+          "path": "src/AspectRatio.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/AspectRatio.ts"
         },
         {
           "path": "src/Avatar.ts",
@@ -10833,6 +11030,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/InputAddons.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InputAddons.ts"
+        },
+        {
           "path": "src/Kbd.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Kbd.ts"
@@ -10841,6 +11043,11 @@
           "path": "src/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Layout.ts"
+        },
+        {
+          "path": "src/Masonry.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Masonry.ts"
         },
         {
           "path": "src/Menu.ts",
@@ -10861,6 +11068,11 @@
           "path": "src/MultiSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/MultiSelect.ts"
+        },
+        {
+          "path": "src/NavigationMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/NavigationMenu.ts"
         },
         {
           "path": "src/NumberInput.ts",
