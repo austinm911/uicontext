@@ -47,11 +47,13 @@ export interface KeyHint {
 }
 
 export interface KeyHintsOptions {
+	/** The hints, in order. */
 	readonly hints: ReadonlyArray<KeyHint>
 	/** Names the list for a screen reader; "Keyboard shortcuts" by default. */
 	readonly label?: string
 	/** `bar` draws a line above, for the foot of a dialog or a panel. */
 	readonly variant?: "plain" | "bar"
+	/** Which end of the row the hints sit at; `start` by default. */
 	readonly align?: "start" | "end"
 	/** Keeps the strip on touch screens too, for a tablet with a keyboard. */
 	readonly touch?: boolean

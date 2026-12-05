@@ -17,6 +17,8 @@ const styles = stylex.create({
 		position: "relative",
 		display: "grid",
 		gridTemplateRows: "auto auto",
+		inlineSize: "100%",
+		boxSizing: "border-box",
 		gap: space.sm,
 		minInlineSize: 0,
 		margin: 0,
@@ -101,7 +103,9 @@ export interface ThumbnailTileOptions<M> {
 	readonly ratio?: string
 	/** `cover` (the default) fills the frame; `contain` shows the whole picture, for logos and designs. */
 	readonly fit?: "cover" | "contain"
+	/** Makes the tile a link. */
 	readonly href?: string
+	/** Makes the tile a button. */
 	readonly onPress?: M
 	/** Chosen, as in a picker: a ring and a check. Pressing a tile with `onPress` toggles it. */
 	readonly selected?: boolean
@@ -140,8 +144,8 @@ export const ThumbnailTile = <M>(h: Html.H<M>, options: ThumbnailTileOptions<M>)
 				: null,
 		),
 		h.span.attrs(sx(styles.text)).children(
-			h.span.attrs({ title: options.name, ...sx(styles.name) }).children(
-				h.span.attrs({ dir: "auto", ...sx(styles.head) }).children(head),
+			h.span.attrs({ title: options.name, dir: "auto", ...sx(styles.name) }).children(
+				h.span.attrs(sx(styles.head)).children(head),
 				tail === "" ? null : h.span.attrs(sx(styles.tail)).children(tail),
 			),
 			options.meta === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(options.meta),

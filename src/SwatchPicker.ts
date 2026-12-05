@@ -72,13 +72,17 @@ export interface SwatchPickerOptions<M> {
 	readonly label: string
 	/** Hides the label, for a picker whose purpose shows around it. Screen readers still hear it. */
 	readonly hideLabel?: boolean
+	/** The colors, in order. */
 	readonly swatches: ReadonlyArray<Swatch>
 	/** The chosen color, or null for none. */
 	readonly value: string | null
+	/** Called with the color chosen, or null for none. */
 	readonly onChange: (value: string | null) => M
 	/** Adds a first swatch for no color, named this: "No color". */
 	readonly none?: string
+	/** 20, 28 or 36px; `md` by default. */
 	readonly size?: "sm" | "md" | "lg"
+	/** `round` by default. */
 	readonly shape?: "round" | "square"
 	readonly style?: Style
 }

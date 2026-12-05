@@ -42,12 +42,13 @@ const styles = stylex.create({
 	sr: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	name: { fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	detail: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-	amount: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" },
+	// an amount reads left to right on any page, so a minus sign and a currency code stay put
+	amount: { direction: "ltr", unicodeBidi: "isolate", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", textAlign: "end" },
 	was: { display: "block", fontSize: font.xs, color: color.muted, textDecoration: "line-through" },
 	sums: { display: "grid", gap: space.xs, margin: 0, paddingBlockStart: space.md, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line },
 	row: { display: "flex", justifyContent: "space-between", gap: space.md },
 	key: { margin: 0, color: color.muted },
-	value: { margin: 0, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+	value: { margin: 0, direction: "ltr", unicodeBidi: "isolate", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
 	saving: { color: color.success },
 	code: { marginInlineStart: space.xs, paddingInline: 4, borderRadius: corner.tag, backgroundColor: color.app, fontSize: font.xs, color: color.fg, fontVariantNumeric: "tabular-nums" },
 	total: { paddingBlockStart: space.sm, marginBlockStart: space.xs, borderBlockStartWidth: stroke.hairline, borderBlockStartStyle: "solid", borderBlockStartColor: color.line, fontSize: font.base, fontWeight: 600 },
@@ -69,6 +70,7 @@ export interface OrderLine {
 }
 
 export interface OrderSummaryOptions {
+	/** What was ordered, in the order shown. */
 	readonly lines: ReadonlyArray<OrderLine>
 	/** ISO 4217: "USD", "EUR", "JPY". */
 	readonly currency: string

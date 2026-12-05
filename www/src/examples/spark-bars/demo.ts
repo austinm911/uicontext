@@ -7,7 +7,7 @@ import { color, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 const styles = stylex.create({
 	table: { inlineSize: "min(100%, 34rem)", borderCollapse: "collapse", fontSize: font.sm },
 	th: { paddingBlock: space.sm, paddingInline: space.sm, textAlign: "start", fontSize: font.xs, fontWeight: 500, color: color.muted, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
-	td: { paddingBlock: space.sm, paddingInline: space.sm, borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
+	td: { paddingBlock: space.sm, paddingInline: space.sm, textAlign: "start", borderBlockEndWidth: stroke.hairline, borderBlockEndStyle: "solid", borderBlockEndColor: color.line },
 	num: { textAlign: "end", fontVariantNumeric: "tabular-nums" },
 	failed: { color: color.danger },
 })
