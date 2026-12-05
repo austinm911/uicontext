@@ -7,6 +7,7 @@ import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { Spoken } from "../Spoken.ts"
 
 // K-CHANNEL-SIDEBAR: a chat app's list of conversations, in sections: Starred, the reader's own
 // sections ("Launch"), Channels, Direct messages, Apps. Each row says what it is (# public, a lock for
@@ -458,7 +459,6 @@ export const ChannelSidebar = Html.component({
 								const unread = row.unread === true && row.muted !== true
 								const link = h.a.attrs({
 									href: row.href,
-									"aria-label": spoken(row),
 									"aria-current": current ? "page" : undefined,
 									...sx(styles.row, unread && styles.rowUnread, row.muted === true && !isLoud(row) && styles.rowMuted, current && styles.rowCurrent,
 										model.dragging === row.id && styles.rowDragging),
@@ -477,7 +477,7 @@ export const ChannelSidebar = Html.component({
 											: undefined, { preventDefault: true })
 									: link
 								return h.li.key(row.id).attrs(sx(styles.item, model.dragging !== null && model.dragging !== row.id && dropLine(section.id, index) && styles.dropLine)).children(
-									moving.children(
+									moving.children(...Spoken(h, spoken(row),
 										ConversationIcon(h, row),
 										h.span.attrs({ dir: "auto", ...sx(styles.name) }).children(row.name),
 										// keeps the name and the count apart as words; the flex row drops it
@@ -489,7 +489,7 @@ export const ChannelSidebar = Html.component({
 											row.muted === true && Glyph16(h, glyphs.muted),
 											isLoud(row) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children((row.mentions ?? 0) > 99 ? "99+" : String(row.mentions)),
 										),
-									),
+									)),
 								)
 							}),
 						),
