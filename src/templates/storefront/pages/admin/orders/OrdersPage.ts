@@ -14,7 +14,7 @@ import { admin } from "../../../components/admin.ts"
 import { count, moneyExact } from "../../../domain/Shop.ts"
 import type { Order } from "../../../domain/Store.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
-import { adminOrderHref, type OrdersRoute, StoreRoute } from "../../../routes.ts"
+import { adminOrderHref, type OrdersRoute, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
 
 // `/admin/orders`: every order, newest first, in tabs by where it stands (unfulfilled first in the
@@ -89,7 +89,7 @@ export const OrdersPageNoDeps = Html.component({
 		const loading = !AsyncResult.isSuccess(h.queries.orders)
 		const tabHref = (id: Status) => StoreRoute.print(StoreRoute.Orders({ search: { page: 1, ...(id === undefined ? {} : { status: id }), ...(q === undefined ? {} : { q }) } }))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Orders" }],
 				actions: Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search orders", placeholder: "Number, name or email", autocomplete: "off" })
 					.value(q ?? "").on("input", ({ value }) => OrdersPageMessage.UpdatedSearch({ q: value })),

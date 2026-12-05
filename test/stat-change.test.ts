@@ -24,6 +24,8 @@ describe("Stat change", () => {
 		expect(textOf(html)).toContain("No change vs previous period")
 		expect(html).not.toContain("<svg")
 		expect(textOf(html)).not.toContain("+0")
+		// the visible change says it in words, not "0.0%"
+		expect(textOf(html)).not.toMatch(/\b0(\.0+)?%/u)
 	})
 
 	it("still shows a change that rounds to a digit", async () => {

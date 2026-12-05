@@ -8,7 +8,7 @@ import { accepted, Outcome, refused } from "../../domain/Outcome.ts"
 import { Empty } from "../../kit/States.ts"
 import { sx } from "../../Sx.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, TemplateFrame } from "../shared/Frame.ts"
+import { frame, PageBar, TemplateFrame } from "../shared/Frame.ts"
 import { followLinks } from "../shared/links.ts"
 import { AssistantTag, crmAssistant, crmMe, RecordsTag, TableName, tableOf, tableSlug } from "./domain/Base.ts"
 import { RecordPage } from "./pages/tables/records/RecordPage.ts"
@@ -16,7 +16,7 @@ import { TablePage } from "./pages/tables/TablePage.ts"
 import { GetAssistant } from "./queries/GetAssistant.ts"
 import { ListRecords } from "./queries/ListRecords.ts"
 import { ListViews } from "./queries/ListViews.ts"
-import { recordRoute, TablesRoute, viewRoute } from "./routes.ts"
+import { recordRoute, SIDEBAR, TablesRoute, viewRoute } from "./routes.ts"
 import { Base, BaseLive } from "./services/Base.ts"
 
 // The database's root: it holds the route, draws the app frame (the base's tables and the current
@@ -170,6 +170,7 @@ export const TablesNoDeps = Html.component({
 		const home = TablesRoute.print(TablesRoute.Home())
 		const toggled = { RequestedToggleAssistant: () => TablesMessage.ToggledAssistant() }
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(TemplateFrame(h, {
+			sidebarId: SIDEBAR,
 			app: { name: "Fieldnotes", mark: "F", href: home },
 			agentId: "tables-shell",
 			account: h.props.account ?? { name: crmMe.name, meta: "Customer CRM" },
@@ -213,7 +214,7 @@ export const TablesNoDeps = Html.component({
 				: route._tag !== "NotFound" && table !== undefined
 					// one page per table: a view change keeps the search, and the record view keeps its parent
 					? TablePage(h, { key: table, props: { table, view: route._tag === "View" ? route.params.view : null, assistantOpen: assistant.open, now }, onEmit: toggled })
-					: h.div.attrs(sx(frame.page)).children(Empty(h, {
+					: h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), Empty(h, {
 						heading: "h2", title: "Page not found", hint: "This link doesn’t match a table or record in the base.",
 						actions: [h.a.attrs({ href: home }).children("Go to companies")],
 					})),

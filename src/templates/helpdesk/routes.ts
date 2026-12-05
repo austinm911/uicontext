@@ -30,3 +30,6 @@ export const customerHref = (id: string) => HelpdeskRoute.print(HelpdeskRoute.Cu
 export const orgHref = (id: string) => HelpdeskRoute.print(HelpdeskRoute.Org({ params: { id } }))
 export const articleHref = (id: string) => HelpdeskRoute.print(HelpdeskRoute.Article({ params: { id } }))
 export const settingsHref = (tab: string) => HelpdeskRoute.print(tab === "slas" ? HelpdeskRoute.Settings() : HelpdeskRoute.SettingsTab({ params: { tab } }))
+
+/** the sidebar's id: each page's header row draws its button on a phone */
+export const SIDEBAR = "helpdesk-sidebar"

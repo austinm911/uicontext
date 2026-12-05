@@ -18,7 +18,7 @@ import { count, duration, localDate } from "../../components/format.ts"
 import { ChannelId, channelLabels, type SlaPolicy, type TicketFact } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListFacts } from "../../queries/ListFacts.ts"
-import { HelpdeskRoute } from "../../routes.ts"
+import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/reports`: how support is doing over a period, against the period before. How fast customers
@@ -131,7 +131,7 @@ export const ReportsPageNoDeps = Html.component({
 		const noop = { Highlighted: () => undefined, Selected: () => undefined, Toggled: () => undefined, RequestedRetry: () => undefined }
 		const xAxis = { kind: "time" as const, unit: step === 7 ? "week" as const : "day" as const }
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Reports" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(

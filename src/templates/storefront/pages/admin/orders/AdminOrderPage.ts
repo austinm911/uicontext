@@ -20,7 +20,7 @@ import { ProductArt } from "../../../components/ProductArt.ts"
 import { addressLines, count, countryOf, moneyExact, refundAmount, shippingRefunded, variantLabel } from "../../../domain/Shop.ts"
 import { AccountTag, CatalogTag, type Order, OrdersTag, RefundRequest } from "../../../domain/Store.ts"
 import { GetOrder } from "../../../queries/GetOrder.ts"
-import { ordersHref } from "../../../routes.ts"
+import { ordersHref, SIDEBAR } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 
 // `/admin/orders/:id`: one order, for the person packing and answering. The status path on top says
@@ -217,7 +217,7 @@ export const AdminOrderPageNoDeps = Html.component({
 		const result = h.queries.order
 		const title = AsyncResult.isSuccess(result) ? result.value.number : "Order"
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Orders", href: ordersHref() }, { label: title }],
 				...(AsyncResult.isSuccess(result) && result.value.fulfillment === "unfulfilled" ? { actions: Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).on("click", AdminOrderPageMessage.ClickedCancelOrder()).children("Cancel order") } : {}),
 			}),

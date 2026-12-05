@@ -27,7 +27,7 @@ import { FieldsTag, noun, RecordsTag, shortcuts, TableName, ViewsTag } from "../
 import { ListFields } from "../../queries/ListFields.ts"
 import { ListRecords } from "../../queries/ListRecords.ts"
 import { ListViews } from "../../queries/ListViews.ts"
-import { recordRoute, TablesRoute, tableHref, viewRoute } from "../../routes.ts"
+import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../routes.ts"
 import { Base, BaseLive } from "../../services/Base.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
@@ -345,7 +345,7 @@ export const TablePageNoDeps = Html.component({
 		// the record view keeps one parent element whatever the layout, and whether the assistant is open
 		const framed = view?.layout === "calendar" || view?.layout === "form" ? recordView() : h.div.attrs(sx(styles.stage)).children(recordView())
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
-			PageBar(h, {
+			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: saved?.label ?? "View" }],
 				actions: [
 					h.div.attrs(sx(styles.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": `Search ${noun[table][1]}`,

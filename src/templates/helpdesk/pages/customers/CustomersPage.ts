@@ -15,7 +15,7 @@ import { isActive } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListOrgs } from "../../queries/ListOrgs.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
-import { customerHref, orgHref } from "../../routes.ts"
+import { customerHref, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/customers`: everyone who has written in, with their organization, how many of their tickets are
@@ -55,7 +55,7 @@ export const CustomersPageNoDeps = Html.component({
 			})
 			.sort((a, b) => (b.last ?? "").localeCompare(a.last ?? ""))
 		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { trail: [{ label: "Customers" }, { label: "People" }] }),
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customers" }, { label: "People" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(directory.body)).children(
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
