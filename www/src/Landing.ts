@@ -156,9 +156,9 @@ export const Landing = Html.component({
 		const parts = piecesOf(app.template)
 		return h.div.attr("class", "landing").children(
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
-				h.h1.attr("id", "hero-title").children("Build the whole app, ", h.br, "agents included."),
+				h.h1.attr("id", "hero-title").children("Start from a working app"),
 				h.p.attr("class", "hero-sub").children(
-					"Components and complete apps for Effect UI and StyleX, built from one set of pieces. Every app below is live, and the source is yours.",
+					"Components and app templates for Effect UI and StyleX",
 				),
 				h.div.attr("class", "hero-actions").children(
 					h.div.attr("class", "hero-install").children(
@@ -230,7 +230,7 @@ export const Landing = Html.component({
 				h.div.attr("class", "section-head").children(
 					h.div.children(
 						h.h2.attr("id", "every-app-title").children("Every app"),
-						h.p.attr("class", "section-sub").children("Each one is a template: its pages, sample data and agent tools, installed into your project."),
+						h.p.attr("class", "section-sub").children("Each installs as a template: pages, sample data and agent tools."),
 					),
 				),
 				h.ul.attrs({ class: "app-grid", "aria-label": "Flagship apps" }).children(flagships.map((app) => AppCard(h, app, "h3", cardWake(app)))),

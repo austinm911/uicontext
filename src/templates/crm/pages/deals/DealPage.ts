@@ -24,6 +24,7 @@ import { GetDeal } from "../../queries/GetDeal.ts"
 import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { CrmRoute, companyHref } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
+import { DatePicker } from "../../../../DatePicker.ts"
 
 // `/deals/:id`: one deal. The stage path on top moves it; every field edits in place on the side;
 // the next step is the first thing in the body, then the people on the deal and its tasks; below
@@ -36,6 +37,7 @@ export const DealPageMessage = UiSchema.TaggedEnum({
 	FailedEditDeal: { request: Schema.String, reason: Schema.String },
 	DraftedNextStep: { text: Schema.String },
 	DraftedNextStepDue: { due: Schema.String },
+	PickedNextStepDue: { due: Schema.String },
 	CommittedNextStep: {},
 	ClickedCompleteNextStep: {},
 	SubmittedLog: { touch: NewTouch },
@@ -188,6 +190,18 @@ export const DealPageNoDeps = Html.component({
 			const stored = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.deal.nextStep : null
 			return $.evolve({ nextStep: (n) => ({ text: n?.text ?? stored?.text ?? "", due }) })
 		},
+		// a day picked from the calendar saves at once when the step's words are already saved; new
+		// words save with their day when the field loses focus
+		PickedNextStepDue: ($, { due }) => {
+			const deal = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.deal : undefined
+			const stored = deal?.nextStep ?? null
+			const text = ($.model.nextStep?.text ?? stored?.text ?? "").trim()
+			const dueDate = isIsoDate(due) ? due : null
+			const drafted = { nextStep: (n: DealPageModel["nextStep"]) => ({ text: n?.text ?? stored?.text ?? "", due }) }
+			if (deal === undefined || text === "" || text !== (stored?.text ?? "") || dueDate === (stored?.due ?? null)) return $.evolve(drafted)
+			return $.evolve({ ...drafted, edits: (n: number) => n + 1 })
+				.run(EditDeal.make({ request: `deal:nextStepDue:${$.model.edits + 1}`, id: deal.id, key: "nextStepDue", value: dueDate }).pipe(Command.afterRefetch("3 seconds")))
+		},
 		CommittedNextStep: ($) => {
 			const draft = $.model.nextStep
 			const deal = AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.deal : undefined
@@ -289,8 +303,8 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 					h.div.attrs(sx(styles.nextRow)).on("keydown", ({ key }) => (key === "Enter" ? DealPageMessage.CommittedNextStep() : undefined)).children(
 						h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "Next step", placeholder: "What has to happen next?", autocomplete: "off" })
 							.value(draft.text).on("input", ({ value }) => DealPageMessage.DraftedNextStep({ text: value })).on("blur", DealPageMessage.CommittedNextStep())),
-						h.div.attrs(sx(styles.date)).children(Input(h).attrs({ "aria-label": "Next step due", type: "date", min: addDays(today, -365) })
-							.value(draft.due).on("input", ({ value }) => DealPageMessage.DraftedNextStepDue({ due: value })).on("blur", DealPageMessage.CommittedNextStep())),
+						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "next-due", props: { label: "Next step due", hideLabel: true, value: isIsoDate(draft.due) ? draft.due : null, today, min: addDays(today, -365), locale: "en-US", id: "next-step-due" },
+							onEmit: { Picked: ({ value }) => DealPageMessage.PickedNextStepDue({ due: value ?? "" }) } })),
 						deal.nextStep !== null && Button(h, { size: "md" }).on("click", DealPageMessage.ClickedCompleteNextStep()).children("Done"),
 					),
 					deal.nextStep === null
@@ -304,8 +318,8 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 					h.form.attrs({ novalidate: "", "aria-label": "Add a task", ...sx(styles.addTask) }).on("submit", DealPageMessage.SubmittedTask(), { preventDefault: true }).children(
 						h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "New task", placeholder: "Add a task…", autocomplete: "off" })
 							.value(model.taskTitle).on("input", ({ value }) => DealPageMessage.DraftedTask({ title: value }))),
-						h.div.attrs(sx(styles.date)).children(Input(h).attrs({ "aria-label": "Task due", type: "date" }).value(model.taskDue)
-							.on("input", ({ value }) => DealPageMessage.DraftedTaskDue({ due: value }))),
+						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "task-due", props: { label: "Task due", hideLabel: true, value: isIsoDate(model.taskDue) ? model.taskDue : null, today, locale: "en-US", id: "deal-task-due" },
+							onEmit: { Picked: ({ value }) => DealPageMessage.DraftedTaskDue({ due: value ?? "" }) } })),
 						Button(h, { type: "submit" }).children("Add"),
 					),
 					model.taskError !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.taskError),
