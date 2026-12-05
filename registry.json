@@ -145,35 +145,6 @@
       ]
     },
     {
-      "name": "tailwind-theme",
-      "type": "registry:item",
-      "title": "Tailwind Theme",
-      "description": "The tokens as Tailwind theme variables, so classes like bg-surface follow the active theme.",
-      "dependencies": [
-        "@stylexjs/stylex@0.19.2"
-      ],
-      "registryDependencies": [
-        "checkfu/uicontext/button"
-      ],
-      "files": [
-        {
-          "path": "LICENSE",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/LICENSE"
-        },
-        {
-          "path": "registry/tailwind-theme.css",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/tailwind-theme.css"
-        },
-        {
-          "path": "src/tokens.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
-        }
-      ]
-    },
-    {
       "name": "theme-spec",
       "type": "registry:item",
       "title": "Theme Spec",
@@ -524,6 +495,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -716,6 +692,38 @@
       ]
     },
     {
+      "name": "inline-edit",
+      "type": "registry:item",
+      "title": "Inline Edit",
+      "description": "Text you change where it sits, such as a title: press it, type, Enter saves and Escape puts it back.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/InlineEdit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineEdit.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "checkbox",
       "type": "registry:item",
       "title": "Checkbox",
@@ -737,6 +745,51 @@
           "path": "src/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checkbox.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "checkbox-group",
+      "type": "registry:item",
+      "title": "Checkbox Group",
+      "description": "Several choices under one question, with All, at least and at most, and two columns when there's room.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/form-controls"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Checkbox.ts"
+        },
+        {
+          "path": "src/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CheckboxGroup.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -908,6 +961,38 @@
       ]
     },
     {
+      "name": "separator",
+      "type": "registry:item",
+      "title": "Separator",
+      "description": "A line between groups, across or down, with a word in it such as or, a day or New.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Separator.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "badge",
       "type": "registry:item",
       "title": "Badge",
@@ -993,6 +1078,48 @@
           "path": "src/touch.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "autocomplete",
+      "type": "registry:item",
+      "title": "Autocomplete",
+      "description": "A text field that suggests as you type and keeps what you write, from a list or looked up as the text changes.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Autocomplete.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Autocomplete.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -2549,6 +2676,57 @@
       ]
     },
     {
+      "name": "menubar",
+      "type": "registry:item",
+      "title": "Menubar",
+      "description": "File, Edit and View along the top of an editor: menus the arrow keys move through as one control.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button",
+        "checkfu/uicontext/kbd"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Menubar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menubar.ts"
+        },
+        {
+          "path": "src/Motion.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Motion.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "sheet",
       "type": "registry:item",
       "title": "Sheet",
@@ -2823,6 +3001,16 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
         },
         {
           "path": "src/kit/CommandMenu.ts",
@@ -3250,6 +3438,43 @@
       ]
     },
     {
+      "name": "sortable-list",
+      "type": "registry:item",
+      "title": "Sortable List",
+      "description": "Rows you put in order by dragging a grip or with the arrow keys, read out as they move.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SortableList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SortableList.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "pagination",
       "type": "registry:item",
       "title": "Pagination",
@@ -3442,6 +3667,38 @@
           "path": "src/kit/Breadcrumbs.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Breadcrumbs.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "status-timeline",
+      "type": "registry:item",
+      "title": "Status Timeline",
+      "description": "The steps something goes through, with when each happened: an order, a deploy, an incident.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/StatusTimeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StatusTimeline.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -3939,6 +4196,41 @@
       ]
     },
     {
+      "name": "virtual-card-grid",
+      "type": "registry:item",
+      "title": "Virtual Card Grid",
+      "description": "Thousands of cards in a scrolling grid that draws only the ones in view, with as many columns as fit.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundation"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/VirtualCardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/VirtualCardGrid.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "timeline",
       "type": "registry:item",
       "title": "Timeline",
@@ -4390,6 +4682,38 @@
           "path": "src/kit/Peek.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Peek.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "swipe-list",
+      "type": "registry:item",
+      "title": "Swipe List",
+      "description": "Rows a phone user swipes to act on, such as archive or mark read, with the same actions as buttons.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SwipeList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SwipeList.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -5369,7 +5693,6 @@
       ],
       "registryDependencies": [
         "checkfu/uicontext/button",
-        "checkfu/uicontext/emoji-picker",
         "checkfu/uicontext/file-list",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/kbd",
@@ -5417,9 +5740,19 @@
           "target": "~/src/ui/uicontext/components/domain/Upload.ts"
         },
         {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
           "path": "src/kit/Composer.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Composer.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Mention.ts",
@@ -6124,6 +6457,11 @@
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
         },
         {
           "path": "src/kit/Emoji.ts",
@@ -7623,9 +7961,19 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
         },
         {
           "path": "src/kit/Inbox.ts",
@@ -9843,6 +10191,46 @@
       ]
     },
     {
+      "name": "scatter-chart",
+      "type": "registry:item",
+      "title": "Scatter Chart",
+      "description": "How two measures go together, one dot per thing, in groups, with a third measure as the dot's size.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundation"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Scatter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scatter.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "pie-chart",
       "type": "registry:item",
       "title": "Donut Chart",
@@ -9909,6 +10297,46 @@
           "path": "src/charts/Radial.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Radial.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "gauge",
+      "type": "registry:item",
+      "title": "Gauge",
+      "description": "One reading on a half dial, with bands that say whether it's fine and a mark for the target.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundation"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Gauge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Gauge.ts"
         },
         {
           "path": "src/charts/chart.stylex.ts",
@@ -9994,6 +10422,51 @@
           "path": "src/charts/chart.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "treemap",
+      "type": "registry:item",
+      "title": "Treemap",
+      "description": "How a whole splits into many parts, as tiles sized by value, in groups, that you can press to drill in.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundation"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/charts/Treemap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Treemap.ts"
+        },
+        {
+          "path": "src/charts/chart.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/chart.stylex.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -10396,6 +10869,43 @@
           "path": "src/upload/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/parts.ts"
+        }
+      ]
+    },
+    {
+      "name": "signature-pad",
+      "type": "registry:item",
+      "title": "Signature Pad",
+      "description": "Sign with a finger, a pen or the mouse, or type your name instead, with Undo and Clear.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/SignaturePad.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SignaturePad.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -10849,6 +11359,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -10929,6 +11444,11 @@
           "target": "~/src/ui/uicontext/components/AspectRatio.ts"
         },
         {
+          "path": "src/Autocomplete.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Autocomplete.ts"
+        },
+        {
           "path": "src/Avatar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Avatar.ts"
@@ -10962,6 +11482,11 @@
           "path": "src/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checkbox.ts"
+        },
+        {
+          "path": "src/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CheckboxGroup.ts"
         },
         {
           "path": "src/CodeBlock.ts",
@@ -11044,6 +11569,11 @@
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
         },
         {
+          "path": "src/InlineEdit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/InlineEdit.ts"
+        },
+        {
           "path": "src/InputAddons.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/InputAddons.ts"
@@ -11067,6 +11597,11 @@
           "path": "src/Menu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.ts"
+        },
+        {
+          "path": "src/Menubar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menubar.ts"
         },
         {
           "path": "src/Meter.ts",
@@ -11149,9 +11684,19 @@
           "target": "~/src/ui/uicontext/components/SegmentedControl.ts"
         },
         {
+          "path": "src/Separator.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Separator.ts"
+        },
+        {
           "path": "src/Sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sheet.ts"
+        },
+        {
+          "path": "src/SignaturePad.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SignaturePad.ts"
         },
         {
           "path": "src/Skeleton.ts",
@@ -11164,14 +11709,29 @@
           "target": "~/src/ui/uicontext/components/Slider.ts"
         },
         {
+          "path": "src/SortableList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SortableList.ts"
+        },
+        {
           "path": "src/Spoken.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Spoken.ts"
         },
         {
+          "path": "src/StatusTimeline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/StatusTimeline.ts"
+        },
+        {
           "path": "src/Stepper.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Stepper.ts"
+        },
+        {
+          "path": "src/SwipeList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/SwipeList.ts"
         },
         {
           "path": "src/Switch.ts",
@@ -11237,6 +11797,11 @@
           "path": "src/TreeView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeView.ts"
+        },
+        {
+          "path": "src/VirtualCardGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/VirtualCardGrid.ts"
         },
         {
           "path": "src/agent/Agent.ts",
@@ -11414,6 +11979,11 @@
           "target": "~/src/ui/uicontext/components/charts/Funnel.ts"
         },
         {
+          "path": "src/charts/Gauge.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Gauge.ts"
+        },
+        {
           "path": "src/charts/Heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Heatmap.ts"
@@ -11434,6 +12004,11 @@
           "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
+          "path": "src/charts/Scatter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scatter.ts"
+        },
+        {
           "path": "src/charts/Sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Sparkline.ts"
@@ -11442,6 +12017,11 @@
           "path": "src/charts/Stat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/Stat.ts"
+        },
+        {
+          "path": "src/charts/Treemap.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Treemap.ts"
         },
         {
           "path": "src/charts/chart.stylex.ts",
@@ -11607,6 +12187,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
         },
         {
           "path": "src/domain/Message.ts",
@@ -11804,6 +12389,11 @@
           "target": "~/src/ui/uicontext/components/kit/CollectionFocus.ts"
         },
         {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        },
+        {
           "path": "src/kit/CommandMenu.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/CommandMenu.ts"
@@ -11812,6 +12402,11 @@
           "path": "src/kit/Comments.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Comments.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
         },
         {
           "path": "src/kit/Composer.ts",
@@ -11879,6 +12474,11 @@
           "target": "~/src/ui/uicontext/components/kit/EditorMount.ts"
         },
         {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
+        },
+        {
           "path": "src/kit/Emoji.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Emoji.ts"
@@ -11917,6 +12517,11 @@
           "path": "src/kit/Gate.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/kit/Gate.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
         },
         {
           "path": "src/kit/Inbox.ts",
@@ -12407,6 +13012,310 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "command-menu-core",
+      "type": "registry:item",
+      "title": "Command Menu core",
+      "description": "The command menu's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        }
+      ]
+    },
+    {
+      "name": "command-menu-tui",
+      "type": "registry:item",
+      "title": "Command Menu for the terminal",
+      "description": "The command menu on the terminal host: its core and a terminal view.",
+      "dependencies": [
+        "@effect/ui-opentui@4.2.0",
+        "@opentui/core@0.9.12",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/CommandMenu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/CommandMenu.core.ts"
+        },
+        {
+          "path": "src/tui/CommandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/CommandMenu.ts"
+        },
+        {
+          "path": "src/tui/tone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/tone.ts"
+        }
+      ]
+    },
+    {
+      "name": "inbox-core",
+      "type": "registry:item",
+      "title": "Inbox core",
+      "description": "The inbox's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
+        }
+      ]
+    },
+    {
+      "name": "inbox-tui",
+      "type": "registry:item",
+      "title": "Inbox for the terminal",
+      "description": "The inbox on the terminal host: its core and a terminal view.",
+      "dependencies": [
+        "@effect/ui-opentui@4.2.0",
+        "@opentui/core@0.9.12",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
+        },
+        {
+          "path": "src/tui/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/Inbox.ts"
+        },
+        {
+          "path": "src/tui/tone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/tone.ts"
+        }
+      ]
+    },
+    {
+      "name": "inbox-native",
+      "type": "registry:item",
+      "title": "Inbox for the native",
+      "description": "The inbox on the native host: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Inbox.core.ts"
+        },
+        {
+          "path": "src/native/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Inbox.ts"
+        }
+      ]
+    },
+    {
+      "name": "composer-core",
+      "type": "registry:item",
+      "title": "Composer core",
+      "description": "The composer's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        }
+      ]
+    },
+    {
+      "name": "composer-tui",
+      "type": "registry:item",
+      "title": "Composer for the terminal",
+      "description": "The composer on the terminal host: its core and a terminal view.",
+      "dependencies": [
+        "@effect/ui-opentui@4.2.0",
+        "@opentui/core@0.9.12",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Message.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Message.ts"
+        },
+        {
+          "path": "src/domain/Outcome.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/kit/Composer.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Composer.core.ts"
+        },
+        {
+          "path": "src/kit/Emoji.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Emoji.core.ts"
+        },
+        {
+          "path": "src/kit/Mention.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/Mention.ts"
+        },
+        {
+          "path": "src/kit/RequestNonce.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/kit/RequestNonce.ts"
+        },
+        {
+          "path": "src/tui/Composer.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/Composer.ts"
+        },
+        {
+          "path": "src/tui/Conversation.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/Conversation.ts"
+        },
+        {
+          "path": "src/tui/tone.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tui/tone.ts"
         }
       ]
     },
@@ -16852,6 +17761,11 @@
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
         },
         {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -18431,6 +19345,7 @@
         "checkfu/uicontext/form-wizard",
         "checkfu/uicontext/glyph",
         "checkfu/uicontext/line-chart",
+        "checkfu/uicontext/menu",
         "checkfu/uicontext/pagination",
         "checkfu/uicontext/progress",
         "checkfu/uicontext/radio-group",
@@ -18496,6 +19411,11 @@
           "path": "src/templates/shared/Frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
+        },
+        {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -19083,6 +20003,11 @@
           "path": "src/templates/shared/Frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
+        },
+        {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -19810,6 +20735,11 @@
           "path": "src/safeArea.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
