@@ -25165,6 +25165,11 @@
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
         },
         {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -28820,6 +28825,11 @@
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
         },
         {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
+        },
+        {
           "path": "src/templates/shared/account.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/account.ts"
@@ -29833,6 +29843,11 @@
           "path": "src/templates/shared/Frame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/Frame.ts"
+        },
+        {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
         },
         {
           "path": "src/templates/shared/account.ts",
@@ -31683,6 +31698,11 @@
           "path": "src/safeArea.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/safeArea.stylex.ts"
+        },
+        {
+          "path": "src/templates/shared/RowMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/RowMenu.ts"
         },
         {
           "path": "src/templates/shared/clock.ts",
