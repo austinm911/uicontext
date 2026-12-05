@@ -10,6 +10,7 @@ import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { NewDeal, Stage, stages, team } from "../domain/Crm.ts"
+import { DatePicker } from "../../../DatePicker.ts"
 
 // The quick-add form for a deal: a name, its company (an existing one, or a new one made by name),
 // the amount, the stage and when it should close. Mount it to open it, and stop rendering it when it
@@ -76,6 +77,8 @@ export const NewDealDialog = Html.component({
 		company: Schema.optional(Schema.String),
 		/** the default close date: a month out */
 		closeDate: Schema.String,
+		/** today, for the calendar */
+		today: Schema.String,
 		owner: Schema.String,
 		/** the backend's refusal, said under the form */
 		error: Schema.NullOr(Schema.String),
@@ -142,7 +145,8 @@ export const NewDealDialog = Html.component({
 								InputGroup(h, { start: "$" }, Input(h, { style: inGroup }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off", placeholder: "48,500" })
 									.value(model.amount).on("input", ({ value }) => NewDealMessage.UpdatedAmount({ value })))),
 							FormField(h, { id: "new-deal-close", label: "Expected close", ...error(shown.closeDate) }, (attrs) =>
-								Input(h).attrs({ ...attrs, type: "date" }).value(model.closeDate).on("input", ({ value }) => NewDealMessage.UpdatedCloseDate({ value }))),
+								DatePicker(h, { key: "close", props: { label: "Expected close", hideLabel: true, value: isIsoDate(model.closeDate) ? model.closeDate : null, today: h.props.today, locale: "en-US", id: attrs.id },
+									onEmit: { Picked: ({ value }) => NewDealMessage.UpdatedCloseDate({ value: value ?? "" }) } })),
 						),
 						h.div.attrs(sx(styles.pair)).children(
 							FormField(h, { id: "new-deal-stage", label: "Stage" }, (attrs) =>
