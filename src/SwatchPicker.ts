@@ -14,6 +14,13 @@ import { touchArea } from "./touch.stylex.ts"
 //   SwatchPicker(h, { name: "label-color", label: "Color", value: model.color, onChange: (c) => Msg.Picked({ color: c }),
 //     swatches: [{ value: "#2563eb", name: "Blue" }, { value: "#16a34a", name: "Green" }] })
 
+// custom properties go inline: StyleX styles name only real properties
+const sizes = {
+	sm: { "--swatch-size": "20px", "--swatch-gap": space.sm },
+	md: { "--swatch-size": "28px", "--swatch-gap": space.sm },
+	lg: { "--swatch-size": density.control, "--swatch-gap": space.md },
+} as const
+
 const styles = stylex.create({
 	group: { margin: 0, padding: 0, borderWidth: 0, minInlineSize: 0 },
 	legend: { padding: 0, marginBlockEnd: space.sm, fontSize: font.sm, fontWeight: 500, color: color.fg },
@@ -50,10 +57,6 @@ const styles = stylex.create({
 		backgroundColor: color.panel,
 		backgroundImage: `linear-gradient(to top right, transparent calc(50% - 1px), ${color.danger} calc(50% - 1px), ${color.danger} calc(50% + 1px), transparent calc(50% + 1px))`,
 	},
-	noneChosen: { "--swatch-ring": color.fg },
-	sm: { "--swatch-size": "20px", "--swatch-gap": space.sm },
-	md: { "--swatch-size": "28px", "--swatch-gap": space.sm },
-	lg: { "--swatch-size": density.control, "--swatch-gap": space.md },
 })
 
 export interface Swatch {
@@ -109,8 +112,8 @@ export const SwatchPicker = <M>(h: Html.H<M>, options: SwatchPickerOptions<M>): 
 		const id = `${options.name}-${value === null ? "none" : value.replace(/[^a-z0-9]/gi, "")}`
 		return h.label
 			.key(id)
-			.attrs({ title: name, ...sx(styles.swatch, options.shape === "square" && styles.square, value === null && styles.none, chosen && styles.chosen, value === null && chosen && styles.noneChosen, styles.focus) })
-			.style(value === null ? {} : { "--swatch": value, "--swatch-ring": value, "--swatch-ink": ink === "light" ? "#fff" : "#111" })
+			.attrs({ title: name, ...sx(styles.swatch, options.shape === "square" && styles.square, value === null && styles.none, chosen && styles.chosen, styles.focus) })
+			.style(value === null ? (chosen ? { "--swatch-ring": color.fg } : {}) : { "--swatch": value, "--swatch-ring": value, "--swatch-ink": ink === "light" ? "#fff" : "#111" })
 			.children(
 				h.input
 					.attrs({ type: "radio", name: options.name, value: value ?? "", "aria-label": name, ...sx(styles.input) })
@@ -119,7 +122,7 @@ export const SwatchPicker = <M>(h: Html.H<M>, options: SwatchPickerOptions<M>): 
 				chosen && value !== null ? checkMark(h) : null,
 			)
 	}
-	return h.fieldset.attrs(sx(styles.group, styles[size], options.style)).children(
+	return h.fieldset.attrs(sx(styles.group, options.style)).style(sizes[size]).children(
 		h.legend.attrs(sx(styles.legend, options.hideLabel === true && styles.legendHidden)).children(options.label),
 		h.div.attrs(sx(styles.row)).children(
 			options.none === undefined ? null : one(null, options.none, "dark"),

@@ -49,9 +49,9 @@ const Body = Html.component({
 					],
 				},
 				onEmit: {
-					Picked: ({ value }) => BodyMessage.PickedMenu({ value }),
-					Toggled: ({ value, checked }) => BodyMessage.ToggledMenu({ value, checked }),
-					PickedRadio: () => undefined,
+					RequestedPick: ({ value }) => BodyMessage.PickedMenu({ value }),
+					RequestedToggle: ({ value, checked }) => BodyMessage.ToggledMenu({ value, checked }),
+					RequestedPickRadio: () => undefined,
 				},
 			}),
 			Sheet(h, {

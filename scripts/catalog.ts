@@ -615,4 +615,9 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"split-view": ["resizable-panels", "people size the panes themselves"],
 	"fact-grid": ["stat", "the numbers are a dashboard's headline, with trends"],
 	"bar-list": ["bar-chart", "the values need an axis to read"],
+	"key-hints": ["kbd", "you show one shortcut beside its command"],
+	"swatch-picker": ["color-dot", "people only see the color, not choose it"],
+	"thumbnail-tile": ["file-field", "people are adding the file, not browsing it"],
+	"order-summary": ["fact-grid", "the numbers don't add up to a total"],
+	"spark-bars": ["bar-chart", "the values need axes and labels"],
 }

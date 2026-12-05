@@ -16,8 +16,8 @@ const styles = stylex.create({
 
 const Message = UiSchema.TaggedEnum({
 	ChangedMenus: { state: MenubarState },
-	RequestedPick: { value: Schema.String },
-	RequestedToggle: { value: Schema.String, checked: Schema.Boolean },
+	Picked: { value: Schema.String },
+	Toggled: { value: Schema.String, checked: Schema.Boolean },
 	Zoomed: { value: Schema.String },
 })
 
@@ -49,8 +49,8 @@ export const DocumentEditor = Html.component({
 	init: () => ({ menus: menubarClosed, ruler: true, outline: false, zoom: "100", said: "" }),
 	update: {
 		ChangedMenus: ($, { state }) => $.evolve({ menus: state }),
-		RequestedPick: ($, { value }) => $.evolve({ said: said[value] ?? value }),
-		RequestedToggle: ($, { value, checked }) => (value === "ruler" ? $.evolve({ ruler: checked, said: checked ? "Ruler shown." : "Ruler hidden." }) : $.evolve({ outline: checked, said: checked ? "Outline shown." : "Outline hidden." })),
+		Picked: ($, { value }) => $.evolve({ said: said[value] ?? value }),
+		Toggled: ($, { value, checked }) => (value === "ruler" ? $.evolve({ ruler: checked, said: checked ? "Ruler shown." : "Ruler hidden." }) : $.evolve({ outline: checked, said: checked ? "Outline shown." : "Outline hidden." })),
 		Zoomed: ($, { value }) => $.evolve({ zoom: value, said: `Zoom ${value}%.` }),
 	},
 	view: (h, model) => {

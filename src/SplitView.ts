@@ -66,7 +66,7 @@ export interface SplitViewOptions<M> {
 	/** The rows; each opens its detail. */
 	readonly list: View.Content<M>
 	/** The open row's detail, or what shows before one is open. */
-	readonly detail: View.Content<M>
+	readonly detail: View.Content<M> | null
 	/** A row is open: narrow, the detail shows in place of the list. */
 	readonly open: boolean
 	/** Back to the list, narrow. Close the open row here. */

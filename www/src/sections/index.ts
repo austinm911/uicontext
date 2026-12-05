@@ -58,7 +58,6 @@ const previews = {
 	"sheet": Component.lazy("SheetSection", () => import("./Sheet.ts").then((m) => m.SheetSection)),
 	"switch": Component.lazy("SwitchSection", () => import("./Switch.ts").then((m) => m.SwitchSection)),
 	"toast": Component.lazy("ToastSection", () => import("./Toast.ts").then((m) => m.ToastSection)),
-	"view-toolbar": Component.lazy("ViewToolbarSection", () => import("./ViewToolbar.ts").then((m) => m.ViewToolbarSection)),
 	"field-editor": Component.lazy("FieldEditorSection", () => import("./FieldEditor.ts").then((m) => m.FieldEditorSection)),
 	"form-view": Component.lazy("FormViewSection", () => import("./FormView.ts").then((m) => m.FormViewSection)),
 	"peek": Component.lazy("PeekSection", () => import("./Peek.ts").then((m) => m.PeekSection)),
