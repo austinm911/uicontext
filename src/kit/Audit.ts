@@ -13,7 +13,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { EmptyState } from "./States.ts"
-import { StatusBadge, VisuallyHidden } from "./Status.ts"
+import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
 import { formatCount } from "../domain/Format.ts"
 
 // K-AUDIT: a filterable record of agent and admin actions: when, who (and for whom), what, where,

@@ -2,7 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
-import { Checklist, type Step, Steps } from "../../../../src/kit/Steps.ts"
+import { Checklist, type Step, AgentPlan } from "../../../../src/kit/AgentPlan.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 
@@ -83,7 +83,7 @@ export const AgentRun = Html.component({
 					{ id: "p3", label: "Open a pull request", status: "not-started" },
 				],
 			}),
-			Steps(h, {
+			AgentPlan(h, {
 				key: "steps-demo",
 				label: "Tool calls",
 				steps,

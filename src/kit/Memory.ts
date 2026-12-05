@@ -12,7 +12,10 @@ import { touchArea } from "../touch.stylex.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "../Skeleton.ts"
-import { ConfirmDialog, formatDateTime, Notice, StatusBadge } from "./Status.ts"
+import { ConfirmDialog } from "../Dialog.ts"
+import { formatDateTime } from "../domain/Time.ts"
+import { Notice } from "../domain/Notice.ts"
+import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "../Callout.ts"
 
 // K-MEMORY: what an agent remembers in one scope. Each entry says what it is, where it came from and

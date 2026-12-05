@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { Button } from "../../../../src/Button.ts"
-import { StatusBadge } from "../../../../src/kit/Status.ts"
+import { StatusBadge } from "../../../../src/kit/StatusBadge.ts"
 import { PageHeader } from "../../../../src/PageHeader.ts"
 
 export const EnvironmentHeader = <M>(h: Html.H<M>) =>

@@ -6,7 +6,7 @@ import { Approval } from "../../../src/kit/Approval.ts"
 import { Ask } from "../../../src/kit/Ask.ts"
 import { Composer } from "../../../src/kit/Composer.ts"
 import { ConversationViewport } from "../../../src/kit/ConversationViewport.ts"
-import { Checklist, Steps } from "../../../src/kit/Steps.ts"
+import { Checklist, AgentPlan } from "../../../src/kit/AgentPlan.ts"
 import { Stream } from "../../../src/kit/Stream.ts"
 import { type MessageAction, ConversationMessage, ConversationView } from "../../../src/kit/Conversation.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
@@ -158,7 +158,7 @@ export const ConversationSection = Html.component({
 					}),
 					example === "stream" && stream(),
 					example === "steps" &&
-						Steps(h, {
+						AgentPlan(h, {
 							steps: [
 								{
 									id: "s1",

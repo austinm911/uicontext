@@ -9,7 +9,7 @@ import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 export const example = {
 	title: "An assistant's browser",
 	description: "Switch tabs, close one, or open a new one. The lock shows a secure page, and the host reads stronger than the rest of the address.",
-	order: 1,
+	order: 5,
 	stage: "fill",
 }
 

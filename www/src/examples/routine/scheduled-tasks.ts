@@ -9,7 +9,7 @@ import { space } from "../../../../src/tokens.stylex.ts"
 export const example = {
 	title: "Scheduled tasks",
 	description: "What each does and when, in plain words, with when it last ran and runs next. Pause one with its switch, or delete it.",
-	order: 1,
+	order: 5,
 	stage: "fill",
 }
 

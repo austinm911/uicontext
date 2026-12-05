@@ -1,6 +1,8 @@
 // Numbers, counts, names and file names as people read them. Every component formats through these,
 // so "1,284 members", "1 member" and "CM" come out the same everywhere.
 
+import { Schema } from "effect"
+
 const numberFormats = new Map<string, Intl.NumberFormat>()
 const pluralRules = new Map<string, Intl.PluralRules>()
 const listFormats = new Map<string, Intl.ListFormat>()
@@ -87,3 +89,16 @@ export const middleTruncate = (text: string, max: number): string => {
 	const head = Math.max(1, max - 1 - tail)
 	return `${chars.slice(0, head).join("").trimEnd()}…${chars.slice(chars.length - tail).join("").trimStart()}`
 }
+
+/** An amount with its unit: 3 tasks, 12 credits, or money with an ISO 4217 currency. */
+export const Amount = Schema.Union([
+	Schema.Struct({ value: Schema.Number, unit: Schema.String }),
+	Schema.Struct({ value: Schema.Number, currency: Schema.String }),
+])
+export type Amount = typeof Amount.Type
+
+/** "3 tasks", "1,200 credits", "$0.42". */
+export const formatAmount = (amount: Amount, locale?: string) =>
+	"currency" in amount
+		? formatMoney(amount.value, amount.currency, { maximumFractionDigits: 4 }, locale)
+		: `${formatNumber(amount.value, locale)} ${amount.unit}`

@@ -13,7 +13,9 @@ import { RunStatus } from "../domain/Run.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "../Skeleton.ts"
-import { ConfirmDialog, formatDateTime, StatusBadge } from "./Status.ts"
+import { ConfirmDialog } from "../Dialog.ts"
+import { formatDateTime } from "../domain/Time.ts"
+import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "../Callout.ts"
 
 // K-ROUTINE: one routine (a schedule or a trigger that starts an agent or automation). Its trigger

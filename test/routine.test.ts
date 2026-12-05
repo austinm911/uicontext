@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import * as Agent from "../src/agent/Agent.ts"
 import { makeTools } from "../src/agent/AgentPage.ts"
 import { RoutineCard, RoutineCardEvents, type RoutineCardProps } from "../src/kit/Routine.ts"
-import { formatDateTime } from "../src/kit/Status.ts"
+import { formatDateTime } from "../src/domain/Time.ts"
 
 const base: RoutineCardProps = {
 	id: "r1",

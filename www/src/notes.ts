@@ -398,8 +398,8 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 		"The message is marked busy while it runs, and Stop is a real button.",
 		"The agent's reasoning folds into a `<details>` that opens with Enter or Space.",
 	],
-	steps: [
-		"Steps are an ordered list, and each step is a native disclosure: Enter or Space on its title shows its input and result.",
+	"agent-plan": [
+		"The plan is an ordered list, and each step is a native disclosure: Enter or Space on its title shows its input and result.",
 		"Each step's status is said in words beside its title, never by color alone.",
 		"A checklist is a live list, so screen readers hear the plan change as the agent works through it.",
 	],

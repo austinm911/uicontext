@@ -7,9 +7,9 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
-	title: "Make one",
+	title: "Make a scheduled task",
 	description: "Name it, say what to do, pick how often. The schedule reads back as a sentence while you choose; empty fields say what they need on Schedule.",
-	order: 2,
+	order: 6,
 }
 
 const Message = UiSchema.TaggedEnum({ Submitted: { draft: ScheduleDraft }, Cancelled: {} })

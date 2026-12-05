@@ -145,3 +145,40 @@ export const formatAge = (iso: string, now: string, format: TimeFormat = {}) => 
 	if (days < 28) return `${Math.floor(days / 7)}w`
 	return formatTime(iso, format, { month: "short", day: "numeric" })
 }
+
+/** A date and time for a run or a schedule: "Mon, Nov 30, 9:00 AM". Set `year` where calendar years must differ, `zone` to name the time zone. */
+export const formatDateTime = (iso: string, where: TimeFormat, options?: { readonly zone?: boolean; readonly year?: boolean }) =>
+	formatTime(iso, where, {
+		weekday: "short",
+		month: "short",
+		day: "numeric",
+		...(options?.year === true ? { year: "numeric" } : {}),
+		hour: "numeric",
+		minute: "2-digit",
+		...(options?.zone === true ? { timeZoneName: "short" } : {}),
+	})
+
+const unitFormats = new Map<string, Intl.NumberFormat>()
+const unit = (value: number, name: "second" | "minute" | "hour", locale: string | undefined, digits = 0) => {
+	const key = `${locale ?? ""}|${name}|${digits}`
+	let format = unitFormats.get(key)
+	if (format === undefined) {
+		format = new Intl.NumberFormat(locale, { style: "unit", unit: name, unitDisplay: "short", maximumFractionDigits: digits })
+		unitFormats.set(key, format)
+	}
+	return format.format(value)
+}
+
+/** A length of time: "1.2 sec", "3 min 4 sec", "1 hr 2 min". */
+export const formatDuration = (ms: number, locale?: string) => {
+	const seconds = ms / 1000
+	if (seconds < 60) return unit(seconds, "second", locale, seconds < 10 ? 1 : 0)
+	const minutes = Math.floor(seconds / 60)
+	if (minutes < 60) {
+		const rest = Math.round(seconds - minutes * 60)
+		return rest === 0 ? unit(minutes, "minute", locale) : `${unit(minutes, "minute", locale)} ${unit(rest, "second", locale)}`
+	}
+	const hours = Math.floor(minutes / 60)
+	const rest = minutes - hours * 60
+	return rest === 0 ? unit(hours, "hour", locale) : `${unit(hours, "hour", locale)} ${unit(rest, "minute", locale)}`
+}

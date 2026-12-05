@@ -171,7 +171,7 @@ const stepRings = {
 
 const stepRing = (status: RunStatus) => stepRings[status]
 
-export interface StepsOptions<M, R = never> {
+export interface AgentPlanOptions<M, R = never> {
 	/** what the agent did, in order: each tool call, command or app action */
 	readonly steps: ReadonlyArray<Step>
 	/** the list's accessible name; "Steps" by default */
@@ -196,7 +196,7 @@ const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => 
 	h.pre.attrs({ dir: "ltr", ...sx(styles.code) }).children(value),
 ]
 
-export const Steps = <M, R = never>(h: Html.H<M>, options: StepsOptions<M, R>) =>
+export const AgentPlan = <M, R = never>(h: Html.H<M>, options: AgentPlanOptions<M, R>) =>
 	h.ol
 		.attrs({ "aria-label": options.label ?? "Steps", ...sx(styles.timeline) })
 		.children(

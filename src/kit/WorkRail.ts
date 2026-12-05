@@ -5,7 +5,7 @@ import { type Style, sx } from "../Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { SiteTone } from "./Browser.ts"
 import { FileName, KindTile } from "./FileList.ts"
-import type { ChecklistItem } from "./Steps.ts"
+import type { ChecklistItem } from "./AgentPlan.ts"
 
 // K-WORK-RAIL: the rail beside an agent's task, so its progress lives out of the conversation. Three
 // cards that fold:

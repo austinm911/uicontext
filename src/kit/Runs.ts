@@ -11,8 +11,12 @@ import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts
 import type { Tone } from "../variants.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "../Skeleton.ts"
-import { Amount, ConfirmDialog, formatAmount, formatDateTime, formatDuration, Notice, StatusBadge, VisuallyHidden } from "./Status.ts"
-import { type Step, Steps } from "./Steps.ts"
+import { Amount, formatAmount } from "../domain/Format.ts"
+import { ConfirmDialog } from "../Dialog.ts"
+import { formatDateTime, formatDuration } from "../domain/Time.ts"
+import { Notice } from "../domain/Notice.ts"
+import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
+import { type Step, AgentPlan } from "./AgentPlan.ts"
 import { Actor } from "../domain/Actor.ts"
 import { Outcome, refusalOf } from "../domain/Outcome.ts"
 import { isLive, RunStatus } from "../domain/Run.ts"
@@ -1051,7 +1055,7 @@ export const RunDetail = Html.component({
 						? streaming
 							? SkeletonList(h, { label: "Waiting for the first step", shape: "rows", count: 2 })
 							: EmptyState(h, { title: "No steps", hint: "This run ended before it did anything." })
-						: Steps(h, { steps: steps.map((s) => toStep(s, locale)), label: "Steps" }),
+						: AgentPlan(h, { steps: steps.map((s) => toStep(s, locale)), label: "Steps" }),
 				),
 			failed.length > 0 &&
 				h.ul.attrs({ "aria-label": "Steps to fix", ...sx(styles.problems) }).children(

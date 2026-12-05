@@ -13,7 +13,7 @@ import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { RoutineResult } from "./Routine.ts"
-import { ConfirmDialog } from "./Status.ts"
+import { ConfirmDialog } from "../Dialog.ts"
 
 // K-ROUTINE-EDITOR: one routine, open beside the conversation that made it. An Active switch, Test
 // run and Delete at the top; its name and the instruction the agent follows; when it runs, as rows

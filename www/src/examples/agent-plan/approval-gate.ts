@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Approval, ApprovalState } from "../../../../src/kit/Approval.ts"
-import { type Step, Steps } from "../../../../src/kit/Steps.ts"
+import { type Step, AgentPlan } from "../../../../src/kit/AgentPlan.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 export const example = {
@@ -46,7 +46,7 @@ export const GatedRun = Html.component({
 			deploy,
 		]
 		return h.div.attrs(sx(styles.frame)).children(
-			Steps(h, {
+			AgentPlan(h, {
 				key: "steps-gate",
 				label: "Release run",
 				steps,

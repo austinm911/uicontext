@@ -3,6 +3,7 @@ import { type Html, HtmlKeyboard } from "effect/ui/html"
 import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as DialogRoot } from "effect/ui/kit"
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
+import { Button } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -280,3 +281,49 @@ export const DialogPreview = <M, C extends View.Input<M, any>, F extends View.Ch
 /** The dialog's content, padded to line up with its title and footer. */
 export const DialogBody = <M, C extends View.Children<M>>(h: Html.H<M>, children: C) =>
 	h.div.attrs(sx(styles.body)).children(children)
+
+/**
+ * The person confirms a destructive action in a native modal <dialog>. It names exactly what goes.
+ * Escape and Cancel send `onCancel`; the confirm button sends `onConfirm`.
+ */
+export const ConfirmDialog = <M>(
+	h: Html.H<M>,
+	options: {
+		/** Whether the dialog shows. The caller keeps it. */
+		readonly open: boolean
+		/** The question, naming what goes: "Delete Website?". */
+		readonly title: string
+		/** What happens, and whether it can be undone. */
+		readonly description: string
+		/** The confirm button's text, a verb: "Delete project". */
+		readonly confirmLabel: string
+		/** Sent on Escape and on Cancel. */
+		readonly onCancel: M
+		/** Sent by the confirm button. */
+		readonly onConfirm: M
+		/** keeps the confirm button disabled, as until a name is typed */
+		readonly confirmDisabled?: boolean
+		/** More content between the description and the buttons, such as a field to type the name. */
+		readonly body?: View.Children<M, never>
+		/** names the confirmation among dialogs in the same view, "confirm" by default; its title may change */
+		readonly key?: string
+	},
+) =>
+	Dialog(h, {
+		key: options.key ?? "confirm",
+		open: options.open,
+		title: options.title,
+		description: options.description,
+		onOpenChange: () => options.onCancel,
+		size: "sm",
+		children: [
+			...(options.body ?? []),
+		],
+		footer: [
+			Button(h, {}).on("click", options.onCancel).children("Cancel"),
+			Button(h, { tone: "danger" })
+				.disabled(options.confirmDisabled === true)
+				.on("click", options.onConfirm)
+				.children(options.confirmLabel),
+		],
+	})

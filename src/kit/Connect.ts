@@ -10,7 +10,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Tone } from "../variants.ts"
 import { EmptyState } from "./States.ts"
-import { StatusBadge } from "./Status.ts"
+import { StatusBadge } from "./StatusBadge.ts"
 
 // K-CONNECT: an outside app, account or server an agent can use, and where it stands.
 //
