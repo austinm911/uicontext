@@ -4,7 +4,7 @@ export const template = {
 	slug: "tables",
 	order: 50,
 	title: "Database",
-	description: "Linked tables in a typed grid with every field kind, saved views as a table, board, list, calendar or form, and records on their own pages.",
+	description: "Linked tables in a typed grid. Save views as a board, calendar or form, and open any record as its own page.",
 	dir: "tables",
 	entry: "Tables",
 	screens: [

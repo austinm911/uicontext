@@ -38,7 +38,7 @@ const componentPage = (slug: string): Page | undefined => {
 	const [, [title, description]] = entry
 	return {
 		title: `${title} — Effect UI component`,
-		description: `${description} Editable Effect UI and StyleX source you install with npx shadcn add checkfu/uicontext/${slug}.`,
+		description: `${description} Install the editable source with npx shadcn add checkfu/uicontext/${slug}.`,
 		path: `/docs/components/${slug}`,
 		crumbs: [docs, componentsCrumb, { name: title, path: `/docs/components/${slug}` }],
 		kind: "component",
@@ -64,7 +64,7 @@ const blockPage = (slug: string): Page | undefined => {
 	if (entry === undefined) return undefined
 	return {
 		title: `${entry.title} — Effect UI ${entry.starter ? "app template" : "block"}`,
-		description: `${entry.description} ${entry.starter ? "A complete Effect UI and StyleX app with routes, typed services, sample data and agent tools." : "A working Effect UI and StyleX screen with editable source and sample data."}`,
+		description: `${entry.description} ${entry.starter ? "A complete Effect UI and StyleX app with sample data and agent tools." : "A working Effect UI and StyleX screen with sample data."}`,
 		path: `/blocks/${slug}`,
 		crumbs: [blocksCrumb, { name: entry.title, path: `/blocks/${slug}` }],
 		kind: "block",
@@ -80,7 +80,7 @@ const themePage = (slug: string): Page | undefined => {
 	const { label, summary } = themeValues[name]
 	return {
 		title: `${label} theme`,
-		description: `${summary} The full spec sheet, its signature piece and its tokens as StyleX, CSS variables and JSON.`,
+		description: `${summary} See its spec sheet and copy its tokens as StyleX, CSS or JSON.`,
 		path: `/themes/${name}`,
 		crumbs: [themesCrumb, { name: label, path: `/themes/${name}` }],
 		kind: "doc",
@@ -106,7 +106,7 @@ export const pageAt = (path: string): Page => {
 		case "docs":
 			return {
 				title: "Introduction",
-				description: "How UiContext works: install a component's source with the shadcn CLI, then build issue trackers, doc workspaces, workflow builders and agents from pieces that share one domain language.",
+				description: "How UiContext works. Install a component’s source with the shadcn CLI, then build whole apps from pieces that fit together.",
 				path: "/docs",
 				crumbs: [docs],
 				kind: "doc",
@@ -115,7 +115,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/installation":
 			return {
 				title: "Installation",
-				description: "Start a new Effect UI app in minutes: app setup, the bootstrap and a first component. Or add UiContext to an existing app or a monorepo package.",
+				description: "Start a new Effect UI app in minutes, or add UiContext to an app you have.",
 				path: "/docs/installation",
 				crumbs: [docs, { name: "Installation", path: "/docs/installation" }],
 				kind: "doc",
@@ -124,7 +124,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/updating":
 			return {
 				title: "Updating",
-				description: "Record which UiContext items an app installed in uicontext.lock.json, then update an item to a newer commit and review the diff.",
+				description: "Track which UiContext items an app installed. Update one to a newer commit and review the diff.",
 				path: "/docs/updating",
 				crumbs: [docs, { name: "Updating", path: "/docs/updating" }],
 				kind: "doc",
@@ -133,7 +133,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/tailwind":
 			return {
 				title: "Tailwind",
-				description: "Use Tailwind v4 with UiContext: every token as a theme variable, so bg-surface, rounded-control and shadow-menu follow the active theme, and utilities beat component styles.",
+				description: "Use Tailwind v4 with UiContext. Every token is a theme variable, so utilities like bg-surface follow the active theme.",
 				path: "/docs/tailwind",
 				crumbs: [docs, { name: "Tailwind", path: "/docs/tailwind" }],
 				kind: "doc",
@@ -142,7 +142,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/ai-interfaces":
 			return {
 				title: "Build AI interfaces with Effect UI",
-				description: "Pick UiContext components for conversations, decisions, agent runs and reviewable results: threads, composers, approvals, inboxes and more.",
+				description: "Which UiContext components to use for chat, approvals and agent runs.",
 				path: "/docs/ai-interfaces",
 				crumbs: [docs, { name: "AI interfaces", path: "/docs/ai-interfaces" }],
 				kind: "doc",
@@ -151,7 +151,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/agents":
 			return {
 				title: "Use with coding agents",
-				description: "Add UiContext's MCP server to your coding agent in one line, or connect to it remotely: it searches the components, reads their APIs and examples, and installs them.",
+				description: "Add UiContext’s MCP server to your coding agent in one line. It finds components, reads their docs and installs them.",
 				path: "/docs/agents",
 				crumbs: [docs, { name: "Coding agents", path: "/docs/agents" }],
 				kind: "doc",
@@ -160,7 +160,7 @@ export const pageAt = (path: string): Page => {
 		case "quality":
 			return {
 				title: "Quality",
-				description: "What every UiContext piece must pass before the site deploys: lints, accessibility, touch, layout shift and install checks, with each piece's size and tests measured in CI.",
+				description: "The checks every UiContext piece passes before the site deploys, from accessibility to a clean install.",
 				path: "/quality",
 				crumbs: [docs, { name: "Quality", path: "/quality" }],
 				kind: "doc",
@@ -169,7 +169,7 @@ export const pageAt = (path: string): Page => {
 		case "docs/components":
 			return {
 				title: "Effect UI components",
-				description: `Browse ${componentCount} editable Effect UI and StyleX components: primitives, overlays, record views, documents, conversation, agents and automation.`,
+				description: `Browse ${componentCount} editable Effect UI and StyleX components, from buttons to agent run views.`,
 				path: "/docs/components",
 				crumbs: [docs, componentsCrumb],
 				kind: "doc",
@@ -178,7 +178,7 @@ export const pageAt = (path: string): Page => {
 		case "themes":
 			return {
 				title: "Themes",
-				description: "Eight design languages for UiContext, each a whole personality: surfaces, type, corners, elevation, density, icons and motion, with a spec sheet and tokens to copy.",
+				description: "Eight design languages for UiContext, each with its own type, shape and motion. Read the spec sheets and copy the tokens.",
 				path: "/themes",
 				crumbs: [themesCrumb],
 				kind: "doc",
@@ -187,7 +187,7 @@ export const pageAt = (path: string): Page => {
 		case "themes/editor":
 			return {
 				title: "Theme editor",
-				description: "Make UiContext match your brand: start from a design language, set colors, type, shape, density, elevation and motion over real screens in light and dark, check contrast, then export a StyleX theme.",
+				description: "Make UiContext match your brand. Tune a design language over real screens, check contrast, and export a StyleX theme.",
 				path: "/themes/editor",
 				crumbs: [themesCrumb, { name: "Editor", path: "/themes/editor" }],
 				kind: "doc",
@@ -196,7 +196,7 @@ export const pageAt = (path: string): Page => {
 		case "blocks":
 			return {
 				title: "Effect UI blocks and app templates",
-				description: "Working Effect UI app templates and screens: issue tracker, automation builder, tables, coding agent workspace and personal assistant.",
+				description: "Effect UI app templates and single screens to install and edit, from a task manager to a coding agent workspace.",
 				path: "/blocks",
 				crumbs: [blocksCrumb],
 				kind: "doc",

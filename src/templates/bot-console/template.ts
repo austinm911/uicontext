@@ -4,7 +4,7 @@ export const template = {
 	slug: "bot-console",
 	order: 130,
 	title: "Bots",
-	description: "Bots you make from a sentence and message like coworkers: each with a role, a schedule and tools, reporting back with charts you can follow up on.",
+	description: "Make a bot from a sentence and message it like a coworker. Each has a role and a schedule, and reports back with charts.",
 	dir: "bot-console",
 	entry: "BotsTemplate",
 	screens: [

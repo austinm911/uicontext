@@ -4,7 +4,7 @@ export const template = {
 	slug: "saas-dashboard",
 	order: 5,
 	title: "SaaS dashboard",
-	description: "Run a SaaS business from one frame: revenue and accounts at a glance, every customer a click away in the side panel or a tab of their own, billing, and a status bar that says when it last synced.",
+	description: "Run a SaaS business from one screen. See revenue at a glance, and open any customer in a side panel or a tab.",
 	dir: "saas-dashboard",
 	entry: "DashboardTemplate",
 	screens: [

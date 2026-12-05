@@ -4,7 +4,7 @@ export const template = {
 	slug: "storefront",
 	order: 80,
 	title: "Storefront",
-	description: "A shop and its admin: browse, filter and buy with a bag that answers at once, a checkout that ships anywhere, and the orders, products and discounts behind it.",
+	description: "A shop and the admin behind it. Customers browse and check out, and you manage orders, products and discounts.",
 	dir: "storefront",
 	entry: "StorefrontTemplate",
 	screens: [

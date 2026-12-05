@@ -4,7 +4,7 @@ export const template = {
 	slug: "work",
 	order: 100,
 	title: "Work",
-	description: "Hand an agent an outcome: it plans, works in your files, browser and apps, asks before anything goes out, and hands back a file you open, page through and download.",
+	description: "Hand an agent an outcome and get back a file. It works in your files, browser and apps, and asks before anything goes out.",
 	dir: "work",
 	entry: "WorkTemplate",
 	screens: [
