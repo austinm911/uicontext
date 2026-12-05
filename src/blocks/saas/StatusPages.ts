@@ -1,4 +1,4 @@
-import { UiSchema } from "effect/ui"
+import { UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
@@ -8,36 +8,43 @@ import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../FormControls.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
-import { FormAlert } from "./AuthFrame.ts"
+import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon, type IconName } from "./Icons.ts"
 
 // The pages people meet when the thing they wanted isn't there: not found, a server error,
-// maintenance, offline, and no access. Each says what happened in plain words, whose problem it
-// is, and the one or two things to do next. A server error carries a reference to quote to
-// support. No access asks the owner for access, with an optional note, and says who was asked.
+// maintenance, offline, and no access. All five share one frame: the product's mark at the top, then
+// an icon, what happened in plain words, whose problem it is, and the one or two things to do next.
+// A server error carries a reference to quote to support. No access asks the owner for access, with
+// an optional note, and says who was asked.
 
 const styles = stylex.create({
 	screen: {
 		containerType: "inline-size",
 		boxSizing: "border-box",
 		display: "grid",
-		placeItems: "center",
+		gridTemplateRows: "auto minmax(0, 1fr)",
 		minHeight: "100%",
 		inlineSize: "100%",
 		color: color.fg,
 		fontFamily: font.sans,
 	},
+	top: { display: "flex", paddingInline: { default: space.xl, "@container (min-width: 560px)": space.xxl }, paddingBlockStart: space.xl },
 	column: {
 		display: "grid",
 		justifyItems: "center",
+		alignSelf: "center",
+		justifySelf: "center",
 		gap: space.xl,
+		boxSizing: "border-box",
+		inlineSize: "100%",
 		maxWidth: 480,
 		paddingInline: space.xl,
 		paddingBlock: { default: 48, "@container (min-width: 560px)": 96 },
 		textAlign: "center",
 	},
-	code: { fontSize: { default: 64, "@container (min-width: 560px)": 96 }, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.05em", color: `color-mix(in srgb, ${color.faint} 75%, ${color.app})`, fontVariantNumeric: "tabular-nums" },
+	// the status code, for the people who look for it: small, above the headline
+	code: { margin: 0, fontFamily: font.mono, fontSize: font.sm, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	badge: { display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: `calc(${corner.card} + 4px)`, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, backgroundColor: color.panel, color: color.fg },
 	text: { display: "grid", gap: space.sm },
 	title: { margin: 0, fontSize: { default: font.xl, "@container (min-width: 560px)": 28 }, lineHeight: 1.2, fontWeight: 650, letterSpacing: "-0.025em", textWrap: "balance", overflowWrap: "anywhere" },
@@ -54,6 +61,13 @@ const styles = stylex.create({
 
 const Badge = <M>(h: Html.H<M>, icon: IconName) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(Icon(h, icon, 26))
 
+/** The frame every page here shares: the product's mark at the top, the page's words in the middle. */
+const Frame = <M>(h: Html.H<M>, brand: Brand | undefined, column: View.Children<M, never>) =>
+	h.main.attrs(sx(styles.screen)).children(
+		h.div.attrs(sx(styles.top)).children(brand !== undefined && BrandMark(h, brand)),
+		h.div.attrs(sx(styles.column)).children(column),
+	)
+
 // ---------------------------------------------------------------------------
 // StatusPage: not found, server error, maintenance, offline
 // ---------------------------------------------------------------------------
@@ -63,6 +77,8 @@ export type StatusKind = typeof StatusKind.Type
 
 export const StatusPageProps = Schema.Struct({
 	kind: StatusKind,
+	/** the product's mark and name at the top, linking home */
+	brand: Schema.optional(Brand),
 	homeHref: Schema.String,
 	/** a server error's reference, to quote to support */
 	reference: Schema.optional(Schema.String),
@@ -106,8 +122,9 @@ export const StatusPage = Html.component({
 			switch (props.kind) {
 				case "not-found":
 					return [
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.code) }).children("404"),
+						Badge(h, "compass"),
 						h.div.attrs(sx(styles.text)).children(
+							h.p.attrs(sx(styles.code)).children("404"),
 							h.h1.attrs(sx(styles.title)).children("Page not found"),
 							h.p.attrs(sx(styles.lede)).children("The link may be broken, or the page was moved or deleted. Search for it, or start from home."),
 						),
@@ -120,8 +137,9 @@ export const StatusPage = Html.component({
 					]
 				case "server-error":
 					return [
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.code) }).children("500"),
+						Badge(h, "alert"),
 						h.div.attrs(sx(styles.text)).children(
+							h.p.attrs(sx(styles.code)).children("500"),
 							h.h1.attrs(sx(styles.title)).children("Something went wrong on our side"),
 							h.p.attrs(sx(styles.lede)).children("It’s not you. We’ve been told and are looking into it. Try again in a moment."),
 						),
@@ -158,7 +176,7 @@ export const StatusPage = Html.component({
 					]
 			}
 		})()
-		return h.main.attrs(sx(styles.screen)).children(h.div.attrs(sx(styles.column)).children(body))
+		return Frame(h, props.brand, body)
 	},
 })
 
@@ -167,6 +185,8 @@ export const StatusPage = Html.component({
 // ---------------------------------------------------------------------------
 
 export const NoAccessProps = Schema.Struct({
+	/** the product's mark and name at the top, linking home */
+	brand: Schema.optional(Brand),
 	/** what they tried to open: "Q4 roadmap" */
 	resource: Schema.String,
 	workspace: Schema.String,
@@ -202,29 +222,27 @@ export const NoAccess = Html.component({
 		const answer = outcomeOf(props.outcome, "access")
 		const sent = answer?._tag === "Accepted" || (props.requested != null && answer === null)
 		const strong = (text: string) => h.strong.attrs(sx(styles.strong)).children(text)
-		return h.main.attrs(sx(styles.screen)).children(
-			h.div.attrs(sx(styles.column)).children(
-				Badge(h, "lock"),
-				h.div.attrs(sx(styles.text)).children(
-					h.h1.attrs(sx(styles.title)).children(sent ? "Request sent" : `You don’t have access to ${props.resource}`),
-					h.p.attrs(sx(styles.lede)).children(
-						sent
-							? [strong(props.owner), " will get an email. You’ll hear back when they decide.", props.requested != null && answer === null ? ` ${props.requested}.` : ""]
-							: ["It belongs to ", strong(props.workspace), ". You’re signed in as ", strong(props.signedInAs), "."],
-					),
-				),
-				!sent && h.form.attrs({ novalidate: "", "aria-label": "Request access", ...sx(styles.form) }).on("submit", NoAccessMessage.SubmittedRequest()).children(
-					answer?._tag === "Refused" && FormAlert(h, { tone: "danger", text: answer.reason }),
-					FormField(h, { id: "no-access-note", label: `Message to ${props.owner} (optional)` }, (attrs) =>
-						Textarea(h).attrs({ ...attrs, rows: "3", maxlength: "500", placeholder: "Why you need it" }).value(note).on("input", ({ value }) => NoAccessMessage.UpdatedNote({ note: value })),
-					),
-					Button(h, { tone: "primary", size: "lg", type: "submit" }).attr("aria-disabled", isPending(answer) ? "true" : undefined).children(isPending(answer) ? "Sending…" : "Request access"),
-				),
-				h.div.attrs(sx(styles.actions)).children(
-					h.a.attrs({ href: props.homeHref, ...sx(...buttonStyle({ emphasis: "ghost" })) }).children("Go to home"),
-					h.a.attrs({ href: props.switchAccountHref, ...sx(...buttonStyle({ emphasis: "ghost" })) }).children("Switch account"),
+		return Frame(h, props.brand, [
+			Badge(h, "lock"),
+			h.div.attrs(sx(styles.text)).children(
+				h.h1.attrs(sx(styles.title)).children(sent ? "Request sent" : `You don’t have access to ${props.resource}`),
+				h.p.attrs(sx(styles.lede)).children(
+					sent
+						? [strong(props.owner), " will get an email. You’ll hear back when they decide.", props.requested != null && answer === null ? ` ${props.requested}.` : ""]
+						: ["It belongs to ", strong(props.workspace), ". You’re signed in as ", strong(props.signedInAs), "."],
 				),
 			),
-		)
+			!sent && h.form.attrs({ novalidate: "", "aria-label": "Request access", ...sx(styles.form) }).on("submit", NoAccessMessage.SubmittedRequest()).children(
+				answer?._tag === "Refused" && FormAlert(h, { tone: "danger", text: answer.reason }),
+				FormField(h, { id: "no-access-note", label: `Message to ${props.owner} (optional)` }, (attrs) =>
+					Textarea(h).attrs({ ...attrs, rows: "3", maxlength: "500", placeholder: "Why you need it" }).value(note).on("input", ({ value }) => NoAccessMessage.UpdatedNote({ note: value })),
+				),
+				Button(h, { tone: "primary", size: "lg", type: "submit" }).attr("aria-disabled", isPending(answer) ? "true" : undefined).children(isPending(answer) ? "Sending…" : "Request access"),
+			),
+			h.div.attrs(sx(styles.actions)).children(
+				h.a.attrs({ href: props.homeHref, ...sx(...buttonStyle({ emphasis: "ghost" })) }).children("Go to home"),
+				h.a.attrs({ href: props.switchAccountHref, ...sx(...buttonStyle({ emphasis: "ghost" })) }).children("Switch account"),
+			),
+		])
 	},
 })

@@ -24,7 +24,7 @@ import { WorkflowHeader } from "../../components/WorkflowHeader.ts"
 import { accountChoices, appOf, type Connection, eventOf, kindOf, operators, pickerApps } from "../../domain/Apps.ts"
 import {
 	allPaths, assistant, AssistantTag, builder, ConnectionsTag, copySteps, describeConditions, earlierSteps, editPath, editSequence, editStep,
-	emptyConditions, emptyStep, findPath, findStep, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, problemsOf, publishProblemsOf, RunsTag, Step, testProblemOf,
+	emptyConditions, emptyStep, findPath, findStep, numbering, outputOf, type Path, pathProblem, placeOf, problemOf, publishProblemsOf, RunsTag, Step, testProblemOf,
 	StepTest, titleOf, type Version, type Workflow, WorkflowsTag,
 } from "../../domain/Workflow.ts"
 import { GetAssistant } from "../../queries/GetAssistant.ts"
@@ -710,7 +710,8 @@ export const WorkflowPageNoDeps = Html.component({
 		const workflow: Workflow | undefined = AsyncResult.isSuccess(result) ? result.value : undefined
 		const steps = model.draft ?? workflow?.steps ?? []
 		const numbers = numbering(steps)
-		const fallback = problemsOf(steps, connections)[0]?.step ?? steps[0]?.id ?? null
+		// a workflow opens on its trigger, where it starts; "Open next" walks to what needs setup
+		const fallback = steps[0]?.id ?? null
 		const selected = model.selected ?? fallback
 		const step = selected === null ? undefined : findStep(steps, selected)
 		const path = selected === null ? undefined : findPath(steps, selected)

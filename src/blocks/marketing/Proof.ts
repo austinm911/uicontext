@@ -71,6 +71,8 @@ const styles = stylex.create({
 		borderRadius: `calc(${corner.card} + 4px)`,
 		backgroundColor: color.line,
 	},
+	// a phone shows the first six, three rows of two; wider screens show every logo
+	logoExtra: { display: { default: "none", "@container (min-width: 560px)": "grid" } },
 	logoCell: { display: "grid", placeItems: "center", blockSize: { default: 88, "@container (min-width: 768px)": 112 }, backgroundColor: color.panel, paddingInline: space.lg },
 	// quotes flow in columns, so short and long ones pack without gaps
 	quotes: { columnCount: { default: 1, "@container (min-width: 768px)": 2, "@container (min-width: 1024px)": 3 }, columnGap: space.xl, margin: 0, padding: 0, listStyle: "none" },
@@ -170,7 +172,7 @@ export const LogoCloud = <M>(h: Html.H<M>, options: { readonly id?: string; read
 		children: [
 			SectionHeader(h, { id, title: options.title, align: "center", ...(options.lede === undefined ? {} : { lede: options.lede }) }),
 			h.ul.attrs({ "aria-label": "Customers", ...sx(styles.logoGrid) }).children(
-				options.logos.map((logo, i) => h.li.key(logo.name).attrs(sx(styles.logoCell, styles.logo)).children(LogoMark(h, logo, i))),
+				options.logos.map((logo, i) => h.li.key(logo.name).attrs(sx(styles.logoCell, styles.logo, i >= 6 && styles.logoExtra)).children(LogoMark(h, logo, i))),
 			),
 		],
 	})
@@ -185,8 +187,18 @@ const Person = <M>(h: Html.H<M>, t: Testimonial, big: boolean) =>
 		),
 	)
 
-/** Customers' words in cards that pack into one, two or three columns. */
-export const Testimonials = <M>(h: Html.H<M>, options: { readonly id?: string; readonly eyebrow?: string; readonly title: string; readonly lede?: string; readonly testimonials: ReadonlyArray<Testimonial>; readonly muted?: boolean }) => {
+/** One customer's words, large, with who said them. */
+const BigQuote = <M>(h: Html.H<M>, testimonial: Testimonial) =>
+	h.figure.attrs(sx(styles.big)).children(
+		h.blockquote.attrs(sx(styles.bigText)).children(`“${testimonial.quote}”`),
+		Person(h, testimonial, true),
+	)
+
+/**
+ * Customers' words in cards that pack into one, two or three columns, with one customer's words large
+ * above them when `featured` is set.
+ */
+export const Testimonials = <M>(h: Html.H<M>, options: { readonly id?: string; readonly eyebrow?: string; readonly title: string; readonly lede?: string; readonly featured?: Testimonial; readonly testimonials: ReadonlyArray<Testimonial>; readonly muted?: boolean }) => {
 	const id = options.id ?? "testimonials-title"
 	return Section(h, {
 		labelledBy: id,
@@ -199,6 +211,7 @@ export const Testimonials = <M>(h: Html.H<M>, options: { readonly id?: string; r
 				...(options.eyebrow === undefined ? {} : { eyebrow: options.eyebrow }),
 				...(options.lede === undefined ? {} : { lede: options.lede }),
 			}),
+			options.featured !== undefined && BigQuote(h, options.featured),
 			h.ul.attrs(sx(styles.quotes)).children(
 				options.testimonials.map((t) =>
 					h.li.key(t.name).attrs(sx(styles.quoteItem)).children(
@@ -212,17 +225,6 @@ export const Testimonials = <M>(h: Html.H<M>, options: { readonly id?: string; r
 		],
 	})
 }
-
-/** One customer's words, large, for the middle of a page. */
-export const Quote = <M>(h: Html.H<M>, options: { readonly testimonial: Testimonial; readonly label?: string; readonly muted?: boolean }) =>
-	Section(h, {
-		label: options.label ?? `What ${options.testimonial.name} says`,
-		...(options.muted === undefined ? {} : { muted: options.muted }),
-		children: h.figure.attrs(sx(styles.big)).children(
-			h.blockquote.attrs(sx(styles.bigText)).children(`“${options.testimonial.quote}”`),
-			Person(h, options.testimonial, true),
-		),
-	})
 
 /** Numbers that back the claims, each with what it counts and where it comes from. */
 export const Stats = <M>(h: Html.H<M>, options: { readonly id?: string; readonly eyebrow?: string; readonly title: string; readonly lede?: string; readonly stats: ReadonlyArray<Stat>; readonly muted?: boolean }) => {

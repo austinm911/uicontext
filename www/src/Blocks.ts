@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { blocks } from "../../scripts/blocks.ts"
 import { BlockSlug, blockHref } from "./BlockCatalog.ts"
 import { BlockSource } from "./BlockSource.ts"
-import { BlockBack, BlockDetailHeader, BlockMode, BlockTabs, FullBlockPreview } from "./BlockTabs.ts"
+import { BlockDetailHeader, BlockMode, BlockTabs, PreviewBack, FullBlockPreview } from "./BlockTabs.ts"
 import { componentHref, componentOf } from "./components.ts"
 import { insetFreeClass, prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
 import { Directed, DirectionToggle, PreviewDirection } from "./Themes.ts"
@@ -37,28 +37,18 @@ const previews = {
 	"api-keys": Component.lazy("ApiKeysPreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.ApiKeysPreview)),
 	"danger-zone": Component.lazy("DangerZonePreview", () => import("./block-previews/saas/Settings.ts").then((m) => m.DangerZonePreview)),
 	"notification-center": Component.lazy("NotificationCenterPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NotificationCenterPreview)),
-	"not-found": Component.lazy("NotFoundPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NotFoundPreview)),
-	"server-error": Component.lazy("ServerErrorPreview", () => import("./block-previews/saas/States.ts").then((m) => m.ServerErrorPreview)),
-	"maintenance": Component.lazy("MaintenancePreview", () => import("./block-previews/saas/States.ts").then((m) => m.MaintenancePreview)),
-	"offline": Component.lazy("OfflinePreview", () => import("./block-previews/saas/States.ts").then((m) => m.OfflinePreview)),
-	"no-access": Component.lazy("NoAccessPreview", () => import("./block-previews/saas/States.ts").then((m) => m.NoAccessPreview)),
+	"error-pages": Component.lazy("ErrorPagesPreview", () => import("./block-previews/saas/ErrorPages.ts").then((m) => m.ErrorPagesPreview)),
 	"empty-states": Component.lazy("EmptyStatesPreview", () => import("./block-previews/saas/States.ts").then((m) => m.EmptyStatesPreview)),
-	"nav-bar": Component.lazy("NavBarPreview", () => import("./block-previews/marketing/Nav.ts").then((m) => m.NavBarPreview)),
-	"nav-mega-menu": Component.lazy("NavMegaMenuPreview", () => import("./block-previews/marketing/Nav.ts").then((m) => m.NavMegaMenuPreview)),
-	"nav-mobile": Component.lazy("NavMobilePreview", () => import("./block-previews/marketing/Nav.ts").then((m) => m.NavMobilePreview)),
-	"hero-centered": Component.lazy("HeroCenteredPreview", () => import("./block-previews/marketing/Hero.ts").then((m) => m.HeroCenteredPreview)),
+	header: Component.lazy("HeaderPreview", () => import("./block-previews/marketing/Nav.ts").then((m) => m.HeaderPreview)),
+	hero: Component.lazy("HeroPreview", () => import("./block-previews/marketing/Hero.ts").then((m) => m.HeroPreview)),
 	"hero-split": Component.lazy("HeroSplitPreview", () => import("./block-previews/marketing/Hero.ts").then((m) => m.HeroSplitPreview)),
-	"hero-email": Component.lazy("HeroEmailPreview", () => import("./block-previews/marketing/Hero.ts").then((m) => m.HeroEmailPreview)),
-	"hero-logos": Component.lazy("HeroLogosPreview", () => import("./block-previews/marketing/Hero.ts").then((m) => m.HeroLogosPreview)),
 	"feature-grid": Component.lazy("FeatureGridPreview", () => import("./block-previews/marketing/Features.ts").then((m) => m.FeatureGridPreview)),
 	"feature-rows": Component.lazy("FeatureRowsPreview", () => import("./block-previews/marketing/Features.ts").then((m) => m.FeatureRowsPreview)),
 	"feature-bento": Component.lazy("FeatureBentoPreview", () => import("./block-previews/marketing/Features.ts").then((m) => m.FeatureBentoPreview)),
 	"feature-tabs": Component.lazy("FeatureTabsPreview", () => import("./block-previews/marketing/Features.ts").then((m) => m.FeatureTabsPreview)),
 	"logo-cloud": Component.lazy("LogoCloudPreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.LogoCloudPreview)),
 	"testimonial-grid": Component.lazy("TestimonialGridPreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.TestimonialGridPreview)),
-	"testimonial-quote": Component.lazy("TestimonialQuotePreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.TestimonialQuotePreview)),
 	"stats": Component.lazy("StatsPreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.StatsPreview)),
-	"pricing-section": Component.lazy("PricingSectionPreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.PricingSectionPreview)),
 	"faq": Component.lazy("FaqPreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.FaqPreview)),
 	"cta-banner": Component.lazy("CtaBannerPreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.CtaBannerPreview)),
 	"newsletter": Component.lazy("NewsletterPreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.NewsletterPreview)),
@@ -72,6 +62,11 @@ const previews = {
 	"footer-simple": Component.lazy("FooterSimplePreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.FooterSimplePreview)),
 	"footer-large": Component.lazy("FooterLargePreview", () => import("./block-previews/marketing/Sections.ts").then((m) => m.FooterLargePreview)),
 	"landing-page": Component.lazy("LandingPagePreview", () => import("./block-previews/marketing/Landing.ts").then((m) => m.LandingPagePreview)),
+	"status-page": Component.lazy("StatusPagePreview", () => import("./block-previews/marketing/Pages.ts").then((m) => m.StatusPagePreview)),
+	"customer-story": Component.lazy("CustomerStoryPreview", () => import("./block-previews/marketing/Pages.ts").then((m) => m.CustomerStoryPreview)),
+	careers: Component.lazy("CareersPreview", () => import("./block-previews/marketing/Pages.ts").then((m) => m.CareersPreview)),
+	security: Component.lazy("SecurityPreview", () => import("./block-previews/marketing/Pages.ts").then((m) => m.SecurityPreview)),
+	legal: Component.lazy("LegalPreview", () => import("./block-previews/marketing/Pages.ts").then((m) => m.LegalPreview)),
 } as const satisfies Record<BlockSlug, unknown>
 
 export const preloadBlockDemo = (slug: BlockSlug): Promise<void> => previews[slug].preload()
@@ -147,7 +142,7 @@ export const StandaloneBlock = Html.component({
 		const { slug } = h.props
 		const { title } = blocks[slug]
 		return h.div.attr("class", "blocks-shell block-standalone").children(
-			BlockBack(h, blockHref(slug), `Back to ${title}`),
+			PreviewBack(h, blockHref(slug), title),
 			h.div.attrs({ class: insetFreeClass("block-example block-demo"), "aria-label": `${title} preview`, ...prerenderedPreviewAttrs }).children(BlockDemo(h, slug)),
 		)
 	},
