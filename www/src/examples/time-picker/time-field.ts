@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
 import { TimeField } from "../../../../src/TimePicker.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A time typed part by part, on each locale's clock. The arrow keys step the minutes by 15, and
 // typing 13 to 23 in a 12-hour field reads as PM.
@@ -28,7 +29,7 @@ export const ShiftStart = Html.component({
 				TimeField(h, {
 					key: locale,
 					props: { label: `Night shift (${locale})`, id: `shift-${locale}`, value: start, locale, minuteStep: 15 },
-					onEmit: { Committed: ({ value }) => Message.CommittedStart({ value }), RequestedOpen: () => undefined },
+					onEmit: only({ Committed: ({ value }) => Message.CommittedStart({ value }) }),
 				}),
 			),
 		),

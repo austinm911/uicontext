@@ -58,6 +58,7 @@ import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHre
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -713,7 +714,7 @@ export const PagePageNoDeps = Html.component({
 							{ _tag: "Item", value: "analytics", label: "Page analytics" },
 						],
 					},
-					onEmit: { RequestedPick: ({ value }) => PagePageMessage.PickedPageMenu({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+					onEmit: only({ RequestedPick: ({ value }) => PagePageMessage.PickedPageMenu({ value }) }),
 				}),
 			),
 		)
@@ -798,17 +799,14 @@ export const PagePageNoDeps = Html.component({
 									blockLink: pageLink(page.id),
 									emptyPlaceholder: "Write something, press ‘/’ for blocks, or ‘@’ to mention…",
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedChange: ({ blocks }) => PagePageMessage.EditedBody({ blocks }),
 									RequestedChooseCommand: ({ command, block }) => PagePageMessage.ChoseEditorCommand({ command, block }),
-									RequestedQueryMention: () => undefined,
 									RequestedAction: ({ action, range, text }) => (action === "comment" ? PagePageMessage.AskedToComment({ range, text }) : undefined),
-									RequestedOpenLink: () => undefined,
 									RequestedOpenMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),
 									Blurred: () => PagePageMessage.RequestedSave(),
-									RequestedUpload: () => undefined,
-								},
+								}),
 								slots: {
 									databases: databases.map((block) => {
 										const collection = block.embed!.id
@@ -819,12 +817,11 @@ export const PagePageNoDeps = Html.component({
 										return InlineDatabase(h, {
 											key: block.id,
 											props: { block: block.id, title: found.title, views: schema.views, view: view.id, count: items.length, create: schema.create },
-											onEmit: {
+											onEmit: only({
 												RequestedView: ({ view }) => PagePageMessage.PickedDatabaseView({ collection, view }),
 												RequestedTitle: ({ title }) => PagePageMessage.RenamedDatabase({ collection, title }),
-												RequestedOpen: () => undefined,
 												RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-											},
+											}),
 											slots: {
 												view: view.layout === "board"
 													? Board(h, {
@@ -838,15 +835,10 @@ export const PagePageNoDeps = Html.component({
 															card: schema.card.map((key) => ({ key })),
 															create: schema.create,
 														},
-														onEmit: {
+														onEmit: only({
 															RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
-															RequestedOpen: () => undefined,
 															RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-															RequestedAction: () => undefined,
-															RequestedReorder: () => undefined,
-															RequestedView: () => undefined,
-															Selected: () => undefined,
-														},
+														}),
 													})
 													: h.div
 														.attrs(sx(styles.stage, styles.height(`${Math.max(3, items.length + 1) * 37 + 46}px`)))
@@ -864,18 +856,10 @@ export const PagePageNoDeps = Html.component({
 																	resizable: true,
 																	rowHeight: 37,
 																},
-																onEmit: {
+																onEmit: only({
 																	RequestedEdit: ({ item, key, value }) => PagePageMessage.EditedRecord({ collection, item, key, value }),
-																	RequestedOpen: () => undefined,
 																	RequestedCreate: () => PagePageMessage.AddedRecord({ collection }),
-																	RequestedAction: () => undefined,
-																	RequestedAddColumn: () => undefined,
-																	RequestedCellAction: () => undefined,
-																	RequestedColumnAction: () => undefined,
-																	RequestedView: () => undefined,
-																	RequestedReorder: () => undefined,
-																	Selected: () => undefined,
-																},
+																}),
 															}),
 														),
 											},
@@ -939,14 +923,12 @@ export const PagePageNoDeps = Html.component({
 									can: ["comment", "resolve"],
 									empty: "",
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedPost: ({ request, thread, body }) => PagePageMessage.PostedComment({ request, thread, body }),
 									RequestedEdit: ({ comment, body }) => PagePageMessage.EditedComment({ comment, body }),
 									RequestedDelete: ({ comment }) => PagePageMessage.DeletedComment({ comment }),
 									RequestedResolve: ({ thread, resolved }) => PagePageMessage.ResolvedThread({ thread, resolved }),
-									RequestedStop: () => undefined,
-									RequestedReaction: () => undefined,
-								},
+								}),
 							}),
 							model.draft === null && threads.length === 0 && h.p.attrs(sx(styles.empty)).children("Select text and choose Comment to start a discussion."),
 						],
@@ -971,15 +953,12 @@ export const PagePageNoDeps = Html.component({
 						],
 					},
 				},
-				onEmit: {
-					RequestedAdd: () => undefined,
+				onEmit: only({
 					RequestedRole: ({ id, role }) => PagePageMessage.ChangedShareRole({ id, role }),
 					RequestedRemove: ({ id }) => PagePageMessage.RemovedShareEntry({ id }),
 					RequestedGeneral: ({ value }) => PagePageMessage.ChangedGeneralAccess({ value }),
-					RequestedInviteLink: () => undefined,
-					RequestedInvite: () => undefined,
 					RequestedClose: () => PagePageMessage.ToggledShare({ open: false }),
-				},
+				}),
 			}),
 		)
 	},

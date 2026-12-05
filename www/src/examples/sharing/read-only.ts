@@ -22,15 +22,6 @@ export const SharedWithMe = <M>(h: Html.H<M>) =>
 				readOnlyReason: "Only people with full access can change sharing. Ask Ada Lovelace.",
 				link,
 			},
-			onEmit: {
-				RequestedAdd: () => undefined,
-				RequestedInvite: () => undefined,
-				RequestedRole: () => undefined,
-				RequestedRemove: () => undefined,
-				RequestedGeneral: () => undefined,
-				RequestedInviteLink: () => undefined,
-				RequestedClose: () => undefined,
-			},
 		}),
 	)
 

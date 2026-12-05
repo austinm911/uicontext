@@ -8,6 +8,7 @@ import { Edit, type Item, Value } from "../../../../src/Property.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Five thousand issues. Only the rows near the visible part are drawn, so scrolling, sorting and
 // moving with the keys stay quick. The records are made once; the Model keeps only the edits the
@@ -101,18 +102,10 @@ export const LargeBacklog = Html.component({
 					movable: true,
 					outcomes,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: (edit) => Message.RequestedEditBacklog(edit),
 					RequestedView: ({ view }) => Message.RequestedBacklogView({ view }),
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCellAction: () => undefined,
-					RequestedAddColumn: () => undefined,
-					RequestedColumnAction: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

@@ -14,7 +14,6 @@ export const RevenueArea = <M>(h: Html.H<M>) =>
 			format: { style: "currency", currency: "USD", digits: 0 },
 			height: 260,
 		},
-		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Recurring revenue" }

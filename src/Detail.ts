@@ -40,6 +40,7 @@ import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { pageKeys } from "./PageKeys.ts"
+import { only } from "./Emit.ts"
 
 // Record Detail: one record's page. A title (editable in place), a banner when the record is in a
 // special state (a duplicate, in the trash), the app's body (an editor) and footer (activity,
@@ -995,14 +996,11 @@ export const Detail = Html.component({
 					align: "start",
 					sideOffset: 4,
 				},
-				onEmit: {
-					RequestedOpen: () => undefined,
+				onEmit: only({
 					RequestedClose: () => DetailMessage.RequestedCloseEditor(),
 					RequestedQuery: ({ query }) => DetailMessage.RequestedEditorQuery({ query }),
 					Picked: ({ value, checked }) => DetailMessage.PickedEditorOption({ value, checked }),
-					Highlighted: () => undefined,
-					Settled: () => undefined,
-				},
+				}),
 				view: (menu) => {
 					const fieldView = (property: Property) => {
 						const key = property.key

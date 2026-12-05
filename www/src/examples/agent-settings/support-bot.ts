@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AgentEditor } from "../../../../src/AgentEditor.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "A team's support bot",
@@ -90,16 +91,11 @@ export const SupportBot = Html.component({ name: "SupportBot", model: Model, mes
 					: { state: "published", label: `v${model.version}` },
 				can: ["edit", "publish"],
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedSave: (s) => Message.Saved(s),
 				RequestedModel: ({ model }) => Message.ChoseModel({ model }),
 				RequestedTool: ({ tool, on }) => Message.ToggledTool({ tool, on }),
-				RequestedChoice: () => undefined,
-				RequestedAddKnowledge: () => undefined,
-				RequestedRemoveKnowledge: () => undefined,
 				RequestedPublish: () => Message.Published(),
-				RequestedEdit: () => undefined,
-				RequestedDelete: () => undefined,
-			},
+			}),
 		}),
 })

@@ -7,6 +7,7 @@ import { movePage, PageSection, PageTree, reverseMove, trailOf, TreePage } from 
 import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A workspace's pages beside the page that's open. The breadcrumbs come from the same pages with
 // `trailOf`, so moving or renaming a page in the tree moves its trail too. Drag a row onto another,
@@ -81,17 +82,14 @@ export const WorkspacePages = Html.component({
 			h.nav.attrs({ "aria-label": "Pages", ...sx(styles.side) }).children(
 				PageTree(h, {
 					props: { label: "Pages", pages, favorites, current, undoToast: true },
-					onEmit: {
+					onEmit: only({
 						RequestedOpen: ({ page }) => Message.OpenedPage({ page }),
 						RequestedCreate: ({ parent, section }) => Message.CreatedPage({ parent, section }),
 						RequestedRename: ({ page, title }) => Message.RenamedPage({ page, title }),
 						RequestedMove: (move) => Message.MovedPage(move),
 						RequestedFavorite: ({ page, favorite }) => Message.FavoritedPage({ page, favorite }),
-						RequestedDuplicate: () => undefined,
 						RequestedDelete: ({ page }) => Message.TrashedPage({ page }),
-						RequestedCopyLink: () => undefined,
-						RequestedExpand: () => undefined,
-					},
+					}),
 				}),
 			),
 			h.div.attrs(sx(styles.page)).children(

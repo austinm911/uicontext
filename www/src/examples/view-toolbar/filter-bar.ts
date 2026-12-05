@@ -8,6 +8,7 @@ import { RecordList } from "../../../../src/RecordList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Just the filter: FilterBar edits one Filter, and `filterItems` applies it the way every record
 // view does. Use it where the layout, sort and saved views are fixed.
@@ -35,12 +36,9 @@ export const BugFilter = Html.component({
 		return h.div.attrs(sx(styles.stack)).children(
 			FilterBar(h, {
 				props: { label: "Issues", properties: filterable, filter, saveAs: false, count: { shown: shown.length, total: issues.length } },
-				onEmit: {
+				onEmit: only({
 					RequestedChangeFilter: ({ filter }) => Message.ChangedFilter({ filter }),
-					RequestedSelectView: () => undefined,
-					RequestedSaveView: () => undefined,
-					RequestedDeleteView: () => undefined,
-				},
+				}),
 			}),
 			h.div.attrs(sx(styles.frame)).children(
 				RecordList(h, {
@@ -51,15 +49,6 @@ export const BugFilter = Html.component({
 						columns: [{ key: "priority", at: "start", compact: true }, { key: "status", at: "start", compact: true }, { key: "labels" }, { key: "assignee", compact: true }],
 						selectable: false,
 						empty: { title: "No issues match", hint: "Remove a condition to see more." },
-					},
-					onEmit: {
-						RequestedEdit: () => undefined,
-						RequestedOpen: () => undefined,
-						RequestedView: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedCreate: () => undefined,
-						Selected: () => undefined,
 					},
 				}),
 			),

@@ -7,6 +7,7 @@ import { eventOf, itemsOf, type MenuEntry, type MenuEvents, menuPopupStyle, menu
 import { motionStyles } from "./Motion.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // ContextMenu: the menu a right click opens over rows, files, cards and canvas objects, at the
 // pointer; on a touch screen a long press opens it under the finger, and the Menu key or Shift+F10
@@ -73,16 +74,14 @@ export const ContextMenu = <M, C extends View.Content<M>>(h: Html.H<M>, options:
 	return KitContextMenu(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: state.open, items: itemsOf(options.entries), disabled: options.disabled === true },
-		onEmit: {
+		onEmit: only({
 			RequestedOpen: ({ triggerId }) => options.onState({ open: true, target: triggerId, submenu: null }),
 			RequestedClose: () => options.onState({ ...state, open: false, submenu: null }),
 			Picked: ({ value, checked }) => {
 				const event = eventOf(options.entries, value, checked)
 				return event === undefined ? undefined : options.onSelect(event, state.target)
 			},
-			Highlighted: () => undefined,
-			Settled: () => undefined,
-		},
+		}),
 		view: (contextMenu) => {
 			const area: ContextMenuArea = (builder, id, style) =>
 				// the id goes on first: the kit reads it to name the area in `RequestedOpen`

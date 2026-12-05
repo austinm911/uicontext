@@ -5,6 +5,7 @@ import { Menu } from "../../../Menu.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { type Dimension, dimensionLabel, dimensions, type Segment } from "../domain/Analytics.ts"
+import { only } from "../../../Emit.ts"
 
 // The segment every report is narrowed to: one chip per filter, each a menu of its values, and
 // "Add filter" for the rest. Values within a filter are either-or; filters are and.
@@ -48,11 +49,10 @@ export const SegmentBar = <M>(h: Html.H<M>, options: SegmentBarOptions<M>) => {
 				size: "sm",
 				entries: [...checks(f.dimension), { _tag: "Separator" }, { _tag: "Item", value: `remove:${f.dimension}`, label: "Remove filter" }],
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedToggle: toggled,
 				RequestedPick: ({ value }) => (value.startsWith("remove:") ? options.remove(value.slice(7) as Dimension) : undefined),
-				RequestedPickRadio: () => undefined,
-			},
+			}),
 		})),
 		Menu(h, {
 			key: "add",
@@ -63,7 +63,7 @@ export const SegmentBar = <M>(h: Html.H<M>, options: SegmentBarOptions<M>) => {
 				entries: dimensions.filter((d) => !active.some((f) => f.dimension === d.id)).map((d) => ({ _tag: "Submenu" as const, value: d.id, label: d.label, entries: checks(d.id) })),
 				disabled: active.length === dimensions.length,
 			},
-			onEmit: { RequestedToggle: toggled, RequestedPick: () => undefined, RequestedPickRadio: () => undefined },
+			onEmit: only({ RequestedToggle: toggled }),
 		}),
 		active.length > 0 && Button(h, { size: "sm", emphasis: "ghost" }).on("click", options.clear).children("Clear"),
 	)

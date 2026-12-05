@@ -71,6 +71,7 @@ import {
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
+import { only } from "./Emit.ts"
 
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -1576,14 +1577,11 @@ export const RecordList = Html.component({
 					align: "start",
 					sideOffset: 4,
 				},
-				onEmit: {
-					RequestedOpen: () => undefined,
+				onEmit: only({
 					RequestedClose: () => RecordListMessage.RequestedCloseEditor(),
 					RequestedQuery: ({ query }) => RecordListMessage.RequestedEditorQuery({ query }),
 					Picked: ({ value, checked }) => RecordListMessage.PickedEditorOption({ value, checked }),
-					Highlighted: () => undefined,
-					Settled: () => undefined,
-				},
+				}),
 				view: (menu) => {
 					const cellView = (item: Item, column: RecordListColumn, property: Property, trailing: boolean) => {
 						const key = property.key
@@ -1837,7 +1835,6 @@ export const RecordList = Html.component({
 					return h.div.attrs(sx(styles.body)).children(
 						VirtualList(h, {
 							props: virtualProps,
-							onEmit: { Scrolled: () => undefined },
 							view: (virtualList) =>
 								virtualList
 									.viewport(h.div)

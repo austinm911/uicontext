@@ -9,6 +9,7 @@ import { Stat } from "../charts/Stat.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { only } from "../Emit.ts"
 
 // A business overview: key numbers, recurring revenue by source, customers by plan and support load.
 // One range control above everything scopes every card, so the numbers always agree. The app owns
@@ -171,30 +172,26 @@ export const Dashboard = Html.component({
 					Chart(h, {
 						key: "revenue",
 						props: { type: "area", stacked: "stacked", label: `Recurring revenue by source, ${span.toLowerCase()}`, series: props.revenue, x: { kind: "time", unit: "month" }, format: usd, status, locale, height: 240 },
-						onEmit: {
+						onEmit: only({
 							RequestedSelect: ({ x }) => DashboardMessage.SelectedRevenueMonth({ x }),
 							RequestedRetry: () => DashboardMessage.RetriedChart(),
-							Highlighted: () => undefined,
-							RequestedToggle: () => undefined,
-						},
+						}),
 					}),
 				),
 				Card(h, "dashboard-plans", "Customers by plan", "Active today").children(
 					PieChart(h, {
 						props: { label: "Active customers by plan", data: props.plans, center: "customers", size: 168, status, locale },
-						onEmit: {
+						onEmit: only({
 							RequestedSelect: ({ id }) => DashboardMessage.SelectedPlan({ id }),
 							RequestedRetry: () => DashboardMessage.RetriedChart(),
-							Highlighted: () => undefined,
-							RequestedToggle: () => undefined,
-						},
+						}),
 					}),
 				),
 				Card(h, "dashboard-tickets", "Support tickets", "By status, last 7 days", true).children(
 					Chart(h, {
 						key: "tickets",
 						props: { type: "bar", stacked: "stacked", label: "Support tickets by status, last 7 days", series: props.tickets, status, locale, height: 200 },
-						onEmit: { RequestedRetry: () => DashboardMessage.RetriedChart(), RequestedSelect: () => undefined, Highlighted: () => undefined, RequestedToggle: () => undefined },
+						onEmit: only({ RequestedRetry: () => DashboardMessage.RetriedChart() }),
 					}),
 				),
 			),

@@ -16,6 +16,7 @@ import { ListConnections } from "../../queries/ListConnections.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/connections`: the accounts workflows sign in with, each with where it stands and how many
 // workflows use it, and every app that signs in, to connect another account. An expired account is
@@ -144,26 +145,21 @@ export const ConnectionsPageNoDeps = Html.component({
 							label: "Connected accounts", agentId: "connections:connected", layout: "row", searchable: connections.length > 6,
 							connectors: connections.map((c) => accountCard(c, model.busy)),
 							emptyTitle: "No accounts yet", emptyHint: "Connect an app below to use it in a step.",
-						}, onEmit: {
+						}, onEmit: only({
 							RequestedConnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 							RequestedReconnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 							RequestedDisconnect: ({ id }) => ConnectionsPageMessage.RequestedDisconnect({ account: id }),
-							RequestedSecondary: () => undefined,
-							RequestedApplies: () => undefined,
-						} })
+						}) })
 						: SkeletonList(h, { label: "Loading connections", shape: "rows", count: 4 }),
 				),
 				h.section.attrs({ "aria-labelledby": "apps-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "apps-title", ...sx(styles.h2) }).children("Connect an app"),
 					ConnectorCatalog(h, { key: "apps", props: {
 						label: "Apps", agentId: "connections:apps", layout: "card", searchable: true, searchPlaceholder: "Search apps", connectors: available,
-					}, onEmit: {
+					}, onEmit: only({
 						RequestedConnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: id, account: null }),
 						RequestedReconnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: id, account: null }),
-						RequestedDisconnect: () => undefined,
-						RequestedSecondary: () => undefined,
-						RequestedApplies: () => undefined,
-					} }),
+					}) }),
 				),
 			)),
 		)

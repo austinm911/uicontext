@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: space.lg },
@@ -39,12 +40,9 @@ export const RecentCommands = Html.component({
 		h.div.attrs(sx(styles.stack)).children(
 			CommandMenu(h, {
 				props: { agentId: "command-menu:recent", commands, recent, trigger: "Jump to…", shortcut: false },
-				onEmit: {
+				onEmit: only({
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
-					RequestedSearch: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedClose: () => undefined,
-				},
+				}),
 			}),
 			h.p.attrs(sx(styles.ran)).children("Try “gtr” for Go to roadmap, or “csv”."),
 		),

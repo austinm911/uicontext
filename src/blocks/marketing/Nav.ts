@@ -11,6 +11,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, BrandLink, SiteBrand, sectionStyles } from "./Section.ts"
+import { only } from "../../Emit.ts"
 
 // The site's header: the product's mark, its main links, and Sign in beside the main action. A
 // link can open a panel of links instead (a mega menu): the arrow keys move along the bar, Down or
@@ -259,11 +260,10 @@ export const SiteNav = Html.component({
 				BrandLink(h, props.brand, compact ? styles.compactBrand : styles.brand),
 				NavigationMenu(h, {
 					props: { value: model.open, side: "bottom", align: "start", sideOffset: 4, collisionPadding: 16 },
-					onEmit: {
+					onEmit: only({
 						RequestedOpen: ({ value }) => SiteNavMessage.RequestedPanel({ value }),
 						RequestedClose: () => SiteNavMessage.ClosedPanel(),
-						Settled: () => undefined,
-					},
+					}),
 					view: (menu) => {
 						// the panel the menu shows, which stays through its exit so focus can go home
 						const openGroup = groups.find((group) => group.value === menu.value)

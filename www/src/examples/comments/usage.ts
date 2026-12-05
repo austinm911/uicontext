@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { Actor } from "../../../../src/domain/Actor.ts"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Comments, type CommentThread } from "../../../../src/Comments.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedPostComment: { request: Schema.String, thread: Schema.NullOr(Schema.String), body: Schema.String },
@@ -20,12 +21,11 @@ export const IssueComments = (
 ) =>
 	Comments(h, {
 		props: { label: "Comments", threads: issue.threads, me: issue.me, outcomes: issue.outcomes },
-		onEmit: {
+		onEmit: only({
 			RequestedPost: ({ request, thread, body }) => Message.RequestedPostComment({ request, thread, body }),
 			RequestedEdit: ({ request, comment, body }) => Message.RequestedEditComment({ request, comment, body }),
 			RequestedDelete: ({ request, comment }) => Message.RequestedDeleteComment({ request, comment }),
 			RequestedResolve: ({ thread, resolved }) => Message.RequestedResolveThread({ thread, resolved }),
 			RequestedReaction: ({ comment, emoji, on }) => Message.RequestedReaction({ comment, emoji, on }),
-			RequestedStop: () => undefined,
-		},
+		}),
 	})

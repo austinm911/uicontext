@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { IssueWorkspace } from "../../../src/blocks/IssueWorkspace.ts"
 import { Edit, Item, TITLE } from "../../../src/Property.ts"
 import type { Property } from "../../../src/Property.ts"
+import { only } from "../../../src/Emit.ts"
 
 const fields: ReadonlyArray<Property> = [
 	{ key: "status", label: "Status", kind: "select", options: [
@@ -45,6 +46,6 @@ export const IssueWorkspacePreview = Html.component({
 	) }) },
 	view: (h, { issues }) => IssueWorkspace(h, {
 		props: { workspace: "Fieldwork / Engineering", issues, fields, descriptions },
-		onEmit: { RequestedOpen: () => undefined, RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }), RequestedAction: () => undefined },
+		onEmit: only({ RequestedEdit: ({ request, item, key, value }) => Message.Edited({ request, item, key, value }) }),
 	}),
 })

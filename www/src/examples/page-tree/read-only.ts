@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { PageTree, type TreePage } from "../../../../src/PageTree.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A guest's view of a shared handbook: pages open and expand, but `can: []` hides create, rename,
 // move and delete, so there's nothing to drag and no row menu to change things.
@@ -32,17 +33,9 @@ export const SharedHandbook = Html.component({
 		h.nav.attrs({ "aria-label": "Handbook", ...sx(styles.frame) }).children(
 			PageTree(h, {
 				props: { label: "Handbook pages", pages, current, can: [] },
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: ({ page }) => Message.OpenedPage({ page }),
-					RequestedCreate: () => undefined,
-					RequestedRename: () => undefined,
-					RequestedMove: () => undefined,
-					RequestedFavorite: () => undefined,
-					RequestedDuplicate: () => undefined,
-					RequestedDelete: () => undefined,
-					RequestedCopyLink: () => undefined,
-					RequestedExpand: () => undefined,
-				},
+				}),
 			}),
 		),
 })

@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { EventEditor, EventPopover } from "../../../../src/schedule/EventDetails.ts"
 import { type Occurrence, ScheduleEvent } from "../../../../src/schedule/Events.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ ClosedDetails: {}, ClickedEdit: {}, SavedEvent: { event: ScheduleEvent }, ClosedEditor: {} })
 
@@ -14,5 +15,5 @@ export const Editor = (h: Html.H<typeof Message.Type>, event: ScheduleEvent, now
 	EventEditor(h, {
 		key: event.id,
 		props: { initial: event, isNew: false, open: true, now },
-		onEmit: { RequestedSave: ({ event: saved }) => Message.SavedEvent({ event: saved }), RequestedClose: () => Message.ClosedEditor(), RequestedDelete: () => undefined },
+		onEmit: only({ RequestedSave: ({ event: saved }) => Message.SavedEvent({ event: saved }), RequestedClose: () => Message.ClosedEditor() }),
 	})

@@ -20,14 +20,5 @@ export const ShareDialogStill = <M>(h: Html.H<M>) =>
 				general: { value: "invited", role: "view", options: generalOptions },
 				can: ["manage"],
 			},
-			onEmit: {
-				RequestedAdd: () => undefined,
-				RequestedInvite: () => undefined,
-				RequestedRole: () => undefined,
-				RequestedRemove: () => undefined,
-				RequestedGeneral: () => undefined,
-				RequestedInviteLink: () => undefined,
-				RequestedClose: () => undefined,
-			},
 		}),
 	)

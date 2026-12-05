@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Comments, CommentThread } from "../../../../src/Comments.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { ada, ben, members, mira, now } from "../_shared/team.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A page's side panel: each discussion quotes the sentence it's about. Resolve one to tuck it away;
 // "Show 1 resolved" brings resolved ones back to reopen. One box per discussion; no new thread here,
@@ -59,14 +60,9 @@ export const DiscussionPanel = Html.component({
 					empty: "Select text in the page and choose Comment to start one.",
 					now,
 				},
-				onEmit: {
-					RequestedPost: () => undefined,
-					RequestedEdit: () => undefined,
-					RequestedDelete: () => undefined,
+				onEmit: only({
 					RequestedResolve: (e) => Message.RequestedResolve(e),
-					RequestedReaction: () => undefined,
-					RequestedStop: () => undefined,
-				},
+				}),
 			}),
 		),
 })

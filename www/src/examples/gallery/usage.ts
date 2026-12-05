@@ -3,19 +3,14 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Gallery } from "../../../../src/Gallery.ts"
 import type { Item, Property } from "../../../../src/Property.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedOpenProject: { id: Schema.String } })
 
 export const ProjectGallery = (h: Html.H<typeof Message.Type>, projects: ReadonlyArray<Item>, fields: ReadonlyArray<Property>) =>
 	Gallery(h, {
 		props: { label: "Projects", records: projects, fields, view: { cover: "cover" } },
-		onEmit: {
+		onEmit: only({
 			RequestedOpen: ({ item }) => Message.RequestedOpenProject({ id: item }),
-			RequestedCreate: () => undefined,
-			RequestedEdit: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedView: () => undefined,
-			Selected: () => undefined,
-		},
+		}),
 	})

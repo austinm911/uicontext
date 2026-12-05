@@ -105,7 +105,6 @@ export const History = Html.component({
 			Activity(h, {
 				key: `history:${filter}`,
 				props: { label, entries: matching.map((touch) => entry(touch, names, deals)), now, order: "newest-first", shown: 25, locale: "en-US" },
-				onEmit: { RequestedRestore: () => undefined },
 			}),
 		)
 	},

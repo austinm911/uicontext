@@ -8,6 +8,7 @@ import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { signupsByPlan } from "../_shared/metrics.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ root: { display: "grid", gap: space.lg, inlineSize: "100%" } })
 
@@ -51,12 +52,9 @@ export const ChartStates = Html.component({
 					error: "The analytics service didn't answer in time.",
 					empty: "No signups in this period. Try a longer range.",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedRetry: () => Message.RequestedRetrySignups(),
-					Highlighted: () => undefined,
-					RequestedSelect: () => undefined,
-					RequestedToggle: () => undefined,
-				},
+				}),
 			}),
 		)
 	},

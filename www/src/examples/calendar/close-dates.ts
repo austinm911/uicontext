@@ -7,6 +7,7 @@ import { Calendar } from "../../../../src/Calendar.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyDealEdit, dealFields, deals } from "../_shared/deals.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A sales team's expected close dates. December 4 is busy: the day shows two deals and a button
 // for the rest. One deal is locked while finance reviews it, so it can't be dragged.
@@ -52,16 +53,10 @@ export const CloseDates = Html.component({
 					locale: "en-US",
 					agentId: "calendar-deals",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedMonth: ({ month }) => Message.RequestedMonthDeals({ month }),
 					RequestedEdit: (edit) => Message.RequestedEditDeal(edit),
-					RequestedOpen: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedView: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

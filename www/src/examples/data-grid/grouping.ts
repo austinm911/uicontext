@@ -6,6 +6,7 @@ import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // `view.groupBy` puts the rows under a header per value, each with a count; a header folds its
 // group away. Sorting a column sorts within each group.
@@ -36,18 +37,9 @@ export const GroupedGrid = Html.component({
 					title: { label: "Issue", width: 300 },
 					readOnly: "This example only groups and sorts.",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => Message.ChangedView({ view }),
-					RequestedEdit: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCellAction: () => undefined,
-					RequestedAddColumn: () => undefined,
-					RequestedColumnAction: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

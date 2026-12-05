@@ -29,6 +29,7 @@ import { screenImage } from "../../domain/screen.ts"
 import { WatchSession } from "../../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/bots/:bot` and its panel routes: a conversation with one bot, like messaging a coworker, and
 // beside it the bot's profile: what it does, its routines, tools, connections, computer and recent
@@ -448,14 +449,10 @@ export const BotPageNoDeps = Html.component({
 					...(screen.note === undefined || screen.control !== "offered" ? {} : { controlNote: screen.note }),
 					can: ["take", "return"], timeZone, locale: "en-US", aspect: "16/10", outcome: model.control,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedTakeControl: () => BotPageMessage.ClickedTakeOver(),
 					RequestedReturnControl: () => BotPageMessage.ClickedHandBack(),
-					RequestedStartRecording: () => undefined,
-					RequestedStopRecording: () => undefined,
-					RequestedReconnect: () => undefined,
-					RequestedAction: () => undefined,
-				},
+				}),
 			}),
 		)
 
@@ -536,13 +533,12 @@ export const BotPageNoDeps = Html.component({
 								disabledReason: bot.paused ? `${bot.name} is paused.` : null,
 								mentionables: others.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
 							},
-							onEmit: {
+							onEmit: only({
 								RequestedSend: ({ text, request, mentions }) => BotPageMessage.SentComposer({
 									text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }),
 								}),
-								RequestedAttach: () => undefined,
-								RequestedStop: () => BotPageMessage.RequestedStopComposer(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
-							},
+								RequestedStop: () => BotPageMessage.RequestedStopComposer(),
+							}),
 						}),
 					),
 				),

@@ -10,6 +10,7 @@ import { collectionKeymap, gridKeymap, KeymapLegend } from "../../../../src/Reco
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xl },
@@ -59,18 +60,10 @@ export const IssueGrid = Html.component({
 						create: "New issue",
 						outcomes,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
 						RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
-						RequestedOpen: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedCreate: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedCellAction: () => undefined,
-						RequestedAddColumn: () => undefined,
-						RequestedColumnAction: () => undefined,
-						Selected: () => undefined,
-					},
+					}),
 				}),
 			),
 			KeymapLegend(h, [...gridKeymap, ...collectionKeymap(issueShortcuts)], "Data Grid keyboard shortcuts"),

@@ -9,6 +9,7 @@ import { formatCount, formatNumber } from "./domain/Format.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // Diff: before and after, for text or code. Lines are compared with Myers' algorithm and the words
 // inside a changed line with it again, so a one-word edit reads as one word. Removed text is a real
@@ -1713,12 +1714,10 @@ export const ChangedFiles = Html.component({
 													? { side: p.openComment.side, line: p.openComment.line }
 													: null,
 										},
-										onEmit: {
-											RequestedDecide: () => undefined,
-											RequestedDecideAll: () => undefined,
+										onEmit: only({
 											RequestedComment: ({ side, line }) => ChangedFilesMessage.RequestedCommentFile({ path: file.path, side, line }),
 											RequestedOpenComment: ({ comment }) => ChangedFilesMessage.OpenedCommentFile({ path: file.path, comment }),
-										},
+										}),
 										slots: {
 											thread: p.openComment !== undefined && p.openComment !== null && p.openComment.path === file.path ? h.slots.thread : false,
 										},

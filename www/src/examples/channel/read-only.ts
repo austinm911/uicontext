@@ -47,17 +47,6 @@ export const ReleaseChannel = <M>(h: Html.H<M>) =>
 					{ id: "r3", actor: omar, at: "2026-12-01T10:40:00Z", body: "Support is ready for the new export format." },
 				],
 			},
-			onEmit: {
-				RequestedReaction: () => undefined,
-				RequestedOpenThread: () => undefined,
-				RequestedDismiss: () => undefined,
-				RequestedEdit: () => undefined,
-				RequestedAction: () => undefined,
-				RequestedSave: () => undefined,
-				RequestedDelete: () => undefined,
-				RequestedRetry: () => undefined,
-				RequestedMarkUnread: () => undefined,
-			},
 		}),
 	)
 

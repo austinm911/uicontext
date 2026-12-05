@@ -11,17 +11,6 @@ export const PageTreeWorstCase = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(
 		PageTree(h, {
 			props: { label: "Pages", pages: worstPages, current: "p2" },
-			onEmit: {
-				RequestedOpen: () => undefined,
-				RequestedRename: () => undefined,
-				RequestedCreate: () => undefined,
-				RequestedMove: () => undefined,
-				RequestedFavorite: () => undefined,
-				RequestedDuplicate: () => undefined,
-				RequestedDelete: () => undefined,
-				RequestedCopyLink: () => undefined,
-				RequestedExpand: () => undefined,
-			},
 		}),
 	)
 

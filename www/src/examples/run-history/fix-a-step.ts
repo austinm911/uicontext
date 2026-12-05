@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { RunDetail, type RunStep, type RunSummary } from "../../../../src/Runs.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: space.lg },
@@ -48,12 +49,11 @@ export const FixAStep = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			RunDetail(h, {
 				props: { run, steps, timeZone: "Europe/London", agentId: "run-fix-demo" },
-				onEmit: {
+				onEmit: only({
 					RequestedFix: ({ step }) => Message.Said({ text: `The app reconnects the account for ${step}.` }),
 					RequestedReplayFromStep: ({ step }) => Message.Said({ text: `The app replays from ${step}, reusing the steps before it.` }),
 					RequestedReplay: ({ from }) => Message.Said({ text: `The app replays from ${from === "start" ? "the start" : "the failed step"}.` }),
-					RequestedStop: () => undefined,
-				},
+				}),
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.said) }).children(said),
 		),

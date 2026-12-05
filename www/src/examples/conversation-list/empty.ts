@@ -21,7 +21,6 @@ export const EmptyChatList = Html.component({ name: "EmptyChatList", model: Sche
 		h.div.attrs(sx(styles.frame)).children(
 			ConversationList(h, {
 				props: { conversations: [], now: chatNow, href: "#:id" },
-				onEmit: { RequestedRename: () => undefined, RequestedPin: () => undefined, RequestedMove: () => undefined, RequestedShare: () => undefined, RequestedDelete: () => undefined },
 			}),
 		),
 })

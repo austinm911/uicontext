@@ -25,14 +25,6 @@ export const DirectMessageHeader = <M>(h: Html.H<M>) =>
 			tab: "messages",
 			back: "#dms",
 		},
-		onEmit: {
-			RequestedTab: () => undefined,
-			RequestedNotify: () => undefined,
-			RequestedMute: () => undefined,
-			RequestedCall: () => undefined,
-			RequestedMembers: () => undefined,
-			RequestedCopyLink: () => undefined, RequestedSummary: () => undefined,
-		},
 	}))
 
 export const example = { title: "Direct message" }

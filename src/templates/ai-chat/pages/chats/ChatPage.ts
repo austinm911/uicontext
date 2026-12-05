@@ -39,6 +39,7 @@ import { assistant, me, suggestions } from "../../services/seed.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/`, `/p/:id` and `/c/:id`: one chat. An empty chat greets the person and offers prompts that each
 // run a real answer; in a project, it opens on the project's home, with its chats and knowledge.
@@ -804,13 +805,10 @@ export const ChatPageNoDeps = Html.component({
 				autoFocus: true,
 				hints: false,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedSend: ({ text, files }) => ChatPageMessage.SentComposer({ text, files: files ?? [] }),
-				RequestedAttach: () => undefined,
 				RequestedStop: () => ChatPageMessage.RequestedStopComposer(),
-				RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined,
-				RequestedDraft: () => undefined,
-			},
+			}),
 			slots: {
 				tools: [
 					ResearchToggle(h, { on: model.research, onToggle: ChatPageMessage.ToggledResearch() }),
@@ -829,12 +827,11 @@ export const ChatPageNoDeps = Html.component({
 						}),
 						VoiceInput(h, {
 							props: { transcript: model.heard, disabled: running },
-							onEmit: {
-								Started: () => undefined,
+							onEmit: only({
 								Spoke: ({ audio, seconds }) => ChatPageMessage.SpokeVoice({ audio, seconds }),
 								Finished: ({ audio, seconds }) => ChatPageMessage.FinishedVoice({ audio, seconds }),
 								RequestedCancel: () => ChatPageMessage.CancelledVoice(),
-							},
+							}),
 						}),
 					),
 				],
@@ -928,7 +925,6 @@ export const ChatPageNoDeps = Html.component({
 						: ConversationViewport(h, {
 							key: `viewport:${id}`,
 							props: { label: "Conversation", ...(model.latest === null ? {} : { latest: model.latest }) },
-							onEmit: { ReachedStart: () => undefined },
 							slots: {
 								content: h.div.attrs(sx(styles.column, styles.thread)).children(
 									ConversationView(h, {

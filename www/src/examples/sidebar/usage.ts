@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Nav } from "../../../../src/Nav.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedOpenPage: { id: Schema.String } })
 
@@ -21,12 +22,7 @@ export const Sidebar = (h: Html.H<typeof Message.Type>, current: string) =>
 				},
 			],
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedOpen: ({ id }) => Message.RequestedOpenPage({ id }),
-			RequestedAction: () => undefined,
-			RequestedMove: () => undefined,
-			RequestedAdd: () => undefined,
-			RequestedExpand: () => undefined,
-			RequestedCollapse: () => undefined,
-		},
+		}),
 	})

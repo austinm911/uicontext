@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // TimeZonePicker: every IANA time zone, found by what people know: a city ("berlin", "são paulo"),
 // a region, a zone's name ("pacific"), its abbreviation ("CET") or its offset ("+5:30", "utc-3").
@@ -236,14 +237,12 @@ export const TimeZonePicker = Html.component({
 				...(p.disabled === undefined ? {} : { disabled: p.disabled }),
 				...(p.name === undefined ? {} : { name: p.name }),
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: ({ reason }) => TimeZonePickerMessage.RequestedOpenList({ reason }),
 				RequestedClose: ({ reason }) => TimeZonePickerMessage.RequestedCloseList({ reason }),
 				Picked: ({ value }) => TimeZonePickerMessage.PickedZone({ value: typeof value === "string" ? value : null }),
 				RequestedInputValue: ({ inputValue }) => TimeZonePickerMessage.RequestedQuery({ query: inputValue }),
-				Highlighted: () => undefined,
-				Settled: () => undefined,
-			},
+			}),
 			view: (combobox) =>
 				h.div.attrs(sx(styles.field)).children(
 					combobox.label(h.div.attrs({ id: `${id}-label`, ...sx(styles.label, p.hideLabel && styles.hidden) })).children(p.label),

@@ -6,6 +6,7 @@ import { Effort, EffortPicker, ResearchToggle } from "../../../../src/chat/Compo
 import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Research and effort in the composer",
@@ -34,7 +35,7 @@ export const ComposerControlsDemo = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Composer(h, {
 				props: { label: "Message", placeholder: model.research ? "What should I research?" : "How can I help today?", attachments: true, hints: false },
-				onEmit: { RequestedSend: ({ text }) => Message.Sent({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined },
+				onEmit: only({ RequestedSend: ({ text }) => Message.Sent({ text }) }),
 				slots: {
 					tools: [
 						ResearchToggle(h, { on: model.research, onToggle: Message.ToggledResearch() }),

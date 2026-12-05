@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { RoutineCard, RoutineList, RoutineState } from "../../../../src/Routine.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { previewOf } from "./schedule.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 36rem)" } })
 
@@ -72,16 +73,13 @@ export const TeamRoutines = Html.component({
 							requirePreview: true,
 							...(pending === null ? {} : { preview: { ...previewOf(pending.text, pending.timeZone), request: pending.request } }),
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedPause: ({ id }) => Message.Paused({ id }),
 							RequestedResume: ({ id }) => Message.Resumed({ id }),
-							RequestedTest: () => undefined,
-							RequestedApprove: () => undefined,
-							RequestedDecline: () => undefined,
 							RequestedPreview: ({ id, text, timeZone, request }) => (request === undefined ? undefined : Message.Previewed({ id, text, timeZone, request })),
 							RequestedReschedule: ({ id, text, timeZone }) => Message.Rescheduled({ id, text, timeZone }),
 							RequestedDelete: ({ id }) => Message.Deleted({ id }),
-						},
+						}),
 					})
 				}),
 			}),

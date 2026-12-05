@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Menu } from "../../../../src/Menu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: space.lg },
@@ -37,11 +38,9 @@ export const ViewOptions = Html.component({
 						{ _tag: "Radio", group: "density", label: "Density", value: density, options: Object.entries(densities).map(([value, label]) => ({ value, label })) },
 					],
 				},
-				onEmit: {
-					RequestedPick: () => undefined,
-					RequestedToggle: () => undefined,
+				onEmit: only({
 					RequestedPickRadio: ({ group, value }) => Message.PickedRadio({ group, value }),
-				},
+				}),
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.status) }).children(`Sorted by ${sort}, ${density} rows.`),
 		),

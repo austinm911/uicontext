@@ -10,6 +10,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
 import { ada, now, scout } from "../_shared/team.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A triage pass: the arrows in the header, or j and k, open the previous and next issue of the
 // list this one came from. The activity slot holds the record's history; the app decides what
@@ -58,11 +59,10 @@ export const TriageDetail = Html.component({
 					},
 					outcomes,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
 					RequestedOpen: ({ item }) => Message.RequestedOpenIssue({ item }),
-					RequestedAction: () => undefined,
-				},
+				}),
 				slots: {
 					body: h.p.attrs(sx(styles.body)).children(record.note ?? "No description yet."),
 					activity: Activity(h, {
@@ -83,7 +83,6 @@ export const TriageDetail = Html.component({
 								},
 							],
 						},
-						onEmit: { RequestedRestore: () => undefined },
 					}),
 				},
 			}),

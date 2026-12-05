@@ -8,6 +8,7 @@ import { Board } from "../../../../src/Board.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // The board opens Peek itself: focus a card and press Space. j and k step through the cards in
 // board order, and edits in the sheet are the board's usual RequestedEdit.
@@ -45,15 +46,9 @@ export const PeekBoard = Html.component({
 					selectable: false,
 					outcomes,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
-					RequestedView: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

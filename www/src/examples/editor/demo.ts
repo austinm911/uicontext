@@ -10,6 +10,7 @@ import { Item, Value, type Property } from "../../../../src/Property.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A product spec: a title with an icon, a cover and its properties, then blocks with handles, a
 // database of tasks inside the page, mentions and comments on the text. Hover a block for its
@@ -147,17 +148,12 @@ export const SpecPage = Html.component({
 						activeComment: model.active,
 						blockLink: "https://example.com/spec",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedChange: ({ blocks }) => Message.EditedBody({ blocks }),
 						RequestedChooseCommand: ({ command, block }) => Message.ChoseCommand({ command, block }),
-						RequestedQueryMention: () => undefined,
 						RequestedAction: ({ action, range }) => (action === "comment" ? Message.CommentedOn({ range }) : undefined),
-						RequestedOpenLink: () => undefined,
-						RequestedOpenMention: () => undefined,
 						RequestedOpenComment: ({ comment }) => Message.OpenedComment({ comment }),
-						Blurred: () => undefined,
-						RequestedUpload: () => undefined,
-					},
+					}),
 					slots: {
 						databases: model.blocks
 							.filter((b) => b.type === "database")
@@ -172,12 +168,10 @@ export const SpecPage = Html.component({
 										count: tasks.length,
 										create: "New task",
 									},
-									onEmit: {
+									onEmit: only({
 										RequestedView: ({ view }) => Message.PickedView({ view }),
-										RequestedTitle: () => undefined,
-										RequestedOpen: () => undefined,
 										RequestedCreate: () => Message.AddedTask(),
-									},
+									}),
 									slots: {
 										view: h.div
 											.attrs(sx(styles.grid(`${(tasks.length + 1) * 37 + 46}px`)))
@@ -185,18 +179,10 @@ export const SpecPage = Html.component({
 												Table(h, {
 													key: `${b.id}:${model.view}`,
 													props: { label: "Launch tasks", records: tasks, fields: taskFields, title: { label: "Task", width: 260 }, selectable: false, rowHeight: 37 },
-													onEmit: {
+													onEmit: only({
 														RequestedEdit: ({ item, key, value }) => Message.EditedTask({ item, key, value }),
-														RequestedOpen: () => undefined,
 														RequestedCreate: () => Message.AddedTask(),
-														RequestedAction: () => undefined,
-														RequestedAddColumn: () => undefined,
-														RequestedCellAction: () => undefined,
-														RequestedColumnAction: () => undefined,
-														RequestedView: () => undefined,
-														RequestedReorder: () => undefined,
-														Selected: () => undefined,
-													},
+													}),
 												}),
 											),
 									},

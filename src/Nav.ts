@@ -11,6 +11,7 @@ import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
+import { only } from "./Emit.ts"
 
 // Sidebar: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -961,7 +962,7 @@ export const Nav = Html.component({
 				align: "start",
 				sideOffset: 0,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: ({ triggerId }) => {
 					const id = triggerId === null ? undefined : itemOfTrigger.get(triggerId)
 					return id === undefined ? undefined : NavMessage.RequestedOpenActions({ id })
@@ -969,10 +970,7 @@ export const Nav = Html.component({
 				RequestedClose: () => NavMessage.RequestedCloseActions(),
 				Picked: ({ value }) =>
 					menuItem === undefined ? undefined : NavMessage.PickedAction({ id: menuItem.id, action: value }),
-				Highlighted: () => undefined,
-				RequestedQuery: () => undefined,
-				Settled: () => undefined,
-			},
+			}),
 			view: (menu) => {
 				const itemRow = (
 					row: Row,

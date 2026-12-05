@@ -9,6 +9,7 @@ import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Peek is built into RecordList, Board and Data Grid: Space on a focused row, or the eye on a hovered row,
 // opens the issue in a side sheet with every field. j and k step to the next and previous issue
@@ -59,15 +60,10 @@ export const PeekIssues = Html.component({
 						shortcuts: issueShortcuts,
 						outcomes,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
 						RequestedOpen: ({ item }) => Message.RequestedOpenIssue({ item }),
-						RequestedAction: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedCreate: () => undefined,
-						RequestedView: () => undefined,
-						Selected: () => undefined,
-					},
+					}),
 				}),
 			),
 			h.p

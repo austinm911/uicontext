@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { RoutineCard } from "../../../../src/Routine.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PausedRoutine: { id: Schema.String },
@@ -20,14 +21,9 @@ export const DigestRoutine = (h: Html.H<typeof Message.Type>, state: "active" | 
 			timeZone: "Europe/London",
 			can: ["pause", "resume", "reschedule"],
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedPause: ({ id }) => Message.PausedRoutine({ id }),
 			RequestedResume: ({ id }) => Message.ResumedRoutine({ id }),
 			RequestedReschedule: ({ id, text, timeZone }) => Message.RescheduledRoutine({ id, text, timeZone }),
-			RequestedTest: () => undefined,
-			RequestedApprove: () => undefined,
-			RequestedDecline: () => undefined,
-			RequestedPreview: () => undefined,
-			RequestedDelete: () => undefined,
-		},
+		}),
 	})

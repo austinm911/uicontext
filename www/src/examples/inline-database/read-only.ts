@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A database someone can view but not change: `can: []` keeps the title fixed and hides the add
 // button, while views still switch. The slot can hold any view; here, a short list of releases.
@@ -43,12 +44,9 @@ export const ReleaseLog = Html.component({
 					count: shown.length,
 					can: [],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => Message.PickedView({ view }),
-					RequestedTitle: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedOpen: () => undefined,
-				},
+				}),
 				slots: {
 					view: h.ul.attrs(sx(styles.list)).children(shown.map((r) =>
 						h.li.key(r.id).attrs(sx(styles.row)).children(h.span.children(r.name), h.span.attrs(sx(styles.date)).children(r.date)))),

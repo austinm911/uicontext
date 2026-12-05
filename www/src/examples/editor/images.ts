@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { Block, makeBlock } from "../../../../src/Blocks.ts"
 import { Editor } from "../../../../src/Editor.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Paste a screenshot, drop a picture, or type `/image`. The block shows the picture at once from a
 // local preview; the app stores the file and sends the block back with its address. Type under the
@@ -52,17 +53,10 @@ export const ReleaseNotes = Html.component({
 		h.div.attrs(sx(styles.frame)).children(
 			Editor(h, {
 				props: { id: "release-notes", agentId: "editor:release-notes", label: "Release notes", blocks },
-				onEmit: {
+				onEmit: only({
 					RequestedChange: ({ blocks }) => Message.EditedNotes({ blocks }),
 					RequestedUpload: ({ block, preview }) => Message.RequestedUpload({ block, preview }),
-					RequestedChooseCommand: () => undefined,
-					RequestedQueryMention: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedOpenLink: () => undefined,
-					RequestedOpenMention: () => undefined,
-					RequestedOpenComment: () => undefined,
-					Blurred: () => undefined,
-				},
+				}),
 			}),
 		),
 })

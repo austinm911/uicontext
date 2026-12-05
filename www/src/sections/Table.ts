@@ -12,6 +12,7 @@ import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // The Data Grid over a CRM base: five hundred companies with a field of every kind. A pretend
 // server answers each edit after a moment and refuses one rule (a won company can't be marked
@@ -426,7 +427,7 @@ export const TableSection = Html.component({
 									outcomes: model.outcomes,
 									readOnly: model.readOnly ? "You can view this base, not edit it." : undefined,
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedEdit: (e) => TableSectionMessage.RequestedEditTable(e),
 									RequestedView: ({ view }) => TableSectionMessage.RequestedViewTable({ view }),
 									RequestedCellAction: ({ item, key }) => TableSectionMessage.RequestedCellActionTable({ item, key }),
@@ -435,12 +436,10 @@ export const TableSection = Html.component({
 										TableSectionMessage.RequestedCreateTable(group === undefined ? {} : { group }),
 									RequestedOpen: ({ item }) =>
 										TableSectionMessage.RequestedActionTable({ action: `Open ${item}`, items: [] }),
-									RequestedReorder: () => undefined,
 									RequestedAddColumn: () => TableSectionMessage.RequestedActionTable({ action: "Add a field", items: [] }),
 									RequestedColumnAction: ({ key, action }) =>
 										TableSectionMessage.RequestedActionTable({ action: `${action} ${key}`, items: [] }),
-									Selected: () => undefined,
-								},
+								}),
 							}),
 						),
 					],

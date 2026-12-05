@@ -867,7 +867,6 @@ export const WorkspacePageNoDeps = Html.component({
 									key: `${w.id}:${open.path}`,
 									props: { id: `${w.id}:${open.path}`, path: open.path, value: open.after, language: languageOf(open.path),
 										readOnly: "Ask the agent to change it, or comment on the change.", can: [], agentId: `agent-studio-editor:${w.id}` },
-									onEmit: { RequestedSave: () => undefined },
 								}))
 								: read !== null && h.div.attrs(sx(styles.editor)).children(text === null
 									? SkeletonList(h, { label: `Opening ${read}`, shape: "rows", count: 8 })
@@ -877,7 +876,6 @@ export const WorkspacePageNoDeps = Html.component({
 											key: `${w.id}:${read}`,
 											props: { id: `${w.id}:${read}`, path: read, value: text.value, language: languageOf(read),
 												readOnly: "Ask the agent to change it.", can: [], agentId: `agent-studio-editor:${w.id}` },
-											onEmit: { RequestedSave: () => undefined },
 										})),
 						)
 				}

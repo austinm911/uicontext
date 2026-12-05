@@ -14,7 +14,6 @@ export const RevenueForecast = <M>(h: Html.H<M>) =>
 			curve: "smooth",
 			legend: false,
 		},
-		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Forecast", description: "A dashed series picks up where the actuals end. The curve is smoothed without overshooting any point." }

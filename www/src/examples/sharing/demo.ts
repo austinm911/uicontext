@@ -6,6 +6,7 @@ import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Share, ShareEntry } from "../../../../src/Share.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { candidates, entries, generalOptions, link, roles } from "./people.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Sharing a spec. Type a name or paste a list of addresses; a pretend server takes a moment and
 // refuses addresses outside northwind.example, as a workspace that only invites its own domain would.
@@ -98,15 +99,13 @@ export const ShareSpec = Html.component({
 					outcomes: model.outcomes,
 					link,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedAdd: ({ id, role }) => change({ request: id, kind: "add", id, role }),
 					RequestedInvite: ({ request, emails, role }) => change({ request, kind: "invite", id: request, role, emails }),
 					RequestedRole: ({ id, role }) => change({ request: id, kind: "role", id, role }),
 					RequestedRemove: ({ id }) => change({ request: id, kind: "remove", id }),
 					RequestedGeneral: ({ value, role }) => change({ request: "general", kind: "general", id: value, role: role ?? model.generalRole }),
-					RequestedInviteLink: () => undefined,
-					RequestedClose: () => undefined,
-				},
+				}),
 			}),
 		)
 	},

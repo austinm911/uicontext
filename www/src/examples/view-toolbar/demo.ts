@@ -12,6 +12,7 @@ import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // One View in the model, passed to the toolbar and to the record view under it. Every record view
 // takes the same `records`, `fields` and `view`, so switching the layout is swapping the component.
@@ -111,15 +112,14 @@ export const IssueViews = Html.component({
 					count: { shown: filterItems(records, view.filter, issueFields).length, total: records.length },
 					can: ["shareViews"],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
 					RequestedSelectView: ({ view }) => Message.SelectedSavedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => Message.RequestedSaveIssueView({ view, label, config }),
 					RequestedDeleteView: ({ view }) => Message.RequestedDeleteIssueView({ view }),
 					RequestedRenameView: ({ view, label }) => Message.RequestedRenameIssueView({ view, label }),
 					RequestedShareView: ({ view, shared }) => Message.RequestedShareIssueView({ view, shared }),
-					RequestedEditField: () => undefined,
-				},
+				}),
 			}),
 			h.div.attrs(sx(styles.frame)).children(
 				view.layout === "board"
@@ -128,12 +128,9 @@ export const IssueViews = Html.component({
 						? Table(h, {
 								key: "table",
 								props: { ...props, title: { label: "Issue", width: 300 }, resizable: true },
-								onEmit: {
+								onEmit: only({
 									...shared,
-									RequestedCellAction: () => undefined,
-									RequestedAddColumn: () => undefined,
-									RequestedColumnAction: () => undefined,
-								},
+								}),
 							})
 						: RecordList(h, {
 								key: "list",

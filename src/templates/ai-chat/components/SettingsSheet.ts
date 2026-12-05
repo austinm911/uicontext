@@ -15,6 +15,7 @@ import { color, font, space } from "../../../tokens.stylex.ts"
 import { type ChatSettings, SettingsTag, Theme } from "../domain/Chat.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
+import { only } from "../../../Emit.ts"
 
 // The settings sheet: how the app looks, the model new chats start with, what the assistant is told
 // about the person, and whether it remembers across chats. A switch or a pick saves at once; the
@@ -145,7 +146,7 @@ export const SettingsSheetNoDeps = Html.component({
 							h.h3.attrs(sx(styles.label)).children("Default model"),
 							ModelPicker(h, {
 								props: { models: loaded.models, value: settings.defaultModel, label: "Default model", agentId: "ai-chat-default-model", align: "end" },
-								onEmit: { RequestedChange: ({ model: picked }) => SettingsSheetMessage.PickedDefaultModel({ model: picked }), RequestedDefault: () => undefined },
+								onEmit: only({ RequestedChange: ({ model: picked }) => SettingsSheetMessage.PickedDefaultModel({ model: picked }) }),
 							}),
 						),
 						h.p.attrs(sx(styles.hint)).children("New chats start with it. Each chat keeps the model you pick in it."),

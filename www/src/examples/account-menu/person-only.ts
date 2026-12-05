@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AccountMenu } from "../../../../src/AccountMenu.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedItem: { id: Schema.String }, RequestedSignOut: {} })
 
@@ -23,11 +24,10 @@ export const PersonalAccount = Html.component({
 					{ id: "connections", label: "Connected calendars", href: "#connections" },
 				],
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedItem: ({ id }) => Message.RequestedItem({ id }),
-				RequestedWorkspace: () => undefined,
 				RequestedSignOut: () => Message.RequestedSignOut(),
-			},
+			}),
 		}),
 })
 

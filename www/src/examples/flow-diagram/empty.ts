@@ -12,17 +12,6 @@ export const EmptyWorkflow = Html.component({
 	view: (h) =>
 		FlowDiagram(h, {
 			props: { id: "new", agentId: "canvas:empty", label: "Untitled workflow", steps: [], can: ["add"] },
-			onEmit: {
-				RequestedAdd: () => undefined,
-				RequestedSelect: () => undefined,
-				RequestedSelectPath: () => undefined,
-				RequestedAddPath: () => undefined,
-				RequestedMove: () => undefined,
-				RequestedDuplicate: () => undefined,
-				RequestedDisable: () => undefined,
-				RequestedRemove: () => undefined,
-				RequestedEdit: () => undefined,
-			},
 		}),
 })
 

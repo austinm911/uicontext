@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour } from "./dates/DateMath.ts"
 import { makeSegmentField } from "./dates/SegmentField.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // Times of day. TimeField is typed part by part, like DateField: hour, minute and, on a 12-hour
 // clock, AM or PM, with the arrow keys stepping by `minuteStep`. TimePicker is one box you type in
@@ -307,14 +308,12 @@ export const TimePicker = Html.component({
 				...(p.required === undefined ? {} : { required: p.required }),
 				...(p.name === undefined ? {} : { name: p.name }),
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: ({ reason }) => TimePickerMessage.RequestedOpenList({ reason }),
 				RequestedClose: ({ reason }) => TimePickerMessage.RequestedCloseList({ reason }),
 				Picked: ({ value }) => TimePickerMessage.PickedOption({ value: typeof value === "string" ? value : null }),
 				RequestedInputValue: ({ inputValue, reason }) => TimePickerMessage.RequestedText({ text: inputValue, reason }),
-				Highlighted: () => undefined,
-				Settled: () => undefined,
-			},
+			}),
 			view: (combobox) =>
 				h.div.attrs(sx(styles.field)).children(
 					h.label.attrs({ for: `${id}-input`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(p.label),

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Menu, type MenuEntry } from "../../../../src/Menu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: space.lg },
@@ -53,11 +54,10 @@ export const IssueActions = Html.component({
 		return h.div.attrs(sx(styles.stack)).children(
 			Menu(h, {
 				props: { label: "Issue actions", entries },
-				onEmit: {
+				onEmit: only({
 					RequestedPick: ({ value }) => Message.Picked({ value }),
 					RequestedToggle: ({ value, checked }) => Message.Toggled({ value, checked }),
-					RequestedPickRadio: () => undefined,
-				},
+				}),
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.status) }).children(
 				last === "" ? `${pinned ? "Pinned" : "Not pinned"}, ${subscribed ? "subscribed" : "not subscribed"}.` : `Picked “${last}”.`,

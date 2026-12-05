@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // Accordion: sections under headings, each opened and closed by its heading's button, such as the
 // questions of a help page or the groups of a long settings form. One open at a time by default, or
@@ -180,7 +181,7 @@ export const Disclosure = <M, C extends View.Children<M>>(h: Html.H<M>, options:
 	Collapsible(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: options.open, disabled: options.disabled === true },
-		onEmit: { Toggled: ({ open }) => options.onOpenChange(open), Settled: () => undefined },
+		onEmit: only({ Toggled: ({ open }) => options.onOpenChange(open) }),
 		view: (collapsible) =>
 			collapsible.root(h.div).attrs(sx(styles.root, options.style)).children(
 				collapsible.trigger(h.button).attrs({ type: "button", ...sx(styles.trigger, styles.disclosureTrigger) }).children(

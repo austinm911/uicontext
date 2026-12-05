@@ -26,6 +26,7 @@ import { ListDeals } from "../../queries/ListDeals.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { CrmRoute, dealHref, dealsViewRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/deals` and `/deals/views/:view`: every deal in a grid, on a saved view. The toolbar filters,
 // sorts and groups, and a change can be saved as a new view; the close-date range narrows any view
@@ -229,7 +230,7 @@ export const DealsPageNoDeps = Html.component({
 			view !== undefined && h.div.attrs(sx(styles.toolbar)).children(ViewToolbar(h, {
 				props: { label: "Deals", agentId: "crm-deals-view", fields, view, views, active: saved?.id ?? null, layouts: ["table"],
 					count: { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: "en-US" },
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => DealsPageMessage.SelectedView({ view }),
 					RequestedSaveView: ({ view, label, config }) => DealsPageMessage.RequestedSaveView({ view, label, config }),
@@ -238,9 +239,7 @@ export const DealsPageNoDeps = Html.component({
 						const renamed = views.find((v) => v.id === id)
 						return renamed === undefined ? undefined : DealsPageMessage.RequestedSaveView({ view: id, label, config: renamed.view })
 					},
-					RequestedShareView: () => undefined,
-					RequestedEditField: () => undefined,
-				},
+				}),
 			})),
 			h.div.attrs(sx(styles.filters)).children(
 				DateRangePicker(h, {
@@ -267,18 +266,12 @@ export const DealsPageNoDeps = Html.component({
 							? { title: "No deals match", hint: "Clear the search or the close dates." }
 							: { title: "No deals in this view", hint: "Change the filter, or add a deal." },
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (e) => DealsPageMessage.RequestedEdit(e),
 						RequestedOpen: ({ item }) => DealsPageMessage.RequestedOpen({ item }),
 						RequestedCreate: () => DealsPageMessage.RequestedNewDeal(),
 						RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
-						RequestedAction: () => undefined,
-						RequestedReorder: () => undefined,
-						Selected: () => undefined,
-						RequestedCellAction: () => undefined,
-						RequestedAddColumn: () => undefined,
-						RequestedColumnAction: () => undefined,
-					},
+					}),
 				})),
 			creating !== null && NewDealDialog(h, {
 				key: `new-deal:${creating.key}`,

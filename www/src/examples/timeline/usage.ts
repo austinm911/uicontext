@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type Item, type Property, Value } from "../../../../src/Property.ts"
 import { Timeline } from "../../../../src/Timeline.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditProject: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -17,15 +18,8 @@ export const ProjectTimeline = (
 ) =>
 	Timeline(h, {
 		props: { label: "Projects", records: projects, fields, view: { start: "start", end: "target" }, ...range, controls: true },
-		onEmit: {
+		onEmit: only({
 			RequestedEdit: (edit) => Message.RequestedEditProject(edit),
 			RequestedRange: (next) => Message.RequestedRange(next),
-			RequestedScale: () => undefined,
-			RequestedOpen: () => undefined,
-			RequestedCreate: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedView: () => undefined,
-			Selected: () => undefined,
-		},
+		}),
 	})

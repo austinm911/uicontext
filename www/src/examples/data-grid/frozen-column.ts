@@ -6,6 +6,7 @@ import { View, viewOf } from "../../../../src/domain/Record.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // The row number, the title and the first field stay put while the other columns scroll sideways.
 // "Freeze up to here" in a column's menu moves the line; dragging a header moves the column. On a
@@ -43,19 +44,10 @@ export const FrozenTitleGrid = Html.component({
 					selectable: false,
 					readOnly: "This example only arranges columns.",
 				},
-				onEmit: {
+				onEmit: only({
 					// a new width, a frozen column or a moved column comes back as the next view
 					RequestedView: ({ view }) => Message.ChangedView({ view }),
-					RequestedEdit: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCellAction: () => undefined,
-					RequestedAddColumn: () => undefined,
-					RequestedColumnAction: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

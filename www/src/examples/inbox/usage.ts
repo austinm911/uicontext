@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Inbox, type InboxItem } from "../../../../src/Inbox.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	OpenedInboxRow: { item: Schema.String },
@@ -14,12 +15,10 @@ const Message = UiSchema.TaggedEnum({
 export const MyInbox = (h: Html.H<typeof Message.Type>, items: ReadonlyArray<InboxItem>) =>
 	Inbox(h, {
 		props: { label: "Inbox", items },
-		onEmit: {
+		onEmit: only({
 			RequestedOpen: ({ item }) => Message.OpenedInboxRow({ item }),
 			RequestedDone: ({ item }) => Message.DoneInboxRow({ item }),
 			RequestedRead: (e) => Message.ReadInboxRows(e),
-			RequestedSnooze: () => undefined,
 			RequestedAction: (e) => Message.AnsweredInboxRow(e),
-			RequestedUndo: () => undefined,
-		},
+		}),
 	})

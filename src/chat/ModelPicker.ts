@@ -9,6 +9,7 @@ import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { only } from "../Emit.ts"
 
 // Model Picker: which model answers. A button with the model's name opens a list you type to search,
 // grouped by family, where each model shows what it's good at (vision, reasoning, fast), how much it
@@ -271,14 +272,13 @@ export const ModelPicker = Html.component({
 				align: h.props.align ?? "start",
 				sideOffset: 6,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: () => ModelPickerMessage.RequestedOpenMenu(),
 				RequestedClose: () => ModelPickerMessage.RequestedCloseMenu(),
 				RequestedQuery: ({ query }) => ModelPickerMessage.ChangedQuery({ query }),
 				Picked: ({ value: picked }) => ModelPickerMessage.PickedModel({ value: picked }),
 				Highlighted: ({ value: highlighted }) => ModelPickerMessage.HighlightedModel({ value: highlighted }),
-				Settled: () => undefined,
-			},
+			}),
 			view: (menu) =>
 				h.div.attrs(sx(styles.wrap)).children(
 					menu

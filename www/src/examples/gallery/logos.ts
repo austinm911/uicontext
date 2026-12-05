@@ -18,15 +18,6 @@ export const LogoGallery = <M>(h: Html.H<M>) =>
 			cardFields: 2,
 			locale: "en-US",
 		},
-		onEmit: {
-			RequestedOpen: () => undefined,
-			RequestedCreate: () => undefined,
-			RequestedEdit: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedView: () => undefined,
-			Selected: () => undefined,
-		},
 	})
 
 export const example = {

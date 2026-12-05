@@ -34,6 +34,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
@@ -378,17 +379,10 @@ export const IssuePageNoDeps = Html.component({
 										emptyPlaceholder: "Add a description…",
 										placeholder: "Type / for blocks",
 									},
-									onEmit: {
+									onEmit: only({
 										RequestedChange: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
 										Blurred: () => IssuePageMessage.BlurredDescription(),
-										RequestedChooseCommand: () => undefined,
-										RequestedQueryMention: () => undefined,
-										RequestedAction: () => undefined,
-										RequestedOpenLink: () => undefined,
-										RequestedOpenMention: () => undefined,
-										RequestedOpenComment: () => undefined,
-										RequestedUpload: () => undefined,
-									},
+									}),
 								}),
 								model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
 							),
@@ -429,7 +423,7 @@ export const IssuePageNoDeps = Html.component({
 									),
 									Activity(h, { key: `activity:${issue.id}`, props: {
 										label: `History of ${issue.id}`, entries: activity, now: h.props.now, presentation: "compact", locale: "en-US",
-									}, onEmit: { RequestedRestore: () => undefined } }),
+									} }),
 								),
 								h.section.attrs({ "aria-labelledby": `issue-${issue.id}-comments`, ...sx(styles.section) }).children(
 									h.h2.attrs({ id: `issue-${issue.id}-comments`, ...sx(styles.heading) }).children("Comments"),
@@ -447,14 +441,11 @@ export const IssuePageNoDeps = Html.component({
 											locale: "en-US",
 											empty: "",
 										},
-										onEmit: {
+										onEmit: only({
 											RequestedPost: ({ request, thread, body }) => IssuePageMessage.RequestedComment({ request, thread, body }),
 											RequestedEdit: ({ request, comment, body }) => IssuePageMessage.RequestedEditComment({ request, comment, body }),
 											RequestedDelete: ({ request, comment }) => IssuePageMessage.RequestedDeleteComment({ request, comment }),
-											RequestedReaction: () => undefined,
-											RequestedResolve: () => undefined,
-											RequestedStop: () => undefined,
-										},
+										}),
 									}),
 								),
 							],

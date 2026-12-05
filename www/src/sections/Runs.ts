@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { RunDetail, RunHistory, type RunSummary } from "../../../src/Runs.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Run History: a run history grouped by version, with bulk actions, and the open run's detail.
 
@@ -110,13 +111,12 @@ export const RunsSection = Html.component({
 							selectable: true,
 							agentId: "gallery-runs",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedOpen: ({ id }) => Message.Opened({ id }),
 							RequestedReplay: ({ ids }) => Message.Replayed({ ids }),
 							RequestedStop: ({ id }) => Message.Stopped({ id }),
 							RequestedDelete: ({ ids }) => Message.Deleted({ ids }),
-							RequestedMore: () => undefined,
-						},
+						}),
 					}),
 					open !== undefined &&
 						RunDetail(h, {
@@ -155,12 +155,10 @@ export const RunsSection = Html.component({
 												},
 											],
 							},
-							onEmit: {
+							onEmit: only({
 								RequestedReplay: ({ ids }) => Message.Replayed({ ids }),
 								RequestedStop: ({ id }) => Message.Stopped({ id }),
-								RequestedReplayFromStep: () => undefined,
-								RequestedFix: () => undefined,
-							},
+							}),
 						}),
 				),
 			],

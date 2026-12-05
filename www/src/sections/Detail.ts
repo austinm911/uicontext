@@ -9,6 +9,7 @@ import { color, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { backlogFields } from "./Board.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Record Detail: one issue's page, with every field kind: choices, people, labels, numbers, a rating,
 // dates, a customer relation, linked issues, files, a link, an email and a phone number, a rollup,
@@ -217,11 +218,10 @@ export const DetailSection = Html.component({
 										h.span.children("Scout added the labels Bug and Performance, for Maya · yesterday"),
 									),
 							},
-							onEmit: {
-								RequestedOpen: () => undefined,
+							onEmit: only({
 								RequestedEdit: (e) => DetailSectionMessage.RequestedEditDetail(e),
 								RequestedAction: (e) => DetailSectionMessage.RequestedActionDetail(e),
-							},
+							}),
 						}),
 					],
 				}),

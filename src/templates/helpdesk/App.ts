@@ -27,6 +27,7 @@ import { ListCustomers } from "./queries/ListCustomers.ts"
 import { ListTickets } from "./queries/ListTickets.ts"
 import { HelpdeskRoute, SIDEBAR, ticketRoute, viewRoute } from "./routes.ts"
 import { HelpdeskFixture, HelpdeskLive } from "./services/Helpdesk.ts"
+import { only } from "../../Emit.ts"
 
 // The helpdesk's root: it holds the route and the clock, draws the app frame (the queue's views with
 // live counts, then customers, the knowledge base, reports and settings) and picks the page. It owns
@@ -228,7 +229,7 @@ export const HelpdeskNoDeps = Html.component({
 				CommandMenu(h, {
 					key: "commands",
 					props: { label: "Jump to", agentId: "helpdesk-commands", placeholder: "Jump to a ticket, view, customer or article…", commands },
-					onEmit: { RequestedCommand: ({ id }) => HelpdeskMessage.RequestedCommand({ id }), RequestedSearch: () => undefined, RequestedOpen: () => undefined, RequestedClose: () => undefined },
+					onEmit: only({ RequestedCommand: ({ id }) => HelpdeskMessage.RequestedCommand({ id }) }),
 				}),
 			],
 		}))

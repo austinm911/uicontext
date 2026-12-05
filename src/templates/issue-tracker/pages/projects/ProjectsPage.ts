@@ -23,6 +23,7 @@ import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/projects`: every project with its health, lead, target date and progress, as a list or on a
 // timeline with its milestones. A project's name opens its page.
@@ -122,11 +123,9 @@ export const ProjectsPageNoDeps = Html.component({
 									readOnly: "Change a project’s dates on its page.",
 									milestones: projects.flatMap((p) => p.milestones.map((m) => ({ id: m.id, label: `${p.name}: ${m.name}`, date: m.target }))),
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedOpen: ({ item }) => ProjectsPageMessage.RequestedOpen({ item }),
-									RequestedEdit: () => undefined, RequestedCreate: () => undefined, RequestedAction: () => undefined, RequestedReorder: () => undefined,
-									RequestedView: () => undefined, Selected: () => undefined, RequestedRange: () => undefined, RequestedScale: () => undefined,
-								},
+								}),
 							}))
 							: h.div.children(
 								h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children("Name"), h.span.children("Health"), h.span.children("Lead"), h.span.children("Target"), h.span.children("Progress")),

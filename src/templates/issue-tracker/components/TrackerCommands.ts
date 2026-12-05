@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { type CommandItem, CommandMenu } from "../../../CommandMenu.ts"
+import { only } from "../../../Emit.ts"
 
 // The command menu every page mounts: Mod+K opens it, and a run command comes back to the page by
 // id. Only one page shows at a time, so there's one menu listening for Mod+K.
@@ -19,5 +20,5 @@ export const TrackerCommands = <M>(h: Html.H<M>, options: {
 			context: options.context ?? null,
 			commands: options.commands,
 		},
-		onEmit: { RequestedCommand: ({ id }) => options.onCommand(id), RequestedSearch: () => undefined, RequestedOpen: () => undefined, RequestedClose: () => undefined },
+		onEmit: only({ RequestedCommand: ({ id }) => options.onCommand(id) }),
 	})

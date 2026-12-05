@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Member, Members } from "../../../../src/Members.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedMemberRole: { person: Schema.String, role: Schema.String },
@@ -24,11 +25,9 @@ export const TeamMembers = (h: Html.H<typeof Message.Type>, people: ReadonlyArra
 			invite: { roles: ["member", "admin"] },
 			outcome,
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedRole: ({ person, role }) => Message.RequestedMemberRole({ person, role }),
 			RequestedRemove: ({ person }) => Message.RequestedRemoveMember({ person }),
 			RequestedInvite: ({ email, role }) => Message.RequestedInviteMember({ email, role }),
-			RequestedResend: () => undefined,
-			RequestedRevoke: () => undefined,
-		},
+		}),
 	})

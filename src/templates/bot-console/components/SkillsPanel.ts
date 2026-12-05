@@ -7,6 +7,7 @@ import { SkillLibrary, skillRequest } from "../../../Skills.ts"
 import { Bot } from "../domain/Bot.ts"
 import { ListSkills, SkillsTag } from "../queries/ListSkills.ts"
 import { Bots, BotsLive, type SkillChange } from "../services/Bots.ts"
+import { only } from "../../../Emit.ts"
 
 // What a bot knows how to do, in its side panel: turn a skill on or off, accept one the bot
 // wrote for itself, or remove one.
@@ -57,18 +58,12 @@ export const SkillsPanelNoDeps = Html.component({
 				empty: { title: "No skills yet", hint: `Show ${bot.name} how you do something once, and it saves the steps as a skill.` },
 				outcome: model.outcome,
 			},
-			onEmit: {
-				RequestedScope: () => undefined,
-				RequestedSave: () => undefined,
+			onEmit: only({
 				RequestedEnable: ({ skill, on }) => ask("Enable", skill, on),
-				RequestedPublish: () => undefined,
-				RequestedSync: () => undefined,
-				RequestedDefault: () => undefined,
 				RequestedAccept: ({ skill }) => ask("Accept", skill),
 				RequestedDecline: ({ skill }) => ask("Delete", skill),
-				RequestedImport: () => undefined,
 				RequestedDelete: ({ skill }) => ask("Delete", skill),
-			},
+			}),
 		})
 	},
 })

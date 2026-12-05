@@ -60,6 +60,7 @@ import {
 import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
+import { only } from "./Emit.ts"
 
 // Board: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
 // another column is an edit of that field, sent as a request: the card lands in its new column at
@@ -1508,14 +1509,11 @@ export const Board = Html.component({
 					sideOffset: 6,
 					finalFocus: false,
 				},
-				onEmit: {
-					RequestedOpen: () => undefined,
+				onEmit: only({
 					RequestedClose: () => BoardMessage.RequestedCloseShortcutMenu(),
 					RequestedQuery: ({ query }) => BoardMessage.RequestedQueryShortcutMenu({ query }),
 					Picked: ({ value, checked }) => BoardMessage.PickedShortcutMenuChoice({ value, checked }),
-					Highlighted: () => undefined,
-					Settled: () => undefined,
-				},
+				}),
 				view: (menu) => {
 					const cardView = (item: Item, column: Column) => {
 						const isFocus = item.id === focusId
@@ -1780,7 +1778,6 @@ export const Board = Html.component({
 									: VirtualList(h, {
 											key: group.value || ":none",
 											props: scrollTo === undefined ? sized : { ...sized, scrollTo },
-											onEmit: { Scrolled: () => undefined },
 											view: (virtualList) =>
 												virtualList
 													.viewport(h.div)

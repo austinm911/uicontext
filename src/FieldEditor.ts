@@ -28,6 +28,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
+import { only } from "./Emit.ts"
 
 // Field Editor: a dialog to create a field or change one: its name, kind, description, and what the
 // kind needs: choices and their colors for a select, the format of a number (with a live preview),
@@ -1292,14 +1293,12 @@ export const FieldEditor = Html.component({
 										align: "end",
 										disabled: busy,
 									},
-									onEmit: {
-										RequestedPick: () => undefined,
-										RequestedToggle: () => undefined,
+									onEmit: only({
 										RequestedPickRadio: ({ value }) => {
 											const kind = fieldKinds.find((k) => k === value)
 											return kind === undefined ? undefined : FieldEditorMessage.PickedKind({ kind })
 										},
-									},
+									}),
 								}),
 							),
 						),

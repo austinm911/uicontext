@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { PullRequestCard, type PullRequestCheck } from "../../../../src/PullRequest.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ RequestedMerge: {} })
 
@@ -21,5 +22,5 @@ export const PullRequest = (h: Html.H<typeof Message.Type>, checks: ReadonlyArra
 			can: ["merge"],
 			outcome,
 		},
-		onEmit: { RequestedMerge: () => Message.RequestedMerge(), RequestedReview: () => undefined, RequestedRerun: () => undefined },
+		onEmit: only({ RequestedMerge: () => Message.RequestedMerge() }),
 	})

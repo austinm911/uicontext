@@ -17,5 +17,4 @@ const styles = stylex.create({ frame: { width: "100%", height: 520, borderRadius
 export const BoardMemo = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(DeliverableViewer(h, {
 		props: { id: "memo", name: "Q4-Board-Update.docx", content: memo, closable: false },
-		onEmit: { RequestedClose: () => undefined, RequestedDownload: () => undefined, RequestedExpand: () => undefined },
 	}))

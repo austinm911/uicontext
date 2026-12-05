@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Item, type Property, Value } from "../../../../src/domain/Record.ts"
 import { RecordList } from "../../../../src/RecordList.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditTask: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -25,13 +26,8 @@ export const TaskList = (
 			columns: [{ key: "status", at: "start", compact: true }, { key: "assignee", compact: true }],
 			outcomes,
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedEdit: (edit) => Message.RequestedEditTask(edit),
 			RequestedOpen: ({ item }) => Message.OpenedTask({ id: item }),
-			RequestedView: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedCreate: () => undefined,
-			Selected: () => undefined,
-		},
+		}),
 	})

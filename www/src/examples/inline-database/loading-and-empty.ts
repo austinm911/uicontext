@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A narrow column of a support handbook with six saved views: below 520px the views fold into one
 // menu, so none hides off the edge. While a view loads, the last one stays, dimmed; "Escalated" has
@@ -66,12 +67,9 @@ export const SupportQueue = Html.component({
 					empty: "Nothing escalated. Tickets an agent hands up show here.",
 					create: "New ticket",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedView: ({ view }) => Message.PickedView({ view }),
-					RequestedTitle: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedOpen: () => undefined,
-				},
+				}),
 				slots: {
 					view: h.ul.attrs(sx(styles.list)).children(
 						(loading ? tickets.filter((t) => loaded !== null && t.view.includes(loaded)) : shown).map((t) =>

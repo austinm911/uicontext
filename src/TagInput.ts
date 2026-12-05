@@ -9,6 +9,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the
@@ -310,14 +311,13 @@ export const TagInput = Html.component({
 					align: "start",
 					sideOffset: 4,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: () => TagInputMessage.RequestedOpenList(),
 					RequestedClose: () => TagInputMessage.RequestedCloseList(),
 					Picked: ({ value }) => TagInputMessage.PickedTags({ tags: Array.isArray(value) ? value : [] }),
 					RequestedInputValue: ({ inputValue }) => TagInputMessage.RequestedText({ text: inputValue }),
 					Highlighted: ({ value }) => TagInputMessage.HighlightedSuggestion({ value }),
-					Settled: () => undefined,
-				},
+				}),
 				view: (combobox) =>
 					h.div.children(
 					// the whole box is the anchor, so the list opens under it at its width

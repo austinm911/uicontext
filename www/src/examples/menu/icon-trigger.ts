@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Menu } from "../../../../src/Menu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	list: { display: "grid", inlineSize: "min(100%, 26rem)", margin: 0, padding: 0, listStyle: "none", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },
@@ -49,11 +50,9 @@ export const FileRowActions = Html.component({
 							{ _tag: "Item", value: "Removed", label: "Remove", tone: "danger" },
 						],
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedPick: ({ value }) => Message.Picked({ file: file.name, action: value }),
-						RequestedToggle: () => undefined,
-						RequestedPickRadio: () => undefined,
-					},
+					}),
 				}),
 			))),
 		h.p.attrs({ role: "status", ...sx(styles.muted, styles.status) }).children(last === "" ? "Open a row's ⋯ menu." : `${last}.`),

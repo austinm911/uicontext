@@ -8,6 +8,7 @@ import { expandEvents, moveOccurrence, ScheduleEvent } from "../../../../src/sch
 import { monthRecords, movedToDay } from "../../../../src/schedule/Month.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { now, teamEvents, zone } from "../_shared/schedule.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A month of events: `monthRecords` turns occurrences into records the Calendar places by their
 // start, with each event's color as a swatch. Drag one to another day and `movedToDay` keeps its
@@ -39,16 +40,10 @@ export const EventsByMonth = Html.component({
 		const { records, fields } = monthRecords(expandEvents(events, `${month}-01T00:00:00Z`, "2027-03-01T00:00:00Z").filter((o) => (o.allDay === true ? o.start : o.start.slice(0, 7)) >= month), zone)
 		return h.div.attrs(sx(styles.frame)).children(Calendar(h, {
 			props: { label: "Events", records, fields, view: { start: "start" }, chip: ["color"], month, today: now.slice(0, 10), perDay: 4, locale: "en-US", agentId: "calendar-events" },
-			onEmit: {
+			onEmit: only({
 				RequestedMonth: ({ month: m }) => Message.RequestedMonthCalendar({ month: m }),
 				RequestedEdit: (edit) => Message.RequestedEditEvent(edit),
-				RequestedOpen: () => undefined,
-				RequestedCreate: () => undefined,
-				RequestedAction: () => undefined,
-				RequestedReorder: () => undefined,
-				RequestedView: () => undefined,
-				Selected: () => undefined,
-			},
+			}),
 		}))
 	},
 })

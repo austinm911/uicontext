@@ -60,6 +60,7 @@ export {
 	ComposerSchedule,
 	ComposerShortcut,
 } from "./Composer.core.ts"
+import { only } from "./Emit.ts"
 
 /** A file the browser handed over, with its thumbnail URL when it's an image. */
 const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
@@ -818,11 +819,9 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									...(h.props.shortcuts ?? []).map((s): MenuEntry => ({ _tag: "Item", value: s.id, label: s.description === undefined ? s.label : `${s.label} · ${s.description}` })),
 								],
 							},
-							onEmit: {
+							onEmit: only({
 								RequestedPick: ({ value }) => ComposerMessage.PickedShortcutMenu({ value }),
-								RequestedToggle: () => undefined,
-								RequestedPickRadio: () => undefined,
-							},
+							}),
 						}),
 					h.slots.tools,
 					h.props.broadcast !== undefined && !blocked &&
@@ -889,11 +888,9 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 										{ _tag: "Item", value: "custom", label: "Custom time…" },
 									],
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedPick: ({ value }) => ComposerMessage.PickedScheduleMenu({ value }),
-									RequestedToggle: () => undefined,
-									RequestedPickRadio: () => undefined,
-								},
+								}),
 							}),
 						),
 				),

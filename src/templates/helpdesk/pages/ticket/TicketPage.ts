@@ -43,6 +43,7 @@ import { articleHref, customerHref, HelpdeskRoute, SIDEBAR, ticketHref, ticketRo
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { ownKeys, pageKeys } from "../../../../PageKeys.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/tickets/:id`: one ticket. The conversation runs down the middle, newest at the bottom, with the
 // drafted reply after the customer's last message; the reply box sits under it, as a public reply or
@@ -591,11 +592,10 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			acceptLabel: "Use reply",
 			dismissLabel: "Dismiss",
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedAccept: () => TicketPageMessage.AnsweredSuggestion({ status: "accepted" }),
 			RequestedDismiss: () => TicketPageMessage.AnsweredSuggestion({ status: "dismissed" }),
-			RequestedUndo: () => undefined, RequestedOpenWhy: () => undefined, RequestedAction: () => undefined,
-		},
+		}),
 		slots: {
 			detail: h.div.attrs(sx(styles.suggestion)).children(
 				h.div.attrs(sx(styles.draft)).children(Prose(h, suggestion.body)),
@@ -613,12 +613,12 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			Menu(h, {
 				key: "macros",
 				props: { label: "Macros", size: "sm", entries: extra.macros.length === 0 ? [{ _tag: "Label", label: "No macros yet" }] : extra.macros.map((m) => ({ _tag: "Item" as const, value: m.id, label: m.name })) },
-				onEmit: { RequestedPick: ({ value }) => TicketPageMessage.PickedMacro({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+				onEmit: only({ RequestedPick: ({ value }) => TicketPageMessage.PickedMacro({ id: value }) }),
 			}),
 			h.span.attrs(sx(styles.hideNarrow)).children(Menu(h, {
 				key: "articles",
 				props: { label: "Link article", size: "sm", entries: extra.articles.length === 0 ? [{ _tag: "Label", label: "No published articles" }] : extra.articles.map((a) => ({ _tag: "Item" as const, value: a.id, label: a.title })) },
-				onEmit: { RequestedPick: ({ value }) => TicketPageMessage.PickedArticle({ id: value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+				onEmit: only({ RequestedPick: ({ value }) => TicketPageMessage.PickedArticle({ id: value }) }),
 			})),
 			replying.length > 0
 				? h.span.attrs({ role: "status", ...sx(styles.replyHint, styles.viewers) }).children(h.span.attrs(sx(styles.pulse)), h.span.attrs(sx(styles.typing)).children(`${replying.map((v) => firstName(v.name)).join(" and ")} ${replying.length === 1 ? "is" : "are"} replying`))
@@ -638,11 +638,10 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				outcome,
 				...(note ? { mentionables: team.filter((t) => t.id !== me.id).map((t) => ({ id: t.id, name: t.name, kind: "person" as const })) } : {}),
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedSend: ({ text, request, files }) => TicketPageMessage.SentComposer({ text, files: files ?? [], ...(request === undefined ? {} : { request }) }),
 				RequestedDraft: ({ text }) => TicketPageMessage.DraftedComposer({ text }),
-				RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined,
-			},
+			}),
 			slots: {
 				tools: h.label.attrs(sx(styles.afterLabel)).children(
 					h.span.attrs(sx(styles.hideNarrow)).children("Then"),

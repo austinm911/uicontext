@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Decision, Diff } from "../../../../src/Diff.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ Decided: { hunk: Schema.String, decision: Decision } })
 
@@ -12,10 +13,7 @@ export const ProposedChange = (
 ) =>
 	Diff(h, {
 		props: { id: "checkout", title: "src/checkout.ts", before: change.before, after: change.after, perHunk: true, decisions: change.decisions },
-		onEmit: {
+		onEmit: only({
 			RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
-			RequestedDecideAll: () => undefined,
-			RequestedComment: () => undefined,
-			RequestedOpenComment: () => undefined,
-		},
+		}),
 	})

@@ -19,6 +19,7 @@ import { Bot, Group, mentionedIn, Report } from "../../domain/Bot.ts"
 import { WatchGroupSession } from "../../queries/WatchSession.ts"
 import { botHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/groups/:group`: several bots and you in one conversation. Each bot speaks in its own color under
 // its face and name. Mention a bot with @ to hear from it; mention one that isn't here and it joins.
@@ -161,10 +162,9 @@ export const GroupPageNoDeps = Html.component({
 						label: `Message ${group.name}`, placeholder: `Message ${group.name}`, outcome: model.send, agentId: `bot-console-group-composer:${group.id}`,
 						mentionables: bots.map((b) => ({ id: b.id, name: b.name, kind: "agent" as const })),
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedSend: ({ text, request, mentions }) => GroupPageMessage.SentComposer({ text, mentions: (mentions ?? []).map((m) => m.id), ...(request === undefined ? {} : { request }) }),
-						RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
-					},
+					}),
 				}),
 				h.p.attrs(sx(styles.hint)).children("Type @ to ask a bot. A bot that isn't here joins when you mention it."),
 			),

@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { StepPanel } from "../../../src/StepPanel.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Step Panel: one action step's setup. The section plays the app: it keeps the chosen app, event,
 // account and field values, and answers a test with output.
@@ -152,19 +153,14 @@ export const StepPanelSection = Html.component({
 								: { note: "Testing creates a real contact in CRM and uses 1 task." },
 							can: ["test", "connect"],
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedApp: ({ app }) => Message.App({ app }),
 							RequestedEvent: ({ event }) => Message.Event({ event }),
 							RequestedAccount: ({ account }) => Message.Account({ account }),
 							RequestedConnect: () => Message.Connect(),
-							RequestedAppEvent: () => undefined,
-							RequestedOptions: () => undefined,
-							RequestedSample: () => undefined,
-							RequestedRename: () => undefined,
 							RequestedField: ({ field, value }) => Message.Field({ field, value }),
 							RequestedTest: () => Message.Test(),
-							RequestedContinue: () => undefined,
-						},
+						}),
 					}),
 				),
 			],

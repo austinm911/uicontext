@@ -9,6 +9,7 @@ import {
 } from "../../../src/Connect.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Connectors: a catalog to browse, and one connection in detail with where it applies. Connecting
 // here flips the status at once; an app runs the real sign-in and sends the status back.
@@ -98,13 +99,11 @@ export const ConnectSection = Html.component({
 				ConnectorCatalog(h, {
 					key: "catalog",
 					props: { agentId: "gallery-connectors", label: "Connectors", connectors, searchable: true },
-					onEmit: {
+					onEmit: only({
 						RequestedConnect: ({ id }) => set(id, "connected"),
 						RequestedReconnect: ({ id }) => set(id, "connected"),
 						RequestedDisconnect: ({ id }) => set(id, "disconnected"),
-						RequestedSecondary: () => undefined,
-						RequestedApplies: () => undefined,
-					},
+					}),
 				}),
 				h.div.attrs(sx(gallery.column)).children(
 					ConnectorCatalog(h, {
@@ -142,13 +141,11 @@ export const ConnectSection = Html.component({
 								},
 							],
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedConnect: ({ id }) => set(id, "connected"),
 							RequestedReconnect: ({ id }) => set(id, "connected"),
 							RequestedDisconnect: ({ id }) => set(id, "disconnected"),
-							RequestedSecondary: () => undefined,
-							RequestedApplies: () => undefined,
-						},
+						}),
 					}),
 					ConnectorCard(h, {
 						key: "detail",
@@ -175,13 +172,12 @@ export const ConnectSection = Html.component({
 							},
 							secondary: { label: "Settings", href: "#settings" },
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedConnect: () => set("chat-detail", "connected"),
 							RequestedReconnect: () => set("chat-detail", "connected"),
 							RequestedDisconnect: () => set("chat-detail", "disconnected"),
-							RequestedSecondary: () => undefined,
 							RequestedApplies: ({ values }) => Message.SetApplies({ values }),
-						},
+						}),
 					}),
 				),
 			],

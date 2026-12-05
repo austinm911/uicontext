@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { type FlowPath, FlowStep, ROOT, FlowDiagram } from "../../../../src/FlowDiagram.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { leadSteps } from "./steps.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "100%", minInlineSize: 0 } })
 
@@ -71,7 +72,7 @@ export const LeadWorkflow = Html.component({
 					selected: model.selected,
 					can: ["add", "move", "remove", "duplicate", "disable"],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedSelect: ({ step }) => Message.Selected({ id: step }),
 					RequestedSelectPath: ({ path }) => Message.Selected({ id: path }),
 					RequestedAdd: ({ path, index }) => Message.Added({ path, index }),
@@ -80,8 +81,7 @@ export const LeadWorkflow = Html.component({
 					RequestedDuplicate: ({ step }) => Message.Duplicated({ step }),
 					RequestedDisable: ({ step, disabled }) => Message.Disabled({ step, disabled }),
 					RequestedRemove: ({ step }) => Message.Removed({ step }),
-					RequestedEdit: () => undefined,
-				},
+				}),
 			}),
 		),
 })

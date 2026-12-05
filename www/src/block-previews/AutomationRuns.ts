@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AutomationRuns } from "../../../src/blocks/AutomationRuns.ts"
 import { RunSummary, type RunStep } from "../../../src/Runs.ts"
+import { only } from "../../../src/Emit.ts"
 
 const runs: ReadonlyArray<RunSummary> = [
 	{ id: "run-42", title: "Sync customer records", status: "failed", trigger: "Webhook", startedAt: "2026-11-30T09:42:00Z", durationMs: 4200, reason: "The destination returned a rate limit error.", can: ["replay", "delete"], sideEffects: true },
@@ -41,12 +42,10 @@ export const AutomationRunsPreview = Html.component({
 	},
 	view: (h, { runs }) => AutomationRuns(h, {
 		props: { workspace: "Fieldwork / Operations", runs, steps, timeZone: "UTC" },
-		onEmit: {
-			RequestedOpen: () => undefined,
+		onEmit: only({
 			RequestedReplay: ({ ids }) => Message.Replayed({ ids }),
 			RequestedStop: ({ id }) => Message.Stopped({ id }),
 			RequestedDelete: ({ ids }) => Message.Deleted({ ids }),
-			RequestedMore: () => undefined,
-		},
+		}),
 	}),
 })

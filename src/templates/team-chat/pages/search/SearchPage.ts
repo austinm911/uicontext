@@ -11,6 +11,7 @@ import { Conversation, Person } from "../../domain/Chat.ts"
 import { SearchChat } from "../../queries/SearchChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/search?q=`: every message, file, channel and person that matches, grouped. `from:`, `in:` and
 // `has:file` narrow it. A question ("what's our discount policy") gets an answer at the top that
@@ -74,12 +75,10 @@ export const SearchPageNoDeps = Html.component({
 						{ token: "has:", label: "Has", values: [{ value: "file", label: "A file" }, { value: "link", label: "A link" }] },
 					],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedSearch: ({ query }) => SearchPageMessage.RequestedSearchQuery({ query }),
 					RequestedOpen: ({ id }) => SearchPageMessage.RequestedOpenResult({ id }),
-					RequestedAsk: () => undefined,
-					RequestedStop: () => undefined,
-				},
+				}),
 			}),
 		)
 	},

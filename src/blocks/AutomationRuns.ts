@@ -7,6 +7,7 @@ import { sx } from "../Sx.ts"
 import { RunDetail, RunHistory, RunHistoryEvents, RunStep, RunSummary } from "../Runs.ts"
 import { color, font, space, stroke } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
+import { only } from "../Emit.ts"
 
 const Filters = [
 	["", "All runs"], ["failed", "Failed"], ["running", "Running"], ["succeeded", "Succeeded"],
@@ -77,12 +78,12 @@ export const AutomationRuns = Html.component({
 						.children(Filters.map(([value, label]) => h.option.key(label).attr("value", value).children(label)))),
 					h.div.attrs(sx(styles.history)).children(RunHistory(h, {
 						props: { runs: visible, label: "Run history", status: "ready", timeZone, selected: selected?.id ?? null, hideColumns: ["trigger", "duration", "cost"] },
-						onEmit: { ...actions, RequestedOpen: ({ id }) => Message.Opened({ id }), RequestedDelete: ({ ids }) => Message.Deleted({ ids }), RequestedMore: () => undefined },
+						onEmit: only({ ...actions, RequestedOpen: ({ id }) => Message.Opened({ id }), RequestedDelete: ({ ids }) => Message.Deleted({ ids }) }),
 					})),
 				),
 				h.div.attrs(sx(workspace.pane, workspace.secondary)).children(selected === undefined
 					? h.p.attrs(sx(workspace.muted)).children("Select a run to see its steps.")
-					: RunDetail(h, { key: selected.id, props: { run: selected, steps: steps[selected.id] ?? [], timeZone }, onEmit: { ...actions, RequestedReplayFromStep: () => undefined, RequestedFix: () => undefined } })),
+					: RunDetail(h, { key: selected.id, props: { run: selected, steps: steps[selected.id] ?? [], timeZone }, onEmit: only({ ...actions }) })),
 			),
 		])
 	},

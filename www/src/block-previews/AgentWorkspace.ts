@@ -5,6 +5,7 @@ import { AgentWorkspace } from "../../../src/blocks/AgentWorkspace.ts"
 import type { Actor } from "../../../src/domain/Actor.ts"
 import { ApprovalState } from "../../../src/Approval.ts"
 import { ConversationMessage } from "../../../src/Conversation.ts"
+import { only } from "../../../src/Emit.ts"
 
 const agent: Actor = { id: "scout", name: "Scout", kind: "agent" }
 const reader: Actor = { id: "maya", name: "Maya Chen", kind: "person" }
@@ -37,6 +38,6 @@ export const AgentWorkspacePreview = Html.component({
 				can: ["answer"], state,
 			},
 		},
-		onEmit: { RequestedSend: ({ text }) => Message.Sent({ text }), RequestedAnswer: ({ choice }) => Message.Answered({ choice }), RequestedMessageAction: () => undefined },
+		onEmit: only({ RequestedSend: ({ text }) => Message.Sent({ text }), RequestedAnswer: ({ choice }) => Message.Answered({ choice }) }),
 	}),
 })

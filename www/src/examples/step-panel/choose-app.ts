@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { StepPanel } from "../../../../src/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog, formData } from "../_shared/automation.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 34rem)" } })
 
@@ -32,19 +33,9 @@ export const NewStep = Html.component({
 					data: formData,
 					can: ["change"],
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedAppEvent: ({ app, event }) => Message.Picked({ app, event }),
-					RequestedApp: () => undefined,
-					RequestedEvent: () => undefined,
-					RequestedAccount: () => undefined,
-					RequestedConnect: () => undefined,
-					RequestedOptions: () => undefined,
-					RequestedField: () => undefined,
-					RequestedSample: () => undefined,
-					RequestedRename: () => undefined,
-					RequestedTest: () => undefined,
-					RequestedContinue: () => undefined,
-				},
+				}),
 			}),
 		),
 })

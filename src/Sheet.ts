@@ -6,6 +6,7 @@ import { buttonStyle } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
+import { only } from "./Emit.ts"
 
 // Sheet: a panel that slides in from the end, the start or the bottom of the screen, over the page:
 // filters, a record's details, a phone's menu. It's a modal dialog: focus moves in and stays, Escape
@@ -337,12 +338,10 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 	return Drawer(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: options.open, swipeDirection: swipeOf(side, options.direction ?? "ltr") },
-		onEmit: {
+		onEmit: only({
 			RequestedOpen: () => options.onOpenChange(true),
 			RequestedClose: () => options.onOpenChange(false),
-			Settled: () => undefined,
-			Snapped: () => undefined,
-		},
+		}),
 		view: (drawer) =>
 			h.div.children(
 				options.trigger?.(drawer),

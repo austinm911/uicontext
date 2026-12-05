@@ -21,6 +21,7 @@ import { Mail, MailLive, MAX_MESSAGE_BYTES } from "../services/Mail.ts"
 import { bytes, laterPresets, laterTime } from "./format.ts"
 import { IconButton, MailIcon } from "./parts.ts"
 import { RecipientField } from "./RecipientField.ts"
+import { only } from "../../../Emit.ts"
 
 // A message being written, in a window that floats over the mailbox so you can keep reading while
 // you write. Several can be open: each minimizes to its title bar, expands to fill the screen, and
@@ -398,11 +399,9 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 						blockTypes: ["paragraph", "heading3", "bulleted", "numbered", "quote", "code", "divider"],
 						placeholder: "Write your message", emptyPlaceholder: "Write your message",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedChange: ({ blocks }) => ComposeWindowMessage.EditedBody({ blocks }),
-						Blurred: () => undefined, RequestedChooseCommand: () => undefined, RequestedQueryMention: () => undefined, RequestedAction: () => undefined,
-						RequestedOpenLink: () => undefined, RequestedOpenMention: () => undefined, RequestedOpenComment: () => undefined, RequestedUpload: () => undefined,
-					},
+					}),
 				}),
 				signature !== undefined && h.p.attrs({ "aria-label": "Signature", ...sx(styles.signature) }).children(`--\n${signature.body}`),
 				model.quoted !== null && [
@@ -435,7 +434,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 								{ _tag: "Item", value: "custom", label: "Pick a date and time…" },
 							],
 						},
-						onEmit: { RequestedPick: ({ value }) => ComposeWindowMessage.PickedLater({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+						onEmit: only({ RequestedPick: ({ value }) => ComposeWindowMessage.PickedLater({ value }) }),
 					}),
 				),
 				h.label.attrs({ ...sx(...buttonStyle({ size: "md", emphasis: "ghost", iconOnly: true })), title: "Attach files", "aria-label": "Attach files" }).children(
@@ -449,7 +448,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 						label: "Signature", emphasis: "ghost", size: "sm", align: "start",
 						entries: [{ _tag: "Radio", group: "signature", value: model.signature ?? "none", options: [...props.signatures.map((s) => ({ value: s.id, label: s.name })), { value: "none", label: "No signature" }] }],
 					},
-					onEmit: { RequestedPick: () => undefined, RequestedToggle: () => undefined, RequestedPickRadio: ({ value }) => ComposeWindowMessage.PickedSignature({ signature: value }) },
+					onEmit: only({ RequestedPickRadio: ({ value }) => ComposeWindowMessage.PickedSignature({ signature: value }) }),
 				}),
 				h.span.attrs({ role: "status", ...sx(styles.status) }).children(status),
 				tip("discard", "trash", "Discard draft", ComposeWindowMessage.ClickedDiscard()),

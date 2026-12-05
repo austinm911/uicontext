@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type FormConfig, type Item, type Property, Value } from "../../../../src/domain/Record.ts"
 import { FormView } from "../../../../src/FormView.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Value) },
@@ -24,14 +25,7 @@ export const FeatureRequest = (
 ) =>
 	FormView(h, {
 		props: { label: "Request a feature", records, fields, view: { layout: "form", form }, outcome },
-		onEmit: {
+		onEmit: only({
 			RequestedSubmit: (response) => Message.RequestedSubmit(response),
-			RequestedEdit: () => undefined,
-			RequestedOpen: () => undefined,
-			RequestedCreate: () => undefined,
-			RequestedAction: () => undefined,
-			RequestedReorder: () => undefined,
-			RequestedView: () => undefined,
-			Selected: () => undefined,
-		},
+		}),
 	})

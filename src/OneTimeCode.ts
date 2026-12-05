@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Redacted } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // OneTimeCode: the boxes for a verification code from an email, a text or an authenticator app. Typing
 // moves to the next box, Backspace goes back across them, and a pasted or autofilled code fills them
@@ -122,11 +123,10 @@ export const OneTimeCode = <M>(h: Html.H<M>, options: OneTimeCodeOptions<M>) => 
 					readOnly: options.readOnly === true,
 					...(options.name === undefined ? {} : { name: options.name }),
 				},
-				onEmit: {
+				onEmit: only({
 					Updated: ({ value }) => options.onChange(value),
 					Completed: ({ value }) => (options.onComplete === undefined ? undefined : options.onComplete(value)),
-					Rejected: () => undefined,
-				},
+				}),
 				view: (otpField) =>
 					otpField.root(h.div).attrs({
 						"aria-labelledby": labelId,

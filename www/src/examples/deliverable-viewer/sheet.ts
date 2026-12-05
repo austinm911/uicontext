@@ -17,5 +17,4 @@ const styles = stylex.create({ frame: { width: "100%", height: 360, borderRadius
 export const Comparison = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(DeliverableViewer(h, {
 		props: { id: "vendors", name: "Vendor-Comparison.xlsx", content: comparison, closable: false },
-		onEmit: { RequestedClose: () => undefined, RequestedDownload: () => undefined, RequestedExpand: () => undefined },
 	}))

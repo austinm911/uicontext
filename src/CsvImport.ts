@@ -7,6 +7,7 @@ import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
+import { only } from "./Emit.ts"
 
 // CsvImport: bring a spreadsheet's rows into the app: contacts, products, transactions. Drop or
 // choose a CSV (commas, semicolons or tabs, quoted or not, from Excel or Sheets), match its columns
@@ -339,7 +340,7 @@ export const CsvImport = Html.component({
 						accept: { types: [".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values", "text/plain"], typeLabel: "CSV or TSV", typeNoun: "a CSV file", maxSize: props.maxSize ?? 20 * 1024 * 1024, maxFiles: 1 },
 						multiple: false,
 					},
-					onEmit: { RequestedPick: ({ files }) => CsvImportMessage.PickedFiles({ files }), Refused: () => undefined },
+					onEmit: only({ RequestedPick: ({ files }) => CsvImportMessage.PickedFiles({ files }) }),
 				}),
 				model.error === null ? null : h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 				props.sample === undefined

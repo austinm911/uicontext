@@ -9,6 +9,7 @@ import { teamspaceOf } from "../domain/Brain.ts"
 import { people, type Workspace } from "../domain/Doc.ts"
 import { verificationState } from "./VerifiedBadge.ts"
 import { formatCount, formatNumber } from "../../../domain/Format.ts"
+import { only } from "../../../Emit.ts"
 
 // A wiki's database of pages: every page under it (or, on the company wiki, every wiki page in the
 // workspace) with its owner, whether it's verified, its teamspace and when it last changed. Pages
@@ -87,18 +88,9 @@ export const WikiIndex = <M>(h: Html.H<M>, options: {
 				readOnly: "Owners and verification change on each page",
 				rowHeight: 37,
 			},
-			onEmit: {
-				RequestedEdit: () => undefined,
+			onEmit: only({
 				RequestedOpen: ({ item }) => options.onOpen(item),
-				RequestedCreate: () => undefined,
-				RequestedAction: () => undefined,
-				RequestedAddColumn: () => undefined,
-				RequestedCellAction: () => undefined,
-				RequestedColumnAction: () => undefined,
-				RequestedView: () => undefined,
-				RequestedReorder: () => undefined,
-				Selected: () => undefined,
-			},
+			}),
 		})),
 	)
 }

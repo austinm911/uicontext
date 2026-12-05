@@ -6,6 +6,7 @@ import { Gallery } from "../../../../src/Gallery.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { accountFields, accounts } from "./accounts.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A CRM's accounts as cards. The view's `cover` is a file field; an account without a picture, or
 // with one that fails to load, shows its initial so the row still lines up.
@@ -37,15 +38,9 @@ export const AccountGallery = Html.component({
 					create: "New account",
 					locale: "en-US",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: ({ item }) => Message.RequestedOpenAccount({ item }),
-					RequestedCreate: () => undefined,
-					RequestedEdit: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedView: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 			h.p
 				.attrs({ role: "status", ...sx(styles.note) })

@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // MultiSelect: pick several from a known list: an issue's assignees, a project's teams, the regions
 // a deploy goes to. The picks show as chips in the field, each with its own remove button; the list
@@ -262,15 +263,13 @@ export const MultiSelect = Html.component({
 					align: "start",
 					sideOffset: 4,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: () => MultiSelectMessage.RequestedOpenList(),
 					RequestedClose: () => MultiSelectMessage.RequestedCloseList(),
 					// Escape on a closed list would clear every pick at once; here it only closes the list
 					Picked: ({ value, reason }) => (reason === "escape-key" ? undefined : MultiSelectMessage.Picked({ selected: Array.isArray(value) ? value : [] })),
 					RequestedInputValue: ({ inputValue }) => MultiSelectMessage.RequestedText({ text: inputValue }),
-					Highlighted: () => undefined,
-					Settled: () => undefined,
-				},
+				}),
 				view: (combobox) =>
 					h.div.children(
 						combobox.inputGroup(combobox.chips(h.div)).attrs({ "data-invalid": model.error === null ? undefined : "", "data-disabled": props.disabled === true ? "" : undefined, ...sx(styles.chips) }).children(

@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { Share, ShareEntry } from "../../../../src/Share.ts"
 import { candidates, entries, generalOptions, link, roles } from "./people.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // The usual place for sharing: a Share button in the page header opens it as a dialog.
 
@@ -48,15 +49,12 @@ export const ShareDialog = Html.component({
 					layout: "dialog",
 					open: model.open,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedAdd: ({ id, role }) => Message.Added({ id, role }),
-					RequestedInvite: () => undefined,
 					RequestedRole: ({ id, role }) => Message.Changed({ id, role }),
 					RequestedRemove: ({ id }) => Message.Removed({ id }),
-					RequestedGeneral: () => undefined,
-					RequestedInviteLink: () => undefined,
 					RequestedClose: () => Message.ToggledShare({ open: false }),
-				},
+				}),
 			}),
 		),
 })

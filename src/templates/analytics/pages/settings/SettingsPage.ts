@@ -17,6 +17,7 @@ import { me, project, SettingsTag } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
 import { Analytics, AnalyticsLive } from "../../services/Analytics.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/settings` and `/settings/:tab`: who's in the workspace, the API keys that send and read data,
 // and the plan with its invoices. Each tab is an app block; this page only wires their requests to
@@ -151,14 +152,13 @@ export const SettingsPageNoDeps = Html.component({
 						invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://larkspur.example/join/7Qm2-k9Xp") : null,
 						outcome: model.outcome,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
 						RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
 						RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
-						RequestedResend: () => undefined,
 						RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
 						RequestedAddSeats: () => SettingsPageMessage.SelectedTab({ tab: "billing" }),
-					},
+					}),
 				})
 				case "keys": return ApiKeys(h, {
 					props: { keys: w.keys, created: model.created === null ? null : model.created, outcome: model.outcome },
@@ -177,13 +177,10 @@ export const SettingsPageNoDeps = Html.component({
 						],
 						outcome: model.outcome, locale: "en-US",
 					},
-					onEmit: {
-						RequestedChangePlan: () => undefined,
+					onEmit: only({
 						RequestedCancel: () => SettingsPageMessage.RequestedCancel(),
 						RequestedResume: () => SettingsPageMessage.RequestedResume(),
-						RequestedUpdateCard: () => undefined,
-						RequestedEditEmail: () => undefined,
-					},
+					}),
 				})
 			}
 		}

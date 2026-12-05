@@ -13,7 +13,6 @@ export const LinkedTrail = <M>(h: Html.H<M>) =>
 				{ id: "billing", label: "Billing" },
 			],
 		},
-		onEmit: { RequestedOpen: () => undefined },
 	})
 
 export const example = {

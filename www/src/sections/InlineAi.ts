@@ -8,6 +8,7 @@ import { InlineAi, type InlineAiPreset, InlineAiStatus } from "../../../src/Inli
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // AI on a selection in the editor (select text, then Ask AI), an AI block on its own, and AI cells.
 // The "model" here is a stand-in that rewrites a few words, so the diff has something to show.
@@ -148,17 +149,10 @@ export const InlineAiSection = Html.component({
 								held: model.held,
 								aside: model.held !== null,
 							},
-							onEmit: {
+							onEmit: only({
 								RequestedChange: ({ blocks }) => Message.EditedDoc({ blocks }),
 								RequestedAction: ({ range, text }) => Message.AskedAi({ range, text }),
-								RequestedChooseCommand: () => undefined,
-								RequestedQueryMention: () => undefined,
-								RequestedOpenLink: () => undefined,
-								RequestedOpenMention: () => undefined,
-								RequestedOpenComment: () => undefined,
-								Blurred: () => undefined,
-								RequestedUpload: () => undefined,
-							},
+							}),
 							slots: {
 								aside: InlineAi(h, {
 									key: "ask",
@@ -197,13 +191,6 @@ export const InlineAiSection = Html.component({
 								prompt: "Summarize the discussion",
 								usage: "Uses 1 credit",
 							},
-							onEmit: {
-								RequestedGenerate: () => undefined,
-								RequestedRetry: () => undefined,
-								RequestedKeep: () => undefined,
-								RequestedDiscard: () => undefined,
-								RequestedStop: () => undefined,
-							},
 						}),
 					),
 					h.span.attrs(sx(gallery.label)).children("AI cells"),
@@ -232,13 +219,10 @@ export const InlineAiSection = Html.component({
 												usage: "Uses 1 credit",
 												notice: cell.notice,
 											},
-											onEmit: {
+											onEmit: only({
 												RequestedGenerate: () => Message.RanCell({ index }),
 												RequestedRetry: () => Message.RanCell({ index }),
-												RequestedKeep: () => undefined,
-												RequestedDiscard: () => undefined,
-												RequestedStop: () => undefined,
-											},
+											}),
 										}),
 									),
 								),

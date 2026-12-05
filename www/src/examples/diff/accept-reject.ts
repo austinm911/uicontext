@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { computeDiff, Decision, Diff } from "../../../../src/Diff.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { checkoutAfter, checkoutBefore } from "./checkout.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // An agent's proposed edit, reviewed change by change. The app keeps the decisions; Accept all and
 // Reject all decide every change at once.
@@ -41,12 +42,10 @@ export const ProposedEdit = Html.component({
 					context: 2,
 					decisions: model.decisions,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedDecide: ({ hunk, decision }) => Message.Decided({ hunk, decision }),
 					RequestedDecideAll: ({ decision }) => Message.DecidedAll({ decision }),
-					RequestedComment: () => undefined,
-					RequestedOpenComment: () => undefined,
-				},
+				}),
 			}),
 		),
 })

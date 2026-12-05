@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Gate } from "../../../src/Gate.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Plan gates: a plan, an add-on, a limit reached, and a waitlist, as a card, a banner and one line.
 
@@ -48,7 +49,7 @@ export const GateSection = Html.component({
 							action: { label: "Ask an admin to upgrade" },
 							secondary: { label: "Compare plans", href: "#plans" },
 						},
-						onEmit: { RequestedAction: () => Message.AskedAdmin(), RequestedSecondary: () => undefined },
+						onEmit: only({ RequestedAction: () => Message.AskedAdmin() }),
 					}),
 					Gate(h, {
 						key: "limit",
@@ -65,7 +66,7 @@ export const GateSection = Html.component({
 					Gate(h, {
 						key: "waitlist",
 						props: waitlist(model.waitlisted),
-						onEmit: { RequestedAction: () => Message.JoinedWaitlist(), RequestedSecondary: () => undefined },
+						onEmit: only({ RequestedAction: () => Message.JoinedWaitlist() }),
 					}),
 					h.div.children(
 						Gate(h, {

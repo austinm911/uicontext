@@ -6,6 +6,7 @@ import type { FormConfig } from "../../../../src/domain/Record.ts"
 import { FormView } from "../../../../src/FormView.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A "Report a bug" form over the issue fields. The view's form config picks the questions; Labels
 // and Status are hidden, so every response arrives as a Todo bug. Each response emits RequestedSubmit
@@ -50,16 +51,9 @@ export const BugReportForm = Html.component({
 	view: (h, { records, outcome }) =>
 		FormView(h, {
 			props: { label: "Report a bug", records, fields: issueFields, view: { layout: "form", form }, outcome },
-			onEmit: {
+			onEmit: only({
 				RequestedSubmit: (e) => Message.RequestedSubmitReport(e),
-				RequestedEdit: () => undefined,
-				RequestedOpen: () => undefined,
-				RequestedCreate: () => undefined,
-				RequestedAction: () => undefined,
-				RequestedReorder: () => undefined,
-				RequestedView: () => undefined,
-				Selected: () => undefined,
-			},
+			}),
 		}),
 })
 

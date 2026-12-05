@@ -6,6 +6,7 @@ import { UsageLimit, UsageMeter } from "../../../src/Usage.ts"
 import { sx } from "../../../src/Sx.ts"
 import { space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Usage against a limit: meters under, near, at and over the limit and with no limit; a limit an
 // admin can change; and the same limit for someone who can only ask for more.
@@ -86,11 +87,10 @@ export const UsageSection = Html.component({
 							max: 50000,
 							step: 50,
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedLimit: ({ limit }) => Message.SetLimit({ limit }),
 							RequestedClearLimit: () => Message.ClearedLimit(),
-							RequestedMore: () => undefined,
-						},
+						}),
 					}),
 					UsageLimit(h, {
 						key: "member",
@@ -105,11 +105,9 @@ export const UsageSection = Html.component({
 							can: [],
 							request: { label: "Ask an admin for more", sent: model.requested },
 						},
-						onEmit: {
-							RequestedLimit: () => undefined,
-							RequestedClearLimit: () => undefined,
+						onEmit: only({
 							RequestedMore: () => Message.Requested(),
-						},
+						}),
 					}),
 				),
 			],

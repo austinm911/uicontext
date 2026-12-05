@@ -25,6 +25,7 @@ import { Item, Value } from "../../../src/Property.ts"
 import { Table } from "../../../src/Table.ts"
 import { ConversationView } from "../../../src/Conversation.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../examples/_shared/issues.ts"
+import { only } from "../../../src/Emit.ts"
 
 // The screens a theme is judged on, each a working component with its sample data. The gallery has
 // no theme of its own: the editor sets the token variables on the element around it, so a slider
@@ -99,18 +100,10 @@ const GalleryGrid = Html.component({
 					create: "New issue",
 					outcomes,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: (edit) => GridMessage.RequestedEditIssue(edit),
 					RequestedView: ({ view: next }) => GridMessage.RequestedIssueView({ view: next }),
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCellAction: () => undefined,
-					RequestedAddColumn: () => undefined,
-					RequestedColumnAction: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })
@@ -209,7 +202,7 @@ export const ThemeGallery = Html.component({
 				)),
 				Card(h, "Sign in", h.div.attrs(sx(styles.signIn)).children(SignInPreview(h, {}))),
 				Card(h, "Form", CreateWorkspaceForm(h, {})),
-				Card(h, "Thread", ConversationView(h, { props: { label: "Sign-in links", agentId: `theme-${h.props.scheme}-thread`, me: ada.id, timeZone: "UTC", messages: thread }, onEmit: { RequestedAction: () => undefined } })),
+				Card(h, "Thread", ConversationView(h, { props: { label: "Sign-in links", agentId: `theme-${h.props.scheme}-thread`, me: ada.id, timeZone: "UTC", messages: thread } })),
 			),
 			Card(h, "Data grid", GalleryGrid(h, { props: { agentId: `theme-${h.props.scheme}-issues` } })),
 			Card(h, "Table", InvoiceTable(h)),

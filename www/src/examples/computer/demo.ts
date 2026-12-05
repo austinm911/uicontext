@@ -6,6 +6,7 @@ import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { ComputerView } from "../../../../src/Computer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { screen } from "./screen.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Taking control",
@@ -61,14 +62,10 @@ export const TakingControl = Html.component({
 					timeZone: "UTC",
 					outcome,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedTakeControl: () => Message.RequestedTakeControlComputer(),
 					RequestedReturnControl: () => Message.RequestedReturnControlComputer(),
-					RequestedStartRecording: () => undefined,
-					RequestedStopRecording: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReconnect: () => undefined,
-				},
+				}),
 			}),
 		)
 	},

@@ -10,6 +10,7 @@ import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xl },
@@ -89,16 +90,13 @@ export const IssueBoard = Html.component({
 						limits: { doing: 3 },
 						outcomes,
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
 						RequestedReorder: ({ item, before }) => Message.RequestedReorderIssue({ item, before }),
 						RequestedCreate: ({ group, title }) =>
 							Message.RequestedNewIssue({ ...(group === undefined ? {} : { group }), ...(title === undefined ? {} : { title }) }),
 						RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
-						RequestedOpen: () => undefined,
-						RequestedAction: () => undefined,
-						Selected: () => undefined,
-					},
+					}),
 				}),
 			),
 			KeymapLegend(h, collectionKeymap(issueShortcuts), "Board keyboard shortcuts"),

@@ -7,6 +7,7 @@ import { formatCount } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // Autocomplete: a text field that suggests as you type, and keeps whatever you write: a city, a
 // job title, an address, a search. Unlike a Combobox, the text is the value; a suggestion only fills
@@ -176,13 +177,11 @@ export const Autocomplete = Html.component({
 				align: "start",
 				sideOffset: 4,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedOpen: () => Message.Opened(),
 				RequestedClose: () => Message.Closed(),
 				Updated: ({ value }) => Message.Updated({ value }),
-				Highlighted: () => undefined,
-				Settled: () => undefined,
-			},
+			}),
 			view: (auto) => {
 				const shown = auto.items
 				return h.div.attrs(sx(styles.field)).children(

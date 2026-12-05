@@ -43,14 +43,6 @@ export const LongThread = <M>(h: Html.H<M>) =>
 				newThread: false,
 				now,
 			},
-			onEmit: {
-				RequestedPost: () => undefined,
-				RequestedEdit: () => undefined,
-				RequestedDelete: () => undefined,
-				RequestedResolve: () => undefined,
-				RequestedReaction: () => undefined,
-				RequestedStop: () => undefined,
-			},
 		}),
 	)
 

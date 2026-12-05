@@ -6,6 +6,7 @@ import { addDays, formatDate } from "../../../../src/dates/DateMath.ts"
 import { DateField } from "../../../../src/DateField.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // An invoice's dates. The issue date can't be in a closed period (before Nov 1) or in the future;
 // the due date follows it and can't come before it. Try 10/31/2026, paste "2026-02-30", or clear
@@ -41,12 +42,12 @@ export const InvoiceDates = Html.component({
 				DateField(h, {
 					key: "issued",
 					props: { label: "Issue date", id: "invoice-issued", value: issued, min: "2026-11-01", max: today, today, locale: "en-US", required: true, name: "issued", description: "Nov 1 to today. October is closed." },
-					onEmit: { Committed: ({ value }) => Message.CommittedIssued({ value }), RequestedOpen: () => undefined },
+					onEmit: only({ Committed: ({ value }) => Message.CommittedIssued({ value }) }),
 				}),
 				DateField(h, {
 					key: "due",
 					props: { label: "Due date", id: "invoice-due", value: due, ...(issued === null ? {} : { min: issued }), today, locale: "en-US", required: true, name: "due", description: "Net 30 by default." },
-					onEmit: { Committed: ({ value }) => Message.CommittedDue({ value }), RequestedOpen: () => undefined },
+					onEmit: only({ Committed: ({ value }) => Message.CommittedDue({ value }) }),
 				}),
 			),
 			h.p.attrs(sx(styles.total)).children(

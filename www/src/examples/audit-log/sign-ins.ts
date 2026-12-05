@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { AuditLog, type AuditEntry } from "../../../../src/Audit.ts"
 import { ana, ben } from "../_shared/workspace.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Sign-ins with an action on each live one. Ending a session marks the entry ended.
 
@@ -35,13 +36,9 @@ export const SignIns = Html.component({
 					return { ...rest, result: { status: "info" as const, label: "Ended by you" } }
 				}),
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedRowAction: ({ id }) => Message.EndedSession({ id }),
-				RequestedFilters: () => undefined,
-				RequestedQuery: () => undefined,
-				RequestedExport: () => undefined,
-				RequestedMore: () => undefined,
-			},
+			}),
 		}),
 })
 

@@ -21,6 +21,7 @@ import { ListViews } from "../../queries/ListViews.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
@@ -150,14 +151,12 @@ export const InboxPageNoDeps = Html.component({
 					label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: "en-US", timeZone,
 					loading: !AsyncResult.isSuccess(h.queries.inbox), empty: "You’re all caught up.",
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedOpen: ({ item }) => InboxPageMessage.RequestedOpen({ item }),
 					RequestedRead: ({ items, read }) => InboxPageMessage.RequestedRead({ items, read }),
 					RequestedDone: ({ item }) => InboxPageMessage.RequestedDone({ item }),
 					RequestedSnooze: ({ item, until }) => InboxPageMessage.RequestedSnooze({ item, until }),
-					RequestedAction: () => undefined,
-					RequestedUndo: () => undefined,
-				},
+				}),
 			})),
 			TrackerCommands(h, {
 				commands: navigationCommands(issues, AsyncResult.getOrElse(h.queries.views, () => []), AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace), now),

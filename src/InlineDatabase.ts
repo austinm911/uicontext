@@ -9,6 +9,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // InlineDatabase: a view of records living inside a document. It draws the frame (the collection's
 // title, a switcher between its saved views, open and new) and the app draws the records in the
@@ -364,11 +365,9 @@ export const InlineDatabase = Html.component({
 									emphasis: "ghost",
 									size: "sm",
 								},
-								onEmit: {
-									RequestedPick: () => undefined,
-									RequestedToggle: () => undefined,
+								onEmit: only({
 									RequestedPickRadio: ({ value }) => InlineDatabaseMessage.PickedViewMenu({ view: value }),
-								},
+								}),
 							}),
 						),
 					h.div

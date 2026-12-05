@@ -8,6 +8,7 @@ import { Item, Value } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // The backlog by due date. Drag an issue to another day, or focus it and press Alt with an arrow
 // key. The app here won't put a due date on a weekend, so that move is refused and the issue goes
@@ -68,19 +69,14 @@ export const IssueCalendar = Html.component({
 							locale: "en-US",
 							agentId: "calendar-issues",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedMonth: ({ month }) => Message.RequestedMonthIssues({ month }),
 							RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
 							RequestedCreate: ({ values }) => {
 								const due = values?.["due"]
 								return typeof due === "string" ? Message.RequestedNewIssue({ due }) : undefined
 							},
-							RequestedOpen: () => undefined,
-							RequestedAction: () => undefined,
-							RequestedReorder: () => undefined,
-							RequestedView: () => undefined,
-							Selected: () => undefined,
-						},
+						}),
 					}),
 				),
 			],

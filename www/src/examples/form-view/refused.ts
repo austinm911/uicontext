@@ -6,6 +6,7 @@ import type { FormConfig } from "../../../../src/domain/Record.ts"
 import { FormView } from "../../../../src/FormView.ts"
 import { Value } from "../../../../src/Property.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // The app can turn a response down. The form keeps every answer, shows the reason, and lets the
 // person fix it and send again. This one refuses due dates in the past.
@@ -45,16 +46,9 @@ export const BookAFix = Html.component({
 	view: (h, { outcome }) =>
 		FormView(h, {
 			props: { label: "Book a fix", records: issues, fields: issueFields, view: { layout: "form", form }, outcome },
-			onEmit: {
+			onEmit: only({
 				RequestedSubmit: (e) => Message.RequestedSubmit(e),
-				RequestedEdit: () => undefined,
-				RequestedOpen: () => undefined,
-				RequestedCreate: () => undefined,
-				RequestedAction: () => undefined,
-				RequestedReorder: () => undefined,
-				RequestedView: () => undefined,
-				Selected: () => undefined,
-			},
+			}),
 		}),
 })
 

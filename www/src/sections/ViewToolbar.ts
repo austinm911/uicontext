@@ -18,6 +18,7 @@ import {
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // View Toolbar over a CRM base of deals, with saved views kept in the section's Model as an app
 // keeps them on its server. The preview under the bar applies the view (filter, sort, grouping,
@@ -533,15 +534,9 @@ export const ViewToolbarSection = Html.component({
 						count: { shown: filterItems(deals, model.plain.filter, model.fields).length, total: deals.length },
 						locale: "en-US",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedView: ({ view }) => Message.RequestedViewPlainToolbar({ view }),
-						RequestedSelectView: () => undefined,
-						RequestedSaveView: () => undefined,
-						RequestedDeleteView: () => undefined,
-						RequestedRenameView: () => undefined,
-						RequestedShareView: () => undefined,
-						RequestedEditField: () => undefined,
-					},
+					}),
 				}),
 				RecordPreview(h, { records: deals, fields: model.fields, view: model.plain, label: "Pipeline", locale: "en-US", columns: 5, limit: 5 }),
 				FieldEditor(h, {

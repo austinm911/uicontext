@@ -32,15 +32,6 @@ export const SharedBoard = Html.component({
 					hiddenColumns: ["done"],
 					readOnly: "You can view this board, not edit it.",
 				},
-				onEmit: {
-					RequestedEdit: () => undefined,
-					RequestedView: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					Selected: () => undefined,
-				},
 			}),
 		),
 })

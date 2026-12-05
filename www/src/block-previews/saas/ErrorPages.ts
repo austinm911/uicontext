@@ -9,6 +9,7 @@ import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, space } from "../../../../src/tokens.stylex.ts"
 import { brand, previewState, Settle, worstCase } from "./sample.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // The five error pages in one preview, one at a time: `?state=server-error` opens on that one.
 
@@ -92,7 +93,7 @@ export const ErrorPagesPreview = Html.component({
 							supportHref: "#support",
 							retrying,
 						},
-						onEmit: { RequestedRetry: () => Message.RequestedRetry(), RequestedSearch: () => undefined },
+						onEmit: only({ RequestedRetry: () => Message.RequestedRetry() }),
 					}),
 		),
 })

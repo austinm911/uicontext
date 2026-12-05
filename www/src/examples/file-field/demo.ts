@@ -10,6 +10,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { FileField } from "../../../../src/upload/FileField.ts"
 import { AddUploads, ChangeUpload, simulatedTransport, uploadsLayer, WatchUploads } from "../../../../src/upload/Uploads.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "A receipt in an expense form",
@@ -67,12 +68,11 @@ const ExpenseFormNoDeps = Html.component({
 						accept: { types: ["image/*", ".pdf"], typeLabel: "a photo or a PDF", typeNoun: "a receipt we can read", maxSize: 10 * 1024 * 1024 },
 						placeholder: "No receipt yet",
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedPick: ({ files }) => Message.PickedReceipt({ files, replacing: current?.id ?? null }),
-						Refused: () => undefined,
 						RequestedRemove: ({ id }) => Message.RequestedRemoveReceipt({ id }),
 						RequestedRetry: ({ id }) => Message.RequestedRetryReceipt({ id }),
-					},
+					}),
 				})),
 			h.div.attrs(sx(styles.foot)).children(
 				Button(h, { tone: "primary", type: "submit" }).disabled(!ready).children("Submit expense"),

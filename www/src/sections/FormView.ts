@@ -12,6 +12,7 @@ import { sx } from "../../../src/Sx.ts"
 import { Switch } from "../../../src/Switch.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Form View: the public "Request a demo" form over a CRM's Leads collection. It asks every kind a
 // person can fill, with required fields, help text and a hidden "Source: Web form". The pretend
@@ -290,16 +291,9 @@ export const FormViewSection = Html.component({
 									),
 								),
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedSubmit: ({ request, values }) => Message.RequestedSubmitForm({ request, values }),
-							RequestedEdit: () => undefined,
-							RequestedOpen: () => undefined,
-							RequestedCreate: () => undefined,
-							RequestedAction: () => undefined,
-							RequestedReorder: () => undefined,
-							RequestedView: () => undefined,
-							Selected: () => undefined,
-						},
+						}),
 					}),
 				),
 			],

@@ -27,7 +27,6 @@ export const PageVersions = <M>(h: Html.H<M>) =>
 				presentation: "compact",
 				restoreDisabled: "Scout is still writing. Restore when it finishes.",
 			},
-			onEmit: { RequestedRestore: () => undefined },
 		}),
 	)
 

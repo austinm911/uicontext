@@ -8,6 +8,7 @@ import { Pricing, type PricingPlan } from "../../../../src/blocks/saas/Pricing.t
 import { Button } from "../../../../src/Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
 import { brand, previewState, Settle, worstCase } from "./sample.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const settle = <A>(request: string, map: (request: string) => A, ms = 900) => Settle.make({ request, ms }).pipe(Command.map(map))
 
@@ -193,13 +194,10 @@ export const BillingPreview = Html.component({
 				firstInvoice: "December 14",
 				outcome: model.outcome,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedCancel: () => BillingMessage.RequestedCancel(),
 				RequestedResume: () => BillingMessage.RequestedResume(),
-				RequestedChangePlan: () => undefined,
-				RequestedUpdateCard: () => undefined,
-				RequestedEditEmail: () => undefined,
-			},
+			}),
 		})
 	},
 })

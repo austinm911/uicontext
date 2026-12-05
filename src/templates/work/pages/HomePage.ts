@@ -15,6 +15,7 @@ import { FrameIcon } from "../../../AppFrame.ts"
 import { App, agentName, Plugin, WorkMode } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
+import { only } from "../../../Emit.ts"
 
 // `/`: what you're working on today. A heading, the plugins' commands as cards, and the composer:
 // describe the outcome you want, pick Work (it does it in your apps) or Ask (it only answers), tick
@@ -170,10 +171,9 @@ export const HomePageNoDeps = Html.component({
 							ModePicker(h, { key: "mode", modes, value: model.mode, onPick: (mode) => HomePageMessage.PickedMode({ mode }) }),
 						),
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedSend: ({ text, request, command }) => HomePageMessage.SentComposer({ text, ...(request === undefined ? {} : { request }), ...(command === undefined ? {} : { command }) }),
-						RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedEditLast: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedDraft: () => undefined,
-					},
+					}),
 				}),
 				h.section.attrs({ "aria-labelledby": "work-commands" }).children(
 					h.h2.attrs({ id: "work-commands", ...sx(styles.label) }).children("Start from a command"),

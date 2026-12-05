@@ -15,7 +15,6 @@ export const WideTrail = <M>(h: Html.H<M>) =>
 				{ id: "staff-backend", label: "Staff backend engineer" },
 			],
 		},
-		onEmit: { RequestedOpen: () => undefined },
 	})
 
 export const example = {

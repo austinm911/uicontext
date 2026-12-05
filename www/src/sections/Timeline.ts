@@ -9,6 +9,7 @@ import { color, corner } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { people, statusOptions } from "./Board.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Timeline: projects between a start and a target date (the view's start and end), by week, each
 // bar with its lead and confidence. A pretend server answers each date after a moment and refuses a
@@ -183,17 +184,11 @@ export const TimelineSection = Html.component({
 									],
 									outcomes: model.outcomes,
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedEdit: (e) => Message.RequestedEditTimeline(e),
 									RequestedRange: ({ from, to }) => Message.ChoseRange({ from, to }),
 									RequestedScale: ({ scale }) => Message.ChoseScale({ scale }),
-									RequestedOpen: () => undefined,
-									RequestedCreate: () => undefined,
-									RequestedAction: () => undefined,
-									RequestedReorder: () => undefined,
-									RequestedView: () => undefined,
-									Selected: () => undefined,
-								},
+								}),
 							}),
 						),
 					],

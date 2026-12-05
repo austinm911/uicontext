@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import type { ComputerControl } from "../../../../src/Computer.ts"
 import { ComputerView } from "../../../../src/Computer.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({ TookControl: {}, ReturnedControl: {}, Reconnected: {} })
 
@@ -17,12 +18,9 @@ export const AgentScreen = (h: Html.H<typeof Message.Type>, frame: string, contr
 			can: ["take", "return", "reconnect"],
 			timeZone: "Europe/London",
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedTakeControl: () => Message.TookControl(),
 			RequestedReturnControl: () => Message.ReturnedControl(),
 			RequestedReconnect: () => Message.Reconnected(),
-			RequestedStartRecording: () => undefined,
-			RequestedStopRecording: () => undefined,
-			RequestedAction: () => undefined,
-		},
+		}),
 	})

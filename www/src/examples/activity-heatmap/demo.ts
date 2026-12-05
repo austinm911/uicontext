@@ -7,7 +7,6 @@ import { deployDays } from "../_shared/metrics.ts"
 export const DeployCalendar = <M>(h: Html.H<M>) =>
 	Heatmap(h, {
 		props: { label: "Production deploys", days: deployDays, end: "2026-11-30", noun: { one: "deploy", other: "deploys" } },
-		onEmit: { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedRetry: () => undefined },
 	})
 
 export const example = { title: "Deploys" }

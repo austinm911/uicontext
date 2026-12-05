@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Address, AddressInput } from "../../../../src/AddressInput.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 34rem)" } })
 
@@ -22,7 +23,7 @@ export const Office = Html.component({
 			AddressInput(h, {
 				key: "office",
 				props: { id: "office", label: "Registered office", value: model, countries: ["JP", "GB", "IE", "DE", "NL", "FR", "SE"], locale: "en-US" },
-				onEmit: { RequestedChange: ({ value }) => Message.Changed({ value }), RequestedSuggestions: () => undefined },
+				onEmit: only({ RequestedChange: ({ value }) => Message.Changed({ value }) }),
 			}),
 		),
 })

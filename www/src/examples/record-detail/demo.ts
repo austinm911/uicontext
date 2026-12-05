@@ -9,6 +9,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { Toaster } from "../../../../src/Toast.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Each edit shows a toast with Undo, which puts back the value the app had before it. Mod+Z in the
 // record does the same, and Mod+Shift+Z redoes.
@@ -65,11 +66,9 @@ export const IssueDetail = Html.component({
 							outcomes,
 							undoToast: true,
 						},
-						onEmit: {
-							RequestedOpen: () => undefined,
+						onEmit: only({
 							RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
-							RequestedAction: () => undefined,
-						},
+						}),
 						slots: {
 							body: h.p.attrs(sx(styles.body)).children(
 								"Sign-in links last 10 minutes, but the mail queue can take up to 14 at peak. Raise the lifetime to 30 minutes and add a test for a slow queue.",

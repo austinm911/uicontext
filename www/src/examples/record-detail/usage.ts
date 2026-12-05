@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Item, type Property, Value } from "../../../../src/domain/Record.ts"
 import { Detail } from "../../../../src/Detail.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditTask: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -13,10 +14,9 @@ const Message = UiSchema.TaggedEnum({
 export const TaskPage = (h: Html.H<typeof Message.Type>, task: Item, fields: ReadonlyArray<Property>, outcomes: ReadonlyArray<Outcome>) =>
 	Detail(h, {
 		props: { record: task, fields, titleEditable: true, actions: [{ id: "archive", label: "Archive" }], outcomes },
-		onEmit: {
-			RequestedOpen: () => undefined,
+		onEmit: only({
 			RequestedEdit: (edit) => Message.RequestedEditTask(edit),
 			RequestedAction: ({ items }) => Message.RequestedArchive({ id: items[0] ?? task.id }),
-		},
+		}),
 		slots: { body: h.p.children(task.note ?? "") },
 	})

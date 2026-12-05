@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { type MemoryEntry, MemoryViewer } from "../../../../src/Memory.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	CorrectedMemory: { entry: Schema.String, text: Schema.String },
@@ -13,13 +14,9 @@ const Message = UiSchema.TaggedEnum({
 export const Remembered = (h: Html.H<typeof Message.Type>, entries: ReadonlyArray<MemoryEntry>) =>
 	MemoryViewer(h, {
 		props: { id: "grace", label: "What your assistant remembers", entries, can: ["correct", "forget", "import"], timeZone: "Europe/London" },
-		onEmit: {
+		onEmit: only({
 			RequestedCorrect: ({ entry, text }) => Message.CorrectedMemory({ entry, text }),
 			RequestedForget: ({ entry }) => Message.ForgotMemory({ entry }),
 			RequestedImport: ({ files }) => Message.ImportedMemory({ files }),
-			RequestedApprove: () => undefined,
-			RequestedReject: () => undefined,
-			RequestedMemory: () => undefined,
-			RequestedReset: () => undefined,
-		},
+		}),
 	})

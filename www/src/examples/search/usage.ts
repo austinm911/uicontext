@@ -2,6 +2,7 @@ import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Search, type SearchResult } from "../../../../src/Search.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedSearch: { query: Schema.String },
@@ -11,10 +12,8 @@ const Message = UiSchema.TaggedEnum({
 export const WorkspaceSearch = (h: Html.H<typeof Message.Type>, query: string, results: ReadonlyArray<SearchResult>) =>
 	Search(h, {
 		props: { query, results, status: "ready", recent: ["sign-in", "onboarding"] },
-		onEmit: {
+		onEmit: only({
 			RequestedSearch: ({ query }) => Message.RequestedSearch({ query }),
 			RequestedOpen: ({ id }) => Message.RequestedOpenResult({ id }),
-			RequestedAsk: () => undefined,
-			RequestedStop: () => undefined,
-		},
+		}),
 	})

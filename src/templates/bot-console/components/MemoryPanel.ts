@@ -7,6 +7,7 @@ import { MemoryViewer } from "../../../Memory.ts"
 import { Bot, timeZone } from "../domain/Bot.ts"
 import { ListMemory, MemoryTag } from "../queries/ListMemory.ts"
 import { Bots, BotsLive, type MemoryChange } from "../services/Bots.ts"
+import { only } from "../../../Emit.ts"
 
 // What a bot remembers, in its side panel: correct a memory in place, forget it, approve what the
 // bot proposes to remember, or start it over. Teach it new things in the conversation.
@@ -73,15 +74,13 @@ export const MemoryPanelNoDeps = Html.component({
 				resetText: `Everything ${bot.name} remembers. It starts from nothing in its next conversation.`,
 				pending: model.pending, refusal: model.refusal, outcome: model.outcome,
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedCorrect: ({ entry, text, request }) => ask("Correct", entry, text, request),
 				RequestedForget: ({ entry }) => ask("Forget", entry),
 				RequestedApprove: ({ entry }) => ask("Approve", entry),
 				RequestedReject: ({ entry }) => ask("Forget", entry),
-				RequestedMemory: () => undefined,
-				RequestedImport: () => undefined,
 				RequestedReset: () => ask("Reset"),
-			},
+			}),
 		})
 	},
 })

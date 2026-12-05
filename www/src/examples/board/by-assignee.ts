@@ -8,6 +8,7 @@ import { Board } from "../../../../src/Board.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Any choice or person field can make the columns. Grouped by assignee, dragging a card hands the
 // issue to someone else, and "No assignee" collects the unowned ones.
@@ -46,15 +47,9 @@ export const WorkloadBoard = Html.component({
 					selectable: false,
 					outcomes,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
-					RequestedView: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedCreate: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedAction: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

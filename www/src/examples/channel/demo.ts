@@ -10,6 +10,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { ada, ben, members, now, scout } from "../_shared/team.ts"
 import { channel, moveApproval } from "../_shared/triage.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: {
@@ -90,17 +91,13 @@ export const TeamChannel = Html.component({
 				key: "triage",
 				// Ada last read Scout's question: what came after it is marked New
 				props: { label: "#triage", messages, me: ada.id, lastRead, now, timeZone: "UTC", typing: [ben], can: ["react", "reply", "edit", "delete"], ...(editRequest === null ? {} : { editRequest }) },
-				onEmit: {
+				onEmit: only({
 					RequestedReaction: ({ message, emoji, on }) => Message.ReactedChannel({ message, emoji, on }),
 					RequestedDismiss: ({ message }) => Message.DismissedChannelMessage({ message }),
 					RequestedEdit: ({ message, body }) => Message.EditedChannelMessage({ message, body }),
-					RequestedOpenThread: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedSave: () => undefined,
 					RequestedDelete: ({ message }) => Message.DeletedChannelMessage({ message }),
-					RequestedRetry: () => undefined,
 					RequestedMarkUnread: ({ message }) => Message.MarkedUnread({ message }),
-				},
+				}),
 				// Scout's empty message is its approval card, inline in the channel
 				renderBody: (message) => message.id !== "c4" ? undefined : Approval(h, {
 					key: "move",
@@ -110,7 +107,7 @@ export const TeamChannel = Html.component({
 			}),
 			h.div.attrs(sx(styles.composer)).children(Composer(h, {
 				props: { label: "Message #triage", placeholder: "Message #triage… @ to mention", mentionables: members, editLast: true },
-				onEmit: { RequestedSend: ({ text }) => Message.SentMessage({ text }), RequestedAttach: () => undefined, RequestedStop: () => undefined, RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => Message.RequestedEditLast(), RequestedDraft: () => undefined },
+				onEmit: only({ RequestedSend: ({ text }) => Message.SentMessage({ text }), RequestedEditLast: () => Message.RequestedEditLast() }),
 			})),
 		),
 })

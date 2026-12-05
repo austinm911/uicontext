@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { only } from "./Emit.ts"
 
 // Breadcrumbs: where a page sits, from the top of its tree down to it. Each step opens its page
 // (a real link when it has `href`); the last is the page itself. A long trail keeps its first step
@@ -138,11 +139,9 @@ export const Breadcrumbs = Html.component({
 									size: "xs",
 									entries: hidden.map((s) => ({ _tag: "Item", value: s.id, label: s.icon === undefined ? s.label : `${s.icon} ${s.label}` })),
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedPick: ({ value }) => BreadcrumbsMessage.ClickedStep({ id: value }),
-									RequestedToggle: () => undefined,
-									RequestedPickRadio: () => undefined,
-								},
+								}),
 							}),
 						)
 					}

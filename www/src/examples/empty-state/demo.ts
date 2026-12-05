@@ -8,6 +8,7 @@ import { SkeletonList } from "../../../../src/Skeleton.ts"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" },
@@ -84,10 +85,9 @@ export const RunStates = Html.component({
 							})
 						: ErrorBanner(h, {
 								props: { agentId: "runs-error", rejection: state === "failed" ? "Unreachable" : "NotAMember", copy, urgent: state === "failed" },
-								onEmit: {
+								onEmit: only({
 									RequestedAction: ({ rejection }) => (rejection === "Unreachable" ? Message.ClickedRetry() : Message.ClickedRequestAccess()),
-									RequestedDismiss: () => undefined,
-								},
+								}),
 							}),
 			),
 			h.p.attrs({ role: "status", ...sx(styles.note) }).children(note),

@@ -8,6 +8,7 @@ import { formatBytes } from "../../../../src/domain/Upload.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { Dropzone } from "../../../../src/upload/Dropzone.ts"
+import { only } from "../../../../src/Emit.ts"
 
 export const example = {
 	title: "Import a CSV with a size limit",
@@ -81,10 +82,9 @@ export const ContactImport = Html.component({ name: "ContactImport", model: Mode
 						prompt: "Drop a CSV here or choose one",
 						accept: { types: [".csv", "text/csv"], typeLabel: "CSV", typeNoun: "a CSV file", maxSize: 5 * 1024 * 1024, maxFiles: 1 },
 					},
-					onEmit: {
+					onEmit: only({
 						RequestedPick: ({ files }) => (files[0] === undefined ? undefined : Message.PickedCsv({ file: files[0] })),
-						Refused: () => undefined,
-					},
+					}),
 				}),
 			model._tag === "Failed" && h.p.attrs({ role: "alert", ...sx(styles.note) }).children(`${model.name} couldn't be read. Try saving it again as CSV.`),
 			model._tag === "Reading" && h.p.attrs({ role: "status", ...sx(styles.note) }).children(`Reading ${model.name}…`),

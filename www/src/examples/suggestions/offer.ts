@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { Suggest, SuggestStatus } from "../../../../src/Suggest.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 30rem)" },
@@ -48,13 +49,10 @@ export const ScheduleOffer = Html.component({
 				dismissLabel: "Keep 9:45",
 				actions: [{ id: "mute", label: "Don't suggest calendar changes" }],
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedAccept: () => Message.AnsweredOffer({ status: "accepted" }),
 				RequestedDismiss: () => Message.AnsweredOffer({ status: "dismissed" }),
-				RequestedUndo: () => undefined,
-				RequestedOpenWhy: () => undefined,
-				RequestedAction: () => undefined,
-			},
+			}),
 			// the change itself, for the person to check before accepting
 			slots: {
 				detail: h.pre.attrs(sx(styles.diff)).children(

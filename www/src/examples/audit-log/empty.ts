@@ -12,13 +12,6 @@ export const EmptyLog = <M>(h: Html.H<M>) =>
 			emptyTitle: "Nothing recorded yet",
 			emptyHint: "Sign-ins, setting changes and every agent action show here.",
 		},
-		onEmit: {
-			RequestedFilters: () => undefined,
-			RequestedQuery: () => undefined,
-			RequestedExport: () => undefined,
-			RequestedMore: () => undefined,
-			RequestedRowAction: () => undefined,
-		},
 	})
 
 export const example = { title: "Empty", description: "A new workspace's log says what will show up in it.", order: 3 }

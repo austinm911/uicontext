@@ -25,6 +25,7 @@ import { ListCompanies } from "../../queries/ListCompanies.ts"
 import { companyHref, CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
+import { only } from "../../../../Emit.ts"
 
 // `/deals/:id`: one deal. The stage path on top moves it; every field edits in place on the side;
 // the next step is the first thing in the body, then the people on the deal and its tasks; below
@@ -334,7 +335,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 				History(h, { key: "history", props: { label: `History of ${deal.name}`, touches, now, names } }),
 			] }),
 		},
-		onEmit: { RequestedOpen: () => undefined, RequestedEdit: (e) => DealPageMessage.RequestedEdit(e), RequestedAction: () => undefined },
+		onEmit: only({ RequestedEdit: (e) => DealPageMessage.RequestedEdit(e) }),
 	})
 }
 

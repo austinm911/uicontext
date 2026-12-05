@@ -6,6 +6,7 @@ import { type ArtifactAction, ArtifactCard, ArtifactViewer } from "../../../src/
 import { sx } from "../../../src/Sx.ts"
 import { space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Cards in a thread, a grid of tiles, list rows, and a viewer with versions, a notice and edits.
 
@@ -77,7 +78,7 @@ export const ArtifactSection = Html.component({
 							actions,
 							status: model.deleted ? "deleted" : "ready",
 						},
-						onEmit: { RequestedOpen: () => undefined, RequestedAction: ({ action }) => Message.Acted({ action }) },
+						onEmit: only({ RequestedAction: ({ action }) => Message.Acted({ action }) }),
 					}),
 					ArtifactCard(h, {
 						key: "model",

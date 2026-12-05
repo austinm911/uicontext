@@ -36,6 +36,7 @@ import { iconStroke } from "../../../IconStroke.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { SidebarButton } from "../../../AppShell.ts"
+import { only } from "../../../Emit.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -437,16 +438,12 @@ export const CalendarPageNoDeps = Html.component({
 				? h.div.attrs(sx(styles.monthBody)).children(Calendar(h, {
 					key: "month",
 					props: { label: "Events", records, fields, view: { start: "start" }, chip: ["color"], month: model.date.slice(0, 7), controls: false, today, outcomes: model.outcomes, locale: "en-US", agentId: "scheduling-month", perDay: 4 },
-					onEmit: {
+					onEmit: only({
 						RequestedMonth: ({ month }) => CalendarPageMessage.ChoseDate({ date: `${month}-01` }),
 						RequestedEdit: (edit) => CalendarPageMessage.RequestedEditMonth(edit),
 						RequestedOpen: ({ item }) => CalendarPageMessage.RequestedOpenEvent({ occurrence: item }),
 						RequestedCreate: () => CalendarPageMessage.RequestedNewEvent(),
-						RequestedAction: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedView: () => undefined,
-						Selected: () => undefined,
-					},
+					}),
 				}))
 				: model.view === "agenda"
 					? h.div.attrs(sx(styles.body)).children(Agenda(h, {

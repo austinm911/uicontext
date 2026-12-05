@@ -11,6 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { only } from "./Emit.ts"
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's
@@ -991,11 +992,9 @@ export const PageTree = Html.component({
 											key: row.key,
 											// the row opens it with Shift+F10, so the tree stays one Tab stop
 											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
-											onEmit: {
+											onEmit: only({
 												RequestedPick: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
-												RequestedToggle: () => undefined,
-												RequestedPickRadio: () => undefined,
-											},
+											}),
 										}),
 									),
 									may(props, "create") &&

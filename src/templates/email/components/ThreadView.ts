@@ -36,6 +36,7 @@ import { IconButton, LabelChip, MailIcon } from "./parts.ts"
 import { printableThread, PrintThread } from "./print.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { only } from "../../../Emit.ts"
 
 // One conversation, as it's read: the subject with its labels and star, then the messages oldest
 // first. The newest message and any unread ones are open; earlier ones fold to a line, and a long
@@ -340,7 +341,7 @@ export const ThreadViewNoDeps = Html.component({
 						...senders(h.queries.thread.value).slice(0, 3).map((a) => ({ _tag: "Item" as const, value: `block:${a.email}`, label: `Block ${displayName(a)}` })),
 					],
 				},
-				onEmit: { RequestedPick: ({ value }) => ThreadViewMessage.PickedMore({ value }), RequestedToggle: () => undefined, RequestedPickRadio: () => undefined },
+				onEmit: only({ RequestedPick: ({ value }) => ThreadViewMessage.PickedMore({ value }) }),
 			}),
 			h.span.attrs(sx(styles.spacer)),
 			props.position !== null && h.span.attrs({ "aria-live": "polite", ...sx(styles.position) }).children(`${props.position.index + 1} of ${formatNumber(props.position.total, "en-US")}`),

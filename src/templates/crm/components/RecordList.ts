@@ -18,6 +18,7 @@ import { ListDeals } from "../queries/ListDeals.ts"
 import { ListPeople } from "../queries/ListPeople.ts"
 import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
+import { only } from "../../../Emit.ts"
 
 // The companies or the people, in a grid: search, sort by any column, edit in place, and open one
 // on its own page. Enrichment's columns say where their values came from.
@@ -112,18 +113,11 @@ export const RecordListNoDeps = Html.component({
 					empty: needle === "" ? { title: kind === "company" ? "No companies yet" : "No people yet", hint: kind === "company" ? "Companies appear as you add deals." : "Import contacts from a spreadsheet to start." }
 						: { title: `No ${noun.toLowerCase()} match “${model.query.trim()}”`, hint: "Try a name, an email or a domain." },
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedEdit: (e) => RecordListMessage.RequestedEdit(e),
 					RequestedOpen: ({ item }) => RecordListMessage.RequestedOpen({ item }),
 					RequestedView: ({ view }) => RecordListMessage.RequestedView({ view }),
-					RequestedCreate: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReorder: () => undefined,
-					Selected: () => undefined,
-					RequestedCellAction: () => undefined,
-					RequestedAddColumn: () => undefined,
-					RequestedColumnAction: () => undefined,
-				},
+				}),
 			})),
 		)
 	},

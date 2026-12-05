@@ -1076,7 +1076,6 @@ export const Timeline = Html.component({
 					// the header row is row 1
 					firstPosition: 2,
 				},
-				onEmit: { Scrolled: () => undefined },
 				view: (virtualList) =>
 					virtualList
 						.viewport(h.div)

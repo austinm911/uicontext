@@ -6,6 +6,7 @@ import { Outcome } from "../../../src/domain/Outcome.ts"
 import { Comments, CommentThread } from "../../../src/Comments.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Comments: a discussion on an issue, a quoted inline discussion, and a resolved one. A pretend
 // server posts after a moment and refuses a comment containing "secret"; mentioning Scout makes the
@@ -197,14 +198,13 @@ export const CommentsSection = Html.component({
 							outcomes: model.outcomes,
 							now: "2026-11-29T12:00:00Z",
 						},
-						onEmit: {
+						onEmit: only({
 							RequestedPost: (e) => Message.RequestedPostSection(e),
 							RequestedEdit: ({ comment, body }) => Message.RequestedEditSection({ comment, body }),
 							RequestedDelete: ({ comment }) => Message.RequestedDeleteSection({ comment }),
 							RequestedResolve: (e) => Message.RequestedResolveSection(e),
 							RequestedStop: (e) => Message.RequestedStopSection(e),
-							RequestedReaction: () => undefined,
-						},
+						}),
 					}),
 				),
 			],

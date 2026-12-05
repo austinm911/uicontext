@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { Menu } from "../../Menu.ts"
+import { only } from "../../Emit.ts"
 
 // A row's "…" menu: where a list keeps what it does now and then, deletes above all. A red button on
 // every row shouts the one thing nobody wants to click by accident; behind the menu it's two clicks
@@ -38,9 +39,7 @@ export const RowMenu = <M>(
 			align: "end",
 			entries: options.items.map((item) => ({ _tag: "Item" as const, value: item.value, label: item.label, ...(item.tone === undefined ? {} : { tone: item.tone }) })),
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedPick: ({ value }) => options.picked(value),
-			RequestedToggle: () => undefined,
-			RequestedPickRadio: () => undefined,
-		},
+		}),
 	})

@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { StepPanel } from "../../../../src/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog, formData } from "../_shared/automation.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 34rem)", containerType: "inline-size" } })
 
@@ -85,19 +86,11 @@ export const CreateContact = Html.component({
 					},
 					can: ["test", "connect", "rename", "change"],
 				},
-				onEmit: {
-					RequestedApp: () => undefined,
-					RequestedEvent: () => undefined,
-					RequestedAppEvent: () => undefined,
+				onEmit: only({
 					RequestedAccount: ({ account }) => Message.ChoseAccount({ account }),
-					RequestedConnect: () => undefined,
-					RequestedOptions: () => undefined,
 					RequestedField: ({ field, value }) => Message.SetField({ field, value }),
-					RequestedSample: () => undefined,
-					RequestedRename: () => undefined,
 					RequestedTest: () => Message.Tested(),
-					RequestedContinue: () => undefined,
-				},
+				}),
 			}),
 		),
 })

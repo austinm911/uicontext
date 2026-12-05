@@ -3,6 +3,7 @@ import { Html, HtmlFiles } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { AuditLog, type AuditFilter, auditToCsv, filterAudit } from "../../../../src/Audit.ts"
 import { auditEntries } from "../_shared/workspace.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // Three hundred entries filtered and searched in memory, 25 at a time. Export makes a CSV of
 // every match, not only the rows on screen. With a server, send the filters and the search with
@@ -86,13 +87,12 @@ export const AuditDemo = Html.component({
 				timeZone: "Europe/Lisbon",
 				locale: "en-GB",
 			},
-			onEmit: {
+			onEmit: only({
 				RequestedFilters: ({ selected }) => Message.FilteredLog({ selected }),
 				RequestedQuery: ({ query }) => Message.SearchedLog({ query }),
 				RequestedMore: () => Message.RequestedMoreLog(),
 				RequestedExport: (args) => Message.ExportedLog(args),
-				RequestedRowAction: () => undefined,
-			},
+			}),
 		})
 	},
 })

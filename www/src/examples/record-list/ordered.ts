@@ -6,6 +6,7 @@ import { RecordList } from "../../../../src/RecordList.ts"
 import { Item } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { only } from "../../../../src/Emit.ts"
 
 // A flat list in an order people set by hand: drag a row, or press Alt+Up and Alt+Down on it. Each
 // move asks with RequestedReorder; the app keeps the order.
@@ -46,15 +47,9 @@ export const PlannedList = Html.component({
 					reorderable: true,
 					selectable: false,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedReorder: ({ item, before }) => Message.RequestedMove({ item, before }),
-					RequestedEdit: () => undefined,
-					RequestedOpen: () => undefined,
-					RequestedView: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedCreate: () => undefined,
-					Selected: () => undefined,
-				},
+				}),
 			}),
 		),
 })

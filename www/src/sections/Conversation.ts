@@ -13,6 +13,7 @@ import type { Actor } from "../../../src/domain/Actor.ts"
 import { Outcome } from "../../../src/domain/Outcome.ts"
 import { sx } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Each example sits in the middle of its stage, as the other previews do
 const stage = stylex.create({ centered: { width: "100%", marginInline: "auto" } })
@@ -250,11 +251,10 @@ export const ConversationSection = Html.component({
 								] : undefined,
 								attachments: composerExample,
 							},
-							onEmit: {
+							onEmit: only({
 								RequestedSend: ({ text, request }) => Message.Sent({ text, request }),
-								RequestedAttach: () => undefined,
-								RequestedStop: () => Message.ClickedStop(), RequestedSchedule: () => undefined, RequestedPickShortcut: () => undefined, RequestedEditLast: () => undefined, RequestedDraft: () => undefined,
-							},
+								RequestedStop: () => Message.ClickedStop(),
+							}),
 						}),
 					composerExample &&
 						model.outcome?._tag === "Accepted" &&

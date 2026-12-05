@@ -10,6 +10,7 @@ import { sx } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
+import { only } from "../../../src/Emit.ts"
 
 // Board: a product backlog in columns by Status. Triage it from the keyboard: j and k move, x
 // selects, s, p and a change Status, Priority and Assignee on the focused card or the selection,
@@ -368,15 +369,13 @@ export const BoardSection = Html.component({
 									],
 									outcomes: model.outcomes,
 								},
-								onEmit: {
+								onEmit: only({
 									RequestedEdit: (e) => BoardSectionMessage.RequestedEditBoard(e),
 									RequestedReorder: (e) => BoardSectionMessage.RequestedReorderBoard(e),
 									RequestedCreate: (e) => BoardSectionMessage.RequestedCreateBoard(e),
 									RequestedOpen: (e) => BoardSectionMessage.RequestedOpenBoard(e),
 									RequestedAction: (e) => BoardSectionMessage.RequestedActionBoard(e),
-									RequestedView: () => undefined,
-									Selected: () => undefined,
-								},
+								}),
 							}),
 						),
 						h.div

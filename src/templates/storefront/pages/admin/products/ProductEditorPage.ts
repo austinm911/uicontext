@@ -24,6 +24,7 @@ import { CatalogTag, Kind, Media, type Product, ProductDraft, type Variant } fro
 import { GetAdminProduct } from "../../../queries/GetAdminProduct.ts"
 import { href, productHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
+import { only } from "../../../../../Emit.ts"
 
 // `/admin/products/:id` and `/admin/products/new`: one product. Title and description, pictures you
 // drop in, the price with what it cost and the margin, sizes and colors that build the variant grid
@@ -272,7 +273,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 					Dropzone(h, {
 						key: "media",
 						props: { label: "Add pictures", prompt: "Drop pictures here or choose them", accept: { types: ["image/*"], typeLabel: "images", typeNoun: "a picture", maxSize: 8 * 1024 * 1024 }, size: d.media.length > 0 ? "sm" : "md" },
-						onEmit: { RequestedPick: ({ files }) => ProductEditorPageMessage.PickedFiles({ files }), Refused: () => undefined },
+						onEmit: only({ RequestedPick: ({ files }) => ProductEditorPageMessage.PickedFiles({ files }) }),
 					}),
 					d.media.length > 0 && h.ul.attrs({ "aria-label": "Pictures", ...sx(styles.media) }).children(d.media.map((m, i) => h.li.key(m.id).attrs(sx(styles.mediaItem)).children(
 						h.div.attrs(sx(styles.mediaBox)).children(ProductImage(h, { kind: d.kind, color: null, media: [m], label: m.alt })),

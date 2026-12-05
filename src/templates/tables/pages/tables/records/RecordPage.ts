@@ -18,6 +18,7 @@ import { GetRecord } from "../../../queries/GetRecord.ts"
 import { ListFields } from "../../../queries/ListFields.ts"
 import { recordHref, SIDEBAR, tableHref, TablesRoute } from "../../../routes.ts"
 import { Base, BaseLive } from "../../../services/Base.ts"
+import { only } from "../../../../../Emit.ts"
 
 // `/tables/:table/records/:id`: one record on its own page, every field editable in place, with the
 // records it links to in the other table. The link is the one to share; the grid's expand opens it.
@@ -118,7 +119,7 @@ export const RecordPageNoDeps = Html.component({
 							key: result.value.record.id,
 							props: { record: result.value.record, fields, outcomes, actions, titleEditable: true, agentId: `tables-record:${table}:${result.value.record.id}`, locale: "en-US" },
 							slots: { body: About(h, table, result.value.record, result.value.links) },
-							onEmit: { RequestedOpen: () => undefined, RequestedEdit: (e) => RecordPageMessage.RequestedEdit(e), RequestedAction: (e) => RecordPageMessage.RequestedAction(e) },
+							onEmit: only({ RequestedEdit: (e) => RecordPageMessage.RequestedEdit(e), RequestedAction: (e) => RecordPageMessage.RequestedAction(e) }),
 						}),
 			)),
 		)] }))

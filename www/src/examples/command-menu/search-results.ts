@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: space.lg },
@@ -92,12 +93,10 @@ const PeopleSearchNoDeps = Html.component({
 					placeholder: "Search people, documents or commands…",
 					shortcut: false,
 				},
-				onEmit: {
+				onEmit: only({
 					RequestedCommand: ({ id }) => Message.RequestedCommand({ id }),
 					RequestedSearch: ({ query }) => Message.Searched({ query }),
-					RequestedOpen: () => undefined,
-					RequestedClose: () => undefined,
-				},
+				}),
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.ran) }).children(
 				ran === null ? "Open it and type “om”, “platform” or “roadmap”." : `Ran “${label(ran)}”`,

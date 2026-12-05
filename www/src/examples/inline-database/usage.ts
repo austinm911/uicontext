@@ -3,6 +3,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PickedView: { view: Schema.String },
@@ -20,11 +21,9 @@ export const Tasks = (h: Html.H<typeof Message.Type>, view: string, count: numbe
 			count,
 			create: "New task",
 		},
-		onEmit: {
+		onEmit: only({
 			RequestedView: ({ view }) => Message.PickedView({ view }),
 			RequestedCreate: () => Message.AddedTask(),
-			RequestedTitle: () => undefined,
-			RequestedOpen: () => undefined,
-		},
+		}),
 		slots: { view: records },
 	})

@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { OrgChart, type OrgPerson } from "../../../../src/OrgChart.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
+import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.md, inlineSize: "100%" },
@@ -45,7 +46,7 @@ export const Company = Html.component({
 			OrgChart(h, {
 				key: "company",
 				props: { label: "Birchwood", people },
-				onEmit: { RequestedOpen: ({ id }) => Message.Opened({ id }), RequestedChange: () => undefined },
+				onEmit: only({ RequestedOpen: ({ id }) => Message.Opened({ id }) }),
 			}),
 			h.p.attrs({ "aria-live": "polite", ...sx(styles.said) }).children(model.said),
 		),
