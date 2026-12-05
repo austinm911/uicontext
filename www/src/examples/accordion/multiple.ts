@@ -51,4 +51,5 @@ export const example = {
 	title: "Several open, boxed",
 	description: "`multiple` keeps every group you open. A disabled heading stays visible but won't open.",
 	order: 1,
+	uses: "checkbox",
 }

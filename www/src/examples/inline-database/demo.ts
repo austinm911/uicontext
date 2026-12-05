@@ -124,4 +124,4 @@ export const HiringTracker = Html.component({
 	},
 })
 
-export const example = { title: "Switching views", stage: "fill" }
+export const example = { title: "Switching views", stage: "fill", uses: "board domain property table" }

@@ -22,4 +22,4 @@ export const OrderDetails = <M>(h: Html.H<M>) =>
 			}),
 		)
 
-export const example = { title: "Order details" }
+export const example = { title: "Order details", uses: "badge" }

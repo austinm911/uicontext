@@ -15,6 +15,7 @@ export const example = {
 	description:
 		"Drop photos or PDFs anywhere on the page, paste a screenshot, or choose them. Each one uploads with its progress; pause, cancel or remove it. A TIFF or a 40 MB scan is turned away with the reason.",
 	order: 1,
+	uses: "upload-queue",
 }
 
 const styles = stylex.create({

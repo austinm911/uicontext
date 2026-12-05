@@ -8,7 +8,8 @@ import { toggleReaction } from "../../../../src/kit/Reactions.ts"
 import { ThreadPane } from "../../../../src/kit/ThreadPane.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, radius } from "../../../../src/tokens.stylex.ts"
-import { ada, channel, members, now, thread } from "../_shared/team.ts"
+import { ada, members, now } from "../_shared/team.ts"
+import { channel, thread } from "../_shared/triage.ts"
 
 const styles = stylex.create({
 	// the channel and the pane share one row; the pane measures it to choose a side panel or a sheet
@@ -124,4 +125,4 @@ export const TriageThread = Html.component({
 	},
 })
 
-export const example = { title: "Beside a channel" }
+export const example = { title: "Beside a channel", uses: "channel composer domain reactions" }

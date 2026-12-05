@@ -98,4 +98,5 @@ export const example = {
 	title: "Save changes together",
 	description: "Edits wait in a bar that counts them, with Discard and Save. Leaving the page with changes asks first; a refusal stays with the field it's about.",
 	stage: "fill",
+	uses: "form-controls",
 }
