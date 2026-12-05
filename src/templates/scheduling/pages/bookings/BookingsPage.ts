@@ -1,4 +1,4 @@
-import { Component } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
@@ -11,9 +11,11 @@ import { millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { type Booking, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
@@ -43,18 +45,20 @@ const styles = stylex.create({
 	past: { opacity: 0.7 },
 })
 
+export const BookingsPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+
 export const BookingsPageNoDeps = Html.component({
 	name: "BookingsPage",
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: BookingsPageMessage,
 	queries: { bookings: { query: ListBookings, args: () => ({}) }, types: { query: ListEventTypes, args: () => ({}) } },
 }).make({
 	init: () => ({}),
-	update: {},
+	update: { ClickedRetry: ($) => $.run(ReloadScheduling.make()) },
 	view: (h) => {
-		const result = h.queries.bookings
-		const all = AsyncResult.getOrElse(result, () => []).filter((b) => b.host === me)
+		const loaded = AsyncResult.all({ bookings: h.queries.bookings, types: h.queries.types })
+		const all = AsyncResult.getOrElse(h.queries.bookings, () => []).filter((b) => b.host === me)
 		const types = AsyncResult.getOrElse(h.queries.types, () => [])
 		const now = millis(h.props.now)
 		const upcoming = all.filter((b) => b.status === "confirmed" && millis(b.end) >= now).sort((a, b) => millis(a.start) - millis(b.start))
@@ -84,16 +88,20 @@ export const BookingsPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Bookings" }] }),
 			h.div.attrs(sx(styles.body)).children(
-				!AsyncResult.isSuccess(result)
-					? h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…")
-					: all.length === 0
-						? EmptyState(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] })
-						: [
-							h.h2.key("up").attrs(sx(styles.heading)).children(`Upcoming · ${upcoming.length}`),
-							upcoming.length === 0 ? h.p.key("none").attrs(sx(styles.meta)).children("Nothing booked ahead.") : h.ul.key("upcoming").attrs(sx(styles.list)).children(upcoming.map(row)),
-							rest.length > 0 && h.h2.key("past").attrs(sx(styles.heading)).children("Past and cancelled"),
-							rest.length > 0 && h.ul.key("rest").attrs(sx(styles.list)).children(rest.map(row)),
-						],
+				QueryView(h, loaded, {
+					label: "Loading bookings",
+					loading: () => h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…"),
+					isEmpty: () => all.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] }),
+					copy: { Unreachable: "Couldn’t load your bookings." },
+					retry: BookingsPageMessage.ClickedRetry(),
+					ready: () => [
+						h.h2.key("up").attrs(sx(styles.heading)).children(`Upcoming · ${upcoming.length}`),
+						upcoming.length === 0 ? h.p.key("none").attrs(sx(styles.meta)).children("Nothing booked ahead.") : h.ul.key("upcoming").attrs(sx(styles.list)).children(upcoming.map(row)),
+						rest.length > 0 && h.h2.key("past").attrs(sx(styles.heading)).children("Past and cancelled"),
+						rest.length > 0 && h.ul.key("rest").attrs(sx(styles.list)).children(rest.map(row)),
+					],
+				}),
 			),
 		)
 	},

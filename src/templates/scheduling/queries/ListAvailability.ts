@@ -1,10 +1,12 @@
 import { Query } from "effect/ui"
 import { AvailabilityByPerson, BookingTag } from "../domain/Scheduling.ts"
+import { Unreachable } from "../../shared/sample.ts"
 import { Scheduling } from "../services/Scheduling.ts"
 
 /** Each person's weekly hours and booking rules, by their id. */
 export class ListAvailability extends Query.Service<ListAvailability>()("scheduling/ListAvailability", {
 	success: AvailabilityByPerson,
+	error: Unreachable,
 	staleTime: "1 minute",
 	tags: [BookingTag],
 }) {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { BotsTemplate } from "../../../src/templates/bot-console/App.ts"
 import { BotsRoute } from "../../../src/templates/bot-console/routes.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // Bots as a whole app on its in-memory Router, driven by clicks and keys: make a bot from a sentence,
@@ -13,8 +13,9 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: BotsRoute, width = 1280) => {
-	const mounted = mount(BotsTemplate, route === undefined ? {} : { route }, { width, height: 820, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: BotsRoute, width = 1280, outage = false) => {
+	const layer = Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, outage))
+	const mounted = mount(BotsTemplate, route === undefined ? {} : { route }, { width, height: 820, layer })
 	dispose = mounted.dispose
 	return mounted.root
 }
@@ -26,6 +27,16 @@ const button = (root: HTMLElement, label: string | RegExp) => {
 const bot = (id: string) => BotsRoute.Bot({ params: { bot: id } })
 
 describe("bots template", () => {
+	it("says so when the bots can't load, and keeps the sidebar", async () => {
+		const root = start(undefined, 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load your bots") === true, "the failure shows")
+		expect(text(root)).toContain("All bots")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
 	it("opens on Today: what needs you, reports to read, and what runs next", async () => {
 		const root = start()
 		await until(() => text(root).includes("Needs input"), "Today shows")

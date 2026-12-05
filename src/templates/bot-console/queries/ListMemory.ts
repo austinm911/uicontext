@@ -1,6 +1,7 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { MemoryEntry } from "../domain/Bot.ts"
+import { Unreachable } from "../../shared/sample.ts"
 import { Bots } from "../services/Bots.ts"
 
 export const MemoryTag = Query.Tag("bot-console/memory")
@@ -9,6 +10,7 @@ export const MemoryTag = Query.Tag("bot-console/memory")
 export class ListMemory extends Query.Service<ListMemory>()("bot-console/ListMemory", {
 	args: { bot: Schema.String },
 	success: Schema.Array(MemoryEntry),
+	error: Unreachable,
 	staleTime: "30 seconds",
 	tags: [MemoryTag],
 }) {

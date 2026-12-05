@@ -11,9 +11,12 @@ import { expandEvents, millis } from "../../../../schedule/Events.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
+import { QueryView } from "../../../../QueryView.ts"
+import { EmptyState } from "../../../../States.ts"
 import { BookingTag, me, timeZone } from "../../domain/Scheduling.ts"
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { SIDEBAR } from "../../routes.ts"
@@ -26,6 +29,7 @@ export const AvailabilityPageMessage = UiSchema.TaggedEnum({
 	RequestedChangeAvailability: { value: Availability },
 	SucceededSaveAvailability: { seq: Schema.Number },
 	FailedSaveAvailability: { seq: Schema.Number, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class SaveAvailability extends Command.Service<SaveAvailability>()("scheduling/SaveAvailability", {
@@ -88,6 +92,7 @@ export const AvailabilityPageNoDeps = Html.component({
 		// only the newest save speaks; an older one's answer is stale
 		SucceededSaveAvailability: ($, { seq }) => (seq === $.model.seq ? $.evolve({ status: "saved", draft: null }) : $.model),
 		FailedSaveAvailability: ($, { seq, reason }) => (seq === $.model.seq ? $.evolve({ status: "failed", error: reason }) : $.model),
+		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
 	},
 	view: (h, model) => {
 		const now = h.props.now
@@ -102,9 +107,14 @@ export const AvailabilityPageNoDeps = Html.component({
 		const status = model.status === "saving" ? "Saving…" : model.status === "saved" ? "Saved" : model.status === "failed" ? (model.error ?? "Couldn't save") : ""
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Availability" }], actions: [h.span.attrs({ role: "status", ...sx(styles.status, model.status === "failed" && styles.failed) }).children(status)] }),
-			value === undefined
-				? h.p.attrs({ role: "status", ...sx(styles.body, styles.status) }).children("Loading…")
-				: h.div.attrs(sx(styles.body)).children(
+			QueryView(h, AsyncResult.all({ availability: h.queries.availability, events: h.queries.events }), {
+				label: "Loading your hours",
+				loading: () => h.p.attrs({ role: "status", ...sx(styles.body, styles.status) }).children("Loading…"),
+				isEmpty: () => value === undefined,
+				empty: () => EmptyState(h, { heading: "h2", title: "No hours set", hint: "Your weekly hours aren’t set up yet." }),
+				copy: { Unreachable: "Couldn’t load your availability." },
+				retry: AvailabilityPageMessage.ClickedRetry(),
+				ready: () => value !== undefined && h.div.attrs(sx(styles.body)).children(
 					AvailabilityEditor(h, { key: "availability", props: { value, now, locale: "en-US" }, onEmit: { RequestedChange: ({ value: next }) => AvailabilityPageMessage.RequestedChangeAvailability({ value: next }) } }),
 					h.aside.attrs({ "aria-labelledby": "availability-preview", ...sx(styles.preview) }).children(
 						h.h2.attrs({ id: "availability-preview", ...sx(styles.heading) }).children("Next open times"),
@@ -117,6 +127,7 @@ export const AvailabilityPageNoDeps = Html.component({
 							))),
 					),
 				),
+			}),
 		)
 	},
 })

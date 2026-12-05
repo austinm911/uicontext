@@ -8,6 +8,7 @@ import { Avatar } from "../../../../Avatar.ts"
 import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { addDays, epochDay, IsoDate, startOfWeek, wallTime } from "../../../../dates/DateMath.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { type Availability, availableIntervals, commonFreeTimes, type Interval, subtractIntervals } from "../../../../schedule/Availability.ts"
 import { EventEditor } from "../../../../schedule/EventDetails.ts"
@@ -22,6 +23,7 @@ import { CalendarTag, me, type Person, timeZone } from "../../domain/Scheduling.
 import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -42,6 +44,7 @@ export const FindTimePageMessage = UiSchema.TaggedEnum({
 	ClosedEditor: {},
 	SucceededScheduleMeeting: { title: Schema.String },
 	FailedScheduleMeeting: { reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class ScheduleMeeting extends Command.Service<ScheduleMeeting>()("scheduling/ScheduleMeeting", {
@@ -167,12 +170,12 @@ export const FindTimePageNoDeps = Html.component({
 			ClosedEditor: () => $.evolve({ editing: null }),
 			SucceededScheduleMeeting: ({ title }) => $.evolve({ editing: null }).send(ToastProvider, showToast({ id: `scheduled|${title}`, title: `Scheduled “${title}”`, variant: "success" })),
 			FailedScheduleMeeting: ({ reason }) => $.evolve({ editing: model.editing === null ? null : { ...model.editing, error: reason } }),
+			ClickedRetry: () => $.run(ReloadScheduling.make()),
 		})
 	},
 	view: (h, model) => {
 		const now = h.props.now
-		const result = h.queries.events
-		const events = AsyncResult.getOrElse(result, () => [])
+		const events = AsyncResult.getOrElse(h.queries.events, () => [])
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const availability: Readonly<Record<string, Availability | undefined>> = AsyncResult.getOrElse(h.queries.availability, () => ({}))
 		const today = wallTime(millis(now), timeZone).date
@@ -202,7 +205,6 @@ export const FindTimePageNoDeps = Html.component({
 		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
 		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
 		const dayName = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
-		const loading = !AsyncResult.isSuccess(result)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Calendar", href: SchedulingRoute.print(SchedulingRoute.Calendar()) }, { label: "Find a time" }] }),
 			h.div.attrs(sx(styles.body)).children(
@@ -223,9 +225,12 @@ export const FindTimePageNoDeps = Html.component({
 						SegmentedControl(h, { key: "week", label: "When", size: "sm", value: String(model.week), options: [{ value: "0", label: "This week" }, { value: "1", label: "Next week" }], onChange: (week) => FindTimePageMessage.PickedWeek({ week }) }),
 					),
 				),
-				loading
-					? h.p.attrs({ role: "status", ...sx(styles.hint) }).children("Loading calendars…")
-					: days.length === 0
+				QueryView(h, AsyncResult.all({ events: h.queries.events, people: h.queries.people, availability: h.queries.availability }), {
+					label: "Loading calendars",
+					loading: () => h.p.attrs({ role: "status", ...sx(styles.hint) }).children("Loading calendars…"),
+					copy: { Unreachable: "Couldn’t load the team’s calendars." },
+					retry: FindTimePageMessage.ClickedRetry(),
+					ready: () => days.length === 0
 						? EmptyState(h, { heading: "h2", title: "This week is over", hint: "Look at next week instead.", actions: [Button(h, { size: "sm" }).on("click", FindTimePageMessage.PickedWeek({ week: "1" })).children("Next week")] })
 						: [
 							h.div.key("days").attrs({ role: "group", "aria-label": "Day", ...sx(styles.days) }).children(days.map((d) => {
@@ -266,6 +271,7 @@ export const FindTimePageNoDeps = Html.component({
 									))),
 							),
 						],
+				}),
 			),
 			model.editing !== null && EventEditor(h, {
 				key: `find-editor-${model.editing.key}`,

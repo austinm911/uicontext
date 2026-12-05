@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { BookingDetails, BookingPage } from "../../../../schedule/Booking.ts"
 import { millis } from "../../../../schedule/Events.ts"
@@ -13,6 +14,7 @@ import { ListBookings } from "../../queries/ListBookings.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, cancelHref, rescheduleHref } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { busyOf, publicStyles } from "../book/BookPage.ts"
@@ -24,6 +26,7 @@ export const ReschedulePageMessage = UiSchema.TaggedEnum({
 	RequestedBooking: { request: Schema.String, start: Schema.String, end: Schema.String, duration: Schema.Int, timeZone: Schema.String, details: BookingDetails },
 	SucceededReschedule: { request: Schema.String },
 	FailedReschedule: { request: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class RescheduleBooking extends Command.Service<RescheduleBooking>()("scheduling/RescheduleBooking", {
@@ -58,18 +61,22 @@ export const ReschedulePageNoDeps = Html.component({
 			$.evolve({ outcome: pending(request) }).run(RescheduleBooking.make({ request, id: $.props.id, start, end, reason: details.notes.trim() }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededReschedule: ($, { request }) => $.evolve({ outcome: accepted(request) }),
 		FailedReschedule: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
 	},
 	view: (h, model) => {
 		const q = h.queries
-		const loaded = AsyncResult.isSuccess(q.bookings) && AsyncResult.isSuccess(q.types) && AsyncResult.isSuccess(q.people) && AsyncResult.isSuccess(q.availability) && AsyncResult.isSuccess(q.events)
+		const loaded = AsyncResult.all({ bookings: q.bookings, types: q.types, people: q.people, availability: q.availability, events: q.events })
 		const booking = AsyncResult.getOrElse(h.queries.bookings, () => []).find((b) => b.id === h.props.id)
 		const type = AsyncResult.getOrElse(h.queries.types, () => []).find((t) => t.id === booking?.type)
 		const host = AsyncResult.getOrElse(h.queries.people, () => []).find((p) => p.id === booking?.host)
 		const hours = host === undefined ? undefined : AsyncResult.getOrElse(h.queries.availability, () => ({}) as Readonly<Record<string, never>>)[host.id]
 		const settled = model.outcome?._tag === "Accepted"
-		const content = !loaded
-			? h.p.attrs({ role: "status" }).children("Loading…")
-			: booking === undefined || type === undefined || host === undefined || hours === undefined
+		const content = QueryView(h, loaded, {
+			label: "Loading the booking",
+			loading: () => h.p.attrs({ role: "status" }).children("Loading…"),
+			copy: { Unreachable: "Couldn’t load this booking." },
+			retry: ReschedulePageMessage.ClickedRetry(),
+			ready: () => booking === undefined || type === undefined || host === undefined || hours === undefined
 				? EmptyState(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
 				: booking.status === "cancelled" && !settled
 					? EmptyState(h, { heading: "h2", title: "This booking was cancelled", hint: "Book a new time instead.", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book a time")] })
@@ -90,7 +97,8 @@ export const ReschedulePageNoDeps = Html.component({
 								locale: "en-US",
 							},
 							onEmit: { RequestedBooking: (b) => ReschedulePageMessage.RequestedBooking(b) },
-						})
+						}),
+		})
 		return h.main.attrs(sx(publicStyles.page)).children(h.div.attrs(sx(publicStyles.inner)).children(content))
 	},
 })

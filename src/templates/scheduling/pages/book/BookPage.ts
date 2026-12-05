@@ -5,6 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { BookingDetails, BookingPage } from "../../../../schedule/Booking.ts"
 import { expandEvents, millis } from "../../../../schedule/Events.ts"
@@ -15,6 +16,7 @@ import { ListAvailability } from "../../queries/ListAvailability.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
 import { ListEventTypes } from "../../queries/ListEventTypes.ts"
 import { ListPeople } from "../../queries/ListPeople.ts"
+import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 
@@ -26,6 +28,7 @@ export const BookPageMessage = UiSchema.TaggedEnum({
 	RequestedBooking: { request: Schema.String, start: Schema.String, end: Schema.String, duration: Schema.Int, timeZone: Schema.String, details: BookingDetails },
 	SucceededBook: { request: Schema.String, id: Schema.String },
 	FailedBook: { request: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class BookTime extends Command.Service<BookTime>()("scheduling/BookTime", {
@@ -90,18 +93,22 @@ export const BookPageNoDeps = Html.component({
 			$.evolve({ outcome: pending(request) }).run(BookTime.make({ request, type: $.props.type, start, end, timeZone, details }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededBook: ($, { request, id }) => $.evolve({ outcome: accepted(request), booked: id }),
 		FailedBook: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		ClickedRetry: ($) => $.run(ReloadScheduling.make()),
 	},
 	view: (h, model) => {
 		const types = AsyncResult.getOrElse(h.queries.types, () => [])
 		const people = AsyncResult.getOrElse(h.queries.people, () => [])
 		const availability = AsyncResult.getOrElse(h.queries.availability, () => ({}) as Readonly<Record<string, never>>)
 		const events = AsyncResult.getOrElse(h.queries.events, () => [])
-		const loaded = AsyncResult.isSuccess(h.queries.types) && AsyncResult.isSuccess(h.queries.people) && AsyncResult.isSuccess(h.queries.availability) && AsyncResult.isSuccess(h.queries.events)
+		const loaded = AsyncResult.all({ types: h.queries.types, people: h.queries.people, availability: h.queries.availability, events: h.queries.events })
 		const found = typeOf(types, people, h.props.host, h.props.type)
 		const hours = found === null ? undefined : availability[found.person.id]
-		const content = !loaded
-			? h.p.attrs({ role: "status" }).children("Loading…")
-			: found === null || hours === undefined
+		const content = QueryView(h, loaded, {
+			label: "Loading the booking page",
+			loading: () => h.p.attrs({ role: "status" }).children("Loading…"),
+			copy: { Unreachable: "Couldn’t load this booking page." },
+			retry: BookPageMessage.ClickedRetry(),
+			ready: () => found === null || hours === undefined
 				? EmptyState(h, { heading: "h2", title: "This booking link doesn't work", hint: "Check the link with the person who sent it." })
 				: !found.type.active && model.booked === null
 					? EmptyState(h, { heading: "h2", title: `${found.type.title} isn't taking bookings`, hint: `${found.person.name.split(" ")[0]} has paused this page. Ask them for another time.` })
@@ -118,7 +125,8 @@ export const BookPageNoDeps = Html.component({
 							locale: "en-US",
 						},
 						onEmit: { RequestedBooking: (booking) => BookPageMessage.RequestedBooking(booking) },
-					})
+					}),
+		})
 		return h.main.attrs(sx(publicStyles.page)).children(h.div.attrs(sx(publicStyles.inner)).children(content, h.p.attrs(sx(publicStyles.foot)).children("Times are shown in your time zone.")))
 	},
 })

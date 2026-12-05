@@ -1,11 +1,12 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { AppShell } from "../../AppShell.ts"
+import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
@@ -42,6 +43,7 @@ export const BotsAppMessage = UiSchema.TaggedEnum({
 	RequestedOpenBot: { bot: Schema.String, panel: Schema.optional(Schema.Literals(["Profile", "Memory", "Skills"])) },
 	RequestedOpenGroup: { group: Schema.String },
 	RequestedOpenPage: { page: Schema.Literals(["today", "bots", "routines", "new", "new-group", "connections"]) },
+	ClickedRetry: {},
 })
 
 const BotsAppProps = Schema.Struct({ route: Schema.optional(BotsRoute) })
@@ -52,6 +54,9 @@ const SIDEBAR = "bots-sidebar"
 
 const FollowLinks = followLinks("Bots/FollowLinks", BotsRoute, (href) => BotsAppMessage.FollowedLink({ href }))
 const push = (route: BotsRoute) => Router.push(BotsRoute, route).pipe(Command.asNoop)
+
+const ReloadBots = Command.make("bot-console/ReloadBots", {}, () =>
+	Effect.as(Effect.all([WatchBots.invalidate(), WatchGroups.invalidate(), WatchRoutines.invalidate(), WatchReports.invalidate(), WatchWaiting.invalidate()]), Component.noop))
 
 const BotsAgent = Agent.contract({
 	component: "Bots",
@@ -114,10 +119,12 @@ export const BotsAppNoDeps = Html.component({
 		)),
 		RequestedOpenGroup: ($, { group }) => $.run(push(BotsRoute.Group({ params: { group } }))),
 		RequestedOpenPage: ($, { page }) => $.run(push(pages[page])),
+		ClickedRetry: ($) => $.run(ReloadBots.make()),
 	},
 	view: (h, { route, now, query }) => {
 		const list = <A>(result: AsyncResult.AsyncResult<ReadonlyArray<A>, unknown>) => AsyncResult.getOrElse(result, (): ReadonlyArray<A> => [])
-		const ready = AsyncResult.isSuccess(h.queries.bots) && AsyncResult.isSuccess(h.queries.routines) && AsyncResult.isSuccess(h.queries.reports)
+		const loaded = AsyncResult.all({ bots: h.queries.bots, groups: h.queries.groups, routines: h.queries.routines, reports: h.queries.reports, waiting: h.queries.waiting })
+		const ready = AsyncResult.isSuccess(loaded)
 		const bots = list(h.queries.bots)
 		const groups = list(h.queries.groups)
 		const routines = list(h.queries.routines)
@@ -128,8 +135,7 @@ export const BotsAppNoDeps = Html.component({
 		const group = route._tag === "Group" ? groups.find((g) => g.id === route.params.group) : undefined
 		const empty = (title: string, hint: string, href = directoryHref(), action = "See all bots") =>
 			h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href }).children(action)] }))
-		const main = () => {
-			if (!ready) return h.div.attrs(sx(styles.page)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }))
+		const page = () => {
 			switch (route._tag) {
 				case "Today": return TodayPage(h, { bots, reports, routines, waiting, now, sidebarId: SIDEBAR })
 				case "Directory": return DirectoryPage(h, { bots, routines, reports, now, sidebarId: SIDEBAR })
@@ -149,6 +155,14 @@ export const BotsAppNoDeps = Html.component({
 					})
 			}
 		}
+		// a page draws its own frame; the skeleton and a failure sit in a plain one
+		const main = () => ready ? page() : h.div.attrs(sx(styles.page)).children(QueryView(h, loaded, {
+			label: "Loading",
+			loading: () => SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }),
+			copy: { Unreachable: "Couldn’t load your bots." },
+			retry: BotsAppMessage.ClickedRetry(),
+			ready: () => null,
+		}))
 		return h.div.attrs(sx(frame.root, styles.shell)).onMount(FollowLinks()).children(
 			AppShell(h, {
 				props: { label: "Bots", agentId: "bot-console-shell", sidebarWidth: 280, headerToggle: true, sidebarId: SIDEBAR },
