@@ -49,4 +49,5 @@ export const example = {
 	title: "At least one, at most three",
 	description: "`min` shows its error once `showErrors` is set, after a try. At `max`, the rest turn off until one is cleared.",
 	order: 1,
+	uses: "button-family",
 }
