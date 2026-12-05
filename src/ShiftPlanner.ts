@@ -127,12 +127,20 @@ const CellRef = Html.ref("ShiftPlanner.cell", "td")
 const StartRef = Html.ref("ShiftPlanner.start", "input")
 const silent = () => Component.noop
 
-const newShift = (props: ShiftPlannerProps, next: number, person: number, day: number): Shift | null => {
+/** The first `s<n>` id from `next` up that no shift uses, and the counter to start from after it. */
+export const freshId = (shifts: ReadonlyArray<Shift>, next: number): { id: string; next: number } => {
+	const taken = new Set(shifts.map((s) => s.id))
+	let n = next
+	while (taken.has(`s${n}`)) n++
+	return { id: `s${n}`, next: n + 1 }
+}
+
+const newShift = (props: ShiftPlannerProps, id: string, person: number, day: number): Shift | null => {
 	const p = props.people[person]
 	const d = props.days[day]
 	if (p === undefined || d === undefined) return null
 	const times = props.defaultShift ?? { start: "09:00", end: "17:00" }
-	return { id: `s${next}`, person: p.id, day: d, start: times.start, end: times.end }
+	return { id, person: p.id, day: d, start: times.start, end: times.end }
 }
 
 const cellId = (c: { readonly person: number; readonly day: number }) => `${c.person}:${c.day}`
@@ -272,10 +280,11 @@ export const ShiftPlanner = Html.component({
 	update: {
 		FocusedCell: ($, { person, day }) => $.evolve({ focus: { person, day } }),
 		ClickedCell: ($, { person, day }) => {
-			const shift = newShift($.props, $.model.next, person, day)
+			const fresh = freshId($.model.shifts, $.model.next)
+			const shift = newShift($.props, fresh.id, person, day)
 			if (shift === null) return $.model
 			const shifts = [...$.model.shifts, shift]
-			return $.evolve({ shifts, next: $.model.next + 1, focus: { person, day }, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
+			return $.evolve({ shifts, next: fresh.next, focus: { person, day }, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
 		},
 		ClickedShift: ($, { id }) => {
 			const s = $.model.shifts.find((x) => x.id === id)
@@ -308,10 +317,11 @@ export const ShiftPlanner = Html.component({
 			if (k === "Enter" || k === " ") {
 				const last = here.at(-1)
 				if (last !== undefined) return $.evolve({ open: last.id }).run(HtmlCommand.focus(StartRef, silent))
-				const shift = newShift($.props, $.model.next, person, day)
+				const fresh = freshId($.model.shifts, $.model.next)
+				const shift = newShift($.props, fresh.id, person, day)
 				if (shift === null) return $.model
 				const shifts = [...$.model.shifts, shift]
-				return $.evolve({ shifts, next: $.model.next + 1, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
+				return $.evolve({ shifts, next: fresh.next, open: shift.id }).emit(changed(shifts)).run(HtmlCommand.focus(StartRef, silent))
 			}
 			if (k === "Delete" || k === "Backspace") {
 				const last = here.at(-1)

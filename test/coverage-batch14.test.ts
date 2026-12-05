@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { queryTerms, RetrievalResults } from "../src/RetrievalResults.ts"
-import { clashes, dayCover, ShiftPlanner, shiftHours, weekHours } from "../src/ShiftPlanner.ts"
+import { clashes, dayCover, freshId, ShiftPlanner, shiftHours, weekHours } from "../src/ShiftPlanner.ts"
 import { addSpan, TextAnnotator, words } from "../src/TextAnnotator.ts"
 import { ssr, textOf } from "./kit-harness.ts"
 
@@ -21,6 +21,11 @@ describe("shift planner", () => {
 		expect(shiftHours({ start: "22:00", end: "06:00" })).toBe(8)
 		expect(shiftHours({ start: "09:00", end: "17:30" })).toBe(8.5)
 		expect(weekHours(shifts).get("p1")).toBe(18.5)
+	})
+
+	it("gives a new shift an id no other shift uses", () => {
+		expect(freshId([{ ...shifts[0]!, id: "s1" }, { ...shifts[0]!, id: "s2" }, { ...shifts[0]!, id: "s4" }], 4)).toEqual({ id: "s5", next: 6 })
+		expect(freshId(shifts.slice(0, 2), 3)).toEqual({ id: "s3", next: 4 })
 	})
 
 	it("counts people a day and finds overlaps", () => {
