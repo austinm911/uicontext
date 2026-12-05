@@ -24,6 +24,7 @@ import { GetInbox } from "./queries/GetInbox.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, inboxHref, SIDEBAR, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
+import { formatCount } from "../../domain/Format.ts"
 
 // The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
 // Home and Inbox, then the teamspaces' page tree, then Today and the trash) and picks the page. It
@@ -188,7 +189,7 @@ export const DocWorkspaceNoDeps = Html.component({
 						link("inbox", inboxHref(), route._tag === "Inbox").children(TemplateIcon(h, "inbox", 16), label("Inbox"),
 							// red asks for you by name: only a mention gets it; the rest is a quiet number
 							mentions > 0
-								? h.span.attrs({ "aria-label": `${inbox} waiting, ${mentions} ${mentions === 1 ? "mention" : "mentions"}`, ...sx(styles.count, styles.mention) }).children(String(mentions))
+								? h.span.attrs({ "aria-label": `${inbox} waiting, ${formatCount(mentions, "mention")}`, ...sx(styles.count, styles.mention) }).children(String(mentions))
 								: inbox > 0 && h.span.attrs({ "aria-label": `${inbox} waiting`, ...sx(styles.count) }).children(String(inbox))),
 					),
 					PagesSidebar(h, { key: "tree", props: { current } }),
