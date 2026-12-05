@@ -70,4 +70,8 @@ export const BookingTag = Query.Tag("scheduling/booking")
 /** Who's signed in, in the sample. */
 export const me = "esther"
 
+/** Her zone. The calendar reads in it on any machine, so a 9:30 stand-up never shows as 6:30;
+ * the public booking page still shows the visitor's own. */
+export const timeZone = "America/New_York"
+
 export { ScheduleEvent }

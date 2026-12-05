@@ -888,7 +888,7 @@ export const CommandMenu = Html.component({
 													? "Searching…"
 													: model.query.trim() === ""
 														? "Nothing here yet."
-														: `No commands match “${model.query.trim()}”. Try fewer letters.`,
+														: `Nothing matches “${model.query.trim()}”. Try fewer letters.`,
 											),
 									shown.length > 0 && loading && h.div.attrs(sx(styles.status, styles.statusMore)).children("Searching for more…"),
 								),

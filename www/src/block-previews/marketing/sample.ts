@@ -47,14 +47,6 @@ export const navItems: ReadonlyArray<NavItem> = [
 	{ _tag: "Link", label: "Pricing", href: "#pricing" },
 ]
 
-export const simpleNavItems: ReadonlyArray<NavItem> = [
-	{ _tag: "Link", label: "Product", href: "#product" },
-	{ _tag: "Link", label: "Customers", href: "#customers" },
-	{ _tag: "Link", label: "Pricing", href: "#pricing" },
-	{ _tag: "Link", label: "Docs", href: "#docs" },
-	{ _tag: "Link", label: "Changelog", href: "#changelog" },
-]
-
 export const customers: ReadonlyArray<Logo> = [
 	{ name: "Larkspur" },
 	{ name: "Halden & Co" },
@@ -71,7 +63,7 @@ export const customers: ReadonlyArray<Logo> = [
 ]
 
 export const testimonials: ReadonlyArray<Testimonial> = [
-	{ quote: "We moved every client project over in a week. Handoffs went from a day to an hour.", name: "Priya Raman", role: "Head of Operations, Larkspur" },
+	{ quote: "We moved every client project over in a week. Handoffs went from a day to an hour.", name: "Priya Raman", role: "Head of Operations, Larkspur Studio" },
 	{ quote: "The automations replaced three scripts nobody wanted to own. When one fails, the run says which step and why.", name: "Tomás Okafor", role: "Engineering Manager, Fernway" },
 	{ quote: "Our support leads file bugs straight from the inbox, and engineers see the customer’s words, not a summary of a summary.", name: "Hana Kobayashi", role: "Support Lead, Quarry" },
 	{ quote: "I open the dashboard on Monday and know where we stand before standup.", name: "Daniel Weiss", role: "COO, Meridian" },

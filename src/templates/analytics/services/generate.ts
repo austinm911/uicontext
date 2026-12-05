@@ -49,10 +49,14 @@ const dayOf = (date: string, today: string, segment: Segment): Day => {
 	const growth = Math.pow(1.0016, -k)
 	// a launch spike five weeks ago, so the year isn't a smooth line
 	const spike = k >= 34 && k <= 36 ? 1.9 - Math.abs(k - 35) * 0.35 : 1
+	// each figure moves its own way, so the overview's sparklines don't share one shape: visitors dip
+	// on weekends, signups jump day to day, active users barely move, and revenue climbs with a few
+	// big days when a team takes a yearly plan
 	const visitors = Math.round(5200 * growth * weekend * spike * (0.9 + 0.2 * unit(k)) * segmentShare(segment, k))
-	const signups = Math.round(visitors * 0.031 * conversionLift(segment) * (0.85 + 0.3 * unit(k + 1000)))
-	const active = Math.round(visitors * 0.42 * (0.9 + 0.2 * unit(k + 2000)) + 900 * growth * segmentShare(segment, k))
-	const revenue = Math.round(3100 * growth * (0.85 + 0.3 * unit(k + 3000)) * segmentShare(segment, k, true) * (weekend === 1 ? 1 : 0.8))
+	const signups = Math.round(visitors * 0.031 * conversionLift(segment) * (0.6 + 0.8 * unit(k + 1000)))
+	const active = Math.round(2600 * Math.pow(1.004, -k) * (weekend === 1 ? 1 : 0.95) * (0.97 + 0.06 * unit(k + 2000)) * segmentShare(segment, k))
+	const yearly = unit(k + 4000) > 0.86 ? 2.1 : 1
+	const revenue = Math.round(2700 * Math.pow(1.006, -k) * (0.9 + 0.2 * unit(k + 3000)) * yearly * segmentShare(segment, k, true) * (weekend === 1 ? 1 : 0.85))
 	return { date, visitors, active, signups, revenue }
 }
 

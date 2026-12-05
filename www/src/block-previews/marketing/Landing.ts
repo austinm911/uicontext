@@ -58,7 +58,7 @@ export const LandingPagePreview = Html.component({
 			},
 			tour: {
 				eyebrow: "A tour",
-				title: "The real screens, with sample data",
+				title: "See it with your team’s work",
 				value: model.tab,
 				onSelect: (value) => Message.SelectedTab({ value }),
 				tabs: [
@@ -76,7 +76,7 @@ export const LandingPagePreview = Html.component({
 				onEmit: { RequestedPlan: ({ plan }) => Message.RequestedPlan({ plan }) },
 			}),
 			faq: { title: "Questions before you start", items: faq, open: model.open, onToggle: (open) => Message.ToggledFaq({ open }), contact: { label: "Ask us anything else", href: "#contact" }, muted: true },
-			cta: { ink: true, title: "Move your team over this week", lede: "Import from a spreadsheet or another tracker. We’ll help with the first project.", primary: start, secondary: demo },
+			cta: { brand: true, title: "Move your team over this week", lede: "Import from a spreadsheet or another tracker. We’ll help with the first project.", primary: start, secondary: demo },
 			footer: { brand, blurb: "Issues, automations and reports for product teams. Made in Lisbon and Accra.", columns: footerColumns, legal, fine: "© 2026 Tidewater, Inc." },
 		}),
 })

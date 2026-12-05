@@ -324,6 +324,14 @@ const SiteNoDeps = Html.component({
 			h.a.key("blocks").attrs({ href: blocksHref, "aria-current": blocksActive ? "page" : undefined }).children("Blocks"),
 			h.a.key("themes").attrs({ href: "/themes", "aria-current": themesActive ? "page" : undefined }).children("Themes"),
 		]
+		// a full preview is the block or app alone, edge to edge: no site header or footer around it
+		const bare = route._tag === "BlockPreview" ? starter !== undefined || block !== undefined
+			: route._tag === "BlockPreviewFixture" && starter?.preview?.fixtures?.includes(route.params.fixture) === true
+		if (bare) {
+			return h.div.attr("class", "site site--bare").children(
+				h.main.attrs({ id: "main", tabindex: "-1", "aria-busy": loading ? "true" : undefined }).children(content()),
+			)
+		}
 		return h.div.attr("class", route._tag === "Home" ? "site site--home" : "site").children(
 			h.a.attrs({ href: "#main", class: "skip-link" }).children("Skip to content"),
 			// On phones the header keeps the brand and icons; the sections and every docs page sit in this

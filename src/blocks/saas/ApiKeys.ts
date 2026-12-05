@@ -97,10 +97,11 @@ const silent = () => Component.noop
 
 const styles = stylex.create({
 	list: { margin: 0, padding: 0, listStyle: "none" },
-	row: { display: "flex", alignItems: "center", gap: space.lg, paddingBlock: space.lg, flexWrap: "wrap" },
+	// the key, what it is, and Revoke at the end of the line at any width: the words wrap, the button stays
+	row: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "start", gap: { default: space.md, "@container (min-width: 560px)": space.lg }, paddingBlock: space.lg },
 	rowBorder: { borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	icon: { display: "grid", placeItems: "center", width: 36, height: 36, flexShrink: 0, borderRadius: corner.control, backgroundColor: color.raised, color: color.muted },
-	text: { display: "grid", gap: space.xs, flexGrow: 1, flexBasis: 220, minWidth: 0 },
+	text: { display: "grid", gap: space.xs, minWidth: 0, alignSelf: "center" },
 	main: { display: "flex", alignItems: "center", gap: space.sm, flexWrap: "wrap", fontWeight: 500, overflowWrap: "anywhere" },
 	prefix: { fontFamily: font.mono, fontSize: font.xs, color: color.muted, paddingInline: space.xs, borderRadius: corner.tag, backgroundColor: color.raised },
 	sub: { fontSize: font.sm, color: color.muted, overflowWrap: "anywhere" },

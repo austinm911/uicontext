@@ -41,4 +41,5 @@ export const example = {
 	title: "Disclosure",
 	description: "One section behind a small button, for settings most people never change.",
 	order: 2,
+	uses: "form-controls",
 }

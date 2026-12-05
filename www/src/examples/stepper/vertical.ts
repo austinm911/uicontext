@@ -53,4 +53,4 @@ export const SetupChecklist = Html.component({
 		),
 })
 
-export const example = { title: "Vertical checklist", description: "The current step opens under its title. Finished steps stay one click away.", order: 1 }
+export const example = { title: "Vertical checklist", description: "The current step opens under its title. Finished steps stay one click away.", order: 1, uses: "button-family" }

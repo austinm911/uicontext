@@ -71,4 +71,5 @@ export const example = {
 	description: "The filter on its own, over a list. It starts on bugs; add a condition for priority or assignee.",
 	order: 3,
 	stage: "fill",
+	uses: "list",
 }

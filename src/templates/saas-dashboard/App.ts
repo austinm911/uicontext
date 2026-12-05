@@ -244,7 +244,8 @@ export const DashboardNoDeps = Html.component({
 				heading: "h2", title: "Page not found", hint: "This link doesn’t match a screen.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
 			})),
 		})
-		const shown = customers.filter(inList(model.list)).sort((a, b) => b.mrr - a.mrr || a.name.localeCompare(b.name))
+		// by name, as people look an account up; the overview ranks them by revenue
+		const shown = customers.filter(inList(model.list)).sort((a, b) => a.name.localeCompare(b.name))
 		const unread = notices.filter((n) => !n.read).length
 		const railCurrent = current === "overview" || current === "search" || current === "notifications" || current === "docs" || current === "settings" ? current : undefined
 		const place = (id: string, label: string, target: DashboardRoute, icon: "home" | "search" | "activity" | "docs" | "settings", extra: { readonly count?: number; readonly unread?: boolean } = {}) =>

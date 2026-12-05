@@ -47,4 +47,4 @@ export const SharePopover = Html.component({
 		),
 })
 
-export const example = { title: "Share a link" }
+export const example = { title: "Share a link", uses: "copy-button" }
