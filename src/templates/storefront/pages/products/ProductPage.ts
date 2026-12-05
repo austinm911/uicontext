@@ -416,7 +416,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 				.on("click", ProductPageMessage.ClickedAdd()).children(addLabel),
 		),
 		Dialog(h, {
-			key: "lightbox", open: model.lightbox, size: "lg", label: `${product.title} pictures`, onClose: ProductPageMessage.RequestedCloseLightbox(),
+			key: "lightbox", open: model.lightbox, size: "lg", title: `${product.title} pictures`, hideTitle: true, onOpenChange: () => ProductPageMessage.RequestedCloseLightbox(),
 			children: [h.div.attrs(sx(styles.lightbox)).on("keydown", ({ key }) => (key === "ArrowLeft" || key === "ArrowRight" ? ProductPageMessage.PressedLightboxKey({ key }) : undefined)).children(
 				h.div.attrs(sx(styles.lightboxImage)).children(picture(views[image]!, alt(views[image]!, image))),
 				h.div.attrs(sx(styles.lightboxBar)).children(

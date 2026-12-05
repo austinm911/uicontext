@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Actor } from "../../../../domain/Actor.ts"
 import { Block } from "../../../../kit/Blocks.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { Channel, ChannelMessage } from "../../../../kit/Channel.ts"
 import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../kit/ChannelHeader.ts"
 import { Composer, ComposerFile } from "../../../../kit/Composer.ts"
@@ -953,17 +953,17 @@ export const ConversationPageNoDeps = Html.component({
 			Dialog(h, {
 				key: "delete",
 				open: model.confirmDelete !== null,
-				label: "Delete message",
+				title: "Delete this message?",
+				description: "It’s removed for everyone. This can’t be undone.",
 				alert: true,
 				size: "sm",
-				onClose: ConversationPageMessage.ClosedDeleteDialog(),
+				onOpenChange: () => ConversationPageMessage.ClosedDeleteDialog(),
 				children: [
-					DialogHeader(h, { title: "Delete this message?", description: "It’s removed for everyone. This can’t be undone." }),
 					DialogBody(h, []),
-					DialogFooter(h, [
-						Button(h, { emphasis: "outline" }).on("click", ConversationPageMessage.ClosedDeleteDialog()).children("Cancel"),
-						Button(h, { tone: "danger" }).on("click", ConversationPageMessage.ClickedConfirmDelete()).children("Delete"),
-					]),
+				],
+				footer: [
+					Button(h, { emphasis: "outline" }).on("click", ConversationPageMessage.ClosedDeleteDialog()).children("Cancel"),
+					Button(h, { tone: "danger" }).on("click", ConversationPageMessage.ClickedConfirmDelete()).children("Delete"),
 				],
 			}),
 		)

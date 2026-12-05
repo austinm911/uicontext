@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { defaultView, Value } from "../../../../domain/Record.ts"
 import { List } from "../../../../kit/List.ts"
@@ -209,17 +209,16 @@ export const CyclePageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
 			body(),
-			Dialog(h, { open: model.confirming, label: "Move unfinished issues", size: "sm", onClose: CyclePageMessage.ClosedRollover(), children: [
-				DialogHeader(h, { title: "Move unfinished issues?" }),
+			Dialog(h, { open: model.confirming, title: "Move unfinished issues?", size: "sm", onOpenChange: () => CyclePageMessage.ClosedRollover(), children: [
 				DialogBody(h, [h.p.attrs(sx(styles.confirm)).children(
 					cycle === undefined || next === undefined || totals === undefined ? "" :
 						`${totals.unfinished.length === 1 ? "1 open issue" : `${totals.unfinished.length} open issues`} (${unfinishedPoints} points) move from ${cycleName(cycle)} to ${cycleName(next)}. Done and canceled issues stay.`,
 				)]),
-				DialogFooter(h, [
-					Button(h).attr("type", "button").on("click", CyclePageMessage.ClosedRollover()).children("Cancel"),
-					Button(h, { tone: "primary" }).attr("type", "button").attr("autofocus", "").on("click", CyclePageMessage.ConfirmedRollover()).children("Move issues"),
-				]),
-			] }),
+			],
+			footer: [
+				Button(h).attr("type", "button").on("click", CyclePageMessage.ClosedRollover()).children("Cancel"),
+				Button(h, { tone: "primary" }).attr("type", "button").attr("autofocus", "").on("click", CyclePageMessage.ConfirmedRollover()).children("Move issues"),
+				] }),
 			TrackerCommands(h, {
 				commands: navigationCommands(all, AsyncResult.getOrElse(h.queries.views, () => []), workspace, now),
 				onCommand: (id) => CyclePageMessage.RequestedCommand({ id }),

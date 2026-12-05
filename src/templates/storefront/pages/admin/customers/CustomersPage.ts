@@ -116,7 +116,7 @@ export const CustomersPageNoDeps = Html.component({
 				!loading && rows.length > 0 && h.p.attrs(sx(admin.muted)).children(count(rows.length, "customer")),
 			)),
 			Sheet(h, {
-				key: "customer", open: open !== undefined, title: open?.name ?? "Customer", ...(open === undefined ? {} : { description: open.email }), onRequestedClose: CustomersPageMessage.RequestedCloseCustomer(),
+				key: "customer", open: open !== undefined, title: open?.name ?? "Customer", ...(open === undefined ? {} : { description: open.email }), onOpenChange: () => CustomersPageMessage.RequestedCloseCustomer(),
 				children: open === undefined ? [] : [h.div.attrs(sx(styles.sheet)).children(
 					h.dl.attrs(sx(styles.facts)).children(
 						Fact(h, "Spent", moneyExact(open.spent)), Fact(h, "Orders", String(open.orders)),

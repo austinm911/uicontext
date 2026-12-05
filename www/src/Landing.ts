@@ -203,7 +203,7 @@ export const Landing = Html.component({
 							Popover(h, {
 								id: "app-pieces",
 								open: pieces,
-								onToggle: (open) => Message.ToggledPieces({ open }),
+								onOpenChange: (open) => Message.ToggledPieces({ open }),
 								placement: "bottom-end",
 								label: `What ${app.name} is built from`,
 								children: [

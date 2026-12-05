@@ -147,19 +147,18 @@ export const HelloPage = Html.component({
 })`
 
 const helloView = `import { Button } from "./ui/uicontext/components/Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "./ui/uicontext/components/Dialog.ts"
+import { Dialog } from "./ui/uicontext/components/Dialog.ts"
 
   view: (h, { open }) =>
     h.div.children(
       Button(h, { tone: "primary" }).on("click", Message.ClickedOpen()).children("Say hello"),
       Dialog(h, {
         open,
-        onClose: Message.ClickedClose(),
-        labelledBy: "hello-title",
-        children: [
-          DialogHeader(h, { title: "Hello", titleId: "hello-title", description: "Your first dialog." }),
-          DialogFooter(h, [Button(h).on("click", Message.ClickedClose()).children("Close")]),
-        ],
+        onOpenChange: () => Message.ClickedClose(),
+        title: "Hello",
+        description: "Your first dialog.",
+        children: [],
+        footer: [Button(h).on("click", Message.ClickedClose()).children("Close")],
       }),
     ),`
 
@@ -348,7 +347,7 @@ export const installation: Guide = {
 					{ code: helloModel, label: "src/HelloPage.ts" },
 				] },
 				{ title: "Draw the button and the dialog", blocks: [
-					{ words: "Replace the view. Escape and a click outside send `onClose`, the same message as the Close button." },
+					{ words: "Replace the view. Escape and a click outside call `onOpenChange`, which sends the same message as the Close button." },
 					{ code: helloView, label: "the view" },
 				] },
 				{ title: "Show it on Home", blocks: [

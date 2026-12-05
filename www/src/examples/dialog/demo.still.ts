@@ -1,39 +1,13 @@
 import type { Html } from "effect/ui/html"
-import * as stylex from "@stylexjs/stylex"
 import { Button } from "../../../../src/Button.ts"
-import { DialogFooter, DialogHeader } from "../../../../src/Dialog.ts"
-import { sx } from "../../../../src/Sx.ts"
-import { color, corner, elevation, font } from "../../../../src/tokens.stylex.ts"
+import { DialogPreview } from "../../../../src/Dialog.ts"
 
 // The dialog the demo opens, drawn at rest under its trigger.
-
-const styles = stylex.create({
-	dialog: {
-		boxSizing: "border-box",
-		width: "min(100%, 400px)",
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: color.line,
-		borderRadius: corner.card,
-		backgroundColor: color.overlay,
-		color: color.fg,
-		boxShadow: elevation.menu,
-		fontSize: font.base,
-		textAlign: "start",
-	},
-	body: { display: "grid", gap: 20 },
-})
-
 export const ArchiveDialogStill = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.dialog)).children(
-		h.div.attrs(sx(styles.body)).children(
-			DialogHeader(h, {
-				title: "Archive this project?",
-				description: "Its issues and run history stay available to search. You can restore it any time.",
-			}),
-			DialogFooter(h, [
-				Button(h, { emphasis: "outline" }).attr("tabindex", "-1").children("Cancel"),
-				Button(h, { tone: "danger" }).attr("tabindex", "-1").children("Archive"),
-			]),
-		),
-	)
+	DialogPreview(h, {
+		title: "Archive this project?",
+		description: "Its issues and run history stay available to search. You can restore it any time.",
+		size: "sm",
+		children: [],
+		footer: [Button(h, { emphasis: "outline" }).children("Cancel"), Button(h, { tone: "danger" }).children("Archive")],
+	})

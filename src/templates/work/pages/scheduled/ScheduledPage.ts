@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import * as Agent from "../../../../agent/Agent.ts"
 import { buttonStyle } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { ScheduleDraft, ScheduledTask, ScheduledTaskCard, ScheduleForm } from "../../../../kit/ScheduledTasks.ts"
 import { EmptyState } from "../../../../kit/States.ts"
@@ -150,10 +150,10 @@ export const ScheduledPageNoDeps = Html.component({
 			Dialog(h, {
 				key: "new-schedule",
 				open: model.creating,
-				label: "New scheduled task",
-				onClose: ScheduledPageMessage.CancelledScheduleForm(),
+				title: "New scheduled task",
+				description: "Say what to do in plain words, and when.",
+				onOpenChange: () => ScheduledPageMessage.CancelledScheduleForm(),
 				children: model.creating ? [
-					DialogHeader(h, { title: "New scheduled task", description: "Say what to do in plain words, and when." }),
 					DialogBody(h, [ScheduleForm(h, {
 						key: "new",
 						props: { saving: model.saving, error: model.error, timeZone, today: now.slice(0, 10) },

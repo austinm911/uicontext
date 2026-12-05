@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Button, buttonStyle } from "../../../Button.ts"
 import { field } from "../../../FormControls.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog } from "../../../Dialog.ts"
 import { FormField, Input } from "../../../FormControls.ts"
 import { EmptyState } from "../../../kit/States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
@@ -282,19 +282,16 @@ export const WorkflowsPageNoDeps = Html.component({
 								)),
 			)),
 			Dialog(h, {
-				key: "folder", open: model.newFolder !== null, label: "New folder", size: "sm", onClose: WorkflowsPageMessage.ClosedFolder(),
+				key: "folder", open: model.newFolder !== null, title: "New folder", onSubmit: WorkflowsPageMessage.SubmittedFolder(), size: "sm", onOpenChange: () => WorkflowsPageMessage.ClosedFolder(),
 				children: [
-					h.form.attrs(sx(frame.modal)).on("submit", WorkflowsPageMessage.SubmittedFolder()).children(
-						DialogHeader(h, { title: "New folder" }),
-						h.div.attrs(sx(styles.dialogBody)).children(FormField(h, { id: "folder-name", label: "Name", description: "Teams usually file workflows by who owns them: Sales, Finance." }, (attrs) =>
+					h.div.attrs(sx(styles.dialogBody)).children(FormField(h, { id: "folder-name", label: "Name", description: "Teams usually file workflows by who owns them: Sales, Finance." }, (attrs) =>
 							Input(h).attrs({ ...attrs, required: "", autofocus: "", maxlength: "60" }).value(model.newFolder ?? "")
 								.on("input", ({ value }) => WorkflowsPageMessage.UpdatedFolderName({ name: value })))),
-						DialogFooter(h, [
-							Button(h).on("click", WorkflowsPageMessage.ClosedFolder()).children("Cancel"),
-							Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (model.newFolder ?? "").trim() === "" ? "" : undefined }).children("Add folder"),
-						]),
-					),
 				],
+				footer: [
+						Button(h).on("click", WorkflowsPageMessage.ClosedFolder()).children("Cancel"),
+						Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (model.newFolder ?? "").trim() === "" ? "" : undefined }).children("Add folder"),
+					],
 			}),
 		)
 	},

@@ -128,7 +128,7 @@ export const BranchStrip = <M, const P extends View.Children<M> = [], const A ex
 				Popover(h, {
 					id: popoverId,
 					open: o.checksOpen === true,
-					onToggle: o.toggledChecks,
+					onOpenChange: o.toggledChecks,
 					label: "CI checks",
 					placement: "bottom-end",
 					style: styles.popover,

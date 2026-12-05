@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Value } from "../../../../domain/Record.ts"
 import { Input, Select } from "../../../../FormControls.ts"
@@ -675,7 +675,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			open: !model.wide && model.sheet,
 			side: "bottom",
 			title: `#${ticket.id} details`,
-			onRequestedClose: TicketPageMessage.ToggledSheet({ open: false }),
+			onOpenChange: () => TicketPageMessage.ToggledSheet({ open: false }),
 			children: !model.wide && model.sheet ? [h.div.attrs(sx(styles.sheetBody)).children(side)] : [],
 		}),
 		MergeDialog(h, model, ticket, extra.tickets, props),
@@ -692,12 +692,12 @@ const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: Read
 		.slice(0, 30)
 	return Dialog(h, {
 		open: merge !== null,
-		label: `Merge #${ticket.id}`,
+		title: `Merge #${ticket.id} into another ticket`,
+		description: "Its messages move to the ticket you pick, and this one closes. You can undo it.",
+		onSubmit: TicketPageMessage.SubmittedMerge(),
 		size: "md",
-		onClose: TicketPageMessage.ClosedMerge(),
-		children: merge === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.mergeBody) }).on("submit", TicketPageMessage.SubmittedMerge(), { preventDefault: true }).children(
-			DialogHeader(h, { title: `Merge #${ticket.id} into another ticket`, description: "Its messages move to the ticket you pick, and this one closes. You can undo it." }),
-			DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
+		onOpenChange: () => TicketPageMessage.ClosedMerge(),
+		children: merge === null ? [] : [DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
 				Input(h).attrs({ type: "search", "aria-label": "Find a ticket", placeholder: "Find by number or subject…", autocomplete: "off", autofocus: "" })
 					.value(merge.query).on("input", ({ value }) => TicketPageMessage.SearchedMerge({ query: value })),
 				candidates.length === 0
@@ -713,13 +713,12 @@ const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: Read
 								),
 							)))),
 				merge.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(merge.error),
-			)]),
-			DialogFooter(h, [
-				Button(h).attrs({ type: "button" }).on("click", TicketPageMessage.ClosedMerge()).children("Cancel"),
-				Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-busy": merge.busy ? "true" : undefined, disabled: merge.target === null || merge.busy ? "" : undefined })
-					.children(merge.target === null ? "Merge" : `Merge into #${merge.target}`),
-			]),
-		)],
+			)])],
+		footer: merge === null ? [] : [
+			Button(h).attrs({ type: "button" }).on("click", TicketPageMessage.ClosedMerge()).children("Cancel"),
+			Button(h, { tone: "primary" }).attrs({ type: "submit", "aria-busy": merge.busy ? "true" : undefined, disabled: merge.target === null || merge.busy ? "" : undefined })
+				.children(merge.target === null ? "Merge" : `Merge into #${merge.target}`),
+		],
 	})
 }
 

@@ -52,8 +52,7 @@ export const SheetSides = Html.component({
 				open: open === "bottom",
 				side: "bottom",
 				title: "ENG-142 · Invoices fail for annual plans",
-				onRequestedOpen: Message.RequestedOpen({ which: "bottom" }),
-				onRequestedClose: Message.RequestedClose({ which: "bottom" }),
+				onOpenChange: (open) => (open ? Message.RequestedOpen({ which: "bottom" }) : Message.RequestedClose({ which: "bottom" })),
 				trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle())).children("Bottom sheet"),
 				children: [
 					h.dl.attrs(sx(styles.props)).children(
@@ -73,8 +72,7 @@ export const SheetSides = Html.component({
 				side: "start",
 				size: "sm",
 				title: "Acme Studio",
-				onRequestedOpen: Message.RequestedOpen({ which: "start" }),
-				onRequestedClose: Message.RequestedClose({ which: "start" }),
+				onOpenChange: (open) => (open ? Message.RequestedOpen({ which: "start" }) : Message.RequestedClose({ which: "start" })),
 				trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ emphasis: "ghost" }))).children("Start sheet"),
 				children: [
 					h.nav.attrs({ "aria-label": "Workspace", ...sx(styles.nav) }).children(

@@ -170,7 +170,7 @@ export const UsersPageNoDeps = Html.component({
 			}),
 			Sheet(h, {
 				open: open !== null, title: "User", side: "right", size: "md",
-				onRequestedClose: UsersPageMessage.RequestedCloseUser(),
+				onOpenChange: () => UsersPageMessage.RequestedCloseUser(),
 				children: [open === null ? null : UserSheet(h, h.queries.user, h.props.now)],
 			}),
 		))

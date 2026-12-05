@@ -177,7 +177,7 @@ export const WorkAppNoDeps = Html.component({
 				size: "md",
 				title: "Permissions",
 				description: "What Work may do in each of your apps.",
-				onRequestedClose: WorkAppMessage.RequestedClosePermissions(),
+				onOpenChange: () => WorkAppMessage.RequestedClosePermissions(),
 				children: [h.div.attrs(sx(styles.sheet)).children(
 					h.p.attrs(sx(styles.intro)).children("Ask first stops a task to ask before it opens the app. You can allow it for that task, or set it here for good."),
 					model.notice !== null && h.p.attrs({ role: "alert", ...sx(styles.notice) }).children(model.notice),

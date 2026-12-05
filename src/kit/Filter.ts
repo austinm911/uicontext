@@ -992,7 +992,7 @@ export const FilterBar = Html.component({
 					Popover(h, {
 						id,
 						open: model.open === popover,
-						onToggle: (open) => FilterBarMessage.ToggledPopover({ popover, open }),
+						onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover, open }),
 						label: `${property.label} filter`,
 						children: [
 							h.div.attrs(sx(styles.panel)).children(
@@ -1092,7 +1092,7 @@ export const FilterBar = Html.component({
 					Popover(h, {
 						id: pickerId,
 						open: model.open === popover,
-						onToggle: (open) => FilterBarMessage.ToggledPopover({ popover, open }),
+						onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover, open }),
 						label: `Add a filter to group ${g + 1}`,
 						children: [propertyPicker(g)],
 					}),
@@ -1134,7 +1134,7 @@ export const FilterBar = Html.component({
 				Popover(h, {
 					id: addId,
 					open: model.open === "add",
-					onToggle: (open) => FilterBarMessage.ToggledPopover({ popover: "add", open }),
+					onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover: "add", open }),
 					label: "Add a filter",
 					children: [propertyPicker(undefined)],
 				}),
@@ -1165,7 +1165,7 @@ export const FilterBar = Html.component({
 						Popover(h, {
 							id: saveId,
 							open: model.open === "save",
-							onToggle: (open) => FilterBarMessage.ToggledPopover({ popover: "save", open }),
+							onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover: "save", open }),
 							label: "Save as a new view",
 							children: [
 								h.form
@@ -2126,7 +2126,7 @@ export const ViewToolbar = Html.component({
 					id: saveAsId,
 					open: model.naming,
 					placement: "bottom-end",
-					onToggle: (open) => ViewToolbarMessage.ToggledSaveAs({ open }),
+					onOpenChange: (open) => ViewToolbarMessage.ToggledSaveAs({ open }),
 					label: "Save as a new view",
 					children: [
 						h.form
@@ -2225,7 +2225,7 @@ export const ViewToolbar = Html.component({
 					id: displayId,
 					open: model.displaying === true,
 					placement: "bottom-end",
-					onToggle: (open) => ViewToolbarMessage.ToggledDisplayPanel({ open }),
+					onOpenChange: (open) => ViewToolbarMessage.ToggledDisplayPanel({ open }),
 					label: "Display options",
 					style: bar.sortPopover,
 					children: [
@@ -2440,7 +2440,7 @@ export const ViewToolbar = Html.component({
 							id: sortId,
 							open: model.sorting === true,
 							placement: "bottom-end",
-							onToggle: (open) => ViewToolbarMessage.ToggledSortPanel({ open }),
+							onOpenChange: (open) => ViewToolbarMessage.ToggledSortPanel({ open }),
 							label: "Sort",
 							style: bar.sortPopover,
 							children: [

@@ -3,7 +3,7 @@ import { Html, HtmlCommand, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Queue, Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
-import { Dialog, DialogBody, DialogHeader } from "../Dialog.ts"
+import { Dialog, DialogBody } from "../Dialog.ts"
 import { Kbd } from "../Kbd.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "../tokens.stylex.ts"
@@ -1044,11 +1044,10 @@ export const AppShellComponent = Html.component({
 		const help = Dialog(h, {
 			key: "shell-help",
 			open: model.help,
-			label: "Keyboard shortcuts",
+			title: "Keyboard shortcuts",
 			size: "sm",
-			onClose: ShellMessage.DismissedHelp(),
+			onOpenChange: () => ShellMessage.DismissedHelp(),
 			children: [
-				DialogHeader(h, { title: "Keyboard shortcuts" }),
 				DialogBody(h, [h.div.attrs(sx(styles.help)).children(
 					h.dl.attrs(sx(styles.helpList)).children(
 						...shortcuts.flatMap((shortcut, index) => [

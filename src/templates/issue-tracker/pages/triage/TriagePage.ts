@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { buttonStyle } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import type { Item } from "../../../../domain/Record.ts"
 import { ago } from "../../components/ago.ts"
 import { Input } from "../../../../FormControls.ts"
@@ -310,8 +310,7 @@ export const TriagePageNoDeps = Html.component({
 								: h.p.attrs(sx(styles.quiet)).children("Loading…"),
 						]),
 					),
-			Dialog(h, { open: model.merge !== null, label: "Mark as duplicate", size: "md", onClose: TriagePageMessage.ClosedMerge(), children: [
-				DialogHeader(h, { title: merging === undefined ? "Mark as duplicate" : `${merging.id} duplicates…` }),
+			Dialog(h, { open: model.merge !== null, title: merging === undefined ? "Mark as duplicate" : `${merging.id} duplicates…`, size: "md", onOpenChange: () => TriagePageMessage.ClosedMerge(), children: [
 				DialogBody(h, [h.div.attrs(sx(styles.mergeBody)).children(
 					Input(h).attrs({
 						type: "search", role: "combobox", "aria-expanded": "true", "aria-controls": "merge-targets", autofocus: "", autocomplete: "off",

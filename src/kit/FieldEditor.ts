@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../Dialog.ts"
+import { Dialog, DialogBody } from "../Dialog.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { allows, Can } from "../domain/Permission.ts"
 import {
@@ -532,6 +532,9 @@ const FieldEditorAgent = Agent.contract({
 
 const styles = stylex.create({
 	form: { display: "contents" },
+	inlineHeader: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xxl, paddingTop: space.xxl },
+	inlineTitle: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, color: color.fg },
+	inlineDescription: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	inline: {
 		display: "flex",
 		flexDirection: "column",
@@ -1031,7 +1034,7 @@ export const FieldEditor = Html.component({
 									Popover(h, {
 										id: swatchesId,
 										open: model.toneOpen === index,
-										onToggle: (open) => FieldEditorMessage.ToggledTonePicker({ index, open }),
+										onOpenChange: (open) => FieldEditorMessage.ToggledTonePicker({ index, open }),
 										label: `Color of ${name}`,
 										children: [
 											h.div.attrs({ role: "radiogroup", "aria-label": `Color of ${name}`, ...sx(styles.swatches) }).children(
@@ -1262,127 +1265,132 @@ export const FieldEditor = Html.component({
 				rollupResult(draft.aggregate, targetFields(props, draft.rollupRelation).find((f) => f.key === draft.rollupField)) ===
 					"number")
 
-		const form = h.form
+		const title = editing ? `Edit ${props.field?.label ?? "field"}` : "New field"
+		const description = editing ? "Changes apply to every view of this collection." : "A field every record in this collection has."
+		const body = DialogBody(h, [
+					h.div.attrs(sx(styles.body)).children(
+						h.div.attrs(sx(styles.row)).children(
+							FormField(h, { id: id("name"), label: "Name", ...errorOf(problems.name) }, (attrs) =>
+								Input(h, { invalid: problems.name !== undefined, style: styles.compact })
+									.attrs({
+										...attrs,
+										type: "text",
+										autocomplete: "off",
+										placeholder: "Field name",
+										autofocus: "",
+										readonly: busy ? "" : undefined,
+									})
+									.value(draft.name)
+									.on("input", ({ value }) => FieldEditorMessage.UpdatedName({ name: value })),
+							),
+							FormField(h, { id: id("kind"), label: "Type", group: true }, () =>
+								Menu(h, {
+									key: "kind",
+									props: {
+										label: `${kindGlyph[draft.kind]}   ${kindLabel[draft.kind]}`,
+										entries: kindEntries,
+										align: "end",
+										disabled: busy,
+									},
+									onEmit: {
+										Picked: () => undefined,
+										Toggled: () => undefined,
+										PickedRadio: ({ value }) => {
+											const kind = fieldKinds.find((k) => k === value)
+											return kind === undefined ? undefined : FieldEditorMessage.PickedKind({ kind })
+										},
+									},
+								}),
+							),
+						),
+						FormField(h, { id: id("description"), label: "Description" }, (attrs) =>
+							Input(h, { style: styles.compact })
+								.attrs({
+									...attrs,
+									type: "text",
+									placeholder: "What it's for (optional)",
+									readonly: busy ? "" : undefined,
+								})
+								.value(draft.description)
+								.on("input", ({ value }) => FieldEditorMessage.UpdatedDescription({ description: value })),
+						),
+						settings,
+						resultFormat && numberFormat("Result format"),
+						notes.length > 0 &&
+							h.div.attrs({ role: "status", ...sx(styles.warning) }).children(
+								h.p.attrs(sx(styles.warningTitle)).children("When you save"),
+								...notes.map((note, i) => h.p.key(String(i)).attrs(sx(styles.warningText)).children(note)),
+							),
+						model.refused !== null && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(model.refused),
+					),
+				])
+		const footer = [
+					model.confirmingDelete
+						? h.div.attrs(sx(styles.footer)).children(
+								h.p
+									.attrs({ role: "alert", ...sx(styles.confirm) })
+									.children(`Delete ${props.field?.label ?? "this field"}? Every record loses its value.`),
+								h.button
+									.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "ghost" })) })
+									.on("click", FieldEditorMessage.ClickedKeepField())
+									.children("Keep"),
+								h.button
+									.attrs({
+										type: "button",
+										"aria-disabled": busy ? "true" : undefined,
+										...sx(...buttonStyle({ size: "md", tone: "danger" })),
+									})
+									.on("click", FieldEditorMessage.ClickedConfirmDelete())
+									.children(busy ? "Deleting…" : "Delete field"),
+							)
+						: h.div.attrs(sx(styles.footer)).children(
+								editing &&
+									allows(props.can, "delete") &&
+									h.button
+										.attrs({
+											type: "button",
+											"aria-disabled": busy ? "true" : undefined,
+											...sx(...buttonStyle({ size: "md", emphasis: "ghost", tone: "danger" })),
+										})
+										.on("click", FieldEditorMessage.ClickedDeleteField())
+										.children("Delete field"),
+								h.span.attrs(sx(styles.spacer)),
+								h.button
+									.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "ghost" })) })
+									.on("click", FieldEditorMessage.ClickedCancel())
+									.children("Cancel"),
+								h.button
+									.attrs({
+										type: "submit",
+										"aria-disabled": busy ? "true" : undefined,
+										...sx(...buttonStyle({ size: "md", tone: "primary" })),
+									})
+									.children(busy ? "Saving…" : editing ? "Save field" : "Create field"),
+							),
+		]
+		if (props.inline === true) {
+			return h.section.attrs({ "aria-labelledby": titleId, hidden: props.open ? undefined : "", ...sx(styles.inline, !props.open && styles.closed) }).children(
+				h.form
 					.attrs({ novalidate: "", "aria-busy": busy ? "true" : undefined, ...sx(styles.form) })
 					.on("submit", FieldEditorMessage.SubmittedField())
 					.children(
-						DialogHeader(h, {
-							title: editing ? `Edit ${props.field?.label ?? "field"}` : "New field",
-							titleId,
-							description: editing
-								? "Changes apply to every view of this collection."
-								: "A field every record in this collection has.",
-						}),
-						DialogBody(h, [
-							h.div.attrs(sx(styles.body)).children(
-								h.div.attrs(sx(styles.row)).children(
-									FormField(h, { id: id("name"), label: "Name", ...errorOf(problems.name) }, (attrs) =>
-										Input(h, { invalid: problems.name !== undefined, style: styles.compact })
-											.attrs({
-												...attrs,
-												type: "text",
-												autocomplete: "off",
-												placeholder: "Field name",
-												autofocus: "",
-												readonly: busy ? "" : undefined,
-											})
-											.value(draft.name)
-											.on("input", ({ value }) => FieldEditorMessage.UpdatedName({ name: value })),
-									),
-									FormField(h, { id: id("kind"), label: "Type", group: true }, () =>
-										Menu(h, {
-											key: "kind",
-											props: {
-												label: `${kindGlyph[draft.kind]}   ${kindLabel[draft.kind]}`,
-												entries: kindEntries,
-												align: "end",
-												disabled: busy,
-											},
-											onEmit: {
-												Picked: () => undefined,
-												Toggled: () => undefined,
-												PickedRadio: ({ value }) => {
-													const kind = fieldKinds.find((k) => k === value)
-													return kind === undefined ? undefined : FieldEditorMessage.PickedKind({ kind })
-												},
-											},
-										}),
-									),
-								),
-								FormField(h, { id: id("description"), label: "Description" }, (attrs) =>
-									Input(h, { style: styles.compact })
-										.attrs({
-											...attrs,
-											type: "text",
-											placeholder: "What it's for (optional)",
-											readonly: busy ? "" : undefined,
-										})
-										.value(draft.description)
-										.on("input", ({ value }) => FieldEditorMessage.UpdatedDescription({ description: value })),
-								),
-								settings,
-								resultFormat && numberFormat("Result format"),
-								notes.length > 0 &&
-									h.div.attrs({ role: "status", ...sx(styles.warning) }).children(
-										h.p.attrs(sx(styles.warningTitle)).children("When you save"),
-										...notes.map((note, i) => h.p.key(String(i)).attrs(sx(styles.warningText)).children(note)),
-									),
-								model.refused !== null && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(model.refused),
-							),
-						]),
-						DialogFooter(h, [
-							model.confirmingDelete
-								? h.div.attrs(sx(styles.footer)).children(
-										h.p
-											.attrs({ role: "alert", ...sx(styles.confirm) })
-											.children(`Delete ${props.field?.label ?? "this field"}? Every record loses its value.`),
-										h.button
-											.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "ghost" })) })
-											.on("click", FieldEditorMessage.ClickedKeepField())
-											.children("Keep"),
-										h.button
-											.attrs({
-												type: "button",
-												"aria-disabled": busy ? "true" : undefined,
-												...sx(...buttonStyle({ size: "md", tone: "danger" })),
-											})
-											.on("click", FieldEditorMessage.ClickedConfirmDelete())
-											.children(busy ? "Deleting…" : "Delete field"),
-									)
-								: h.div.attrs(sx(styles.footer)).children(
-										editing &&
-											allows(props.can, "delete") &&
-											h.button
-												.attrs({
-													type: "button",
-													"aria-disabled": busy ? "true" : undefined,
-													...sx(...buttonStyle({ size: "md", emphasis: "ghost", tone: "danger" })),
-												})
-												.on("click", FieldEditorMessage.ClickedDeleteField())
-												.children("Delete field"),
-										h.span.attrs(sx(styles.spacer)),
-										h.button
-											.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "ghost" })) })
-											.on("click", FieldEditorMessage.ClickedCancel())
-											.children("Cancel"),
-										h.button
-											.attrs({
-												type: "submit",
-												"aria-disabled": busy ? "true" : undefined,
-												...sx(...buttonStyle({ size: "md", tone: "primary" })),
-											})
-											.children(busy ? "Saving…" : editing ? "Save field" : "Create field"),
-									),
-						]),
-					)
-		if (props.inline === true) {
-			return h.section.attrs({ "aria-labelledby": titleId, hidden: props.open ? undefined : "", ...sx(styles.inline, !props.open && styles.closed) }).children(form)
+						h.header.attrs(sx(styles.inlineHeader)).children(
+							h.h2.attrs({ id: titleId, ...sx(styles.inlineTitle) }).children(title),
+							h.p.attrs(sx(styles.inlineDescription)).children(description),
+						),
+						body,
+						footer,
+					),
+			)
 		}
 		return Dialog(h, {
 			open: props.open,
-			labelledBy: titleId,
-			onClose: FieldEditorMessage.DismissedDialog(),
-			children: [form],
+			onOpenChange: () => FieldEditorMessage.DismissedDialog(),
+			title,
+			description,
+			onSubmit: FieldEditorMessage.SubmittedField(),
+			children: body,
+			footer,
 		})
 	},
 })

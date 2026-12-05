@@ -1252,7 +1252,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .preview-stack { display: grid; gap: .9rem; min-width: 0; width: min(100%, 28rem); }
 .preview-wide { min-width: 0; width: min(100%, 36rem); }
 .preview-layout { border: 1px solid var(--line); border-radius: .5rem; }
-.preview-dialog { display: grid; gap: 1.25rem; }
 .popover-sample { max-inline-size: 16rem; padding: 1rem; }
 
 /* ---- Responsive -------------------------------------------------------------------------------- */

@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
 import { Button, buttonStyle } from "../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { fromMarkdown } from "../../../kit/Blocks.ts"
 import { BlocksView } from "../../../kit/EditorBlocks.ts"
 import { FileName, KindTile } from "../../../kit/FileList.ts"
@@ -411,37 +411,39 @@ const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: Threa
 			Button(h, { size: "md" }).attrs({ "aria-keyshortcuts": "f" }).on("click", ThreadViewMessage.ClickedReply({ mode: "forward", message: last.id })).children(MailIcon(h, "forward"), "Forward"),
 		),
 		Dialog(h, {
-			key: "preview", open: preview !== undefined, label: preview?.name ?? "Attachment", size: "lg", onClose: ThreadViewMessage.ClosedPreview(),
+			key: "preview", open: preview !== undefined, title: preview?.name ?? "Attachment", description: preview === undefined ? undefined : bytes(preview.size), size: "lg", onOpenChange: () => ThreadViewMessage.ClosedPreview(),
 			children: preview === undefined ? [] : [
-				DialogHeader(h, { title: preview.name, description: bytes(preview.size) }),
 				DialogBody(h, [h.div.attrs(sx(styles.preview)).children(
 					preview.preview !== undefined && preview.type.startsWith("image/")
 						? h.img.attrs({ src: preview.preview, alt: preview.name, ...sx(styles.previewImage) })
 						: h.div.attrs(sx(styles.previewTile)).children(KindTile(h, preview.name), h.span.children("There’s no preview for this kind of file.")),
 				)]),
-				DialogFooter(h, [
-					Button(h).on("click", ThreadViewMessage.ClosedPreview()).children("Close"),
-					preview.preview !== undefined && h.a.attrs({ href: preview.preview, download: preview.name, ...sx(...buttonStyle({ tone: "primary" })) }).children(MailIcon(h, "download"), "Download"),
-				]),
+			],
+			footer: [
+				Button(h).on("click", ThreadViewMessage.ClosedPreview()).children("Close"),
+				preview?.preview !== undefined && h.a.attrs({ href: preview.preview, download: preview.name, ...sx(...buttonStyle({ tone: "primary" })) }).children(MailIcon(h, "download"), "Download"),
 			],
 		}),
 		Dialog(h, {
-			key: "confirm", alert: true, open: confirm !== null, label: confirm?._tag === "Block" ? `Block ${confirm.name}` : "Unsubscribe", size: "sm", onClose: ThreadViewMessage.ClosedConfirm(),
-			children: confirm === null ? [] : confirm._tag === "Unsubscribe"
-				? [
-					DialogHeader(h, { title: `Unsubscribe from ${confirm.list}?`, description: "You’ll stop getting its mail. What’s already here stays." }),
-					DialogFooter(h, [
-						Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
-						Button(h, { tone: "primary" }).on("click", ThreadViewMessage.ConfirmedUnsubscribe()).children("Unsubscribe"),
-					]),
-				]
-				: [
-					DialogHeader(h, { title: `Block ${confirm.name}?`, description: `Mail from ${confirm.email} will go to Spam, starting with what’s here. You can undo this.` }),
-					DialogFooter(h, [
-						Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
-						Button(h, { tone: "danger" }).on("click", ThreadViewMessage.ConfirmedBlock()).children("Block"),
-					]),
-				],
+			key: "confirm", alert: true, open: confirm !== null, size: "sm", onOpenChange: () => ThreadViewMessage.ClosedConfirm(),
+			...(confirm?._tag === "Block"
+				? {
+						title: `Block ${confirm.name}?`,
+						description: `Mail from ${confirm.email} will go to Spam, starting with what’s here. You can undo this.`,
+						footer: [
+							Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
+							Button(h, { tone: "danger" }).on("click", ThreadViewMessage.ConfirmedBlock()).children("Block"),
+						],
+					}
+				: {
+						title: confirm === null ? "Unsubscribe" : `Unsubscribe from ${confirm.list}?`,
+						description: "You’ll stop getting its mail. What’s already here stays.",
+						footer: [
+							Button(h).on("click", ThreadViewMessage.ClosedConfirm()).children("Cancel"),
+							Button(h, { tone: "primary" }).on("click", ThreadViewMessage.ConfirmedUnsubscribe()).children("Unsubscribe"),
+						],
+					}),
+			children: [],
 		}),
 	)
 }

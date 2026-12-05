@@ -283,7 +283,7 @@ export const ReactionPicker = <M>(h: Html.H<M>, options: ReactionPickerOptions<M
 	Popover(h, {
 		id: options.id,
 		open: options.open,
-		onToggle: options.onToggle,
+		onOpenChange: options.onToggle,
 		label: "Pick a reaction",
 		placement: "top-start",
 		style: styles.popover,

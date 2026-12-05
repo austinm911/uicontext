@@ -8,7 +8,7 @@ import { Outcome, refusalOf } from "../domain/Outcome.ts"
 import { allows, Can } from "../domain/Permission.ts"
 import { Button } from "../Button.ts"
 import { field } from "../FormControls.ts"
-import { Dialog, DialogFooter } from "../Dialog.ts"
+import { Dialog } from "../Dialog.ts"
 import { Avatar } from "../Glyph.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -514,7 +514,6 @@ const styles = stylex.create({
 		minWidth: 0,
 		containerType: "inline-size",
 	},
-	title: { margin: 0, fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em" },
 	inlineTitle: { margin: 0, fontSize: font.base, fontWeight: 600, letterSpacing: "-0.01em" },
 	add: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.sm },
 	addField: { position: "relative", display: "flex", flexDirection: "column", gap: space.xs, flexGrow: 1, flexBasis: 240, minWidth: 0 },
@@ -1282,15 +1281,10 @@ export const Share = Html.component({
 		if (dialog) {
 			return Dialog(h, {
 				open: props.open === true,
-				onClose: ShareMessage.ClickedClose(),
-				labelledBy: titleId,
+				onOpenChange: () => ShareMessage.ClickedClose(),
 				size: "md",
-				children: [
-					h.div
-						.attrs(sx(styles.body))
-						.children(h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(title), ...content),
-					DialogFooter(h, [h.div.attrs(sx(styles.footer, styles.grow)).children(...footer)]),
-				],
+				title,
+				children: [h.div.attrs(sx(styles.body)).children(...content)], footer: [h.div.attrs(sx(styles.footer, styles.grow)).children(...footer)],
 			})
 		}
 		return h.section

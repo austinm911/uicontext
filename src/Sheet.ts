@@ -11,10 +11,10 @@ import { safeArea } from "./safeArea.stylex.ts"
 // filters, a record's details, a phone's menu. It's a modal dialog: focus moves in and stays, Escape
 // or a press on the dimmed page asks to close, and focus goes back to what opened it. On a touch
 // screen a swipe toward its edge dismisses it. The caller owns whether it's open: pass `open`, and
-// store what `onRequestedOpen` and `onRequestedClose` ask for (refusing a close keeps it open).
+// store what `onOpenChange` asks for (refusing a close keeps it open).
 //
 //   Sheet(h, { open: model.filters, title: "Filters", side: "end",
-//     onRequestedOpen: Msg.OpenedFilters(), onRequestedClose: Msg.ClosedFilters(),
+//     onOpenChange: (open) => Msg.ChangedFilters({ open }),
 //     trigger: (sheet) => sheet.trigger(h.button).children("Filters"),
 //     children: [...], footer: [...] })
 
@@ -295,10 +295,11 @@ export interface SheetOptions<M, C extends View.Children<M>, F extends View.Chil
 	readonly title: string
 	/** a sentence under the heading, read with it as the sheet's description */
 	readonly description?: string
-	/** a trigger asked to open it */
-	readonly onRequestedOpen?: M
-	/** Escape, a press outside, a swipe or the close button asked to close it */
-	readonly onRequestedClose: M
+	/**
+	 * a request to open (from `trigger`) or close (Escape, a press outside, a swipe, the close button):
+	 * the Model decides
+	 */
+	readonly onOpenChange: (open: boolean) => M | undefined
 	/** the button that opens it: apply `sheet.trigger` to a button builder, so focus comes back to it */
 	readonly trigger?: (sheet: SheetParts<M>) => View.Input<M>
 	/** the sheet's body */
@@ -323,8 +324,8 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: options.open, swipeDirection: swipeOf(side, options.direction ?? "ltr") },
 		onEmit: {
-			RequestedOpen: () => options.onRequestedOpen,
-			RequestedClose: () => options.onRequestedClose,
+			RequestedOpen: () => options.onOpenChange(true),
+			RequestedClose: () => options.onOpenChange(false),
 			Settled: () => undefined,
 			Snapped: () => undefined,
 		},

@@ -563,7 +563,7 @@ export const BotPageNoDeps = Html.component({
 				open: sheetOpen,
 				side: "bottom",
 				title: panel._tag === "Profile" ? bot.name : panelTitle,
-				onRequestedClose: BotPageMessage.RequestedCloseSheet(),
+				onOpenChange: () => BotPageMessage.RequestedCloseSheet(),
 				style: styles.sheet,
 				children: sheetOpen ? [h.div.attrs(sx(styles.sheetBody)).children(panelView("sheet"))] : [],
 			}),
@@ -573,7 +573,7 @@ export const BotPageNoDeps = Html.component({
 				side: model.wide ? "end" : "bottom",
 				size: "lg",
 				title: report?.title ?? "Report",
-				onRequestedClose: BotPageMessage.RequestedCloseReport(),
+				onOpenChange: () => BotPageMessage.RequestedCloseReport(),
 				...(model.wide ? {} : { style: styles.sheet }),
 				children: h.props.report === undefined ? [] : [h.div.attrs(sx(styles.report)).children(
 					report === undefined

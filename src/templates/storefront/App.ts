@@ -200,7 +200,7 @@ export const StoreShell = Html.component({
 			onBag: StoreShellMessage.ClickedBag(), onMenu: StoreShellMessage.ClickedMenu(), onCloseMenu: StoreShellMessage.RequestedCloseMenu(),
 			onSearchInput: (text) => StoreShellMessage.UpdatedSearch({ text }), onSearch: StoreShellMessage.SubmittedSearch(),
 			overlays: Sheet(h, {
-				key: "bag", open: model.bagOn === here(route), title: count === 0 ? "Your bag" : `Your bag (${count})`, onRequestedClose: StoreShellMessage.RequestedCloseBag(),
+				key: "bag", open: model.bagOn === here(route), title: count === 0 ? "Your bag" : `Your bag (${count})`, onOpenChange: () => StoreShellMessage.RequestedCloseBag(),
 				children: [lines.length === 0
 					? EmptyState(h, { heading: "h3", title: "Your bag is empty", hint: "Find something you’ll use every day.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
 					: h.div.attrs({ "aria-busy": busy ? "true" : "false", ...sx(styles.sheetBody) }).children(

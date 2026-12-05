@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Badge } from "../../Badge.ts"
 import { Button } from "../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../Dialog.ts"
+import { Dialog, DialogBody } from "../../Dialog.ts"
 import { formatCount } from "../../domain/Format.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Textarea } from "../../FormControls.ts"
@@ -332,11 +332,10 @@ export const Billing = Html.component({
 			}),
 			Dialog(h, {
 				open: model.cancelling,
-				labelledBy: "cancel-title",
-				describedBy: "cancel-description",
-				onClose: BillingMessage.ClosedCancel(),
+				title: `Cancel ${plan.name}?`,
+				description: `Your plan ends on ${plan.renews}. Nothing changes before then.`,
+				onOpenChange: () => BillingMessage.ClosedCancel(),
 				children: [
-					DialogHeader(h, { title: `Cancel ${plan.name}?`, titleId: "cancel-title", description: `Your plan ends on ${plan.renews}. Nothing changes before then.`, descriptionId: "cancel-description" }),
 					DialogBody(h, [h.div.attrs(sx(styles.dialogBody)).children(
 						h.ul.attrs(sx(styles.consequences)).children(
 							h.li.children(`Everyone keeps access until ${plan.renews}.`),
@@ -350,10 +349,10 @@ export const Billing = Html.component({
 							Textarea(h).attrs({ ...attrs, rows: "3", maxlength: "1000" }).value(model.note).on("input", ({ value }) => BillingMessage.UpdatedNote({ note: value })),
 						),
 					)]),
-					DialogFooter(h, [
-						Button(h).on("click", BillingMessage.ClosedCancel()).children("Keep my plan"),
-						Button(h, { tone: "danger" }).on("click", BillingMessage.ConfirmedCancel()).children(`Cancel on ${plan.renews}`),
-					]),
+				],
+				footer: [
+					Button(h).on("click", BillingMessage.ClosedCancel()).children("Keep my plan"),
+					Button(h, { tone: "danger" }).on("click", BillingMessage.ConfirmedCancel()).children(`Cancel on ${plan.renews}`),
 				],
 			}),
 		)

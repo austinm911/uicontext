@@ -1104,8 +1104,7 @@ export const FlowDiagram = Html.component({
 															key: s.id,
 															open: model.tip === s.id && moving === undefined,
 															text: "Drag, or press to move with the arrow keys",
-															onRequestedOpen: FlowDiagramMessage.RequestedOpenHandleTip({ step: s.id }),
-															onRequestedClose: FlowDiagramMessage.RequestedCloseHandleTip({ step: s.id }),
+															onOpenChange: (open) => (open ? FlowDiagramMessage.RequestedOpenHandleTip({ step: s.id }) : FlowDiagramMessage.RequestedCloseHandleTip({ step: s.id })),
 															trigger: (tooltip) =>
 																tooltip.trigger(sortable
 																	.handle({ element: h.button, id: s.id }))

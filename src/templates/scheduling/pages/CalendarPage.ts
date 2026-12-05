@@ -11,7 +11,7 @@ import { accepted, Outcome, pending, refused } from "../../../domain/Outcome.ts"
 import { Value } from "../../../domain/Record.ts"
 import { Calendar } from "../../../kit/Calendar.ts"
 import { EmptyState } from "../../../kit/States.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog } from "../../../Dialog.ts"
 import { Popover, PopoverTrigger } from "../../../Popover.ts"
 import { Agenda } from "../../../schedule/Agenda.ts"
 import { EventEditor, EventPopover } from "../../../schedule/EventDetails.ts"
@@ -490,7 +490,7 @@ export const CalendarPageNoDeps = Html.component({
 				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(TemplateIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),
 				Popover(h, {
 					id: "calendar-people", open: model.peopleOpen, label: "Calendars", placement: "bottom-end",
-					onToggle: (open) => CalendarPageMessage.ToggledPeople({ open }),
+					onOpenChange: (open) => CalendarPageMessage.ToggledPeople({ open }),
 					children: [h.div.attrs(sx(styles.people)).children(
 						h.p.attrs(sx(styles.peopleHead)).children("Calendars"),
 						people.map((p) => h.div.key(p.id).attrs(sx(styles.person)).children(
@@ -544,10 +544,9 @@ const ScopeDialog = (h: Html.H<CalendarPageMessage>, asking: Asking) =>
 		key: "series-scope",
 		open: true,
 		size: "sm",
-		labelledBy: "series-scope-title",
-		onClose: CalendarPageMessage.ClosedScope(),
+		title: scopeTitles[asking._tag],
+		onOpenChange: () => CalendarPageMessage.ClosedScope(),
 		children: [
-			DialogHeader(h, { title: scopeTitles[asking._tag], titleId: "series-scope-title" }),
 			h.div.attrs({ role: "group", "aria-labelledby": "series-scope-title", ...sx(styles.scopes) }).children(
 				SeriesScope.literals.map((scope) => h.button.key(scope).attrs({
 					type: "button",
@@ -555,8 +554,7 @@ const ScopeDialog = (h: Html.H<CalendarPageMessage>, asking: Asking) =>
 					...sx(...buttonStyle(scope === "this" ? { tone: asking._tag === "Remove" ? "danger" : "primary" } : {}), styles.scope),
 				}).on("click", CalendarPageMessage.PickedScope({ scope })).children(seriesScopeLabels[scope])),
 			),
-			DialogFooter(h, [Button(h).key("cancel").on("click", CalendarPageMessage.ClosedScope()).children("Cancel")]),
-		],
+		], footer: [Button(h).key("cancel").on("click", CalendarPageMessage.ClosedScope()).children("Cancel")],
 	})
 
 const buttonStyleOf = () => buttonStyle({ size: "sm" })

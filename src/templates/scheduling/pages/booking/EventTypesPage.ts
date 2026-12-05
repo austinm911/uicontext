@@ -7,7 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button, buttonStyle } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { CopyButton } from "../../../../CopyButton.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog } from "../../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup, Textarea } from "../../../../FormControls.ts"
 import { EmptyState } from "../../../../kit/States.ts"
 import { eventColors } from "../../../../schedule/Events.ts"
@@ -194,9 +194,8 @@ export const EventTypesPageNoDeps = Html.component({
 						],
 			),
 			editing !== null && Dialog(h, {
-				key: "type-editor", open: true, onClose: EventTypesPageMessage.ClosedEditor(), labelledBy: "type-editor-title",
+				key: "type-editor", open: true, onOpenChange: () => EventTypesPageMessage.ClosedEditor(), title: editing.draft.id === "" ? "New booking page" : "Edit booking page",
 				children: [
-					DialogHeader(h, { title: editing.draft.id === "" ? "New booking page" : "Edit booking page", titleId: "type-editor-title" }),
 					h.form.attrs({ id: "type-editor-form", novalidate: "", ...sx(styles.form) }).on("submit", EventTypesPageMessage.SubmittedType(), { preventDefault: true }).children(
 						FormField(h, { id: "type-title", label: "Title", ...(problems.title === undefined ? {} : { error: problems.title }) }, (attrs) =>
 							Input(h, { invalid: problems.title !== undefined }).attrs({ ...attrs, value: editing.draft.title, placeholder: "Intro call", autofocus: "" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "title", value }))),
@@ -215,10 +214,10 @@ export const EventTypesPageNoDeps = Html.component({
 									.on("click", EventTypesPageMessage.PickedColor({ value: c }))))),
 						editing.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(editing.error),
 					),
-					DialogFooter(h, [
-						Button(h).key("cancel").on("click", EventTypesPageMessage.ClosedEditor()).children("Cancel"),
-						Button(h, { tone: "primary", type: "submit" }).key("save").attrs({ form: "type-editor-form", disabled: editing.busy ? "" : undefined }).children(editing.busy ? "Saving…" : "Save"),
-					]),
+				],
+				footer: [
+					Button(h).key("cancel").on("click", EventTypesPageMessage.ClosedEditor()).children("Cancel"),
+					Button(h, { tone: "primary", type: "submit" }).key("save").attrs({ form: "type-editor-form", disabled: editing.busy ? "" : undefined }).children(editing.busy ? "Saving…" : "Save"),
 				],
 			}),
 		)

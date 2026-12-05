@@ -5,7 +5,7 @@ import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { Button } from "../../Button.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../Dialog.ts"
+import { Dialog, DialogBody } from "../../Dialog.ts"
 import { type SavedView, Value } from "../../domain/Record.ts"
 import { Kbd } from "../../Kbd.ts"
 import { EmptyState } from "../../kit/States.ts"
@@ -343,8 +343,7 @@ export const IssueTrackerNoDeps = Html.component({
 						RequestedClose: () => IssueTrackerMessage.RequestedCloseNewIssue(),
 					},
 				}),
-				Dialog(h, { open: model.shortcuts, label: "Keyboard shortcuts", size: "lg", onClose: IssueTrackerMessage.ClosedShortcuts(), children: [
-					DialogHeader(h, { title: "Keyboard shortcuts" }),
+				Dialog(h, { open: model.shortcuts, title: "Keyboard shortcuts", size: "lg", onOpenChange: () => IssueTrackerMessage.ClosedShortcuts(), children: [
 					DialogBody(h, [h.div.attrs(sx(styles.sheet)).children(...sheet.map(([group, rows]) =>
 						h.section.key(group).attrs({ "aria-label": group, ...sx(styles.sheetGroup) }).children(
 							h.h3.attrs(sx(styles.sheetHeading)).children(group),

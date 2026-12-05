@@ -7,7 +7,7 @@ import * as Agent from "../../../agent/Agent.ts"
 import { Button } from "../../../Button.ts"
 import { Checkbox } from "../../../Checkbox.ts"
 import { DateTimePicker } from "../../../DateTimePicker.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { KeymapLegend } from "../../../kit/RecordKeys.ts"
 import { EmptyState } from "../../../kit/States.ts"
@@ -741,7 +741,6 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, transform: { default: "none", ":active": `scale(${motion.press})` },
 		transitionProperty: "background-color, transform", transitionDuration: motion.fast, transitionTimingFunction: motion.ease },
 	presetWhen: { color: color.muted, fontWeight: 400, fontVariantNumeric: "tabular-nums" },
-	form: { display: "grid", gap: space.lg },
 	filter: { width: "100%", height: 36, paddingInline: space.md, borderWidth: 0, borderRadius: corner.control, backgroundColor: color.raised, boxShadow: { default: `inset 0 0 0 ${stroke.hairline} ${color.line}`, ":focus": `inset 0 0 0 ${stroke.hairline} ${color.focusRing}` },
 		color: color.fg, fontFamily: "inherit", fontSize: { default: font.sm, "@media (pointer: coarse)": "1rem" }, outline: "none", boxSizing: "border-box" },
 	labelList: { display: "grid", gap: space.xxs, marginBlock: space.md, marginInline: 0, padding: 0, listStyle: "none", maxHeight: "18rem", overflowY: "auto", overscrollBehavior: "contain" },
@@ -896,10 +895,8 @@ const MailView = MailPageDef.view((h, model) => {
 	return h.div.attrs(sx(frame.page)).children(
 		h.div.attrs(sx(styles.split)).children(listPane, reader),
 		Dialog(h, {
-			key: "snooze", open: snoozing !== null, label: "Snooze until", size: "sm", onClose: MailPageMessage.ClosedSnooze(),
-			children: snoozing === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", MailPageMessage.SubmittedSnooze()).children(
-				DialogHeader(h, { title: "Snooze until…", description: snoozing.ids.length === 1 ? "It leaves the inbox and comes back, unread, at the time you pick." : `${count(snoozing.ids.length, "conversation")} leave the inbox and come back then.` }),
-				DialogBody(h, [snoozing.custom
+			key: "snooze", open: snoozing !== null, title: "Snooze until…", description: snoozing === null || snoozing.ids.length === 1 ? "It leaves the inbox and comes back, unread, at the time you pick." : `${count(snoozing.ids.length, "conversation")} leave the inbox and come back then.`, onSubmit: MailPageMessage.SubmittedSnooze(), size: "sm", onOpenChange: () => MailPageMessage.ClosedSnooze(),
+			children: snoozing === null ? [] : [DialogBody(h, [snoozing.custom
 					? DateTimePicker(h, {
 						key: "snooze-when",
 						props: { label: "Snooze until", hideLabel: true, value: snoozing.value as never, now, timeZone, step: 30, id: "snooze-when" },
@@ -912,17 +909,17 @@ const MailView = MailPageDef.view((h, model) => {
 						h.li.key("custom").children(h.button.attrs({ type: "button", ...sx(styles.preset) }).on("click", MailPageMessage.ClickedCustomSnooze()).children(
 							"Pick a date and time", MailIcon(h, "calendar", 15),
 						)),
-					)]),
-				snoozing.custom && DialogFooter(h, [
-					Button(h).on("click", MailPageMessage.ClosedSnooze()).children("Cancel"),
-					Button(h, { tone: "primary", type: "submit" }).attrs({ disabled: snoozing.instant === null || snoozing.instant <= now ? "" : undefined }).children("Snooze"),
-				]),
-			)],
+					)])],
+			footer: snoozing?.custom === true ? [
+				Button(h).on("click", MailPageMessage.ClosedSnooze()).children("Cancel"),
+				Button(h, { tone: "primary", type: "submit" }).attrs({ disabled: snoozing.instant === null || snoozing.instant <= now ? "" : undefined }).children("Snooze"),
+			] : [],
 		}),
 		Dialog(h, {
-			key: "labels", open: labeling !== null, label: "Label as", size: "sm", onClose: MailPageMessage.ClosedLabels(),
-			children: labeling === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", MailPageMessage.SubmittedLabels()).children(
-				DialogHeader(h, labeling.ids.length === 1 ? { title: "Label as…" } : { title: "Label as…", description: count(labeling.ids.length, "conversation") }),
+			key: "labels", open: labeling !== null, title: "Label as…", size: "sm", onOpenChange: () => MailPageMessage.ClosedLabels(),
+			description: labeling === null || labeling.ids.length === 1 ? undefined : count(labeling.ids.length, "conversation"),
+			onSubmit: MailPageMessage.SubmittedLabels(),
+			children: labeling === null ? [] : [
 				DialogBody(h, [
 					h.input.attrs({ id: "label-filter", type: "text", placeholder: "Find or create a label", autocomplete: "off", "aria-label": "Find or create a label", ...sx(styles.filter) })
 						.value(labeling.filter).on("input", ({ value }) => MailPageMessage.TypedLabelFilter({ text: value })),
@@ -934,16 +931,15 @@ const MailView = MailPageDef.view((h, model) => {
 					labeling.filter.trim() !== "" && !exact && Button(h, { size: "sm", style: styles.create }).on("click", MailPageMessage.ClickedCreateLabel()).children(MailIcon(h, "label", 14), `Create “${labeling.filter.trim()}”`),
 					labeling.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(labeling.error),
 				]),
-				DialogFooter(h, [
-					Button(h).on("click", MailPageMessage.ClosedLabels()).children("Cancel"),
-					Button(h, { tone: "primary", type: "submit" }).children("Apply"),
-				]),
-			)],
+			],
+			footer: [
+				Button(h).on("click", MailPageMessage.ClosedLabels()).children("Cancel"),
+				Button(h, { tone: "primary", type: "submit" }).children("Apply"),
+			],
 		}),
 		Dialog(h, {
-			key: "help", open: model.help, label: "Keyboard shortcuts", size: "md", onClose: MailPageMessage.ClosedHelp(),
+			key: "help", open: model.help, title: "Keyboard shortcuts", size: "md", onOpenChange: () => MailPageMessage.ClosedHelp(),
 			children: !model.help ? [] : [
-				DialogHeader(h, { title: "Keyboard shortcuts" }),
 				DialogBody(h, [KeymapLegend(h, [
 					{ keys: ["j", "k"], does: "Next and previous conversation" },
 					{ keys: ["enter", "o"], does: "Open the conversation" },
@@ -962,8 +958,7 @@ const MailView = MailPageDef.view((h, model) => {
 					{ keys: ["z"], does: "Undo the last change" },
 					{ keys: ["mod+enter"], does: "Send, while writing" },
 				])]),
-				DialogFooter(h, [Button(h, { tone: "primary" }).on("click", MailPageMessage.ClosedHelp()).children("Done")]),
-			],
+			], footer: [Button(h, { tone: "primary" }).on("click", MailPageMessage.ClosedHelp()).children("Done")],
 		}),
 	)
 })

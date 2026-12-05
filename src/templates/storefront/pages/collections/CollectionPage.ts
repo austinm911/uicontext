@@ -321,7 +321,7 @@ export const CollectionPageNoDeps = Html.component({
 				),
 			),
 			Sheet(h, {
-				key: "filters", open: model.filtersOpen, side: "bottom", title: "Filters", onRequestedClose: CollectionPageMessage.RequestedCloseFilters(),
+				key: "filters", open: model.filtersOpen, side: "bottom", title: "Filters", onOpenChange: () => CollectionPageMessage.RequestedCloseFilters(),
 				children: [h.div.attrs(sx(styles.sheetFilters)).children(filters("sheet"))],
 				footer: [
 					active.length > 0 && Button(h, {}).on("click", CollectionPageMessage.ClickedClearFilters()).children("Clear all"),

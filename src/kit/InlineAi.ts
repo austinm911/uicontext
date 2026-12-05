@@ -617,8 +617,7 @@ const cellView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 			: Tip(h, {
 					open: model.usageTip,
 					text: p.usage,
-					onRequestedOpen: InlineAiMessage.RequestedOpenUsageTip(),
-					onRequestedClose: InlineAiMessage.RequestedCloseUsageTip(),
+					onOpenChange: (open) => (open ? InlineAiMessage.RequestedOpenUsageTip() : InlineAiMessage.RequestedCloseUsageTip()),
 					trigger: (tooltip) => tooltip.trigger(button(text)),
 				})
 	const regenerate = (title: string) =>

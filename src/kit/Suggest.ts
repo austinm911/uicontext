@@ -328,7 +328,7 @@ export const Suggest = Html.component({
 							id: whyId,
 							open: model.whyOpen,
 							label: `Why ${p.value.label}`,
-							onToggle: (open) => SuggestMessage.ToggledWhy({ open }),
+							onOpenChange: (open) => SuggestMessage.ToggledWhy({ open }),
 							children: [
 								h.div.attrs(sx(styles.why)).children(
 									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? "AI" }), `suggests ${label}`),

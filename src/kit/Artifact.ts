@@ -448,7 +448,7 @@ const actionMenu = <M>(
 		Popover(h, {
 			id: menuId,
 			open: options.open,
-			onToggle: options.onToggle,
+			onOpenChange: options.onToggle,
 			placement: "bottom-end",
 			label: `Actions for ${options.title}`,
 			children: [

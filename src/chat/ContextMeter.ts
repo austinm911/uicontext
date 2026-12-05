@@ -158,7 +158,7 @@ export const ContextMeter = Html.component({
 			Popover(h, {
 				id,
 				open: model.open,
-				onToggle: (open) => ContextMeterMessage.ToggledPanel({ open }),
+				onOpenChange: (open) => ContextMeterMessage.ToggledPanel({ open }),
 				placement: "top-start",
 				label: "Context window",
 				children: [

@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../Dialog.ts"
+import { Dialog } from "../Dialog.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { Tone } from "../variants.ts"
@@ -125,19 +125,19 @@ export const ConfirmDialog = <M>(
 	Dialog(h, {
 		key: options.key ?? "confirm",
 		open: options.open,
-		label: options.title,
-		onClose: options.onCancel,
+		title: options.title,
+		description: options.description,
+		onOpenChange: () => options.onCancel,
 		size: "sm",
 		children: [
-			DialogHeader(h, { title: options.title, description: options.description }),
 			...(options.body ?? []),
-			DialogFooter(h, [
-				Button(h, {}).on("click", options.onCancel).children("Cancel"),
-				Button(h, { tone: "danger" })
-					.disabled(options.confirmDisabled === true)
-					.on("click", options.onConfirm)
-					.children(options.confirmLabel),
-			]),
+		],
+		footer: [
+			Button(h, {}).on("click", options.onCancel).children("Cancel"),
+			Button(h, { tone: "danger" })
+				.disabled(options.confirmDisabled === true)
+				.on("click", options.onConfirm)
+				.children(options.confirmLabel),
 		],
 	})
 

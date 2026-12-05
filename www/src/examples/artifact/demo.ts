@@ -45,7 +45,7 @@ export const AgentDeliverables = Html.component({
 				open: shown !== undefined,
 				size: "lg",
 				title: shown?.title ?? "Artifact",
-				onRequestedClose: Message.ClosedViewer(),
+				onOpenChange: () => Message.ClosedViewer(),
 				children: [
 					shown !== undefined && ArtifactViewer(h, {
 						key: shown.id,

@@ -404,7 +404,7 @@ export const HistoryPageNoDeps = Html.component({
 			Sheet(h, {
 				key: "notifications", open: model.notifications, title: "Notifications", size: "sm",
 				description: "Who hears about a failed run, and how.",
-				onRequestedClose: HistoryPageMessage.ClosedNotifications(),
+				onOpenChange: () => HistoryPageMessage.ClosedNotifications(),
 				children: [settings === undefined ? SkeletonList(h, { label: "Loading settings", shape: "text", count: 3 }) : h.div.attrs(sx(styles.stack)).children(
 					RadioGroup(h, {
 						id: "notify", label: "Email the workflow’s owner", value: settings.notify,

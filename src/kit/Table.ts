@@ -2564,7 +2564,7 @@ export const Table = Html.component({
 							Popover(h, {
 								id: h.id("column-menu", column.key),
 								open: model.columnMenu === column.key,
-								onToggle: (open) => TableMessage.ToggledColumnMenu({ key: column.key, open }),
+								onOpenChange: (open) => TableMessage.ToggledColumnMenu({ key: column.key, open }),
 								label: `${column.property.label} column`,
 								children: [
 									...columnActions.map((a, index) =>

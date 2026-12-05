@@ -319,7 +319,7 @@ export const StatusPicker = Html.component({
 					Popover(h, {
 						id: pickerId,
 						open: model.picking,
-						onToggle: (open) => StatusPickerMessage.ToggledEmojiPicker({ open }),
+						onOpenChange: (open) => StatusPickerMessage.ToggledEmojiPicker({ open }),
 						label: "Pick a status emoji",
 						style: styles.popover,
 						children: [model.picking && EmojiPicker(h, { props: {}, onEmit: { Picked: ({ emoji }) => StatusPickerMessage.PickedEmoji({ emoji }) } })],

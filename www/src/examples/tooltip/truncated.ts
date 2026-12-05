@@ -71,8 +71,7 @@ export const Attachments = Html.component({
 									// the link is named by the words it shows, as voice control needs; the full name
 									// is its description
 									describesTrigger: true,
-									onRequestedOpen: Message.RequestedOpenTip({ file }),
-									onRequestedClose: Message.RequestedCloseTip({ file }),
+									onOpenChange: (open) => (open ? Message.RequestedOpenTip({ file }) : Message.RequestedCloseTip({ file })),
 									trigger: (tooltip) => tooltip.trigger(link).children(shown),
 								}),
 					)

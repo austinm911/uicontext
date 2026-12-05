@@ -747,7 +747,7 @@ export const PageTitle = Html.component({
 				Popover(h, {
 					id: iconPicker,
 					open: model.picker === "icon",
-					onToggle: (open) => PageTitleMessage.ToggledPicker({ picker: "icon", open }),
+					onOpenChange: (open) => PageTitleMessage.ToggledPicker({ picker: "icon", open }),
 					label: "Choose an icon",
 					style: styles.picker,
 					children: [
@@ -803,7 +803,7 @@ export const PageTitle = Html.component({
 				Popover(h, {
 					id: coverPicker,
 					open: model.picker === "cover",
-					onToggle: (open) => PageTitleMessage.ToggledPicker({ picker: "cover", open }),
+					onOpenChange: (open) => PageTitleMessage.ToggledPicker({ picker: "cover", open }),
 					label: "Choose a cover",
 					placement: "bottom-end",
 					style: styles.picker,

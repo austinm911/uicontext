@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../../Dialog.ts"
+import { Dialog } from "../../../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup } from "../../../../../FormControls.ts"
 import { FieldGrid, fullRow } from "../../../../../forms/FormLayout.ts"
 import { EmptyState } from "../../../../../kit/States.ts"
@@ -197,11 +197,8 @@ export const DiscountsPageNoDeps = Html.component({
 			)),
 			CreateDialog(h, model),
 			Dialog(h, {
-				key: "delete", open: deleting !== undefined, alert: true, size: "sm", labelledBy: "delete-discount-title", onClose: DiscountsPageMessage.RequestedCloseDelete(),
-				children: [
-					DialogHeader(h, { title: `Delete ${deleting?.code ?? "this code"}?`, titleId: "delete-discount-title", description: "Shoppers can’t use it anymore. Orders that used it keep their discount." }),
-					DialogFooter(h, [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseDelete()).children("Keep it"), Button(h, { tone: "danger" }).on("click", DiscountsPageMessage.ClickedConfirmDelete()).children("Delete")]),
-				],
+				key: "delete", open: deleting !== undefined, alert: true, size: "sm", title: `Delete ${deleting?.code ?? "this code"}?`, description: "Shoppers can’t use it anymore. Orders that used it keep their discount.", onOpenChange: () => DiscountsPageMessage.RequestedCloseDelete(),
+				children: [], footer: [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseDelete()).children("Keep it"), Button(h, { tone: "danger" }).on("click", DiscountsPageMessage.ClickedConfirmDelete()).children("Delete")],
 			}),
 		)
 	},
@@ -215,10 +212,8 @@ const CreateDialog = (h: H, model: DiscountsModel) => {
 	const err = (f: keyof typeof problems) => (d?.tried === true ? problems[f] : undefined)
 	const field = (f: "code" | "value" | "min" | "limit" | "ends") => (value: string) => DiscountsPageMessage.UpdatedField({ field: f, value })
 	return Dialog(h, {
-		key: "create", open: d !== null, labelledBy: "create-discount-title", onClose: DiscountsPageMessage.RequestedCloseCreate(),
-		children: d === null ? [] : [h.form.attrs({ novalidate: "" }).on("submit", DiscountsPageMessage.SubmittedDiscount(), { preventDefault: true }).children(
-			DialogHeader(h, { title: "Create a discount", titleId: "create-discount-title" }),
-			h.div.attrs(sx(styles.body)).children(
+		key: "create", open: d !== null, onOpenChange: () => DiscountsPageMessage.RequestedCloseCreate(),
+		title: "Create a discount", onSubmit: DiscountsPageMessage.SubmittedDiscount(), children: d === null ? [] : [h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.codeRow)).children(
 					h.div.attrs(sx(styles.grow)).children(FormField(h, { id: "discount-code", label: "Code", required: true, description: "What shoppers type at the bag.", ...(err("code") === undefined ? {} : { error: err("code")! }) }, (attrs) =>
 						Input(h, { invalid: err("code") !== undefined }).attrs({ ...attrs, autocomplete: "off", spellcheck: "false", autocapitalize: "characters", placeholder: "WINTER20" }).value(d.code).on("input", ({ value }) => field("code")(value)))),
@@ -240,9 +235,7 @@ const CreateDialog = (h: H, model: DiscountsModel) => {
 						Input(h).attrs({ ...attrs, type: "date" }).value(d.ends).on("input", ({ value }) => field("ends")(value))),
 				]),
 				model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-			),
-			DialogFooter(h, [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseCreate()).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Creating…" : "Create discount")]),
-		)],
+			)], footer: [Button(h, {}).on("click", DiscountsPageMessage.RequestedCloseCreate()).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy ? "true" : undefined }).children(model.busy ? "Creating…" : "Create discount")],
 	})
 }
 

@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button, Toggle } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { type Item, Property, type SavedView, Value, View } from "../../../../domain/Record.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
@@ -384,15 +384,11 @@ export const TablePageNoDeps = Html.component({
 					RequestedClose: () => TablePageMessage.ClosedFieldEditor(),
 				},
 			}),
-			Dialog(h, { open: creating !== null, label: `New ${one}`, size: "sm", onClose: TablePageMessage.ClosedDialog(), children: [
-				h.form.on("submit", TablePageMessage.SubmittedCreate()).children(
-					DialogHeader(h, { title: `New ${one}` }),
-					DialogBody(h, [FormField(h, { id: "new-record-name", label: table === "Companies" ? "Company name" : "Full name" }, (attrs) =>
+			Dialog(h, { open: creating !== null, title: `New ${one}`, onSubmit: TablePageMessage.SubmittedCreate(), size: "sm", onOpenChange: () => TablePageMessage.ClosedDialog(), children: [
+				DialogBody(h, [FormField(h, { id: "new-record-name", label: table === "Companies" ? "Company name" : "Full name" }, (attrs) =>
 						Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(draft).on("input", ({ value }) => TablePageMessage.DraftedTitle({ title: value })))]),
-					DialogFooter(h, [Button(h).attr("type", "button").on("click", TablePageMessage.ClosedDialog()).children("Cancel"),
-						Button(h, { tone: "primary" }).attr("type", "submit").children(`Create ${one}`)]),
-				),
-			] }),
+			], footer: [Button(h).attr("type", "button").on("click", TablePageMessage.ClosedDialog()).children("Cancel"),
+						Button(h, { tone: "primary" }).attr("type", "submit").children(`Create ${one}`)] }),
 		)] }))
 	},
 })

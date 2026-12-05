@@ -24,8 +24,9 @@ const Host = Html.component({
 		h.div.children(
 			Dialog(h, {
 				open: model.open,
-				label: "Add a property",
-				onClose: Message.Saved(),
+				title: "Add a property",
+				hideTitle: true,
+				onOpenChange: () => Message.Saved(),
 				children: [
 					h.form
 						.on("submit", Message.Saved())

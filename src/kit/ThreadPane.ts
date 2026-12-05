@@ -199,7 +199,7 @@ export const ThreadPane = Html.component({
 						side: "bottom",
 						title,
 						...(subtitle === undefined ? {} : { description: subtitle }),
-						onRequestedClose: ThreadPaneMessage.ClickedClose(),
+						onOpenChange: () => ThreadPaneMessage.ClickedClose(),
 						children: [h.div.attrs(sx(styles.sheetBody)).children(h.div.attrs(sx(styles.content)).children(h.slots.content), h.slots.composer)],
 					}),
 				open && (!model.compact || screen) &&

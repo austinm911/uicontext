@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
-import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { Input, Select } from "../../../../FormControls.ts"
 import { Kbd } from "../../../../Kbd.ts"
@@ -326,12 +326,11 @@ export const QueuePageNoDeps = Html.component({
 			),
 			Dialog(h, {
 				open: bulk !== null,
-				label: bulk?.mode === "tag" ? "Tag tickets" : "Assign tickets",
+				title: bulk === null ? "Assign tickets" : bulk.mode === "tag" ? `Tag ${count(bulk.items.length, "ticket")}` : `Assign ${count(bulk.items.length, "ticket")}`,
+				onSubmit: QueuePageMessage.SubmittedBulk(),
 				size: "sm",
-				onClose: QueuePageMessage.ClosedBulk(),
-				children: bulk === null ? [] : [h.form.attrs({ novalidate: "", ...sx(styles.bulk) }).on("submit", QueuePageMessage.SubmittedBulk(), { preventDefault: true }).children(
-					DialogHeader(h, { title: bulk.mode === "tag" ? `Tag ${count(bulk.items.length, "ticket")}` : `Assign ${count(bulk.items.length, "ticket")}` }),
-					DialogBody(h, [bulk.mode === "assign"
+				onOpenChange: () => QueuePageMessage.ClosedBulk(),
+				children: bulk === null ? [] : [DialogBody(h, [bulk.mode === "assign"
 						? Picker(h, {
 							key: "bulk-assignee",
 							props: { name: "Assignee", selected: bulk.assignee, empty: { value: "", label: "Pick someone", glyph: { _tag: "Ring", color: "#a1a1aa", progress: 0, dashed: true, label: "Nobody" } }, options: team.map((t) => ({ value: t.id, label: t.id === me.id ? `${t.name} (you)` : t.name, glyph: { _tag: "Person", id: t.id, name: t.name, agent: false } })) },
@@ -344,13 +343,12 @@ export const QueuePageNoDeps = Html.component({
 								onEmit: { RequestedTags: ({ tags }) => QueuePageMessage.ChangedBulkTags({ tags }) },
 							}),
 							h.p.attrs(sx(styles.bulkHint)).children("Tags are added; tags the tickets already have stay."),
-						)]),
-					DialogFooter(h, [
-						Button(h).attrs({ type: "button" }).on("click", QueuePageMessage.ClosedBulk()).children("Cancel"),
-						Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (bulk.mode === "assign" ? bulk.assignee === null : bulk.tags.length === 0) ? "" : undefined })
-							.children(bulk.mode === "assign" ? "Assign" : "Add tags"),
-					]),
-				)],
+						)])],
+				footer: bulk === null ? [] : [
+					Button(h).attrs({ type: "button" }).on("click", QueuePageMessage.ClosedBulk()).children("Cancel"),
+					Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: (bulk.mode === "assign" ? bulk.assignee === null : bulk.tags.length === 0) ? "" : undefined })
+						.children(bulk.mode === "assign" ? "Assign" : "Add tags"),
+				],
 			}),
 		)
 	},

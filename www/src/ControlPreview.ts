@@ -250,7 +250,7 @@ export const ControlPreview = Html.component({
 						id: "preview-share",
 						open: model.popover,
 						label: "Share",
-						onToggle: (open) => Message.PopoverChanged({ open }),
+						onOpenChange: (open) => Message.PopoverChanged({ open }),
 						children: [ShareContent(h)],
 					}),
 					// the popover as it looks open, drawn in place while it's closed; the button opens the real one

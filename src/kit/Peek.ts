@@ -136,7 +136,7 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 		size: "md",
 		title,
 		...(record?.prefix === undefined ? {} : { description: record.prefix }),
-		onRequestedClose: options.onClose,
+		onOpenChange: () => options.onClose,
 		// the sheet hears these wherever focus is in it, its close button (focused on open) included
 		onKeyDown: ({ key, shift, modified }) => peekKey(key, shift, modified, options),
 		children: [PeekFields(h, options)],

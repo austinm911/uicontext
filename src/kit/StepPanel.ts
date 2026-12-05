@@ -1424,7 +1424,7 @@ export const StepPanel = Html.component({
 					label: `Data for ${label}`,
 					placement: "bottom-end",
 					style: styles.dataPop,
-					onToggle: (next) => StepPanelMessage.ToggledDataPicker({ field: editor, open: next }),
+					onOpenChange: (next) => StepPanelMessage.ToggledDataPicker({ field: editor, open: next }),
 					children: open
 						? [
 								h.input

@@ -1,5 +1,5 @@
 import { Component, Mount, type View } from "effect/ui"
-import type { Html } from "effect/ui/html"
+import { type Html, HtmlKeyboard } from "effect/ui/html"
 import { AlertDialog as AlertDialogRoot, type AlertDialogParts, Dialog as DialogRoot } from "effect/ui/kit"
 import { Effect, Stream } from "effect"
 import * as stylex from "@stylexjs/stylex"
@@ -10,10 +10,17 @@ import { safeArea } from "./safeArea.stylex.ts"
 // Dialog: a modal window over the page, in the top layer. Focus moves in, stays inside and goes back
 // to where it was; the page behind is dimmed, takes no presses and is hidden from screen readers; and
 // Escape or a press on the dimmed page asks to close. Popups drawn above it, such as menus opened
-// from inside it and toasts, stay usable while it's open. The Model owns `open`: a close request
-// arrives as `onClose`, and the Model decides whether to close.
+// from inside it and toasts, stay usable while it's open. The Model owns `open`: a request to open
+// or close arrives as `onOpenChange`, and the Model decides. Every overlay takes the same options:
+// `open`, `onOpenChange`, `title`, and optionally `trigger` and `footer`.
 //
-//   Dialog(h, { open: model.confirming, label: "Delete issue", onClose: Msg.ClosedConfirm(), children: [...] })
+//   Dialog(h, {
+//     open: model.confirming,
+//     onOpenChange: () => Msg.ClosedConfirm(),
+//     title: "Delete issue?",
+//     children: DialogBody(h, [...]),
+//     footer: [Button(h).on("click", Msg.ClosedConfirm()).children("Cancel"), ...],
+//   })
 
 const styles = stylex.create({
 	anchor: { display: "contents" },
@@ -74,6 +81,31 @@ const styles = stylex.create({
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
 	body: { paddingInline: space.xxl, paddingBlock: space.xl },
 	instant: { transitionProperty: "none" },
+	form: { display: "contents" },
+	preview: {
+		boxSizing: "border-box",
+		maxInlineSize: "100%",
+		borderWidth: stroke.hairline,
+		borderStyle: "solid",
+		borderColor: color.line,
+		borderRadius: corner.modal,
+		backgroundColor: color.overlay,
+		color: color.fg,
+		boxShadow: elevation.menu,
+		fontSize: font.base,
+		textAlign: "start",
+	},
+	hidden: {
+		position: "absolute",
+		inlineSize: 1,
+		blockSize: 1,
+		margin: -1,
+		padding: 0,
+		overflow: "hidden",
+		clipPath: "inset(50%)",
+		whiteSpace: "nowrap",
+		borderWidth: 0,
+	},
 	footer: {
 		display: "flex",
 		flexWrap: "wrap",
@@ -83,37 +115,48 @@ const styles = stylex.create({
 		paddingTop: space.xs,
 		paddingBottom: space.xxl,
 	},
+	// with no body between them, the actions keep the body's distance from the title
+	footerAlone: { paddingTop: space.xl },
 })
 
-export interface DialogOptions<M, C extends View.Children<M>> {
-	/**
-	 * names the dialog among others in the same view; `label` (or `labelledBy`) by default, so give a
-	 * key when the label changes while the dialog is open
-	 */
-	readonly key?: string
-	/** Whether the dialog shows. The caller keeps it. */
+export interface DialogOptions<M, C extends View.Input<M, any>, F extends View.Children<M> = []> {
+	/** names the dialog among others in the same view, so it keeps its state when siblings come and go */
+	readonly key?: string | undefined
+	/** whether the dialog shows; the caller keeps it */
 	readonly open: boolean
-	/** sent for Escape and presses on the dimmed page; the Model closes the dialog, or keeps it open */
-	readonly onClose: M
-	/** the dialog's accessible name, when it has no DialogTitle */
-	readonly label?: string
-	/** the ids of the elements that name and describe it, in place of `label` */
-	readonly labelledBy?: string
-	/** The id of the element that describes it, such as DialogHeader's description. */
-	readonly describedBy?: string
+	/**
+	 * a request to open (from `trigger`) or close (Escape, a press on the dimmed page): the Model
+	 * decides. Without a trigger it only asks to close.
+	 */
+	readonly onOpenChange: (open: boolean) => M | undefined
+	/** the heading, which names the dialog; its ids are generated */
+	readonly title: string
+	/** shows the title to screen readers only, for a dialog whose content speaks for itself (a search) */
+	readonly hideTitle?: boolean | undefined
+	/** a sentence under the title, read as the dialog's description */
+	readonly description?: string | undefined
+	/** the button that opens it: apply `dialog.trigger` to a button builder, so focus comes back to it */
+	readonly trigger?: ((dialog: AlertDialogParts) => View.Input<M>) | undefined
 	/** an alertdialog: it interrupts to ask for an answer (a confirmation), rather than holding a task */
-	readonly alert?: boolean
+	readonly alert?: boolean | undefined
 	/** The dialog's width; `md` by default. */
-	readonly size?: "sm" | "md" | "lg"
-	/** What the dialog holds: usually DialogHeader, the body and DialogFooter. */
+	readonly size?: "sm" | "md" | "lg" | undefined
+	/** the body, usually DialogBody */
 	readonly children: C
+	/** actions at the bottom, right-aligned: secondary first, the primary action last */
+	readonly footer?: F | undefined
+	/**
+	 * makes the body and footer one form: a submit button, Enter in a field or Cmd/Ctrl+Enter anywhere
+	 * sends this. The form skips the browser's own validation, so the Model shows the errors.
+	 */
+	readonly onSubmit?: M | undefined
 	/** StyleX styles applied after the dialog's own. */
-	readonly style?: Style
+	readonly style?: Style | undefined
 	/**
 	 * Opens and closes at once, without fading or growing: for a dialog people open many times a day
 	 * from the keyboard, such as a command menu.
 	 */
-	readonly instant?: boolean
+	readonly instant?: boolean | undefined
 }
 
 /**
@@ -143,34 +186,56 @@ const KeepLayerEscape = Mount.makeStream("Dialog.KeepLayerEscape", {}, (node: HT
 	),
 )
 
-export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: DialogOptions<M, C>) => {
-	const key = options.key ?? options.label ?? options.labelledBy
+export const Dialog = <M, C extends View.Input<M, any>, F extends View.Children<M> = []>(
+	h: Html.H<M>,
+	options: DialogOptions<M, C, F>,
+) => {
+	const key = options.key
+	const header = (dialog: AlertDialogParts) =>
+		h.header
+			.attrs(sx(styles.header, options.hideTitle === true && styles.hidden))
+			.children(
+				dialog.title(h.h2).attrs(sx(styles.title)).children(options.title),
+				options.description !== undefined && dialog.description(h.p).attrs(sx(styles.description)).children(options.description),
+			)
+	const bodyless = Array.isArray(options.children) && options.children.length === 0
+	const footer = options.footer !== undefined && h.footer.attrs(sx(styles.footer, bodyless && styles.footerAlone)).children(options.footer)
+	const submit = options.onSubmit
 	// the dialog sits in the top layer; in the page it leaves only a box-less wrapper
-	const view = (dialog: AlertDialogParts) =>
-		h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
+	const view = (dialog: AlertDialogParts) => {
+		const popup = dialog
+			.popup(h.div)
+			// on a phone it's a bottom sheet: toasts rise above it
+			.attrs({
+				"data-toast-avoid": "",
+				...sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style),
+			})
+		return h.div.attrs(sx(styles.anchor)).onMount(KeepLayerEscape({}).pipe(Mount.map(() => Component.noop))).children(
+			options.trigger?.(dialog),
 			dialog.portal(h.div)?.children(
 				dialog.backdrop(h.div)?.attrs(sx(styles.backdrop, options.instant === true && styles.instant)),
 				dialog
 					.viewport(h.div)
 					.attrs(sx(styles.viewport))
 					.children(
-						dialog
-							.popup(h.div)
-							// on a phone it's a bottom sheet: toasts rise above it
-							.attrs({
-								"aria-label": options.label,
-								"aria-labelledby": options.labelledBy,
-								"aria-describedby": options.describedBy,
-								"data-toast-avoid": "",
-								...sx(styles.dialog, styles[options.size ?? "md"], options.instant === true && styles.instant, options.style),
-							})
-							.children(options.children),
+						submit === undefined
+							? popup.children(header(dialog), options.children, footer)
+							: popup.children(
+									h.form
+										.attrs({ novalidate: "", ...sx(styles.form) })
+										.on("submit", submit, { preventDefault: true })
+										.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: submit }]), {
+											preventDefault: true,
+										})
+										.children(header(dialog), options.children, footer),
+								),
 					),
 			),
 		)
+	}
 	const onEmit = {
-		RequestedOpen: () => undefined,
-		RequestedClose: () => options.onClose,
+		RequestedOpen: () => options.onOpenChange(true),
+		RequestedClose: () => options.onOpenChange(false),
 		Settled: () => undefined,
 	}
 	// kept in the page while closed, hidden, as a closed <dialog> is. An alertdialog waits for an
@@ -181,31 +246,25 @@ export const Dialog = <M, C extends View.Children<M>>(h: Html.H<M>, options: Dia
 		: DialogRoot(h, { ...(key === undefined ? {} : { key }), props, onEmit, view })
 }
 
-/** The dialog's title and an optional description, at the top. */
-export const DialogHeader = <M>(
-	h: Pick<Html.H<M>, "header" | "h2" | "p">,
-	options: {
-		/** The dialog's title, which names it. */
-		readonly title: string
-		/** The title's id, for the dialog's `labelledBy`. */
-		readonly titleId?: string
-		/** A sentence under the title on what the dialog is for. */
-		readonly description?: string
-		/** The description's id, for the dialog's `describedBy`. */
-		readonly descriptionId?: string
-	},
+/** The dialog as it looks open, drawn in place and inert: for docs and still pictures. */
+export const DialogPreview = <M, C extends View.Input<M, any>, F extends View.Children<M> = []>(
+	h: Html.H<M>,
+	options: Pick<DialogOptions<M, C, F>, "title" | "description" | "children" | "footer" | "size" | "style">,
 ) =>
-	h.header
-		.attrs(sx(styles.header))
-		.children(
-			h.h2.attrs({ id: options.titleId, ...sx(styles.title) }).children(options.title),
-			options.description !== undefined &&
-				h.p.attrs({ id: options.descriptionId, ...sx(styles.description) }).children(options.description),
-		)
+	h.div.attrs({ inert: "", ...sx(styles.preview, styles[options.size ?? "md"], options.style) }).children(
+		h.header
+			.attrs(sx(styles.header))
+			.children(
+				h.h2.attrs(sx(styles.title)).children(options.title),
+				options.description !== undefined && h.p.attrs(sx(styles.description)).children(options.description),
+			),
+		options.children,
+		options.footer !== undefined &&
+			h.footer
+				.attrs(sx(styles.footer, Array.isArray(options.children) && options.children.length === 0 && styles.footerAlone))
+				.children(options.footer),
+	)
 
+/** The dialog's content, padded to line up with its title and footer. */
 export const DialogBody = <M, C extends View.Children<M>>(h: Html.H<M>, children: C) =>
 	h.div.attrs(sx(styles.body)).children(children)
-
-/** The dialog's actions, right-aligned: secondary first, the primary action last. */
-export const DialogFooter = <M, C extends View.Children<M>>(h: Html.H<M>, children: C) =>
-	h.footer.attrs(sx(styles.footer)).children(children)

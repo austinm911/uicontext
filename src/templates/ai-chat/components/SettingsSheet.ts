@@ -127,7 +127,7 @@ export const SettingsSheetNoDeps = Html.component({
 		return Sheet(h, {
 			open: h.props.open,
 			title: "Settings",
-			onRequestedClose: SettingsSheetMessage.ClickedClose(),
+			onOpenChange: () => SettingsSheetMessage.ClickedClose(),
 			children: settings === undefined || loaded === undefined ? [h.p.attrs(sx(styles.hint)).children("Loading…")] : [
 				h.div.attrs(sx(styles.body)).children(
 					h.section.attrs({ "aria-label": "Appearance", ...sx(styles.section) }).children(

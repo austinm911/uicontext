@@ -173,7 +173,7 @@ export const VerifiedBadge = Html.component({
 				}).children(state === "none" ? "" : Seal(h), state === "none" ? "Verify page" : verificationLabel(verification, now)),
 				Popover(h, {
 					id, open: model.open, label: "Verify page", placement: "bottom-start",
-					onToggle: (open) => VerifiedBadgeMessage.ToggledVerifyMenu({ open }),
+					onOpenChange: (open) => VerifiedBadgeMessage.ToggledVerifyMenu({ open }),
 					children: [h.div.attrs(sx(styles.menu)).children(
 						h.p.attrs(sx(styles.menuTitle)).children(verification === undefined ? "Verify page" : `Verified by ${nameOf(verification.by)} on ${day(verification.at)}`),
 						option(90, "For 90 days", `Until ${day(plus(now, 90), true)}`, "⏰"),

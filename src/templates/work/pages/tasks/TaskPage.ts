@@ -5,7 +5,7 @@ import { Effect, Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
-import { Dialog, DialogBody, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { SidebarButton } from "../../../../kit/AppShell.ts"
 import { BrowserPanel } from "../../../../kit/Browser.ts"
 import { Composer } from "../../../../kit/Composer.ts"
@@ -442,7 +442,7 @@ export const TaskPageNoDeps = Html.component({
 				open: !model.wide && model.sheetOpen,
 				side: "bottom",
 				title: model.pane === "browser" ? "Browser" : "Progress",
-				onRequestedClose: TaskPageMessage.RequestedCloseSheet(),
+				onOpenChange: () => TaskPageMessage.RequestedCloseSheet(),
 				children: !model.wide && model.sheetOpen
 					? [h.div.attrs(sx(styles.sheetBody, model.pane !== "browser" && styles.sheetRail)).children(model.pane === "browser" ? browser() : rail("sheet"))]
 					: [],
@@ -450,10 +450,10 @@ export const TaskPageNoDeps = Html.component({
 			Dialog(h, {
 				key: "schedule",
 				open: model.scheduling,
-				label: "Make it recurring",
-				onClose: TaskPageMessage.CancelledScheduleForm(),
+				title: "Make it recurring",
+				description: `${agentName} runs it on its own and tells you what it did.`,
+				onOpenChange: () => TaskPageMessage.CancelledScheduleForm(),
 				children: model.scheduling ? [
-					DialogHeader(h, { title: "Make it recurring", description: `${agentName} runs it on its own and tells you what it did.` }),
 					DialogBody(h, [ScheduleForm(h, {
 						key: task.id,
 						props: {

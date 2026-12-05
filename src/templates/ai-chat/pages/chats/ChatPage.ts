@@ -12,7 +12,7 @@ import { PromptSuggestions, promptOf } from "../../../../chat/PromptSuggestions.
 import { speak } from "../../../../chat/ReadAloud.ts"
 import { ShareConversation } from "../../../../chat/ShareConversation.ts"
 import { VoiceInput } from "../../../../chat/VoiceInput.ts"
-import { Dialog, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog } from "../../../../Dialog.ts"
 import { type ChatModel, Rating } from "../../../../domain/Chat.ts"
 import { ArtifactPanel } from "../../../../kit/Artifact.ts"
 import { Citation, SourceList } from "../../../../kit/Cite.ts"
@@ -966,11 +966,11 @@ export const ChatPageNoDeps = Html.component({
 			}),
 			Dialog(h, {
 				open: model.preview !== null,
-				onClose: ChatPageMessage.ClickedClosePreview(),
-				label: "Preview",
+				onOpenChange: () => ChatPageMessage.ClickedClosePreview(),
+				title: "Preview",
+				description: "The code runs in a sandbox with no access to this page.",
 				size: "lg",
 				children: [
-					DialogHeader(h, { title: "Preview", description: "The code runs in a sandbox with no access to this page." }),
 					model.preview !== null && h.iframe.attrs({ title: "Preview", sandbox: "allow-scripts", srcdoc: model.preview.code, ...sx(styles.frameBox) }),
 				],
 			}),

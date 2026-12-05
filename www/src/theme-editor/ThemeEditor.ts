@@ -7,7 +7,7 @@ import { Badge } from "../../../src/Badge.ts"
 import { Button, buttonStyle } from "../../../src/Button.ts"
 import { ColorPicker } from "../../../src/canvas/ColorPicker.ts"
 import { NumberScrubber } from "../../../src/canvas/NumberScrubber.ts"
-import { Dialog, DialogHeader } from "../../../src/Dialog.ts"
+import { Dialog } from "../../../src/Dialog.ts"
 import { Select } from "../../../src/FormControls.ts"
 import { Tabs } from "../../../src/kit/Tabs.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
@@ -912,17 +912,11 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 		Button(h, { size: "sm", emphasis: "outline" }).on("click", M.ClickedDownload({ name, text, kind })).children(Icon(h, "download", 14), label)
 	return Dialog(h, {
 		open: model.exporting,
-		onClose: M.RequestedCloseExport(),
-		labelledBy: "theme-export-title",
-		describedBy: "theme-export-description",
+		onOpenChange: () => M.RequestedCloseExport(),
+		title: "Export theme",
+		description: "Every token in light and dark, ready for your app.",
 		size: "lg",
 		children: [
-			DialogHeader(h, {
-				title: "Export theme",
-				titleId: "theme-export-title",
-				description: "Every token in light and dark, ready for your app.",
-				descriptionId: "theme-export-description",
-			}),
 			h.div.attrs(sx(styles.exportFrame)).children(Tabs(h, {
 				label: "Export as",
 				value: model.exportTab,
@@ -1147,8 +1141,7 @@ export const ThemeEditor = ThemeEditorDef.make({
 						open: model.sheet,
 						side: "bottom",
 						title: "Customize theme",
-						onRequestedOpen: M.RequestedOpenSheet(),
-						onRequestedClose: M.RequestedCloseSheet(),
+						onOpenChange: (open) => (open ? M.RequestedOpenSheet() : M.RequestedCloseSheet()),
 						trigger: (sheet) => sheet.trigger(h.button).attrs(sx(...buttonStyle({ tone: "primary" }))).children("Customize"),
 						children: [History(h, model), Controls(h, model, tokens, report, true), notice],
 						footer: ExportButtons(h),

@@ -769,8 +769,9 @@ export const CommandMenu = Html.component({
 		const placeholder = pages.length > 0 ? `${pages.at(-1)}…` : (props.placeholder ?? "Type a command or search…")
 		const dialog = Dialog(h, {
 			open: model.open,
-			onClose: CommandMenuMessage.CancelledDialog(),
-			label: props.label ?? "Command menu",
+			onOpenChange: () => CommandMenuMessage.CancelledDialog(),
+			title: props.label ?? "Command menu",
+			hideTitle: true,
 			style: styles.dialog,
 			// opened from the keyboard many times a day: it appears and goes at once
 			instant: true,

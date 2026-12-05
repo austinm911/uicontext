@@ -228,8 +228,9 @@ export const SearchModalNoDeps = Html.component({
 		const offset = query === "" ? 0 : 1
 		return Dialog(h, {
 			open: h.props.open,
-			onClose: SearchModalMessage.RequestedCloseDialog(),
-			label: "Search",
+			onOpenChange: () => SearchModalMessage.RequestedCloseDialog(),
+			title: "Search",
+			hideTitle: true,
 			instant: true,
 			size: "lg",
 			style: styles.dialog,

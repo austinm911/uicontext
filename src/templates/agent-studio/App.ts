@@ -359,8 +359,9 @@ export const AgentStudioNoDeps = Html.component({
 			Dialog(h, {
 				key: "new-workspace",
 				open: model.newOpen,
-				onClose: AgentStudioMessage.ClosedDialog(),
-				label: "New workspace",
+				onOpenChange: () => AgentStudioMessage.ClosedDialog(),
+				title: "New workspace",
+				hideTitle: true,
 				size: "lg",
 				style: styles.dialog,
 				children: [model.newOpen && NewWorkspace(h, {

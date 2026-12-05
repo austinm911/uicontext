@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { AssistantMode, AssistantPanel } from "../../../../blocks/AssistantPanel.ts"
 import { Button, Toggle } from "../../../../Button.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../../../../Dialog.ts"
+import { Dialog } from "../../../../Dialog.ts"
 import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { type FlowPath, type FlowStep, ROOT, FlowDiagram } from "../../../../kit/FlowDiagram.ts"
@@ -845,11 +845,8 @@ export const WorkflowPageNoDeps = Html.component({
 					),
 				],
 			Dialog(h, {
-				key: "publish", open: publishing.state !== "closed", label: "Publish", size: "sm", onClose: WorkflowPageMessage.ClosedPublish(),
-				children: [
-					h.form.attrs(sx(frame.modal)).on("submit", WorkflowPageMessage.SubmittedPublish()).children(
-						DialogHeader(h, { title: publishing.problems.length > 0 ? "Finish these steps to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}` }),
-						publishing.problems.length > 0
+				key: "publish", open: publishing.state !== "closed", title: publishing.problems.length > 0 ? "Finish these steps to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}`, onSubmit: WorkflowPageMessage.SubmittedPublish(), size: "sm", onOpenChange: () => WorkflowPageMessage.ClosedPublish(),
+				children: publishing.problems.length > 0
 							? [
 								h.div.attrs(sx(styles.stack, styles.dialogBody)).children(h.p.attrs(sx(styles.hint)).children(`${publishing.problems.length} ${publishing.problems.length === 1 ? "step isn’t" : "steps aren’t"} ready. Every step is set up and tested before it can run for real.`),
 								h.ul.attrs({ "aria-label": "Steps to finish", ...sx(styles.problems) }).children(
@@ -862,7 +859,6 @@ export const WorkflowPageNoDeps = Html.component({
 										)
 									}),
 								)),
-								DialogFooter(h, [Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Close")]),
 							]
 							: [
 								h.div.attrs(sx(styles.stack, styles.dialogBody)).children(h.p.attrs(sx(styles.hint)).children(live === null
@@ -871,56 +867,53 @@ export const WorkflowPageNoDeps = Html.component({
 								FormField(h, { id: "publish-note", label: "What changed (optional)" }, (attrs) =>
 									Textarea(h).attrs({ ...attrs, rows: "3", placeholder: "Post big leads in #new-accounts" }).value(publishing.note)
 										.on("input", ({ value }) => WorkflowPageMessage.UpdatedPublishNote({ note: value })))),
-								DialogFooter(h, [
-									Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Cancel"),
-									Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: publishing.state === "sending" ? "" : undefined })
-										.children(publishing.state === "sending" ? "Publishing…" : live === null ? "Publish and turn on" : "Publish"),
-								]),
 							],
-					),
-				],
+				footer: publishing.problems.length > 0
+					? [Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Close")]
+					: [
+							Button(h).on("click", WorkflowPageMessage.ClosedPublish()).children("Cancel"),
+							Button(h, { tone: "primary" }).attrs({ type: "submit", disabled: publishing.state === "sending" ? "" : undefined })
+								.children(publishing.state === "sending" ? "Publishing…" : live === null ? "Publish and turn on" : "Publish"),
+						],
 			}),
 			Dialog(h, {
-				key: "details", open: model.details !== null, label: "Workflow details", size: "sm", onClose: WorkflowPageMessage.ClosedDetails(),
+				key: "details", open: model.details !== null, title: "Workflow details", onSubmit: WorkflowPageMessage.SubmittedDetails(), size: "sm", onOpenChange: () => WorkflowPageMessage.ClosedDetails(),
 				children: [
-					h.form.attrs(sx(frame.modal)).on("submit", WorkflowPageMessage.SubmittedDetails()).children(
-						DialogHeader(h, { title: "Workflow details" }),
-						h.div.attrs(sx(styles.stack, styles.dialogBody)).children(FormField(h, { id: "workflow-title", label: "Name", ...(model.details?.title.trim() === "" ? { error: "Give the workflow a name." } : {}) }, (attrs) =>
+					h.div.attrs(sx(styles.stack, styles.dialogBody)).children(FormField(h, { id: "workflow-title", label: "Name", ...(model.details?.title.trim() === "" ? { error: "Give the workflow a name." } : {}) }, (attrs) =>
 							Input(h).attrs({ ...attrs, required: "", autofocus: "" }).value(model.details?.title ?? "")
 								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsTitle({ title: value }))),
 						FormField(h, { id: "workflow-description", label: "Description", description: "Say what it does, so teammates know before they open it." }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3" }).value(model.details?.description ?? "")
 								.on("input", ({ value }) => WorkflowPageMessage.UpdatedDetailsDescription({ description: value })))),
-						DialogFooter(h, [
-							Button(h).on("click", WorkflowPageMessage.ClosedDetails()).children("Cancel"),
-							Button(h, { tone: "primary" }).attr("type", "submit").children("Save"),
-						]),
-					),
 				],
+				footer: [
+						Button(h).on("click", WorkflowPageMessage.ClosedDetails()).children("Cancel"),
+						Button(h, { tone: "primary" }).attr("type", "submit").children("Save"),
+					],
 			}),
 			Sheet(h, {
 				key: "versions", open: model.versions.open, title: "Versions", size: "sm",
 				description: "Each publish makes a version. Edit from one to replace the draft with its steps.",
-				onRequestedClose: WorkflowPageMessage.ClosedVersions(),
+				onOpenChange: () => WorkflowPageMessage.ClosedVersions(),
 				children: [
 					workflow !== undefined && workflow.changed && h.p.attrs(sx(styles.draftRow)).children(live === null ? "Draft · never published" : "Draft · has changes that aren’t live yet"),
 					AsyncResult.isSuccess(h.queries.versions)
-						? versions.length === 0
-							? EmptyState(h, { title: "No versions yet", hint: "Publish the workflow to make its first version." })
-							: h.ul.attrs({ "aria-label": "Versions", ...sx(styles.versions) }).children(
-								...versions.map((v) =>
-									h.li.key(String(v.number)).attrs(sx(styles.version)).children(
-										h.div.children(
-											h.div.attrs(sx(styles.versionHead)).children(`Version ${v.number}`, v.number === live && StatusBadge(h, { tone: "success", label: "Live" })),
-											h.div.attrs(sx(styles.versionMeta)).children(`${v.by} · `, h.time.attrs({ datetime: v.at }).children(formatDateTime(v.at, { timeZone }))),
-											v.note !== "" && h.p.attrs(sx(styles.versionNote)).children(v.note),
-										),
-										Button(h, { size: "sm" }).attrs({ "aria-label": `Edit from version ${v.number}` })
-											.on("click", WorkflowPageMessage.ClickedRestore({ version: v.number })).children("Edit from here"),
+					? versions.length === 0
+						? EmptyState(h, { title: "No versions yet", hint: "Publish the workflow to make its first version." })
+						: h.ul.attrs({ "aria-label": "Versions", ...sx(styles.versions) }).children(
+							...versions.map((v) =>
+								h.li.key(String(v.number)).attrs(sx(styles.version)).children(
+									h.div.children(
+										h.div.attrs(sx(styles.versionHead)).children(`Version ${v.number}`, v.number === live && StatusBadge(h, { tone: "success", label: "Live" })),
+										h.div.attrs(sx(styles.versionMeta)).children(`${v.by} · `, h.time.attrs({ datetime: v.at }).children(formatDateTime(v.at, { timeZone }))),
+										v.note !== "" && h.p.attrs(sx(styles.versionNote)).children(v.note),
 									),
+									Button(h, { size: "sm" }).attrs({ "aria-label": `Edit from version ${v.number}` })
+										.on("click", WorkflowPageMessage.ClickedRestore({ version: v.number })).children("Edit from here"),
 								),
-							)
-						: SkeletonList(h, { label: "Loading versions", shape: "rows", count: 3 }),
+							),
+						)
+					: SkeletonList(h, { label: "Loading versions", shape: "rows", count: 3 }),
 				],
 			}),
 			ConfirmDialog(h, {

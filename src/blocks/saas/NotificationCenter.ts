@@ -237,7 +237,7 @@ export const NotificationCenter = Html.component({
 				placement: "bottom-end",
 				label: "Notifications",
 				style: styles.panel,
-				onToggle: (open) => NotificationCenterMessage.ToggledPanel({ open }),
+				onOpenChange: (open) => NotificationCenterMessage.ToggledPanel({ open }),
 				children: [
 					h.div.attrs(sx(styles.head)).children(
 						h.div.attrs(sx(styles.headTop)).children(

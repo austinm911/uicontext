@@ -7,7 +7,7 @@ import { buttonStyle } from "../Button.ts"
 import { DatePicker } from "../DatePicker.ts"
 import { addDays, epochDay, IsoDate, isoInstant, wallTime, weekdayOf, zonedInstant } from "../dates/DateMath.ts"
 import { DateTimePicker } from "../DateTimePicker.ts"
-import { Dialog, DialogFooter, DialogHeader } from "../Dialog.ts"
+import { Dialog } from "../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../FormControls.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
@@ -496,7 +496,6 @@ export const EventEditor = Html.component({
 		const dayLong = new Intl.DateTimeFormat(props.locale, { weekday: "long", timeZone: "UTC" }).format(epochDay(day) * 86_400_000)
 		const dayOfMonth = Number(day.slice(8, 10))
 		const id = h.id("event-editor")
-		const titleId = `${id}-title`
 		const letters = weekdayLetters(props.locale)
 		const repeatLabels: Record<RepeatChoice, string> = {
 			none: "Doesn't repeat",
@@ -510,11 +509,10 @@ export const EventEditor = Html.component({
 		return Dialog(h, {
 			key: "event-editor",
 			open: props.open,
-			onClose: EventEditorMessage.RequestedCloseDialog(),
-			labelledBy: titleId,
+			onOpenChange: () => EventEditorMessage.RequestedCloseDialog(),
+			title: props.isNew ? "New event" : "Edit event",
 			size: "md",
 			children: [
-				DialogHeader(h, { title: props.isNew ? "New event" : "Edit event", titleId }),
 				h.form.attrs({ novalidate: "", id: `${id}-form`, ...sx(ed.frame) })
 					.on("submit", EventEditorMessage.SubmittedForm(), { preventDefault: true })
 					.children(h.div.attrs(sx(ed.form)).children(
@@ -592,11 +590,11 @@ export const EventEditor = Html.component({
 							Textarea(h).attrs({ ...attrs, value: draft.description, rows: "3", placeholder: "Agenda, links, what to bring" }).on("input", ({ value }) => EventEditorMessage.ChangedDescription({ value }))),
 						props.error !== undefined && props.error !== null && h.p.attrs({ role: "alert", ...sx(ed.error) }).children(props.error),
 					)),
-				DialogFooter(h, [
-					!props.isNew && h.button.key("delete").attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost", tone: "danger", style: ed.deleteButton })) }).on("click", EventEditorMessage.ClickedDelete()).children("Delete"),
-					h.button.key("cancel").attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", EventEditorMessage.RequestedCloseDialog()).children("Cancel"),
-					h.button.key("save").attrs({ type: "submit", form: `${id}-form`, ...sx(...buttonStyle({ tone: "primary" })) }).children(props.isNew ? "Add event" : "Save"),
-				]),
+			],
+			footer: [
+				!props.isNew && h.button.key("delete").attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost", tone: "danger", style: ed.deleteButton })) }).on("click", EventEditorMessage.ClickedDelete()).children("Delete"),
+				h.button.key("cancel").attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", EventEditorMessage.RequestedCloseDialog()).children("Cancel"),
+				h.button.key("save").attrs({ type: "submit", form: `${id}-form`, ...sx(...buttonStyle({ tone: "primary" })) }).children(props.isNew ? "Add event" : "Save"),
 			],
 		})
 	},

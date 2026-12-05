@@ -436,7 +436,7 @@ export const TeamChatNoDeps = Html.component({
 							Popover(h, {
 								id: "team-chat-status",
 								open: model.statusOpen,
-								onToggle: (open) => TeamChatMessage.ToggledStatusPopover({ open }),
+								onOpenChange: (open) => TeamChatMessage.ToggledStatusPopover({ open }),
 								label: "Your status",
 								placement: "right-start",
 								style: styles.statusPopover,

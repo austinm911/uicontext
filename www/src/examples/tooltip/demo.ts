@@ -52,8 +52,7 @@ export const FormattingToolbar = Html.component({
 						key: tool.id,
 						open: tip === tool.id,
 						text: tool.tip,
-						onRequestedOpen: Message.RequestedOpenTip({ id: tool.id }),
-						onRequestedClose: Message.RequestedCloseTip({ id: tool.id }),
+						onOpenChange: (open) => (open ? Message.RequestedOpenTip({ id: tool.id }) : Message.RequestedCloseTip({ id: tool.id })),
 						trigger: (tooltip) =>
 							tooltip.trigger(h.button).attrs({ type: "button", "aria-label": tool.label, ...sx(...buttonStyle({ emphasis: "ghost", iconOnly: true, size: "sm" })) }).children(
 								h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })

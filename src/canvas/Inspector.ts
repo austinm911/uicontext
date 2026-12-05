@@ -399,7 +399,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 							Popover(h, {
 								id: popover,
 								open: options.open === paint.id,
-								onToggle: (open) => options.onOpen(open ? paint.id : null),
+								onOpenChange: (open) => options.onOpen(open ? paint.id : null),
 								label: `${options.title} color`,
 								placement: "bottom-start",
 								style: styles.picker,
