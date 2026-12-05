@@ -71,7 +71,7 @@ const builtIn: ReadonlyArray<Case> = [
 	},
 	{ name: "issue-tracker-template", items: ["issue-tracker"], platform: webMcp },
 	// a Vite and Tailwind app: the theme's classes follow UiContext's themes, and a utility beats a component
-	{ name: "tailwind", items: ["app-setup", "tailwind-theme", "themes", "button-family", "badge", "switch"], overwrite: true, after: true },
+	{ name: "tailwind", items: ["app-setup", "tailwind-theme", "themes", "button", "badge", "switch"], overwrite: true, after: true },
 	// one item, then its docs page's examples: the install brings what they import, through its dependencies
 	{ name: "dialog-examples", items: ["dialog"], examples: "dialog" },
 	{ name: "list-examples", items: ["list"], examples: "list" },

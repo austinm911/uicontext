@@ -4,7 +4,7 @@ export const template = {
 	slug: "email",
 	order: 75,
 	title: "Inkwell",
-	description: "Get to inbox zero calmly: a split inbox, triage from the keyboard, snooze, labels and search, compose windows that never lose a draft, and Undo for everything, sending included.",
+	description: "Get to inbox zero calmly. Triage a split inbox from the keyboard, and undo anything, even a send.",
 	dir: "email",
 	entry: "EmailTemplate",
 	screens: [

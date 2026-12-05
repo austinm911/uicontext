@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { Toggle } from "../../../../src/Button.ts"
+import { Toggle } from "../../../../src/Toggle.ts"
 import { sx } from "../../../../src/Sx.ts"
 
 const styles = stylex.create({
@@ -30,4 +30,4 @@ export const FormatToggles = Html.component({
 		),
 })
 
-export const example = { title: "Toggle", description: "A button that stays pressed: `pressed` comes from your Model and a click asks to flip it.", order: 1 }
+export const example = { title: "Formatting toolbar", description: "`pressed` comes from your Model and a click asks to flip it." }

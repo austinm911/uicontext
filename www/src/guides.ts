@@ -266,7 +266,7 @@ export const installation: Guide = {
 				{ code: overrides, label: "the overrides", lang: "json" },
 			] },
 			{ title: "Add the app setup", blocks: [
-				{ words: "This installs `vite.config.ts` with StyleX, `src/base.css`, `tsconfig.uicontext.json`, the WebMCP polyfill for development and the lock script." },
+				{ words: "This installs the Vite config with StyleX, a base stylesheet and shared TypeScript settings, plus two dev helpers." },
 				{ command: "npx shadcn@latest add checkfu/uicontext/app-setup", label: "Copy the app setup command" },
 				{ words: "Then point `tsconfig.json` at the shared settings:" },
 				{ code: tsconfig, label: "tsconfig.json", lang: "json" },
@@ -277,7 +277,7 @@ export const installation: Guide = {
 			{ title: "Write the routes, the app and the entry", blocks: [
 				{ words: "`src/routes.ts` lists the pages. `Claim` and `Join` open the owner's claim link and invitations." },
 				{ code: routes, label: "src/routes.ts" },
-				{ words: "`src/app.ts` says what each route shows and what frames it. Sign-in comes first, on `/api/auth/*`; move it with `auth: { paths: \"/auth\" }`, or pass `auth: false` until your server has those routes." },
+				{ words: "`src/app.ts` says what each route shows and what frames it. Sign-in comes first, on `/api/auth/*`. Move it with `auth: { paths: \"/auth\" }`, or pass `auth: false` until your server has those routes." },
 				{ code: appModule, label: "src/app.ts" },
 				{ words: "`src/entry.ts` starts it. Replace the template's `main.ts` with it in `index.html`:" },
 				{ code: entry, label: "src/entry.ts" },
@@ -317,10 +317,10 @@ export const installation: Guide = {
 			] },
 		] },
 		{ id: "tailwind", title: "Using Tailwind", blocks: [
-			{ words: "UiContext runs beside Tailwind v4 in one Vite app. Your Tailwind classes take the active theme's colors, corners, shadows, heights and timing, and beat a component's own styles." },
+			{ words: "UiContext runs beside Tailwind v4 in one Vite app. Your Tailwind classes follow the active theme and win over a component’s own styles." },
 			{ steps: [
 				{ title: "Add the theme", blocks: [
-					{ words: "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable: `bg-surface`, `text-muted`, `rounded-control`, `shadow-menu`, `h-control`, `duration-base`." },
+					{ words: "After the app setup, install the Tailwind theme. It maps every token to a Tailwind theme variable, such as `bg-surface` and `rounded-control`." },
 					{ command: "npx shadcn@latest add checkfu/uicontext/tailwind-theme", label: "Copy the Tailwind theme command" },
 				] },
 				{ title: "Vite", blocks: [
@@ -400,7 +400,7 @@ export const updating: Guide = {
 		] },
 		{ id: "update", title: "Update an item", blocks: [{ steps: [
 			{ title: "See what you changed", blocks: [
-				{ words: "Start from a clean working tree. `status` lists the installed files you edited: keep those edits through the update." },
+				{ words: "Start from a clean working tree. `status` lists the installed files you edited. Keep those edits through the update." },
 				{ command: "node scripts/uicontext-lock.ts status", label: "Copy the status command" },
 				{ code: statusExample, label: "the status output", lang: "text" },
 			] },

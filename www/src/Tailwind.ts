@@ -34,7 +34,7 @@ export const parseTheme = (css: string): ReadonlyArray<Group> => {
 /** The variables the tailwind-theme item adds, by group: the page and its Markdown twin list them. */
 export const tailwindGroups = parseTheme(themeCss)
 export const tailwindInstall = "npx shadcn@latest add checkfu/uicontext/tailwind-theme"
-export const tailwindDescription = "UiContext's tokens as Tailwind theme variables. Your classes follow the theme, nested themes and light and dark, as the components do."
+export const tailwindDescription = "UiContext’s tokens as Tailwind theme variables. Your classes follow the theme, as the components do."
 
 /** The utility a theme variable makes, as Tailwind names it. */
 export const utilityOf = (name: string): string => {
@@ -141,7 +141,7 @@ export function Tailwind<M>(h: Html.H<M>): View.Content<M> {
 			h.a.attr("href", "/docs/installation#tailwind").children("Using Tailwind", Icon(h, "arrow", 13)),
 		]),
 		Section(h, "variables", "Theme variables", [
-			h.p.children("Each class reads a token's public name, so it changes wherever a theme does. Colors also work as text-, border- and ring-; heights also as w-, p- and size-."),
+			h.p.children("Each class reads a token, so it changes with the theme. Colors also work as text-, border- and ring-. Heights also work as w-, p- and size-."),
 			ThemeVariables(h, { props: {} }),
 		]),
 	)

@@ -54,10 +54,10 @@ export const patterns = [
 		title: "Start from a working screen",
 		description: "Blocks add the layout and working interactions around the pieces.",
 		links: [
-			["AI chat", blockHref("ai-chat"), "A complete chat app: streaming, versions, models, files, voice and sharing."],
+			["AI chat", blockHref("ai-chat"), "A complete chat app with streaming, files and sharing."],
 			["Agent workspace", blockHref("agent-workspace"), "Send instructions and review a proposed action in one place."],
-			["Agent development environment", blockHref("agent-studio"), "Run coding agents in parallel, review their changes and ship them through checks."],
-			["Work", blockHref("work"), "Hand over an outcome, watch the plan tick, approve what goes out, and open the file it made."],
+			["Agent development environment", blockHref("agent-studio"), "Run coding agents in parallel, then review and merge their changes."],
+			["Work", blockHref("work"), "Hand over an outcome, approve what goes out, and open the file it made."],
 		],
 	},
 ] as const

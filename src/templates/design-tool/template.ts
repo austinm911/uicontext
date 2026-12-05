@@ -5,7 +5,7 @@ export const template = {
 	slug: "design-tool",
 	order: 140,
 	title: "Design",
-	description: "Design screens with people and agents on an infinite canvas: edit layers in the inspector, reuse components and variants, ask an agent for a screen and watch it draw, prototype, comment, and hand off in inspect mode.",
+	description: "Design screens with people and agents on one infinite canvas. Ask an agent for a screen, watch it draw, then prototype and hand off.",
 	dir: "design-tool",
 	entry: "DesignTool",
 	screens: [

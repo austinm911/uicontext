@@ -4,7 +4,7 @@ export const template = {
 	slug: "analytics",
 	order: 70,
 	title: "Analytics dashboard",
-	description: "See how a product is doing and why: key numbers against the period before, charts you can click into, funnels, retention, users and events, all narrowed to one segment.",
+	description: "See how a product is doing and why. Click into charts, funnels and retention for any segment.",
 	dir: "analytics",
 	entry: "AnalyticsTemplate",
 	screens: [
