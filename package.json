@@ -6,7 +6,8 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "postinstall": "bun scripts/api-reference.ts",
-    "build": "bun run api:generate && bun run registry:build && vite build www",
+    "build": "bun run api:generate && bun run registry:build && vite build www && bun scripts/mcp.ts site",
+    "mcp:build": "bun run api:generate && bun scripts/mcp.ts package",
     "dev": "bun run api:generate && vite www",
     "preview": "vite preview www",
     "previews": "bun scripts/previews.ts",
@@ -36,6 +37,8 @@
     "@babel/eslint-parser": "^8.1.2",
     "@babel/parser": "7.29.15",
     "@babel/types": "7.29.15",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
     "@stylexjs/eslint-plugin": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
     "@types/node": "26.6.6",
@@ -48,7 +51,8 @@
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.1",
-    "webmcp-types": "0.2.1"
+    "webmcp-types": "0.2.1",
+    "zod": "4.6.7"
   },
   "overrides": {
     "effect": "4.2.0"
