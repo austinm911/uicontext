@@ -94,5 +94,5 @@ export const example = {
 	title: "With a form",
 	description: "Enter submits. An invalid email keeps the dialog open, says what to fix and puts focus there.",
 	order: 1,
-	uses: "form-controls",
+	uses: "input",
 }

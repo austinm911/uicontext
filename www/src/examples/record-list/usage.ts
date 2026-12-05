@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import type { Outcome } from "../../../../src/domain/Outcome.ts"
 import { type Item, type Property, Value } from "../../../../src/domain/Record.ts"
-import { List } from "../../../../src/List.ts"
+import { RecordList } from "../../../../src/RecordList.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RequestedEditTask: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
@@ -16,7 +16,7 @@ export const TaskList = (
 	fields: ReadonlyArray<Property>,
 	outcomes: ReadonlyArray<Outcome>,
 ) =>
-	List(h, {
+	RecordList(h, {
 		props: {
 			label: "Tasks",
 			records: tasks,

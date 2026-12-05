@@ -23,7 +23,7 @@ export const blocks = {
 		category: "apps",
 		source: "src/blocks/IssueWorkspace.ts",
 		files: ["src/blocks/WorkspaceFrame.ts"],
-		uses: ["form-controls", "detail"],
+		uses: ["input", "record-detail"],
 	},
 	"automation-runs": {
 		title: "Automation runs",
@@ -31,7 +31,7 @@ export const blocks = {
 		category: "apps",
 		source: "src/blocks/AutomationRuns.ts",
 		files: ["src/blocks/WorkspaceFrame.ts"],
-		uses: ["runs", "agent-plan", "form-controls"],
+		uses: ["run-history", "agent-plan", "input"],
 	},
 	dashboard: {
 		title: "Dashboard",
@@ -39,7 +39,7 @@ export const blocks = {
 		category: "apps",
 		source: "src/blocks/Dashboard.ts",
 		files: [],
-		uses: ["stat", "area-chart", "pie-chart", "bar-chart", "segmented-control"],
+		uses: ["stat", "area-chart", "donut-chart", "bar-chart", "segmented-control"],
 	},
 	"agent-workspace": {
 		title: "Agent workspace",
@@ -55,7 +55,7 @@ export const blocks = {
 		category: "apps",
 		source: "src/blocks/AssistantPanel.ts",
 		files: [],
-		uses: ["conversation", "composer", "diff", "suggest"],
+		uses: ["conversation", "composer", "diff", "suggestions"],
 	},
 	"sign-in": {
 		title: "Sign in",
@@ -63,7 +63,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignIn.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["form-controls", "checkbox", "button"],
+		uses: ["input", "checkbox", "button"],
 	},
 	"sign-in-split": {
 		title: "Sign in, split",
@@ -71,7 +71,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignIn.ts",
 		files: auth,
-		uses: ["form-controls", "checkbox", "button"],
+		uses: ["input", "checkbox", "button"],
 	},
 	"sign-up": {
 		title: "Sign up",
@@ -79,7 +79,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/SignUp.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["form-controls", "checkbox", "button"],
+		uses: ["input", "checkbox", "button"],
 	},
 	"forgot-password": {
 		title: "Forgot password",
@@ -87,7 +87,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/PasswordReset.ts",
 		files: auth,
-		uses: ["form-controls", "button"],
+		uses: ["input", "button"],
 	},
 	"reset-password": {
 		title: "Reset password",
@@ -95,7 +95,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/PasswordReset.ts",
 		files: [...auth, "src/blocks/saas/Password.ts"],
-		uses: ["form-controls", "button"],
+		uses: ["input", "button"],
 	},
 	"two-factor-setup": {
 		title: "Two-step setup",
@@ -111,7 +111,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/TwoFactor.ts",
 		files: [...auth, "src/blocks/saas/CodeField.ts"],
-		uses: ["form-controls", "checkbox", "button"],
+		uses: ["input", "checkbox", "button"],
 	},
 	"verify-email": {
 		title: "Verify email",
@@ -127,7 +127,7 @@ export const blocks = {
 		category: "auth",
 		source: "src/blocks/saas/AcceptInvite.ts",
 		files: auth,
-		uses: ["glyph", "button"],
+		uses: ["glyphs", "button"],
 	},
 	"workspace-setup": {
 		title: "Workspace setup",
@@ -135,7 +135,7 @@ export const blocks = {
 		category: "onboarding",
 		source: "src/blocks/saas/WorkspaceSetup.ts",
 		files: auth,
-		uses: ["form-controls", "radio-group", "button"],
+		uses: ["input", "radio-group", "button"],
 	},
 	"welcome-checklist": {
 		title: "Welcome checklist",
@@ -167,7 +167,7 @@ export const blocks = {
 		category: "billing",
 		source: "src/blocks/saas/Checkout.ts",
 		files: [],
-		uses: ["form-controls", "segmented-control", "button"],
+		uses: ["input", "segmented-control", "button"],
 	},
 	billing: {
 		title: "Billing page",
@@ -183,7 +183,7 @@ export const blocks = {
 		category: "settings",
 		source: "src/blocks/saas/ProfileSettings.ts",
 		files: [],
-		uses: ["settings", "form-controls", "time-zone-picker", "glyph"],
+		uses: ["settings", "input", "time-zone-picker", "glyphs"],
 	},
 	"security-settings": {
 		title: "Account security",
@@ -199,7 +199,7 @@ export const blocks = {
 		category: "settings",
 		source: "src/blocks/saas/NotificationSettings.ts",
 		files: [],
-		uses: ["settings", "checkbox", "form-controls"],
+		uses: ["settings", "checkbox", "input"],
 	},
 	"team-settings": {
 		title: "Team members",
@@ -215,7 +215,7 @@ export const blocks = {
 		category: "settings",
 		source: "src/blocks/saas/ApiKeys.ts",
 		files: [],
-		uses: ["settings", "secret", "dialog", "radio-group"],
+		uses: ["settings", "secrets", "dialog", "radio-group"],
 	},
 	"danger-zone": {
 		title: "Danger zone",
@@ -223,7 +223,7 @@ export const blocks = {
 		category: "settings",
 		source: "src/blocks/saas/DangerZone.ts",
 		files: [],
-		uses: ["settings", "dialog", "form-controls"],
+		uses: ["settings", "dialog", "input"],
 	},
 	"notification-center": {
 		title: "Notification center",
@@ -231,7 +231,7 @@ export const blocks = {
 		category: "notifications",
 		source: "src/blocks/saas/NotificationCenter.ts",
 		files: [],
-		uses: ["popover", "segmented-control", "glyph"],
+		uses: ["popover", "segmented-control", "glyphs"],
 	},
 	"error-pages": {
 		title: "Error pages",
@@ -239,7 +239,7 @@ export const blocks = {
 		category: "states",
 		source: "src/blocks/saas/StatusPages.ts",
 		files: auth,
-		uses: ["button", "form-controls", "copy-button"],
+		uses: ["button", "input", "copy-button"],
 	},
 	"empty-states": {
 		title: "Empty states",
@@ -247,7 +247,7 @@ export const blocks = {
 		category: "states",
 		source: "src/blocks/saas/EmptyState.ts",
 		files: [],
-		uses: ["button", "states"],
+		uses: ["button", "empty-state"],
 	},
 	header: {
 		title: "Header",
@@ -263,7 +263,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Hero.ts",
 		files: ["src/blocks/marketing/EmailCapture.ts", "src/blocks/marketing/Proof.ts", section],
-		uses: ["form-controls", "button"],
+		uses: ["input", "button"],
 	},
 	"hero-split": {
 		title: "Hero with screenshot",
@@ -351,7 +351,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Sections.ts",
 		files: ["src/blocks/marketing/EmailCapture.ts", "src/blocks/marketing/Section.ts"],
-		uses: ["form-controls", "button"],
+		uses: ["input", "button"],
 	},
 	"comparison-table": {
 		title: "Comparison",
@@ -359,7 +359,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Sections.ts",
 		files: ["src/blocks/marketing/Section.ts"],
-		uses: ["data-table"],
+		uses: ["table"],
 	},
 	"integrations": {
 		title: "Integrations",
@@ -407,7 +407,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Contact.ts",
 		files: ["src/blocks/marketing/Section.ts"],
-		uses: ["form-controls", "button"],
+		uses: ["input", "button"],
 	},
 	"footer-simple": {
 		title: "Footer",
@@ -423,7 +423,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Footer.ts",
 		files: ["src/blocks/marketing/EmailCapture.ts", "src/blocks/marketing/Section.ts"],
-		uses: ["form-controls"],
+		uses: ["input"],
 	},
 	"landing-page": {
 		title: "Landing page",
@@ -439,7 +439,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/StatusPage.ts",
 		files: ["src/blocks/marketing/EmailCapture.ts", "src/blocks/marketing/Section.ts"],
-		uses: ["form-controls", "button"],
+		uses: ["input", "button"],
 	},
 	"customer-story": {
 		title: "Customer story",
@@ -463,7 +463,7 @@ export const blocks = {
 		category: "marketing",
 		source: "src/blocks/marketing/Security.ts",
 		files: ["src/blocks/marketing/Section.ts"],
-		uses: ["data-table", "button"],
+		uses: ["table", "button"],
 	},
 	legal: {
 		title: "Legal",

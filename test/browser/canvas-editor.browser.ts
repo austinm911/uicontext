@@ -5,7 +5,7 @@ import { DesignTool } from "../../src/templates/design-tool/App.ts"
 import { DesignRoute } from "../../src/templates/design-tool/routes.ts"
 import { SampleLatency } from "../../src/templates/shared/sample.ts"
 import { Whiteboard } from "../../src/templates/whiteboard/App.ts"
-import { ScreensCanvas } from "../../www/src/examples/canvas-viewport/demo.ts"
+import { ScreensCanvas } from "../../www/src/examples/canvas/demo.ts"
 import { find, mount, until } from "./harness.ts"
 
 // The canvas by real input: dragging a layer with smart guides and undoing it, resizing from a

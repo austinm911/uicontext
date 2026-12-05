@@ -2,11 +2,11 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { List } from "../../../src/List.ts"
+import { RecordList } from "../../../src/RecordList.ts"
 import { Item, Outcome, Value } from "../../../src/Property.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
-import { backlogFields, editedRows, sampleItems } from "./List.ts"
+import { backlogFields, editedRows, sampleItems } from "./RecordList.ts"
 import { Section } from "../Section.ts"
 
 // Peek: a short backlog where Space on a row, or the eye on a hovered row, opens the issue in a
@@ -69,7 +69,7 @@ export const PeekSection = Html.component({
 			title: "Peek",
 			children: [
 				h.div.attrs(sx(styles.frame)).children(
-					List(h, {
+					RecordList(h, {
 						props: {
 							label: "Peek backlog",
 							agentId: "gallery-peek-backlog",

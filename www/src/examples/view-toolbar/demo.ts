@@ -6,7 +6,7 @@ import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { SavedView, View, viewOf } from "../../../../src/domain/Record.ts"
 import { Board } from "../../../../src/Board.ts"
 import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
-import { List } from "../../../../src/List.ts"
+import { RecordList } from "../../../../src/RecordList.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
@@ -134,7 +134,7 @@ export const IssueViews = Html.component({
 									RequestedColumnAction: () => undefined,
 								},
 							})
-						: List(h, {
+						: RecordList(h, {
 								key: "list",
 								props: {
 									...props,
@@ -159,5 +159,5 @@ export const example = {
 	description:
 		"Switch views as tabs. Change the filter, sort or grouping and Save or Reset; rename, duplicate, share or delete a view from its menu.",
 	stage: "fill",
-	uses: "board list table",
+	uses: "board record-list data-grid",
 }

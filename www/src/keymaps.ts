@@ -50,7 +50,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["tab"], does: "Move through what it holds", native: true },
 		overlayClose,
 	],
-	picker: [
+	combobox: [
 		{ keys: ["enter", "space", "arrowdown"], does: "Open the list" },
 		{ keys: ["letters"], does: "Filter the options" },
 		{ keys: ["arrowdown", "arrowup"], does: "Move the highlight" },
@@ -161,7 +161,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["arrowleft", "arrowright"], does: "Go to the previous or the next slide" },
 		{ keys: ["home", "end"], does: "Go to the first or the last slide" },
 	],
-	resizable: [
+	"resizable-panels": [
 		{ keys: ["arrowleft", "arrowright"], does: "Move the handle by a small step" },
 		{ keys: ["shift+arrowleft", "shift+arrowright"], does: "Move the handle by a large step" },
 		{ keys: ["home", "end"], does: "Shrink or grow the panel to its limit" },
@@ -237,7 +237,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["enter"], does: "Fill in the highlighted suggestion" },
 		{ keys: ["escape"], does: "Close the suggestions; again, clear the text" },
 	],
-	nav: [
+	sidebar: [
 		{ keys: ["arrowdown", "arrowup"], does: "Move between links" },
 		{ keys: ["arrowright"], does: "Open a section, or move into it" },
 		{ keys: ["arrowleft"], does: "Close it, or move to the parent" },
@@ -251,7 +251,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["home", "end"], does: "Go to the first or the last layer" },
 		{ keys: ["f2", "enter"], does: "Rename the layer" },
 	],
-	list: recordView([
+	"record-list": recordView([
 		{ keys: ["arrowleft", "arrowright"], does: "Move between a row’s cells; on a group, close or open it" },
 		{ keys: ["home", "end"], does: "Go to the row’s first or last cell" },
 		{ keys: ["pageup", "pagedown"], does: "Move ten rows" },
@@ -263,7 +263,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the card within its column" },
 		{ keys: ["home", "end"], does: "Go to the first or the last card in the column" },
 	]),
-	table: [
+	"data-grid": [
 		{ keys: ["arrowup", "arrowdown", "arrowleft", "arrowright"], does: "Move between cells, the header row included" },
 		{ keys: ["alt+arrowleft", "alt+arrowright"], does: "On a header, narrow or widen the column" },
 		...gridKeymap,
@@ -309,7 +309,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["mod+enter"], does: "Post the comment" },
 		{ keys: ["escape"], does: "Cancel an edit" },
 	],
-	"canvas-viewport": [
+	canvas: [
 		{ keys: ["v", "h", "f", "r", "o", "l", "t", "s", "p", "e", "c"], does: "Pick a tool: select, hand, frame, rectangle, ellipse, line, text, sticky, pen, eraser, comment" },
 		{ keys: ["space"], does: "Hold and drag to pan" },
 		{ keys: ["mod+=", "mod+-"], does: "Zoom in or out" },
@@ -327,7 +327,7 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 }
 
 /** Pages that show the same component under another name. */
-const same: Readonly<Record<string, string>> = { "data-table": "table", canvas: "canvas-viewport", "date-time-picker": "date-picker" }
+const same: Readonly<Record<string, string>> = { table: "data-grid", "date-time-picker": "date-picker" }
 
 /** The Keyboard table for a component page, or undefined when it takes no keys of its own. */
 export const keyboardOf = (slug: string): ReadonlyArray<KeyRow> | undefined => {

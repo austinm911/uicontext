@@ -12,7 +12,7 @@ export const IssueTabs = (h: Html.H<typeof Message.Type>, tab: typeof Tab.Type) 
 		label: "Issue",
 		value: tab,
 		items: [
-			{ value: "activity", label: "Activity" },
+			{ value: "activity-feed", label: "Activity" },
 			{ value: "comments", label: "Comments" },
 		],
 		onChange: (tab) => Message.SelectedTab({ tab }),

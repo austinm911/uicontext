@@ -3,7 +3,7 @@ import type { TemplateManifest } from "../../../scripts/starters.ts"
 export const template = {
 	slug: "email",
 	order: 75,
-	title: "Inkwell",
+	title: "Email",
 	description: "Get to inbox zero calmly. Triage a split inbox from the keyboard, and undo anything, even a send.",
 	dir: "email",
 	entry: "EmailTemplate",

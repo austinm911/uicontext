@@ -1,79 +1,38 @@
-import { UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
-import { Outcome } from "../../../../src/domain/Outcome.ts"
-import { View, viewOf } from "../../../../src/domain/Record.ts"
-import { Item, Value } from "../../../../src/Property.ts"
-import { Table } from "../../../../src/Table.ts"
-import { collectionKeymap, gridKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
+import { Badge } from "../../../../src/Badge.ts"
+import { DataTable } from "../../../../src/DataTable.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 },
-	frame: { blockSize: 400, inlineSize: "100%" },
+	frame: { inlineSize: "min(100%, 40rem)" },
 })
 
-const Message = UiSchema.TaggedEnum({
-	RequestedEditIssue: { request: Schema.String, item: Schema.String, key: Schema.String, value: Value },
-	RequestedIssueView: { view: View },
-})
+const invoices = [
+	{ id: "INV-2041", customer: "Harbor Supply Co.", status: "Paid", amount: 1840 },
+	{ id: "INV-2042", customer: "Juniper Dental", status: "Due", amount: 620 },
+	{ id: "INV-2043", customer: "Northpeak Outfitters", status: "Overdue", amount: 3275.5 },
+	{ id: "INV-2044", customer: "Lumen Schools", status: "Paid", amount: 990 },
+]
 
-export const IssueGrid = Html.component({
-	name: "IssueGrid",
-	model: Schema.Struct({ records: Schema.Array(Item), outcomes: Schema.Array(Outcome), view: View }),
-	message: Message,
-}).make({
-	init: () => ({ records: issues, outcomes: [], view: viewOf({ hidden: ["customer"] }, "table") }),
-	update: {
-		RequestedEditIssue: ($, { request, item, key, value }) => {
-			// the app's rules decide; this one refuses a negative estimate
-			if (key === "estimate" && typeof value === "number" && value < 0) {
-				return $.evolve({ outcomes: (o) => [...o.slice(-10), { _tag: "Refused", request, reason: "An estimate can't be negative." }] })
-			}
-			return $.evolve({
-				records: (records) => records.map((r) => (r.id === item ? applyEdit(r, key, value) : r)),
-				outcomes: (o) => [...o.slice(-10), { _tag: "Accepted", request }],
-			})
-		},
-		// a header's sort and a column's new width come back as the whole next view
-		RequestedIssueView: ($, { view }) => $.evolve({ view }),
-	},
-	view: (h, { records, outcomes, view }) =>
-		h.div.attrs(sx(styles.stack)).children(
-			h.div.attrs(sx(styles.frame)).children(
-				Table(h, {
-					props: {
-						label: "Issues",
-						records,
-						fields: issueFields,
-						view,
-						title: { label: "Issue", editable: true, width: 300 },
-						shortcuts: issueShortcuts,
-						resizable: true,
-						movable: true,
-						freezable: true,
-						hideable: true,
-						create: "New issue",
-						outcomes,
-					},
-					onEmit: {
-						RequestedEdit: (edit) => Message.RequestedEditIssue(edit),
-						RequestedView: ({ view }) => Message.RequestedIssueView({ view }),
-						RequestedOpen: () => undefined,
-						RequestedAction: () => undefined,
-						RequestedCreate: () => undefined,
-						RequestedReorder: () => undefined,
-						RequestedCellAction: () => undefined,
-						RequestedAddColumn: () => undefined,
-						RequestedColumnAction: () => undefined,
-						Selected: () => undefined,
-					},
-				}),
-			),
-			KeymapLegend(h, [...gridKeymap, ...collectionKeymap(issueShortcuts)], "Data Grid keyboard shortcuts"),
-		),
-})
+const tones = { Paid: "success", Due: "info", Overdue: "danger" } as const
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
 
-export const example = { title: "Issues", stage: "fill" }
+export const InvoiceTable = <M>(h: Html.H<M>) =>
+	h.div.attrs(sx(styles.frame)).children(
+		DataTable(h, {
+			caption: "Invoices this month",
+			rows: invoices,
+			rowKey: (invoice) => invoice.id,
+			empty: "No invoices this month.",
+			columns: [
+				{ key: "id", heading: "Invoice", rowHeader: true, cell: (invoice) => invoice.id },
+				{ key: "customer", heading: "Customer", cell: (invoice) => invoice.customer },
+				{ key: "status", heading: "Status", cell: (invoice) => Badge(h, { tone: tones[invoice.status as keyof typeof tones] }).children(invoice.status) },
+				// numbers line up on the right, in tabular figures
+				{ key: "amount", heading: "Amount", numeric: true, cell: (invoice) => money.format(invoice.amount) },
+			],
+		}),
+	)
+
+export const example = { title: "Invoices", uses: "badge" }

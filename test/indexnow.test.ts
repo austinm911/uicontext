@@ -13,7 +13,7 @@ describe("IndexNow", () => {
 	it("reads every canonical page from the site's sitemap", () => {
 		const urls = sitemapUrls(sitemapXml())
 		expect(urls).toContain(`https://${host}/`)
-		expect(urls).toContain(`https://${host}/docs/components/form-controls`)
+		expect(urls).toContain(`https://${host}/docs/components/input`)
 		expect(urls.every((url) => new URL(url).host === host)).toBe(true)
 	})
 

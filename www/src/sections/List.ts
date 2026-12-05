@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
 import type { FieldShortcut } from "../../../src/domain/Record.ts"
-import { List } from "../../../src/List.ts"
+import { RecordList } from "../../../src/RecordList.ts"
 import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
@@ -13,7 +13,7 @@ import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
-// List as a product backlog: five thousand issues, grouped by status, with every field a team
+// RecordList as a product backlog: five thousand issues, grouped by status, with every field a team
 // triages by. A pretend server answers each edit after a moment and refuses one rule ("Done needs
 // an estimate"), so the optimistic, refused and toasted states all show.
 
@@ -315,7 +315,7 @@ export const ListSection = Html.component({
 				Toaster(h, {
 					children: [
 						h.div.attrs(sx(styles.frame, model.empty && styles.small)).children(
-							List(h, {
+							RecordList(h, {
 								props: {
 									label: "Backlog",
 									agentId: "gallery-issues",

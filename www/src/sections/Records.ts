@@ -108,7 +108,7 @@ export const RecordsSection = Html.component({
 	view: (h, model) => {
 		const { example } = h.props
 		const calendar = example === "calendar"
-		if (example === "property") {
+		if (example === "fields") {
 			const sample = issues[0]!
 			return Section(h, {
 				title: "Record fields",

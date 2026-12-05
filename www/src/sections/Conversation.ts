@@ -156,7 +156,7 @@ export const ConversationSection = Html.component({
 						key: "viewport", props: { label: "Conversation history", maxHeight: 300 },
 						slots: { content: thread(false) },
 					}),
-					example === "stream" && stream(),
+					example === "streaming-text" && stream(),
 					example === "steps" &&
 						AgentPlan(h, {
 							steps: [

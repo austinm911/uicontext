@@ -29,5 +29,5 @@ export const example = {
 	title: "A refused change",
 	description: "A refusal shows under the row it is about, in the app's own words.",
 	order: 3,
-	uses: "audit",
+	uses: "audit-log",
 }

@@ -3,7 +3,7 @@ import type { TemplateManifest } from "../../../scripts/starters.ts"
 export const template = {
 	slug: "agent-studio",
 	order: 90,
-	title: "Agent development environment",
+	title: "Agent studio",
 	description: "Run several coding agents at once, each on its own branch. Review their changes line by line, and merge once checks pass.",
 	dir: "agent-studio",
 	entry: "AgentStudio",

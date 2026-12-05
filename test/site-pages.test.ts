@@ -29,7 +29,7 @@ describe("site pages", () => {
 		expect(pageAt("/docs")).toMatchObject({ path: "/docs", index: true })
 		expect(pageAt("/blocks/tables/preview")).toMatchObject({ path: "/blocks/tables", index: false })
 		expect(sitemapPaths()).not.toContain("/blocks/tables/preview")
-		expect(sitemapXml()).toContain("<loc>https://uicontext.com/docs/components/form-controls</loc>")
+		expect(sitemapXml()).toContain("<loc>https://uicontext.com/docs/components/input</loc>")
 		expect(sitemapPaths()).toContain("/docs/ai-interfaces")
 		expect(robotsTxt()).toContain("Sitemap: https://uicontext.com/sitemap.xml")
 	})

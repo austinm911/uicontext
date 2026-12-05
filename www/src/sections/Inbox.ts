@@ -7,7 +7,7 @@ import { Inbox, InboxItem } from "../../../src/Inbox.ts"
 import { sx } from "../../../src/Sx.ts"
 import { color, corner } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
-import { statusOptions } from "./List.ts"
+import { statusOptions } from "./RecordList.ts"
 
 // Inbox: mentions, an agent waiting on a decision, a closed approval, and a snoozed row. The
 // section applies read, done and snooze to its own items, as an app's server would.

@@ -44,7 +44,7 @@ export const allow: AllowList = {
 		"AppShell.*",
 		"Table.*",
 		"Board.*",
-		"List.*",
+		"RecordList.*",
 		"Calendar.*",
 		"FormView.*",
 		"ViewToolbar.*",

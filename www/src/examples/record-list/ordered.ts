@@ -2,7 +2,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { List } from "../../../../src/List.ts"
+import { RecordList } from "../../../../src/RecordList.ts"
 import { Item } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
@@ -37,7 +37,7 @@ export const PlannedList = Html.component({
 	},
 	view: (h, { records }) =>
 		h.div.attrs(sx(styles.frame)).children(
-			List(h, {
+			RecordList(h, {
 				props: {
 					label: "Next up",
 					records,
