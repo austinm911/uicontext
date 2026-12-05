@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.uicontext.json",
+  "include": ["src"]
+}
