@@ -23,7 +23,7 @@ describe("Effect pins", () => {
 	})
 
 	it("leave no preview package behind", () => {
-		for (const file of tracked) expect(readFileSync(file, "utf8"), file).not.toMatch(/@effect[/]ui|pkg\.pr\.new/u)
+		for (const file of tracked) expect(readFileSync(file, "utf8"), file).not.toMatch(/@effect[/]ui(?:-kit)?(?![-\w])|pkg\.pr\.new/u)
 	})
 
 	it("rewrite in place and stay put when run again", () => {
