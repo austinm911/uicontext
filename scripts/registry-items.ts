@@ -27,14 +27,14 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 	"agent-list": ["domain"],
 	blocks: ["src/kit/EditorBlocks.ts"],
 	"conversation-viewport": ["conversation"],
-	dialog: ["button-family"],
+	dialog: ["button"],
 	"file-field": ["form-controls"],
 	form: ["form-controls"],
 	// a textarea shows its controlled value through ShowText
 	"form-controls": ["src/kit/ShowText.ts"],
-	"page-header": ["button-family"],
-	popover: ["button-family"],
-	"tailwind-theme": ["button-family"],
+	"page-header": ["button"],
+	popover: ["button"],
+	"tailwind-theme": ["button"],
 	themes: ["segmented-control"],
 	// a toolbar's arrow and indent icons turn around in right-to-left text
 	"toggle-group": ["src/Direction.ts"],
@@ -214,7 +214,7 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 	// item that imports one installs the file with it; this item installs them all on their own.
 	const domainFiles = sourceFiles.filter((path) => path.startsWith("src/domain/"))
 	items.push(makeItem("domain", "Domain", "The shared schemas every piece speaks: actors, records, messages, run status, outcomes, permissions and time.", domainFiles, { standalone: true }))
-	items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", ["registry/button.ts", ...sourceFiles], { standalone: true }))
+	items.push(makeItem("all", "Full UI Kit", "Every UiContext component, theme, and helper.", sourceFiles, { standalone: true }))
 	items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
 		makeItem(name, title, description, [source], { type: "registry:block" }),
 	))
