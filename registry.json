@@ -2332,6 +2332,51 @@
       ]
     },
     {
+      "name": "recurrence-editor",
+      "type": "registry:item",
+      "title": "Recurrence Editor",
+      "description": "When something repeats: hourly to monthly, weekdays, several times, the last Friday, an end. Says the rule in a sentence, lists the next runs, and reads and writes cron.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/RecurrenceEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecurrenceEditor.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "date-range-picker",
       "type": "registry:item",
       "title": "Date Range Picker",
@@ -2689,6 +2734,46 @@
           "path": "src/upload/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/upload/parts.ts"
+        }
+      ]
+    },
+    {
+      "name": "file-browser",
+      "type": "registry:item",
+      "title": "File Browser",
+      "description": "Folders and files with a path back up, sorting, desktop-style selection, renaming, and moving by drag or menu.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/FileBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FileBrowser.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
         }
       ]
     },
@@ -11585,6 +11670,62 @@
       ]
     },
     {
+      "name": "request-builder",
+      "type": "registry:item",
+      "title": "Request Builder",
+      "description": "An HTTP request to edit and send, with params in step with the URL, {{variables}}, a JSON body, and the response with Copy as curl.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/copy-button",
+        "checkfu/uicontext/input"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/RequestBuilder.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestBuilder.ts"
+        },
+        {
+          "path": "src/ShowText.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ShowText.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "setting-list",
       "type": "registry:item",
       "title": "Setting List",
@@ -13660,6 +13801,11 @@
           "target": "~/src/ui/uicontext/components/FieldEditor.ts"
         },
         {
+          "path": "src/FileBrowser.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FileBrowser.ts"
+        },
+        {
           "path": "src/FileList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FileList.ts"
@@ -13993,6 +14139,16 @@
           "path": "src/RecordList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordList.ts"
+        },
+        {
+          "path": "src/RecurrenceEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RecurrenceEditor.ts"
+        },
+        {
+          "path": "src/RequestBuilder.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/RequestBuilder.ts"
         },
         {
           "path": "src/RequestNonce.ts",
