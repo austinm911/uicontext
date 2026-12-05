@@ -126,6 +126,10 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 		{ keys: ["tab", "shift+tab"], does: "Move between section headings", native: true },
 		{ keys: ["enter", "space"], does: "Open or close the focused section" },
 	],
+	rating: [
+		{ keys: ["arrowright", "arrowleft"], does: "Give one star more or less", native: true },
+		{ keys: ["tab"], does: "Reach the stars once, on the score given", native: true },
+	],
 	slider: [
 		{ keys: ["arrowright", "arrowup"], does: "Increase by a step" },
 		{ keys: ["arrowleft", "arrowdown"], does: "Decrease by a step" },
