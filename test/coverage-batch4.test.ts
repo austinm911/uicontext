@@ -64,8 +64,8 @@ describe("sortable list", () => {
 describe("inline edit", () => {
 	it("reads as text in a button that says what it edits", async () => {
 		const html = await ssr(ProjectHeader, {})
-		expect(html).toContain('aria-label="Edit project name, Checkout redesign"')
-		expect(html).toContain('aria-label="Edit summary, empty"')
+		expect(html).toContain('aria-label="Checkout redesign, edit project name"')
+		expect(html).toContain('aria-label="Add a one-line summary, edit summary, empty"')
 		expect(textOf(html)).toContain("Add a one-line summary")
 		expect(html).not.toContain("<input")
 	})

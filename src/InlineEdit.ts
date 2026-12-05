@@ -146,12 +146,14 @@ export const InlineEdit = Html.component({
 					.on("blur", Message.Blurred()),
 			)
 		const empty = props.value === ""
+		// the name starts with the words on the button, so voice control can say them
+		const shown = empty ? (props.placeholder ?? "Empty") : props.value
 		return h.span.attrs(sx(styles.wrap)).children(
 			h.button
 				.ref(Text)
-				.attrs({ type: "button", "aria-label": `Edit ${props.label.toLowerCase()}, ${empty ? "empty" : props.value}`, disabled: props.disabled === true ? "" : undefined, ...sx(styles.text, size) })
+				.attrs({ type: "button", "aria-label": `${shown}, edit ${props.label.toLowerCase()}${empty ? ", empty" : ""}`, disabled: props.disabled === true ? "" : undefined, ...sx(styles.text, size) })
 				.on("click", Message.ClickedText())
-				.children(h.span.attrs({ dir: "auto", ...sx(styles.words, empty && styles.empty) }).children(empty ? (props.placeholder ?? "Empty") : props.value)),
+				.children(h.span.attrs({ dir: "auto", ...sx(styles.words, empty && styles.empty) }).children(shown)),
 		)
 	},
 })

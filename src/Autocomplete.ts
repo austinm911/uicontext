@@ -76,7 +76,9 @@ const styles = stylex.create({
 	input: {
 		flexGrow: 1,
 		minInlineSize: 0,
-		blockSize: "100%",
+		// reaches over the group's border, so the field is the whole control height to a finger
+		blockSize: `calc(100% + 2 * ${stroke.control})`,
+		marginBlock: `calc(-1 * ${stroke.control})`,
 		paddingInline: space.md,
 		borderWidth: 0,
 		backgroundColor: "transparent",
