@@ -10,7 +10,6 @@ import { TeamChatRoute } from "./routes.ts"
 export const app = createApp({
 	name: "TeamChatRoot",
 	routes: TeamChatRoute,
-	auth: false,
 	agent: { allow, tasks },
 	title: (title) => `${title} · Northwind Labs`,
 	page: (h, { route }) => TeamChatApp(h, { key: "app", props: { route } }),

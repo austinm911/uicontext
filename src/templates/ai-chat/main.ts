@@ -9,13 +9,12 @@ import { AiChatRoute } from "./routes.ts"
 // (`<script type="module" src="/src/…/ai-chat/main.ts">`) and give `#app` a height, such as
 // `#app { height: 100dvh }`.
 //
-// Sign-in: the app is open to anyone while `auth` is false. Once your backend serves the session
-// routes (`/api/auth/*`), delete that line: people sign in first, and the sidebar shows who they are.
+// Sign-in is off. Once your backend serves the session routes (`/api/auth/*`), add `auth: true`:
+// people sign in first, and the sidebar shows who they are.
 
 export const app = createApp({
 	name: "Parley",
 	routes: AiChatRoute,
-	auth: false,
 	title: (title) => `${title} · Parley`,
 	// one instance for every route: the app holds the route itself
 	page: (h, context) => AiChatApp(h, { key: "app", props: { route: context.route, ...(accountOf(context) === undefined ? {} : { account: accountOf(context)! }) } }),

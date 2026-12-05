@@ -17,7 +17,6 @@ import { StoreRoute } from "./routes.ts"
 export const app = createApp({
 	name: SHOP_NAME,
 	routes: StoreRoute,
-	auth: false,
 	title: (title) => `${title} · ${SHOP_NAME}`,
 	// one instance for every route: the app holds the route and the bag itself
 	page: (h, context) => StorefrontApp(h, { key: "app", props: { route: context.route, account: accountOf(context) } }),

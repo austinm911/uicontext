@@ -22,13 +22,13 @@ import { AuthGate } from "./AuthGate.ts"
 import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
 
 // The start of an app: the root component and the browser entry, from the app's routes and what each
-// route shows. It holds the current route, gates everything behind sign-in, applies the theme, says
-// when the browser is offline, and (with `agent`) mounts the confirmation dialog for agent steps.
+// route shows. It holds the current route, applies the theme, says when the browser is offline, and
+// (with `agent`) mounts the confirmation dialog for agent steps. With `auth`, sign-in comes first.
 //
 //   // src/app.ts
 //   export const app = createApp({
 //     routes: AppRoute,
-//     page: (h, { route, me }) => AppRoute.match(route, { Home: () => HomePage(h, { key: "home", props: { me } }), … }),
+//     page: (h, { route }) => AppRoute.match(route, { Home: () => HomePage(h, { key: "home" }), … }),
 //     shell: (h, { page }) => AppShell(h, { slots: { sidebar: Sidebar(h), main: page } }),
 //     agent: { allow },
 //   })
@@ -55,7 +55,7 @@ export interface AppContext<Route> {
 	readonly me: SignedInMember
 }
 
-/** What the app shows when sign-in is off: the route alone. */
+/** What the app shows when sign-in is off (the default): the route alone. */
 export interface OpenAppContext<Route> {
 	readonly route: Route
 }
@@ -90,7 +90,7 @@ type Context<Route, Auth> = [Auth] extends [false] ? OpenAppContext<Route> : App
 
 export interface CreateAppOptions<
 	Routes extends Router.Routes,
-	Auth extends AuthOptions<Routes["Type"]> | false,
+	Auth extends AuthOptions<Routes["Type"]> | boolean,
 	RP,
 	RS,
 > {
@@ -105,7 +105,10 @@ export interface CreateAppOptions<
 		h: Html.H<AppMessage>,
 		context: Context<Routes["Type"], Auth> & { readonly page: View.Input<AppMessage, RP> },
 	) => View.Input<AppMessage, RS>
-	/** sign-in before the app (the default), with its routes and words; `false` for an open app */
+	/**
+	 * sign-in before the app: `true` for the session routes at `/api/auth/*`, or its routes and words.
+	 * Off by default, so an app runs before its server has those routes.
+	 */
 	readonly auth?: Auth
 	/** a theme from `createAppTheme`, or StyleX themes and styles for the root */
 	readonly theme?: AppTheme | ReadonlyArray<Style>
@@ -149,14 +152,14 @@ export const createApp = <
 	Routes extends Router.Routes,
 	RP = never,
 	RS = never,
-	Auth extends AuthOptions<Routes["Type"]> | false = AuthOptions<Routes["Type"]>,
+	Auth extends AuthOptions<Routes["Type"]> | boolean = false,
 >(
 	options: CreateAppOptions<Routes, Auth, RP, RS>,
 ) => {
 	type Route = Routes["Type"]
 	const routes = options.routes
 	const routeSchema = routes as unknown as Schema.Codec<Route>
-	const auth: AuthOptions<Route> | false = options.auth ?? {}
+	const auth: AuthOptions<Route> | false = options.auth === true ? {} : (options.auth ?? false)
 	const agent = options.agent
 	const offline = options.offline ?? "You're offline. Changes will be sent when you reconnect."
 	const theme = options.theme

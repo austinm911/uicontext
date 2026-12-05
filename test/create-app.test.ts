@@ -60,6 +60,7 @@ const settle = Effect.gen(function* () {
 
 const page = createApp({
 	routes: AppRoute,
+	auth: true,
 	page: (h, { route, me }) => h.p.attrs({ "data-page": route._tag }).children(`Hello, ${me.name}`),
 	shell: (h, { page }) => h.section.attrs({ "aria-label": "Workspace" }).children(page),
 })
@@ -145,7 +146,6 @@ describe("createApp", () => {
 			Effect.gen(function* () {
 				const app = createApp({
 					routes: AppRoute,
-					auth: false,
 					page: (h, { route }) => h.p.children(`Open at ${route._tag}`),
 				})
 				const fake = server({})
@@ -171,7 +171,7 @@ describe("createApp", () => {
 		run(
 			Effect.gen(function* () {
 				const theme = createAppTheme({ accent: "#1868b7", scheme: "light" })
-				const app = createApp({ routes: AppRoute, auth: false, theme, page: (h) => h.p.children("Themed") })
+				const app = createApp({ routes: AppRoute, theme, page: (h) => h.p.children("Themed") })
 				const root = yield* mount(app.App, "/", server({}).layer)
 				yield* settle
 				expect(String(root.get(Locator.tag("div")).attrs?.["style"])).toContain("color-scheme: light")

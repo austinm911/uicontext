@@ -10,13 +10,12 @@ import { DashboardRoute } from "./routes.ts"
 // `#app { height: 100dvh }`. The frame's widths and sidebar are put back before it first paints; a
 // page rendered on the server does the same with `layoutScript("saas-dashboard")` in its <head>.
 //
-// Sign-in: the app is open to anyone while `auth` is false. Once your backend serves the session
-// routes (`/api/auth/*`), delete that line: people sign in first.
+// Sign-in is off. Once your backend serves the session routes (`/api/auth/*`), add `auth: true`:
+// people sign in first.
 
 export const app = createApp({
 	name: "Tallyhawk",
 	routes: DashboardRoute,
-	auth: false,
 	title: (title) => `${title} · Tallyhawk`,
 	// one instance for every route: the app holds the route, the open tabs and the picked account itself
 	page: (h, context) => DashboardApp(h, { key: "app", props: { route: context.route } }),
