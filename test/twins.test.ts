@@ -57,7 +57,7 @@ describe("Markdown twins", () => {
 		let checked = 0
 		for (const [path, text] of twins()) {
 			for (const { info, body } of fences(text)) {
-				const file = /title="([^"]+)"/u.exec(info)?.[1]
+				const file = (/source="([^"]+)"/u.exec(info) ?? /title="([^"]+)"/u.exec(info))?.[1]
 				if (file === undefined) continue
 				const source = readFileSync(new URL(file, root), "utf8")
 				const expected = file.startsWith("www/src/examples/") ? displaySource(source) : source
@@ -71,7 +71,9 @@ describe("Markdown twins", () => {
 
 	it("shows every example of a component", () => {
 		const button = files.get("/docs/components/button.md") ?? ""
-		for (const name of ["demo", "sizes"]) expect(button).toContain(`title="www/src/examples/button/${name}.ts"`)
+		for (const name of ["demo", "sizes"]) expect(button).toContain(`title="src/${name}.ts" source="www/src/examples/button/${name}.ts"`)
+		// an example says what else to install, as its page does
+		expect(files.get("/docs/components/form.md")).toContain("npx shadcn@latest add checkfu/uicontext/radio-group")
 		expect(button).toContain("## API reference")
 		expect(button).toContain("pnpm dlx shadcn@latest add checkfu/uicontext/button")
 	})

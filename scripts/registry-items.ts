@@ -136,7 +136,7 @@ const makeItem = (
 	title: string,
 	description: string,
 	roots: readonly string[],
-	options: { readonly type?: string; readonly standalone?: boolean; readonly extra?: ReadonlyArray<string> } = {},
+	options: { readonly standalone?: boolean; readonly extra?: ReadonlyArray<string> } = {},
 ): RegistryItem => {
 	const paths = new Set<string>()
 	const packages = new Set<string>()
@@ -173,7 +173,7 @@ const makeItem = (
 	needs.delete(name)
 	return {
 		name,
-		type: options.type ?? "registry:item",
+		type: "registry:item",
 		title,
 		description,
 		...(dependencies.length ? { dependencies } : {}),
@@ -205,7 +205,7 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 			const [title, description] = entry
 			items.push(makeItem(old, title, `${description} Renamed to ${now}.`, [], { extra: [now] }))
 		} else if (block !== undefined) {
-			items.push(makeItem(old, block.title, `${block.description} Renamed to ${now}.`, [], { type: "registry:block", extra: [now] }))
+			items.push(makeItem(old, block.title, `${block.description} Renamed to ${now}.`, [], { extra: [now] }))
 		} else {
 			throw new Error(`renamed.${old} points at ${now}, which isn't in the catalog or the blocks.`)
 		}
@@ -223,14 +223,16 @@ export const buildItems = (): ReadonlyArray<RegistryItem> => {
 			items.push(makeItem(`${name}-${host}`, `${title} for the ${where}`, `The ${title.toLowerCase()} on the ${where} host: its core and a ${where} view.`, [core, ...files]))
 		}
 	}
+	// Blocks and templates are items too: the CLI asks for a components.json (and then Tailwind) before
+	// it adds a registry:block, which an app set up from the installation guide doesn't have.
 	items.push(...Object.entries(blocks).map(([name, { title, description, source }]) =>
-		makeItem(name, title, description, [source], { type: "registry:block" }),
+		makeItem(name, title, description, [source]),
 	))
 	// A template installs every file in its folder (pages, services, the browser entry), and what they
 	// import, but not template.ts, which registers it with this site.
 	const templateFiles = (dir: string) => sourceFilesIn(`src/templates/${dir}`).filter((path) => path !== `src/templates/${dir}/template.ts`)
 	items.push(...Object.entries(starters).map(([name, { title, description, dir }]) =>
-		makeItem(name, title, description, [...templateFiles(dir), "src/themes.stylex.ts"], { type: "registry:block" }),
+		makeItem(name, title, description, [...templateFiles(dir), "src/themes.stylex.ts"]),
 	))
 	const names = items.map((item) => item.name)
 	if (new Set(names).size !== names.length) throw new Error("Registry item names must be unique.")

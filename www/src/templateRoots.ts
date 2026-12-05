@@ -1,5 +1,29 @@
-import { Component } from "effect/ui"
+import { Component, type Route } from "effect/ui"
+import { Option } from "effect"
 import { starters } from "../../scripts/starters.ts"
+
+// Each template's routes print under its full preview, so a link inside an embedded template is a
+// real page: the issue tracker's `/issues/MOB-11` prints as `/blocks/issue-tracker/preview/issues/MOB-11`,
+// which opens that screen in a new tab. www/public/_redirects serves those paths.
+const routeModules = import.meta.glob<Readonly<Record<string, unknown>>>("../../src/templates/*/routes.ts", { eager: true })
+const isUnion = (value: unknown): value is Route.AnyUnion =>
+	(typeof value === "function" || (typeof value === "object" && value !== null))
+	&& typeof (value as Partial<Route.AnyUnion>).setBase === "function" && typeof (value as Partial<Route.AnyUnion>).parse === "function"
+
+const routesBySlug: Readonly<Record<string, Route.AnyUnion>> = Object.fromEntries(
+	Object.entries(starters).flatMap(([slug, { dir }]) => {
+		const routes = Object.values(routeModules[`../../src/templates/${dir}/routes.ts`] ?? {}).find(isUnion)
+		if (routes === undefined) return []
+		routes.setBase(`/blocks/${slug}/preview`)
+		return [[slug, routes]]
+	}),
+)
+
+/** The screen at `path` (`/deals/42`) in `slug`'s routes, for its root's `route` prop. */
+export const templateRouteAt = (slug: string, path: string): unknown => {
+	const routes = routesBySlug[slug]
+	return routes === undefined ? undefined : Option.getOrUndefined(routes.parse(`/blocks/${slug}/preview${path === "/" ? "" : path}`))
+}
 
 /** A template's root: it brings its own in-memory router, and its manifest says what props it takes. */
 export type TemplateRoot = Component.Lazy<Readonly<Record<string, unknown>>, never>

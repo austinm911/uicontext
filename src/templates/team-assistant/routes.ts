@@ -13,10 +13,10 @@ export const TeamAssistantRoute = Route.union({
 })
 export type TeamAssistantRoute = typeof TeamAssistantRoute.Type
 
-export const homeHref = TeamAssistantRoute.print(TeamAssistantRoute.Home())
+export const homeHref = () => TeamAssistantRoute.print(TeamAssistantRoute.Home())
 export const channelHref = (channel: string) => TeamAssistantRoute.print(TeamAssistantRoute.Channel({ params: { channel } }))
 export const threadHref = (channel: string, thread: string) => TeamAssistantRoute.print(TeamAssistantRoute.Thread({ params: { channel, thread } }))
-export const settingsHref = TeamAssistantRoute.print(TeamAssistantRoute.Settings())
+export const settingsHref = () => TeamAssistantRoute.print(TeamAssistantRoute.Settings())
 
 /** the sidebar's id: each page's header row draws its button on a phone */
 export const SIDEBAR = "team-assistant-sidebar"

@@ -16,7 +16,7 @@ import { templateThemes } from "../../tokens/source.ts"
 import { patterns } from "./AiInterfaces.ts"
 import { checkedBy, kb, kindLabel, report, summary } from "./Quality.ts"
 import { sourceText, templateFiles } from "./BlockSource.ts"
-import { type CatalogItem, categories, componentOf, sourceHref } from "./components.ts"
+import { type CatalogItem, categories, componentOf, installCommand, sourceHref } from "./components.ts"
 import { type ContractSlug, contractOf } from "./ComponentContracts.ts"
 import { examplesOf, loadText } from "./examples/index.ts"
 import { displaySource, splitUsage } from "./exampleText.ts"
@@ -41,7 +41,6 @@ const piecesByFile = import.meta.glob<ReadonlyArray<string>>("../../src/template
 const piecesOf = (dir: string): ReadonlyArray<string> => piecesByFile[`../../src/templates/${dir}/template.ts`] ?? []
 
 /** The examples folder, as the repository holds it. */
-const examplesRoot = "www/src/examples"
 
 // —— Markdown helpers ——
 
@@ -49,11 +48,15 @@ const examplesRoot = "www/src/examples"
 const mdUrl = (path: string) => absolute(twinPath(path) ?? path)
 const mdLink = (label: string, path: string) => `[${label}](${mdUrl(path)})`
 
-/** A fenced block long enough to hold any backticks in `code`. `title` names the repository file it is. */
-const fence = (code: string, lang = "ts", title?: string) => {
+/**
+ * A fenced block long enough to hold any backticks in `code`. `title` names the file it is: the
+ * repository's, or for an example the file in your app, with `source` the repository file it comes from.
+ */
+const fence = (code: string, lang = "ts", title?: string, source?: string) => {
 	const longest = Math.max(2, ...[...code.matchAll(/`+/gu)].map((match) => match[0].length))
 	const ticks = "`".repeat(longest + 1)
-	return `${ticks}${lang}${title === undefined ? "" : ` title="${title}"`}\n${code.replace(/\n+$/u, "")}\n${ticks}`
+	const info = `${title === undefined ? "" : ` title="${title}"`}${source === undefined ? "" : ` source="${source}"`}`
+	return `${ticks}${lang}${info}\n${code.replace(/\n+$/u, "")}\n${ticks}`
 }
 
 /** Inline code that survives backticks and a table's pipes. */
@@ -142,6 +145,17 @@ const qualityTwin = () => {
 
 // —— Components ——
 
+/** Where an example file goes in your app: beside the installed source, so its imports resolve. */
+const appFile = (file: string) => `src/${file.split("/").at(-1) ?? file}`
+
+/** The install line for what an example needs beyond its page's item, as the page shows it. */
+const alsoUses = (uses: string | undefined) => {
+	const slugs = uses?.split(" ") ?? []
+	if (slugs.length === 0) return []
+	const names = new Intl.ListFormat("en", { type: "conjunction" }).format(slugs.map((slug) => componentOf(slug)?.title ?? "Domain"))
+	return [`This example also uses ${names}. Install ${slugs.length === 1 ? "it" : "them"} too:`, fence(installCommand(...slugs), "sh")]
+}
+
 const exampleSentence = (item: CatalogItem, example: { readonly title: string; readonly description?: string }, demo: boolean) =>
 	words(example.description ?? "") || (demo ? `The example the page opens with: ${item.title} in “${example.title}”.` : `${item.title} in “${example.title}”.`)
 
@@ -202,8 +216,13 @@ const componentTwin = async (item: CatalogItem) => {
 	const text = async (file: string) => displaySource(await loadText(file))
 	const usage = folder?.usage === undefined ? undefined : splitUsage(await loadText(folder.usage))
 	const examples = await Promise.all(shown.map(async (example, i) =>
-		[`### ${example.title}`, exampleSentence(item, example, i === 0 && folder?.demo !== undefined), fence(await text(example.file), "ts", `${examplesRoot}/${example.file}`)].join("\n\n")))
-	const data = await Promise.all(dataFiles.map(async (file) => fence(await text(file), "ts", `${examplesRoot}/${file}`)))
+		[
+			`### ${example.title}`,
+			exampleSentence(item, example, i === 0 && folder?.demo !== undefined),
+			...alsoUses(example.uses),
+			fence(await text(example.file), "ts", appFile(example.file), `www/src/examples/${example.file}`),
+		].join("\n\n")))
+	const data = await Promise.all(dataFiles.map(async (file) => fence(await text(file), "ts", appFile(file), `www/src/examples/${file}`)))
 	const used = usedIn(item.slug)
 	return doc(
 		header(item.title, item.description, path),
@@ -214,7 +233,7 @@ const componentTwin = async (item: CatalogItem) => {
 		data.length === 0 ? null : ["### Sample data", "The examples above import these files.", ...data],
 		apiSection(item.slug),
 		contract === undefined ? null : ["## Wiring it to your app", ...contract.guidance.map(words), `A complete app example, from ${code(contract.file)}:`,
-			fence(contractSources[contract.slug].trimEnd(), "ts", `verification/registry-consumer/cases/${contract.fixture}/src/${contract.file}`)],
+			fence(contractSources[contract.slug].trimEnd(), "ts", `src/${contract.file}`, `verification/registry-consumer/cases/${contract.fixture}/src/${contract.file}`)],
 		keyboardSection(item.slug) === null && !Object.hasOwn(accessibility, item.slug) ? null : [
 			"## Keyboard and accessibility",
 			keyboardSection(item.slug),
@@ -291,7 +310,7 @@ const templateTwin = (slug: string) => {
 		install(slug),
 		"It installs the whole app, with its pages, sample data and agent tools. Every file is yours to edit.",
 		["## Use it\n",
-			`1. **Run it.** Load ${code("main.ts")} from your page’s script. It starts the app with ${code("createApp")}. Inside an app that already routes, render ${code(entry)} instead. It brings its own router.`,
+			`1. **Run it.** Import ${code("main.ts")} in ${code("src/entry.ts")}, in place of your own app: ${code(`import "./ui/uicontext/components/templates/${dir}/main.ts"`)}. It starts the app with ${code("createApp")}. Inside an app that already routes, render ${code(entry)} instead. It brings its own router.`,
 			`2. **Connect your backend.** Every read and write goes through ${code(backend.service)} in ${code(backend.file)}. Implement it over your API and point ${code(`${backend.service}Live`)} at your Layer.`,
 			`3. **Make it yours.** Pages are one file per route. Delete the ones you don’t need, and the sample data in ${code(backend.sample)}.`,
 		].join("\n"),
@@ -299,7 +318,7 @@ const templateTwin = (slug: string) => {
 		["## Where your backend plugs in",
 			`Pages never call a backend. They read through the queries in ${code("queries/")} and write through Commands. Both go through the ${code(backend.service)} service. Implement it in ${code(backend.file)}, then change one line:`,
 			fence(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`),
-			`To turn on sign-in, delete ${code("auth: false")} in ${code("main.ts")} once your backend serves the session routes.`],
+			`To turn on sign-in, add ${code("auth: true")} in ${code("main.ts")} once your backend serves the session routes.`],
 		["## What to delete", remove.map((line) => `- ${line}`).join("\n"),
 			`To drop a screen, delete its file in ${code("pages/")} and its route in ${code("routes.ts")}. TypeScript flags any link left behind. The agent tools are in ${code("agent.ts")}.`],
 		pieces.length === 0 ? null : ["## Pieces", "The components its files import. Each installs with the template.",

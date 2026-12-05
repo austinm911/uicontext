@@ -180,7 +180,7 @@ export const SidebarNoDeps = Html.component({
 		const list = AsyncResult.getOrElse(result, () => undefined)
 		const initials = h.props.account.name.split(/\s+/u).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()
 		return h.div.attrs(sx(styles.body)).children(
-			h.a.attrs({ href: homeHref, ...sx(styles.new) }).children(
+			h.a.attrs({ href: homeHref(), ...sx(styles.new) }).children(
 				FrameIcon(h, "plus"),
 				h.span.attrs(sx(styles.newLabel)).children("New chat"),
 			),
@@ -193,8 +193,8 @@ export const SidebarNoDeps = Html.component({
 							projects: list.projects,
 							...(h.props.current === undefined ? {} : { current: h.props.current }),
 							now: h.props.now,
-							href: chatPattern,
-							projectHref: projectPattern,
+							href: chatPattern(),
+							projectHref: projectPattern(),
 							...(h.props.currentProject === undefined ? {} : { currentProject: h.props.currentProject }),
 							agentId: "ai-chat-conversations",
 						},

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { catalog } from "../scripts/catalog.ts"
 import { starters } from "../scripts/starters.ts"
-import { allPaths, pageAt, robotsTxt, sitemapPaths, sitemapXml } from "../www/src/pages.ts"
+import { allPaths, pageAt, redirectsFile, robotsTxt, sitemapPaths, sitemapXml } from "../www/src/pages.ts"
+import { templateRouteAt } from "../www/src/templateRoots.ts"
 
 describe("site pages", () => {
 	it("prerenders every known page and nothing unknown", () => {
@@ -10,6 +11,15 @@ describe("site pages", () => {
 		for (const slug of slugs) expect(allPaths).toContain(`/docs/components/${slug}`)
 		for (const slug of Object.keys(starters)) expect(allPaths).toContain(`/blocks/${slug}`)
 		expect(new Set(allPaths).size).toBe(allPaths.length)
+	})
+
+	it("serves a screen inside a template's full preview as that preview, keeping its fixtures' own pages", () => {
+		expect(pageAt("/blocks/crm/preview/deals/42")).toMatchObject({ path: "/blocks/crm", kind: "preview", index: false })
+		const rules = redirectsFile().trim().split("\n")
+		expect(rules).toContain("/blocks/crm/preview/* /blocks/crm/preview 200")
+		expect(rules.indexOf("/blocks/crm/preview/worst /blocks/crm/preview/worst 200")).toBeLessThan(rules.indexOf("/blocks/crm/preview/* /blocks/crm/preview 200"))
+		expect(templateRouteAt("crm", "/deals/42")).toMatchObject({ _tag: "Deal", params: { id: "42" } })
+		expect(templateRouteAt("issue-tracker", "/")).toMatchObject({ _tag: "Issues" })
 	})
 
 	it("reads unknown paths as not found", () => {

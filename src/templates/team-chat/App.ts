@@ -288,9 +288,9 @@ export const TeamChatNoDeps = Html.component({
 		const currentKind = conversations.find((c) => c.id === current)?.kind
 		const railCurrent = tab === "home" || conversationOf(route) !== undefined ? (currentKind === "dm" || currentKind === "group" ? "dms" : "home") : tab
 		const places: ReadonlyArray<RailPlace> = [
-			{ id: "home", label: "Home", href: homeHref, icon: "home" },
-			{ id: "dms", label: "DMs", href: dmsHref, icon: "dms", count: workspace?.dms ?? 0 },
-			{ id: "activity", label: "Activity", href: activityHref, icon: "activity", count: workspace?.activity ?? 0 },
+			{ id: "home", label: "Home", href: homeHref(), icon: "home" },
+			{ id: "dms", label: "DMs", href: dmsHref(), icon: "dms", count: workspace?.dms ?? 0 },
+			{ id: "activity", label: "Activity", href: activityHref(), icon: "activity", count: workspace?.activity ?? 0 },
 		]
 		// the switcher: each conversation with its mark and what it wants; unread ones first
 		const rowsById = new Map(sections.flatMap((s) => s.rows).map((r) => [r.id, r] as const))
@@ -321,12 +321,12 @@ export const TeamChatNoDeps = Html.component({
 				.map((c) => switcherRow(c, c.kind === "public" || c.kind === "private" ? "Channels" : isAgentConversation(c) ? "Agents" : "Direct messages")),
 			...people.filter((p) => p.kind === "person" && p.id !== me.id && !conversations.some((c) => c.kind === "dm" && c.members.includes(p.id)))
 				.map((p): CommandItem => ({ id: searchHref(`from:@${p.id}`), label: p.name, group: "People", ...(p.title === undefined ? {} : { hint: p.title }), glyph: { _tag: "Person", id: p.id, name: p.name, agent: false, presence: p.presence } })),
-			{ id: unreadsHref, label: "Unreads", group: "Go to" },
-			{ id: savedHref, label: "Saved", group: "Go to" },
-			{ id: scheduledHref, label: "Scheduled messages", group: "Go to" },
-			{ id: activityHref, label: "Activity", group: "Go to" },
+			{ id: unreadsHref(), label: "Unreads", group: "Go to" },
+			{ id: savedHref(), label: "Saved", group: "Go to" },
+			{ id: scheduledHref(), label: "Scheduled messages", group: "Go to" },
+			{ id: activityHref(), label: "Activity", group: "Go to" },
 			{ id: searchHref(), label: "Search messages", group: "Go to", shortcut: ["/"] },
-			{ id: youHref, label: "Set a status", group: "Go to" },
+			{ id: youHref(), label: "Set a status", group: "Go to" },
 			// whatever's typed, the last row searches messages for it, so the switcher is never a dead end
 			...(model.jump.trim() === "" ? [] : [{ id: searchHref(model.jump.trim()), label: `Search messages for “${model.jump.trim()}”`, group: "Search", keywords: [model.jump.trim()] }]),
 		]
@@ -367,9 +367,9 @@ export const TeamChatNoDeps = Html.component({
 				count > 0 && h.span.attrs({ "aria-label": `${count} ${count === 1 ? "item" : "items"}`, ...sx(styles.placeCount) }).children(formatNumber(count, "en-US")),
 			)
 		const views = (key: string) => h.nav.key(key).attrs({ "aria-label": "Views", ...sx(styles.places) }).children(
-			place("unreads", unreadsHref, "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),
-			place("saved", savedHref, "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
-			place("scheduled", scheduledHref, "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
+			place("unreads", unreadsHref(), "Unreads", workspace?.unreads ?? 0, route._tag === "Unreads"),
+			place("saved", savedHref(), "Saved", workspace?.saved ?? 0, route._tag === "Saved"),
+			place("scheduled", scheduledHref(), "Scheduled", workspace?.scheduled ?? 0, route._tag === "Scheduled"),
 		)
 		const page = model.call.layout === "stage" && inCall
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
@@ -392,7 +392,7 @@ export const TeamChatNoDeps = Html.component({
 				),
 				NotFound: () => EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match any conversation.",
-					actions: [h.a.attrs({ href: homeHref }).children("Back to your conversations")],
+					actions: [h.a.attrs({ href: homeHref() }).children("Back to your conversations")],
 				}),
 			})
 		const meButton = h.button.attrs({ type: "button", popovertarget: "team-chat-status", "aria-label": `${me.name}: set a status`, title: "Set a status", ...sx(styles.me) }).children(
@@ -428,7 +428,7 @@ export const TeamChatNoDeps = Html.component({
 				slots: {
 					rail: WorkspaceRail(h, {
 						label: workspace?.name ?? "Workspace",
-						workspaces: [{ id: "northwind", name: workspace?.name ?? "Northwind Labs", href: homeHref, mark: "NL" }],
+						workspaces: [{ id: "northwind", name: workspace?.name ?? "Northwind Labs", href: homeHref(), mark: "NL" }],
 						workspace: "northwind",
 						places,
 						current: railCurrent,

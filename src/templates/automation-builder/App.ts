@@ -111,7 +111,7 @@ export const AutomationBuilderNoDeps = Html.component({
 					: route._tag === "History" ? (route.search.status === "failed" ? "failed" : "history")
 						: route._tag === "Templates" ? "templates" : route._tag === "Connections" ? "connections" : undefined
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(AppFrame(h, {
-			app: { name: "Relay", mark: "R", href: homeHref },
+			app: { name: "Relay", mark: "R", href: homeHref() },
 			agentId: "automation-builder-shell",
 			sidebarId: SIDEBAR,
 			account: { name: builder.name, meta: usage?.plan ?? "Workspace" },
@@ -119,7 +119,7 @@ export const AutomationBuilderNoDeps = Html.component({
 			storageKey: "relay-workflows",
 			sections: [
 				{ items: [
-					{ id: "all", label: "All workflows", href: homeHref, icon: "flow", count: AsyncResult.isSuccess(h.queries.workflows) ? workflows.length : undefined },
+					{ id: "all", label: "All workflows", href: homeHref(), icon: "flow", count: AsyncResult.isSuccess(h.queries.workflows) ? workflows.length : undefined },
 					{ id: "history", label: "Run history", href: historyHref(), icon: "clock" },
 					...(failing === 0 ? [] : [{ id: "failed", label: "Failed runs", href: historyHref({ status: "failed" }), icon: "bell" as const, count: failing }]),
 					{ id: "templates", label: "Templates", href: WorkflowRoute.print(WorkflowRoute.Templates()), icon: "grid4" },
@@ -157,7 +157,7 @@ export const AutomationBuilderNoDeps = Html.component({
 				Connections: () => ConnectionsPage(h, { key: "connections", props: {} }),
 				NotFound: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
 					heading: "h2", title: "Page not found", hint: "This link doesn’t match a workflow or a run.",
-					actions: [h.a.attrs({ href: homeHref }).children("All workflows")],
+					actions: [h.a.attrs({ href: homeHref() }).children("All workflows")],
 				})),
 			}),
 		}))

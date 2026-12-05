@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { cp, lstat, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
@@ -8,6 +8,9 @@ import { parseArgs } from "node:util"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { chromium, type Browser, type Page } from "playwright"
 import { preview } from "vite"
+import { catalog } from "./catalog.ts"
+import { shard } from "./check-pages.ts"
+import { starters } from "./starters.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const fixtures = join(root, "verification/registry-consumer")
@@ -18,6 +21,8 @@ const { values } = parseArgs({ options: {
 	report: { type: "string" },
 	keep: { type: "boolean" },
 	"negative-control": { type: "boolean" },
+	/** every app template and two pieces of each catalog group, into a fresh app as the installation guide makes it */
+	fresh: { type: "boolean" },
 } })
 assert(Boolean(values.template) === Boolean(values.items), "Use --template and --items together.")
 assert(!(values.case && values.template), "Choose a built-in case or provide a template.")
@@ -36,6 +41,8 @@ type Case = {
 	lock?: boolean
 	/** copy this docs page's examples into src/ as the docs show them, so they compile against the install */
 	examples?: string
+	/** a fresh app from the installation guide, showing a template or a piece's docs demo */
+	fresh?: { readonly template: string } | { readonly demo: string }
 }
 type RegistryItem = { dependencies?: string[]; devDependencies?: string[]; registryDependencies?: string[]; files: Array<{ path: string; target: string }> }
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
@@ -72,9 +79,23 @@ const builtIn: ReadonlyArray<Case> = [
 	{ name: "dialog-examples", items: ["dialog"], examples: "dialog" },
 	{ name: "list-examples", items: ["record-list"], examples: "record-list" },
 ]
+// A fresh app, as the installation guide makes one: the setup, then the item, with the plain add
+// command and no components.json. A template runs from its main.ts, as its page says; a piece shows
+// its docs demo through createApp. Each must compile, build and load with no errors.
+const freshCases = (): ReadonlyArray<Case> => {
+	const templates = Object.entries(starters).map(([slug, { dir }]): Case => ({ name: `fresh-${slug}`, items: ["app-setup", slug], fresh: { template: dir } }))
+	const pieces = Object.values(catalog).flatMap((entries) =>
+		Object.keys(entries).filter((slug) => !["app-setup", "app-bootstrap"].includes(slug) && existsSync(join(examplesDir, slug, "demo.ts"))).slice(0, 2))
+	return [...templates, ...pieces.map((slug): Case => {
+		const uses = /uses: "([^"]+)"/u.exec(readFileSync(join(examplesDir, slug, "demo.ts"), "utf8"))?.[1]?.split(" ") ?? []
+		return { name: `fresh-${slug}`, items: ["app-setup", "app-bootstrap", slug, ...uses], fresh: { demo: slug } }
+	})]
+}
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
 const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])
-const cases: ReadonlyArray<Case> = values.template && values.items
+const examplesDir = join(root, "www/src/examples")
+const cases: ReadonlyArray<Case> = values.fresh ? shard(freshCases())
+	: values.template && values.items
 	? [{ name: "custom", template: resolve(values.template), items: values.items.split(",") }]
 	: values.case === undefined ? builtIn : builtIn.filter(({ name }) => name === values.case)
 assert(cases.length > 0, `Unknown consumer case "${values.case}". Choose ${builtIn.map(({ name }) => name).join(", ")}.`)
@@ -85,7 +106,6 @@ const artifactPath = (item: string) => {
 	assert(/^[a-z][a-z\d-]*$/u.test(item), `Invalid registry item ${item}`)
 	return join(localRegistry, `${item}.json`)
 }
-const examplesDir = join(root, "www/src/examples")
 /** An example's text as the docs show it: imports point where the registry installs the source. */
 const asShown = (source: string) => source
 	.replaceAll('"../../../../src/', '"./ui/uicontext/components/')
@@ -209,10 +229,50 @@ async function runBrowser(app: string, browser: Browser, blockStyles: boolean) {
 	}
 }
 
+/** The entry a fresh app runs, and a smoke check that it shows something and logs no errors. */
+async function writeFresh(app: string, fresh: NonNullable<Case["fresh"]>) {
+	const setup = ['import "./ui/uicontext/app-setup/webmcp.ts"', 'import "./base.css"']
+	if ("template" in fresh) {
+		await writeFile(join(app, "src/entry.ts"), [...setup, `import "./ui/uicontext/components/templates/${fresh.template}/main.ts"`, ""].join("\n"))
+	} else {
+		// the demo as its docs page shows it, and the sample data it imports
+		const pending = [join(examplesDir, fresh.demo, "demo.ts")]
+		for (const file of pending) {
+			const source = await readFile(file, "utf8")
+			await writeFile(join(app, "src", basename(file)), asShown(source))
+			for (const [, specifier] of source.matchAll(/from "(\.\.?\/[^"]+\.ts)"/gu)) {
+				const imported = resolve(dirname(file), specifier!)
+				if (inside(examplesDir, imported) && !pending.includes(imported)) pending.push(imported)
+			}
+		}
+		await writeFile(join(app, "src/entry.ts"), [
+			...setup,
+			'import { Component, Route } from "effect/ui"',
+			'import { createApp } from "./ui/uicontext/components/app/createApp.ts"',
+			'import * as demo from "./demo.ts"',
+			"",
+			'const AppRoute = Route.union({ Home: Route.make("/"), NotFound: Route.make("/*") })',
+			'const exported = Object.entries(demo).filter(([name]) => name !== "example")',
+			"// the demo's component, or the function that draws it",
+			"const render = (exported.find(([, value]) => Component.isComponent(value)) ?? exported.find(([name, value]) => typeof value === \"function\" && /^[A-Z]/u.test(name)))?.[1] as unknown as (h: unknown, options: { readonly key: string }) => never",
+			'createApp({ routes: AppRoute, page: (h) => render(h, { key: "demo" }) }).run()',
+			"",
+		].join("\n"))
+	}
+	await writeFile(join(app, "smoke.mjs"), `export async function run({ page }) {
+	await page.waitForFunction(() => (document.querySelector("#app")?.textContent ?? "").trim().length > 0)
+	// let it settle: late errors from queries and mounts count too
+	await page.waitForTimeout(1000)
+	return { journeys: [{ name: "fresh app shows ${"template" in fresh ? `the ${fresh.template} template` : `the ${fresh.demo} demo`}", passed: true }] }
+}
+`)
+}
+
 async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "broken-closure" | "blocked-css") {
 	const app = await realpath(await mkdtemp(join(tmpdir(), "uicontext-consumer-")))
 	try {
 		if (test.template) await copyTemplate(test.template, app)
+		else if (test.fresh) await copyTemplate(join(fixtures, "fresh"), app)
 		else {
 			await copyTemplate(join(fixtures, "common"), app)
 			await copyTemplate(join(fixtures, "cases", test.name), app)
@@ -236,6 +296,7 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 			await install(pkg, path, test.overwrite)
 		}
 		const examples = test.examples === undefined ? [] : await copyExamples(test.examples, join(pkg, "src"))
+		if (test.fresh) await writeFresh(pkg, test.fresh)
 		await verifyLinks(app)
 		// a workspace package may have its own bins (isolated installs) or share the root's
 		const bin = (name: string) => [pkg, app].map((dir) => join(dir, "node_modules/.bin", name)).find((path) => existsSync(path)) ?? join(app, "node_modules/.bin", name)

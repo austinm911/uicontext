@@ -250,8 +250,10 @@ const monorepoTree = `acme/
       └─ src/ui/uicontext/ installed source`
 
 const componentsJson = `{
+  "style": "new-york",
   "tsx": true,
   "rsc": false,
+  "tailwind": { "css": "src/base.css", "baseColor": "neutral" },
   "aliases": {
     "components": "@/components",
     "ui": "@/components/ui",
@@ -359,7 +361,7 @@ export const installation: Guide = {
 					{ code: workspaceApp, label: "apps/web/package.json", lang: "json" },
 				] },
 				{ title: "Mark the app's package", blocks: [
-					{ words: "Add `components.json` to `apps/web`. Its aliases can be anything your tools use." },
+					{ words: "Add `components.json` to `apps/web`. Its aliases can be anything your tools use. The CLI won't read the file without `style` and `tailwind`; UiContext ignores them." },
 					{ code: componentsJson, label: "apps/web/components.json", lang: "json" },
 				] },
 				{ title: "Install into the package", blocks: [
@@ -368,7 +370,7 @@ export const installation: Guide = {
 			] },
 		] },
 		{ id: "pin-a-revision", title: "Pin a revision", blocks: [
-			{ words: "Add `#` and a commit SHA to an item to install it as it was at that commit, with every file it imports. Record what you installed in `uicontext.lock.json` so updates show up as diffs." },
+			{ words: "Add `#` and a full commit SHA to an item to install it as it was at that commit, with every file it imports. Record what you installed in `uicontext.lock.json` so updates show up as diffs." },
 			{ links: [{ href: "/docs/updating", label: "Updating" }] },
 		] },
 		{ id: "full-registry", title: "Install everything", blocks: [
@@ -383,7 +385,7 @@ const lockExample = `{
   "registry": "checkfu/uicontext",
   "items": {
     "app-shell": {
-      "ref": "4464127",
+      "ref": "7e6327ed034dbc3fb4fd6a03eb48a5267f971efe",
       "files": {
         "src/ui/uicontext/components/AppShell.ts": "sha256-…",
         "src/ui/uicontext/components/appShell.stylex.ts": "sha256-…"
@@ -392,8 +394,8 @@ const lockExample = `{
   }
 }`
 
-const statusExample = `app-shell @ 4464127
-session @ 4464127
+const statusExample = `app-shell @ 7e6327e
+session @ 7e6327e
 
 Changed since install (keep these edits when you update):
   edited  src/ui/uicontext/components/AppShell.ts  (app-shell)`
@@ -406,7 +408,9 @@ export const updating: Guide = {
 	sections: [
 		{ id: "lock", title: "Record what you installed", blocks: [
 			{ words: "The app setup installs `scripts/uicontext-lock.ts`. After an install, record the items and the commit you installed them from. Commit `uicontext.lock.json` with the files." },
-			{ command: "node scripts/uicontext-lock.ts record 4464127 app-setup app-bootstrap app-shell", label: "Copy the record command" },
+			{ words: "An install without `#` takes the latest commit on main. This prints its full SHA; the CLI doesn't take a short one." },
+			{ command: "git ls-remote https://github.com/checkfu/uicontext main", label: "Copy the command that prints the latest commit" },
+			{ command: "node scripts/uicontext-lock.ts record <sha> app-setup app-bootstrap app-shell", label: "Copy the record command" },
 			{ code: lockExample, label: "uicontext.lock.json", lang: "json" },
 			{ words: "The lock holds a hash of each file as installed, so it can tell which files you have edited since." },
 		] },
@@ -417,7 +421,7 @@ export const updating: Guide = {
 				{ code: statusExample, label: "the status output", lang: "text" },
 			] },
 			{ title: "Install the newer commit", blocks: [
-				{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's." },
+				{ words: "`--overwrite` replaces the item's files, and the files it imports, with that commit's. Use the full SHA, from `git ls-remote` as above." },
 				{ command: "npx shadcn@latest add checkfu/uicontext/app-shell#<sha> --overwrite", label: "Copy the update command" },
 			] },
 			{ title: "Read the diff", blocks: [

@@ -9,6 +9,7 @@ export const pinFiles = [
 	"README.md",
 	"www/src/guides.ts",
 	"verification/registry-consumer/common/package.json",
+	"verification/registry-consumer/fresh/package.json",
 	"verification/registry-consumer/cases/app-bootstrap/package.json",
 ] as const
 

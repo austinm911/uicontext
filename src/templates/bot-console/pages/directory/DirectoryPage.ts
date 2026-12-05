@@ -75,7 +75,7 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 		h.header.attrs(sx(styles.head)).children(
 			SidebarButton(h, { sidebarId: options.sidebarId, label: "Show bots" }),
 			h.h1.attrs({ id: "directory-title", ...sx(styles.title) }).children("All bots"),
-			h.a.attrs({ href: newHref, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
+			h.a.attrs({ href: newHref(), ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children(FrameIcon(h, "plus", 14), "New bot"),
 		),
 		h.div.attrs(sx(styles.scroll)).children(h.ul.attrs({ "aria-label": "Bots", ...sx(styles.grid) }).children(
 			bots.map((bot) => {
@@ -102,12 +102,12 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 					),
 				))
 			}),
-			h.li.key("new").children(h.a.attrs({ href: newHref, ...sx(styles.card, styles.add) }).children(
+			h.li.key("new").children(h.a.attrs({ href: newHref(), ...sx(styles.card, styles.add) }).children(
 				h.span.attrs(sx(styles.addIcon)).children(FrameIcon(h, "plus", 18)),
 				h.span.attrs(sx(styles.addTitle)).children("New bot"),
 				h.span.attrs(sx(styles.addHint)).children("Describe it in a sentence: what it does, when, and where."),
 			)),
-			h.li.key("group").children(h.a.attrs({ href: newGroupHref, ...sx(styles.card, styles.add) }).children(
+			h.li.key("group").children(h.a.attrs({ href: newGroupHref(), ...sx(styles.card, styles.add) }).children(
 				h.span.attrs(sx(styles.addIcon)).children(FrameIcon(h, "people", 18)),
 				h.span.attrs(sx(styles.addTitle)).children("New group"),
 				h.span.attrs(sx(styles.addHint)).children("Talk to several bots at once. Mention one to bring it in."),

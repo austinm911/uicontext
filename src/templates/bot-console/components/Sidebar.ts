@@ -88,10 +88,10 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 	const groups = options.groups.filter((g) => query === "" || g.name.toLowerCase().includes(query))
 	return h.div.attrs(sx(styles.body)).children(
 		h.nav.attrs({ "aria-label": "Bots", ...sx(styles.nav) }).children(
-			nav(todayHref, "today", "sun", "Today", options.waiting),
-			nav(directoryHref, "directory", "bot", "All bots"),
-			nav(scheduleHref, "schedule", "clock", "Routines"),
-			nav(newHref, "new", "plus", "New bot"),
+			nav(todayHref(), "today", "sun", "Today", options.waiting),
+			nav(directoryHref(), "directory", "bot", "All bots"),
+			nav(scheduleHref(), "schedule", "clock", "Routines"),
+			nav(newHref(), "new", "plus", "New bot"),
 		),
 		h.label.attrs(sx(styles.search)).children(
 			h.span.attrs(sx(styles.searchIcon)).children(FrameIcon(h, "search", 15)),
@@ -120,7 +120,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			groups.length > 0 && h.section.attrs({ "aria-labelledby": "bots-groups" }).children(
 				h.h2.attrs({ id: "bots-groups", ...sx(styles.heading) }).children(
 					"Groups",
-					h.a.attrs({ href: newGroupHref, "aria-label": "New group", title: "New group", ...sx(styles.plus) }).children(FrameIcon(h, "plus", 14)),
+					h.a.attrs({ href: newGroupHref(), "aria-label": "New group", title: "New group", ...sx(styles.plus) }).children(FrameIcon(h, "plus", 14)),
 				),
 				h.ul.attrs(sx(styles.groups)).children(groups.map((g) => {
 					const faces = options.bots.filter((b) => g.members.includes(b.id)).slice(0, 3)
@@ -140,7 +140,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			),
 		),
 		h.nav.attrs({ "aria-label": "Account", ...sx(styles.foot) }).children(
-			nav(connectionsHref, "connections", "plug", "Connections"),
+			nav(connectionsHref(), "connections", "plug", "Connections"),
 			h.div.attrs(sx(styles.link)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.me) }).children(initials(me.name)),
 				h.span.attrs(sx(styles.label)).children(me.name),
