@@ -43,10 +43,11 @@ import {
 } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 
-/** "48 records", or "12 of 48 records" while a filter hides some: a count says what it counts. */
-const formatCount = (count: { readonly shown: number; readonly total: number }, filtered: boolean, locale?: string) => {
+/** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
+const formatCount = (count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {
 	const n = new Intl.NumberFormat(locale)
-	const noun = count.total === 1 ? "record" : "records"
+	const words = count.noun ?? { one: "record", other: "records" }
+	const noun = new Intl.PluralRules(locale).select(count.total) === "one" ? words.one : words.other
 	return filtered ? `${n.format(count.shown)} of ${n.format(count.total)} ${noun}` : `${n.format(count.total)} ${noun}`
 }
 
@@ -319,7 +320,12 @@ export const FilterBarProps = Schema.Struct({
 	/** Pass null before saving, then return the outcome for each new view request. */
 	outcome: Schema.optional(Schema.NullOr(Outcome)),
 	/** how many items pass, of how many: "12 of 340" */
-	count: Schema.optional(Schema.Struct({ shown: Schema.Number, total: Schema.Number })),
+	count: Schema.optional(Schema.Struct({
+		shown: Schema.Number,
+		total: Schema.Number,
+		/** what it counts, in the app's word: { one: "deal", other: "deals" }; records by default */
+		noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
+	})),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
 })
@@ -1276,7 +1282,12 @@ export const ViewToolbarProps = Schema.Struct({
 	/** the layouts the switcher offers, in order; every layout by default */
 	layouts: Schema.optional(Schema.Array(ViewLayout)),
 	/** how many records pass the filter, of how many */
-	count: Schema.optional(Schema.Struct({ shown: Schema.Number, total: Schema.Number })),
+	count: Schema.optional(Schema.Struct({
+		shown: Schema.Number,
+		total: Schema.Number,
+		/** what it counts, in the app's word: { one: "deal", other: "deals" }; records by default */
+		noun: Schema.optional(Schema.Struct({ one: Schema.String, other: Schema.String })),
+	})),
 	/** why saved views can't be changed here: "Views are locked" */
 	locked: Schema.optional(Schema.String),
 	/** Pass null before saving, then return the outcome for each new view request. */

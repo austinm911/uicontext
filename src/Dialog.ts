@@ -19,7 +19,13 @@ const styles = stylex.create({
 	anchor: { display: "contents" },
 	backdrop: {
 		position: "fixed",
-		inset: 0,
+		// an app's frame names itself --app-frame (frame.root in the templates): an overlay covers that
+		// box, so an app shown inside a page keeps its overlays inside it, and never past the screen's
+		// edges when the frame runs past them. With no frame, the whole screen.
+		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame top, 0px))" },
+		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame bottom, 0px))" },
+		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame end, 0px))" },
 		backgroundColor: "rgb(0 0 0 / 0.4)",
 		opacity: { default: 1, ":is([data-starting-style], [data-ending-style])": 0 },
 		transitionProperty: "opacity",
@@ -30,15 +36,21 @@ const styles = stylex.create({
 	// at the bottom, full width, where a thumb reaches its actions.
 	viewport: {
 		position: "fixed",
-		inset: 0,
+		insetBlockStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame top, 0px))" },
+		insetBlockEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame bottom, 0px))" },
+		insetInlineStart: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame start, 0px))" },
+		insetInlineEnd: { default: 0, "@supports (top: anchor(top))": "max(0px, anchor(--app-frame end, 0px))" },
 		display: "grid",
+		// one definite cell, so the window's height can be a share of the frame's
+		gridTemplateRows: "minmax(0, 1fr)",
+		gridTemplateColumns: "minmax(0, 1fr)",
 		placeItems: { default: "center", "@media (max-width: 640px)": "end stretch" },
 		padding: { default: space.lg, "@media (max-width: 640px)": 0 },
 		pointerEvents: "none",
 	},
 	dialog: {
 		boxSizing: "border-box",
-		maxBlockSize: "min(85dvb, 720px)",
+		maxBlockSize: "min(85%, 720px)",
 		overflow: "auto",
 		overscrollBehavior: "contain",
 		borderWidth: stroke.hairline,
@@ -66,9 +78,9 @@ const styles = stylex.create({
 		transitionDuration: { default: motion.enter, ":is([data-ending-style])": motion.exit },
 		transitionTimingFunction: { default: motion.easeOut, "@media (max-width: 640px)": motion.easeDrawer },
 	},
-	sm: { width: { default: "min(92vw, 400px)", "@media (max-width: 640px)": "100%" } },
-	md: { width: { default: "min(92vw, 560px)", "@media (max-width: 640px)": "100%" } },
-	lg: { width: { default: "min(92vw, 800px)", "@media (max-width: 640px)": "100%" } },
+	sm: { width: { default: "min(100%, 400px)", "@media (max-width: 640px)": "100%" } },
+	md: { width: { default: "min(100%, 560px)", "@media (max-width: 640px)": "100%" } },
+	lg: { width: { default: "min(100%, 800px)", "@media (max-width: 640px)": "100%" } },
 	header: { display: "flex", flexDirection: "column", gap: space.sm, paddingInline: space.xxl, paddingTop: space.xxl },
 	title: { margin: 0, fontSize: font.lg, lineHeight: 1.3, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	description: { margin: 0, fontSize: font.sm, lineHeight: 1.5, color: color.muted },
