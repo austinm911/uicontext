@@ -16,6 +16,7 @@ export const example = {
 	title: "A ticket's attachments",
 	description: "The network capture drops at 60% the first time. Retry sends it again; Send waits until every file is up.",
 	order: 1,
+	uses: "button-family dropzone",
 }
 
 const styles = stylex.create({

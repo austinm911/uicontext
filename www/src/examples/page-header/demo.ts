@@ -29,4 +29,4 @@ export const WorkflowHeader = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-export const example = { title: "A workflow's header" }
+export const example = { title: "A workflow's header", uses: "badge" }

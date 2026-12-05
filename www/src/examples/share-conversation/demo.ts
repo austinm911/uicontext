@@ -9,6 +9,7 @@ export const example = {
 	title: "Share a chat",
 	description: "Create a link, send two more messages, and the dialog says they aren't in it until you update it.",
 	order: 1,
+	uses: "domain",
 }
 
 const Message = UiSchema.TaggedEnum({

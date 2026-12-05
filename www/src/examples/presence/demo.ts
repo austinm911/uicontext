@@ -41,4 +41,4 @@ export const MyStatus = Html.component({
 		})),
 })
 
-export const example = { title: "Set a status" }
+export const example = { title: "Set a status", uses: "domain" }

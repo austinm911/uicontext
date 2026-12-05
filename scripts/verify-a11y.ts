@@ -5,6 +5,7 @@
 //   bun scripts/verify-a11y.ts                 the built site in www/dist
 //   A11Y_URL=http://localhost:5173 bun scripts/verify-a11y.ts   a running server instead
 //   bun scripts/verify-a11y.ts menu dialog     only the pages whose path contains one of these
+//   SHARD=2/3 bun scripts/verify-a11y.ts       every third page from the second, as CI splits it
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
@@ -12,14 +13,14 @@ import { fileURLToPath } from "node:url"
 import { chromium, type Page } from "playwright"
 import { preview } from "vite"
 import { allPaths } from "../www/src/pages.ts"
+import { a11yPages, shard } from "./check-pages.ts"
 
 const require = createRequire(import.meta.url)
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8")
 
 const filters = process.argv.slice(2)
-const paths = allPaths
-	.filter((path) => /^\/docs\/components\/[^/]+$|^\/blocks\/[^/]+\/preview$/u.test(path))
-	.filter((path) => filters.length === 0 || filters.some((f) => path.includes(f)))
+const paths = shard(a11yPages(allPaths)
+	.filter((path) => filters.length === 0 || filters.some((f) => path.includes(f))))
 const schemes = ["light", "dark"] as const
 const lanes = Number(process.env["A11Y_LANES"] ?? 6)
 

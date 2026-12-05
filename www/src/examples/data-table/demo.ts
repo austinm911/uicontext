@@ -35,4 +35,4 @@ export const InvoiceTable = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-export const example = { title: "Invoices" }
+export const example = { title: "Invoices", uses: "badge" }

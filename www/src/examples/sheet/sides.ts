@@ -90,4 +90,5 @@ export const example = {
 	title: "Bottom and left",
 	description: "`side` picks the edge: bottom for a quick look on a phone, start for navigation. `start` and `end` follow the reading direction. On touch, swipe it back toward its edge to close it.",
 	order: 1,
+	uses: "badge",
 }

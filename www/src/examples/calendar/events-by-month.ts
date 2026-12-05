@@ -58,4 +58,5 @@ export const example = {
 	description: "Calendar events on the month, colored, moved by dragging to another day.",
 	order: 4,
 	stage: "fill",
+	uses: "time-grid",
 }

@@ -15,6 +15,7 @@ export const example = {
 	title: "A receipt in an expense form",
 	description: "The receipt uploads as soon as it's chosen, so Submit is ready when the rest of the form is. Choosing another file replaces it.",
 	order: 1,
+	uses: "button-family upload-queue",
 }
 
 const styles = stylex.create({

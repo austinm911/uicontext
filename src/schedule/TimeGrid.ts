@@ -658,7 +658,8 @@ const styles = stylex.create({
 	},
 	stripDot: { inlineSize: 4, blockSize: 4, borderRadius: corner.pill, backgroundColor: "transparent" },
 	stripDotOn: { backgroundColor: color.faint },
-	todayNumber: { backgroundColor: { default: color.danger, [HOVER]: color.danger }, color: color.panel },
+	// today is the accent, not red: red means something is wrong
+	todayNumber: { backgroundColor: { default: color.accent, [HOVER]: color.accent }, color: color.accentFg },
 	pastDay: { color: color.faint },
 	allDay: { position: "relative", display: "grid", gridColumn: "2", minWidth: 0, paddingBlock: space.xxs, gap: space.xxs },
 	allDayGutter: {

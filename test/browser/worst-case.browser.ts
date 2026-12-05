@@ -21,23 +21,12 @@ import { WorkspaceSearch } from "../../www/src/examples/search/usage.ts"
 import { Tasks } from "../../www/src/examples/table/usage.ts"
 import { IssueConversation } from "../../www/src/examples/conversation/usage.ts"
 import { issueFields } from "../../www/src/examples/_shared/issues.ts"
-import {
-	germanLabel,
-	longTitle,
-	worstActivity,
-	worstActors,
-	worstChannel,
-	worstComments,
-	worstInbox,
-	worstIssues,
-	worstMembers,
-	worstMessages,
-	worstNow,
-	worstPages,
-	worstPeople,
-	worstResults,
-	worstRuns,
-} from "../../www/src/examples/_shared/worst-case.ts"
+import { germanLabel, longTitle, worstActors, worstNow, worstPeople } from "../../www/src/examples/_shared/worst-case.ts"
+import { worstInbox } from "../../www/src/examples/_shared/worst-inbox.ts"
+import { worstMembers } from "../../www/src/examples/_shared/worst-members.ts"
+import { worstMessages } from "../../www/src/examples/_shared/worst-messages.ts"
+import { worstPages } from "../../www/src/examples/_shared/worst-pages.ts"
+import { worstActivity, worstChannel, worstComments, worstIssues, worstResults, worstRuns } from "../../www/src/examples/_shared/worst-records.ts"
 import { viewOf } from "../../src/domain/Record.ts"
 import { find, mount, until } from "./harness.ts"
 

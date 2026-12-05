@@ -105,4 +105,4 @@ export const FullFrame = Html.component({
 	},
 })
 
-export const example = { title: "Every region", order: 0, stage: "fill" } as const
+export const example = { title: "Every region", order: 0, stage: "fill", uses: "glyph tab-strip workspace-rail" } as const
