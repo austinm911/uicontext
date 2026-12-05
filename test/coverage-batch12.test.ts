@@ -80,6 +80,17 @@ describe("pivot table", () => {
 		expect(counted.total).toBe(6)
 	})
 
+	it("leaves missing values out of sums and averages", () => {
+		const gaps = [
+			{ region: "EU", amount: 100 },
+			{ region: "EU", amount: null },
+			{ region: "EU", amount: "" },
+			{ region: "EU", amount: " " },
+		]
+		expect(pivot(gaps, { rows: region, columns: null, value: amount, aggregate: "average" }).rowTotals.get("EU")).toBe(100)
+		expect(pivot(gaps, { rows: region, columns: null, value: amount, aggregate: "sum" }).total).toBe(100)
+	})
+
 	it("draws row and column headers with a total row", async () => {
 		const html = await ssr(page((h) => PivotTable(h, { props: { label: "Sales", records, fields: [region, quarter, amount], rows: "region", columns: "quarter", value: "amount", locale: "en" } })), {})
 		expect(html.match(/scope="row"/g)?.length).toBe(4)
