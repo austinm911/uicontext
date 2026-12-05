@@ -4,10 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Switch } from "../../../../src/Switch.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 8, justifyItems: "start" },
+	stack: { display: "grid", gap: space.md, justifyItems: "start" },
 	note: { margin: 0, fontSize: font.sm, color: color.muted, minBlockSize: "1.4em" },
 	error: { color: color.danger },
 })

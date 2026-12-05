@@ -8,10 +8,11 @@ import { boardTools, Toolbar } from "../../../../src/canvas/Toolbar.ts"
 import { CanvasTool, CanvasViewport, CanvasViewportEvents } from "../../../../src/canvas/Viewport.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { retroBoard } from "../_shared/canvas.ts"
+import { corner, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stage: { position: "relative", blockSize: 560, inlineSize: "100%", borderRadius: 12, overflow: "hidden" },
-	dock: { position: "absolute", insetInline: 0, bottom: 12, display: "flex", justifyContent: "center", paddingInline: 12, pointerEvents: "none" },
+	stage: { position: "relative", blockSize: 560, inlineSize: "100%", borderRadius: corner.card, overflow: "hidden" },
+	dock: { position: "absolute", insetInline: 0, bottom: 12, display: "flex", justifyContent: "center", paddingInline: space.lg, pointerEvents: "none" },
 })
 
 const Message = UiSchema.TaggedEnum({ RequestedCanvas: { event: CanvasViewportEvents }, PickedTool: { tool: CanvasTool } })

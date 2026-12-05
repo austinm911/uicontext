@@ -2,10 +2,11 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { StatusBadge } from "../../../../src/StatusBadge.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 12, inlineSize: "min(100%, 32rem)" },
-	row: { display: "flex", flexWrap: "wrap", gap: 8 },
+	stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 32rem)" },
+	row: { display: "flex", flexWrap: "wrap", gap: space.md },
 })
 
 export const RunStatuses = <M>(h: Html.H<M>) =>

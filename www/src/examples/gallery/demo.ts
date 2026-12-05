@@ -4,14 +4,14 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Gallery } from "../../../../src/Gallery.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { accountFields, accounts } from "./accounts.ts"
 
 // A CRM's accounts as cards. The view's `cover` is a file field; an account without a picture, or
 // with one that fails to load, shows its initial so the row still lines up.
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 12, inlineSize: "100%" },
+	stack: { display: "grid", gap: space.lg, inlineSize: "100%" },
 	note: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

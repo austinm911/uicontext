@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Callout } from "../../../../src/Callout.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ stack: { display: "grid", gap: 12, inlineSize: "min(100%, 30rem)" } })
+const styles = stylex.create({ stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 30rem)" } })
 
 // the tone shows in the dot; a link after the message is the next step
 export const WorkflowNotices = <M>(h: Html.H<M>) =>

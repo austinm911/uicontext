@@ -7,12 +7,13 @@ import { FilterBar, filterItems } from "../../../../src/Filter.ts"
 import { RecordList } from "../../../../src/RecordList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields, issues } from "../_shared/issues.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // Just the filter: FilterBar edits one Filter, and `filterItems` applies it the way every record
 // view does. Use it where the layout, sort and saved views are fixed.
 
 const styles = stylex.create({
-	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, inlineSize: "100%" },
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg, inlineSize: "100%" },
 	frame: { blockSize: 320 },
 })
 

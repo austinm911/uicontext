@@ -5,10 +5,10 @@ import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../src/Toast.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", justifyItems: "center", gap: 12 },
+	stack: { display: "grid", justifyItems: "center", gap: space.lg },
 	status: { margin: 0, fontSize: font.sm, color: color.muted },
 })
 

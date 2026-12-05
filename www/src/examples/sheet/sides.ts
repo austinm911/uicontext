@@ -9,7 +9,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 },
+	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.md },
 	props: { display: "grid", gridTemplateColumns: "96px minmax(0, 1fr)", rowGap: space.md, margin: 0, fontSize: font.sm },
 	term: { color: color.muted },
 	value: { margin: 0, color: color.fg },

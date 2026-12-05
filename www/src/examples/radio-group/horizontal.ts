@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { RadioGroup } from "../../../../src/RadioGroup.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 20 },
+	stack: { display: "grid", gap: space.xl },
 })
 
 const densities = [

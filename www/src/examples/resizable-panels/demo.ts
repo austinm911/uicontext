@@ -16,7 +16,7 @@ const styles = stylex.create({
 		overflow: "hidden",
 	},
 	list: { margin: 0, padding: space.xs, listStyle: "none" },
-	row: { display: "grid", gap: 2, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.tag, fontSize: font.sm },
+	row: { display: "grid", gap: space.xxs, paddingBlock: space.sm, paddingInline: space.md, borderRadius: corner.tag, fontSize: font.sm },
 	current: { backgroundColor: color.selected },
 	from: { fontWeight: 600, color: color.fg, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	subject: { color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },

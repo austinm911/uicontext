@@ -9,13 +9,14 @@ import { PageTitle } from "../../../../src/PageTitle.ts"
 import { Item, Value, type Property } from "../../../../src/Property.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // A product spec: a title with an icon, a cover and its properties, then blocks with handles, a
 // database of tasks inside the page, mentions and comments on the text. Hover a block for its
 // handle, press Escape to choose blocks, and type `/` to insert anything.
 
 const styles = stylex.create({
-	page: { inlineSize: "100%", paddingBlockEnd: 48 },
+	page: { inlineSize: "100%", paddingBlockEnd: `calc(2 * ${space.xxl})` },
 	column: { boxSizing: "border-box", maxInlineSize: 832, marginInline: "auto", paddingInline: { default: 56, "@media (max-width: 640px)": 16 } },
 	grid: (height: string) => ({ blockSize: height }),
 })

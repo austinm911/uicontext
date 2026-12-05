@@ -2,11 +2,11 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Badge } from "../../../../src/Badge.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	rows: { display: "grid", gap: 12 },
-	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 },
+	rows: { display: "grid", gap: space.lg },
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: space.md },
 	label: { inlineSize: "4.5rem", color: color.muted, fontSize: font.sm },
 })
 

@@ -23,7 +23,7 @@ const styles = stylex.create({
 		borderRadius: corner.card,
 		backgroundColor: color.panel,
 	},
-	text: { display: "grid", gap: 2, minInlineSize: 0 },
+	text: { display: "grid", gap: space.xxs, minInlineSize: 0 },
 	name: { fontSize: font.sm, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	role: { fontSize: font.xs, color: color.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 })

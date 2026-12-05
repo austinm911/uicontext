@@ -5,9 +5,10 @@ import { Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { showToast, Toaster, ToastProvider } from "../../../../src/Toast.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 },
+	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.md },
 })
 
 const Message = UiSchema.TaggedEnum({ ClickedSave: {}, ClickedSync: {}, ClickedExport: {} })

@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { NumberInput } from "../../../../src/NumberInput.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(12rem, 1fr))", gap: 20, inlineSize: "min(100%, 34rem)" } })
+const styles = stylex.create({ grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(12rem, 1fr))", gap: space.xl, inlineSize: "min(100%, 34rem)" } })
 
 const Message = UiSchema.TaggedEnum({ UpdatedValue: { field: Schema.String, value: Schema.NullOr(Schema.Number) } })
 

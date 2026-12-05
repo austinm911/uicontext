@@ -17,7 +17,7 @@ const styles = stylex.create({
 	frame: { display: "grid", gridTemplateColumns: { default: "15rem minmax(0, 1fr)", "@media (max-width: 640px)": "minmax(0, 1fr)" }, gap: space.xl, inlineSize: "100%" },
 	side: { minInlineSize: 0 },
 	page: { display: "flex", flexDirection: "column", gap: space.lg, minInlineSize: 0 },
-	title: { margin: 0, fontSize: 28, fontWeight: 650, letterSpacing: "-0.02em", color: color.fg },
+	title: { margin: 0, fontSize: font.xxl, fontWeight: 650, letterSpacing: "-0.02em", color: color.fg },
 	hint: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

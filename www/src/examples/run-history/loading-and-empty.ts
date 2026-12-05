@@ -2,9 +2,10 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { RunHistory } from "../../../../src/Runs.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 24, inlineSize: "100%" },
+	stack: { display: "grid", gap: space.xxl, inlineSize: "100%" },
 })
 
 const ignore = { RequestedOpen: () => undefined, RequestedReplay: () => undefined, RequestedStop: () => undefined, RequestedDelete: () => undefined, RequestedMore: () => undefined }

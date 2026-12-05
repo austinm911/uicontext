@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Checkbox } from "../../../../src/Checkbox.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	row: { display: "flex", flexWrap: "wrap", columnGap: 24, rowGap: 8 },
+	row: { display: "flex", flexWrap: "wrap", columnGap: space.xxl, rowGap: space.md },
 })
 
 const Message = UiSchema.TaggedEnum({ ToggledSso: { checked: Schema.Boolean } })

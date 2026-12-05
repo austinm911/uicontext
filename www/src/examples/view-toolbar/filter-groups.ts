@@ -7,12 +7,13 @@ import { filterItems, ViewToolbar } from "../../../../src/Filter.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { dealFields, deals } from "./deals.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // A filter with a group: Ana's deals that are won or worth at least $50,000. A group counts as one
 // condition, with its own "all of" or "any of". The sort stack orders by stage, then by amount.
 
 const styles = stylex.create({
-	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 },
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg },
 	frame: { blockSize: 320, inlineSize: "100%" },
 })
 

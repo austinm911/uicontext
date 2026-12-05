@@ -11,7 +11,7 @@ const styles = stylex.create({
 	list: { display: "grid", margin: 0, padding: space.xs, listStyle: "none" },
 	row: {
 		display: "grid",
-		gap: 2,
+		gap: space.xxs,
 		inlineSize: "100%",
 		minBlockSize: density.control,
 		paddingBlock: space.sm,

@@ -5,11 +5,11 @@ import { Effect, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", justifyItems: "center", gap: 12 },
-	ran: { margin: 0, color: color.muted, fontSize: 13 },
+	stack: { display: "grid", justifyItems: "center", gap: space.lg },
+	ran: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 
 const Doc = Schema.Struct({ id: Schema.String, title: Schema.String, space: Schema.String })

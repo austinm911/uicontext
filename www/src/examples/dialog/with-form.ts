@@ -6,11 +6,11 @@ import { Button } from "../../../../src/Button.ts"
 import { Dialog, DialogBody } from "../../../../src/Dialog.ts"
 import { FormField, Input, Select } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", justifyItems: "center", gap: 12 },
-	form: { display: "grid", gap: 16 },
+	stack: { display: "grid", justifyItems: "center", gap: space.lg },
+	form: { display: "grid", gap: space.xl },
 	note: { margin: 0, color: color.muted, fontSize: font.sm },
 })
 

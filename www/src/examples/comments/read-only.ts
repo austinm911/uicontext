@@ -3,11 +3,12 @@ import * as stylex from "@stylexjs/stylex"
 import { Comments } from "../../../../src/Comments.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { ben, mira, now } from "../_shared/team.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 // A guest with view access: the discussion and its reactions show, with nothing to press, and a
 // line says why. Below it, an object nobody has discussed yet.
 
-const styles = stylex.create({ frame: { display: "grid", gap: 24, inlineSize: "min(100%, 36rem)" } })
+const styles = stylex.create({ frame: { display: "grid", gap: space.xxl, inlineSize: "min(100%, 36rem)" } })
 
 const guest = { id: "guest", name: "Jordan Ellis", kind: "person" as const }
 

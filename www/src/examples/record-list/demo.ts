@@ -9,9 +9,10 @@ import { Item, Value } from "../../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../src/RecordKeys.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issues, issueShortcuts } from "../_shared/issues.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 },
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.xl },
 	frame: { blockSize: 420, inlineSize: "100%" },
 })
 

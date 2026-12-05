@@ -13,7 +13,7 @@ const styles = stylex.create({
 	card: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: space.md, rowGap: space.xs, alignItems: "center" },
 	name: { fontWeight: 600, overflowWrap: "anywhere" },
 	role: { fontSize: font.sm, color: color.muted },
-	details: { gridColumnStart: "1", gridColumnEnd: "-1", display: "grid", gap: 2, marginBlockStart: space.sm, fontSize: font.sm, color: color.muted },
+	details: { gridColumnStart: "1", gridColumnEnd: "-1", display: "grid", gap: space.xxs, marginBlockStart: space.sm, fontSize: font.sm, color: color.muted },
 })
 
 const people = {

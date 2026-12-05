@@ -5,8 +5,9 @@ import { Schema } from "effect"
 import { AlignBar, AlignmentGrid, InspectorSection, PaddingBox, type PaddingSide, PaintList, SizingControl } from "../../../../src/canvas/Inspector.ts"
 import { Layout, Paint, Sizing } from "../../../../src/canvas/Scene.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { corner } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ panel: { inlineSize: "min(100%, 272px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: 12, overflow: "hidden" } })
+const styles = stylex.create({ panel: { inlineSize: "min(100%, 272px)", borderWidth: 1, borderStyle: "solid", borderColor: "light-dark(#ececef, #232327)", borderRadius: corner.card, overflow: "hidden" } })
 
 const Align = Schema.Literals(["start", "center", "end"])
 const Message = UiSchema.TaggedEnum({

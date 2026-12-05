@@ -5,8 +5,9 @@ import { Schema } from "effect"
 import { Accordion } from "../../../../src/Accordion.ts"
 import { Checkbox } from "../../../../src/Checkbox.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ wrap: { inlineSize: "min(100%, 30rem)" }, list: { display: "grid", gap: 10 } })
+const styles = stylex.create({ wrap: { inlineSize: "min(100%, 30rem)" }, list: { display: "grid", gap: space.md } })
 
 const groups = [
 	{ value: "issues", title: "Issues", events: ["Assigned to me", "Mentioned", "Status changed", "Due tomorrow"] },

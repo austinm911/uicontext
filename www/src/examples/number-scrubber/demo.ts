@@ -4,8 +4,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { NumberScrubber } from "../../../../src/canvas/NumberScrubber.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ grid: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 120px))", gap: 8 } })
+const styles = stylex.create({ grid: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 120px))", gap: space.md } })
 
 const Field = Schema.Literals(["w", "h", "rotation", "opacity"])
 const Message = UiSchema.TaggedEnum({ RequestedValue: { field: Field, value: Schema.Number } })

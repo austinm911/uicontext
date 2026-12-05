@@ -3,9 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import { ArtifactCard } from "../../../../src/Artifact.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { forge } from "./artifacts.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 10, inlineSize: "min(100%, 30rem)" },
+	stack: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },
 })
 
 const none = { RequestedOpen: () => undefined, RequestedAction: () => undefined }

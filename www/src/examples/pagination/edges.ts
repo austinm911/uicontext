@@ -4,13 +4,13 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Pagination } from "../../../../src/Pagination.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, corner, font } from "../../../../src/tokens.stylex.ts"
+import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	rows: { display: "grid", gap: 20, inlineSize: "100%" },
-	label: { fontSize: font.xs, color: color.faint, marginBlockEnd: 6 },
+	rows: { display: "grid", gap: space.xl, inlineSize: "100%" },
+	label: { fontSize: font.xs, color: color.faint, marginBlockEnd: space.sm },
 	// a phone-width card: the numbered pages give way to "Page 412 of 6,420"
-	narrow: { inlineSize: "min(100%, 320px)", padding: 12, borderWidth: 1, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.control },
+	narrow: { inlineSize: "min(100%, 320px)", padding: space.lg, borderWidth: 1, borderStyle: "dashed", borderColor: color.line, borderRadius: corner.control },
 })
 
 const Message = UiSchema.TaggedEnum({ RequestedPage: { key: Schema.String, page: Schema.Number } })

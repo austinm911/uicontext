@@ -3,8 +3,9 @@ import * as stylex from "@stylexjs/stylex"
 import { Share } from "../../../../src/Share.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { candidates, entries, generalOptions, roles } from "./people.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ frame: { inlineSize: "min(100%, 34rem)", marginTop: 16 } })
+const styles = stylex.create({ frame: { inlineSize: "min(100%, 34rem)", marginTop: space.xl } })
 
 export const ShareDialogStill = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.frame)).children(

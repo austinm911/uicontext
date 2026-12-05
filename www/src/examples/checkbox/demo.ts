@@ -4,10 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Checkbox } from "../../../../src/Checkbox.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 2 },
-	children: { display: "grid", gap: 2, paddingInlineStart: 26 },
+	stack: { display: "grid", gap: space.xxs },
+	children: { display: "grid", gap: space.xxs, paddingInlineStart: space.xxl },
 })
 
 const channels = [

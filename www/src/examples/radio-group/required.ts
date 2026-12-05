@@ -6,9 +6,10 @@ import { Button } from "../../../../src/Button.ts"
 import { FormField } from "../../../../src/FormControls.ts"
 import { RadioGroup } from "../../../../src/RadioGroup.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	form: { display: "grid", gap: 16, justifyItems: "start" },
+	form: { display: "grid", gap: space.xl, justifyItems: "start" },
 })
 
 const Message = UiSchema.TaggedEnum({ PickedVisibility: { value: Schema.String }, Submitted: {} })

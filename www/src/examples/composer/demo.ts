@@ -7,9 +7,10 @@ import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { Composer } from "../../../../src/Composer.ts"
 import { Conversation, ConversationMessage } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	frame: { display: "grid", gap: 20, inlineSize: "min(100%, 36rem)" },
+	frame: { display: "grid", gap: space.xl, inlineSize: "min(100%, 36rem)" },
 })
 
 const me: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }

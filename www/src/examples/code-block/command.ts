@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CodeBlock } from "../../../../src/CodeBlock.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ wrap: { display: "grid", gap: 12, inlineSize: "min(100%, 40rem)" } })
+const styles = stylex.create({ wrap: { display: "grid", gap: space.lg, inlineSize: "min(100%, 40rem)" } })
 
 // a setup guide's steps: commands to paste, and the JSON they print
 export const SetupCommands = <M>(h: Html.H<M>) =>

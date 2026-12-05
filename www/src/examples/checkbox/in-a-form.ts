@@ -6,9 +6,10 @@ import { Button } from "../../../../src/Button.ts"
 import { Checkbox } from "../../../../src/Checkbox.ts"
 import { FormField } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	form: { display: "grid", gap: 16, justifyItems: "start", inlineSize: "min(100%, 26rem)" },
+	form: { display: "grid", gap: space.xl, justifyItems: "start", inlineSize: "min(100%, 26rem)" },
 })
 
 const Message = UiSchema.TaggedEnum({ ToggledTerms: { checked: Schema.Boolean }, Submitted: {} })

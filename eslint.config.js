@@ -314,6 +314,31 @@ const noStyleCall = {
 	},
 }
 
+/**
+ * Examples are the code people copy first, so their spacing, type sizes and corners come from tokens
+ * (`space.*`, `font.*`, `corner.*`), which follow the theme's density. Sizes of a demo's own frame
+ * (width, height) may stay numbers.
+ */
+const tokenValues = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const keys = /^(gap|rowGap|columnGap|padding|paddingTop|paddingBottom|(padding|margin)(Block|Inline)?(Start|End)?|margin|marginTop|marginBottom|fontSize|borderRadius)$/u
+		const isCreate = (node) => node.type === "CallExpression" && node.callee.type === "MemberExpression" && node.callee.object.name === "stylex" && node.callee.property.name === "create"
+		const pixels = (value) =>
+			value.type === "Literal" && typeof value.value === "number" ? value.value
+			: value.type === "Literal" && typeof value.value === "string" ? Number(/^(\d+)px$/u.exec(value.value)?.[1] ?? 0)
+			: 0
+		return {
+			Property(node) {
+				if (node.key.type !== "Identifier" || !keys.test(node.key.name) || pixels(node.value) === 0) return
+				let parent = node.parent
+				while (parent !== undefined && parent !== null && !isCreate(parent)) parent = parent.parent
+				if (parent) context.report({ node: node.value, message: `Use a token for ${node.key.name} (space.*, font.*, corner.*), so the example follows the theme.` })
+			},
+		}
+	},
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -323,7 +348,7 @@ export default [
 			parser: babelParser,
 			parserOptions: { requireConfigFile: false, babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript"] } } },
 		},
-		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx, "no-style-call": noStyleCall } } },
+		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx, "no-style-call": noStyleCall, "token-values": tokenValues } } },
 		rules: {
 			"styles/one-sx": "error",
 			"styles/no-style-call": "error",
@@ -365,6 +390,10 @@ export default [
 		// terminal and native renderers style through their own `.style()`
 		files: ["src/tui/**/*.ts", "src/native/**/*.ts"],
 		rules: { "styles/no-style-call": "off" },
+	},
+	{
+		files: ["www/src/examples/**/*.ts"],
+		rules: { "styles/token-values": "error" },
 	},
 	{
 		// The generated themes file also exports the color-scheme styles beside its themes; consumers

@@ -4,9 +4,10 @@ import type { Actor } from "../../../../src/domain/Actor.ts"
 import type { ApprovalState } from "../../../../src/Approval.ts"
 import { Approval } from "../../../../src/Approval.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	stack: { display: "grid", gap: 16, inlineSize: "min(100%, 30rem)" },
+	stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 30rem)" },
 })
 
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }

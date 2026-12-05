@@ -9,9 +9,10 @@ import { ThreadPane } from "../../../../src/ThreadPane.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { ada, members, now } from "../_shared/team.ts"
 import { thread } from "../_shared/triage.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
-	frame: { display: "flex", alignItems: "center", gap: 12 },
+	frame: { display: "flex", alignItems: "center", gap: space.lg },
 })
 
 const Message = UiSchema.TaggedEnum({ ClickedOpen: {}, ClosedThread: {} })

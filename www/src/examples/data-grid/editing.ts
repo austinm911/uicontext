@@ -7,14 +7,14 @@ import { viewOf } from "../../../../src/domain/Record.ts"
 import { Item, Value } from "../../../../src/Property.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { color, font } from "../../../../src/tokens.stylex.ts"
+import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { applyEdit, issueFields, issues } from "../_shared/issues.ts"
 
 // Every edit is a request. The cell shows the new value at once; the app checks it and answers with
 // an Outcome. A refusal puts the old value back, marks the cell and says why.
 
 const styles = stylex.create({
-	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 },
+	stack: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: space.lg },
 	frame: { blockSize: 260, inlineSize: "100%" },
 	log: { margin: 0, color: color.muted, fontSize: font.sm },
 })

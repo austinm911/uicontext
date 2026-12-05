@@ -2,8 +2,9 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Badge } from "../../../../src/Badge.ts"
 import { sx } from "../../../../src/Sx.ts"
+import { space } from "../../../../src/tokens.stylex.ts"
 
-const styles = stylex.create({ row: { display: "flex", flexWrap: "wrap", gap: 8 } })
+const styles = stylex.create({ row: { display: "flex", flexWrap: "wrap", gap: space.md } })
 
 export const Presence = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.row)).children(
