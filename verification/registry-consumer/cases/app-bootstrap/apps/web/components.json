@@ -2,6 +2,10 @@
   "style": "new-york",
   "rsc": false,
   "tsx": true,
+  "tailwind": {
+    "css": "src/base.css",
+    "baseColor": "neutral"
+  },
   "aliases": {
     "components": "@/components",
     "utils": "@/lib/utils",
