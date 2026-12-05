@@ -31,20 +31,20 @@ export const AnalyticsHeader = <M>(h: Html.H<M>) =>
 			NavigationMenu(h, {
 				props: {
 					label: "Main",
-					current: "/reports/revenue",
+					current: "#reports/revenue",
 					items: [
-						{ _tag: "Link", label: "Overview", href: "/" },
+						{ _tag: "Link", label: "Overview", href: "#overview" },
 						{
 							_tag: "Group",
 							value: "reports",
 							label: "Reports",
 							links: [
-								{ label: "Revenue", href: "/reports/revenue", description: "MRR, expansion and churn by month" },
-								{ label: "Retention", href: "/reports/retention", description: "Cohorts by signup month" },
-								{ label: "Funnels", href: "/reports/funnels", description: "Where trials drop off" },
-								{ label: "Pipeline", href: "/reports/pipeline", description: "Open deals by stage and owner" },
-								{ label: "Support", href: "/reports/support", description: "First reply and resolution times" },
-								{ label: "Scheduled", href: "/reports/scheduled", description: "Reports emailed every Monday" },
+								{ label: "Revenue", href: "#reports/revenue", description: "MRR, expansion and churn by month" },
+								{ label: "Retention", href: "#reports/retention", description: "Cohorts by signup month" },
+								{ label: "Funnels", href: "#reports/funnels", description: "Where trials drop off" },
+								{ label: "Pipeline", href: "#reports/pipeline", description: "Open deals by stage and owner" },
+								{ label: "Support", href: "#reports/support", description: "First reply and resolution times" },
+								{ label: "Scheduled", href: "#reports/scheduled", description: "Reports emailed every Monday" },
 							],
 						},
 						{
@@ -52,12 +52,12 @@ export const AnalyticsHeader = <M>(h: Html.H<M>) =>
 							value: "data",
 							label: "Data",
 							links: [
-								{ label: "Sources", href: "/data/sources" },
-								{ label: "Models", href: "/data/models" },
-								{ label: "Sync history", href: "/data/syncs" },
+								{ label: "Sources", href: "#data/sources" },
+								{ label: "Models", href: "#data/models" },
+								{ label: "Sync history", href: "#data/syncs" },
 							],
 						},
-						{ _tag: "Link", label: "Alerts", href: "/alerts" },
+						{ _tag: "Link", label: "Alerts", href: "#alerts" },
 					],
 				},
 			}),

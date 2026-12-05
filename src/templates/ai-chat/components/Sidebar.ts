@@ -180,7 +180,7 @@ export const SidebarNoDeps = Html.component({
 		const list = AsyncResult.getOrElse(result, () => undefined)
 		const initials = h.props.account.name.split(/\s+/u).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()
 		return h.div.attrs(sx(styles.body)).children(
-			h.a.attrs({ href: homeHref, ...sx(styles.new) }).children(
+			h.a.attrs({ href: homeHref(), ...sx(styles.new) }).children(
 				FrameIcon(h, "plus"),
 				h.span.attrs(sx(styles.newLabel)).children("New chat"),
 			),

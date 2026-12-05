@@ -126,7 +126,7 @@ export const BotsAppNoDeps = Html.component({
 		const botId = botOf(route)
 		const bot = bots.find((b) => b.id === botId)
 		const group = route._tag === "Group" ? groups.find((g) => g.id === route.params.group) : undefined
-		const empty = (title: string, hint: string, href = directoryHref, action = "See all bots") =>
+		const empty = (title: string, hint: string, href = directoryHref(), action = "See all bots") =>
 			h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href }).children(action)] }))
 		const main = () => {
 			if (!ready) return h.div.attrs(sx(styles.page)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }))
@@ -140,7 +140,7 @@ export const BotsAppNoDeps = Html.component({
 				case "Group": return group === undefined
 					? empty("This group doesn't exist", "It may have been deleted, or the link is mistyped.")
 					: GroupPage(h, { key: group.id, props: { group, bots, reports, now, sidebarId: SIDEBAR } })
-				case "NotFound": return empty("Page not found", "This link doesn't match any page.", todayHref, "Go to Today")
+				case "NotFound": return empty("Page not found", "This link doesn't match any page.", todayHref(), "Go to Today")
 				default: return bot === undefined
 					? empty("This bot doesn't exist", "It may have been deleted, or the link is mistyped.")
 					: BotPage(h, {
@@ -154,7 +154,7 @@ export const BotsAppNoDeps = Html.component({
 				props: { label: "Bots", agentId: "bot-console-shell", sidebarWidth: 280, headerToggle: true, sidebarId: SIDEBAR },
 				onEmit: () => undefined,
 				slots: {
-					sidebarHeader: h.a.attrs({ href: todayHref, ...sx(styles.brand) }).children(
+					sidebarHeader: h.a.attrs({ href: todayHref(), ...sx(styles.brand) }).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(FrameIcon(h, "bot", 15)),
 						"Bots",
 					),

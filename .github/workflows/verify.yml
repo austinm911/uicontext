@@ -137,6 +137,9 @@ jobs:
       - name: Preview check
         run: bun run test:previews
         timeout-minutes: 3
+      - name: Link check
+        run: bun run test:links
+        timeout-minutes: 2
       - name: Landing layout check
         run: bun run test:landing-layout
         timeout-minutes: 3

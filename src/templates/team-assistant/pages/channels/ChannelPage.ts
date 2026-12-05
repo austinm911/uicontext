@@ -258,9 +258,9 @@ export const ChannelPageNoDeps = Html.component({
 		const scoutName = settings?.name ?? scout.name
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref }, { label: "Channel not found" }] }),
+				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: "Channel not found" }] }),
 				EmptyState(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
-					actions: [h.a.attrs({ href: homeHref }).children("Go to the first channel")] }),
+					actions: [h.a.attrs({ href: homeHref() }).children("Go to the first channel")] }),
 			)
 		}
 		const detail = AsyncResult.getOrElse(result, () => undefined)
@@ -312,7 +312,7 @@ export const ChannelPageNoDeps = Html.component({
 		}
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
-				trail: [{ label: "Commons", href: homeHref }, { label: `#${name}` }],
+				trail: [{ label: "Commons", href: homeHref() }, { label: `#${name}` }],
 				actions: detail !== undefined && h.span.attrs(sx(styles.topic)).children(detail.channel.topic),
 			}),
 			detail === undefined

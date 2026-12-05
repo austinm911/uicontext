@@ -1,5 +1,6 @@
 import { addDays, type DateRange, daysBetween, epochDay } from "../../../dates/DateMath.ts"
 import type { Activity, Customer, Day, Notice, Overview, Plan } from "../domain/Dashboard.ts"
+import { billingHref, customerHref } from "../routes.ts"
 
 // The sample company: 48 paying accounts, their timelines, and a year of revenue by day. Made up but
 // steady: every figure is a fixed function of its index or of how many days before today it falls,
@@ -129,20 +130,20 @@ export const activityOf = (c: Customer): ReadonlyArray<Activity> => {
 
 /** The notifications the team sees, against the sample's today. */
 export const sampleNotices: ReadonlyArray<Notice> = [
-	{ id: "n1", actor: { id: "marcus", name: "Marcus Chen" }, action: "mentioned you on", target: "Bluefin Analytics", excerpt: "Usage halved since October. Can you set up a call?", at: "2026-11-30T13:20:00.000Z", read: false, mention: true, href: "/customers/bluefin-analytics" },
-	{ id: "n2", actor: { id: "billing", name: "Billing" }, action: "couldn’t charge", target: "Cedar & Pine Studio", at: "2026-11-30T11:05:00.000Z", read: false, href: "/billing" },
-	{ id: "n3", actor: { id: "priya", name: "Priya Bhatt" }, action: "added a note to", target: "Harbor Logistics", excerpt: "Renewal signed for two years.", at: "2026-11-30T09:40:00.000Z", read: false, href: "/customers/harbor-logistics" },
-	{ id: "n4", actor: { id: "lena", name: "Lena Hartmann" }, action: "upgraded", target: "Quartz Robotics", at: "2026-11-29T16:10:00.000Z", read: true, href: "/customers/quartz-robotics" },
-	{ id: "n5", actor: { id: "billing", name: "Billing" }, action: "flagged a cancellation from", target: "Pinecrest Schools", at: "2026-11-28T10:00:00.000Z", read: true, href: "/customers/pinecrest-schools" },
-	{ id: "n6", actor: { id: "marcus", name: "Marcus Chen" }, action: "started a trial for", target: "Lumio Health", at: "2026-11-21T15:30:00.000Z", read: true, href: "/customers/lumio-health" },
+	{ id: "n1", actor: { id: "marcus", name: "Marcus Chen" }, action: "mentioned you on", target: "Bluefin Analytics", excerpt: "Usage halved since October. Can you set up a call?", at: "2026-11-30T13:20:00.000Z", read: false, mention: true, href: customerHref("bluefin-analytics") },
+	{ id: "n2", actor: { id: "billing", name: "Billing" }, action: "couldn’t charge", target: "Cedar & Pine Studio", at: "2026-11-30T11:05:00.000Z", read: false, href: billingHref() },
+	{ id: "n3", actor: { id: "priya", name: "Priya Bhatt" }, action: "added a note to", target: "Harbor Logistics", excerpt: "Renewal signed for two years.", at: "2026-11-30T09:40:00.000Z", read: false, href: customerHref("harbor-logistics") },
+	{ id: "n4", actor: { id: "lena", name: "Lena Hartmann" }, action: "upgraded", target: "Quartz Robotics", at: "2026-11-29T16:10:00.000Z", read: true, href: customerHref("quartz-robotics") },
+	{ id: "n5", actor: { id: "billing", name: "Billing" }, action: "flagged a cancellation from", target: "Pinecrest Schools", at: "2026-11-28T10:00:00.000Z", read: true, href: customerHref("pinecrest-schools") },
+	{ id: "n6", actor: { id: "marcus", name: "Marcus Chen" }, action: "started a trial for", target: "Lumio Health", at: "2026-11-21T15:30:00.000Z", read: true, href: customerHref("lumio-health") },
 ]
 
 /** The notifications of the stress case: long names, an unbroken email and URL, and a count of 1,284. */
 export const worstNotices: ReadonlyArray<Notice> = [
-	{ id: "w1", actor: { id: "aleksandra", name: "Aleksandra Wiśniewska-Kowalczyk" }, action: "mentioned you on", target: "Consolidated Intercontinental Freight & Logistics Holdings (Europe) GmbH", excerpt: `Forward the renewal to ${longEmail} and check https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved before the call.`, at: "2026-11-30T13:44:00.000Z", read: false, mention: true, href: "/customers/long" },
-	{ id: "w2", actor: { id: "billing", name: "Billing" }, action: "couldn’t charge 1,284 invoices for", target: "شركة نور الهدى للتجارة", at: "2026-11-30T11:05:00.000Z", read: false, href: "/billing" },
-	{ id: "w3", actor: { id: "j", name: "J" }, action: "added a note to", target: "Q", excerpt: "ok", at: "2026-11-30T09:40:00.000Z", read: false, href: "/customers/q" },
-	{ id: "w4", actor: { id: "fox", name: "🦊 Fox" }, action: "flagged a cancellation from", target: "🦊 Fox & Friends Daycare", at: "2026-11-29T16:10:00.000Z", read: true, href: "/customers/emoji" },
+	{ id: "w1", actor: { id: "aleksandra", name: "Aleksandra Wiśniewska-Kowalczyk" }, action: "mentioned you on", target: "Consolidated Intercontinental Freight & Logistics Holdings (Europe) GmbH", excerpt: `Forward the renewal to ${longEmail} and check https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved before the call.`, at: "2026-11-30T13:44:00.000Z", read: false, mention: true, href: customerHref("long") },
+	{ id: "w2", actor: { id: "billing", name: "Billing" }, action: "couldn’t charge 1,284 invoices for", target: "شركة نور الهدى للتجارة", at: "2026-11-30T11:05:00.000Z", read: false, href: billingHref() },
+	{ id: "w3", actor: { id: "j", name: "J" }, action: "added a note to", target: "Q", excerpt: "ok", at: "2026-11-30T09:40:00.000Z", read: false, href: customerHref("q") },
+	{ id: "w4", actor: { id: "fox", name: "🦊 Fox" }, action: "flagged a cancellation from", target: "🦊 Fox & Friends Daycare", at: "2026-11-29T16:10:00.000Z", read: true, href: customerHref("emoji") },
 	...sampleNotices,
 ]
 

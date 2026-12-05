@@ -659,7 +659,7 @@ export const ConversationPageNoDeps = Html.component({
 		if (AsyncResult.isFailure(result)) {
 			return h.div.attrs(sx(styles.page)).children(EmptyState(h, {
 				heading: "h2", title: "This conversation doesn’t exist", hint: "It may have been archived, or you were removed from it.",
-				actions: [h.a.attrs({ href: homeHref }).children("Back to your conversations")],
+				actions: [h.a.attrs({ href: homeHref() }).children("Back to your conversations")],
 			}))
 		}
 		const detail = AsyncResult.getOrElse(result, () => undefined)
@@ -703,7 +703,7 @@ export const ConversationPageNoDeps = Html.component({
 		const muted = model.muted ?? detail?.muted ?? false
 		const membersOf = (conversation?.members ?? []).flatMap((id) => people.filter((p) => p.id === id))
 		const dmWith = conversation !== undefined && conversation.kind === "dm" ? membersOf.find((p) => p.id !== props.me.id) : undefined
-		const back = conversation !== undefined && isDm(conversation) ? dmsHref : homeHref
+		const back = conversation !== undefined && isDm(conversation) ? dmsHref : homeHref()
 		const channelEvents = {
 			RequestedReaction: ({ message, emoji, on }: { readonly message: string; readonly emoji: string; readonly on: boolean }) => ConversationPageMessage.RequestedReactionChannel({ message, emoji, on }),
 			RequestedOpenThread: ({ message }: { readonly message: string }) => ConversationPageMessage.RequestedOpenThreadChannel({ message }),
@@ -861,7 +861,7 @@ export const ConversationPageNoDeps = Html.component({
 								waiting.length > 0 && h.p.attrs(sx(styles.waiting)).children(
 									ClockIcon(h),
 									waiting.length === 1 ? `1 message scheduled for ${whenPhrase(waiting[0]!.at, props.now)}` : `${waiting.length} messages scheduled`,
-									h.a.attrs({ href: scheduledHref, ...sx(styles.waitingLink) }).children("See all"),
+									h.a.attrs({ href: scheduledHref(), ...sx(styles.waitingLink) }).children("See all"),
 								),
 								model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
 								failure !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(failure.failed),

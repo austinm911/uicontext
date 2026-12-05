@@ -17,6 +17,7 @@ export const DashboardRoute = Route.union({
 })
 export type DashboardRoute = typeof DashboardRoute.Type
 
+export const billingHref = () => DashboardRoute.print(DashboardRoute.Billing())
 export const customerHref = (id: string) => DashboardRoute.print(DashboardRoute.Customer({ params: { id } }))
 export const settingsHref = (tab: string) => DashboardRoute.print(tab === "profile" ? DashboardRoute.Settings() : DashboardRoute.SettingsTab({ params: { tab } }))
 
