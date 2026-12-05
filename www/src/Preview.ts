@@ -2,8 +2,8 @@ import { Component, UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { Button as RegistryButton } from "../../registry/button.ts"
-import { Button, Toggle } from "../../src/Button.ts"
+import { Button } from "../../src/Button.ts"
+import { Toggle } from "../../src/Toggle.ts"
 import { Dialog, DialogFooter, DialogHeader } from "../../src/Dialog.ts"
 import { sx } from "../../src/Sx.ts"
 import { insetFreeClass } from "./PreviewAttrs.ts"
@@ -33,7 +33,7 @@ export const preloadPreview = (slug: string): Promise<void> => {
 	if (isSectionSlug(slug)) return preloadSection(slug)
 	switch (slug) {
 		case "button":
-		case "button-family":
+		case "toggle":
 		case "dialog": return Promise.resolve()
 		case "prose": return ProsePreview.preload()
 		default: return ControlPreview.preload()
@@ -64,19 +64,17 @@ export const Preview = Html.component({
 		const example = (): View.Content<typeof Message.Type> => {
 			if (isSectionSlug(slug)) return renderPreview(h, slug, item)
 			switch (slug) {
-				case "button":
+				case "toggle":
 					return row([
-						RegistryButton(h).children("Save changes"),
-						RegistryButton(h, { variant: "outline" }).children("Cancel"),
-						RegistryButton(h).disabled(true).children("Unavailable"),
+						Toggle(h, { pressed: !toggled }).on("click", Message.Toggled()).children("Pin"),
+						Toggle(h, { pressed: toggled, iconOnly: true }).attr("aria-label", "Bold").on("click", Message.Toggled()).children("B"),
 					])
-				case "button-family":
+				case "button":
 					return h.div.attr("class", "preview-stack").children(
 						row([
 							Button(h, { tone: "primary" }).children("Save changes"),
 							Button(h).children("Cancel"),
 							Button(h, { emphasis: "ghost" }).children("Details"),
-							Toggle(h, { pressed: !toggled }).on("click", Message.Toggled()).children("Pin"),
 						]),
 						row([
 							Button(h, { tone: "success", emphasis: "soft" }).children("Approve"),

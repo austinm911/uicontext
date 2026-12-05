@@ -83,5 +83,5 @@ export const VerifyEmail = Html.component({
 export const example = {
 	title: "Verify an email",
 	description: "Type, paste or autofill the code: it's checked as soon as all six boxes are full. Try 424242, then any other code.",
-	uses: "button-family",
+	uses: "button",
 }
