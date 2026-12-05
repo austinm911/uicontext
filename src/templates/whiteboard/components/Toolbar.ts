@@ -129,7 +129,7 @@ export const BoardToolbar = <M>(h: Html.H<M>, options: ToolbarOptions<M>) => {
 		h.button.key("assistant").attrs({
 			type: "button",
 			"aria-pressed": options.assistant.open ? "true" : "false",
-			"aria-label": "Assistant",
+			"aria-label": "AI assistant",
 			title: "Assistant: make a diagram, make a sketch real",
 			...sx(chrome.icon, !compact && styles.assistant, options.assistant.open && chrome.iconSoft),
 		}).on("click", options.assistant.onToggle).children(Icon(h, "sparkle"), !compact && h.span.children("AI")),

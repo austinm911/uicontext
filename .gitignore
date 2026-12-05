@@ -9,3 +9,4 @@
 
 # test runner artifacts (failure screenshots)
 .vitest/
+/packages/mcp/dist/

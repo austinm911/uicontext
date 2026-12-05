@@ -4,7 +4,7 @@ import { userEvent } from "vitest/browser"
 import { WorkTemplate } from "../../../src/templates/work/App.ts"
 import { WorkRoute } from "../../../src/templates/work/routes.ts"
 import { SampleLatency } from "../../../src/templates/shared/sample.ts"
-import { find, mount, until } from "../harness.ts"
+import { find, mount, spokenName, until } from "../harness.ts"
 
 // Work as a whole app on its in-memory Router, driven by clicks and keys: a task starts from the
 // home composer, asks to use an app, makes a file you page through in the viewer, and waits for an
@@ -21,7 +21,7 @@ const start = (route?: WorkRoute, width = 1440) => {
 const text = (root: HTMLElement) => root.textContent ?? ""
 const button = (root: HTMLElement, label: string | RegExp) => {
 	const match = (b: HTMLButtonElement) => {
-		const name = b.getAttribute("aria-label") ?? b.textContent?.trim() ?? ""
+		const name = spokenName(b)
 		return typeof label === "string" ? name === label : label.test(name)
 	}
 	return until(() => [...root.querySelectorAll("button")].some(match), `a ${label} button`)
