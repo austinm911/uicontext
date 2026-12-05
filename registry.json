@@ -640,6 +640,48 @@
       ]
     },
     {
+      "name": "banner",
+      "type": "registry:item",
+      "title": "Banner",
+      "description": "A band across the top about the whole product: maintenance, a trial ending, a failed payment, with one action.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Banner.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Banner.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "states",
       "type": "registry:item",
       "title": "Empty State",
@@ -1295,6 +1337,38 @@
       ]
     },
     {
+      "name": "rating",
+      "type": "registry:item",
+      "title": "Rating",
+      "description": "Stars to give a score, with words for each, and stars that show an average with part of a star.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Rating.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Rating.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "accordion",
       "type": "registry:item",
       "title": "Accordion",
@@ -1424,6 +1498,70 @@
           "path": "src/Progress.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Progress.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "meter",
+      "type": "registry:item",
+      "title": "Meter",
+      "description": "How much of a fixed amount is used, such as a disk or memory, that turns amber and red near full, and a split by part.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "scroll-area",
+      "type": "registry:item",
+      "title": "Scroll Area",
+      "description": "A box that scrolls with a thin themed scrollbar and edges that fade where there's more.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/ScrollArea.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ScrollArea.ts"
         },
         {
           "path": "src/Sx.ts",
@@ -5969,6 +6107,58 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "code-block",
+      "type": "registry:item",
+      "title": "Code Block",
+      "description": "Code to read and copy: colored, with a file name, numbered and marked lines, and long files folded.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Button.ts"
+        },
+        {
+          "path": "src/CodeBlock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CodeBlock.ts"
+        },
+        {
+          "path": "src/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/button.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/button.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
         }
       ]
     },
@@ -15628,6 +15818,11 @@
           "target": "~/src/ui/uicontext/components/Badge.ts"
         },
         {
+          "path": "src/Banner.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Banner.ts"
+        },
+        {
           "path": "src/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Button.ts"
@@ -15646,6 +15841,11 @@
           "path": "src/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Checkbox.ts"
+        },
+        {
+          "path": "src/CodeBlock.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CodeBlock.ts"
         },
         {
           "path": "src/ContextMenu.ts",
@@ -15738,6 +15938,11 @@
           "target": "~/src/ui/uicontext/components/Menu.ts"
         },
         {
+          "path": "src/Meter.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Meter.ts"
+        },
+        {
           "path": "src/Motion.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Motion.ts"
@@ -15788,9 +15993,19 @@
           "target": "~/src/ui/uicontext/components/RadioGroup.ts"
         },
         {
+          "path": "src/Rating.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Rating.ts"
+        },
+        {
           "path": "src/Resizable.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Resizable.ts"
+        },
+        {
+          "path": "src/ScrollArea.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/ScrollArea.ts"
         },
         {
           "path": "src/SegmentedControl.ts",
