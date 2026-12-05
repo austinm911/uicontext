@@ -1,4 +1,4 @@
-import { Mount, UiSchema } from "effect/ui"
+import { Mount, UiSchema, type View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
@@ -306,7 +306,7 @@ const marked = <M>(h: Html.H<M>, text: string, query: string) => {
 	if (query === "") return [text]
 	const lower = text.toLocaleLowerCase()
 	const q = query.toLocaleLowerCase()
-	const out: Array<string | ReturnType<typeof h.mark.children>> = []
+	const out: Array<View.Content<M>> = []
 	let at = 0
 	for (let i = lower.indexOf(q); i !== -1; i = lower.indexOf(q, at)) {
 		if (i > at) out.push(text.slice(at, i))
