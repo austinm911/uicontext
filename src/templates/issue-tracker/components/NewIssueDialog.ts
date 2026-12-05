@@ -1,5 +1,5 @@
 import { Command, Component, UiSchema } from "effect/ui"
-import { Html, HtmlKeyboard } from "effect/ui/html"
+import { Html, HtmlCommand, HtmlKeyboard } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -56,11 +56,8 @@ export class CreateDraftIssue extends Command.Service<CreateDraftIssue>()("issue
 		}))))
 }
 
-/** Back to the title for the next issue, when "Create more" keeps the dialog open. */
-const FocusTitle = Command.make("NewIssueDialog/FocusTitle", {}, () => Effect.sync(() => {
-	document.querySelector<HTMLInputElement>("#new-issue-title")?.focus()
-	return Component.noop
-}))
+const Title = Html.ref("NewIssueDialog.title", "input")
+const silent = () => Component.noop
 
 const styles = stylex.create({
 	body: { display: "grid", gap: space.lg },
@@ -115,7 +112,7 @@ export const NewIssueDialogNoDeps = Html.component({
 			const posted = $.evolve({ creating: false, title: "", description: "" })
 				.send(ToastProvider, showToast({ id: `created:${id}`, title: `Created ${id}`, variant: "success" }))
 				.emit(NewIssueDialogEvents.RequestedCreate({ id, more: $.model.createMore }))
-			return $.model.createMore ? posted.run(FocusTitle.make()) : posted
+			return $.model.createMore ? posted.run(HtmlCommand.focus(Title, silent)) : posted
 		},
 		FailedCreateDraftIssue: ($, { reason }) => $.evolve({ creating: false, error: reason }),
 		ClickedCancel: ($) => $.emit(NewIssueDialogEvents.RequestedClose()),
@@ -125,7 +122,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		return Dialog(h, { open: true, title: "New issue", onSubmit: NewIssueDialogMessage.SubmittedIssue(), size: "md", onOpenChange: () => NewIssueDialogMessage.ClickedCancel(), children: [
 			DialogBody(h, [h.div.attrs(sx(styles.body)).children(
 						FormField(h, { id: "new-issue-title", label: "Title", ...(model.error === null ? {} : { error: model.error }) }, (attrs) =>
-							Input(h).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
+							Input(h).ref(Title).attrs({ ...attrs, autofocus: "", autocomplete: "off", placeholder: "Issue title" })
 								.value(model.title).on("input", ({ value }) => NewIssueDialogMessage.UpdatedTitle({ title: value }))),
 						FormField(h, { id: "new-issue-description", label: "Description", description: "Optional. Markdown works." }, (attrs) =>
 							Textarea(h, { style: styles.description }).attrs({ ...attrs, rows: "4", placeholder: "Add a description…" })

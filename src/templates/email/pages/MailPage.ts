@@ -1,5 +1,5 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
@@ -40,7 +40,7 @@ import {
 } from "../domain/Mail.ts"
 import { ReplyMode, ReplySource, replyDraft } from "../components/drafts.ts"
 import { laterPresets, laterTime, listTime, localDay } from "../components/format.ts"
-import { listStyle, MessageRows, type RowGroup } from "../components/MessageList.ts"
+import { listStyle, MailRow, MessageRows, type RowGroup } from "../components/MessageList.ts"
 import { IconButton, MailIcon } from "../components/parts.ts"
 import { SwipeRows } from "../components/SwipeRows.ts"
 import { ThreadView } from "../components/ThreadView.ts"
@@ -183,34 +183,15 @@ export class CancelScheduled extends Command.Service<CancelScheduled>()("email/C
 		mail.cancelSend(id).pipe(Effect.match({ onSuccess: (draft) => MailPageMessage.SucceededCancelSend({ draft }), onFailure: (e) => MailPageMessage.FailedCancelSend({ reason: e.reason }) }))))
 }
 
+const Search = Html.ref("Mail.search", "input")
+const LabelFilter = Html.ref("Mail.labelFilter", "input")
+const silent = () => Component.noop
+
 /** Moves focus to a row, and scrolls it into view. */
-const FocusRow = Command.make("email/FocusRow", { args: { id: Schema.String } }, ({ id }) => Effect.as(Effect.sync(() => requestAnimationFrame(() => {
-	const row = document.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)
-	if (row === null || row.offsetParent === null) return
-	row.focus({ preventScroll: true })
-	row.scrollIntoView({ block: "nearest" })
-})), Component.noop))
-
-const FocusSearch = Command.make("email/FocusSearch", {}, () => Effect.as(Effect.sync(() => {
-	const field = document.querySelector<HTMLInputElement>("#mail-search")
-	field?.focus()
-	field?.select()
-}), Component.noop))
-
-/** Keeps typing in the field after a suggestion: the caret goes to the end, nothing selected. */
-const ContinueSearch = Command.make("email/ContinueSearch", {}, () => Effect.as(Effect.sync(() => requestAnimationFrame(() => {
-	const field = document.querySelector<HTMLInputElement>("#mail-search")
-	if (field === null) return
-	field.focus()
-	field.setSelectionRange(field.value.length, field.value.length)
-})), Component.noop))
-
-const LeaveSearch = Command.make("email/LeaveSearch", {}, () => Effect.as(Effect.sync(() => {
-	const field = document.querySelector<HTMLInputElement>("#mail-search")
-	if (field !== null && document.activeElement === field) field.blur()
-}), Component.noop))
-
-const FocusLabelFilter = Command.make("email/FocusLabelFilter", {}, () => Effect.as(Effect.sync(() => requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#label-filter")?.focus())), Component.noop))
+const focusRow = (id: string) => [
+	HtmlCommand.focus(MailRow.at(id), silent, { preventScroll: true }),
+	HtmlCommand.scrollIntoView(MailRow.at(id), silent, { block: "nearest" }),
+] as const
 
 const push = (route: MailRoute) => Router.push(MailRoute, route).pipe(Command.asNoop)
 
@@ -397,12 +378,12 @@ const changeThreads = (ids: ReadonlyArray<string>, c: ThreadChange, close: "snoo
 		const next = c._tag === "Read" ? null : nextAfter(flat, open, ids)
 		return moved.evolve({ cursor: next ?? open })
 			.run(push(next === null ? listRoute($.props.box, $.props.query) : threadRoute($.props.box, next, $.props.query)))
-			.run(FocusRow.make({ id: next ?? open }))
+			.run(...focusRow(next ?? open))
 	}
 	const cursor = $.model.cursor
 	if (cursor !== null && ids.includes(cursor) && leaving) {
 		const next = nextAfter(flat, cursor, ids)
-		return next === null ? moved : moved.evolve({ cursor: next }).run(FocusRow.make({ id: next }))
+		return next === null ? moved : moved.evolve({ cursor: next }).run(...focusRow(next))
 	}
 	return moved
 })
@@ -429,7 +410,7 @@ const openLabels = (ids: ReadonlyArray<string>) => MailPageDef.update(($) => {
 		const n = rows.filter((t) => t.labels.includes(l.id)).length
 		return [l.id, n === 0 ? "off" : n === rows.length ? "on" : "mixed"] as const
 	}))
-	return $.evolve({ labeling: { ids, filter: "", states, initial: states, error: null } }).run(FocusLabelFilter.make())
+	return $.evolve({ labeling: { ids, filter: "", states, initial: states, error: null } }).run(HtmlCommand.focus(LabelFilter, silent))
 })
 
 /** j/k: in the reader, the next conversation opens; in the list, the cursor moves. */
@@ -440,9 +421,9 @@ const step = (by: 1 | -1) => MailPageDef.update(($) => {
 	const index = from === null ? -1 : flat.findIndex((t) => t.id === from)
 	const next = flat[index < 0 ? (by === 1 ? 0 : flat.length - 1) : Math.max(0, Math.min(flat.length - 1, index + by))]!
 	if ($.props.open !== null) {
-		return next.id === $.props.open ? $.model : $.evolve({ cursor: next.id }).run(push(threadRoute($.props.box, next.id, $.props.query))).run(FocusRow.make({ id: next.id }))
+		return next.id === $.props.open ? $.model : $.evolve({ cursor: next.id }).run(push(threadRoute($.props.box, next.id, $.props.query))).run(...focusRow(next.id))
 	}
-	return $.evolve({ cursor: next.id }).run(FocusRow.make({ id: next.id }))
+	return $.evolve({ cursor: next.id }).run(...focusRow(next.id))
 })
 
 const search = (query: string) => MailPageDef.update(($) => {
@@ -452,7 +433,9 @@ const search = (query: string) => MailPageDef.update(($) => {
 
 const pickSuggestion = (token: string) => MailPageDef.update(($) => {
 	const text = $.model.search.replace(/\S*$/u, "")
-	return $.evolve({ search: `${text}${token}${token.endsWith(":") ? "" : " "}`, suggestion: -1, suggesting: true }).run(ContinueSearch.make())
+	const search = `${text}${token}${token.endsWith(":") ? "" : " "}`
+	// keeps typing in the field after a suggestion: the caret goes to the end, nothing selected
+	return $.evolve({ search, suggestion: -1, suggesting: true }).run(HtmlCommand.focus(Search, silent), HtmlCommand.select(Search, silent, { start: search.length }))
 })
 
 const undoLast = MailPageDef.update(($) => ($.model.receipt === null
@@ -487,8 +470,8 @@ const shortcut = (key: string) => MailPageDef.update(($) => {
 		case "l": return $.combine(openLabels(targets))
 		case "b": return away ? $.model : $.combine(openSnooze(targets))
 		case "r": case "a": case "f": return $.combine(reply(key))
-		case "u": return $.props.open === null ? $.model : $.evolve({ cursor: $.props.open }).run(push(listRoute($.props.box, $.props.query))).run(FocusRow.make({ id: $.props.open }))
-		case "/": return $.run(FocusSearch.make())
+		case "u": return $.props.open === null ? $.model : $.evolve({ cursor: $.props.open }).run(push(listRoute($.props.box, $.props.query))).run(...focusRow($.props.open))
+		case "/": return $.run(HtmlCommand.focus(Search, silent), HtmlCommand.select(Search, silent))
 		case "z": return $.combine(undoLast)
 		case "x": {
 			const id = $.model.cursor ?? $.props.open
@@ -555,7 +538,7 @@ export const MailPageNoDeps = MailPageDef.make({
 			const options = suggestionsOf($.model.search, $)
 			const n = options.length
 			// Escape closes the suggestions, then leaves the field for the list, keeping what was typed
-			if (key === "Escape") return $.model.suggesting && n > 0 ? $.evolve({ suggesting: false }) : $.evolve({ suggesting: false }).run(LeaveSearch.make())
+			if (key === "Escape") return $.model.suggesting && n > 0 ? $.evolve({ suggesting: false }) : $.evolve({ suggesting: false }).run(HtmlCommand.blur(Search, silent))
 			if (n === 0) return $.model
 			if (key === "Tab") return $.model.suggestion < 0 ? $.model : $.combine(pickSuggestion(options[$.model.suggestion]!.token))
 			const at = $.model.suggestion
@@ -606,7 +589,7 @@ export const MailPageNoDeps = MailPageDef.make({
 		},
 		SucceededCreateLabel: ($, { label }) => $.evolve({
 			labeling: (l) => (l === null ? null : { ...l, filter: "", states: { ...l.states, [label.id]: "on" }, initial: { ...l.initial, [label.id]: "off" } }),
-		}).run(FocusLabelFilter.make()),
+		}).run(HtmlCommand.focus(LabelFilter, silent)),
 		FailedCreateLabel: ($, { reason }) => $.evolve({ labeling: (l) => (l === null ? null : { ...l, error: reason }) }),
 		RequestedThreadAction: ($, { action }) => {
 			const open = $.props.open
@@ -775,7 +758,7 @@ const MailView = MailPageDef.view((h, model) => {
 		h.label.attrs(sx(styles.searchField)).children(
 			MailIcon(h, "search", 15),
 			h.span.attrs({ hidden: "" }).children("Search mail"),
-			h.input.attrs({
+			h.input.ref(Search).attrs({
 				id: "mail-search", type: "search", name: "q", placeholder: "Search mail", autocomplete: "off", spellcheck: "false", "aria-keyshortcuts": "/",
 				role: "combobox", "aria-expanded": `${options.length > 0}`, "aria-controls": "mail-search-options", "aria-autocomplete": "list",
 				"aria-activedescendant": model.suggestion >= 0 && options.length > 0 ? `mail-search-option-${model.suggestion}` : undefined, ...sx(styles.searchInput),
@@ -924,7 +907,7 @@ const MailView = MailPageDef.view((h, model) => {
 			onSubmit: MailPageMessage.SubmittedLabels(),
 			children: labeling === null ? [] : [
 				DialogBody(h, [
-					h.input.attrs({ id: "label-filter", type: "text", placeholder: "Find or create a label", autocomplete: "off", "aria-label": "Find or create a label", ...sx(styles.filter) })
+					h.input.ref(LabelFilter).attrs({ id: "label-filter", type: "text", placeholder: "Find or create a label", autocomplete: "off", "aria-label": "Find or create a label", ...sx(styles.filter) })
 						.value(labeling.filter).on("input", ({ value }) => MailPageMessage.TypedLabelFilter({ text: value })),
 					h.ul.attrs({ "aria-label": "Labels", ...sx(styles.labelList) }).children(filtered.map((l) => h.li.key(l.id).attrs(sx(styles.labelRow)).children(
 						Checkbox(h, { key: l.id, checked: labeling.states[l.id] === "on", indeterminate: labeling.states[l.id] === "mixed", label: l.name,
