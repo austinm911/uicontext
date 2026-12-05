@@ -165,6 +165,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		board: ["Board", "Records as cards in columns that you drag between.", "src/kit/Board.ts"],
 		calendar: ["Calendar", "Records with dates, laid out on a month.", "src/kit/Calendar.ts"],
 		gallery: ["Gallery", "Records as cards with a cover image.", "src/kit/Gallery.ts"],
+		"virtual-card-grid": ["Virtual Card Grid", "Thousands of cards in a scrolling grid that draws only the ones in view, with as many columns as fit.", "src/VirtualCardGrid.ts"],
 		timeline: ["Timeline", "Records with start and end dates, as bars on a schedule.", "src/kit/Timeline.ts"],
 		detail: ["Record Detail", "One record's title, fields and actions, edited in place.", "src/kit/Detail.ts"],
 		property: ["Fields", "Each field kind's value as records show it: pills, people, stars, money, dates, files and links.", "src/kit/Property.ts"],
@@ -172,6 +173,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"form-view": ["Form View", "A public form made from a collection's fields, with validation and a thank-you state.", "src/kit/FormView.ts"],
 		"field-editor": ["Field Editor", "Create or change a field: its name, kind, choices and colors, number format, link or formula.", "src/kit/FieldEditor.ts"],
 		peek: ["Peek", "A record's preview beside the list, board or grid it came from, opened with Space.", "src/kit/Peek.ts"],
+		"swipe-list": ["Swipe List", "Rows a phone user swipes to act on, such as archive or mark read, with the same actions as buttons.", "src/SwipeList.ts"],
 	},
 	Documents: {
 		editor: ["Editor", "A block editor with a slash menu for headings, lists, to-dos and more.", "src/kit/Editor.ts"],
@@ -300,10 +302,13 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"area-chart": ["Area Chart", "Totals over time and what makes them up, stacked or as shares of 100%.", "src/charts/Chart.ts"],
 		"bar-chart": ["Bar Chart", "Compare categories: grouped, stacked or sideways bars, with negative values below the line.", "src/charts/Chart.ts"],
 		"combo-chart": ["Combo Chart", "Bars and a line on one time axis, each read against its own scale.", "src/charts/Chart.ts"],
+		"scatter-chart": ["Scatter Chart", "How two measures go together, one dot per thing, in groups, with a third measure as the dot's size.", "src/charts/Scatter.ts"],
 		"pie-chart": ["Donut Chart", "Shares of one total, with the total in the middle.", "src/charts/PieChart.ts"],
 		"radial-chart": ["Progress Ring", "Progress toward a goal as a ring, alone or several nested.", "src/charts/Radial.ts"],
+		gauge: ["Gauge", "One reading on a half dial, with bands that say whether it's fine and a mark for the target.", "src/charts/Gauge.ts"],
 		sparkline: ["Sparkline", "A word-sized trend line with its latest, lowest and highest points.", "src/charts/Sparkline.ts"],
 		heatmap: ["Activity Heatmap", "Daily activity across a year as a calendar of shaded days.", "src/charts/Heatmap.ts"],
+		treemap: ["Treemap", "How a whole splits into many parts, as tiles sized by value, in groups, that you can press to drill in.", "src/charts/Treemap.ts"],
 		funnel: ["Funnel", "How many make it through each step, and where they drop off.", "src/charts/Funnel.ts"],
 		stat: ["Stat", "A key number with its change, the period it's compared with and an optional trend.", "src/charts/Stat.ts"],
 	},
@@ -313,6 +318,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"image-crop": ["Image Crop", "Choose the part of a picture to keep: drag, pinch, scroll or arrow keys, in a fixed frame or a circle.", "src/upload/ImageCrop.ts", "src/upload/crop.ts"],
 		"avatar-upload": ["Avatar Upload", "A profile photo or a logo: upload, crop, change and remove, with initials when there's none.", "src/upload/AvatarUpload.ts"],
 		"file-field": ["File Field", "A file input that fits a form: one file held in the field, or several listed under it.", "src/upload/FileField.ts"],
+		"signature-pad": ["Signature Pad", "Sign with a finger, a pen or the mouse, or type your name instead, with Undo and Clear.", "src/SignaturePad.ts"],
 	},
 	"Dashboard Kit": {
 		"compact-dashboard": [
