@@ -2,12 +2,13 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { IssueDetail, IssueNotFound, IssuesTag } from "../domain/Issue.ts"
 import { Issues } from "../services/Issues.ts"
+import { Unreachable } from "../../shared/sample.ts"
 
 /** One issue with its description, for the issue page. */
 export class GetIssue extends Query.Service<GetIssue>()("issue-tracker/GetIssue", {
 	args: { id: Schema.String },
 	success: IssueDetail,
-	error: IssueNotFound,
+	error: Schema.Union([IssueNotFound, Unreachable]),
 	staleTime: "30 seconds",
 	tags: [IssuesTag],
 }) {

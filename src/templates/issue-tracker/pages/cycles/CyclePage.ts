@@ -9,6 +9,7 @@ import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.
 import { defaultView, Value } from "../../../../domain/Record.ts"
 import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -24,6 +25,7 @@ import { cycleName, cycleState, cycleTotals, points, type Workspace } from "../.
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListIssues } from "../../queries/ListIssues.ts"
 import { ListViews } from "../../queries/ListViews.ts"
+import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
@@ -44,6 +46,7 @@ export const CyclePageMessage = UiSchema.TaggedEnum({
 	SucceededRolloverCycle: { count: Schema.Number, to: Schema.String },
 	FailedRolloverCycle: { reason: Schema.String },
 	RequestedCommand: { id: Schema.String },
+	ClickedRetry: {},
 })
 type CyclePageMessage = typeof CyclePageMessage.Type
 
@@ -141,6 +144,7 @@ export const CyclePageNoDeps = Html.component({
 			$.evolve({ moving: false }).send(ToastProvider, showToast({ id: `rollover:${$.props.id}`, title: count === 1 ? `Moved 1 issue to ${to}` : `Moved ${count} issues to ${to}`, variant: "success" })),
 		FailedRolloverCycle: ($, { reason }) =>
 			$.evolve({ moving: false }).send(ToastProvider, showToast({ id: `rollover-failed:${$.props.id}`, title: "Nothing moved", description: reason, variant: "danger" })),
+		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
 			switch (command?._tag) {
@@ -155,7 +159,6 @@ export const CyclePageNoDeps = Html.component({
 		const { now, id } = h.props
 		const all = AsyncResult.getOrElse(h.queries.issues, () => [])
 		const workspace = AsyncResult.getOrElse(h.queries.workspace, () => emptyWorkspace)
-		const loaded = AsyncResult.isSuccess(h.queries.issues) && AsyncResult.isSuccess(h.queries.workspace)
 		const cycle = workspace.cycles.find((c) => c.id === id)
 		const fields = issueFieldsFor(workspace, all)
 		const records = all.filter((i) => i.values["cycle"] === id).map((i) => ({ ...i, href: IssueTrackerRoute.print(IssueTrackerRoute.Issue({ params: { id: i.id } })) }))
@@ -163,8 +166,7 @@ export const CyclePageNoDeps = Html.component({
 		const totals = cycle === undefined ? undefined : cycleTotals(cycle, all)
 		const unfinishedPoints = totals?.unfinished.reduce((n, i) => n + points(i), 0) ?? 0
 		const state = cycle === undefined ? undefined : cycleState(cycle, now)
-		const body = () => {
-			if (!loaded) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycle", shape: "rows", count: 8 }))
+		const ready = () => {
 			if (cycle === undefined || totals === undefined) {
 				return EmptyState(h, { heading: "h2", title: "This cycle doesn’t exist", hint: "It may have been removed.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }).children("All cycles")] })
@@ -203,6 +205,13 @@ export const CyclePageNoDeps = Html.component({
 				),
 			)
 		}
+		const body = () => QueryView(h, AsyncResult.all({ issues: h.queries.issues, workspace: h.queries.workspace }), {
+			label: "Loading cycle",
+			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycle", shape: "rows", count: 8 })),
+			copy: { Unreachable: "Couldn’t load this cycle." },
+			retry: CyclePageMessage.ClickedRetry(),
+			ready,
+		})
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }, { label: cycle === undefined ? "Cycle" : cycleName(cycle) }] }),
 			body(),

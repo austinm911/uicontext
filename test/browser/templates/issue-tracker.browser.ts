@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { commands, userEvent } from "vitest/browser"
 import { IssueTracker } from "../../../src/templates/issue-tracker/App.ts"
 import { IssueTrackerRoute } from "../../../src/templates/issue-tracker/routes.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The task manager as a whole app on its in-memory Router: every screen renders, the sidebar moves
@@ -13,8 +13,10 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: IssueTrackerRoute) => {
-	const mounted = mount(IssueTracker, route === undefined ? {} : { route }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: IssueTrackerRoute, outage = false) => {
+	const mounted = mount(IssueTracker, route === undefined ? {} : { route }, {
+		width: 1280, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, outage)),
+	})
 	dispose = mounted.dispose
 	return mounted.root
 }
@@ -28,6 +30,16 @@ const found = <E>(get: () => E | undefined, what: string) =>
 	}, { timeout: 8000 })
 
 describe("task manager template", () => {
+	it("says so when the issues can't load, and keeps the sidebar", async () => {
+		const root = start(undefined, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load the issues") === true, "the failure shows")
+		expect(text(root)).toContain("Triage")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
 	it("opens on the first view and follows the sidebar to every screen", async () => {
 		const root = start()
 		await until(() => text(root).includes("Inline errors for expired cards"), "the issues load")
