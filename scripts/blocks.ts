@@ -9,7 +9,7 @@ export const blockCategories = {
 	settings: { title: "Settings", intro: "The account and workspace pages every product needs." },
 	notifications: { title: "Notifications", intro: "What changed, grouped by day, from a bell in the header." },
 	states: { title: "Errors and empty states", intro: "What people see when something is missing, broken or not theirs." },
-	marketing: { title: "Marketing site", intro: "The site that sells your app, one section at a time. Each fits any width and shows the app’s real screens." },
+	marketing: { title: "Marketing site", intro: "The site that sells your app, one section at a time." },
 } as const
 export type BlockCategory = keyof typeof blockCategories
 

@@ -2,11 +2,17 @@ import { UiSchema } from "effect/ui"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import { categories, componentHref, componentIndex, components } from "./components.ts"
+import { categories, componentHref, componentIndex, itemGuides } from "./components.ts"
 import { Icon } from "./icons.ts"
 import { PageActions } from "./PageActions.ts"
 
-// The components index: every item by group, filtered by a search.
+// The components index: every item with a page of its own, by group, filtered by a search. Items
+// documented in a guide (setup, locale, themes) stay out: they aren't components.
+
+const listed = categories
+	.map((group) => ({ ...group, items: group.items.filter(({ slug }) => itemGuides[slug] === undefined) }))
+	.filter(({ items }) => items.length > 0)
+const total = listed.reduce((sum, { items }) => sum + items.length, 0)
 
 const Message = UiSchema.TaggedEnum({
 	Searched: { query: Schema.String },
@@ -23,7 +29,7 @@ export const Catalog = Html.component({
 	},
 	view: (h, { query }): View.Content<typeof Message.Type> => {
 		const terms = query.toLowerCase().trim()
-		const visible = categories
+		const visible = listed
 			.map((group) => ({
 				...group,
 				items: group.items.filter(({ slug, title, description }) => `${title} ${slug} ${description} ${group.title}`.toLowerCase().includes(terms)),
@@ -33,7 +39,7 @@ export const Catalog = Html.component({
 		return h.article.attrs({ class: "doc-page doc-page--wide catalog-page", "data-copy-page": "" }).children(
 			h.header.attr("class", "doc-heading").children(
 				h.div.attr("class", "doc-title-row").children(h.h1.children("Components"), PageActions(h, componentIndex)),
-				h.p.attr("class", "lede").children(`${components.length} components, from buttons to data grids. Each installs as source you own.`),
+				h.p.attr("class", "lede").children(`${total} components, from buttons to data grids.`),
 			),
 			h.div.attrs({ class: "catalog-tools", "data-copy-skip": "" }).children(
 				h.label.attr("class", "catalog-search").children(
@@ -43,7 +49,7 @@ export const Catalog = Html.component({
 						.value(query).on("input", ({ value }) => Message.Searched({ query: value })),
 				),
 			),
-			h.p.attrs({ class: "visually-hidden", role: "status" }).children(`${count} of ${components.length} components`),
+			h.p.attrs({ class: "visually-hidden", role: "status" }).children(`${count} of ${total} components`),
 			count === 0 ? h.p.attr("class", "catalog-empty").children("No components match that search.") : null,
 			visible.map(({ id, title, items }) =>
 				h.section.key(id).attrs({ id, class: "catalog-group", "aria-labelledby": `${id}-title` }).children(

@@ -134,6 +134,7 @@ export const StarterDetail = Html.component({
 						h.div.attr("class", "doc-title-row").children(h.h1.children(title), PageActions(h, blockHref(slug))),
 						h.p.children(description),
 					),
+					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
 				),
 			),
 			BlockTabs(h, {
@@ -159,14 +160,9 @@ export const StarterDetail = Html.component({
 					h.div.attr("class", "template-code-file").children(BlockSource(h, { key: file, props: { path: sourceOf(dir, file) } })),
 				),
 			}),
-			h.section.attrs({ class: "template-use", "aria-labelledby": "use-template" }).children(
-				h.div.attr("class", "template-use-intro").children(
-					h.h2.attr("id", "use-template").children("Use this template"),
-					h.p.children("Installs the whole app, with its pages, sample data and agent tools. Every file is yours to edit."),
-					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
-				),
-				// the backend and what to delete have sections of their own below
-				h.p.attr("class", "template-run").children(h.strong.children("Run it. "), "Import ", fileLink("main.ts"), " in ", h.code.children("src/entry.ts"), ", in place of your own app: ", h.code.children(`import "./ui/uicontext/components/templates/${dir}/main.ts"`), ". It starts the app with ", h.code.children("createApp"), ". Inside an app that already routes, render ", h.code.children(entry), " instead. It brings its own router."),
+			h.section.attrs({ class: "template-section", "aria-labelledby": "template-run" }).children(
+				h.h2.attr("id", "template-run").children("Run it"),
+				h.p.children("Import ", fileLink("main.ts"), " in ", h.code.children("src/entry.ts"), ", in place of your own app: ", h.code.children(`import "./ui/uicontext/components/templates/${dir}/main.ts"`), ". It starts the app with ", h.code.children("createApp"), ". Inside an app that already routes, render ", h.code.children(entry), " instead. It brings its own router."),
 			),
 			h.section.attrs({ class: "template-section", "aria-labelledby": "template-screens" }).children(
 				h.h2.attr("id", "template-screens").children("Screens"),

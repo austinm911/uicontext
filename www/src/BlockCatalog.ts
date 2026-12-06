@@ -63,7 +63,7 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 		h.header.attr("class", "blocks-intro").children(
 			h.div.attr("class", "doc-heading").children(
 				h.div.attr("class", "doc-title-row").children(h.h1.children("Blocks"), PageActions(h, blocksHref)),
-				h.p.children("Start a product from a complete app, or drop a single screen into yours. Built with Effect UI and StyleX."),
+				h.p.children("Start a product from a complete app, or drop a single screen into yours."),
 			),
 			h.div.attr("class", "inline-links").children(
 				h.a.attrs({ class: "site-action site-action--secondary", href: "/docs/installation" }).children("Setup guide", Icon(h, "arrow", 15)),
