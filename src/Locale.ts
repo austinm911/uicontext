@@ -67,7 +67,11 @@ export const LocaleProvider = <M>(h: Html.H<M>, options: { readonly key?: string
 	}) as View.Content<M>
 
 type Vars<S extends string> = S extends `${string}{${infer V}}${infer Rest}` ? (V extends "" ? never : V) | Vars<Rest> : never
-type VarsArg<K extends LabelKey> = [Vars<(typeof en)[K]>] extends [never] ? [] : [vars: { readonly [V in Vars<(typeof en)[K]>]: string | number | null | undefined }]
+type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never
+type Value = string | number | null | undefined
+// a literal key names its placeholders; a key picked from a table (a union) can't, so its vars are optional
+type VarsArg<K extends LabelKey> = true extends IsUnion<K> ? [vars?: Readonly<Record<string, Value>>]
+	: [Vars<(typeof en)[K]>] extends [never] ? [] : [vars: { readonly [V in Vars<(typeof en)[K]>]: Value }]
 
 /** The locale a piece's `h` or `$` reads, if its component lists `localeSource` in `reads`. */
 export const localeRead = (from: object): LocaleValue | undefined => {
