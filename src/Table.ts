@@ -21,6 +21,7 @@ import {
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
+import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
@@ -1522,6 +1523,7 @@ export const Table = Html.component({
 	message: TableMessage,
 	events: TableEvents,
 	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	slots: ["empty"],
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -3049,13 +3051,15 @@ export const Table = Html.component({
 												}),
 											),
 										),
+									// the caller's own empty state, when it passes `slots.empty`, replaces this one
+									layout.order.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),
 									layout.order.length === 0 &&
-										EmptyState(
+										h.div.attrs(sx(slot.fallback)).children(EmptyState(
 											h,
 											props.empty?.hint === undefined
 												? { title: props.empty?.title ?? "No rows", variant: "compact" }
 												: { title: props.empty.title, hint: props.empty.hint, variant: "compact" },
-										),
+										)),
 									props.create !== undefined &&
 										props.readOnly === undefined &&
 										h.button

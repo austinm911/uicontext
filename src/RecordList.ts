@@ -18,6 +18,7 @@ import {
 	visibleFields,
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
+import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
@@ -1030,6 +1031,7 @@ export const RecordList = Html.component({
 	message: RecordListMessage,
 	events: RecordListEvents,
 	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	slots: ["empty"],
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -1537,14 +1539,18 @@ export const RecordList = Html.component({
 			const emptyState = props.empty?.hint === undefined ? { title, variant: "compact" as const } : { title, hint: props.empty.hint, variant: "compact" as const }
 			return h.div.attrs(sx(styles.root)).children(
 				actionBar,
-				EmptyState(h, emptyState),
-				props.empty?.create !== undefined &&
-					h.div.attrs(sx(styles.bar)).children(
-						h.button
-							.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) })
-							.on("click", RecordListMessage.ClickedCreate({}))
-							.children(props.empty.create),
-					),
+				// the caller's own empty state, when it passes `slots.empty`, replaces this one
+				h.div.attrs(sx(slot.box)).children(h.slots.empty),
+				h.div.attrs(sx(slot.fallback)).children(
+					EmptyState(h, emptyState),
+					props.empty?.create !== undefined &&
+						h.div.attrs(sx(styles.bar)).children(
+							h.button
+								.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary", size: "sm" })) })
+								.on("click", RecordListMessage.ClickedCreate({}))
+								.children(props.empty.create),
+						),
+				),
 			)
 		}
 
