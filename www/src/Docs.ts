@@ -12,12 +12,11 @@ import { documented } from "./generated/documented.ts"
 import { highlight } from "./Highlight.ts"
 import { Icon } from "./icons.ts"
 import { Scrollspy } from "./Motion.ts"
-import { hasKeyboard } from "./keyboardSlugs.ts"
-import { accessibility } from "./notes.ts"
 import { whenInstead } from "../../scripts/catalog.ts"
 import { PageActions } from "./PageActions.ts"
 import { Preview, preloadPreview } from "./Preview.ts"
 import { prerenderedPreviewAttrs } from "./PreviewAttrs.ts"
+import { kitPages } from "./pieces/Piece.ts"
 
 export const aiInterfacesHref = "/docs/ai-interfaces"
 export const agentsHref = "/docs/agents"
@@ -34,7 +33,7 @@ export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: str
 const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock.ts").then((m) => m.ExampleBlock))
 const ComponentReference = Component.lazy("ComponentReference", () => import("./Reference.ts").then((m) => m.ComponentReference))
 const ContractExample = Component.lazy("ContractExample", () => import("./ContractExample.ts").then((m) => m.ContractExample))
-const KeyboardTable = Component.lazy("KeyboardTable", () => import("./KeyboardTable.ts").then((m) => m.KeyboardTable))
+const PieceNotes = Component.lazy("PieceNotes", () => import("./PieceNotes.ts").then((m) => m.PieceNotes))
 
 export const docPages = [
 	{ href: "/docs", label: "Introduction" },
@@ -141,7 +140,7 @@ export const preloadComponentDocument = (slug: string): Promise<void> =>
 		examplesOf(slug)?.demo === undefined ? preloadPreview(previewOf(slug)) : undefined,
 		examplesOf(slug) === undefined ? undefined : Promise.all([ExampleBlock.preload(), preloadExamples(slug)]),
 		contractOf(slug) === undefined ? undefined : ContractExample.preload(),
-		hasKeyboard(slug) ? KeyboardTable.preload() : undefined,
+		kitPages.has(slug) ? undefined : PieceNotes.preload(),
 	]).then(() => undefined)
 
 /** Text with `code` spans. */
@@ -168,7 +167,6 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 	const category = categories.find(({ items }) => items.includes(item))
 	const folder = examplesOf(item.slug)
 	const contract = contractOf(item.slug)
-	const notes = Object.hasOwn(accessibility, item.slug) ? accessibility[item.slug] : undefined
 	const related = (category?.items ?? []).filter((other) => other !== item).slice(0, 6)
 	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 		result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…",
@@ -206,10 +204,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			...contract.guidance.map((paragraph) => h.p.key(paragraph).children(paragraph)),
 			ContractExample(h, { key: item.slug, props: { slug: contract.slug }, fallback }),
 		]),
-		!hasKeyboard(item.slug) && notes === undefined ? null : Section(h, "accessibility", "Keyboard and accessibility", [
-			hasKeyboard(item.slug) ? KeyboardTable(h, { key: item.slug, props: { slug: item.slug }, fallback }) : null,
-			notes === undefined ? null : h.ul.attr("class", "doc-list").children(notes.map((note) => h.li.key(note).children(inlineCode(h, note)))),
-		]),
+		kitPages.has(item.slug) ? null : Section(h, "accessibility", "Keyboard and accessibility", [PieceNotes(h, { key: item.slug, props: { slug: item.slug }, fallback })]),
 		ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
 		Section(h, "source", "Source", [h.ul.attr("class", "source-files").children(item.sources.map((path) => h.li.key(path).children(
 			h.a.attr("href", sourceHref(path)).children(Icon(h, "file", 14), h.span.children(path), Icon(h, "diagonal", 13)),
@@ -234,7 +229,7 @@ export const componentLinks = (slug: string): ReadonlyArray<TocLink> => {
 		]),
 		...(documented.has(slug) ? [["api", "API reference"] as const] : []),
 		...(contractOf(slug) === undefined ? [] : [["integration", "Wiring it to your app"] as const]),
-		...(hasKeyboard(slug) || Object.hasOwn(accessibility, slug) ? [["accessibility", "Keyboard and accessibility"] as const] : []),
+		...(kitPages.has(slug) ? [] : [["accessibility", "Keyboard and accessibility"] as const]),
 		["installation", "Installation"],
 		["source", "Source"],
 		["related", "Related"],

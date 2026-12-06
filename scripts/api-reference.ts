@@ -541,6 +541,14 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 		entries.push({ name, kind: "type", props: rows, events: [], slots: [], agent: [] })
 		queue.push(...named(rows))
 	}
+	// a contract agents know by another name than its component's (`Conversation` on ConversationView):
+	// the file's one component takes it
+	const unplaced = [...agents.values()].filter((list) => !entries.some((e) => e.agent === list)).flat()
+	const components = entries.filter((e) => e.kind === "component")
+	if (unplaced.length > 0 && components.length === 1) {
+		const at = entries.indexOf(components[0]!)
+		entries[at] = { ...components[0]!, agent: [...components[0]!.agent, ...unplaced] }
+	}
 	// documented components first, then the rest, each in source order
 	return entries.filter((e) => e.props.length + e.events.length + e.agent.length > 0)
 }

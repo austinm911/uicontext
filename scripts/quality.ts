@@ -22,7 +22,7 @@ import { a11yPages, shard } from "./check-pages.ts"
 import { starters } from "./starters.ts"
 import { buildItems } from "./registry-items.ts"
 
-// The Keyboard tables import the record views' keymaps, which call StyleX; outside a build those calls
+// The pieces' records import the record views' keymaps, which call StyleX; outside a build those calls
 // throw, so they get stand-ins that return what they're given.
 const stylexStub = {
 	create: (styles: unknown) => styles, defineVars: (vars: unknown) => vars, defineConsts: (consts: unknown) => consts,
@@ -35,7 +35,12 @@ const stylexStub = {
 		build.module("@stylexjs/stylex", () => ({ loader: "object", exports: { ...stylexStub, default: stylexStub } }))
 	},
 })
-const { keyboardOf } = await import("../www/src/keymaps.ts")
+// each piece's record (www/src/pieces/<slug>.ts), for the number of keys its Keyboard table lists
+const piecesDir = new URL("../www/src/pieces/", import.meta.url)
+const keyCounts = new Map(await Promise.all(readdirSync(piecesDir).filter((file) => !["all.ts", "Piece.ts", "keys.ts"].includes(file)).map(async (file) => {
+	const { piece } = (await import(new URL(file, piecesDir).href)) as { readonly piece: { readonly keyboard: ReadonlyArray<unknown> } }
+	return [file.slice(0, -3), piece.keyboard.length] as const
+})))
 
 export type CheckId = "a11y" | "hydration" | "touch" | "layout-shift" | "install"
 
@@ -246,7 +251,7 @@ const report: QualityReport = {
 				...(inCi("layout-shift") && (shifted.has(piece.page) || shifted.has(piece.href)) ? ["layout-shift"] as const : []),
 				...(inCi("install") && installed.has(piece.slug) ? ["install"] as const : []),
 			],
-			keys: inCi("keyboard") && piece.kind === "component" ? keyboardOf(piece.slug)?.length ?? 0 : 0,
+			keys: inCi("keyboard") && piece.kind === "component" ? keyCounts.get(piece.slug) ?? 0 : 0,
 			rtl: inCi("rtl") && files.length > 0 && files.every((path) => path.startsWith("src/")),
 			rtlArrows: inCi("unit") && sources.some((text) => arrows.test(text)) && sources.filter((text) => arrows.test(text)).every((text) => aware.test(text)),
 			tests: covering.reduce((sum, test) => sum + test.cases, 0),
