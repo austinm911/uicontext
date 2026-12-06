@@ -8,13 +8,11 @@ import { sourceHref } from "./components.ts"
 import { DocHeader, pageNeighbors, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 
-// What CI measured for each piece (scripts/quality.ts writes it before the site build): the strip on
-// a component's page and the /quality page. A build without the file shows neither.
+// What CI measured for each piece (scripts/quality.ts writes it before the site build), shown on the
+// /quality page. A build without the file doesn't show it.
 
 const found = import.meta.glob<QualityReport>("./generated/quality.json", { eager: true, import: "default" })
 export const report: QualityReport | undefined = Object.values(found)[0]
-
-const qualityOf = (slug: string) => report?.pieces.find((piece) => piece.slug === slug)
 
 const decimal = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const whole = new Intl.NumberFormat("en-US")
@@ -38,47 +36,8 @@ const source = {
 	worst: "www/src/Themes.ts",
 } as const
 
-const checkLabel = {
-	a11y: "No serious axe issues",
-	hydration: "Server-rendered, hydrates",
-	touch: "44px touch targets",
-	"layout-shift": "No layout shift",
-	install: "Installs in a fresh app",
-} as const
-
 /** The same, as the table's column names them. */
 const checkShort = { a11y: "axe", hydration: "hydration", touch: "touch", "layout-shift": "layout shift", install: "install" } as const
-
-const Badge = <M>(h: Html.H<M>, key: string, href: string, children: View.Children<M, never>, check = false): View.Content<M> =>
-	h.li.key(key).children(h.a.attrs({ href, class: "quality-badge" }).children(check ? Icon(h, "check", 13) : null, ...children))
-
-/** A component page's row of measurements, each linking to the code that measured it. */
-export const QualityStrip = Html.component({
-	name: "QualityStrip",
-	props: Schema.Struct({ slug: Schema.String }),
-	model: Schema.Struct({}),
-	message: Schema.Never,
-}).make({
-	init: () => ({}),
-	update: ({ model }) => model,
-	view: (h) => {
-		const piece = qualityOf(h.props.slug)
-		// unmeasured: nothing to show, and no gap where it would be
-		if (piece === undefined) return h.div.attrs({ class: "quality-strip", hidden: "" })
-		return h.div.attrs({ class: "quality-strip", "data-copy-skip": "" }).children(
-			h.ul.attrs({ "aria-label": "Measured in CI" }).children(
-				piece.size === null ? null : Badge(h, "size", sourceHref(source.size), [
-					h.strong.children(kb(piece.size.jsGzip)), " JS ", h.strong.children(kb(piece.size.cssGzip)), " CSS gzipped",
-				]),
-				piece.checks.map((check) => Badge(h, check, sourceHref(source[check]), [checkLabel[check]], true)),
-				piece.keys === 0 ? null : Badge(h, "keyboard", sourceHref(source.keyboard), [h.strong.children(whole.format(piece.keys)), piece.keys === 1 ? " key checked" : " keys checked"]),
-				piece.rtl ? Badge(h, "rtl", sourceHref(piece.rtlArrows ? source.arrows : source.rtl), [piece.rtlArrows ? "Right-to-left, arrows swap" : "Right-to-left"], true) : null,
-				piece.tests === 0 ? null : Badge(h, "tests", sourceHref(source.tests), [h.strong.children(whole.format(piece.tests)), piece.tests === 1 ? " test" : " tests"]),
-			),
-			h.a.attrs({ href: "/quality", class: "quality-strip-more" }).children("How it’s measured"),
-		)
-	},
-})
 
 const SortKey = Schema.Literals(["name", "js", "css", "tests"])
 type SortKey = typeof SortKey.Type
