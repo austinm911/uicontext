@@ -654,14 +654,17 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 }
 .example-panel { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: .875rem; background: var(--stage); overflow: hidden; }
 .example-panel[hidden] { display: none; }
+/* a stage fits its example, with room around it; one that opens an overlay keeps room for it to open */
 .example-stage {
-	min-height: 26.25rem;
+	min-height: 9rem;
 	display: grid;
 	place-items: center;
-	padding: clamp(2.5rem, 6vw, 3.5rem) clamp(1rem, 4vw, 2.5rem);
+	padding: clamp(1.75rem, 5vw, 2.5rem) clamp(1rem, 4vw, 2.5rem);
 	container-type: inline-size;
 	view-transition-name: example-stage;
 }
+#preview .example-stage { min-height: 12rem; }
+.example-stage:has([popovertarget], [aria-haspopup]:not([aria-haspopup="false"]), [popover], dialog) { min-height: 24rem; }
 .example-stage-inner { width: 100%; min-width: 0; display: flex; justify-content: center; }
 .example-stage-inner > * { min-width: 0; max-width: 100%; }
 .example-stage--section { place-items: stretch; align-content: start; padding: clamp(1rem, 3vw, 1.75rem); }
@@ -676,7 +679,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .doc-example > h3 { margin: 0; scroll-margin-top: calc(var(--header-offset) + 1.5rem); }
 .doc-example > p { color: var(--text); line-height: 1.7; max-width: 42rem; text-wrap: pretty; }
 .doc-example .example-bar { margin-top: .25rem; }
-.doc-example .example-stage { min-height: 15rem; }
 .heading-anchor { color: inherit; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .heading-anchor:hover { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: .25em; } }
 .toc a.toc-sub { padding-inline-start: .75rem; font-size: .78125rem; }
@@ -1206,7 +1208,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 	.layer-list { grid-template-columns: minmax(0, 1fr); }
 	.blocks-grid, .blocks-group--templates .blocks-grid { grid-template-columns: minmax(0, 1fr); }
 	.site-footer-inner { grid-template-columns: minmax(0, 1fr); }
-	.example-stage { min-height: 20rem; }
 	/* 16px text keeps phones from zooming into a focused field */
 	.catalog-search { max-width: none; }
 	.catalog-search input { font-size: 1rem; }
