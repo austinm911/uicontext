@@ -90,7 +90,8 @@ const styles = stylex.create({
 	title: { margin: 0, fontSize: font.sm, fontWeight: 600, color: color.fg },
 	note: { margin: 0, fontSize: font.xs, color: color.muted },
 	scroll: { overflowX: "auto", overscrollBehavior: "contain", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },
-	table: { inlineSize: "100%", minInlineSize: "30rem", borderCollapse: "collapse", fontSize: font.sm },
+	// every channel keeps its width, so its boxes stay a full tap wide; a narrow screen scrolls
+	table: { inlineSize: "100%", minInlineSize: "max-content", borderCollapse: "collapse", fontSize: font.sm },
 	th: {
 		paddingBlock: space.md,
 		paddingInline: space.sm,

@@ -174,6 +174,7 @@ const styles = stylex.create({
 	prompt: { fontSize: font.xs, color: color.muted },
 	small: {
 		minBlockSize: { default: `calc(${density.control} - 6px)`, "@media (pointer: coarse)": 44 },
+		minInlineSize: { default: null, "@media (pointer: coarse)": 44 },
 		paddingInline: space.sm,
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
