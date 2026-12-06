@@ -9,9 +9,11 @@ import { InstallBlock } from "./Install.ts"
 // The Introduction, Installation and Updating guides: exact commands, the files they make, and the
 // code to write, one short step at a time. The words live in guides.ts, which the Markdown twins share.
 
-/** A sentence with `code` spans, written as one string. */
-const Words = <M>(h: Html.H<M>, text: string): View.Content<M> =>
-	h.p.children(text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") ? h.code.children(part.slice(1, -1)) : part)))
+/** Text with `code` spans, written as one string. */
+const spans = <M>(h: Html.H<M>, text: string) =>
+	text.split(/(`[^`]+`)/u).map((part) => (part.startsWith("`") ? h.code.children(part.slice(1, -1)) : part))
+
+const Words = <M>(h: Html.H<M>, text: string): View.Content<M> => h.p.children(spans(h, text))
 
 const Block = <M>(h: Html.H<M>, block: GuideBlock): View.Content<M> => {
 	if ("words" in block) return Words(h, block.words)
@@ -24,7 +26,7 @@ const Block = <M>(h: Html.H<M>, block: GuideBlock): View.Content<M> => {
 	}
 	if ("terms" in block) {
 		return h.dl.attr("class", "layer-list").children(block.terms.map(([term, description]) =>
-			h.div.key(term).children(h.dt.children(term), h.dd.children(description))))
+			h.div.key(term).children(h.dt.children(term), h.dd.children(spans(h, description)))))
 	}
 	if (block.pills === true) {
 		return h.div.attr("class", "inline-links").children(block.links.map(({ href, label, primary }) =>

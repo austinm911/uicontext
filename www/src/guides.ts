@@ -29,6 +29,21 @@ export interface Guide {
 }
 
 
+const variantExample = `// a variant: a prop from a short list
+Table(h, { props: { label: "Deals", records, fields, density: "comfortable" } })
+
+// a token group: themed around the piece
+const wideColumns = stylex.createTheme(boardVars, { columnWidth: "360px" })
+h.div.attrs(sx(wideColumns)).children(
+  Board(h, { props: { label: "Pipeline", records, fields } }),
+)
+
+// a slot: your own markup in place of the piece's
+RecordList(h, {
+  props: { label: "Issues", records: matches, fields },
+  slots: { empty: EmptyState(h, { title: "No matches", actions: [clearSearch] }) },
+})`
+
 export const intro: Guide = {
 	path: "/docs",
 	title: "Introduction",
@@ -42,6 +57,16 @@ export const intro: Guide = {
 		{ id: "fit-together", title: "How the pieces fit", blocks: [
 			{ words: "Every piece uses the same records, people and runs. A record in a table is the same record on a board or in a form. A run's status means the same on a canvas, a timeline and a list." },
 			{ words: "Components never fetch or save data. They show what you pass in and ask for changes with events. Your app decides, then answers with an outcome." },
+		] },
+		{ id: "customize", title: "Customize a piece", blocks: [
+			{ words: "A view function such as `Button` takes a `style` and applies it last. A stateful component such as `Table` takes data, so it offers three ways in. Use the first one that fits." },
+			{ terms: [
+				["A variant", "A choice from a short list, set as a prop: `density`, `size`, `tone`. It's typed and agents can see it."],
+				["A token group", "A value that isn't a short list, such as a column width or a chart color. Set it with `stylex.createTheme` on an element around the piece. The Styling section of a component's API reference lists its groups."],
+				["A slot", "Different markup, not a different value: your own empty state, for example. Pass it in `slots`, styled with your own `sx`."],
+			] },
+			{ code: variantExample, label: "A variant, a token group and a slot" },
+			{ words: "Don't reach into a component with a selector, pass it a class name, or give it a style prop typed `Schema.Any`. The next update to its markup breaks the first. Joined StyleX classes lose their order. A style in props is compared by reference, so the piece redraws on every render. If none of the three fits, edit the component's source: it's yours." },
 		] },
 		{ id: "whats-inside", title: "What’s inside", blocks: [
 			{ terms: [
