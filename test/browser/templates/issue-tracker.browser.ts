@@ -120,7 +120,7 @@ describe("task manager template", () => {
 	it("posts a project update, which becomes the latest", async () => {
 		const root = start(IssueTrackerRoute.Project({ params: { id: "offline" } }))
 		const box = await find<HTMLTextAreaElement>(root, 'textarea[aria-label="What’s happening"]')
-		await userEvent.click([...root.querySelectorAll<HTMLElement>('[role="radio"]')].find((e) => e.textContent?.includes("At risk"))!)
+		await userEvent.click([...root.querySelectorAll<HTMLElement>('[role="radiogroup"] label')].find((e) => e.textContent?.includes("At risk"))!)
 		await userEvent.click(box)
 		await userEvent.keyboard("Android sync needs another week.")
 		await userEvent.keyboard("{Meta>}{Enter}{/Meta}")
