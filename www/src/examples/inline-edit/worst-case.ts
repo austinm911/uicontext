@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { InlineEdit, type InlineEditProps } from "../../../../src/InlineEdit.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longTitle, longUrl } from "../_shared/worst-case.ts"
+import { longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ page: { display: "grid", gap: space.xs, inlineSize: "min(100%, 22rem)" } })
 

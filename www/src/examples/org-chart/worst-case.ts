@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { OrgChart, type OrgPerson } from "../../../../src/OrgChart.ts"
-import { aleksandra, bot, christopher, fox, j, konstantin, ngocHan, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, christopher, fox, j, konstantin, ngocHan, xiuying } from "../_shared/worst-data.ts"
 
 // long names and titles, "J", emoji, Chinese and Arabic, a team name with nowhere to break, a
 // manager with 48 reports, a chain six deep, an open role, and someone whose manager left the list

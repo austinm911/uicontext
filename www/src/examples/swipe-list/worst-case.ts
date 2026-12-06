@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { SwipeItem, SwipeList } from "../../../../src/SwipeList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A phone's width: a long title and description, a link and an email with nowhere to break, "x"
 // with nothing else, emoji, Chinese and Arabic, a long time stamp, long action names; and a list

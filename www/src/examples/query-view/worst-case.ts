@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { LoadMore, QueryView } from "../../../../src/QueryView.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
-import { longEmail, longTitle } from "../_shared/worst-case.ts"
+import { longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // 10,000 runs shown 50 at a time with hard names, a failure whose sentence runs long, and a failure
 // the app has no words for, with no way to retry, in a narrow panel

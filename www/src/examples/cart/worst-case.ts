@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Cart, CartLine } from "../../../../src/Cart.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 import { picture } from "../_shared/pictures.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 26rem)" } })

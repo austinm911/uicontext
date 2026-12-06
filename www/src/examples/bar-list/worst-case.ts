@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { BarList } from "../../../../src/BarList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	grid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))", gap: space.lg, inlineSize: "100%" },

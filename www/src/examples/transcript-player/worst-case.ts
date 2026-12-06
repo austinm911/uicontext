@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { TranscriptPlayer, type TranscriptSegment } from "../../../../src/TranscriptPlayer.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 import { standup, standupAudio } from "../_shared/standup.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "min(100%, 44rem)" } })

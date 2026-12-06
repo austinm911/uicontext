@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Item, type Property, ValueView } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longFile, longUrl, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longFile, longUrl, worstPeople } from "../_shared/worst-data.ts"
 import { companyFields } from "./every-kind.ts"
 
 // Every kind of field twice: with its longest realistic value (a German legal name, a trillion

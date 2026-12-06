@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { type Skill, SkillLibrary } from "../../../../src/Skills.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // a long name and description, a name with nowhere to break, Chinese and Arabic, emoji, a body that
 // runs long, one that failed, one read-only, an empty description, and forty more at the limit

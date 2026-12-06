@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Separator } from "../../../../src/Separator.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 22rem)" },

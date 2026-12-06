@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { AgentEditor } from "../../../../src/AgentEditor.ts"
 import { refused } from "../../../../src/domain/Outcome.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { bot, germanLabel, longEmail, longFile, longUrl } from "../_shared/worst-case.ts"
+import { bot, germanLabel, longEmail, longFile, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 44rem)" } })
 

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { AgentCreate } from "../../../../src/AgentCreate.ts"
 import { refused } from "../../../../src/domain/Outcome.ts"
-import { bot, germanLabel, longEmail } from "../_shared/worst-case.ts"
+import { bot, germanLabel, longEmail } from "../_shared/worst-data.ts"
 
 // a long name and job, a name with nowhere to break, an address in the job, emoji, Chinese, Arabic, a
 // one-letter name, and a refusal that runs long

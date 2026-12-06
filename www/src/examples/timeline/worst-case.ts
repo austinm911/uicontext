@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import type { Item, Property } from "../../../../src/Property.ts"
 import { Timeline } from "../../../../src/Timeline.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { germanLabel, longTitle, longUrl, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl, worstPeople } from "../_shared/worst-data.ts"
 
 // a long title and a link with nowhere to break, "x" for one day, Chinese and Arabic, a bar that
 // starts years before the range and ends years after, no dates at all, and a dependency it breaks

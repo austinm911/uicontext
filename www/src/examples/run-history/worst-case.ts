@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { RunHistory, type RunSummary } from "../../../../src/Runs.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, longTitle, longUrl, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, longTitle, longUrl, xiuying } from "../_shared/worst-data.ts"
 import { only } from "../../../../src/Emit.ts"
 
 export const example = {

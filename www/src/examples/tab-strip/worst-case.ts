@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { closeTab, moveTab, StripTab, TabStrip } from "../../../../src/TabStrip.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 32rem)", overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },

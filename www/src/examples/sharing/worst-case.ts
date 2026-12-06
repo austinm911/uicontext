@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Share, type ShareCandidate, type ShareEntry } from "../../../../src/Share.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { aleksandra, bot, christopher, fox, germanLabel, j, longEmail, longTitle, longUrl, ngocHan, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, christopher, fox, germanLabel, j, longEmail, longTitle, longUrl, ngocHan, xiuying } from "../_shared/worst-data.ts"
 import { generalOptions, roles } from "./people.ts"
 
 // A page named with a whole sentence, the longest names and an email with nowhere to break, one

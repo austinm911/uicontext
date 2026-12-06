@@ -6,7 +6,7 @@ import { Block, makeBlock, mentionRef } from "../../../../src/Blocks.ts"
 import { Editor, type MentionOption } from "../../../../src/Editor.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { only } from "../../../../src/Emit.ts"
-import { christopher, germanLabel, longEmail, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longEmail, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A heading as long as a sentence, a link and a German compound with nowhere to break, Arabic and
 // Chinese paragraphs, a list nested six deep, a code line wider than the page and a mention of the

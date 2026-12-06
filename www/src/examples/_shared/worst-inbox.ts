@@ -1,5 +1,5 @@
 import type { InboxItem } from "../../../../src/Inbox.ts"
-import { christopher, fox, longEmail, longTitle, germanLabel } from "./worst-case.ts"
+import { christopher, fox, longEmail, longTitle, germanLabel } from "./worst-data.ts"
 
 // Inbox items with the worst realistic titles, senders and summaries.
 

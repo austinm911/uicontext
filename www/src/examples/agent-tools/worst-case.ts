@@ -7,7 +7,7 @@ import { Button } from "../../../../src/Button.ts"
 import { liveRegion, sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { callTool } from "../_shared/agent.ts"
-import { worstActors } from "../_shared/worst-case.ts"
+import { worstActors } from "../_shared/worst-data.ts"
 
 export const example = { title: "Worst case" }
 

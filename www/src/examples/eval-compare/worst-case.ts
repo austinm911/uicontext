@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { EvalCompare, type EvalCase, type EvalVariant } from "../../../../src/EvalCompare.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { longTitle, longUrl } from "../_shared/worst-case.ts"
+import { longTitle, longUrl } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

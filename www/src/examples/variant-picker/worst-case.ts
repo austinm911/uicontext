@@ -6,7 +6,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { font, space } from "../../../../src/tokens.stylex.ts"
 import type { ProductVariant, VariantSet } from "../../../../src/VariantEditor.ts"
 import { VariantPicker } from "../../../../src/VariantPicker.ts"
-import { longTitle } from "../_shared/worst-case.ts"
+import { longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	card: { display: "grid", gap: space.lg, inlineSize: "min(100%, 26rem)" },

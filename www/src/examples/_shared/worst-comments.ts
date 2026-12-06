@@ -1,5 +1,5 @@
 import type { CommentThread } from "../../../../src/Comments.ts"
-import { christopher, jo, fox, longUrl, germanLabel } from "./worst-case.ts"
+import { christopher, jo, fox, longUrl, germanLabel } from "./worst-data.ts"
 
 export const worstComments: ReadonlyArray<CommentThread> = [
 	{

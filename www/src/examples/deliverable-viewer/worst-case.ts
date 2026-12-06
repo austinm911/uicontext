@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type DeliverableContent, type DeliverableSlide, DeliverableViewer } from "../../../../src/Deliverable.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

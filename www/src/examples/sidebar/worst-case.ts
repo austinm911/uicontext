@@ -6,7 +6,7 @@ import { Nav, type NavItem, type NavSection } from "../../../../src/Nav.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { choice, color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	sidebar: { inlineSize: "min(100%, 240px)", paddingBlock: space.md, borderRadius: corner.card, backgroundColor: color.app, boxShadow: `inset 0 0 0 1px ${color.line}` },

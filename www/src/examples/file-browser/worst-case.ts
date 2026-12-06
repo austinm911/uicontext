@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { only } from "../../../../src/Emit.ts"
 import { FileBrowser, type FileItem } from "../../../../src/FileBrowser.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { cameraFile, germanLabel, longFile } from "../_shared/worst-case.ts"
+import { cameraFile, germanLabel, longFile } from "../_shared/worst-data.ts"
 import { longName } from "../_shared/upload-worst-case.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 52rem)" } })

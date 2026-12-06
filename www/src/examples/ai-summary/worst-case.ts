@@ -4,7 +4,7 @@ import type { Citation } from "../../../../src/Cite.ts"
 import { Summary } from "../../../../src/Summary.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, longFile, longTitle, longUrl, worstNow } from "../_shared/worst-case.ts"
+import { aleksandra, bot, longFile, longTitle, longUrl, worstNow } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ column: { display: "grid", gap: space.lg, inlineSize: "min(100%, 36rem)" } })
 

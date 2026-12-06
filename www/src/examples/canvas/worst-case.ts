@@ -7,7 +7,7 @@ import { inFrame, type Shape } from "../../../../src/canvas/Scene.ts"
 import { type CanvasPeer, type CanvasPin, CanvasTool, CanvasViewport, CanvasViewportEvents } from "../../../../src/canvas/Viewport.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { corner } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, christopher, germanLabel, j, longTitle, longUrl, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, christopher, germanLabel, j, longTitle, longUrl, xiuying } from "../_shared/worst-data.ts"
 
 // A file that strains the canvas: a frame titled with a sentence and one with nowhere to break,
 // text in Arabic and Chinese, a sticky full of a link, a frame of 2,000 shapes, a shape a million

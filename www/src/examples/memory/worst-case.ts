@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { type MemoryEntry, MemoryViewer } from "../../../../src/Memory.ts"
-import { aleksandra, germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { aleksandra, germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // a long entry, an address and a link with nowhere to break, Chinese and Arabic, emoji, one letter,
 // no date or source, a date years back, a read-only entry, one that failed, and sixty more

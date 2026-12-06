@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
 import { SwatchPicker } from "../../../../src/SwatchPicker.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // a narrow column: 24 swatches that wrap, white and black, a pale theme color, a long and a German
 // name, Chinese and Arabic names, a long label, and no color picked

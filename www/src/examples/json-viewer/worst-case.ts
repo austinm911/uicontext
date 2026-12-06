@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { JsonViewer } from "../../../../src/JsonViewer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A token and a URL with nowhere to break, keys in German, Arabic and Chinese, the largest safe
 // integer and a tiny fraction, empty containers, nesting ten deep and a list of 10,000 rows. A lone value

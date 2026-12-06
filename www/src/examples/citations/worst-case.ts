@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Citation, CiteChip, CiteList, CitedProse } from "../../../../src/Cite.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A title as long as a sentence, a bare link as the only title, Arabic and Chinese sources, one with
 // nothing but its title, a source that's gone, and a marker numbered 128.

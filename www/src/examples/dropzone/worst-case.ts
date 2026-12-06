@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { Dropzone } from "../../../../src/upload/Dropzone.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 34rem)" } })
 

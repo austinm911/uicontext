@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Banner } from "../../../../src/Banner.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longUrl } from "../_shared/worst-data.ts"
 
 // a long title and body with an action and a dismiss, an address with nowhere to break, a huge
 // amount, a German action, Arabic, and a title alone

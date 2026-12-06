@@ -6,7 +6,7 @@ import type { MenuEntry } from "../../../../src/Menu.ts"
 import { Menubar, menubarClosed, MenubarState } from "../../../../src/Menubar.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile } from "../_shared/worst-case.ts"
+import { germanLabel, longFile } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 28rem)" } })
 

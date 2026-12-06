@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { InlineAi, type InlineAiPreset, type InlineAiStatus } from "../../../../src/InlineAi.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	column: { display: "grid", gap: space.xl, inlineSize: "min(100%, 38rem)" },

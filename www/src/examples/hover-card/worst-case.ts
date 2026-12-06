@@ -6,7 +6,7 @@ import { Avatar } from "../../../../src/Avatar.ts"
 import { HoverCard, hoverCardClosed, HoverCardState } from "../../../../src/HoverCard.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { bot, christopher, j, longEmail, xiuying } from "../_shared/worst-case.ts"
+import { bot, christopher, j, longEmail, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	comment: { margin: 0, maxInlineSize: "34rem", fontSize: font.base, lineHeight: 1.6, color: color.fg },

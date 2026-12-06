@@ -9,7 +9,7 @@ import { DataGrid } from "../../../../src/DataGrid.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields, issueShortcuts } from "../_shared/issues.ts"
-import { worstPeople } from "../_shared/worst-case.ts"
+import { worstPeople } from "../_shared/worst-data.ts"
 import { worstIssues } from "../_shared/worst-issues.ts"
 
 const styles = stylex.create({ frame: { blockSize: 400, inlineSize: "100%" } })

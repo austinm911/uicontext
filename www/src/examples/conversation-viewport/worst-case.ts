@@ -4,7 +4,7 @@ import { ConversationViewport } from "../../../../src/ConversationViewport.ts"
 import { Conversation, type ConversationMessage } from "../../../../src/Conversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, j } from "../_shared/worst-case.ts"
+import { aleksandra, bot, j } from "../_shared/worst-data.ts"
 import { worstMessages } from "../_shared/worst-messages.ts"
 
 const styles = stylex.create({

@@ -7,7 +7,7 @@ import { speak, speakable } from "../../../../src/chat/ReadAloud.ts"
 import { Prose } from "../../../../src/Prose.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 // a link with a long target, a table, inline code, emoji, Arabic and Chinese mid-sentence, a long
 // sum of money, and a code block the model never closed

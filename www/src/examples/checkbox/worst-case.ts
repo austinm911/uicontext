@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Checkbox } from "../../../../src/Checkbox.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // a narrow column: a label that wraps over lines, a German compound and an address with nowhere to
 // break, a mixed box over 1,284 items, emoji, Chinese, Arabic, and a box with no visible label

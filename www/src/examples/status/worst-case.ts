@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { StatusBadge } from "../../../../src/StatusBadge.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // a narrow row of badges that never wrap their words: a German compound, a long status, a huge count, emoji, Chinese, Arabic
 const styles = stylex.create({

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { QrCode } from "../../../../src/QrCode.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 // a long link with its caption, emoji and other scripts (several bytes a letter), one character,
 // a 1,200-character setup key at the highest level, and text too long for any code

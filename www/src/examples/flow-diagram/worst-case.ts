@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type FlowStep, FlowDiagram } from "../../../../src/FlowDiagram.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longTitle, longUrl } from "../_shared/worst-case.ts"
+import { longTitle, longUrl } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

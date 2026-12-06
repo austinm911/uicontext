@@ -6,7 +6,7 @@ import { Chip, ChipList } from "../../../../src/Chip.ts"
 import { ColorDot } from "../../../../src/ColorDot.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { aleksandra, germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // a narrow column: removable filters with a long title, a hard name, an address with nowhere to
 // break and a German compound; toggles in Chinese, Arabic and emoji; links; and a one-letter tag

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type WorkspaceGroup, type WorkspaceRow, WorkspaceList } from "../../../../src/WorkspaceList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { longTitle } from "../_shared/worst-case.ts"
+import { longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ side: { inlineSize: "min(100%, 18rem)", padding: space.sm, borderRadius: corner.card, backgroundColor: color.raised, borderWidth: 1, borderStyle: "solid", borderColor: color.line } })
 

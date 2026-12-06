@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { NumberScrubber } from "../../../../src/canvas/NumberScrubber.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // Narrow fields: a position far off the page with decimals, a huge negative, a value set to its
 // maximum, a mixed value, an Arabic label, a German name, and a disabled field.

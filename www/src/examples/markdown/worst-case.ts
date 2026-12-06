@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Prose } from "../../../../src/Prose.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A heading as long as a sentence, a bare link and an email with nowhere to break, Arabic and
 // Chinese, a table too wide for a phone, a list nested four deep and a code line wider than the page.

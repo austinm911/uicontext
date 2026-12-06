@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { FileTree, Terminal, type FileNode, type TerminalEntry } from "../../../../src/Shell.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	column: { display: "grid", gap: space.lg, inlineSize: "100%" },

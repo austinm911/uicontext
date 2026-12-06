@@ -5,7 +5,7 @@ import { Button } from "../../../../src/Button.ts"
 import { PageHeader } from "../../../../src/PageHeader.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { christopher, germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	rows: { display: "grid", gap: space.xxl, inlineSize: "min(100%, 26rem)" },

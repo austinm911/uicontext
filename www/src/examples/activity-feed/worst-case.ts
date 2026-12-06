@@ -4,7 +4,7 @@ import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Activity, type ActivityEntry } from "../../../../src/Activity.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { worstActivity } from "../_shared/worst-activity.ts"
-import { bot, christopher, fox, germanLabel, longUrl, ngocHan, worstNow, xiuying } from "../_shared/worst-case.ts"
+import { bot, christopher, fox, germanLabel, longUrl, ngocHan, worstNow, xiuying } from "../_shared/worst-data.ts"
 
 // 10,000 entries, nearly all from one sync changing the same value, then values as long as a
 // sentence or a link, Arabic and Chinese, an agent acting for someone through a long-named

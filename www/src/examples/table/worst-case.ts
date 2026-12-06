@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Badge } from "../../../../src/Badge.ts"
 import { Table } from "../../../../src/Table.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { christopher, germanLabel, longEmail, xiuying } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longEmail, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)" } })
 

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ChannelSidebar, type SidebarRow, type SidebarSection } from "../../../../src/ChannelSidebar.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { bot, christopher, germanLabel, j, worstActors, xiuying } from "../_shared/worst-case.ts"
+import { bot, christopher, germanLabel, j, worstActors, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: {

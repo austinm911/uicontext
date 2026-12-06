@@ -5,7 +5,7 @@ import { ScrollArea } from "../../../../src/ScrollArea.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 import { workspace, worstPeople } from "../_shared/people.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.xl, inlineSize: "min(100%, 18rem)" },

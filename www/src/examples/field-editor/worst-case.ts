@@ -4,7 +4,7 @@ import { FieldEditor } from "../../../../src/FieldEditor.ts"
 import type { Property } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields } from "../_shared/issues.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // a choice field with a German name, a long description, and 40 choices: a sentence, a German
 // compound, a link with nowhere to break, one letter, emoji, Chinese and Arabic

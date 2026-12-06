@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ProjectKnowledge } from "../../../../src/chat/ProjectKnowledge.ts"
 import type { KnowledgeFile } from "../../../../src/domain/Chat.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { longFile, worstNow } from "../_shared/worst-case.ts"
+import { longFile, worstNow } from "../_shared/worst-data.ts"
 import { longName } from "../_shared/upload-worst-case.ts"
 
 const styles = stylex.create({ frame: { width: "min(100%, 22rem)" } })

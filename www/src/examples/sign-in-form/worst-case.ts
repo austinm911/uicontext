@@ -6,7 +6,7 @@ import { HttpClient, HttpClientResponse } from "effect/http"
 import { AuthScreen, arrivalOf } from "../../../../src/Session.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.lg },

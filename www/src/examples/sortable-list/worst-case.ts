@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { moveItem, SortableList } from "../../../../src/SortableList.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { christopher, germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "min(100%, 24rem)" } })
 

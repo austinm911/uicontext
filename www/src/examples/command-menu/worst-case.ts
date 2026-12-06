@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { type CommandItem, CommandMenu } from "../../../../src/CommandMenu.ts"
-import { germanLabel, longTitle, longUrl, worstActors } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl, worstActors } from "../_shared/worst-data.ts"
 
 // a command that wraps, one long German word, a URL with nowhere to break, emoji, Chinese and
 // Arabic, a long shortcut, a disabled command with a long reason, a person list of hard names and a

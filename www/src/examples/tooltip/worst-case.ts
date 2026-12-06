@@ -6,7 +6,7 @@ import { buttonStyle } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { Tip, TipGroup } from "../../../../src/Tip.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", gap: space.sm, paddingBlock: space.xxl, inlineSize: "min(100%, 30rem)" },

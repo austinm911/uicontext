@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { FileCard, FileList } from "../../../../src/FileList.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { cameraFile, longFile } from "../_shared/worst-case.ts"
+import { cameraFile, longFile } from "../_shared/worst-data.ts"
 import { longName } from "../_shared/upload-worst-case.ts"
 
 const styles = stylex.create({

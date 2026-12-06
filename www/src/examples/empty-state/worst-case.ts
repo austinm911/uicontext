@@ -4,7 +4,7 @@ import { Button } from "../../../../src/Button.ts"
 import { EmptyState, ErrorBanner } from "../../../../src/States.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // a narrow panel: a long title and hint, a German action, an address with nowhere to break, Arabic,
 // a compact one with a title alone, and a banner whose sentence runs long

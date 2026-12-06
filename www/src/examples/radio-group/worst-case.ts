@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { RadioGroup } from "../../../../src/RadioGroup.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // a narrow column with nothing picked yet: a label that wraps, a German compound and an address with
 // nowhere to break, a huge price, emoji, Chinese, Arabic, one letter, and a disabled option

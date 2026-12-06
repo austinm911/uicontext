@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { ColorPicker, type ColorSwatch } from "../../../../src/canvas/ColorPicker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // A fully transparent color picked from a token deep in a list of 240, with long, Arabic, Chinese
 // and unbroken names, and 64 document colors. Beside it, a value that isn't a color, with no

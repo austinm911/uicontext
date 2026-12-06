@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
 import { VirtualCardGrid } from "../../../../src/VirtualCardGrid.ts"
-import { cameraFile, germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { cameraFile, germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // 100,000 cards whose names run long, have nowhere to break, are one letter, emoji, Chinese or
 // Arabic, some with no place at all; and a grid of one card.

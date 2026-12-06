@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { moreLabel, ShowMore } from "../../../../src/ShowMore.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, christopher, fox, germanLabel, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, christopher, fox, germanLabel, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	rows: { display: "grid", gap: space.lg, inlineSize: "min(100%, 26rem)" },

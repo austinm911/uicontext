@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../../src/Messaging.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { bot, germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { bot, germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	thread: { display: "flex", flexDirection: "column", gap: space.lg, inlineSize: "min(100%, 34rem)" },

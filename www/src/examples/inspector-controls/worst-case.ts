@@ -6,7 +6,7 @@ import { AlignBar, AlignmentGrid, EffectList, InspectorSection, PaddingBox, Pain
 import type { Paint, ShapeEffect } from "../../../../src/canvas/Scene.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // Twelve layers selected that differ: padding, sizing, fills and type read Mixed, nothing can be
 // aligned or distributed, and the strokes they share carry long token names, an Arabic one, a

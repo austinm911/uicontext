@@ -6,7 +6,7 @@ import type { ChecklistItem } from "../../../../src/AgentPlan.ts"
 import { WorkRail, type WorkRailCard } from "../../../../src/WorkRail.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { cameraFile, germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { cameraFile, germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

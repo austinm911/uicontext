@@ -6,7 +6,7 @@ import { FormField } from "../../../../src/FormControls.ts"
 import { Switch } from "../../../../src/Switch.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail } from "../_shared/worst-data.ts"
 
 // a narrow settings list: a German compound and an address with nowhere to break, a description
 // that runs long, emoji, Chinese, Arabic, a one-letter label and a row with no description

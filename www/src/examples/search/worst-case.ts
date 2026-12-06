@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Search, type SearchResult } from "../../../../src/Search.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 import { worstResults } from "../_shared/worst-results.ts"
 
 const styles = stylex.create({ box: { inlineSize: "min(100%, 34rem)" } })

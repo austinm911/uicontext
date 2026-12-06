@@ -8,7 +8,7 @@ import { Item, Value } from "../../../../src/Property.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { applyEdit, issueFields } from "../_shared/issues.ts"
-import { germanLabel, longTitle, longUrl, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl, worstPeople } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { display: "flex", flexDirection: "column", minBlockSize: 640, inlineSize: "100%" } })
 

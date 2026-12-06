@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Call, type CallParticipant } from "../../../../src/Call.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { corner, space } from "../../../../src/tokens.stylex.ts"
-import { bot, worstActors, worstNow } from "../_shared/worst-case.ts"
+import { bot, worstActors, worstNow } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.xl },

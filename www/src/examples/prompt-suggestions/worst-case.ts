@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { PromptSuggestions, promptOf, type PromptSuggestion } from "../../../../src/chat/PromptSuggestions.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const Message = UiSchema.TaggedEnum({ PickedSuggestion: { prompt: Schema.String } })
 

@@ -4,7 +4,7 @@ import type { Citation } from "../../../../src/Cite.ts"
 import { type ToolCall, ToolCallRow, ToolCalls } from "../../../../src/ToolCall.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { display: "grid", gap: space.lg, inlineSize: "min(100%, 34rem)" } })
 

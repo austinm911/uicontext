@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { AnnotationSpan, TextAnnotator } from "../../../../src/TextAnnotator.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { aleksandra, germanLabel, longEmail, longUrl } from "../_shared/worst-case.ts"
+import { aleksandra, germanLabel, longEmail, longUrl } from "../_shared/worst-data.ts"
 
 // All nine labels, one named with a German compound; a URL and an email with nowhere to break, an
 // Arabic sentence, a Chinese run with no spaces (one word to the annotator), emoji, a one-letter

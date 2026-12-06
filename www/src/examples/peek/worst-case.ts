@@ -7,7 +7,7 @@ import { Peek } from "../../../../src/Peek.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { issueFields } from "../_shared/issues.ts"
-import { worstPeople } from "../_shared/worst-case.ts"
+import { worstPeople } from "../_shared/worst-data.ts"
 import { worstIssues } from "../_shared/worst-issues.ts"
 
 // The last five of 1,284 issues: a long title, "x" with nothing filled in, a link with nowhere to

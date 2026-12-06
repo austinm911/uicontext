@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Menu, MenuPreview, type MenuEntry } from "../../../../src/Menu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, worstActors } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, worstActors } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: space.xl },

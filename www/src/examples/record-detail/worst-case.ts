@@ -4,7 +4,7 @@ import { Detail } from "../../../../src/Detail.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 import { issueFields } from "../_shared/issues.ts"
-import { germanLabel, longEmail, longUrl, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longUrl, worstPeople } from "../_shared/worst-data.ts"
 import { worstIssues } from "../_shared/worst-issues.ts"
 
 // a long title, an estimate of 1,284 points, every label, a German compound in the trail, a banner

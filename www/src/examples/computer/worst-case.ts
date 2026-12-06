@@ -4,7 +4,7 @@ import { type BrowserTab, BrowserPanel } from "../../../../src/Browser.ts"
 import { ComputerView } from "../../../../src/Computer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { aleksandra, bot, longTitle, longUrl } from "../_shared/worst-data.ts"
 import { screen } from "./screen.ts"
 
 const styles = stylex.create({

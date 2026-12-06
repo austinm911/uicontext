@@ -26,6 +26,6 @@ export interface Piece {
 	readonly worstCase: "worst-case.ts" | { readonly none: string }
 }
 
-/** Pages about the kit as a whole (setup, the locale, testing) and items whose docs are a guide (the
- * language dictionaries), not a piece put on a screen: no record. */
-export const kitPages: ReadonlySet<string> = new Set(["app-setup", "app-bootstrap", "locale", "theme-spec", ...Object.keys(itemGuides)])
+/** Items whose docs are a guide (setup, themes, languages, testing, the canvas model), not a piece put
+ * on a screen: no record. */
+export const kitPages: ReadonlySet<string> = new Set(Object.keys(itemGuides))

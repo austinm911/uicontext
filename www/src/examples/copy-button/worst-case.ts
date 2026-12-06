@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "../../../../src/CopyButton.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longUrl } from "../_shared/worst-data.ts"
 
 // a narrow list: a URL and a 2,048-character key with nowhere to break, a German button label,
 // Arabic, emoji, and a value of one character

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Kbd } from "../../../../src/Kbd.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // a narrow list: five keys at once spelled out off a Mac, a long key name, the plus key, a key
 // from another keyboard, a three-step sequence, and actions in German, Chinese and Arabic

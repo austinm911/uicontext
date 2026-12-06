@@ -6,7 +6,7 @@ import { FormField, Input } from "../../../../src/FormControls.ts"
 import { ErrorSummary, FieldGrid, FormActions, FormBody, FormSection, SaveBar, fullRow } from "../../../../src/forms/FormLayout.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longUrl } from "../_shared/worst-data.ts"
 
 // The frame strained: a section heading in German with nowhere to break, a long description, three
 // fields to a row with long labels and values, an error summary of twelve fields, 1,284 unsaved

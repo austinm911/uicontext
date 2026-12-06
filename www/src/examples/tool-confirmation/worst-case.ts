@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { AgentConfirmPreview } from "../../../../src/agent/AgentConfirm.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { aleksandra, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ column: { display: "grid", gap: space.xl, inlineSize: "min(100%, 30rem)" } })
 
