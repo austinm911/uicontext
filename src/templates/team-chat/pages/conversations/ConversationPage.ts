@@ -37,7 +37,7 @@ import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -845,7 +845,7 @@ export const ConversationPageNoDeps = Html.component({
 				? h.div.attrs(sx(styles.panel)).children(files.length === 0
 					? h.p.attrs(sx(styles.panelEmpty)).children("No files yet. Files people share here show up in this list.")
 					: h.div.attrs(sx(styles.files)).children(...[...files].reverse().map((m) => h.div.key(m.id).attrs(sx(styles.fileGroup)).children(
-						h.p.attrs(sx(styles.fileMeta)).children(`${m.actor.name} · ${formatTime(m.at, { locale: "en-US" }, { month: "short", day: "numeric" })}`),
+						h.p.attrs(sx(styles.fileMeta)).children(`${m.actor.name} · ${formatTime(m.at, { locale: localeOf(h, undefined) ?? "en-US" }, { month: "short", day: "numeric" })}`),
 						AttachmentCards(h, m.attachments ?? []),
 					))))
 				: h.div.attrs(sx(styles.row)).children(

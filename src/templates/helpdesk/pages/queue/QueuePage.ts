@@ -32,7 +32,7 @@ import { HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute } from "../../routes.ts
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/` and `/views/:view`: the queue. One view of the tickets, nearest SLA first, as a keyboard list:
 // j/k to move, x to select, a to assign, s for the status, p for the priority, t to tag, e to solve,
@@ -284,7 +284,7 @@ export const QueuePageNoDeps = Html.component({
 				props: {
 					label: `${label.label} tickets`, agentId: `helpdesk-queue-list:${view}`, records: model.compact ? records.map(({ prefix: _, note: __, ...item }) => item) : records,
 					fields, columns: model.compact ? narrowColumns : model.medium ? mediumColumns : wideColumns, shortcuts, actions, outcomes: model.outcomes, selectable: !model.compact,
-					rowHeight: 44, locale: "en-US",
+					rowHeight: 44, locale: localeOf(h, undefined) ?? "en-US",
 					empty: tickets.length === 0
 						? { title: "No tickets yet", hint: "Tickets arrive by email, chat and the web form. Make sure the channels you use are on.", create: "Check channels" }
 						: needle === "" ? { title: label.empty, hint: label.hint } : { title: "No tickets match", hint: `Nothing in ${label.label} matches “${model.query.trim()}”. Clear the search to see them all.` },

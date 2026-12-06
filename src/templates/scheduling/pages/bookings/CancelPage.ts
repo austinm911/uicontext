@@ -16,7 +16,7 @@ import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { publicStyles } from "../book/BookPage.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/bookings/:id/cancel`: the cancel link in a confirmation. The booking, a reason the host sees,
 // and the button; a booking already cancelled or already over says so instead.
@@ -87,7 +87,7 @@ export const CancelPageNoDeps = Html.component({
 						outcome: model.outcome,
 						bookAgain: bookHref(host.id, type.slug),
 						...(closed === undefined ? {} : { closed }),
-						locale: "en-US",
+						locale: localeOf(h, undefined) ?? "en-US",
 					},
 					onEmit: { RequestedCancel: (c) => CancelPageMessage.RequestedCancel(c) },
 				}),

@@ -11,6 +11,7 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
 import type { BoardMember, LinkAccess } from "../domain/Board.ts"
 import { formatNumber } from "../../../domain/Format.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // The board's dialogs: Share (the link, who it lets in, and the people here), Export (a preview, its
 // options, and a PNG or SVG file), and the keyboard shortcuts.
@@ -133,7 +134,7 @@ export const ExportDialog = <M>(h: Html.H<M>, options: {
 	readonly onDownload: (format: ExportFormat) => M
 	readonly onClose: M
 }) => {
-	const px = options.size === null ? "" : `${formatNumber(Math.round(options.size.w * options.scale), "en-US")} × ${formatNumber(Math.round(options.size.h * options.scale), "en-US")} px`
+	const px = options.size === null ? "" : `${formatNumber(Math.round(options.size.w * options.scale), localeOf(h, undefined) ?? "en-US")} × ${formatNumber(Math.round(options.size.h * options.scale), localeOf(h, undefined) ?? "en-US")} px`
 	const toggle = (key: string, label: string, checked: boolean, on: (v: boolean) => M) =>
 		h.label.key(key).attrs(sx(styles.toggle)).children(label, Switch(h, { key, checked, onToggle: on }))
 	return Dialog(h, {

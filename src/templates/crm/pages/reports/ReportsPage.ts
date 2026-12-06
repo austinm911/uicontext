@@ -24,7 +24,7 @@ import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { CrmLive } from "../../services/Crm.ts"
 import { formatTime } from "../../../../domain/Time.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/reports`: how sales is doing over a period. Won and lost by month, the open pipeline by stage,
 // the win rate and how long a deal takes to win, against the period before, and each teammate's
@@ -143,12 +143,12 @@ export const ReportsPageNoDeps = Html.component({
 		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const sections = () => h.div.attrs(sx(styles.sections)).children(
 			h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
-				Stat(h, { label: "Won", value: loading ? null : now.wonAmount, loading, format: money0, change: (() => { const c = change(now.wonAmount, before.wonAmount); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
-				Stat(h, { label: "Deals won", value: loading ? null : now.won.length, loading, change: (() => { const c = change(now.won.length, before.won.length); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
+				Stat(h, { label: "Won", value: loading ? null : now.wonAmount, loading, format: money0, change: (() => { const c = change(now.wonAmount, before.wonAmount); return c === undefined ? undefined : { value: c, period } })(), locale: localeOf(h, undefined) ?? "en-US" }),
+				Stat(h, { label: "Deals won", value: loading ? null : now.won.length, loading, change: (() => { const c = change(now.won.length, before.won.length); return c === undefined ? undefined : { value: c, period } })(), locale: localeOf(h, undefined) ?? "en-US" }),
 				Stat(h, { label: "Win rate", value: now.winRate, loading, format: { style: "percent", digits: 0 },
-					change: now.winRate === null || before.winRate === null ? undefined : { value: now.winRate - before.winRate, period, as: "absolute" }, locale: "en-US" }),
+					change: now.winRate === null || before.winRate === null ? undefined : { value: now.winRate - before.winRate, period, as: "absolute" }, locale: localeOf(h, undefined) ?? "en-US" }),
 				Stat(h, { label: "Days to win", value: now.cycle, loading, format: { style: "unit", unit: "day", digits: 0 }, good: "down",
-					change: (() => { const c = change(now.cycle, before.cycle); return c === undefined ? undefined : { value: c, period } })(), locale: "en-US" }),
+					change: (() => { const c = change(now.cycle, before.cycle); return c === undefined ? undefined : { value: c, period } })(), locale: localeOf(h, undefined) ?? "en-US" }),
 			),
 			h.div.attrs(sx(styles.grid)).children(
 				h.section.attrs({ "aria-labelledby": "won-lost", ...sx(styles.card) }).children(
@@ -158,7 +158,7 @@ export const ReportsPageNoDeps = Html.component({
 							onChange: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
 					),
 					Chart(h, { key: `won-lost:${model.measure}`, props: { type: "bar", label: "Won and lost by month", series: outcomeSeries, status: chartStatus, height: 260,
-						...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),
+						...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
 				),
 				h.section.attrs({ "aria-labelledby": "by-stage", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.cardHead)).children(
@@ -166,17 +166,17 @@ export const ReportsPageNoDeps = Html.component({
 						h.p.attrs(sx(styles.cardHint)).children(count(open.length, "open deal")),
 					),
 					Chart(h, { key: "by-stage", props: { type: "bar", horizontal: true, label: "Open pipeline by stage", series: stageSeries, format: money0, status: chartStatus, height: 260,
-						empty: "No open deals.", locale: "en-US" }, onEmit: noop }),
+						empty: "No open deals.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
 				),
 				h.section.attrs({ "aria-labelledby": "win-rate", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "win-rate", ...sx(styles.cardTitle) }).children("Win rate by month"),
 					Chart(h, { key: "win-rate", props: { type: "line", label: "Win rate by month", series: [{ id: "rate", label: "Win rate", color: 3, points: quarterly }], markers: true,
-						format: { style: "percent", digits: 0 }, status: chartStatus, height: 220, legend: false, empty: "No deals closed in this period.", locale: "en-US" }, onEmit: noop }),
+						format: { style: "percent", digits: 0 }, status: chartStatus, height: 220, legend: false, empty: "No deals closed in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
 				),
 				h.section.attrs({ "aria-labelledby": "cycle", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "cycle", ...sx(styles.cardTitle) }).children("Days to win, by deal size"),
 					Chart(h, { key: "cycle", props: { type: "bar", label: "Days to win, by deal size", series: cycleSeries, status: chartStatus, height: 220, legend: false,
-						format: { style: "unit", unit: "day", digits: 0 }, empty: "No deals won in this period.", locale: "en-US" }, onEmit: noop }),
+						format: { style: "unit", unit: "day", digits: 0 }, empty: "No deals won in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
 				),
 			),
 			h.section.attrs({ "aria-labelledby": "by-owner", ...sx(styles.card) }).children(
@@ -203,10 +203,10 @@ export const ReportsPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(styles.title)).children("Sales report"),
-						h.p.attrs(sx(styles.sub)).children(`Deals closed ${formatRange(range, "en-US")}`),
+						h.p.attrs(sx(styles.sub)).children(`Deals closed ${formatRange(range, localeOf(h, undefined) ?? "en-US")}`),
 					),
 					DateRangePicker(h, {
-						props: { label: "Closed between", hideLabel: true, value: range, today, locale: "en-US", max: today, presets: ["this-month", "last-month", "this-quarter", "last-quarter"] },
+						props: { label: "Closed between", hideLabel: true, value: range, today, locale: localeOf(h, undefined) ?? "en-US", max: today, presets: ["this-month", "last-month", "this-quarter", "last-quarter"] },
 						onEmit: { RequestedChange: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
 					}),
 				),

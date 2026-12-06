@@ -14,6 +14,7 @@ import { type Bot, type Entry, type Report, timeZone } from "../domain/Bot.ts"
 import { botHref, reportHref, routineHref } from "../routes.ts"
 import { ReportCard } from "./Report.ts"
 import { tint } from "./tint.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A conversation with one bot or several, drawn like messaging a coworker: your messages in ink on
 // the end side, each bot's in a wash of its own color on the start side, under its face and name
@@ -167,7 +168,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 						id: entry.id, title: entry.title, fields: entry.fields, digest: entry.id, choices: entry.choices,
 						actor: { id: entry.from, name: bot?.name ?? "Bot", kind: "agent" },
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
-						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: "en-US", outcome: options.outcomes[entry.id] ?? null,
+						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
 					onEmit: { RequestedChoose: ({ choice }) => options.answer?.(entry.id, choice) },
 				}))

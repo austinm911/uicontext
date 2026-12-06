@@ -35,7 +35,7 @@ import { Callout } from "../../../../Callout.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
 // with the filters in the URL so a link shows the same runs. The open run sits beside the list with
@@ -391,7 +391,7 @@ export const HistoryPageNoDeps = Html.component({
 					h.div.key("split").attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list, search.run !== undefined && styles.away)).children(
 							AsyncResult.isSuccess(history) && h.p.attrs({ role: "status", ...sx(styles.count) }).children(
-								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${formatNumber(entries.length, "en-US")}` : ""}`),
+								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}`),
 							QueryView(h, history, {
 								label: "Loading runs",
 								loading: () => list("loading"),
@@ -482,8 +482,8 @@ const UsageReport = <M>(h: Html.H<M>, u: TaskUsage, now: string) => {
 			u.byWorkflow.length === 0 ? EmptyState(h, { title: "No tasks yet this month" }) : BarList(h, {
 				label: "Tasks by workflow",
 				headings: ["Workflow", "Tasks", "Runs"],
-				format: (n) => formatNumber(n, "en-US"),
-				items: u.byWorkflow.map((w) => ({ id: w.id, label: w.title, value: w.tasks, href: workflowHref(w.id), columns: [formatNumber(w.runs, "en-US")] })),
+				format: (n) => formatNumber(n, localeOf(h, undefined) ?? "en-US"),
+				items: u.byWorkflow.map((w) => ({ id: w.id, label: w.title, value: w.tasks, href: workflowHref(w.id), columns: [formatNumber(w.runs, localeOf(h, undefined) ?? "en-US")] })),
 			}),
 		),
 	]

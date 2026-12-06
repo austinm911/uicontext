@@ -13,6 +13,7 @@ import { timeZone } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type App, agentName, type Entry, type Task, type TaskDetail } from "../domain/Work.ts"
 import { scheduledHref } from "../routes.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // One task's conversation: your request, the job said back, each stretch of work folded into
 // "Worked for 2m 30s", the file it made, its "Done —" reply, and anything waiting on you: an app it
@@ -91,7 +92,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 			case "Output": {
 				const file = detail.deliverables.find((d) => d.id === entry.deliverable)
 				return file === undefined ? null : item(entry.id).children(DeliverableCard(h, {
-					name: file.name, content: file.content, open: options.viewing === file.id, generating: file.generating === true, locale: "en-US",
+					name: file.name, content: file.content, open: options.viewing === file.id, generating: file.generating === true, locale: localeOf(h, undefined) ?? "en-US",
 					onOpen: options.onOpenFile(file.id), onDownload: options.onDownload(file.id),
 				}))
 			}
@@ -112,7 +113,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 					props: {
 						id: entry.id, title: entry.title, fields: entry.fields, digest: entry.id, actor, choices: entry.choices,
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
-						can: ["answer"], state: entry.state, timeZone, locale: "en-US", outcome: options.outcomes[entry.id] ?? null,
+						can: ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
 					onEmit: { RequestedChoose: ({ choice }) => options.onAnswer(entry.id, choice) },
 				}))

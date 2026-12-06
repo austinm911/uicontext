@@ -24,7 +24,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
@@ -152,7 +152,7 @@ export const InboxPageNoDeps = Html.component({
 		const list = (loading: boolean) => Inbox(h, {
 			key: "inbox",
 			props: {
-				label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: "en-US", timeZone,
+				label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: localeOf(h, undefined) ?? "en-US", timeZone,
 				loading, empty: "You’re all caught up.", preview: "two-lines",
 			},
 			onEmit: only({

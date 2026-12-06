@@ -11,7 +11,7 @@ import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { NewDeal, Stage, stages, team } from "../domain/Crm.ts"
 import { DatePicker } from "../../../DatePicker.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // The quick-add form for a deal: a name, its company (an existing one, or a new one made by name),
 // the amount, the stage and when it should close. Mount it to open it, and stop rendering it when it
@@ -141,7 +141,7 @@ export const NewDealDialog = Html.component({
 								InputGroup(h, { start: "$" }, Input(h, { style: inGroup }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off", placeholder: "48,500" })
 									.value(model.amount).on("input", ({ value }) => NewDealMessage.UpdatedAmount({ value })))),
 							FormField(h, { id: "new-deal-close", label: "Expected close", ...error(shown.closeDate) }, (attrs) =>
-								DatePicker(h, { key: "close", props: { label: "Expected close", hideLabel: true, value: isIsoDate(model.closeDate) ? model.closeDate : null, today: h.props.today, locale: "en-US", id: attrs.id },
+								DatePicker(h, { key: "close", props: { label: "Expected close", hideLabel: true, value: isIsoDate(model.closeDate) ? model.closeDate : null, today: h.props.today, locale: localeOf(h, undefined) ?? "en-US", id: attrs.id },
 									onEmit: { RequestedChange: ({ value }) => NewDealMessage.UpdatedCloseDate({ value: value ?? "" }) } })),
 						),
 						h.div.attrs(sx(styles.pair)).children(

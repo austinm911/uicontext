@@ -24,7 +24,7 @@ import { customerHref } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
 import { count, dateOf, perMonth, signedMoney } from "./format.ts"
 import { formatNumber } from "../../../domain/Format.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // One account: who they are, what they pay and how healthy they are, what happened to them, and
 // the team's notes. The side panel shows it narrow, for the account picked anywhere; the account's
@@ -164,7 +164,7 @@ export const CustomerCardNoDeps = Html.component({
 						c.status === "trial" ? `Trial, ends ${c.trialEnds === undefined ? "soon" : since(c.trialEnds, now)}` : perMonth(c.mrr),
 						change !== 0 && h.span.attrs(sx(change > 0 ? styles.up : styles.down)).children(` ${signedMoney(change)} in 30 days`),
 					) },
-					{ term: "Seats", value: `${count(c.seatsUsed, "seat")} used of ${formatNumber(c.seats, "en-US")}` },
+					{ term: "Seats", value: `${count(c.seatsUsed, "seat")} used of ${formatNumber(c.seats, localeOf(h, undefined) ?? "en-US")}` },
 					// a low score is the trouble: amber under 70, red under 50
 					{ term: "Health", value: Meter(h, { label: "Health", hideLabel: true, value: c.health, valueText: `${c.health} of 100`, low: true, warn: 0.7, critical: 0.5, thin: true, style: styles.health }) },
 					{ term: "Owner", value: c.owner },

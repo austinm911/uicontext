@@ -11,6 +11,7 @@ import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, connections, nextRunOf, possessive, type Report, type Routine, routineLine, type Screen, timeZone, tools } from "../domain/Bot.ts"
 import { screenImage } from "../domain/screen.ts"
 import { memoryHref, reportHref, routineHref, skillsHref } from "../routes.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A bot's profile, in the panel beside its conversation: its face, role and state with Pause and Run
 // now; what it does in its own words; its routines with when each runs next; the tools it may use
@@ -104,7 +105,7 @@ const runWords = { succeeded: "Done", failed: "Failed", running: "Running", queu
 
 export const ProfilePanel = <M>(h: Html.H<M>, options: ProfileOptions<M>) => {
 	const { bot, routines, now, where, on } = options
-	const format = { timeZone, locale: "en-US" }
+	const format = { timeZone, locale: localeOf(h, undefined) ?? "en-US" }
 	const busy = pendingOf(options.change) !== null
 	const first = routines.find((r) => r.active) ?? routines[0]
 	const activity = routines

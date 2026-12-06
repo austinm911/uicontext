@@ -7,6 +7,7 @@ import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { burnUp, type Cycle, cycleState, cycleTotals, weekdaysLeft } from "../domain/Workspace.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A cycle's progress, as the cycles list and the cycle page show it: how full it is against the
 // team's capacity, and the kit's burn chart: scope, done and left, the forecast, and the burn-up day
@@ -56,5 +57,5 @@ export const CycleProgress = <M>(h: Html.H<M>, options: { readonly cycle: Cycle;
 		end: options.cycle.end,
 		days: burnUp(options.cycle, options.issues, options.now),
 		height: options.height ?? 220,
-		locale: "en-US",
+		locale: localeOf(h, undefined) ?? "en-US",
 	})

@@ -14,7 +14,7 @@ import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/scheduled`: work that runs on its own. Each scheduled task says what it does and when in plain
 // words, when it last ran and runs next; pause it, run it now, or delete it. New makes one.
@@ -142,7 +142,7 @@ export const ScheduledPageNoDeps = Html.component({
 					: [
 						h.p.key("intro").attrs(sx(styles.intro)).children("Work runs these on their own and tells you what it did."),
 						h.ul.key("list").attrs({ "aria-label": "Scheduled tasks", ...sx(styles.list) }).children(scheduled.map((task) => h.li.key(task.id).children(ScheduledTaskCard(h, {
-							task, now, timeZone, locale: "en-US", running: model.starting === task.id,
+							task, now, timeZone, locale: localeOf(h, undefined) ?? "en-US", running: model.starting === task.id,
 							onPause: (paused) => ScheduledPageMessage.ToggledPause({ id: task.id, paused }),
 							onRunNow: ScheduledPageMessage.ClickedRunNow({ id: task.id }),
 							onDelete: ScheduledPageMessage.ClickedDelete({ id: task.id }),

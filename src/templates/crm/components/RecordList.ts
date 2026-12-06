@@ -21,7 +21,7 @@ import { ReloadCrm } from "../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { only } from "../../../Emit.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // The companies or the people, in a grid: search, sort by any column, edit in place, and open one
 // on its own page. Enrichment's columns say where their values came from.
@@ -106,7 +106,7 @@ export const RecordListNoDeps = Html.component({
 			props: {
 				label: noun, agentId: `crm-${kind}-table`, records, fields, view, outcomes: model.outcomes,
 				title: { label: kind === "company" ? "Company" : "Name", width: 240, editable: true }, openable: true, resizable: true, hideable: true,
-				density: "comfortable", selectable: false, loading, locale: "en-US",
+				density: "comfortable", selectable: false, loading, locale: localeOf(h, undefined) ?? "en-US",
 				empty: needle === "" ? { title: kind === "company" ? "No companies yet" : "No people yet", hint: kind === "company" ? "Companies appear as you add deals." : "Import contacts from a spreadsheet to start." }
 					: { title: `No ${noun.toLowerCase()} match “${model.query.trim()}”`, hint: "Try a name, an email or a domain." },
 			},

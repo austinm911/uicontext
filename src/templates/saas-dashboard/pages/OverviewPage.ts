@@ -27,7 +27,7 @@ import { ListCustomers } from "../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`, the Overview tab: how revenue and accounts moved in the period. Four numbers against the
 // period before, revenue by day, new and lost revenue, three accounts worth a look, payments that
@@ -242,29 +242,29 @@ export const OverviewPageNoDeps = Html.component({
 			)
 		const content = () => h.div.attrs(sx(styles.contents)).children(
 		h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading || refreshing ? "true" : undefined, ...sx(styles.stats) }).children(
-			Stat(h, { label: "Monthly recurring revenue", value: last?.mrr ?? null, format: usd, loading, locale: "en-US", ...(changeOf(last?.mrr, lastBefore?.mrr) === undefined ? {} : { change: changeOf(last?.mrr, lastBefore?.mrr)! }),
+			Stat(h, { label: "Monthly recurring revenue", value: last?.mrr ?? null, format: usd, loading, locale: localeOf(h, undefined) ?? "en-US", ...(changeOf(last?.mrr, lastBefore?.mrr) === undefined ? {} : { change: changeOf(last?.mrr, lastBefore?.mrr)! }),
 				...(data === undefined ? {} : { trend: data.days.map((d) => d.mrr) }) }),
-			Stat(h, { label: "Paying accounts", value: last?.customers ?? null, loading, locale: "en-US",
+			Stat(h, { label: "Paying accounts", value: last?.customers ?? null, loading, locale: localeOf(h, undefined) ?? "en-US",
 				...(last === undefined || lastBefore === undefined ? {} : { change: { value: last.customers - lastBefore.customers, period, as: "absolute" as const } }),
 				...(data === undefined ? {} : { trend: data.days.map((d) => d.customers) }) }),
-			Stat(h, { label: "Revenue churn, monthly", value: data?.churn ?? null, format: { style: "percent", digits: 1 }, good: "down", loading, locale: "en-US",
+			Stat(h, { label: "Revenue churn, monthly", value: data?.churn ?? null, format: { style: "percent", digits: 1 }, good: "down", loading, locale: localeOf(h, undefined) ?? "en-US",
 				...(data === undefined ? {} : { trend: data.days.map((d) => d.churnedMrr) }),
 				...(data === undefined ? {} : { change: { value: data.churn - data.churnBefore, period, as: "absolute" as const } }) }),
-			Stat(h, { label: "Net revenue retention", value: data?.retention ?? null, format: { style: "percent", digits: 0 }, loading, locale: "en-US",
+			Stat(h, { label: "Net revenue retention", value: data?.retention ?? null, format: { style: "percent", digits: 0 }, loading, locale: localeOf(h, undefined) ?? "en-US",
 				...(data === undefined ? {} : { change: { value: data.retention - data.retentionBefore, period, as: "absolute" as const }, trend: retentionTrend(data.days) }) }),
 		),
 		h.div.attrs(sx(styles.charts)).children(
 			h.section.attrs({ "aria-labelledby": "mrr-chart", ...sx(styles.card) }).children(
 				h.h2.attrs({ id: "mrr-chart", ...sx(styles.cardTitle) }).children("Monthly recurring revenue"),
-				Chart(h, { key: "mrr", props: { type: "line", label: "Monthly recurring revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, zero: false, locale: "en-US",
+				Chart(h, { key: "mrr", props: { type: "line", label: "Monthly recurring revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, zero: false, locale: localeOf(h, undefined) ?? "en-US",
 					series: data === undefined ? [] : [
-						{ id: "mrr", label: formatRange(range, "en-US"), points: data.days.map((d) => ({ x: d.date, y: d.mrr })) },
+						{ id: "mrr", label: formatRange(range, localeOf(h, undefined) ?? "en-US"), points: data.days.map((d) => ({ x: d.date, y: d.mrr })) },
 						{ id: "before", label: "Period before", color: "quiet", line: "dashed", points: data.previous.map((d, i) => ({ x: data.days[i]?.date ?? d.date, y: d.mrr })) },
 					] } }),
 			),
 			h.section.attrs({ "aria-labelledby": "flow-chart", ...sx(styles.card) }).children(
 				h.h2.attrs({ id: "flow-chart", ...sx(styles.cardTitle) }).children("New and lost revenue"),
-				Chart(h, { key: "flow", props: { type: "bar", label: "New and lost monthly revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, locale: "en-US",
+				Chart(h, { key: "flow", props: { type: "bar", label: "New and lost monthly revenue by day", x: { kind: "time", unit: "day" }, format: usd, status, height: 260, locale: localeOf(h, undefined) ?? "en-US",
 					series: data === undefined ? [] : [
 						{ id: "new", label: "New", color: 3, points: data.days.map((d) => ({ x: d.date, y: d.newMrr })) },
 						{ id: "lost", label: "Lost", color: 5, points: data.days.map((d) => ({ x: d.date, y: d.churnedMrr })) },
@@ -324,11 +324,11 @@ export const OverviewPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.intro)).children(
 					h.div.attrs(sx(styles.introText)).children(
 						h.h1.attrs(sx(frame.title)).children("Overview"),
-						h.p.attrs(sx(frame.hint)).children(`How revenue and accounts moved, ${formatRange(range, "en-US")}.`),
+						h.p.attrs(sx(frame.hint)).children(`How revenue and accounts moved, ${formatRange(range, localeOf(h, undefined) ?? "en-US")}.`),
 					),
 					DateRangePicker(h, {
 						key: "period",
-						props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: "en-US",
+						props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: localeOf(h, undefined) ?? "en-US",
 							presets: ["last-7", "last-30", "this-month", "last-month", "this-quarter"] },
 						onEmit: { RequestedChange: ({ value }) => OverviewPageMessage.PickedRange({ range: value }) },
 					}),

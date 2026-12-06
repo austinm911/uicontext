@@ -20,7 +20,7 @@ import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { adminOrderHref, type OrdersRoute, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
-import { localeSource } from "../../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../../Locale.ts"
 
 // `/admin/orders`: every order, newest first, in tabs by where it stands (unfulfilled first in the
 // sidebar, since that's the day's work). Search finds an order by number, name or email. The tab,
@@ -106,7 +106,7 @@ export const OrdersPageNoDeps = Html.component({
 				h.nav.attrs({ "aria-label": "Order status", ...sx(styles.tabs) }).children(tabs.map((t) => {
 					const n = searched.filter((o) => inTab(o, t.id)).length
 					return h.a.key(t.label).attrs({ href: tabHref(t.id), "aria-current": t.id === status ? "page" : undefined, ...sx(styles.tab, t.id === status && styles.tabOn) })
-						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(formatNumber(n, "en-US")))
+						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(formatNumber(n, localeOf(h, undefined) ?? "en-US")))
 				})),
 				QueryView(h, h.queries.orders, {
 					label: "Loading orders",

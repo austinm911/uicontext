@@ -19,7 +19,7 @@ import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/billing`, the Billing tab: an account's plan, usage, card and invoices, as they see it on their
 // own billing page. It follows the account picked in the side panel, or pick one here. Cancelling and
@@ -137,7 +137,7 @@ export const BillingPageNoDeps = Html.component({
 								currency: "USD", plan: account.plan, card: account.card, billingEmail: account.customer.contact.email, invoices: account.invoices,
 								usage: [{ id: "seats", label: "Seats", used: account.customer.seatsUsed, limit: account.customer.seats, unit: "seats" }],
 								...(account.customer.trialEnds === undefined ? {} : { firstInvoice: account.plan.renews }),
-								outcome: model.outcome, locale: "en-US",
+								outcome: model.outcome, locale: localeOf(h, undefined) ?? "en-US",
 							},
 							onEmit: {
 								RequestedChangePlan: () => BillingPageMessage.RequestedElsewhere({ what: "Changing plans" }),

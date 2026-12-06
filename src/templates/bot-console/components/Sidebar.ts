@@ -11,6 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "../../../to
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
 import { botHref, connectionsHref, directoryHref, groupHref, newGroupHref, newHref, scheduleHref, todayHref } from "../routes.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // The sidebar: Today, All bots and Routines at the top, then your bots grouped by how often they work
 // on their own (Daily, Every week, On request), with paused ones last, then group conversations.
@@ -83,7 +84,7 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 			h.span.attrs(sx(styles.label)).children(label),
 			count !== undefined && count > 0 && h.span.attrs({ "aria-label": `${count} waiting on you`, ...sx(styles.count) }).children(String(count)),
 		)
-	const stamp = (iso: string) => formatStamp(iso, options.now, { timeZone, locale: "en-US" })
+	const stamp = (iso: string) => formatStamp(iso, options.now, { timeZone, locale: localeOf(h, undefined) ?? "en-US" })
 	const groups = options.groups.filter((g) => query === "" || g.name.toLowerCase().includes(query))
 	return h.div.attrs(sx(styles.body)).children(
 		h.nav.attrs({ "aria-label": "Bots", ...sx(styles.nav) }).children(

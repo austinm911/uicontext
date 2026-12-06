@@ -24,7 +24,7 @@ import { GetOverview } from "../queries/GetOverview.ts"
 import { ReloadReports } from "../queries/ReloadReports.ts"
 import { settingsHref } from "../routes.ts"
 import { AnalyticsLive } from "../services/Analytics.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`: how the product is doing and why. Five numbers with their change against the period before
 // and their trend; revenue and active users by day, with the period before as a dashed line; and the
@@ -139,7 +139,7 @@ export const OverviewPageNoDeps = Html.component({
 				? (() => { const c = changeOf(value, prior); return c === undefined ? undefined : { value: c, period } })()
 				: undefined
 			return Stat(h, {
-				label, value, loading, locale: "en-US", good, ...(format === undefined ? {} : { format }), ...(change === undefined ? {} : { change }),
+				label, value, loading, locale: localeOf(h, undefined) ?? "en-US", good, ...(format === undefined ? {} : { format }), ...(change === undefined ? {} : { change }),
 				...(data === undefined ? {} : { trend: data.days.map((d) => (key === "conversion" ? (d.visitors === 0 ? null : d.signups / d.visitors) : d[key])) }),
 			})
 		}
@@ -147,7 +147,7 @@ export const OverviewPageNoDeps = Html.component({
 		const status = loading ? "loading" as const : refreshing ? "refreshing" as const : "ready" as const
 		const single = daysBetween(range) === 1
 		const seriesOf = (key: "revenue" | "visitors" | "signups" | "active", label: string): ReadonlyArray<ChartSeries> => data === undefined ? [] : [
-			{ id: key, label: `${label}, ${formatRange(range, "en-US")}`, points: data.days.map((d) => ({ x: d.date, y: d[key] })) },
+			{ id: key, label: `${label}, ${formatRange(range, localeOf(h, undefined) ?? "en-US")}`, points: data.days.map((d) => ({ x: d.date, y: d[key] })) },
 			...(compare ? [{ id: `${key}-before`, label: "Period before", color: "quiet" as const, line: "dashed" as const,
 				points: data.previous.slice(0, data.days.length).map((d, i) => ({ x: data.days[i]!.date, y: d[key] })) }] : []),
 		]
@@ -170,13 +170,13 @@ export const OverviewPageNoDeps = Html.component({
 							onChange: (metric) => OverviewPageMessage.PickedMetric({ metric }) }),
 					),
 					Chart(h, { key: `main:${model.metric}`, props: { type: "area", label: `${metricLabel} by ${single ? "hour" : "day"}`, series: seriesOf(model.metric, metricLabel), x: { kind: "time", unit: single ? "hour" : "day" },
-						...(model.metric === "revenue" ? { format: usd } : {}), status, height: 280, empty: "Nothing recorded in this period.", locale: "en-US" }, onEmit: onChart }),
+						...(model.metric === "revenue" ? { format: usd } : {}), status, height: 280, empty: "Nothing recorded in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: onChart }),
 					h.p.attrs(sx(styles.hint)).children(single ? "By hour." : "Click a day to see only that day."),
 				),
 				h.section.attrs({ "aria-labelledby": "active-chart", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "active-chart", ...sx(styles.cardTitle) }).children("Daily active users"),
 					Chart(h, { key: "active", props: { type: "line", label: "Daily active users", series: seriesOf("active", "Active users"), x: { kind: "time", unit: single ? "hour" : "day" },
-						status, height: 280, legend: false, empty: "Nothing recorded in this period.", locale: "en-US" }, onEmit: onChart }),
+						status, height: 280, legend: false, empty: "Nothing recorded in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: onChart }),
 				),
 			),
 			h.div.attrs(sx(styles.grid)).children(
@@ -214,7 +214,7 @@ export const OverviewPageNoDeps = Html.component({
 				),
 			),
 			h.div.attrs(sx(styles.head)).children(
-				h.p.attrs(sx(styles.sub)).children(data === undefined ? "" : `Revenue ${money(data.totals.revenue)} from ${number(data.totals.signups)} signups in ${formatRange(range, "en-US")}.`),
+				h.p.attrs(sx(styles.sub)).children(data === undefined ? "" : `Revenue ${money(data.totals.revenue)} from ${number(data.totals.signups)} signups in ${formatRange(range, localeOf(h, undefined) ?? "en-US")}.`),
 				Button(h, { size: "sm" }).attrs({ disabled: loading ? "" : undefined }).on("click", OverviewPageMessage.ClickedExport()).children(FrameIcon(h, "download"), "Export CSV"),
 			),
 		)
