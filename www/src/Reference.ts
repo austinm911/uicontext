@@ -1,7 +1,7 @@
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema } from "effect"
-import type { ApiEntry, ApiRow } from "../../scripts/api-reference.ts"
+import type { ApiEntry, ApiRow, ApiStyleGroup } from "../../scripts/api-reference.ts"
 import { api } from "./generated/api.ts"
 import { InstallBlock } from "./Install.ts"
 
@@ -68,6 +68,23 @@ const Entry = <M>(h: Html.H<M>, entry: ApiEntry, single: boolean): View.Content<
 	)
 }
 
+/** The var groups a caller may theme around the piece, each with its vars and defaults. */
+const Styling = <M>(h: Html.H<M>, groups: ReadonlyArray<ApiStyleGroup>): View.Content<M> =>
+	h.div.attr("class", "api-entry").children(
+		h.h3.attrs({ id: "api-styling" }).children("Styling"),
+		groups.map((group) =>
+			h.div.key(group.name).children(
+				h.h4.children(h.code.children(group.name)),
+				group.description === "" ? null : h.p.children(Prose(h, group.description)),
+				Table(h, `${group.name} variables`, ["Variable", "Default", "Description"], group.vars.map((v) =>
+					h.tr.key(v.name).children(
+						Cell(h, "Variable").children(h.code.attr("class", "api-name").children(v.name)),
+						Cell(h, "Default").children(h.code.attr("class", "type-chip type-chip--plain").children(v.default)),
+						Cell(h, "Description").attrs({ "data-empty": v.description === "" ? "" : undefined }).children(v.description === "" ? h.span.attr("class", "api-none").children("—") : Prose(h, v.description)),
+					))),
+			)),
+	)
+
 export const ComponentReference = Html.component({
 	name: "ComponentReference",
 	props: Schema.Struct({
@@ -94,6 +111,7 @@ export const ComponentReference = Html.component({
 		return h.section.attrs({ id: "api", class: "doc-section" }).children(
 			h.h2.children("API reference"),
 			entries.map((entry) => Entry(h, entry, entries.length === 1)),
+			item !== undefined && item.styling.length > 0 && Styling(h, item.styling),
 		)
 	},
 })

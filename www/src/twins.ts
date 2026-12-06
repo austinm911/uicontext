@@ -180,6 +180,11 @@ const apiSection = (slug: string) => {
 			entry.slots.length === 0 ? null : `**Slots**: ${entry.slots.map((slot) => code(slot)).join(", ")}`,
 			entry.agent.length === 0 ? null : `**Agent actions**\n\n${table(["Action", "Description"], entry.agent.map((action) => [`${code(action.name, true)}${action.consequential ? " (asks first)" : ""}`, cell(action.description)]))}`,
 		].filter((part) => part !== null).join("\n\n")),
+		...(api[slug]?.styling ?? []).map((group) => [
+			`### Styling: ${code(group.name)}`,
+			group.description === "" ? null : group.description,
+			table(["Variable", "Default", "Description"], group.vars.map((v) => [code(v.name, true), code(v.default, true), cell(v.description)])),
+		].filter((part) => part !== null).join("\n\n")),
 	].join("\n\n")
 }
 
