@@ -65,7 +65,7 @@ export const InboxProps = Schema.Struct({
 	current: Schema.optional(Schema.NullOr(Schema.String)),
 	/** when a row can be snoozed until: "Tomorrow" with its ISO time; no Snooze without them */
 	snoozeChoices: Schema.optional(Schema.Array(SnoozeChoice)),
-	/** now, as an ISO timestamp, for relative times and snoozing; the reader's clock when left out */
+	/** now, as an ISO timestamp, for relative times ("20 min ago") and snoozing; without it, rows show the date and time */
 	now: Schema.optional(Schema.String),
 	/** shows placeholder rows */
 	loading: Schema.optional(Schema.Boolean),
