@@ -81,6 +81,13 @@ describe("Markdown twins", () => {
 		expect(button).not.toContain("## Related")
 	})
 
+	it("writes a guide's API reference as Markdown, not one character a line", () => {
+		const localization = files.get("/docs/localization.md") ?? ""
+		expect(localization).toContain("## API reference")
+		expect(localization).toContain("### LocaleProvider (view function)")
+		expect(localization).not.toMatch(/\n#\n\n#\n/u)
+	})
+
 	it("shows a block wired up, from its preview", () => {
 		const billing = files.get("/blocks/billing.md") ?? ""
 		expect(billing).toContain("## Usage")
