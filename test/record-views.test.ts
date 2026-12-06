@@ -56,6 +56,9 @@ describe("K-GALLERY", () => {
 		expect(html).toMatch(/<button type="button"[^>]*>.*Unnamed record/u)
 		// the cover field isn't shown as a field too
 		expect(html).not.toContain(">Cover<")
+		// every card shows the same fields, an empty one as a dash, so a row's fields line up
+		expect(html.match(/>Status</gu)).toHaveLength(items.length)
+		expect(html).toContain('title="No status"')
 	})
 
 	it("opens a record it has, by id", () =>
@@ -204,12 +207,7 @@ const Page = Html.component({
 				props: gallery,
 				onEmit: {
 					RequestedOpen: ({ item }) => PageMessage.Opened({ item }),
-					RequestedEdit: () => undefined,
 					RequestedCreate: () => undefined,
-					RequestedAction: () => undefined,
-					RequestedReorder: () => undefined,
-					RequestedView: () => undefined,
-					Selected: () => undefined,
 				},
 			}),
 			Calendar(h, {

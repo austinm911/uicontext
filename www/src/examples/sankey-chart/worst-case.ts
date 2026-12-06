@@ -40,10 +40,9 @@ const links: ReadonlyArray<SankeyLink> = [
 export const SankeyWorstCase = <M>(h: Html.H<M>) => {
 	const item = (key: string, label: string, chart: View.Content<M>) =>
 		h.section.key(key).attrs(sx(styles.case)).children(h.p.attrs(sx(styles.label)).children(label), chart)
-	const ignore = { RequestedOpen: () => undefined }
 	return h.div.attrs(sx(styles.cases)).children(
-		item("lopsided", "Millions beside one", SankeyChart(h, { key: "lopsided", props: { id: "worst-lopsided", label: "Trials in October, by source and outcome", nodes, links, stages: ["Where the customer first heard of us", "First week", "End of trial"], locale: "en-US" }, onEmit: ignore })),
-		item("nothing", "No flows yet", SankeyChart(h, { key: "nothing", props: { id: "worst-nothing", label: "Trials today", nodes: [], links: [], locale: "en-US" }, onEmit: ignore })),
+		item("lopsided", "Millions beside one", SankeyChart(h, { key: "lopsided", props: { id: "worst-lopsided", label: "Trials in October, by source and outcome", nodes, links, stages: ["Where the customer first heard of us", "First week", "End of trial"], locale: "en-US" } })),
+		item("nothing", "No flows yet", SankeyChart(h, { key: "nothing", props: { id: "worst-nothing", label: "Trials today", nodes: [], links: [], locale: "en-US" } })),
 	)
 }
 

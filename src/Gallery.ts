@@ -10,7 +10,7 @@ import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { filterItems } from "./Filter.ts"
-import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
+import { formatValue, sortItems, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
@@ -20,7 +20,7 @@ const { t } = labels(galleryLabels)
 
 // Gallery: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
-// few visible fields, every kind as it reads in a cell; a field with no value is left off the card.
+// few visible fields, every kind as it reads in a cell; an empty one shows a dash, so fields line up.
 // `view.filter`, `view.sort` and `view.hidden` choose, order and trim the cards. The whole card
 // opens the record: its title is a link to the record or a button that asks to open it, stretched
 // over the card, while a link field inside stays its own link. A card without a cover, or whose
@@ -68,7 +68,13 @@ export const GalleryMessage = UiSchema.TaggedEnum({
 })
 
 /** The record-view events: a gallery asks to open a record, or to create one. */
-export const GalleryEvents = UiSchema.TaggedEnum({ ...RecordViewEvents })
+/** What a gallery asks of its host: to open a record, or add one from the last card. */
+export const GalleryEvents = UiSchema.TaggedEnum({
+	/** open the record's page: `$.run(Router.push(AppRoute, AppRoute.Project({ params: { id: item } })))` */
+	RequestedOpen: RecordViewEvents.RequestedOpen,
+	/** a new record, from the `create` card */
+	RequestedCreate: RecordViewEvents.RequestedCreate,
+})
 
 const SNAPSHOT_CARDS = 12
 
@@ -387,7 +393,6 @@ export const Gallery = Html.component({
 									),
 							action,
 							...fields
-								.filter((p) => !isEmpty(item.values[p.key]) || p.error !== undefined)
 								.map((p) => {
 									const value = item.values[p.key]
 									return h.span

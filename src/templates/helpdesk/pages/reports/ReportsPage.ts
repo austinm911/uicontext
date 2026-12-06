@@ -138,7 +138,6 @@ export const ReportsPageNoDeps = Html.component({
 			return answered.length === 0 ? null : answered.filter((f) => f.firstReply! <= target).length / answered.length
 		})()
 		const status = loading ? "loading" as const : "ready" as const
-		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const xAxis = { kind: "time" as const, unit: step === 7 ? "week" as const : "day" as const }
 		const report = () => h.div.attrs(sx(styles.sections)).children(
 			h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
@@ -155,7 +154,7 @@ export const ReportsPageNoDeps = Html.component({
 				h.section.attrs({ "aria-labelledby": "report-volume", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "report-volume", ...sx(styles.cardTitle) }).children("Tickets by channel"),
 					h.p.attrs(sx(styles.cardHint)).children(count(now.created.length, "ticket", "tickets", locale)),
-					Chart(h, { key: `volume:${step}`, props: { type: "bar", stacked: "stacked", label: "Tickets by channel", series: volume, x: xAxis, status, height: 240, empty: "No tickets in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+					Chart(h, { key: `volume:${step}`, props: { type: "bar", stacked: "stacked", label: "Tickets by channel", series: volume, x: xAxis, status, height: 240, empty: "No tickets in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 				h.section.attrs({ "aria-labelledby": "report-mix", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "report-mix", ...sx(styles.cardTitle) }).children("Channel mix"),
@@ -166,18 +165,18 @@ export const ReportsPageNoDeps = Html.component({
 				h.section.attrs({ "aria-labelledby": "report-times", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "report-times", ...sx(styles.cardTitle) }).children("Reply and resolution times"),
 					h.p.attrs(sx(styles.cardHint)).children(inTarget === null || target === null ? "Medians, in hours" : `${Math.round(inTarget * 100)}% of first replies within ${duration(target)}`),
-					Chart(h, { key: `times:${step}`, props: { type: "line", label: "Reply and resolution times", series: replyTimes, x: xAxis, status, height: 240, curve: "smooth", format: { style: "unit", unit: "hour", digits: 1 }, empty: "No replies in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+					Chart(h, { key: `times:${step}`, props: { type: "line", label: "Reply and resolution times", series: replyTimes, x: xAxis, status, height: 240, curve: "smooth", format: { style: "unit", unit: "hour", digits: 1 }, empty: "No replies in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 				h.section.attrs({ "aria-labelledby": "report-csat", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "report-csat", ...sx(styles.cardTitle) }).children("Satisfaction"),
 					h.p.attrs(sx(styles.cardHint)).children(now.rated === 0 ? "No ratings yet" : `From ${count(now.rated, "rating", "ratings", locale)}`),
-					Chart(h, { key: `csat:${step}`, props: { type: "line", label: "Satisfaction", series: csatSeries, x: xAxis, status, height: 240, markers: true, legend: false, zero: false, format: { style: "percent", digits: 0 }, empty: "No ratings in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+					Chart(h, { key: `csat:${step}`, props: { type: "line", label: "Satisfaction", series: csatSeries, x: xAxis, status, height: 240, markers: true, legend: false, zero: false, format: { style: "percent", digits: 0 }, empty: "No ratings in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 			),
 			h.section.attrs({ "aria-labelledby": "report-backlog", ...sx(styles.card) }).children(
 				h.h2.attrs({ id: "report-backlog", ...sx(styles.cardTitle) }).children("Backlog"),
 				h.p.attrs(sx(styles.cardHint)).children("Tickets still open at the end of each day"),
-				Chart(h, { key: `backlog:${step}`, props: { type: "area", label: "Backlog", series: backlog, x: xAxis, status, height: 220, legend: false, empty: "No tickets in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+				Chart(h, { key: `backlog:${step}`, props: { type: "area", label: "Backlog", series: backlog, x: xAxis, status, height: 220, legend: false, empty: "No tickets in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 			),
 		)
 		return h.div.attrs(sx(frame.page)).children(
