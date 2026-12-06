@@ -9,7 +9,8 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeSource, t, type LabelKey } from "../Locale.ts"
+import { en } from "../locale/en.ts"
 
 // Composer Controls: the switches that sit in a chat composer beside the model. `ResearchToggle`
 // turns research on for the next message: the assistant searches and reads many sources and writes
@@ -154,10 +155,10 @@ export const ResearchToggle = <M>(
 export const Effort = Schema.Literals(["low", "medium", "high"])
 export type Effort = typeof Effort.Type
 
-export const effortLevels: ReadonlyArray<{ readonly id: Effort; readonly label: string; readonly hint: string }> = [
-	{ id: "low", label: "Low", hint: "Answers at once. For quick questions." },
-	{ id: "medium", label: "Medium", hint: "Thinks first. Right for most work." },
-	{ id: "high", label: "High", hint: "Thinks longest. For hard problems; slower." },
+export const effortLevels: ReadonlyArray<{ readonly id: Effort; readonly label: LabelKey; readonly hint: LabelKey }> = [
+	{ id: "low", label: "composerControls.low", hint: "composerControls.answersAtOnceFor" },
+	{ id: "medium", label: "composerControls.medium", hint: "composerControls.thinksFirstRightFor" },
+	{ id: "high", label: "composerControls.high", hint: "composerControls.thinksLongestForHardProblems" },
 ]
 
 export const EffortPickerProps = Schema.Struct({
@@ -189,7 +190,7 @@ const EffortPickerAgent = Agent.contract({
 	id: (props: EffortPickerProps) => props.agentId ?? "effort-picker",
 	label: () => "Effort",
 	snapshot: { schema: Schema.Struct({ value: Effort }), from: (_model: EffortPickerModel, props) => ({ value: props.value }) },
-	choices: () => effortLevels.map((l) => ({ value: l.id, label: l.label })),
+	choices: () => effortLevels.map((l) => ({ value: l.id, label: en[l.label] })),
 	actions: {
 		PickedEffort: {
 			description: "Set how hard the model thinks before it answers: low, medium or high",
@@ -228,7 +229,7 @@ export const EffortPicker = Html.component({
 		return Menu(h, {
 			props: {
 				open: model.open,
-				items: effortLevels.map((l) => ({ value: l.id, label: l.label, checked: l.id === h.props.value })),
+				items: effortLevels.map((l) => ({ value: l.id, label: t(h, l.label), checked: l.id === h.props.value })),
 				side: h.props.side ?? "top",
 				align: "start",
 				sideOffset: 6,
@@ -242,13 +243,13 @@ export const EffortPicker = Html.component({
 				h.div.children(
 					menu
 						.trigger({ element: h.button })
-						.attrs({ "aria-label": t(h, "composerControls.effortLabel", { label: current.label }), title: t(h, "composerControls.howHardTheModel"), "aria-disabled": h.props.disabled === true ? "true" : undefined, ...sx(styles.trigger) })
+						.attrs({ "aria-label": t(h, "composerControls.effortLabel", { label: t(h, current.label) }), title: t(h, "composerControls.howHardTheModel"), "aria-disabled": h.props.disabled === true ? "true" : undefined, ...sx(styles.trigger) })
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bars) }).children(
 								...[styles.bar0, styles.bar1, styles.bar2].map((height, i) => h.span.key(String(i)).attrs(sx(styles.bar, height, i <= index && styles.barOn))),
 							),
 							// the bars say it on a narrow composer; the label names it for screen readers
-							h.span.attrs(sx(styles.pillText)).children(current.label),
+							h.span.attrs(sx(styles.pillText)).children(t(h, current.label)),
 						),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(
@@ -256,8 +257,8 @@ export const EffortPicker = Html.component({
 							...effortLevels.map((l) =>
 								menu.item({ element: h.div, value: l.id }).key(l.id).attrs(sx(styles.item)).children(
 									h.span.attrs(sx(styles.itemText)).children(
-										h.span.attrs(sx(styles.itemName)).children(l.label),
-										h.span.attrs(sx(styles.itemHint)).children(l.hint),
+										h.span.attrs(sx(styles.itemName)).children(t(h, l.label)),
+										h.span.attrs(sx(styles.itemHint)).children(t(h, l.hint)),
 									),
 									l.id === h.props.value
 										? h.svg.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.check) }).children(

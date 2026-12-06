@@ -7,7 +7,7 @@ import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, motion, space } from "../tokens.stylex.ts"
 import type { CanvasMode, CanvasTool } from "./Viewport.ts"
-import { localeSource, t } from "../Locale.ts"
+import { type LabelKey, localeSource, t } from "../Locale.ts"
 
 // Toolbar: the floating toolbar of a canvas, at its top or bottom. Tools sit in groups; a group with
 // more than one tool shows the one in use and a small arrow that opens the others, so shapes, pens
@@ -20,7 +20,7 @@ import { localeSource, t } from "../Locale.ts"
 
 export interface ToolbarTool {
 	readonly tool: CanvasTool
-	readonly label: string
+	readonly label: LabelKey
 	/** "v", "shift+l" */
 	readonly shortcut?: string
 }
@@ -123,12 +123,13 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 			const active = group.tools.find((t) => t.tool === options.tool)
 			const shownTool = active ?? group.tools.find((t) => t.tool === options.shown?.[group.id]) ?? group.tools[0]!
 			const on = active !== undefined
-			const name = shownTool.shortcut === undefined ? shownTool.label : `${shownTool.label} (${formatKeys(shownTool.shortcut)})`
+			const shownLabel = t(h, shownTool.label)
+			const name = shownTool.shortcut === undefined ? shownLabel : `${shownLabel} (${formatKeys(shownTool.shortcut)})`
 			return h.div.key(group.id).attrs(sx(styles.group)).children(
 				h.button.attrs({
 					type: "button",
 					"aria-pressed": on ? "true" : "false",
-					"aria-label": shownTool.shortcut === undefined ? shownTool.label : `${shownTool.label}, ${spokenKeys(shownTool.shortcut)}`,
+					"aria-label": shownTool.shortcut === undefined ? shownLabel : `${shownLabel}, ${spokenKeys(shownTool.shortcut)}`,
 					title: name,
 					"data-tool": shownTool.tool,
 					...sx(styles.tool, on && styles.toolOn),
@@ -136,12 +137,12 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 				group.tools.length > 1 && h.span.attrs(sx(styles.flyout)).children(Menu(h, {
 					key: `flyout-${group.id}`,
 					props: {
-						label: t(h, "toolbar.moreJoinTools", { join: group.tools.map((t) => t.label.toLowerCase()).slice(0, 3).join(", ") }),
+						label: t(h, "toolbar.moreJoinTools", { join: group.tools.map((tool) => t(h, tool.label).toLowerCase()).slice(0, 3).join(", ") }),
 						iconOnly: true,
 						icon: "⌄",
 						emphasis: "ghost",
 						size: "xs",
-						entries: group.tools.map((t) => ({ _tag: "Item" as const, value: t.tool, label: t.label, ...(t.shortcut !== undefined && { shortcut: t.shortcut }) })),
+						entries: group.tools.map((tool) => ({ _tag: "Item" as const, value: tool.tool, label: t(h, tool.label), ...(tool.shortcut !== undefined && { shortcut: tool.shortcut }) })),
 					},
 					onEmit: (event) => (event._tag === "RequestedPick" ? options.onPick(event.value as CanvasTool) : undefined),
 				})),
@@ -162,23 +163,23 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 
 /** The usual tools of a design editor. */
 export const designTools: ReadonlyArray<ToolbarGroup> = [
-	{ id: "pointer", tools: [{ tool: "select", label: "Move", shortcut: "v" }, { tool: "hand", label: "Hand", shortcut: "h" }] },
-	{ id: "frame", tools: [{ tool: "frame", label: "Frame", shortcut: "f" }] },
-	{ id: "shape", tools: [{ tool: "rect", label: "Rectangle", shortcut: "r" }, { tool: "ellipse", label: "Ellipse", shortcut: "o" }, { tool: "line", label: "Line", shortcut: "l" }, { tool: "arrow", label: "Arrow", shortcut: "shift+l" }] },
-	{ id: "pen", tools: [{ tool: "pen", label: "Pencil", shortcut: "p" }] },
-	{ id: "text", tools: [{ tool: "text", label: "Text", shortcut: "t" }] },
-	{ id: "comment", tools: [{ tool: "comment", label: "Comment", shortcut: "c" }] },
+	{ id: "pointer", tools: [{ tool: "select", label: "toolbar.move", shortcut: "v" }, { tool: "hand", label: "toolbar.hand", shortcut: "h" }] },
+	{ id: "frame", tools: [{ tool: "frame", label: "toolbar.frame", shortcut: "f" }] },
+	{ id: "shape", tools: [{ tool: "rect", label: "toolbar.rectangle", shortcut: "r" }, { tool: "ellipse", label: "toolbar.ellipse", shortcut: "o" }, { tool: "line", label: "toolbar.line", shortcut: "l" }, { tool: "arrow", label: "toolbar.arrow", shortcut: "shift+l" }] },
+	{ id: "pen", tools: [{ tool: "pen", label: "toolbar.pencil", shortcut: "p" }] },
+	{ id: "text", tools: [{ tool: "text", label: "toolbar.text", shortcut: "t" }] },
+	{ id: "comment", tools: [{ tool: "comment", label: "toolbar.comment", shortcut: "c" }] },
 ]
 
 /** The usual tools of a whiteboard. */
 export const boardTools: ReadonlyArray<ToolbarGroup> = [
-	{ id: "pointer", tools: [{ tool: "select", label: "Select", shortcut: "v" }, { tool: "hand", label: "Hand", shortcut: "h" }] },
-	{ id: "pen", tools: [{ tool: "pen", label: "Pen", shortcut: "p" }, { tool: "highlighter", label: "Highlighter", shortcut: "shift+p" }] },
-	{ id: "eraser", tools: [{ tool: "eraser", label: "Eraser", shortcut: "e" }] },
-	{ id: "sticky", tools: [{ tool: "sticky", label: "Sticky note", shortcut: "s" }] },
-	{ id: "shape", tools: [{ tool: "rect", label: "Rectangle", shortcut: "r" }, { tool: "ellipse", label: "Ellipse", shortcut: "o" }] },
-	{ id: "connector", tools: [{ tool: "arrow", label: "Arrow", shortcut: "shift+l" }, { tool: "line", label: "Line", shortcut: "l" }] },
-	{ id: "text", tools: [{ tool: "text", label: "Text", shortcut: "t" }] },
-	{ id: "frame", tools: [{ tool: "frame", label: "Frame", shortcut: "f" }] },
-	{ id: "laser", tools: [{ tool: "laser", label: "Laser pointer", shortcut: "k" }] },
+	{ id: "pointer", tools: [{ tool: "select", label: "toolbar.select", shortcut: "v" }, { tool: "hand", label: "toolbar.hand", shortcut: "h" }] },
+	{ id: "pen", tools: [{ tool: "pen", label: "toolbar.pen", shortcut: "p" }, { tool: "highlighter", label: "toolbar.highlighter", shortcut: "shift+p" }] },
+	{ id: "eraser", tools: [{ tool: "eraser", label: "toolbar.eraser", shortcut: "e" }] },
+	{ id: "sticky", tools: [{ tool: "sticky", label: "toolbar.stickyNote", shortcut: "s" }] },
+	{ id: "shape", tools: [{ tool: "rect", label: "toolbar.rectangle", shortcut: "r" }, { tool: "ellipse", label: "toolbar.ellipse", shortcut: "o" }] },
+	{ id: "connector", tools: [{ tool: "arrow", label: "toolbar.arrow", shortcut: "shift+l" }, { tool: "line", label: "toolbar.line", shortcut: "l" }] },
+	{ id: "text", tools: [{ tool: "text", label: "toolbar.text", shortcut: "t" }] },
+	{ id: "frame", tools: [{ tool: "frame", label: "toolbar.frame", shortcut: "f" }] },
+	{ id: "laser", tools: [{ tool: "laser", label: "toolbar.laserPointer", shortcut: "k" }] },
 ]

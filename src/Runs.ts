@@ -23,7 +23,7 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf, type LabelKey } from "./Locale.ts"
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -118,13 +118,13 @@ const filterOf = (run: RunSummary): Exclude<RunFilter, "all"> =>
 			: live(run.status)
 				? "active"
 				: "other"
-const filterWords: Record<RunFilter, string> = {
-	all: "All",
-	failed: "Failed",
-	succeeded: "Succeeded",
-	active: "In progress",
-	other: "Stopped or skipped",
-}
+const filterWords = {
+	all: "runs.all",
+	failed: "runs.failed",
+	succeeded: "runs.succeeded",
+	active: "runs.inProgress",
+	other: "runs.stoppedOrSkipped",
+} as const satisfies Record<RunFilter, LabelKey>
 
 const phone = "@container (max-width: 520px)"
 const styles = stylex.create({
@@ -724,7 +724,7 @@ export const RunHistory = Html.component({
 							.key(f)
 							.attrs({ type: "button", "aria-pressed": filter === f ? "true" : "false", ...sx(styles.filter, filter === f && styles.filterOn) })
 							.on("click", RunHistoryMessage.ClickedFilter({ filter: f }))
-							.children(filterWords[f], h.span.attrs(sx(styles.filterCount)).children(new Intl.NumberFormat(p.locale).format(counts[f]))),
+							.children(t(h, filterWords[f]), h.span.attrs(sx(styles.filterCount)).children(new Intl.NumberFormat(p.locale).format(counts[f]))),
 					),
 				),
 			h.div.key("table").attrs(sx(styles.scroll)).children(

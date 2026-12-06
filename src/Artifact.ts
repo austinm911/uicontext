@@ -720,7 +720,7 @@ export const ArtifactViewer = Html.component({
 		const versions = p.versions ?? []
 		const actions = gone(status) ? [] : (p.actions ?? [])
 		const [primary, ...rest] = actions
-		const button = (a: ArtifactAction, emphasis: "solid" | "ghost" | "outline") =>
+		const button = (a: ArtifactAction, emphasis: "solid" | "ghost" | "outline", label?: string) =>
 			h.button
 				.key(a.id)
 				.attrs({
@@ -728,7 +728,7 @@ export const ArtifactViewer = Html.component({
 					...sx(...buttonStyle({ size: "sm", emphasis, tone: a.tone === "danger" ? "danger" : emphasis === "solid" ? "accent" : "neutral" })),
 				})
 				.on("click", ArtifactViewerMessage.ClickedAction({ action: a.id }))
-				.children(a.label)
+				.children(label ?? a.label)
 		const content = (() => {
 			if (status === "deleted") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisWasDeleted"))
 			if (status === "unavailable") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisIsnTAvailable"))
@@ -835,8 +835,8 @@ export const ArtifactViewer = Html.component({
 					h.span.attrs(sx(styles.spacer)),
 					(p.pendingEdits ?? 0) > 0 &&
 						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(countLabel(h, p.pendingEdits ?? 0, "unsavedEdit")),
-					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost"),
-					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid"),
+					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost", t(h, "artifact.discard")),
+					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid", t(h, "artifact.save")),
 				),
 		)
 	},

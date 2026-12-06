@@ -65,25 +65,25 @@ const commandValue = (plugin: string, name: string) => `command:${plugin}:${name
 const connectorValue = (id: string) => `connector:${id}`
 
 /** The + menu's entries: files, connectors, each plugin's commands, and Manage plugins. */
-export const pluginMenuEntries = (options: Pick<PluginMenuOptions<unknown>, "plugins" | "connectors" | "onManage" | "onFiles">): ReadonlyArray<MenuEntry> => [
-	...(options.onFiles === undefined ? [] : [{ _tag: "Item" as const, value: "files", label: "Add files or photos" }]),
+export const pluginMenuEntries = (options: Pick<PluginMenuOptions<unknown>, "plugins" | "connectors" | "onManage" | "onFiles">, from: object = {}): ReadonlyArray<MenuEntry> => [
+	...(options.onFiles === undefined ? [] : [{ _tag: "Item" as const, value: "files", label: t(from, "pluginMenu.addFilesOrPhotos") }]),
 	{
-		_tag: "Submenu", value: "connectors", label: "Connectors",
+		_tag: "Submenu", value: "connectors", label: t(from, "pluginMenu.connectors"),
 		entries: options.connectors.length === 0
-			? [{ _tag: "Label", label: "No apps connected" }]
+			? [{ _tag: "Label", label: t(from, "pluginMenu.noAppsConnected") }]
 			: options.connectors.map((c) => ({ _tag: "Checkbox" as const, value: connectorValue(c.id), label: c.name, checked: c.included, disabled: c.disconnected === true, ...(c.disconnected === true ? { description: "Not connected" } : {}) })),
 	},
 	{
-		_tag: "Submenu", value: "plugins", label: "Plugins",
+		_tag: "Submenu", value: "plugins", label: t(from, "pluginMenu.plugins"),
 		entries: options.plugins.length === 0
-			? [{ _tag: "Label", label: "No plugins yet" }]
+			? [{ _tag: "Label", label: t(from, "pluginMenu.noPluginsYet") }]
 			: options.plugins.flatMap((plugin, i): ReadonlyArray<SubmenuEntry> => [
 				...(i > 0 ? [{ _tag: "Separator" as const }] : []),
 				{ _tag: "Label", label: plugin.name },
 				...plugin.commands.map((command) => ({ _tag: "Item" as const, value: commandValue(plugin.id, command.name), label: `/${command.name}`, description: command.description })),
 				]),
 	},
-	...(options.onManage === undefined ? [] : [{ _tag: "Separator" as const }, { _tag: "Item" as const, value: "manage", label: "Manage plugins" }]),
+	...(options.onManage === undefined ? [] : [{ _tag: "Separator" as const }, { _tag: "Item" as const, value: "manage", label: t(from, "pluginMenu.managePlugins") }]),
 ]
 
 /** The composer's + menu: connectors to include, plugins' commands, Manage plugins. */
@@ -92,7 +92,7 @@ export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: {
 			label: t(h, "pluginMenu.addToTask"), iconOnly: true, icon: "+", emphasis: "ghost", size: "sm",
-			entries: pluginMenuEntries(options), ...(options.disabled === true ? { disabled: true } : {}),
+			entries: pluginMenuEntries(options, h), ...(options.disabled === true ? { disabled: true } : {}),
 		},
 		onEmit: only({
 			RequestedPick: ({ value }) => {

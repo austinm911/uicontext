@@ -46,9 +46,9 @@ import { only } from "./Emit.ts"
 import { given, localeOf, localeSource, t } from "./Locale.ts"
 
 /** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
-const formatCount = (count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {
+const formatCount = (from: object, count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {
 	const n = new Intl.NumberFormat(locale)
-	const words = count.noun ?? { one: "record", other: "records" }
+	const words = count.noun ?? { one: t(from, "filter.record"), other: t(from, "filter.records") }
 	const noun = new Intl.PluralRules(locale).select(count.total) === "one" ? words.one : words.other
 	return filtered ? `${n.format(count.shown)} of ${n.format(count.total)} ${noun}` : `${n.format(count.total)} ${noun}`
 }
@@ -1212,7 +1212,7 @@ export const FilterBar = Html.component({
 					h.span
 						.attrs({ role: "status", ...sx(styles.count) })
 						.children(
-							formatCount(props.count, !isEmptyFilter(filter) || props.count.shown < props.count.total, localeOf(h, props.locale)),
+							formatCount(h, props.count, !isEmptyFilter(filter) || props.count.shown < props.count.total, localeOf(h, props.locale)),
 						),
 			),
 		)
@@ -2561,7 +2561,7 @@ export const ViewToolbar = Html.component({
 					props.count !== undefined &&
 						h.span
 							.attrs({ role: "status", ...sx(bar.count) })
-							.children(formatCount(props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale))),
+							.children(formatCount(h, props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale))),
 				),
 			),
 		)

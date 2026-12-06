@@ -1076,11 +1076,11 @@ interface RowContext<M> {
 const domId = (scope: string, ...parts: ReadonlyArray<string>) => [scope, ...parts].join("-").replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
 
 /** The menu's entries for a message: what the bar doesn't show, in the order people look for them. */
-const menuEntries = (props: ChannelProps, m: ChannelMessage) => [
-	...(canEdit(props, m) ? [{ id: "edit", label: "Edit message" }] : []),
-	...(m.actor.id !== props.me ? [{ id: "unread", label: "Mark unread" }] : []),
+const menuEntries = (from: object, props: ChannelProps, m: ChannelMessage) => [
+	...(canEdit(props, m) ? [{ id: "edit", label: t(from, "channel.editMessage") }] : []),
+	...(m.actor.id !== props.me ? [{ id: "unread", label: t(from, "channel.markUnread") }] : []),
 	...(m.actions ?? []).map((a) => ({ id: `action:${a.id}`, label: a.label, tone: a.tone })),
-	...(canDelete(props, m) ? [{ id: "delete", label: "Delete message", tone: "danger" as const }] : []),
+	...(canDelete(props, m) ? [{ id: "delete", label: t(from, "channel.deleteMessage"), tone: "danger" as const }] : []),
 ]
 
 const menuButton = <M>(ctx: RowContext<M>, m: ChannelMessage, entry: { readonly id: string; readonly label: string; readonly tone?: "neutral" | "danger" | undefined }, style: stylex.StyleXStyles) => {
@@ -1113,7 +1113,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 	const moreId = domId(ctx.scope, "more", m.id)
 	const sheetId = domId(ctx.scope, "sheet", m.id)
 	const profileId = domId(ctx.scope, "who", m.id)
-	const entries = menuEntries(props, m)
+	const entries = menuEntries(h, props, m)
 	const quick = (props.quickReactions ?? ["👍", "🎉", "👀"]).slice(0, 3)
 	const mineSet = new Set(reactions.filter((r) => r.mine).map((r) => r.emoji))
 	const first = grouped.first || unread || m.mentioned === true

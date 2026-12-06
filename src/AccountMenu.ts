@@ -87,7 +87,7 @@ const workspacesOf = (props: AccountMenuProps) => {
 }
 
 /** The menu's entries in drawing order, for the arrow keys and typeahead: workspaces, items, then sign out. */
-const entriesOf = (props: AccountMenuProps): ReadonlyArray<MenuItem> => [
+const entriesOf = (from: object, props: AccountMenuProps): ReadonlyArray<MenuItem> => [
 	...((props.workspaces ?? []).length > 0
 		? workspacesOf(props).map((w) => ({
 				value: WORKSPACE + w.id,
@@ -96,7 +96,7 @@ const entriesOf = (props: AccountMenuProps): ReadonlyArray<MenuItem> => [
 			}))
 		: []),
 	...(props.items ?? []).map((i) => ({ value: i.id, label: i.label })),
-	...(props.signOut === false ? [] : [{ value: SIGN_OUT, label: "Sign out" }]),
+	...(props.signOut === false ? [] : [{ value: SIGN_OUT, label: t(from, "accountMenu.signOut") }]),
 ]
 
 const AccountMenuAgent = Agent.contract({
@@ -292,7 +292,7 @@ export const AccountMenu = Html.component({
 		return Menu(h, {
 			props: {
 				open: model.open,
-				items: entriesOf(props),
+				items: entriesOf(h, props),
 				// not modal: the rest of the page stays usable, and a press outside closes it
 				modal: false,
 				side: "bottom",

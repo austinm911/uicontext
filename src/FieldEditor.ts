@@ -30,6 +30,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
 import { localeOf, localeSource, t } from "./Locale.ts"
+import type { LabelKey } from "./locale/en.ts"
 
 // Field Editor: a dialog to create a field or change one: its name, kind, description, and what the
 // kind needs: choices and their colors for a select, the format of a number (with a live preview),
@@ -191,15 +192,15 @@ export const aggregateLabels: Record<RollupAggregate, string> = {
 	showAll: "Show all values",
 }
 
-const resultLabels: Record<ResultKind, string> = { text: "Text", number: "Number", date: "Date", checkbox: "Checkbox" }
+const resultLabels: Record<ResultKind, LabelKey> = { text: "fieldEditor.text", number: "fieldEditor.number", date: "fieldEditor.date", checkbox: "fieldEditor.checkbox" }
 
 const currencies = ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "INR", "BRL"]
 
-const kindGroups: ReadonlyArray<{ readonly group: string; readonly label: string; readonly kinds: ReadonlyArray<PropertyKind> }> = [
-	{ group: "basic", label: "Basic", kinds: ["text", "number", "date", "checkbox", "url", "email", "phone"] },
-	{ group: "choice", label: "Choices", kinds: ["select", "multiSelect", "person", "rating"] },
-	{ group: "linked", label: "Files and links", kinds: ["attachment", "relation"] },
-	{ group: "computed", label: "Computed", kinds: ["rollup", "formula"] },
+const kindGroups: ReadonlyArray<{ readonly group: string; readonly label: LabelKey; readonly kinds: ReadonlyArray<PropertyKind> }> = [
+	{ group: "basic", label: "fieldEditor.basic", kinds: ["text", "number", "date", "checkbox", "url", "email", "phone"] },
+	{ group: "choice", label: "fieldEditor.choices", kinds: ["select", "multiSelect", "person", "rating"] },
+	{ group: "linked", label: "fieldEditor.filesAndLinks", kinds: ["attachment", "relation"] },
+	{ group: "computed", label: "fieldEditor.computed", kinds: ["rollup", "formula"] },
 ]
 
 /** A fresh draft for a new field, or one made from an existing field. */
@@ -926,7 +927,7 @@ export const FieldEditor = Html.component({
 			{
 				_tag: "Radio",
 				group,
-				label,
+				label: t(h, label),
 				value: kinds.includes(draft.kind) ? draft.kind : null,
 				options: kinds.map((kind) => ({ value: kind, label: `${kindGlyph[kind]}   ${kindLabel[kind]}` })),
 			},
@@ -1210,7 +1211,7 @@ export const FieldEditor = Html.component({
 						problems.rollup !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(problems.rollup),
 						h.p
 							.attrs(sx(styles.hint))
-							.children(t(h, "fieldEditor.givesTolowercase", { toLowerCase: resultLabels[rollupResult(draft.aggregate, read)].toLowerCase() })),
+							.children(t(h, "fieldEditor.givesTolowercase", { toLowerCase: t(h, resultLabels[rollupResult(draft.aggregate, read)]).toLowerCase() })),
 					)
 				}
 				case "formula":
@@ -1245,7 +1246,7 @@ export const FieldEditor = Html.component({
 								fullWidth: true,
 								value: draft.result,
 								disabled: busy,
-								options: ResultKind.literals.map((r) => ({ value: r, label: resultLabels[r] })),
+								options: ResultKind.literals.map((r) => ({ value: r, label: t(h, resultLabels[r]) })),
 								onChange: (value) =>
 									FieldEditorMessage.PickedResult({ result: ResultKind.literals.find((r) => r === value) ?? "text" }),
 							}),

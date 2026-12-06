@@ -62,6 +62,7 @@ export {
 } from "./Composer.core.ts"
 import { only } from "./Emit.ts"
 import { localeSource, t } from "./Locale.ts"
+import type { LabelKey } from "./locale/en.ts"
 
 /** A file the browser handed over, with its thumbnail URL when it's an image. */
 const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
@@ -449,15 +450,15 @@ const addFiles = (
 	}
 }
 
-const formatTools: ReadonlyArray<{ readonly format: ComposerFormat; readonly label: string; readonly keys?: string }> = [
-	{ format: "bold", label: "Bold", keys: "mod+b" },
-	{ format: "italic", label: "Italic", keys: "mod+i" },
-	{ format: "strike", label: "Strikethrough", keys: "mod+shift+x" },
-	{ format: "code", label: "Code", keys: "mod+e" },
-	{ format: "link", label: "Link" },
-	{ format: "bullets", label: "Bulleted list" },
-	{ format: "numbers", label: "Numbered list" },
-	{ format: "quote", label: "Quote" },
+const formatTools: ReadonlyArray<{ readonly format: ComposerFormat; readonly label: LabelKey; readonly keys?: string }> = [
+	{ format: "bold", label: "composer.bold", keys: "mod+b" },
+	{ format: "italic", label: "composer.italic", keys: "mod+i" },
+	{ format: "strike", label: "composer.strikethrough", keys: "mod+shift+x" },
+	{ format: "code", label: "composer.code", keys: "mod+e" },
+	{ format: "link", label: "composer.link" },
+	{ format: "bullets", label: "composer.bulletedList" },
+	{ format: "numbers", label: "composer.numberedList" },
+	{ format: "quote", label: "composer.quote" },
 ]
 
 const toolIcons: Partial<Record<ComposerFormat, string>> = {
@@ -699,8 +700,8 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							h.button.key(tool.format)
 								.attrs({
 									type: "button",
-									"aria-label": tool.label,
-									title: tool.keys === undefined ? tool.label : `${tool.label} (${formatKeys(tool.keys)})`,
+									"aria-label": t(h, tool.label),
+									title: tool.keys === undefined ? t(h, tool.label) : `${t(h, tool.label)} (${formatKeys(tool.keys)})`,
 									"aria-keyshortcuts": tool.keys === undefined ? undefined : ariaShortcut(tool.keys),
 									...sx(styles.tool, tool.format === "bold" && styles.toolBold, tool.format === "italic" && styles.toolItalic, tool.format === "strike" && styles.toolStrike),
 								})

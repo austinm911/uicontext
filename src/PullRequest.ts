@@ -14,6 +14,7 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
 import { countLabel, localeSource, t } from "./Locale.ts"
+import type { LabelKey } from "./locale/en.ts"
 
 // Pull Request: a pull request: its state, branch and base, the size of the change, checks, reviewers, and
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a
@@ -402,13 +403,13 @@ const styles = stylex.create({
 /** A check's row: where focus goes after Re-run, since the button leaves as the check runs. */
 const CheckRow = Html.ref("PullRequest.check", "li")
 
-const stateWords: Record<PullRequestCardProps["state"], { readonly tone: Tone; readonly label: string }> = {
-	pending: { tone: "info", label: "Opening…" },
-	draft: { tone: "neutral", label: "Draft" },
-	open: { tone: "success", label: "Open" },
-	merged: { tone: "accent", label: "Merged" },
-	closed: { tone: "danger", label: "Closed" },
-	refused: { tone: "danger", label: "Not opened" },
+const stateWords: Record<PullRequestCardProps["state"], { readonly tone: Tone; readonly label: LabelKey }> = {
+	pending: { tone: "info", label: "pullRequest.stateOpening" },
+	draft: { tone: "neutral", label: "pullRequest.stateDraft" },
+	open: { tone: "success", label: "pullRequest.stateOpen" },
+	merged: { tone: "accent", label: "pullRequest.stateMerged" },
+	closed: { tone: "danger", label: "pullRequest.stateClosed" },
+	refused: { tone: "danger", label: "pullRequest.stateNotOpened" },
 }
 const checkTone = { passed: "success", failed: "danger", pending: "info", skipped: "neutral" } as const
 const checkWords = { passed: "Passed", failed: "Failed", pending: "Running", skipped: "Skipped" } as const
@@ -487,7 +488,7 @@ export const PullRequestCard = Html.component({
 							p.base !== undefined && h.code.attrs(sx(styles.branch)).children(p.base),
 						),
 				),
-				StatusBadge(h, state),
+				StatusBadge(h, { tone: state.tone, label: t(h, state.label) }),
 			),
 			(p.state === "refused" || p.state === "closed" || p.state === "merged") &&
 				p.reason !== undefined &&

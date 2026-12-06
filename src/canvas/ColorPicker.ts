@@ -7,7 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { hslToRgb, hsvToRgb, parseHex, rgbToHsl, rgbToHsv, toHex, toHex6 } from "./Color.ts"
 import { dragMount, type DragPoint } from "./Drag.ts"
-import { localeSource, t } from "../Locale.ts"
+import { type LabelKey, localeSource, t } from "../Locale.ts"
 
 // ColorPicker: a saturation and brightness square, hue and alpha sliders, the value as hex, RGB or
 // HSL, the screen eyedropper where the browser has one, and swatches: the document's colors and
@@ -104,19 +104,19 @@ const hsvOf = (value: string, hue: number) => {
 const pct = (n: number) => Math.round(n * 100)
 
 /** The text each field shows for a color. */
-const fieldsOf = (value: string, format: Format): ReadonlyArray<{ readonly field: string; readonly label: string; readonly text: string }> => {
+const fieldsOf = (value: string, format: Format): ReadonlyArray<{ readonly field: string; readonly label: LabelKey; readonly text: string }> => {
 	const rgb = parseHex(value) ?? { r: 0, g: 0, b: 0, a: 1 }
-	if (format === "hex") return [{ field: "hex", label: "Hex", text: toHex6(rgb).slice(1) }]
+	if (format === "hex") return [{ field: "hex", label: "colorPicker.hex", text: toHex6(rgb).slice(1) }]
 	if (format === "rgb") return [
-		{ field: "r", label: "Red", text: String(Math.round(rgb.r)) },
-		{ field: "g", label: "Green", text: String(Math.round(rgb.g)) },
-		{ field: "b", label: "Blue", text: String(Math.round(rgb.b)) },
+		{ field: "r", label: "colorPicker.red", text: String(Math.round(rgb.r)) },
+		{ field: "g", label: "colorPicker.green", text: String(Math.round(rgb.g)) },
+		{ field: "b", label: "colorPicker.blue", text: String(Math.round(rgb.b)) },
 	]
 	const hsl = rgbToHsl(rgb)
 	return [
-		{ field: "h", label: "Hue", text: String(Math.round(hsl.h)) },
-		{ field: "s", label: "Saturation", text: String(pct(hsl.s)) },
-		{ field: "l", label: "Lightness", text: String(pct(hsl.l)) },
+		{ field: "h", label: "colorPicker.hue", text: String(Math.round(hsl.h)) },
+		{ field: "s", label: "colorPicker.saturation", text: String(pct(hsl.s)) },
+		{ field: "l", label: "colorPicker.lightness", text: String(pct(hsl.l)) },
 	]
 }
 
@@ -409,7 +409,7 @@ export const ColorPicker = Html.component({
 					.children(
 						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f }).selected(model.format === f).children(f === "hex" ? t(h, "colorPicker.hex") : f.toUpperCase())),
 					),
-				h.div.attrs(sx(styles.inputs)).children(fields.map(field)),
+				h.div.attrs(sx(styles.inputs)).children(fields.map((f) => field({ ...f, label: t(h, f.label) }))),
 				showAlpha ? field({ field: "a", label: t(h, "colorPicker.opacity"), text: `${pct(rgb.a)}%` }) : h.span(),
 			),
 			(p.swatches ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": t(h, "colorPicker.documentColors"), ...sx(styles.swatches) }).children(

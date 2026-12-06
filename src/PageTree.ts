@@ -634,6 +634,7 @@ export const pageMenuEntries = (
 	page: TreePage,
 	index: ReadonlyMap<string | null, ReadonlyArray<TreePage>> = childrenIndex(props.pages),
 	byId: ReadonlyMap<string, TreePage> = new Map(props.pages.map((p) => [p.id, p])),
+	from: object = {},
 ): ReadonlyArray<MenuEntry> => {
 	const favorite = (props.favorites ?? []).includes(page.id)
 	const below = descendantsOf(index, page.id)
@@ -644,21 +645,21 @@ export const pageMenuEntries = (
 		{ _tag: "Item", value: favorite ? "unfavorite" : "favorite", label: favorite ? "Remove from favorites" : "Add to favorites" },
 		{ _tag: "Separator" },
 	]
-	if (may(props, "create")) out.push({ _tag: "Item", value: "duplicate", label: "Duplicate" })
-	if (may(props, "rename")) out.push({ _tag: "Item", value: "rename", label: "Rename", shortcut: "f2" })
+	if (may(props, "create")) out.push({ _tag: "Item", value: "duplicate", label: t(from, "pageTree.duplicate") })
+	if (may(props, "rename")) out.push({ _tag: "Item", value: "rename", label: t(from, "pageTree.rename"), shortcut: "f2" })
 	if (may(props, "move")) {
 		const entries: Array<Extract<MenuEntry, { readonly _tag: "Submenu" }>["entries"][number]> = [
 			{ _tag: "Item", value: "move:@workspace", label: sectionTitle(props, "workspace"), disabled: top && section === "workspace" },
 			{ _tag: "Item", value: "move:@private", label: sectionTitle(props, "private"), disabled: top && section === "private" },
 		]
-		if (tops.length > 0) entries.push({ _tag: "Separator" }, { _tag: "Label", label: "Inside a page" })
+		if (tops.length > 0) entries.push({ _tag: "Separator" }, { _tag: "Label", label: t(from, "pageTree.insideAPage") })
 		for (const p of tops.slice(0, 12)) {
 			entries.push({ _tag: "Item", value: `move:${p.id}`, label: `${p.icon ?? "📄"} ${p.title || "Untitled"}`, disabled: parentOf(page) === p.id })
 		}
-		out.push({ _tag: "Submenu", value: "move", label: "Move to", entries })
+		out.push({ _tag: "Submenu", value: "move", label: t(from, "pageTree.moveTo"), entries })
 	}
-	out.push({ _tag: "Item", value: "copy-link", label: "Copy link" })
-	if (may(props, "delete")) out.push({ _tag: "Separator" }, { _tag: "Item", value: "delete", label: "Move to trash", tone: "danger" })
+	out.push({ _tag: "Item", value: "copy-link", label: t(from, "pageTree.copyLink") })
+	if (may(props, "delete")) out.push({ _tag: "Separator" }, { _tag: "Item", value: "delete", label: t(from, "pageTree.moveToTrash"), tone: "danger" })
 	return out
 }
 
@@ -992,7 +993,7 @@ export const PageTree = Html.component({
 										Menu(h, {
 											key: row.key,
 											// the row opens it with Shift+F10, so the tree stays one Tab stop
-											props: { label: t(h, "pageTree.actionsForLabel", { label }), entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
+											props: { label: t(h, "pageTree.actionsForLabel", { label }), entries: pageMenuEntries(props, page, index, byId, h), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
 											onEmit: only({
 												RequestedPick: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
 											}),

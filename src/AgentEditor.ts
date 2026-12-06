@@ -869,10 +869,10 @@ const styles = stylex.create({
 })
 
 const versionWords = {
-	draft: { tone: "neutral", label: "Draft" },
-	published: { tone: "success", label: "Published" },
-	changed: { tone: "warning", label: "Unpublished changes" },
-	locked: { tone: "info", label: "Live version" },
+	draft: { tone: "neutral", label: "agentEditor.draft" },
+	published: { tone: "success", label: "agentEditor.published" },
+	changed: { tone: "warning", label: "agentEditor.unpublishedChanges" },
+	locked: { tone: "info", label: "agentEditor.liveVersion" },
 } as const
 
 /**
@@ -1022,8 +1022,8 @@ export const AgentEditor = Html.component({
 								tone: versionWords[version.state].tone,
 								label:
 									version.label === undefined
-										? versionWords[version.state].label
-										: `${versionWords[version.state].label} · ${version.label}`,
+										? t(h, versionWords[version.state].label)
+										: `${t(h, versionWords[version.state].label)} · ${version.label}`,
 							}),
 						// why Publish is off, in view rather than in a title
 						p.can.includes("publish") &&
