@@ -59,7 +59,7 @@ const LocaleOwner = Html.component({
  * set `lang` and `dir` on the element `view` returns. It also provides the direction to
  * `DirectionProvider` readers, so arrow keys follow it.
  */
-export const LocaleProvider = <M, R>(h: Html.H<M>, options: { readonly key?: string; readonly props: LocaleProviderProps; readonly view: (locale: LocaleValue) => View.Content<M, R> }) =>
+export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: { readonly key?: string; readonly props: LocaleProviderProps; readonly view: (locale: LocaleValue) => View.Content<M, R> }) =>
 	LocaleOwner(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: options.props,
