@@ -3,10 +3,12 @@ import { Schema } from "effect"
 import { Connection } from "../domain/Apps.ts"
 import { ConnectionsTag } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
+import { Unreachable } from "../../shared/sample.ts"
 
 /** Every account the workspace has connected, with whether its sign-in still works. */
 export class ListConnections extends Query.Service<ListConnections>()("automation-builder/ListConnections", {
 	success: Schema.Array(Connection),
+	error: Unreachable,
 	staleTime: "30 seconds",
 	tags: [ConnectionsTag],
 }) {

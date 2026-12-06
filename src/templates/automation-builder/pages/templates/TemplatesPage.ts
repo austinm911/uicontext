@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { field } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -15,6 +16,7 @@ import { apps } from "../../domain/Apps.ts"
 import { type Folder, type WorkflowTemplate, WorkflowsTag } from "../../domain/Workflow.ts"
 import { ListFolders } from "../../queries/ListFolders.ts"
 import { ListTemplates } from "../../queries/ListTemplates.ts"
+import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
@@ -29,6 +31,7 @@ export const TemplatesPageMessage = UiSchema.TaggedEnum({
 	PickedFolder: { folder: Schema.String },
 	ClickedUseTemplate: { id: Schema.String },
 	SucceededUseTemplate: { id: Schema.String },
+	ClickedRetry: {},
 })
 type TemplatesPageMessage = typeof TemplatesPageMessage.Type
 
@@ -114,6 +117,7 @@ export const TemplatesPageNoDeps = Html.component({
 			}
 			case "SucceededUseTemplate":
 				return $.evolve({ using: null }).run(Router.push(WorkflowRoute, WorkflowRoute.Workflow({ params: { id: message.id } })).pipe(Command.asNoop))
+			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 		}
 	},
 	view: (h, model) => {
@@ -141,9 +145,12 @@ export const TemplatesPageNoDeps = Html.component({
 					[ALL, ...categories].map((c) => h.button.key(c || "all").attrs({ type: "button", "aria-pressed": model.category === c ? "true" : "false", ...sx(frame.segment, model.category === c && frame.segmentOn) })
 						.on("click", TemplatesPageMessage.PickedCategory({ category: c })).children(c === ALL ? "All" : c)),
 				),
-				!AsyncResult.isSuccess(result)
-					? SkeletonList(h, { label: "Loading templates", shape: "rows", count: 4 })
-					: shown.length === 0
+				QueryView(h, result, {
+					label: "Loading templates",
+					loading: () => SkeletonList(h, { label: "Loading templates", shape: "rows", count: 4 }),
+					copy: { Unreachable: "Couldn’t load templates." },
+					retry: TemplatesPageMessage.ClickedRetry(),
+					ready: () => shown.length === 0
 						? EmptyState(h, { title: "No templates match", hint: "Try an app’s name, such as Help Desk, or start from scratch.",
 							actions: [Button(h, { size: "sm" }).on("click", TemplatesPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
 						: h.ul.attrs({ "aria-label": "Templates", ...sx(styles.grid) }).children(shown.map((t) =>
@@ -158,6 +165,7 @@ export const TemplatesPageNoDeps = Html.component({
 										.on("click", TemplatesPageMessage.ClickedUseTemplate({ id: t.id })).children(model.using === t.id ? "Making…" : "Use template"),
 								),
 							))),
+				}),
 			)),
 		)
 	},
