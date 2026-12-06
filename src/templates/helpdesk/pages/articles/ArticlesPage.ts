@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { Input } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
@@ -16,6 +17,7 @@ import { directory } from "../../components/Directory.ts"
 import { count, day, percent } from "../../components/format.ts"
 import { type Article, HelpdeskTag, sections } from "../../domain/Helpdesk.ts"
 import { ListArticles } from "../../queries/ListArticles.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { articleHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
@@ -30,6 +32,7 @@ const ArticlesPageMessage = UiSchema.TaggedEnum({
 	PickedFilter: { filter: Schema.String },
 	ClickedNew: {},
 	CreatedArticle: { id: Schema.String },
+	ClickedRetry: {},
 })
 
 export class CreateArticle extends Command.Service<CreateArticle>()("helpdesk/CreateArticle", {
@@ -82,6 +85,7 @@ export const ArticlesPageNoDeps = Html.component({
 		SearchedArticles: ($, { query }) => $.evolve({ query }),
 		PickedFilter: ($, { filter }) => $.evolve({ filter: Schema.is(Filter)(filter) ? filter : "all" }),
 		ClickedNew: ($) => ($.model.creating ? $.model : $.evolve({ creating: true }).run(CreateArticle.make({ section: sections[0] }))),
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 		CreatedArticle: ($, { id }) => $.evolve({ creating: false }).run(Router.push(HelpdeskRoute, HelpdeskRoute.Article({ params: { id } })).pipe(Command.asNoop)),
 	},
 	view: (h, model) => {
@@ -105,7 +109,7 @@ export const ArticlesPageNoDeps = Html.component({
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(directory.title)).children("Knowledge base"),
-						h.p.attrs(sx(directory.sub)).children(AsyncResult.isSuccess(result) ? `${count(articles.length - drafts, "article")} live${drafts === 0 ? "" : `, ${count(drafts, "draft")}`}` : "Loading…"),
+						h.p.attrs(sx(directory.sub)).children(AsyncResult.isSuccess(result) ? `${count(articles.length - drafts, "article")} live${drafts === 0 ? "" : `, ${count(drafts, "draft")}`}` : AsyncResult.isFailure(result) ? "" : "Loading…"),
 					),
 					h.div.attrs(sx(styles.tools)).children(
 						SegmentedControl(h, { label: "Show", size: "sm", value: model.filter, options: [{ value: "all", label: "All" }, { value: "published", label: "Live" }, { value: "draft", label: "Drafts" }],
@@ -114,11 +118,14 @@ export const ArticlesPageNoDeps = Html.component({
 							.value(model.query).on("input", ({ value }) => ArticlesPageMessage.SearchedArticles({ query: value }))),
 					),
 				),
-				!AsyncResult.isSuccess(result)
-					? SkeletonList(h, { label: "Loading articles", shape: "rows", count: 8 })
-					: articles.length === 0
-						? EmptyState(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] })
-						: shown.length === 0
+				QueryView(h, result, {
+					label: "Loading articles",
+					loading: () => SkeletonList(h, { label: "Loading articles", shape: "rows", count: 8 }),
+					isEmpty: (all) => all.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] }),
+					copy: { Unreachable: "Couldn’t load articles." },
+					retry: ArticlesPageMessage.ClickedRetry(),
+					ready: () => shown.length === 0
 							? EmptyState(h, { heading: "h2", title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
 							: [...sections, ...new Set(shown.map((a) => a.section).filter((s) => !(sections as ReadonlyArray<string>).includes(s)))].map((section) => {
 								const inSection = shown.filter((a) => a.section === section).sort((a, b) => b.views - a.views)
@@ -127,6 +134,7 @@ export const ArticlesPageNoDeps = Html.component({
 									h.ul.attrs(sx(styles.list)).children(inSection.map(row)),
 								)
 							}),
+				}),
 			)),
 		)
 	},

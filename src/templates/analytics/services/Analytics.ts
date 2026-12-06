@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import type { ApiAccess } from "../../../blocks/saas/ApiKeys.ts"
 import { sampleClock, sampleNow, timeZone } from "../../shared/clock.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	AnalyticsNotFound,
 	AnalyticsRefused,
@@ -32,13 +32,13 @@ export const AnalyticsFixture: Context.Reference<"sample" | "worst" | "empty"> =
 })
 
 export class Analytics extends Context.Service<Analytics, {
-	readonly overview: (args: ReportArgs) => Effect.Effect<Overview>
-	readonly funnels: (args: ReportArgs) => Effect.Effect<Funnels>
-	readonly events: (args: ReportArgs) => Effect.Effect<ReadonlyArray<EventSummary>>
-	readonly event: (name: string, args: ReportArgs) => Effect.Effect<EventDetail, AnalyticsNotFound>
-	readonly users: (args: UsersArgs) => Effect.Effect<UsersPage>
-	readonly user: (id: string) => Effect.Effect<UserDetail, AnalyticsNotFound>
-	readonly workspace: Effect.Effect<Workspace>
+	readonly overview: (args: ReportArgs) => Effect.Effect<Overview, Unreachable>
+	readonly funnels: (args: ReportArgs) => Effect.Effect<Funnels, Unreachable>
+	readonly events: (args: ReportArgs) => Effect.Effect<ReadonlyArray<EventSummary>, Unreachable>
+	readonly event: (name: string, args: ReportArgs) => Effect.Effect<EventDetail, AnalyticsNotFound | Unreachable>
+	readonly users: (args: UsersArgs) => Effect.Effect<UsersPage, Unreachable>
+	readonly user: (id: string) => Effect.Effect<UserDetail, AnalyticsNotFound | Unreachable>
+	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	readonly invite: (email: string, role: string) => Effect.Effect<void, AnalyticsRefused>
 	readonly setRole: (person: string, role: string) => Effect.Effect<void, AnalyticsRefused>
 	readonly removeMember: (person: string) => Effect.Effect<void, AnalyticsRefused>
@@ -70,7 +70,7 @@ export class Analytics extends Context.Service<Analytics, {
 		const now = Effect.map(sampleClock, (ms) => new Date(ms).toISOString())
 		const scaled = <A extends object>(value: A, keys: ReadonlyArray<keyof A>): A =>
 			scale === 1 ? value : { ...value, ...Object.fromEntries(keys.map((k) => [k, Math.round((value[k] as number) * scale)])) }
-		const slow = <A, E>(effect: Effect.Effect<A, E>) => roundTrip(roundTrip(effect))
+		const slow = <A, E>(effect: Effect.Effect<A, E>) => roundTrip(read(effect))
 		const workspace = yield* Ref.make<Workspace>({
 			members: [
 				{ id: me.id, name: me.name, kind: "person", email: me.email, role: "owner" },
@@ -114,7 +114,7 @@ export class Analytics extends Context.Service<Analytics, {
 				if (detail === null) return yield* new AnalyticsNotFound({ what: `event ${name}` })
 				return detail
 			})),
-			users: ({ query, page, pageSize, segment, sort }) => roundTrip(Effect.sync(() => {
+			users: ({ query, page, pageSize, segment, sort }) => read(Effect.sync(() => {
 				const needle = query.trim().toLowerCase()
 				const matching = users
 					.filter((u) => segment.every((f) => f.values.length === 0 || f.values.includes(u[f.dimension])))
@@ -124,12 +124,12 @@ export class Analytics extends Context.Service<Analytics, {
 				const start = (Math.max(1, Math.floor(page)) - 1) * size
 				return { rows: sorted.slice(start, start + size), total: matching.length }
 			})),
-			user: (id) => roundTrip(Effect.gen(function* () {
+			user: (id) => read(Effect.gen(function* () {
 				const user = users.find((u) => u.id === id)
 				if (user === undefined) return yield* new AnalyticsNotFound({ what: `user ${id}` })
 				return userDetailOf(user, yield* now)
 			})),
-			workspace: roundTrip(Ref.get(workspace)),
+			workspace: read(Ref.get(workspace)),
 			invite: (email, role) => roundTrip(Effect.gen(function* () {
 				const clean = email.trim().toLowerCase()
 				const w = yield* Ref.get(workspace)

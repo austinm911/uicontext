@@ -10,6 +10,7 @@ import type { ChartFormat, ChartSeries } from "../../../charts/Data.ts"
 import { Stat } from "../../../charts/Stat.ts"
 import { CopyButton } from "../../../CopyButton.ts"
 import { DateRange, daysBetween, formatRange } from "../../../dates/DateMath.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { sx } from "../../../Sx.ts"
@@ -19,6 +20,7 @@ import { toCsv } from "../components/csv.ts"
 import { compact, money, number, percent, signedPercent } from "../components/format.ts"
 import { Dimension, type Overview, project, Segment, type Totals } from "../domain/Analytics.ts"
 import { GetOverview } from "../queries/GetOverview.ts"
+import { ReloadReports } from "../queries/ReloadReports.ts"
 import { settingsHref } from "../routes.ts"
 import { AnalyticsLive } from "../services/Analytics.ts"
 
@@ -39,6 +41,7 @@ const OverviewPageMessage = UiSchema.TaggedEnum({
 	SelectedDay: { x: Schema.Union([Schema.String, Schema.Number]) },
 	ClickedSource: { source: Schema.String },
 	ClickedExport: {},
+	ClickedRetry: {},
 })
 
 const Metric = Schema.Literals(["revenue", "visitors", "signups"])
@@ -122,6 +125,7 @@ export const OverviewPageNoDeps = Html.component({
 			return $.emit(OverviewPageEvents.RequestedDrillToDay({ date }))
 		},
 		ClickedSource: ($, { source }) => $.emit(OverviewPageEvents.RequestedDrillToValue({ dimension: "source", value: source })),
+		ClickedRetry: ($) => $.run(ReloadReports.make()),
 		ClickedExport: ($) => {
 			if (!AsyncResult.isSuccess($.queries.overview)) return $.model
 			const { days } = $.queries.overview.value
@@ -135,7 +139,6 @@ export const OverviewPageNoDeps = Html.component({
 		const loading = !AsyncResult.isSuccess(result)
 		const refreshing = AsyncResult.isSuccess(result) && result.waiting
 		const data: Overview | undefined = AsyncResult.isSuccess(result) ? result.value : undefined
-		if (data !== undefined && !data.hasData) return Setup(h)
 		const totals: Totals | undefined = data?.totals
 		const before = data?.previousTotals
 		const period = "vs previous period"
@@ -163,7 +166,7 @@ export const OverviewPageNoDeps = Html.component({
 		const onChart = { Highlighted: () => undefined, RequestedSelect: ({ x }: { readonly x: string | number }) => OverviewPageMessage.SelectedDay({ x }), RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const maxSource = Math.max(1, ...(data?.sources ?? []).map((s) => s.visitors))
 		const maxPage = Math.max(1, ...(data?.pages ?? []).map((p) => p.visitors))
-		return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
+		const body = () => h.div.attrs(sx(styles.body)).children(
 			h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading || refreshing ? "true" : undefined, ...sx(styles.stats) }).children(
 				stat("Visitors", "visitors", undefined),
 				stat("Daily active users", "active", undefined),
@@ -238,19 +241,28 @@ export const OverviewPageNoDeps = Html.component({
 				h.p.attrs(sx(styles.sub)).children(data === undefined ? "" : `Revenue ${money(data.totals.revenue)} from ${number(data.totals.signups)} signups in ${formatRange(range, "en-US")}.`),
 				Button(h, { size: "sm" }).attrs({ disabled: loading ? "" : undefined }).on("click", OverviewPageMessage.ClickedExport()).children(FrameIcon(h, "download"), "Export CSV"),
 			),
-		))
+		)
+		return h.div.attrs(sx(frame.scroll)).children(QueryView(h, result, {
+			label: "Loading the overview",
+			loading: body,
+			isEmpty: (o) => !o.hasData,
+			empty: () => Setup(h),
+			copy: { Unreachable: "Couldn’t load the overview." },
+			retry: OverviewPageMessage.ClickedRetry(),
+			ready: body,
+		}))
 	},
 })
 
 /** A project that hasn't sent anything yet: how to start. */
 const Setup = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.setup)).children(
+	h.div.attrs(sx(styles.setup)).children(
 		EmptyState(h, { heading: "h2", icon: "◔", title: "No data yet", hint: `Add this snippet to every page of your site. Numbers show here within a minute of the first visit.` }),
 		h.pre.attrs(sx(styles.snippet)).children(snippet),
 		h.div.attrs(sx(styles.setupActions)).children(
 			CopyButton(h, { props: { value: snippet, label: "Copy snippet", accessibleName: "Copy the tracking snippet" } }),
 			h.a.attrs({ href: settingsHref("keys") }).children("Manage API keys"),
 		),
-	))
+	)
 
 export const OverviewPage = OverviewPageNoDeps.pipe(Component.provide(GetOverview.layer.pipe(Layer.provide(AnalyticsLive))))

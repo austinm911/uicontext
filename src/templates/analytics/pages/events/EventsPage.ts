@@ -1,13 +1,14 @@
 import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Layer, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Chart } from "../../../../charts/Chart.ts"
 import { Sparkline } from "../../../../charts/Sparkline.ts"
 import { DateRange, daysBetween } from "../../../../dates/DateMath.ts"
 import { Input } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -17,6 +18,7 @@ import { compact, dateTime, number, signedPercent } from "../../components/forma
 import { Dimension, dimensionLabel, Segment } from "../../domain/Analytics.ts"
 import { GetEvent } from "../../queries/GetEvent.ts"
 import { ListEvents } from "../../queries/ListEvents.ts"
+import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { only } from "../../../../Emit.ts"
@@ -34,6 +36,7 @@ const EventsPageMessage = UiSchema.TaggedEnum({
 	SearchedEvents: { query: Schema.String },
 	SelectedDay: { x: Schema.Union([Schema.String, Schema.Number]) },
 	ClickedBreakdown: { dimension: Dimension, value: Schema.String },
+	ClickedRetry: {},
 })
 
 const narrow = "@container (max-width: 860px)"
@@ -113,6 +116,7 @@ export const EventsPageNoDeps = Html.component({
 		SearchedEvents: ($, { query }) => $.evolve({ query }),
 		SelectedDay: ($, { x }) => $.emit(EventsPageEvents.RequestedDrillToDay({ date: typeof x === "number" ? new Date(x).toISOString().slice(0, 10) : x.slice(0, 10) })),
 		ClickedBreakdown: ($, { dimension, value }) => $.emit(EventsPageEvents.RequestedDrillToValue({ dimension, value })),
+		ClickedRetry: ($) => $.run(ReloadReports.make()),
 	},
 	view: (h, model) => {
 		const { compare, range } = h.props
@@ -123,13 +127,18 @@ export const EventsPageNoDeps = Html.component({
 		const detail = h.queries.event
 		const change = (now: number, before: number) => (before === 0 ? null : (now - before) / before)
 		const single = daysBetween(range) === 1
+		const missing = AsyncResult.isFailure(detail) && Option.exists(AsyncResult.error(detail), (e) => e._tag === "AnalyticsNotFound")
+		const retry = EventsPageMessage.ClickedRetry()
 		return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.split)).children(
 			h.div.attrs(sx(styles.listCard)).children(
 				Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search events", placeholder: "Search events…" }).value(model.query)
 					.on("input", ({ value }) => EventsPageMessage.SearchedEvents({ query: value })),
-				!AsyncResult.isSuccess(h.queries.events)
-					? SkeletonList(h, { label: "Loading events", shape: "rows", count: 8 })
-					: shown.length === 0
+				QueryView(h, h.queries.events, {
+					label: "Loading events",
+					loading: () => SkeletonList(h, { label: "Loading events", shape: "rows", count: 8 }),
+					copy: { Unreachable: "Couldn’t load events." },
+					retry,
+					ready: () => shown.length === 0
 						? EmptyState(h, { title: list.length === 0 ? "No events yet" : "No events match", hint: list.length === 0 ? "Events your product sends show here." : "Try part of the name, such as signed." })
 						: h.ul.attrs({ "aria-label": "Events", ...sx(styles.list) }).children(shown.map((e) => {
 							const c = change(e.count, e.previous)
@@ -139,11 +148,14 @@ export const EventsPageNoDeps = Html.component({
 								h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: e.trend, label: `${e.name} by day`, width: 72, height: 28 })),
 							))
 						})),
+				}),
 			),
-			selected === null ? null : h.div.attrs({ "aria-busy": detail.waiting ? "true" : undefined, ...sx(styles.detail) }).children(AsyncResult.match(detail, {
-				onInitial: () => h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the event", shape: "block" })),
-				onFailure: () => EmptyState(h, { heading: "h2", title: "This event isn’t tracked", hint: "Pick one from the list." }),
-				onSuccess: ({ value }) => {
+			selected === null ? null : h.div.attrs({ "aria-busy": detail.waiting ? "true" : undefined, ...sx(styles.detail) }).children(missing ? EmptyState(h, { heading: "h2", title: "This event isn’t tracked", hint: "Pick one from the list." }) : QueryView(h, detail, {
+				label: "Loading the event",
+				loading: () => h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the event", shape: "block" })),
+				copy: { Unreachable: "Couldn’t load this event." },
+				retry,
+				ready: (value) => {
 					const c = change(value.summary.count, value.summary.previous)
 					const max = Math.max(1, ...value.breakdown.flatMap((b) => b.rows.map((r) => r.count)))
 					return h.div.attrs(sx(styles.detail)).children(

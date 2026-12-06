@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema, Stream } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
@@ -14,6 +14,7 @@ import { Approval } from "../../../../Approval.ts"
 import { Composer, ComposerFile } from "../../../../Composer.ts"
 import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { Prose } from "../../../../Prose.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Suggest, SuggestStatus } from "../../../../Suggest.ts"
@@ -39,6 +40,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetTicket } from "../../queries/GetTicket.ts"
 import { ListArticles } from "../../queries/ListArticles.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { articleHref, customerHref, HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute, viewRoute } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
@@ -61,6 +63,7 @@ type AfterSend = typeof AfterSend.Type
 export const TicketPageMessage = UiSchema.TaggedEnum({
 	...writeMessages,
 	LoadedTicket: {},
+	ClickedRetry: {},
 	ChangedPresence: { viewers: Schema.Array(Viewer) },
 	PickedMode: { mode: Mode },
 	DraftedComposer: { text: Schema.String },
@@ -338,6 +341,7 @@ export const TicketPageNoDeps = Html.component({
 		]
 	},
 	update: {
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 		// an opened ticket is answered: typing goes to the reply box, never to the ticket's keys
 		LoadedTicket: ($) => $.run(WatchPresence.make({ ticket: $.props.id }), FocusComposerOnOpen.make()),
 		ChangedPresence: ($, { viewers }) => $.evolve({ viewers }),
@@ -465,6 +469,7 @@ export const TicketPageNoDeps = Html.component({
 		]
 		const ticket = AsyncResult.isSuccess(result) ? result.value.ticket : undefined
 		const closed = ticket !== undefined && (ticket.status === "solved" || ticket.mergedInto !== null)
+		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 1000 }).pipe(Mount.map((wide) => TicketPageMessage.Resized({ wide })))).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [
@@ -479,13 +484,15 @@ export const TicketPageNoDeps = Html.component({
 					!model.wide && Button(h, { size: "sm" }).attrs({ "aria-haspopup": "dialog", "aria-expanded": `${model.sheet}` }).on("click", TicketPageMessage.ToggledSheet({ open: true })).children("Details"),
 				],
 			}),
-			AsyncResult.match(result, {
-				onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading ticket", shape: "text", count: 8 })),
-				onFailure: () => h.div.attrs(sx(frame.page)).children(EmptyState(h, {
-					heading: "h2", title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
-					actions: [h.a.attrs({ href: HelpdeskRoute.print(view === null ? HelpdeskRoute.Queue() : viewRoute(view)) }).children("Back to the queue")],
-				})),
-				onSuccess: ({ value }) => TicketView(h, value, model, h.props, {
+			missing ? h.div.attrs(sx(frame.page)).children(EmptyState(h, {
+				heading: "h2", title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				actions: [h.a.attrs({ href: HelpdeskRoute.print(view === null ? HelpdeskRoute.Queue() : viewRoute(view)) }).children("Back to the queue")],
+			})) : QueryView(h, result, {
+				label: "Loading ticket",
+				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading ticket", shape: "text", count: 8 })),
+				copy: { Unreachable: "Couldn’t load this ticket." },
+				retry: TicketPageMessage.ClickedRetry(),
+				ready: (value) => TicketView(h, value, model, h.props, {
 					tags: knownTags(tickets, AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.macros : []),
 					macros: AsyncResult.isSuccess(h.queries.settings) ? h.queries.settings.value.macros : [],
 					articles: AsyncResult.getOrElse(h.queries.articles, () => []).filter((a) => a.status === "published"),

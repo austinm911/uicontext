@@ -10,6 +10,7 @@ import { Dialog, DialogBody } from "../../../../Dialog.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
 import { SettingList } from "../../../../SettingList.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SettingsSection } from "../../../../Settings.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../Tabs.ts"
@@ -20,6 +21,7 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { HelpdeskTag, knownTags, macroVariables, me, Priority, priorityLabel, type Settings, Status, statusLabel, statuses } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive, SettingsChange } from "../../services/Helpdesk.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
@@ -54,6 +56,7 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	RequestedRevokeInvitation: { invitation: Schema.String },
 	SucceededChange: { request: Schema.String },
 	FailedChange: { request: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class ChangeSettings extends Command.Service<ChangeSettings>()("helpdesk/ChangeSettings", {
@@ -183,57 +186,62 @@ export const SettingsPageNoDeps = Html.component({
 			slas: (s) => (request.startsWith("sla:") ? Object.fromEntries(Object.entries(s).filter(([k]) => !k.startsWith(`${request.slice(4)}:`))) : s),
 		}),
 		FailedChange: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 	},
 	view: (h, model) => {
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "slas"
 		const result = h.queries.settings
-		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
-			const s = result.value
-			switch (value) {
-				case "slas": return SlaPanel(h, s, model)
-				case "macros": return MacroPanel(h, s, model, knownTags(AsyncResult.getOrElse(h.queries.tickets, () => []), s.macros))
-				case "team": return TeamSettings(h, {
-					props: {
-						people: s.team.map((t) => ({ id: t.id, name: t.name, kind: "person" as const, email: t.email, role: t.role })),
-						roles: [
-							{ value: "admin", label: "Admin", description: "Change SLAs, macros, channels and the team." },
-							{ value: "agent", label: "Agent", description: "Answer and change tickets." },
-						],
-						me: me.id,
-						editable: s.team.filter((t) => t.id !== me.id).map((t) => t.id),
-						removable: s.team.filter((t) => t.id !== me.id).map((t) => t.id),
-						invitations: s.invitations,
-						inviteRoles: ["agent", "admin"],
-						seats: { used: s.team.length, limit: 10 },
-						invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://fernhill.example/join/support-8Kq2") : null,
-						outcome: model.outcome,
-					},
-					onEmit: only({
-						RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
-						RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
-						RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
-						RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
-					}),
-				})
-				case "channels": return SettingsSection(h, {
-					title: "Channels",
-					description: "Where customers can reach you. Each one opens tickets in the same queue.",
-					children: [SettingList(h, {
-						key: "channels",
+		const panel = (value: Tab) => QueryView(h, result, {
+			label: "Loading settings",
+			loading: () => SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }),
+			copy: { Unreachable: "Couldn’t load settings." },
+			retry: SettingsPageMessage.ClickedRetry(),
+			ready: (s) => {
+				switch (value) {
+					case "slas": return SlaPanel(h, s, model)
+					case "macros": return MacroPanel(h, s, model, knownTags(AsyncResult.getOrElse(h.queries.tickets, () => []), s.macros))
+					case "team": return TeamSettings(h, {
 						props: {
-							label: "Channels",
-							agentId: "helpdesk-channels",
-							items: s.channels.map((c) => ({
-								id: c.id, label: c.label, description: `${c.description} ${c.address}.`, on: c.on,
-								...(model.outcome !== null && model.outcome.request === `channel:${c.id}` ? { outcome: { ...model.outcome, request: c.id } } : {}),
-							})),
+							people: s.team.map((t) => ({ id: t.id, name: t.name, kind: "person" as const, email: t.email, role: t.role })),
+							roles: [
+								{ value: "admin", label: "Admin", description: "Change SLAs, macros, channels and the team." },
+								{ value: "agent", label: "Agent", description: "Answer and change tickets." },
+							],
+							me: me.id,
+							editable: s.team.filter((t) => t.id !== me.id).map((t) => t.id),
+							removable: s.team.filter((t) => t.id !== me.id).map((t) => t.id),
+							invitations: s.invitations,
+							inviteRoles: ["agent", "admin"],
+							seats: { used: s.team.length, limit: 10 },
+							invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://fernhill.example/join/support-8Kq2") : null,
+							outcome: model.outcome,
 						},
-						onEmit: only({ RequestedSwitch: ({ id, on }) => SettingsPageMessage.RequestedChannel({ id, on }) }),
-					})],
-				})
-			}
-		}
+						onEmit: only({
+							RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
+							RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
+							RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
+							RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
+						}),
+					})
+					case "channels": return SettingsSection(h, {
+						title: "Channels",
+						description: "Where customers can reach you. Each one opens tickets in the same queue.",
+						children: [SettingList(h, {
+							key: "channels",
+							props: {
+								label: "Channels",
+								agentId: "helpdesk-channels",
+								items: s.channels.map((c) => ({
+									id: c.id, label: c.label, description: `${c.description} ${c.address}.`, on: c.on,
+									...(model.outcome !== null && model.outcome.request === `channel:${c.id}` ? { outcome: { ...model.outcome, request: c.id } } : {}),
+								})),
+							},
+							onEmit: only({ RequestedSwitch: ({ id, on }) => SettingsPageMessage.RequestedChannel({ id, on }) }),
+						})],
+					})
+				}
+			},
+		})
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {

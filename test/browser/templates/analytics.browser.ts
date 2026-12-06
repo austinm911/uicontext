@@ -4,7 +4,7 @@ import { userEvent } from "vitest/browser"
 import { AnalyticsTemplate } from "../../../src/templates/analytics/App.ts"
 import { AnalyticsRoute } from "../../../src/templates/analytics/routes.ts"
 import { AnalyticsFixture } from "../../../src/templates/analytics/services/Analytics.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The analytics app as a whole on its in-memory Router: a chart drills to a day and back, a source
@@ -13,9 +13,9 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: AnalyticsRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280) => {
+const start = (route?: AnalyticsRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280, outage = false) => {
 	const mounted = mount(AnalyticsTemplate, route === undefined ? {} : { route }, {
-		width, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(AnalyticsFixture, fixture)),
+		width, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(AnalyticsFixture, fixture), Layer.succeed(SampleOutage, outage)),
 	})
 	dispose = mounted.dispose
 	return mounted.root
@@ -25,6 +25,16 @@ const period = (root: HTMLElement) => [...root.querySelectorAll("button")].find(
 const stats = (root: HTMLElement) => root.querySelector('[aria-label="Key numbers"]')?.textContent ?? ""
 
 describe("analytics template", () => {
+	it("says so when the overview can't load, instead of loading forever", async () => {
+		const root = start(undefined, "sample", 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load the overview") === true, "the failure shows")
+		expect(period(root)).toContain("Last 30 days")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
 	it("drills from a chart to one day, by the hour, and back to the period", async () => {
 		const root = start()
 		await until(() => stats(root).includes("Visitors") && /\d/u.test(stats(root)) && root.querySelector('[aria-roledescription="chart"]') !== null, "the overview loads")

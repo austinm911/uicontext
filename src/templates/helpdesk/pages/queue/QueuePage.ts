@@ -12,6 +12,7 @@ import { Kbd } from "../../../../Kbd.ts"
 import { RecordList } from "../../../../RecordList.ts"
 import { Edit } from "../../../../Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../../RecordKeys.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Picker } from "../../../../Picker.ts"
 import { sx } from "../../../../Sx.ts"
@@ -26,6 +27,7 @@ import { agentName, knownTags, me, queueOrder, QueueView, queueViews, team, type
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
@@ -55,6 +57,7 @@ export const QueuePageMessage = UiSchema.TaggedEnum({
 	PressedSearchKey: {},
 	/** the empty desk's next step: check the channels tickets come in on */
 	ClickedChannels: {},
+	ClickedRetry: {},
 })
 type QueuePageMessage = typeof QueuePageMessage.Type
 
@@ -209,6 +212,7 @@ export const QueuePageNoDeps = Html.component({
 		ResizedStage: ($, { medium }) => $.evolve({ medium }),
 		PressedMoveKey: ($) => $.run(FocusQueue.make()),
 		PressedSearchKey: ($) => $.run(HtmlCommand.focus(Search, silent)),
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 		ClickedChannels: ($) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.SettingsTab({ params: { tab: "channels" } })).pipe(Command.asNoop)),
 		RequestedEdit: ($, { request, item, key, value }) =>
 			$.evolve({ outcomes: (o) => [...o.slice(-60), pending(request)] })
@@ -268,11 +272,13 @@ export const QueuePageNoDeps = Html.component({
 			.filter((t) => needle === "" || `${t.id} ${t.subject} ${t.preview}`.toLowerCase().includes(needle) || (names.get(t.requester) ?? "").includes(needle))
 		const records = shown.map((t) => ticketItem(t, now, ticketHref(t.id, view)))
 		const fields = ticketFields({ tickets: shown, customers, tags: knownTags(tickets, macros), now })
-		const loading = !AsyncResult.isSuccess(result)
 		const bulk = model.bulk
-		const stage = () => {
-			if (loading) return h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading tickets", shape: "rows", count: 10 }))
-			return RecordList(h, {
+		const stage = () => QueryView(h, result, {
+			label: "Loading tickets",
+			loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading tickets", shape: "rows", count: 10 })),
+			copy: { Unreachable: "Couldn’t load tickets." },
+			retry: QueuePageMessage.ClickedRetry(),
+			ready: () => RecordList(h, {
 				key: `queue:${view}`,
 				props: {
 					label: `${label.label} tickets`, agentId: `helpdesk-queue-list:${view}`, records: model.compact ? records.map(({ prefix: _, note: __, ...item }) => item) : records,
@@ -288,8 +294,8 @@ export const QueuePageNoDeps = Html.component({
 					RequestedAction: ({ action, items }) => QueuePageMessage.RequestedAction({ action, items }),
 					RequestedCreate: () => QueuePageMessage.ClickedChannels(),
 				}),
-			})
-		}
+			}),
+		})
 		return h.div.attrs(sx(frame.page)).onMount(TrackWidth({ at: 600 }).pipe(Mount.map((wide) => QueuePageMessage.Resized({ compact: !wide })))).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Queue", href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }, { label: label.label }],

@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Layer, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
@@ -9,6 +9,7 @@ import { Badge } from "../../../../Badge.ts"
 import { Sparkline } from "../../../../charts/Sparkline.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
 import { Input, Select } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Pagination } from "../../../../Pagination.ts"
 import { Sheet } from "../../../../Sheet.ts"
@@ -21,6 +22,7 @@ import { dateTime, money, number } from "../../components/format.ts"
 import { Segment, type User, type UserDetail } from "../../domain/Analytics.ts"
 import { GetUser } from "../../queries/GetUser.ts"
 import { ListUsers } from "../../queries/ListUsers.ts"
+import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -38,6 +40,7 @@ const UsersPageMessage = UiSchema.TaggedEnum({
 	RequestedPageSize: { pageSize: Schema.Number, page: Schema.Number },
 	RequestedOpenUser: { id: Schema.String },
 	RequestedCloseUser: {},
+	ClickedRetry: {},
 })
 
 const narrow = "@container (max-width: 640px)"
@@ -129,6 +132,7 @@ export const UsersPageNoDeps = Html.component({
 		RequestedPageSize: ($, { pageSize, page }) => $.evolve({ pageSize, page }),
 		RequestedOpenUser: ($, { id }) => $.run(push(AnalyticsRoute.User({ params: { id } }))),
 		RequestedCloseUser: ($) => $.run(push(AnalyticsRoute.Users())),
+		ClickedRetry: ($) => $.run(ReloadReports.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.users
@@ -157,12 +161,16 @@ export const UsersPageNoDeps = Html.component({
 				page !== undefined && h.span.attrs({ "aria-live": "polite", ...sx(styles.total) }).children(`${formatCount(page.total, "user")}`),
 			),
 			headings,
-			page === undefined
-				? SkeletonGroup(h, { label: "Loading users", delay: false, style: styles.list }).children(Array.from({ length: 8 }, (_, i) => h.div.key(String(i)).attrs(sx(styles.skeletonRow)).children(
-					Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "sm", lines: 2 }))))
-				: page.rows.length === 0
-					? EmptyState(h, { title: model.query.trim() === "" ? "No users in this segment" : `No one matches “${model.query.trim()}”`, hint: model.query.trim() === "" ? "Clear a filter to see more people." : "Search by part of a name or an email address." })
-					: h.ul.attrs({ "aria-label": "Users", "aria-busy": result.waiting ? "true" : undefined, ...sx(styles.list) }).children(page.rows.map(row)),
+			QueryView(h, result, {
+				label: "Loading users",
+				loading: () => SkeletonGroup(h, { label: "Loading users", delay: false, style: styles.list }).children(Array.from({ length: 8 }, (_, i) => h.div.key(String(i)).attrs(sx(styles.skeletonRow)).children(
+					Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "sm", lines: 2 })))),
+				isEmpty: ({ rows }) => rows.length === 0,
+				empty: () => EmptyState(h, { title: model.query.trim() === "" ? "No users in this segment" : `No one matches “${model.query.trim()}”`, hint: model.query.trim() === "" ? "Clear a filter to see more people." : "Search by part of a name or an email address." }),
+				copy: { Unreachable: "Couldn’t load users." },
+				retry: UsersPageMessage.ClickedRetry(),
+				ready: ({ rows }, { refreshing }) => h.ul.attrs({ "aria-label": "Users", "aria-busy": refreshing ? "true" : undefined, ...sx(styles.list) }).children(rows.map(row)),
+			}),
 			page !== undefined && page.total > 0 && Pagination(h, {
 				page: model.page, pageSize: model.pageSize, total: page.total, noun: ["user", "users"], pageSizes: [25, 50, 100],
 				onPage: (p) => UsersPageMessage.RequestedPage({ page: p }),
@@ -171,16 +179,26 @@ export const UsersPageNoDeps = Html.component({
 			Sheet(h, {
 				open: open !== null, title: "User", side: "right", size: "md",
 				onOpenChange: () => UsersPageMessage.RequestedCloseUser(),
-				children: [open === null ? null : UserSheet(h, h.queries.user, h.props.now)],
+				children: [open === null ? null : UserSheet(h, h.queries.user, h.props.now, UsersPageMessage.ClickedRetry())],
 			}),
 		))
 	},
 })
 
-const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, unknown>, now: string) => {
-	if (AsyncResult.isFailure(result)) return EmptyState(h, { title: "This user isn’t here", hint: "They may have deleted their account." })
-	if (!AsyncResult.isSuccess(result)) return SkeletonGroup(h, { label: "Loading user" }).children(Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "lg", lines: 3 }))
-	const { user, activity, recent } = result.value
+const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, { readonly _tag: string }>, now: string, retry: M) => {
+	const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "AnalyticsNotFound")
+	if (missing) return EmptyState(h, { title: "This user isn’t here", hint: "They may have deleted their account." })
+	// a Sheet takes elements, so the four states sit in one
+	return h.div.children(QueryView(h, result, {
+		label: "Loading user",
+		loading: () => SkeletonGroup(h, { label: "Loading user" }).children(Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "lg", lines: 3 })),
+		copy: { Unreachable: "Couldn’t load this user." },
+		retry,
+		ready: (detail) => UserDetails(h, detail, now),
+	}))
+}
+
+const UserDetails = <M>(h: Html.H<M>, { user, activity, recent }: UserDetail, now: string) => {
 	const fact = (label: string, value: string) => h.div.attrs(sx(styles.fact)).children(h.dt.attrs(sx(styles.factLabel)).children(label), h.dd.attrs(sx(styles.factValue)).children(value))
 	return h.div.attrs(sx(styles.sheet)).children(
 		h.div.attrs(sx(styles.profile)).children(

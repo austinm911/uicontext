@@ -10,6 +10,7 @@ import { PieChart } from "../../../../charts/PieChart.ts"
 import { Stat } from "../../../../charts/Stat.ts"
 import { addDays, DateRange, daysBetween, epochDay, formatRange, fromEpochDay } from "../../../../dates/DateMath.ts"
 import { DateRangePicker } from "../../../../DateRangePicker.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -18,6 +19,7 @@ import { count, duration, localDate } from "../../components/format.ts"
 import { ChannelId, channelLabels, type SlaPolicy, type TicketFact } from "../../domain/Helpdesk.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListFacts } from "../../queries/ListFacts.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
@@ -25,7 +27,7 @@ import { HelpdeskLive } from "../../services/Helpdesk.ts"
 // hear back and get an answer, how they rate it, where tickets come from, and whether the backlog
 // is growing. Everything is counted from one list of ticket facts, so a backend only has to list them.
 
-const ReportsPageMessage = UiSchema.TaggedEnum({ PickedRange: { range: DateRange } })
+const ReportsPageMessage = UiSchema.TaggedEnum({ PickedRange: { range: DateRange }, ClickedRetry: {} })
 
 const narrow = "@container (max-width: 760px)"
 const styles = stylex.create({
@@ -84,7 +86,10 @@ export const ReportsPageNoDeps = Html.component({
 		snapshot: { schema: Schema.Struct({ range: Schema.NullOr(DateRange) }), from: (model: { readonly range: DateRange | null }) => ({ range: model.range }) },
 		actions: { PickedRange: { description: "Report on tickets between two ISO dates, { start, end }" } },
 	})($)],
-	update: { PickedRange: ($, { range }) => $.evolve({ range }) },
+	update: {
+		PickedRange: ($, { range }) => $.evolve({ range }),
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
+	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
 		// the last 30 days, today included, by default
@@ -130,6 +135,46 @@ export const ReportsPageNoDeps = Html.component({
 		const status = loading ? "loading" as const : "ready" as const
 		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const xAxis = { kind: "time" as const, unit: step === 7 ? "week" as const : "day" as const }
+		const report = () => h.div.attrs(sx(styles.sections)).children(
+			h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
+				Stat(h, { label: "Tickets in", value: loading ? null : now.created.length, loading, change: change(now.created.length, before.created.length, period), good: "neither", locale: "en-US",
+					trend: volume[0] === undefined ? undefined : buckets.map((_, i) => volume.reduce((s, v) => s + (v.points[i]?.y ?? 0), 0)) }),
+				Stat(h, { label: "First reply, median", value: now.firstReply === null ? null : now.firstReply / 60, loading, format: { style: "unit", unit: "hour", digits: 1 }, good: "down", trend: replyTimes[0]!.points.map((pt) => pt.y),
+					change: change(now.firstReply, before.firstReply, period), locale: "en-US" }),
+				Stat(h, { label: "Resolution, median", value: now.resolution === null ? null : now.resolution / 60, loading, format: { style: "unit", unit: "hour", digits: 1 }, good: "down", trend: replyTimes[1]!.points.map((pt) => pt.y),
+					change: change(now.resolution, before.resolution, period), locale: "en-US" }),
+				Stat(h, { label: "Satisfaction", value: now.csat, loading, format: { style: "percent", digits: 0 }, trend: csatSeries[0]!.points.map((pt) => pt.y),
+					change: now.csat === null || before.csat === null || Math.abs(now.csat - before.csat) < 0.005 ? undefined : { value: now.csat - before.csat, period, as: "absolute" }, locale: "en-US" }),
+			),
+			h.div.attrs(sx(styles.grid)).children(
+				h.section.attrs({ "aria-labelledby": "report-volume", ...sx(styles.card) }).children(
+					h.h2.attrs({ id: "report-volume", ...sx(styles.cardTitle) }).children("Tickets by channel"),
+					h.p.attrs(sx(styles.cardHint)).children(count(now.created.length, "ticket")),
+					Chart(h, { key: `volume:${step}`, props: { type: "bar", stacked: "stacked", label: "Tickets by channel", series: volume, x: xAxis, status, height: 240, empty: "No tickets in this period.", locale: "en-US" }, onEmit: noop }),
+				),
+				h.section.attrs({ "aria-labelledby": "report-mix", ...sx(styles.card) }).children(
+					h.h2.attrs({ id: "report-mix", ...sx(styles.cardTitle) }).children("Channel mix"),
+					h.p.attrs(sx(styles.cardHint)).children("Where customers wrote in"),
+					PieChart(h, { key: "mix", props: { label: "Channel mix", data: volume.map((s, i) => ({ id: s.id, label: s.label, color: ([1, 2, 4] as const)[i]!, value: now.created.filter((f) => f.channel === s.id).length })),
+						center: "tickets", size: 200, status, empty: "No tickets in this period.", locale: "en-US" } }),
+				),
+				h.section.attrs({ "aria-labelledby": "report-times", ...sx(styles.card) }).children(
+					h.h2.attrs({ id: "report-times", ...sx(styles.cardTitle) }).children("Reply and resolution times"),
+					h.p.attrs(sx(styles.cardHint)).children(inTarget === null || target === null ? "Medians, in hours" : `${Math.round(inTarget * 100)}% of first replies within ${duration(target)}`),
+					Chart(h, { key: `times:${step}`, props: { type: "line", label: "Reply and resolution times", series: replyTimes, x: xAxis, status, height: 240, curve: "smooth", format: { style: "unit", unit: "hour", digits: 1 }, empty: "No replies in this period.", locale: "en-US" }, onEmit: noop }),
+				),
+				h.section.attrs({ "aria-labelledby": "report-csat", ...sx(styles.card) }).children(
+					h.h2.attrs({ id: "report-csat", ...sx(styles.cardTitle) }).children("Satisfaction"),
+					h.p.attrs(sx(styles.cardHint)).children(now.rated === 0 ? "No ratings yet" : `From ${count(now.rated, "rating")}`),
+					Chart(h, { key: `csat:${step}`, props: { type: "line", label: "Satisfaction", series: csatSeries, x: xAxis, status, height: 240, markers: true, legend: false, zero: false, format: { style: "percent", digits: 0 }, empty: "No ratings in this period.", locale: "en-US" }, onEmit: noop }),
+				),
+			),
+			h.section.attrs({ "aria-labelledby": "report-backlog", ...sx(styles.card) }).children(
+				h.h2.attrs({ id: "report-backlog", ...sx(styles.cardTitle) }).children("Backlog"),
+				h.p.attrs(sx(styles.cardHint)).children("Tickets still open at the end of each day"),
+				Chart(h, { key: `backlog:${step}`, props: { type: "area", label: "Backlog", series: backlog, x: xAxis, status, height: 220, legend: false, empty: "No tickets in this period.", locale: "en-US" }, onEmit: noop }),
+			),
+		)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Reports" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
@@ -144,48 +189,15 @@ export const ReportsPageNoDeps = Html.component({
 						onEmit: { RequestedChange: ({ value }) => ReportsPageMessage.PickedRange({ range: value }) },
 					}),
 				),
-				!loading && facts.length === 0
-					? EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved.", actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")] })
-					: h.div.attrs(sx(styles.sections)).children(
-						h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
-							Stat(h, { label: "Tickets in", value: loading ? null : now.created.length, loading, change: change(now.created.length, before.created.length, period), good: "neither", locale: "en-US",
-								trend: volume[0] === undefined ? undefined : buckets.map((_, i) => volume.reduce((s, v) => s + (v.points[i]?.y ?? 0), 0)) }),
-							Stat(h, { label: "First reply, median", value: now.firstReply === null ? null : now.firstReply / 60, loading, format: { style: "unit", unit: "hour", digits: 1 }, good: "down", trend: replyTimes[0]!.points.map((pt) => pt.y),
-								change: change(now.firstReply, before.firstReply, period), locale: "en-US" }),
-							Stat(h, { label: "Resolution, median", value: now.resolution === null ? null : now.resolution / 60, loading, format: { style: "unit", unit: "hour", digits: 1 }, good: "down", trend: replyTimes[1]!.points.map((pt) => pt.y),
-								change: change(now.resolution, before.resolution, period), locale: "en-US" }),
-							Stat(h, { label: "Satisfaction", value: now.csat, loading, format: { style: "percent", digits: 0 }, trend: csatSeries[0]!.points.map((pt) => pt.y),
-								change: now.csat === null || before.csat === null || Math.abs(now.csat - before.csat) < 0.005 ? undefined : { value: now.csat - before.csat, period, as: "absolute" }, locale: "en-US" }),
-						),
-						h.div.attrs(sx(styles.grid)).children(
-							h.section.attrs({ "aria-labelledby": "report-volume", ...sx(styles.card) }).children(
-								h.h2.attrs({ id: "report-volume", ...sx(styles.cardTitle) }).children("Tickets by channel"),
-								h.p.attrs(sx(styles.cardHint)).children(count(now.created.length, "ticket")),
-								Chart(h, { key: `volume:${step}`, props: { type: "bar", stacked: "stacked", label: "Tickets by channel", series: volume, x: xAxis, status, height: 240, empty: "No tickets in this period.", locale: "en-US" }, onEmit: noop }),
-							),
-							h.section.attrs({ "aria-labelledby": "report-mix", ...sx(styles.card) }).children(
-								h.h2.attrs({ id: "report-mix", ...sx(styles.cardTitle) }).children("Channel mix"),
-								h.p.attrs(sx(styles.cardHint)).children("Where customers wrote in"),
-								PieChart(h, { key: "mix", props: { label: "Channel mix", data: volume.map((s, i) => ({ id: s.id, label: s.label, color: ([1, 2, 4] as const)[i]!, value: now.created.filter((f) => f.channel === s.id).length })),
-									center: "tickets", size: 200, status, empty: "No tickets in this period.", locale: "en-US" } }),
-							),
-							h.section.attrs({ "aria-labelledby": "report-times", ...sx(styles.card) }).children(
-								h.h2.attrs({ id: "report-times", ...sx(styles.cardTitle) }).children("Reply and resolution times"),
-								h.p.attrs(sx(styles.cardHint)).children(inTarget === null || target === null ? "Medians, in hours" : `${Math.round(inTarget * 100)}% of first replies within ${duration(target)}`),
-								Chart(h, { key: `times:${step}`, props: { type: "line", label: "Reply and resolution times", series: replyTimes, x: xAxis, status, height: 240, curve: "smooth", format: { style: "unit", unit: "hour", digits: 1 }, empty: "No replies in this period.", locale: "en-US" }, onEmit: noop }),
-							),
-							h.section.attrs({ "aria-labelledby": "report-csat", ...sx(styles.card) }).children(
-								h.h2.attrs({ id: "report-csat", ...sx(styles.cardTitle) }).children("Satisfaction"),
-								h.p.attrs(sx(styles.cardHint)).children(now.rated === 0 ? "No ratings yet" : `From ${count(now.rated, "rating")}`),
-								Chart(h, { key: `csat:${step}`, props: { type: "line", label: "Satisfaction", series: csatSeries, x: xAxis, status, height: 240, markers: true, legend: false, zero: false, format: { style: "percent", digits: 0 }, empty: "No ratings in this period.", locale: "en-US" }, onEmit: noop }),
-							),
-						),
-						h.section.attrs({ "aria-labelledby": "report-backlog", ...sx(styles.card) }).children(
-							h.h2.attrs({ id: "report-backlog", ...sx(styles.cardTitle) }).children("Backlog"),
-							h.p.attrs(sx(styles.cardHint)).children("Tickets still open at the end of each day"),
-							Chart(h, { key: `backlog:${step}`, props: { type: "area", label: "Backlog", series: backlog, x: xAxis, status, height: 220, legend: false, empty: "No tickets in this period.", locale: "en-US" }, onEmit: noop }),
-						),
-					),
+				QueryView(h, result, {
+					label: "Loading the report",
+					loading: report,
+					isEmpty: (all) => all.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as tickets come in and get solved.", actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")] }),
+					copy: { Unreachable: "Couldn’t load the report." },
+					retry: ReportsPageMessage.ClickedRetry(),
+					ready: report,
+				}),
 			)),
 		)
 	},

@@ -4,7 +4,7 @@ import { userEvent } from "vitest/browser"
 import { HelpdeskTemplate } from "../../../src/templates/helpdesk/App.ts"
 import { HelpdeskRoute, ticketRoute } from "../../../src/templates/helpdesk/routes.ts"
 import { HelpdeskFixture } from "../../../src/templates/helpdesk/services/Helpdesk.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The helpdesk as a whole app on its in-memory Router: keyboard triage solves a ticket and takes it
@@ -13,9 +13,9 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: HelpdeskRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280) => {
+const start = (route?: HelpdeskRoute, fixture: "sample" | "worst" | "empty" = "sample", width = 1280, outage = false) => {
 	const mounted = mount(HelpdeskTemplate, route === undefined ? {} : { route }, {
-		width, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(HelpdeskFixture, fixture)),
+		width, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(HelpdeskFixture, fixture), Layer.succeed(SampleOutage, outage)),
 	})
 	dispose = mounted.dispose
 	return mounted.root
@@ -40,6 +40,16 @@ describe("helpdesk template", () => {
 		title.focus()
 		await userEvent.keyboard("/")
 		await until(() => document.activeElement?.id === "queue-search", "/ focuses search")
+	})
+
+	it("says so when tickets can't load, instead of loading forever", async () => {
+		const root = start(undefined, "sample", 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load tickets") === true, "the failure shows")
+		expect(text(root)).toContain("Knowledge base")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
 	})
 
 	it("sends a reply on Mod+Enter, adds a note apart from it, and fills a macro", async () => {

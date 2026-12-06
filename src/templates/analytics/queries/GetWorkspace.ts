@@ -1,10 +1,12 @@
 import { Query } from "effect/ui"
 import { SettingsTag, Workspace } from "../domain/Analytics.ts"
+import { Unreachable } from "../../shared/sample.ts"
 import { Analytics } from "../services/Analytics.ts"
 
 /** The workspace's team, API keys and billing. */
 export class GetWorkspace extends Query.Service<GetWorkspace>()("analytics/GetWorkspace", {
 	success: Workspace,
+	error: Unreachable,
 	staleTime: "5 minutes",
 	tags: [SettingsTag],
 }) {

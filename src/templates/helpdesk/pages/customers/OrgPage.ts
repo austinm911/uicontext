@@ -1,8 +1,9 @@
-import { Component } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { Layer, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -12,31 +13,39 @@ import { Fact, profile, satisfactionOf, TicketSections } from "../../components/
 import { DirectoryTable, directory } from "../../components/Directory.ts"
 import { planLabels } from "../../domain/Helpdesk.ts"
 import { GetOrg } from "../../queries/GetOrg.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { customerHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/orgs/:id`: one organization. Its plan, seats and what it has paid, the team's notes about it, its
 // people, and every ticket they've opened: what the account looks like from support.
 
+const OrgPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+
 export const OrgPageNoDeps = Html.component({
 	name: "OrgPage",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: OrgPageMessage,
 	queries: { detail: { query: GetOrg, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({}),
-	update: ($) => $.model,
+	update: { ClickedRetry: ($) => $.run(ReloadDesk.make()) },
 	view: (h) => {
 		const result = h.queries.detail
 		const name = AsyncResult.isSuccess(result) ? result.value.org.name : "Organization"
 		const back = HelpdeskRoute.print(HelpdeskRoute.Orgs())
+		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Organizations", href: back }, { label: name }] }),
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(AsyncResult.match(result, {
-				onInitial: () => [SkeletonList(h, { label: "Loading organization", shape: "text", count: 6 })],
-				onFailure: () => [EmptyState(h, { heading: "h2", title: "This organization doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to organizations")] })],
-				onSuccess: ({ value: { org, people, tickets } }) => [
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(missing
+				? [EmptyState(h, { heading: "h2", title: "This organization doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to organizations")] })]
+				: QueryView(h, result, {
+				label: "Loading organization",
+				loading: () => [SkeletonList(h, { label: "Loading organization", shape: "text", count: 6 })],
+				copy: { Unreachable: "Couldn’t load this organization." },
+				retry: OrgPageMessage.ClickedRetry(),
+				ready: ({ org, people, tickets }) => [
 					h.div.key("head").attrs(sx(profile.head)).children(h.div.attrs(sx(profile.headText)).children(
 						h.h1.attrs(sx(profile.title)).children(org.name),
 						h.p.attrs(sx(profile.sub)).children(`${org.domain} · Customer since ${monthYear(org.since)}`),
