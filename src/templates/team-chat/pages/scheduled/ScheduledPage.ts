@@ -5,6 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Prose } from "../../../../Prose.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -13,6 +14,7 @@ import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { Conversation, MessagesTag, ScheduledTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { fromLocalInput, timeProblem, toLocalInput, whenLabel } from "../../domain/Schedule.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
+import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { formatTime } from "../../../../domain/Time.ts"
@@ -33,6 +35,7 @@ export const ScheduledPageMessage = UiSchema.TaggedEnum({
 	ClickedUndoCancel: {},
 	SettledScheduledWrite: { id: Schema.String },
 	FailedScheduledWrite: { id: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class RescheduleMessage extends Command.Service<RescheduleMessage>()("team-chat/RescheduleMessage", {
@@ -136,6 +139,7 @@ export const ScheduledPageNoDeps = Html.component({
 		},
 		SettledScheduledWrite: ($) => $.model,
 		FailedScheduledWrite: ($, { id, reason }) => $.evolve({ gone: (all) => all.filter((x) => x !== id), error: reason }),
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.scheduled
@@ -154,11 +158,14 @@ export const ScheduledPageNoDeps = Html.component({
 				"Message cancelled.",
 				Button(h, { size: "sm", emphasis: "outline" }).on("click", ScheduledPageMessage.ClickedUndoCancel()).children("Undo"),
 			),
-			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading scheduled messages", shape: "rows", count: 3 }))
-				: all.length === 0
-				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." }))
-				: h.ul.attrs({ "aria-label": "Scheduled messages", ...sx(styles.list) }).children(...all.map((x) => {
+			QueryView(h, result, {
+				label: "Loading scheduled messages",
+				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading scheduled messages", shape: "rows", count: 3 })),
+				isEmpty: () => all.length === 0,
+				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Write a message, then use the arrow beside Send to pick a time." })),
+				copy: { Unreachable: "Couldn’t load your scheduled messages." },
+				retry: ScheduledPageMessage.ClickedRetry(),
+				ready: () => h.ul.attrs({ "aria-label": "Scheduled messages", ...sx(styles.list) }).children(...all.map((x) => {
 					const c = h.props.conversations.find((c) => c.id === x.conversation)
 					const where = labelOf(c, x.conversation)
 					return h.li.key(x.id).attrs(sx(styles.item)).children(
@@ -174,6 +181,7 @@ export const ScheduledPageNoDeps = Html.component({
 						h.div.attrs(sx(styles.body)).children(Prose(h, x.body)),
 					)
 				})),
+			}),
 			ScheduleDialog(h, {
 				key: "edit-scheduled",
 				open: editing !== null,

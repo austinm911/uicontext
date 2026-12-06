@@ -6,6 +6,7 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Glyph.ts"
 import { Prose } from "../../../../Prose.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
@@ -15,6 +16,7 @@ import { since } from "../../../shared/clock.ts"
 import { MessagesTag, SavedTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { reminderChoices, whenPhrase } from "../../domain/Schedule.ts"
 import { GetSaved } from "../../queries/GetSaved.ts"
+import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, threadHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { only } from "../../../../Emit.ts"
@@ -29,6 +31,7 @@ export const SavedPageMessage = UiSchema.TaggedEnum({
 	PickedReminderMenu: { message: Schema.String, value: Schema.String },
 	ClickedDone: { message: Schema.String, done: Schema.Boolean },
 	ClickedUnsave: { message: Schema.String },
+	ClickedRetry: {},
 })
 
 export class SetReminder extends Command.Service<SetReminder>()("team-chat/SetReminder", {
@@ -90,6 +93,7 @@ export const SavedPageNoDeps = Html.component({
 		},
 		ClickedDone: ($, { message, done }) => $.evolve({ done: (all) => [...all.filter((d) => d.message !== message), { message, done }] }).run(CompleteSaved.make({ message, done })),
 		ClickedUnsave: ($, { message }) => $.evolve({ unsaved: (all) => [...all, message] }).run(Unsave.make({ message })),
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.saved
@@ -116,13 +120,16 @@ export const SavedPageNoDeps = Html.component({
 					onChange: (filter) => SavedPageMessage.ClickedFilter({ filter: filter === "done" ? "done" : "open" }),
 				}),
 			),
-			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading saved messages", shape: "rows", count: 3 }))
-				: shown.length === 0
-				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, model.filter === "open"
+			QueryView(h, result, {
+				label: "Loading saved messages",
+				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading saved messages", shape: "rows", count: 3 })),
+				isEmpty: () => shown.length === 0,
+				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, model.filter === "open"
 					? { heading: "h2", title: "Nothing saved", hint: "Hover a message and choose Save for later. It waits here, with a reminder if you want one." }
-					: { heading: "h2", title: "Nothing done yet", hint: "Tick a saved message when you’ve dealt with it." }))
-				: h.ul.attrs({ "aria-label": model.filter === "open" ? "Saved messages" : "Done", ...sx(styles.list) }).children(...shown.map((x) => {
+					: { heading: "h2", title: "Nothing done yet", hint: "Tick a saved message when you’ve dealt with it." })),
+				copy: { Unreachable: "Couldn’t load your saved messages." },
+				retry: SavedPageMessage.ClickedRetry(),
+				ready: () => h.ul.attrs({ "aria-label": model.filter === "open" ? "Saved messages" : "Done", ...sx(styles.list) }).children(...shown.map((x) => {
 					const href = x.parent === null ? conversationHref(x.conversation) : threadHref(x.conversation, x.parent)
 					return h.li.key(x.message.id).attrs(sx(styles.item)).children(
 						h.input.attrs({ type: "checkbox", "aria-label": x.done ? "Mark as not done" : "Mark as done", ...sx(styles.check) })
@@ -158,6 +165,7 @@ export const SavedPageNoDeps = Html.component({
 						}),
 					)
 				})),
+			}),
 		)
 	},
 })

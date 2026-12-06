@@ -7,6 +7,7 @@ import { Button } from "../../../../Button.ts"
 import { Avatar } from "../../../../Glyph.ts"
 import { Kbd } from "../../../../Kbd.ts"
 import { Prose } from "../../../../Prose.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -14,6 +15,7 @@ import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts
 import { since } from "../../../shared/clock.ts"
 import { MessagesTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetUnreads } from "../../queries/GetUnreads.ts"
+import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
@@ -30,6 +32,7 @@ export const UnreadsPageMessage = UiSchema.TaggedEnum({
 	ClickedCatchUp: {},
 	PressedUnreadKey: { key: Schema.String },
 	FocusedGroup: { conversation: Schema.String },
+	ClickedRetry: {},
 })
 
 export const UnreadsPageEvents = UiSchema.TaggedEnum({
@@ -105,6 +108,7 @@ export const UnreadsPageNoDeps = Html.component({
 		},
 		ClickedCatchUp: ($) => $.emit(UnreadsPageEvents.RequestedCatchUp()),
 		FocusedGroup: ($, { conversation }) => $.evolve({ focused: conversation }),
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 		PressedUnreadKey: ($, { key }) => {
 			const groups = AsyncResult.getOrElse($.queries.unreads, () => []).filter((g) => !$.model.read.includes(g.conversation.id))
 			if (groups.length === 0) return $.model
@@ -136,11 +140,14 @@ export const UnreadsPageNoDeps = Html.component({
 					Button(h, { size: "sm" }).on("click", UnreadsPageMessage.ClickedMarkAllRead()).children("Mark all read"),
 				),
 			),
-			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading unread messages", shape: "rows", count: 4 }))
-				: groups.length === 0
-				? h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." }))
-				: h.div.children(...groups.map((g) => {
+			QueryView(h, result, {
+				label: "Loading unread messages",
+				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading unread messages", shape: "rows", count: 4 })),
+				isEmpty: () => groups.length === 0,
+				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, { heading: "h2", title: "You’re all caught up", hint: "New messages in your channels and DMs show up here." })),
+				copy: { Unreachable: "Couldn’t load your unread messages." },
+				retry: UnreadsPageMessage.ClickedRetry(),
+				ready: () => h.div.children(...groups.map((g) => {
 					const c = g.conversation
 					const label = c.kind === "public" || c.kind === "private" ? `#${c.name}` : c.name
 					const last = g.messages.at(-1)!
@@ -167,6 +174,7 @@ export const UnreadsPageNoDeps = Html.component({
 						hidden > 0 && h.p.attrs(sx(styles.more)).children(`${hidden} earlier ${hidden === 1 ? "message" : "messages"} in the conversation`),
 					)
 				}), h.div.attrs({ "aria-hidden": "true", ...sx(styles.end) })),
+			}),
 		)
 	},
 })

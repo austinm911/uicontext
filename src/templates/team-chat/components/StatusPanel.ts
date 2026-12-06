@@ -1,11 +1,12 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import { StatusPicker, UserStatus } from "../../../Presence.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { MeTag, WorkspaceTag } from "../domain/Chat.ts"
 import { GetMe } from "../queries/GetMe.ts"
+import { ReloadChat } from "../queries/ReloadChat.ts"
 import { Chat, ChatLive } from "../services/Chat.ts"
 import { given, localeSource, timeZoneOf } from "../../../Locale.ts"
 
@@ -16,6 +17,7 @@ const StatusPanelMessage = UiSchema.TaggedEnum({
 	RequestedStatusPicker: { status: Schema.NullOr(UserStatus) },
 	RequestedAwayPicker: { away: Schema.Boolean },
 	RequestedPausePicker: { until: Schema.NullOr(Schema.String) },
+	ClickedRetry: {},
 })
 
 const writes = () => [MeTag, WorkspaceTag]
@@ -48,11 +50,14 @@ export const StatusPanelNoDeps = Html.component({
 		RequestedStatusPicker: ($, { status }) => $.evolve({ status }).run(SetStatus.make({ status })),
 		RequestedAwayPicker: ($, { away }) => $.evolve({ away }).run(SetAway.make({ away })),
 		RequestedPausePicker: ($, { until }) => $.evolve({ pausedUntil: until }).run(PauseNotifications.make({ until })),
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 	},
-	view: (h, model) => {
-		const me = AsyncResult.getOrElse(h.queries.me, () => undefined)
-		if (me === undefined) return SkeletonList(h, { label: "Loading your status", shape: "rows", count: 3 })
-		return StatusPicker(h, {
+	view: (h, model) => QueryView(h, h.queries.me, {
+		label: "Loading your status",
+		loading: () => SkeletonList(h, { label: "Loading your status", shape: "rows", count: 3 }),
+		copy: { Unreachable: "Couldn’t load your status." },
+		retry: StatusPanelMessage.ClickedRetry(),
+		ready: (me) => StatusPicker(h, {
 			props: {
 				status: model.status !== undefined ? model.status : me.person.status ?? null,
 				away: model.away ?? me.away,
@@ -67,8 +72,8 @@ export const StatusPanelNoDeps = Html.component({
 				RequestedAway: ({ away }) => StatusPanelMessage.RequestedAwayPicker({ away }),
 				RequestedPause: ({ until }) => StatusPanelMessage.RequestedPausePicker({ until }),
 			},
-		})
-	},
+		}),
+	}),
 })
 
 export const StatusPanel = StatusPanelNoDeps.pipe(Component.provide(
