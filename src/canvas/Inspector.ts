@@ -1,6 +1,6 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { RadioGroup as KitRadioGroup } from "effect/ui/kit"
+import { RadioGroup as KitRadioGroup, Toolbar as KitToolbar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Popover, PopoverTrigger } from "../Popover.ts"
 import { SegmentedControl } from "../SegmentedControl.ts"
@@ -240,12 +240,24 @@ export const AlignBar = <M>(h: Html.H<M>, options: {
 	/** how many layers are selected: none disables it, fewer than three disables distribute */
 	readonly count: number
 }) =>
-	h.div.attrs({ role: "toolbar", "aria-label": t(h, "inspector.align"), ...sx(styles.bar) }).children(
-		alignButtons.map(([edge, label, icon]) => h.span.key(edge).children(IconButton(h, { label, icon, onPress: options.onAlign(edge), disabled: options.count === 0 }))),
-		h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
-		IconButton(h, { label: t(h, "inspector.distributeHorizontalSpacing"), icon: "distributeX", onPress: options.onDistribute("x"), disabled: options.count < 3 }),
-		IconButton(h, { label: t(h, "inspector.distributeVerticalSpacing"), icon: "distributeY", onPress: options.onDistribute("y"), disabled: options.count < 3 }),
-	)
+	// the kit's toolbar: one Tab stop, the arrow keys move between buttons, Home and End jump to the ends
+	KitToolbar(h, {
+		key: "align",
+		props: {
+			items: [
+				...alignButtons.map(([edge]) => ({ value: edge, disabled: options.count === 0 })),
+				{ value: "x", disabled: options.count < 3 },
+				{ value: "y", disabled: options.count < 3 },
+			],
+		},
+		view: (toolbar) =>
+			toolbar.root(h.div.attrs({ "aria-label": t(h, "inspector.align"), ...sx(styles.bar) })).children(
+				alignButtons.map(([edge, label, icon]) => toolbar.button({ element: IconButton(h, { label, icon, onPress: options.onAlign(edge) }), value: edge })),
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
+				toolbar.button({ element: IconButton(h, { label: t(h, "inspector.distributeHorizontalSpacing"), icon: "distributeX", onPress: options.onDistribute("x") }), value: "x" }),
+				toolbar.button({ element: IconButton(h, { label: t(h, "inspector.distributeVerticalSpacing"), icon: "distributeY", onPress: options.onDistribute("y") }), value: "y" }),
+			),
+	})
 
 // --- the nine-point grid --------------------------------------------------------------------------
 

@@ -1,5 +1,6 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
+import { Toolbar as KitToolbar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { formatKeys, spokenKeys } from "../Kbd.ts"
 import { Menu } from "../Menu.ts"
@@ -117,8 +118,13 @@ export interface ToolbarOptions<M, E extends View.Children<M>> {
 
 const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Prototype", inspect: "Inspect" }
 
+// The kit's toolbar: the tools are one Tab stop and the arrow keys move between them; each flyout,
+// the mode switch and the end controls keep their own stops.
 export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, options: ToolbarOptions<M, E>) =>
-	h.div.attrs({ role: "toolbar", "aria-label": t(h, "toolbar.tools"), ...sx(styles.bar, options.style) }).children(
+	KitToolbar(h, {
+		key: "tools",
+		props: { items: options.groups.map((group) => ({ value: group.id })) },
+		view: (toolbar) => toolbar.root(h.div.attrs({ "aria-label": t(h, "toolbar.tools"), ...sx(styles.bar, options.style) })).children(
 		options.groups.map((group) => {
 			const active = group.tools.find((t) => t.tool === options.tool)
 			const shownTool = active ?? group.tools.find((t) => t.tool === options.shown?.[group.id]) ?? group.tools[0]!
@@ -126,8 +132,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 			const shownLabel = t(h, shownTool.label)
 			const name = shownTool.shortcut === undefined ? shownLabel : `${shownLabel} (${formatKeys(shownTool.shortcut)})`
 			return h.div.key(group.id).attrs(sx(styles.group)).children(
-				h.button.attrs({
-					type: "button",
+				toolbar.button({ element: h.button, value: group.id }).attrs({
 					"aria-pressed": on ? "true" : "false",
 					"aria-label": shownTool.shortcut === undefined ? shownLabel : `${shownLabel}, ${spokenKeys(shownTool.shortcut)}`,
 					title: name,
@@ -159,7 +164,8 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 		})),
 		options.end !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
 		options.end,
-	)
+	),
+	})
 
 /** The usual tools of a design editor. */
 export const designTools: ReadonlyArray<ToolbarGroup> = [

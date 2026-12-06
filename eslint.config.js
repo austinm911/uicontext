@@ -162,6 +162,12 @@ const MOTION = [{
 	message: "Scroll smoothly only without reduced motion: behavior: matchMedia(\"(prefers-reduced-motion: reduce)\").matches ? \"auto\" : \"smooth\".",
 }]
 
+// A radio group of buttons is a Tab stop per option with no arrow keys, unless it manages focus itself.
+const RADIO = {
+	selector: "ObjectExpression:has(> Property[key.name='role'][value.value='radio']):not(:has(> Property[key.name='tabindex']))",
+	message: "Use real radios (SwatchPicker, Rating, SegmentedControl, or <input type=\"radio\"> in a label): one Tab stop, and the arrow keys move and choose.",
+}
+
 // `init`, `update` and `view` stay pure: time comes from the model's `now`, a prop, or Clock in a Command.
 const CLOCK = {
 	selector: "Property[key.name=/^(view|init|update)$/] CallExpression[callee.object.name='Date'][callee.property.name='now']",
@@ -521,11 +527,11 @@ export default [
 	},
 	{
 		files: ["src/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, RADIO] },
 	},
 	{
 		files: ["src/templates/**/*.ts"],
-		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY] },
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY, RADIO] },
 	},
 	{
 		files: ["src/**/*.ts"],

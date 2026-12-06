@@ -400,9 +400,10 @@ const ed = stylex.create({
 	colors: { display: "flex", flexWrap: "wrap", gap: space.sm },
 	color: {
 		inlineSize: { default: 24, "@media (pointer: coarse)": 36 }, blockSize: { default: 24, "@media (pointer: coarse)": 36 }, borderRadius: corner.pill, borderWidth: 2, borderStyle: "solid",
-		borderColor: "transparent", padding: 0, cursor: "pointer", boxShadow: `inset 0 0 0 2px ${color.panel}`,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 2,
+		position: "relative", borderColor: "transparent", padding: 0, cursor: "pointer", boxShadow: `inset 0 0 0 2px ${color.panel}`,
+		outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: 2,
 	},
+	colorInput: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	colorOn: { borderColor: color.fg },
 	videoRow: { display: "flex", gap: space.sm, alignItems: "center" },
 	grow: { flexGrow: 1, minWidth: 0 },
@@ -558,11 +559,13 @@ export const EventEditor = Html.component({
 								draft.video === "" && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", EventEditorMessage.ClickedAddVideo()).children(t(h, "eventDetails.addLink")),
 							)),
 						FormField(h, { id: `${id}-color`, label: t(h, "eventDetails.color"), group: true }, (field) =>
+							// real radios: one Tab stop, and the arrow keys move and choose
 							h.div.attrs({ role: "radiogroup", "aria-labelledby": field["aria-labelledby"], ...sx(ed.colors) }).children(
-								eventColors.map((c) => h.button.key(c).attrs({
-									type: "button", role: "radio", "aria-checked": draft.color === c ? "true" : "false", "aria-label": c, title: c,
-									...sx(ed.color, swatches[c], draft.color === c && ed.colorOn),
-								}).on("click", EventEditorMessage.PickedColor({ value: c }))),
+								eventColors.map((c) => h.label.key(c).attrs({ title: c, ...sx(ed.color, swatches[c], draft.color === c && ed.colorOn) }).children(
+									h.input.attrs({ type: "radio", name: `${id}-color`, value: c, "aria-label": c, ...sx(ed.colorInput) })
+										.checked(draft.color === c)
+										.on("change", EventEditorMessage.PickedColor({ value: c })),
+								)),
 							)),
 						FormField(h, { id: `${id}-notes`, label: t(h, "eventDetails.notes"), optional: true }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, value: draft.description, rows: "3", placeholder: t(h, "eventDetails.agendaLinksWhatTo") }).on("input", ({ value }) => EventEditorMessage.ChangedDescription({ value }))),

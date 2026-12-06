@@ -43,6 +43,7 @@ import {
 } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { only } from "./Emit.ts"
+import { Rating } from "./Rating.ts"
 import { given, localeOf, localeSource, t } from "./Locale.ts"
 
 /** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
@@ -650,21 +651,6 @@ const styles = stylex.create({
 	saveError: { margin: 0, color: color.danger, fontSize: font.sm },
 	note: { color: color.faint, fontSize: font.xs },
 	stars: { display: "flex", alignItems: "center", gap: space.sm },
-	starRow: { display: "flex", alignItems: "center", gap: 2 },
-	star: {
-		width: 26,
-		height: 26,
-		padding: 0,
-		borderWidth: 0,
-		borderRadius: `calc(${corner.control} - 2px)`,
-		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
-		color: color.lineStrong,
-		fontSize: font.base,
-		lineHeight: 1,
-		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-	},
-	starOn: { color: color.caution },
 	starCount: { width: 64, marginInlineStart: "auto" },
 	match: {
 		boxSizing: "border-box",
@@ -898,24 +884,14 @@ export const FilterBar = Html.component({
 				case "rating": {
 					const picked = typeof condition.value === "number" ? condition.value : 0
 					return h.div.attrs(sx(styles.stars)).children(
-						h.div.attrs({ role: "radiogroup", "aria-label": t(h, "filter.labelStars", { label: property.label }), ...sx(styles.starRow) }).children(
-							...choicesOf(property)
-								.filter((choice) => choice.value !== "0")
-								.map((choice) => {
-									const n = Number(choice.value)
-									return h.button
-										.key(choice.value)
-										.attrs({
-											type: "button",
-											role: "radio",
-											"aria-checked": picked === n ? "true" : "false",
-											"aria-label": t(h, "filter.nOfRatingmax", { n, ratingMax: ratingMax(property) }),
-											...sx(styles.star, n <= picked && styles.starOn),
-										})
-										.on("click", FilterBarMessage.ChangedValue({ index, value: n, ...inGroup }))
-										.children("★")
-								}),
-						),
+						// real radios: one Tab stop, and the arrow keys move and choose
+						Rating(h, {
+							name: h.id("stars", `${group ?? ""}-${index}`),
+							label: t(h, "filter.labelStars", { label: property.label }),
+							max: ratingMax(property),
+							value: picked === 0 ? null : picked,
+							onChange: (n) => FilterBarMessage.ChangedValue({ index, value: n ?? 0, ...inGroup }),
+						}),
 						h.input
 							.attrs({
 								type: "number",

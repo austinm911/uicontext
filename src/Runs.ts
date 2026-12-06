@@ -1,5 +1,6 @@
 import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { Toolbar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
@@ -705,16 +706,24 @@ export const RunHistory = Html.component({
 				h.p.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(p.label),
 				selectable &&
 					model.checked.length > 0 &&
-					h.div.attrs({ role: "toolbar", "aria-label": t(h, "runs.selectedRuns"), ...sx(styles.bulk) }).children(
-						t(h, "runs.formatSelected", { format: new Intl.NumberFormat(p.locale).format(model.checked.length) }),
-						Button(h, { size: "sm" }).on("click", RunHistoryMessage.ClickedReplayChecked()).children(t(h, "runs.replay")),
-						Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
-							.on("click", RunHistoryMessage.ClickedDeleteChecked())
-							.children(t(h, "runs.delete")),
-						Button(h, { size: "sm", emphasis: "ghost" })
-							.on("click", RunHistoryMessage.ToggledAll({ checked: false }))
-							.children(t(h, "runs.clear")),
-					),
+					// one Tab stop; the arrow keys move between the actions
+					Toolbar(h, {
+						key: "bulk",
+						props: { items: [{ value: "replay" }, { value: "delete" }, { value: "clear" }] },
+						view: (toolbar) =>
+							toolbar.root(h.div.attrs({ "aria-label": t(h, "runs.selectedRuns"), ...sx(styles.bulk) })).children(
+								t(h, "runs.formatSelected", { format: new Intl.NumberFormat(p.locale).format(model.checked.length) }),
+								toolbar.button({ element: Button(h, { size: "sm" }), value: "replay" })
+									.on("click", RunHistoryMessage.ClickedReplayChecked())
+									.children(t(h, "runs.replay")),
+								toolbar.button({ element: Button(h, { size: "sm", tone: "danger", emphasis: "outline" }), value: "delete" })
+									.on("click", RunHistoryMessage.ClickedDeleteChecked())
+									.children(t(h, "runs.delete")),
+								toolbar.button({ element: Button(h, { size: "sm", emphasis: "ghost" }), value: "clear" })
+									.on("click", RunHistoryMessage.ToggledAll({ checked: false }))
+									.children(t(h, "runs.clear")),
+							),
+					}),
 			),
 			kinds.length > 1 &&
 				p.filters !== false &&
