@@ -44,9 +44,10 @@ const styles = stylex.create({
 const hour = 60 * 60 * 1000
 
 /** "Today, 8:41 AM", "Yesterday, 6:02 PM", "Tuesday, 9:00 AM", "Nov 12, 9:00 AM". */
-export const dividerLabel = (at: string, now: string) => {
-	const format = { timeZone, locale: "en-US" }
-	const day = (iso: string) => formatTime(iso, format, { year: "numeric", month: "numeric", day: "numeric" })
+export const dividerLabel = (at: string, now: string, locale = "en-US") => {
+	const format = { timeZone, locale }
+	// en-US on purpose: Date.parse reads it back
+	const day = (iso: string) => formatTime(iso, { timeZone, locale: "en-US" }, { year: "numeric", month: "numeric", day: "numeric" })
 	const time = formatTime(at, format, { timeStyle: "short" })
 	const days = Math.round((Date.parse(day(now)) - Date.parse(day(at))) / (24 * hour))
 	const when = days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? formatTime(at, format, { weekday: "long" }) : formatTime(at, format, { month: "short", day: "numeric" })
@@ -104,7 +105,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 	return h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(blocksOf(options.entries).map((block) => {
 		switch (block._tag) {
 			case "Divider":
-				return h.li.key(block.key).attrs({ "data-anchor": "", ...sx(styles.item) }).children(TimeDivider(h, dividerLabel(block.at, options.now), block.at))
+				return h.li.key(block.key).attrs({ "data-anchor": "", ...sx(styles.item) }).children(TimeDivider(h, dividerLabel(block.at, options.now, localeOf(h, undefined) ?? "en-US"), block.at))
 			case "Mine": {
 				const about = reportOf(block.entries[0]?.about)
 				return h.li.key(block.key).attrs({ id: entryDomId(block.key), "data-anchor": "", ...sx(styles.item, styles.mineStack) }).children(

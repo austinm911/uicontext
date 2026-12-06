@@ -145,7 +145,7 @@ export const ProductsPageNoDeps = Html.component({
 					retry: ProductsPageMessage.ClickedRetry(),
 					ready: table,
 				}),
-				AsyncResult.isSuccess(h.queries.products) && h.p.attrs(sx(admin.muted)).children(`${count(shown.length, "product")} shown`),
+				AsyncResult.isSuccess(h.queries.products) && h.p.attrs(sx(admin.muted)).children(`${count(shown.length, "product", "products", localeOf(h, undefined) ?? "en-US")} shown`),
 			)),
 		)
 	},

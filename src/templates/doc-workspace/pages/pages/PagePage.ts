@@ -61,7 +61,7 @@ import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/pages/:id` (and `/`, the company wiki): one page. A cover, an icon, a big title and, for a page
 // that is a record, its properties; a wiki page's owner and verification; then blocks you move with
@@ -694,7 +694,7 @@ export const PagePageNoDeps = Html.component({
 				}),
 			),
 			loaded !== null && h.div.attrs(sx(styles.barRight)).children(
-				h.span.attrs(sx(styles.edited)).children(`Edited ${since(loaded.editedAt, now)}`),
+				h.span.attrs(sx(styles.edited)).children(`Edited ${since(loaded.editedAt, now, localeOf(h, undefined) ?? "en-US")}`),
 				// on a phone, Share and the star move into the ••• menu, so the page's name keeps its room
 				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.hideNarrow) })
 					.on("click", PagePageMessage.ToggledShare({ open: true })).children("Share"),

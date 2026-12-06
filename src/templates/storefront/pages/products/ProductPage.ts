@@ -217,7 +217,7 @@ const styles = stylex.create({
 const Chevron = <M>(h: Html.H<M>) => h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "aria-hidden": "true", ...sx(iconStroke.w180) }).children(h.path.attrs({ d: "m6 9 6 6 6-6" }))
 const Glass = <M>(h: Html.H<M>) => h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true", ...sx(iconStroke.w200) }).children(h.path.attrs({ d: "m21 21-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM10.5 8v5M8 10.5h5" }))
 
-const dateLabel = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+const dateLabel = (value: string | number | Date, locale: string) => formatTime(value, { locale }, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
 
 export const ProductPageNoDeps = Html.component({
 	name: "ProductPage",
@@ -352,7 +352,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 							: h.span.attrs(sx(styles.noReviews)).children("No reviews yet"),
 						shown !== undefined && h.div.attrs({ "aria-live": "polite" }).children(
 							Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
-							saving > 0 && h.span.attrs(sx(styles.saving)).children(` Save ${money(saving)}`),
+							saving > 0 && h.span.attrs(sx(styles.saving)).children(` Save ${money(saving, localeOf(h, undefined) ?? "en-US")}`),
 						),
 					),
 					h.p.attrs(sx(styles.description)).children(product.description),
@@ -372,8 +372,8 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 							: out ? `${variantLabel(variant) || "This one"} is sold out.` : low ? `Only ${variant.stock} left in ${variantLabel(variant) || "stock"}.` : "In stock. Ships in 1 business day.",
 					),
 					h.div.attrs(sx(styles.delivery)).children(
-						h.p.attrs(sx(styles.deliveryTitle)).children(`Arrives ${arrival(today, [3, 5])}`),
-						h.p.attrs(sx(styles.deliveryText)).children(`Standard US delivery, free over ${money(FREE_SHIPPING)}. Express arrives ${arrival(today, [1, 2])}.`),
+						h.p.attrs(sx(styles.deliveryTitle)).children(`Arrives ${arrival(today, [3, 5], localeOf(h, undefined) ?? "en-US")}`),
+						h.p.attrs(sx(styles.deliveryText)).children(`Standard US delivery, free over ${money(FREE_SHIPPING, localeOf(h, undefined) ?? "en-US")}. Express arrives ${arrival(today, [1, 2], localeOf(h, undefined) ?? "en-US")}.`),
 					),
 					h.div.attrs(sx(styles.details)).children(
 						h.details.attrs({ open: "", ...sx(styles.disclosure) }).children(
@@ -382,7 +382,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 						),
 						h.details.attrs(sx(styles.disclosure)).children(
 							h.summary.attrs(sx(styles.summary)).children("Shipping and returns", Chevron(h)),
-							h.p.attrs(sx(styles.detailText)).children(`Ships from Portland in one business day. Free standard US shipping over ${money(FREE_SHIPPING)}. Send it back within 60 days, unworn or unused, for a full refund; the return label is free.`),
+							h.p.attrs(sx(styles.detailText)).children(`Ships from Portland in one business day. Free standard US shipping over ${money(FREE_SHIPPING, localeOf(h, undefined) ?? "en-US")}. Send it back within 60 days, unworn or unused, for a full refund; the return label is free.`),
 						),
 					),
 				),
@@ -399,10 +399,10 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 							h.div.attrs({ role: "group", "aria-label": "Filter reviews by stars", ...sx(styles.bars) }).children(detail.histogram.map((n, i) => {
 								const stars = 5 - i
 								const on = model.stars === stars
-								return h.button.key(String(stars)).attrs({ type: "button", "aria-pressed": on ? "true" : "false", "aria-label": `${stars} stars: ${formatCount(n, "review")}`, ...sx(styles.bar, on && styles.barOn) })
+								return h.button.key(String(stars)).attrs({ type: "button", "aria-pressed": on ? "true" : "false", "aria-label": `${stars} stars: ${formatCount(n, "review", "reviews", localeOf(h, undefined) ?? "en-US")}`, ...sx(styles.bar, on && styles.barOn) })
 									.disabled(n === 0).on("click", ProductPageMessage.ClickedStarFilter({ stars }))
 									.children(
-										h.span.children(`${formatCount(stars, "star")}`),
+										h.span.children(`${formatCount(stars, "star", "stars", localeOf(h, undefined) ?? "en-US")}`),
 										h.svg.attrs({ viewBox: "0 0 100 8", preserveAspectRatio: "none", "aria-hidden": "true", ...sx(styles.track) }).children(
 											h.rect.attrs({ width: String(total === 0 ? 0 : (n / total) * 100), height: "8", ...sx(styles.fill) }),
 										),
@@ -431,7 +431,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 		h.div.attrs({ "aria-hidden": model.addVisible ? "true" : undefined, "data-sticky-add": "", ...sx(styles.bar2, model.addVisible && styles.bar2Hidden) }).children(
 			h.div.attrs(sx(styles.bar2Info)).children(
 				h.span.attrs(sx(styles.bar2Title)).children(product.title),
-				h.span.attrs(sx(styles.bar2Meta)).children([shown === undefined ? "" : money(shown.price), variant === undefined ? "" : variantLabel(variant)].filter(Boolean).join(" · ")),
+				h.span.attrs(sx(styles.bar2Meta)).children([shown === undefined ? "" : money(shown.price, localeOf(h, undefined) ?? "en-US"), variant === undefined ? "" : variantLabel(variant)].filter(Boolean).join(" · ")),
 			),
 			Button(h, { tone: "primary", style: styles.bar2Add }).attrs({ "aria-disabled": out ? "true" : undefined, tabindex: model.addVisible ? "-1" : undefined })
 				.on("click", ProductPageMessage.ClickedAdd()).children(addLabel),
@@ -460,7 +460,7 @@ const ReviewItem = (h: H, r: Review) =>
 		h.p.attrs(sx(styles.reviewBody)).children(r.body),
 		h.p.attrs(sx(styles.reviewMeta)).children(
 			h.span.children(r.author),
-			h.span.children(h.time.attrs({ datetime: r.date }).children(dateLabel(new Date(`${r.date}T12:00:00Z`)))),
+			h.span.children(h.time.attrs({ datetime: r.date }).children(dateLabel(new Date(`${r.date}T12:00:00Z`), localeOf(h, undefined) ?? "en-US"))),
 			r.verified && h.span.attrs(sx(styles.verified)).children("Verified buyer"),
 			r.size !== null && h.span.children(`Bought ${r.size}`),
 			h.span.attrs(sx(srOnly)).children(`${r.rating} of 5 stars`),

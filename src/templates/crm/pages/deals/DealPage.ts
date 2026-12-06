@@ -282,6 +282,7 @@ type H = Html.H<typeof DealPageMessage.Type>
 
 const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string, now: string, companies: ReadonlyArray<Company>) => {
 	const { deal, company, contacts, touches, tasks } = detail
+	const locale = localeOf(h, undefined) ?? "en-US"
 	const names: Record<string, string> = Object.fromEntries([...team.map((t) => [t.id, t.name] as const), ...contacts.map((p) => [p.id, p.name] as const)])
 	const pendingStage = model.outcomes.findLast((o) => o._tag === "Pending" && o.request.startsWith("deal:stage:")) !== undefined
 	const current = deal.stage
@@ -323,7 +324,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 					),
 					deal.nextStep === null
 						? h.p.attrs(sx(styles.late)).children("Every open deal needs a next step. Add one so it doesn’t stall.")
-						: late && deal.nextStep.due !== null && h.p.attrs(sx(styles.late)).children(`Due ${due(deal.nextStep.due, today).toLowerCase()}.`),
+						: late && deal.nextStep.due !== null && h.p.attrs(sx(styles.late)).children(`Due ${due(deal.nextStep.due, today, locale).toLowerCase()}.`),
 				),
 				Section(h, { id: "deal-people", title: "People", count: contacts.length, children: [PeopleRows(h, contacts, { empty: "No contacts on this deal yet." })] }),
 				Section(h, { id: "deal-tasks", title: "Tasks", count: tasks.filter((t) => !t.done).length, children: [

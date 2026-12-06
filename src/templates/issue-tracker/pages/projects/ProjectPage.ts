@@ -219,7 +219,7 @@ export const ProjectPageNoDeps = Html.component({
 					...prop("Members", h.span.attrs({ role: "list", "aria-label": `${project.members.length} members`, ...sx(styles.faces) }).children(
 						...project.members.map((m, i) => h.span.key(m).attrs({ role: "listitem", ...sx(i > 0 && styles.face) }).children(Avatar(h, { id: m, name: personName(m), size: "xs" }))),
 					)),
-					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now)} → ${shortDate(project.target, now)}`)),
+					...prop("Dates", h.span.attrs(sx(styles.chip)).children(`${shortDate(project.start, now, localeOf(h, undefined) ?? "en-US")} → ${shortDate(project.target, now, localeOf(h, undefined) ?? "en-US")}`)),
 					...prop("Teams", project.teams.map((t) => {
 						const team = teamOf(t)
 						return h.span.key(t).attrs(sx(styles.chip)).children(
@@ -272,7 +272,7 @@ export const ProjectPageNoDeps = Html.component({
 						const mine = projectProgress(project.id, all, m.id)
 						return h.li.key(m.id).attrs(sx(styles.milestone)).children(
 							h.span.attrs(sx(styles.milestoneName)).children("◇ ", m.name),
-							h.span.attrs(sx(styles.milestoneDate)).children(shortDate(m.target, now)),
+							h.span.attrs(sx(styles.milestoneDate)).children(shortDate(m.target, now, localeOf(h, undefined) ?? "en-US")),
 							h.span.attrs(sx(styles.milestoneBar)).children(Progress(h, {
 								key: `milestone:${m.id}`, value: Math.round(mine.share * 100), label: `${m.name} progress`, hideLabel: true, size: "sm",
 								valueText: `${mine.done} of ${mine.issues} issues done`,

@@ -21,7 +21,7 @@ import { isMissing, ReloadStore } from "../../queries/ReloadStore.ts"
 import { href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/account/orders/:id`: one order. Tracking reads as steps with the time each happened and what's
 // next; the carrier and number sit under it. A delivered order can start a return here: pick what
@@ -129,13 +129,13 @@ const OrderView = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, mo
 	const deliveredAt = at("delivered")
 	const daysSince = deliveredAt === undefined ? 0 : (Date.parse(now) - Date.parse(deliveredAt)) / 86_400_000
 	const canReturn = order.fulfillment === "delivered" && daysSince <= RETURN_DAYS && order.lines.some((l) => returnable(l, returns) > 0)
-	const expected = arrival(localDay(order.placedAt, timeZone), order.delivery.days)
+	const expected = arrival(localDay(order.placedAt, timeZone), order.delivery.days, localeOf(h, undefined) ?? "en-US")
 	const rules = countryOf(order.address.country)
 	return [
 		h.div.key("head").attrs(sx(styles.head)).children(
 			h.div.children(
 				h.h2.attrs(sx(styles.title)).children(`Order ${order.number}`, Pill(h, status.label, status.tone)),
-				h.p.attrs(sx(styles.meta)).children(`Placed ${day(order.placedAt)}`),
+				h.p.attrs(sx(styles.meta)).children(`Placed ${day(order.placedAt, localeOf(h, undefined) ?? "en-US")}`),
 			),
 			h.a.attrs({ href: href(StoreRoute.Account()), ...sx(styles.back) }).children("← All orders"),
 		),
@@ -145,7 +145,7 @@ const OrderView = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, mo
 				order.fulfillment === "canceled"
 					? h.p.attrs(sx(styles.text)).children("This order was canceled and nothing was charged. If you paid, the refund shows on your statement in 5 to 10 days.")
 					: Stepper(h, {
-							steps: stages.map((s) => ({ id: s.id, title: s.title, ...(s.when === undefined ? {} : { description: moment(s.when) }) })),
+							steps: stages.map((s) => ({ id: s.id, title: s.title, ...(s.when === undefined ? {} : { description: moment(s.when, localeOf(h, undefined) ?? "en-US") }) })),
 							current: order.fulfillment === "delivered" ? "__done" : current,
 							completed: order.fulfillment === "delivered" ? stages.map((s) => s.id) : [],
 							orientation: "vertical", label: "Tracking",
@@ -160,7 +160,7 @@ const OrderView = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, mo
 				h.h3.attrs(sx(styles.cardTitle)).children("Shipping to"),
 				h.p.attrs(sx(styles.text, styles.lines)).children(addressLines(order.address).join("\n")),
 				h.h3.attrs(sx(styles.cardTitle)).children(order.delivery.label),
-				h.p.attrs(sx(styles.text)).children(order.fulfillment === "delivered" && deliveredAt !== undefined ? `Delivered ${day(deliveredAt)}` : `Expected ${expected}`),
+				h.p.attrs(sx(styles.text)).children(order.fulfillment === "delivered" && deliveredAt !== undefined ? `Delivered ${day(deliveredAt, localeOf(h, undefined) ?? "en-US")}` : `Expected ${expected}`),
 			),
 		),
 		h.section.key("items").attrs({ "aria-label": "Items", ...sx(styles.card) }).children(
@@ -174,7 +174,7 @@ const OrderView = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, mo
 		),
 		canReturn && model.returning === null && !model.returned && h.div.key("start").attrs(sx(styles.actions)).children(
 			Button(h, {}).on("click", AccountOrderPageMessage.ClickedStartReturn()).children("Start a return"),
-			h.p.attrs(sx(styles.text)).children(`Free returns until ${day(new Date(Date.parse(deliveredAt!) + RETURN_DAYS * 86_400_000).toISOString())}.`),
+			h.p.attrs(sx(styles.text)).children(`Free returns until ${day(new Date(Date.parse(deliveredAt!) + RETURN_DAYS * 86_400_000).toISOString(), localeOf(h, undefined) ?? "en-US")}.`),
 		),
 		returns.length > 0 && !model.returned && h.p.key("on-return").attrs(sx(styles.text)).children(`${returns.flatMap((r) => r.lines).reduce((n, l) => n + l.quantity, 0)} on a return. `, h.a.attrs({ href: href(StoreRoute.Returns()) }).children("See your returns")),
 		model.returning !== null && ReturnForm(h, order, returns, model.returning),

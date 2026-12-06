@@ -94,6 +94,7 @@ export const ReportsPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
+		const locale = localeOf(h, undefined) ?? "en-US"
 		// the last 30 days, today included, by default
 		const range = model.range ?? { start: addDays(today, -29), end: today }
 		const result = h.queries.facts
@@ -151,7 +152,7 @@ export const ReportsPageNoDeps = Html.component({
 			h.div.attrs(sx(styles.grid)).children(
 				h.section.attrs({ "aria-labelledby": "report-volume", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "report-volume", ...sx(styles.cardTitle) }).children("Tickets by channel"),
-					h.p.attrs(sx(styles.cardHint)).children(count(now.created.length, "ticket")),
+					h.p.attrs(sx(styles.cardHint)).children(count(now.created.length, "ticket", "tickets", locale)),
 					Chart(h, { key: `volume:${step}`, props: { type: "bar", stacked: "stacked", label: "Tickets by channel", series: volume, x: xAxis, status, height: 240, empty: "No tickets in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
 				),
 				h.section.attrs({ "aria-labelledby": "report-mix", ...sx(styles.card) }).children(
@@ -167,7 +168,7 @@ export const ReportsPageNoDeps = Html.component({
 				),
 				h.section.attrs({ "aria-labelledby": "report-csat", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "report-csat", ...sx(styles.cardTitle) }).children("Satisfaction"),
-					h.p.attrs(sx(styles.cardHint)).children(now.rated === 0 ? "No ratings yet" : `From ${count(now.rated, "rating")}`),
+					h.p.attrs(sx(styles.cardHint)).children(now.rated === 0 ? "No ratings yet" : `From ${count(now.rated, "rating", "ratings", locale)}`),
 					Chart(h, { key: `csat:${step}`, props: { type: "line", label: "Satisfaction", series: csatSeries, x: xAxis, status, height: 240, markers: true, legend: false, zero: false, format: { style: "percent", digits: 0 }, empty: "No ratings in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
 				),
 			),

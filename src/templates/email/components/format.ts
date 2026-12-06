@@ -6,8 +6,6 @@ import { formatTime, formatTimeRange, isoDay } from "../../../domain/Time.ts"
 // How the mail client writes times, sizes and names. One place, so the list, the reader and the
 // toasts read the same.
 
-const locale = "en-US"
-
 /** The reader's calendar date for an ISO time. */
 export const localDay = (iso: string) =>
 	isoDay(iso, timeZone)
@@ -15,31 +13,31 @@ export const localDay = (iso: string) =>
 const daysApart = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000)
 
 /** "2:40 PM" in the reader's zone. */
-export const clockTime = (iso: string) => formatTime(iso, { locale }, { hour: "numeric", minute: "2-digit", timeZone })
+export const clockTime = (iso: string, locale = "en-US") => formatTime(iso, { locale }, { hour: "numeric", minute: "2-digit", timeZone })
 
 /**
  * A list row's time: today's time, then the weekday for the past week, then the date ("Nov 3"),
  * with the year once it isn't this one.
  */
-export const listTime = (iso: string, now: string) => {
+export const listTime = (iso: string, now: string, locale = "en-US") => {
 	const day = localDay(iso)
 	const today = localDay(now)
-	if (day === today) return clockTime(iso)
+	if (day === today) return clockTime(iso, locale)
 	const back = daysApart(today, day)
 	if (back > 0 && back < 7) return formatTime(iso, { locale }, { weekday: "short", timeZone })
 	return formatTime(iso, { locale }, { month: "short", day: "numeric", ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }), timeZone })
 }
 
 /** "Mon, Nov 30, 2:40 PM": a message's full time, for its header. */
-export const fullTime = (iso: string, now: string) => {
+export const fullTime = (iso: string, now: string, locale = "en-US") => {
 	const sameYear = localDay(iso).slice(0, 4) === localDay(now).slice(0, 4)
 	return formatTime(iso, { locale }, { weekday: "short", month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), hour: "numeric", minute: "2-digit", timeZone })
 }
 
 /** "Tomorrow, 8:00 AM", "Thu, 8:00 AM", "Dec 14, 8:00 AM": when something happens later. */
-export const laterTime = (iso: string, now: string) => {
+export const laterTime = (iso: string, now: string, locale = "en-US") => {
 	const ahead = daysApart(localDay(iso), localDay(now))
-	const time = clockTime(iso)
+	const time = clockTime(iso, locale)
 	if (ahead === 0) return `Today, ${time}`
 	if (ahead === 1) return `Tomorrow, ${time}`
 	if (ahead > 1 && ahead < 7) return `${formatTime(iso, { locale }, { weekday: "short", timeZone })}, ${time}`
@@ -47,15 +45,15 @@ export const laterTime = (iso: string, now: string) => {
 }
 
 /** "Thu, Dec 3 · 1:30 – 2:30 PM": an event's span. */
-export const eventSpan = (start: string, end: string) => {
+export const eventSpan = (start: string, end: string, locale = "en-US") => {
 	const day = formatTime(start, { locale }, { weekday: "short", month: "short", day: "numeric", timeZone })
 	const range = formatTimeRange(start, end, { locale, timeZone }, { hour: "numeric", minute: "2-digit" })
 	return `${day} · ${range}`
 }
 
-const sizes = (n: number) => formatNumber(n, locale, { maximumFractionDigits: 1 })
+const sizes = (n: number, locale: string) => formatNumber(n, locale, { maximumFractionDigits: 1 })
 /** "820 KB", "6.3 MB" */
-export const bytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${sizes(n / 1024 / 1024)} MB`)
+export const bytes = (n: number, locale = "en-US") => (n < 1024 ? `${formatNumber(n, locale)} B` : n < 1024 * 1024 ? `${formatNumber(Math.round(n / 1024), locale)} KB` : `${sizes(n / 1024 / 1024, locale)} MB`)
 
 /** "Statement-of-wo….pdf": a file name cut in the middle, so its end and extension stay. */
 export const middle = (name: string, max = 28) => {

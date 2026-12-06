@@ -11,7 +11,7 @@ import { NewWorkspace } from "../components/NewWorkspace.ts"
 import { diffSize, statusOf, Workspace } from "../domain/Workspace.ts"
 import { StudioRoute, workspaceHref, workspaceRoute } from "../routes.ts"
 import { only } from "../../../Emit.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`: start a workspace, and see what needs you across every one. The agent starts as soon as the
 // workspace is created, and the page opens it.
@@ -86,7 +86,7 @@ export const NeedsYou = <M>(h: Html.H<M>, o: { readonly workspaces: ReadonlyArra
 					h.span.attrs(sx(styles.name)).children(w.title),
 					h.span.attrs(sx(styles.sub)).children(`${statusWords[status] || (w.unread ? "New reply" : "")} · ${w.repo}`),
 				),
-				h.span.attrs(sx(styles.end)).children(diffSize(w).additions + diffSize(w).deletions > 0 && DiffStat(h, diffSize(w)), since(w.updatedAt, o.now)),
+				h.span.attrs(sx(styles.end)).children(diffSize(w).additions + diffSize(w).deletions > 0 && DiffStat(h, diffSize(w)), since(w.updatedAt, o.now, localeOf(h, undefined) ?? "en-US")),
 			))
 		})),
 	)

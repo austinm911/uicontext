@@ -109,6 +109,7 @@ export const CustomersPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const result = h.queries.customers
 		const all = AsyncResult.getOrElse(result, () => [] as ReadonlyArray<Customer>)
 		const shown = all.filter((c) => matches(c, model.query) && (model.show === "all" || (model.show === "risk" ? atRisk(c) : c.status === "trial")))
@@ -119,7 +120,7 @@ export const CustomersPageNoDeps = Html.component({
 				title: { label: "Account", width: 240 }, openable: true, resizable: true, hideable: true, selectable: false, density: "comfortable",
 				loading: !AsyncResult.isSuccess(result), locale: localeOf(h, undefined) ?? "en-US",
 				empty: model.query !== "" ? { title: "No accounts match", hint: "Try a name, a domain or a contact’s email." } : { title: "No accounts here", hint: "Show all accounts instead." },
-				notice: model.query === "" && model.show === "all" ? null : `${count(shown.length, "account")} shown`,
+				notice: model.query === "" && model.show === "all" ? null : `${count(shown.length, "account", "accounts", locale)} shown`,
 			},
 			onEmit: only({
 				RequestedOpen: ({ item }) => CustomersPageMessage.RequestedOpenTable({ item }),

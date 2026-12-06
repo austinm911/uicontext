@@ -26,7 +26,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, dealHref, emailHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/inbox` and `/inbox/:id`: the emails logged against deals and people, newest first, beside the
 // one being read. Each email links to who sent it, their company and the deal, and turns into a
@@ -138,6 +138,7 @@ export const InboxPageNoDeps = Html.component({
 	view: (h, model) => {
 		const { now, email: openId } = h.props
 		const today = localDate(now)
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const emails = AsyncResult.getOrElse(h.queries.emails, () => [])
 		const people = new Map(AsyncResult.getOrElse(h.queries.people, () => []).map((p) => [p.id, p]))
 		const companies = new Map(AsyncResult.getOrElse(h.queries.companies, () => []).map((c) => [c.id, c]))
@@ -150,7 +151,7 @@ export const InboxPageNoDeps = Html.component({
 			.filter((e) => needle === "" || `${e.subject} ${e.body} ${contactOf(e)?.name ?? ""} ${contactOf(e)?.email ?? ""}`.toLowerCase().includes(needle))
 		const open = openId === null ? undefined : emails.find((e) => e.id === openId)
 		const loading = !AsyncResult.isSuccess(h.queries.emails)
-		const when = (iso: string) => (localDate(iso) === today ? clockTime(iso) : day(localDate(iso), today))
+		const when = (iso: string) => (localDate(iso) === today ? clockTime(iso, locale) : day(localDate(iso), today, locale))
 		const list = h.div.attrs(sx(styles.listPane, openId !== null && styles.hideNarrow)).children(
 			h.div.attrs(sx(styles.tools)).children(
 				Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search emails", placeholder: "Search emails…" })
@@ -199,7 +200,7 @@ export const InboxPageNoDeps = Html.component({
 						Avatar(h, { id: open.direction === "in" ? contact?.id ?? "x" : open.actor, name: sender, size: "lg", decorative: true }),
 						h.div.attrs(sx(styles.metaText)).children(
 							h.span.children(h.strong.children(sender), open.direction === "in" && contact !== undefined ? ` <${contact.email}>` : ""),
-							h.span.attrs(sx(styles.metaSub)).children(`To ${recipient} · ${day(localDate(open.at), today)}, ${clockTime(open.at)} · ${since(open.at, now)}`),
+							h.span.attrs(sx(styles.metaSub)).children(`To ${recipient} · ${day(localDate(open.at), today, locale)}, ${clockTime(open.at, locale)} · ${since(open.at, now, localeOf(h, undefined) ?? "en-US")}`),
 						),
 						Badge(h, { size: "sm", tone: open.direction === "in" ? "info" : "neutral" }).children(open.direction === "in" ? "Received" : "Sent"),
 					),

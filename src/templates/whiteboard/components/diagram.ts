@@ -248,8 +248,8 @@ export const arrowRuns = (shapes: ReadonlyArray<Shape>): ReadonlyArray<{ readonl
 
 
 /** What a diagram adds, in words: "5 shapes and 5 arrows". */
-export const diagramSummary = (diagram: Diagram) => {
-	const count = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
+export const diagramSummary = (diagram: Diagram, locale = "en-US") => {
+	const count = (n: number, one: string, many: string) => `${formatNumber(n, locale)} ${n === 1 ? one : many}`
 	return `${count(diagram.steps.length, "shape", "shapes")} and ${count(diagram.links.length, "arrow", "arrows")}`
 }
 

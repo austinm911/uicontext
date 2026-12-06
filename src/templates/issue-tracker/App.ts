@@ -34,7 +34,7 @@ import { ListViews } from "./queries/ListViews.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
-import { localeSource } from "../../Locale.ts"
+import { localeOf, localeSource } from "../../Locale.ts"
 
 // The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -220,7 +220,7 @@ export const IssueTrackerNoDeps = Html.component({
 			const saved = from.view === null ? views[0] : views.find((v) => v.id === from.view)
 			if (saved === undefined) return $.evolve({ route, origin: null })
 			const fields = issueFieldsFor(AsyncResult.getOrElse($.queries.workspace, () => emptyWorkspace), issues)
-			const ids = viewOrder(scopeIssues(issues, from.scope), saved.view, fields).map((i) => i.id)
+			const ids = viewOrder(scopeIssues(issues, from.scope), saved.view, fields, localeOf($, undefined) ?? "en-US").map((i) => i.id)
 			return $.evolve({ route, origin: { label: saved.label, ids } })
 		},
 		Ticked: ($, { now }) => $.evolve({ now }),

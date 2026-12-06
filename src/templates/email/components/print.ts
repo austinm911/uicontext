@@ -11,11 +11,11 @@ import { formatCount } from "../../../domain/Format.ts"
 const escape = (text: string) => text.replace(/[&<>"]/gu, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]!)
 
 /** The conversation as a printable HTML document. Pure: the Command only prints it. */
-export const printableThread = (thread: Thread, now: string) => {
+export const printableThread = (thread: Thread, now: string, locale = "en-US") => {
 	const people = (list: ReadonlyArray<{ readonly name: string; readonly email: string }>) => list.map((a) => escape(a.name === "" ? a.email : `${a.name} <${a.email}>`)).join(", ")
 	const messages = thread.messages.map((m) => `
 		<article>
-			<p class="meta"><strong>${escape(displayName(m.from))}</strong> &lt;${escape(m.from.email)}&gt;<span>${escape(fullTime(m.at, now))}</span></p>
+			<p class="meta"><strong>${escape(displayName(m.from))}</strong> &lt;${escape(m.from.email)}&gt;<span>${escape(fullTime(m.at, now, locale))}</span></p>
 			<p class="to">To: ${people(m.to)}${m.cc.length > 0 ? `<br>Cc: ${people(m.cc)}` : ""}</p>
 			<div class="body">${escape(m.body)}</div>
 			${m.attachments.length > 0 ? `<p class="files">Attachments: ${m.attachments.map((a) => escape(a.name)).join(", ")}</p>` : ""}
@@ -28,7 +28,7 @@ export const printableThread = (thread: Thread, now: string) => {
 		.meta span, .to, .files { color: #555; font-size: 10pt; }
 		.to { margin: 0.2em 0 0.8em; overflow-wrap: anywhere; }
 		.body { white-space: pre-wrap; overflow-wrap: anywhere; }
-	</style></head><body><h1>${escape(thread.subject)}</h1><p class="to">${formatCount(thread.messages.length, "message")}</p>${messages}</body></html>`
+	</style></head><body><h1>${escape(thread.subject)}</h1><p class="to">${formatCount(thread.messages.length, "message", "messages", locale)}</p>${messages}</body></html>`
 }
 
 /** Prints a document from a hidden frame, then removes the frame. */

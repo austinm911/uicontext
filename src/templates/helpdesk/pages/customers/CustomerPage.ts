@@ -15,7 +15,7 @@ import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/customers/:id`: one customer. Who they are and where (their local time, for when to expect an
 // answer), their organization and plan, how satisfied they've been, and every ticket they've opened.
@@ -34,6 +34,7 @@ export const CustomerPageNoDeps = Html.component({
 	update: { ClickedRetry: ($) => $.run(ReloadDesk.make()) },
 	view: (h) => {
 		const result = h.queries.detail
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const name = AsyncResult.isSuccess(result) ? result.value.customer.name : "Customer"
 		const back = HelpdeskRoute.print(HelpdeskRoute.Customers())
 		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
@@ -57,9 +58,9 @@ export const CustomerPageNoDeps = Html.component({
 						),
 					),
 					Facts(h, `About ${customer.name}`, [
-						["Local time", `${theirTime(h.props.now, customer.timeZone)} · ${customer.city}`],
+						["Local time", `${theirTime(h.props.now, customer.timeZone, locale)} · ${customer.city}`],
 						["Plan", org === null ? "None" : planLabels[org.plan]],
-						["Lifetime value", org === null ? "—" : money(org.lifetimeValue)],
+						["Lifetime value", org === null ? "—" : money(org.lifetimeValue, locale)],
 						["Satisfaction", satisfactionOf(tickets)],
 					]),
 					...TicketSections(h, tickets, h.props.now, customer.name),

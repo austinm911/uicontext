@@ -508,6 +508,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 	const { ticket, requester, posts, suggestion, duplicate } = detail
 	const { now } = props
 	const today = localDate(now)
+	const locale = localeOf(h, undefined) ?? "en-US"
 	const shown = (key: string) => model.edits.findLast((e) => e.key === key)?.value
 	const values = {
 		status: (shown("status") as Ticket["status"] | undefined) ?? ticket.status,
@@ -534,9 +535,9 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			StatusMark(h, values.status),
 			h.span.children(`${priorityLabel(values.priority)} priority`),
 			ChannelMark(h, ticket.channel, { prefix: "via " }),
-			h.span.children("From ", h.a.attrs({ href: customerHref(requester.id), ...sx(styles.metaLink) }).children(requester.name), ` · ${since(ticket.createdAt, now)}`),
+			h.span.children("From ", h.a.attrs({ href: customerHref(requester.id), ...sx(styles.metaLink) }).children(requester.name), ` · ${since(ticket.createdAt, now, localeOf(h, undefined) ?? "en-US")}`),
 			ticket.sla !== null && SlaBadge(h, ticket.sla, now, { long: true }),
-			ticket.due !== null && ticket.status !== "solved" && h.span.children(dueText(ticket.due, today, now)),
+			ticket.due !== null && ticket.status !== "solved" && h.span.children(dueText(ticket.due, today, now, locale)),
 		),
 		model.viewers.length > 0 && h.div.attrs({ role: "status", ...sx(styles.viewers) }).children(
 			...model.viewers.map((v) => Avatar(h, { key: v.id, id: v.id, name: v.name, size: "xs", decorative: true })),
@@ -570,9 +571,9 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 		satisfaction === null
 			? h.p.attrs(sx(styles.csatText)).children("Solved. No satisfaction survey was sent for this ticket.")
 			: satisfaction.rating === null
-				? [h.p.attrs(sx(styles.csatHead)).children("Satisfaction survey sent"), h.p.attrs(sx(styles.csatText)).children(`${firstName(requester.name)} hasn’t rated the help yet. The survey went out ${day(satisfaction.at, now)}.`)]
+				? [h.p.attrs(sx(styles.csatHead)).children("Satisfaction survey sent"), h.p.attrs(sx(styles.csatText)).children(`${firstName(requester.name)} hasn’t rated the help yet. The survey went out ${day(satisfaction.at, now, locale)}.`)]
 				: [
-					h.p.attrs(sx(styles.csatHead)).children(satisfaction.rating === "good" ? "👍 Rated good" : "👎 Rated bad", h.span.attrs(sx(styles.dot)).children(`· ${day(satisfaction.at, now)}`)),
+					h.p.attrs(sx(styles.csatHead)).children(satisfaction.rating === "good" ? "👍 Rated good" : "👎 Rated bad", h.span.attrs(sx(styles.dot)).children(`· ${day(satisfaction.at, now, locale)}`)),
 					satisfaction.comment !== "" && h.blockquote.attrs(sx(styles.quote)).children(`“${satisfaction.comment}”`),
 				],
 	)
@@ -703,7 +704,7 @@ const MergeDialog = (h: H, model: TicketPageModel, ticket: Ticket, tickets: Read
 						empty: needle === "" ? "No other open tickets from this requester. Search for one." : `No ticket matches “${merge.query.trim()}”.`,
 						items: candidates.map((t) => ({
 							value: t.id, key: `#${t.id}`, label: t.subject,
-							detail: `${statusLabel(t.status)} · ${t.requester === ticket.requester ? "Same requester" : "Another requester"} · ${day(t.createdAt, props.now)}`,
+							detail: `${statusLabel(t.status)} · ${t.requester === ticket.requester ? "Same requester" : "Another requester"} · ${day(t.createdAt, props.now, localeOf(h, undefined) ?? "en-US")}`,
 						})),
 					},
 					onEmit: only({

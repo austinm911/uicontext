@@ -126,6 +126,7 @@ export const CustomerCardNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const result = h.queries.detail
 		const { wide, now } = h.props
 		// an account that isn't there is said plainly; any other failure offers Try again
@@ -161,16 +162,16 @@ export const CustomerCardNoDeps = Html.component({
 				label: `About ${c.name}`,
 				items: [
 					{ term: "Revenue", value: h.span.children(
-						c.status === "trial" ? `Trial, ends ${c.trialEnds === undefined ? "soon" : since(c.trialEnds, now)}` : perMonth(c.mrr),
-						change !== 0 && h.span.attrs(sx(change > 0 ? styles.up : styles.down)).children(` ${signedMoney(change)} in 30 days`),
+						c.status === "trial" ? `Trial, ends ${c.trialEnds === undefined ? "soon" : since(c.trialEnds, now, localeOf(h, undefined) ?? "en-US")}` : perMonth(c.mrr, locale),
+						change !== 0 && h.span.attrs(sx(change > 0 ? styles.up : styles.down)).children(` ${signedMoney(change, locale)} in 30 days`),
 					) },
-					{ term: "Seats", value: `${count(c.seatsUsed, "seat")} used of ${formatNumber(c.seats, localeOf(h, undefined) ?? "en-US")}` },
+					{ term: "Seats", value: `${count(c.seatsUsed, "seat", "seats", locale)} used of ${formatNumber(c.seats, localeOf(h, undefined) ?? "en-US")}` },
 					// a low score is the trouble: amber under 70, red under 50
 					{ term: "Health", value: Meter(h, { label: "Health", hideLabel: true, value: c.health, valueText: `${c.health} of 100`, low: true, warn: 0.7, critical: 0.5, thin: true, style: styles.health }) },
 					{ term: "Owner", value: c.owner },
 					{ term: "Contact", value: h.a.attrs({ href: `mailto:${c.contact.email}` }).children(c.contact.name) },
-					{ term: "Customer since", value: dateOf(c.signedUp) },
-					{ term: "Last active", value: since(c.lastActive, now) },
+					{ term: "Customer since", value: dateOf(c.signedUp, locale) },
+					{ term: "Last active", value: since(c.lastActive, now, localeOf(h, undefined) ?? "en-US") },
 				],
 			}),
 			ActivityList(h, activity, now),
@@ -190,7 +191,7 @@ export const CustomerCardNoDeps = Html.component({
 			),
 			notes.length > 0 && h.ul.attrs(sx(styles.list, styles.column)).children(notes.map((note) => h.li.key(note.id).attrs(sx(styles.note)).children(
 				h.p.attrs(sx(styles.noteBody)).children(note.body),
-				h.p.attrs(sx(styles.noteMeta)).children(`${note.author} · ${since(note.at, now)}`),
+				h.p.attrs(sx(styles.noteMeta)).children(`${note.author} · ${since(note.at, now, localeOf(h, undefined) ?? "en-US")}`),
 			))),
 		)
 		return h.article.attrs({ "aria-labelledby": titleId, ...sx(styles.root, wide && styles.wide) }).children(about, h.div.attrs(sx(styles.column)).children(noteList))
@@ -202,7 +203,7 @@ const ActivityList = <M>(h: Html.H<M>, activity: ReadonlyArray<Activity>, now: s
 		h.h3.attrs(sx(styles.title)).children("Activity"),
 		h.ol.attrs(sx(styles.list)).children(activity.slice(0, 8).map((item) => h.li.key(item.id).attrs(sx(styles.event)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.eventIcon, item.kind === "failed" && styles.failed) }).children(FrameIcon(h, kindIcon[item.kind], 13)),
-			h.p.attrs(sx(styles.eventText)).children(item.text, h.time.attrs({ datetime: item.at, ...sx(styles.eventTime) }).children(since(item.at, now))),
+			h.p.attrs(sx(styles.eventText)).children(item.text, h.time.attrs({ datetime: item.at, ...sx(styles.eventTime) }).children(since(item.at, now, localeOf(h, undefined) ?? "en-US"))),
 		))),
 	)
 

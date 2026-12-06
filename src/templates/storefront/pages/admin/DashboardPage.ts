@@ -98,7 +98,7 @@ export const DashboardPageNoDeps = Html.component({
 				ready: () => null,
 			})) : h.div.attrs(sx(admin.body)).children(
 				data !== undefined && data.toFulfill > 0 && h.div.attrs(sx(styles.todo)).children(
-					h.p.attrs(sx(styles.todoText)).children(`${count(data.toFulfill, "order")} to fulfill`),
+					h.p.attrs(sx(styles.todoText)).children(`${count(data.toFulfill, "order", "orders", localeOf(h, undefined) ?? "en-US")} to fulfill`),
 					h.a.attrs({ href: ordersHref("unfulfilled"), ...linkButton({ size: "sm" }) }).children("Fulfill orders"),
 				),
 				h.div.attrs({ role: "group", "aria-label": "Key numbers", "aria-busy": loading ? "true" : undefined, ...sx(styles.stats) }).children(
@@ -130,9 +130,9 @@ export const DashboardPageNoDeps = Html.component({
 									h.span.attrs(sx(admin.thumb)).children(ProductArt(h, { kind: t.kind, color: t.color })),
 									h.span.attrs(sx(styles.itemMain)).children(
 										h.a.attrs({ href: productEditorHref(t.product), ...sx(styles.itemTitle, admin.rowLink) }).children(t.title),
-										h.span.attrs(sx(styles.itemMeta)).children(count(t.units, "unit")),
+										h.span.attrs(sx(styles.itemMeta)).children(count(t.units, "unit", "units", localeOf(h, undefined) ?? "en-US")),
 									),
-									h.span.attrs(sx(styles.value)).children(moneyExact(t.sales)),
+									h.span.attrs(sx(styles.value)).children(moneyExact(t.sales, localeOf(h, undefined) ?? "en-US")),
 								))),
 					),
 					h.section.attrs({ "aria-labelledby": "low-stock", ...sx(admin.card) }).children(

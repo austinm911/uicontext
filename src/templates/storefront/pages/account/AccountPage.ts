@@ -16,7 +16,7 @@ import { ListMyOrders } from "../../queries/ListMyOrders.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/account`: the shopper's orders, newest first, each with where it stands and what's in it. A
 // whole row opens the order, with its tracking.
@@ -68,16 +68,16 @@ export const AccountPageNoDeps = Html.component({
 const OrderRow = <M>(h: Html.H<M>, order: Order) => {
 	const status = shopperStatus(order.fulfillment)
 	const items = order.lines.reduce((n, l) => n + l.quantity, 0)
-	return h.a.attrs({ href: accountOrderHref(order.id), "aria-label": `Order ${order.number}, ${status.label}, ${moneyExact(order.total)}`, ...sx(styles.row) }).children(
+	return h.a.attrs({ href: accountOrderHref(order.id), "aria-label": `Order ${order.number}, ${status.label}, ${moneyExact(order.total, localeOf(h, undefined) ?? "en-US")}`, ...sx(styles.row) }).children(
 		h.div.attrs(sx(styles.main)).children(
 			h.div.attrs(sx(styles.line1)).children(h.span.attrs(sx(styles.number)).children(order.number), Pill(h, status.label, status.tone)),
-			h.span.attrs(sx(styles.meta)).children(`Placed ${day(order.placedAt)} · ${count(items, "item")}`),
+			h.span.attrs(sx(styles.meta)).children(`Placed ${day(order.placedAt, localeOf(h, undefined) ?? "en-US")} · ${count(items, "item", "items", localeOf(h, undefined) ?? "en-US")}`),
 			h.div.attrs({ "aria-hidden": "true", ...sx(styles.thumbs) }).children(
 				order.lines.slice(0, 4).map((l) => h.span.key(l.variant).attrs(sx(styles.thumb)).children(ProductArt(h, { kind: l.kind, color: l.color }))),
 				order.lines.length > 4 && h.span.attrs(sx(styles.more)).children(`+${order.lines.length - 4}`),
 			),
 		),
-		h.span.attrs(sx(styles.total)).children(moneyExact(order.total)),
+		h.span.attrs(sx(styles.total)).children(moneyExact(order.total, localeOf(h, undefined) ?? "en-US")),
 	)
 }
 

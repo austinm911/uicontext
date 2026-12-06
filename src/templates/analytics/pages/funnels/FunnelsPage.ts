@@ -54,6 +54,7 @@ export const FunnelsPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadReports.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const today = localDate(h.props.now)
 		const result = h.queries.funnels
 		const ready = ({ steps, previous, cohorts }: Funnels) => {
@@ -67,8 +68,8 @@ export const FunnelsPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.head)).children(
 						h.h2.attrs({ id: "funnel", ...sx(styles.title) }).children("Signup to paid"),
 						h.p.attrs(sx(styles.sub)).children(
-							h.span.attrs(sx(styles.figure)).children(percent(now, 2)), " of visitors upgrade",
-							h.props.compare && before !== null && h.span.attrs(sx(now >= before ? styles.up : styles.down)).children(` (${signedPercent(before === 0 ? 0 : (now - before) / before)} vs the period before)`),
+							h.span.attrs(sx(styles.figure)).children(percent(now, 2, locale)), " of visitors upgrade",
+							h.props.compare && before !== null && h.span.attrs(sx(now >= before ? styles.up : styles.down)).children(` (${signedPercent(before === 0 ? 0 : (now - before) / before, locale)} vs the period before)`),
 						),
 					),
 					Funnel(h, {
@@ -80,7 +81,7 @@ export const FunnelsPageNoDeps = Html.component({
 					}),
 					h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(picked === undefined
 						? "Pick a step to see how many made it from the one before."
-						: `${count(steps.find((s) => s.id === picked.id)?.users ?? 0, "person", "people")} reached “${picked.label}”.`),
+						: `${count(steps.find((s) => s.id === picked.id)?.users ?? 0, "person", "people", locale)} reached “${picked.label}”.`),
 				),
 				h.section.key("retention").attrs({ "aria-label": "Weekly retention", ...sx(styles.card) }).children(
 					CohortTable(h, {
@@ -91,7 +92,7 @@ export const FunnelsPageNoDeps = Html.component({
 							period: "Week",
 							cohorts: cohorts.map((c) => ({
 								id: c.week,
-								label: `Week of ${day(c.week, today)}`,
+								label: `Week of ${day(c.week, today, locale)}`,
 								size: c.users,
 								values: c.retained.filter((share) => share !== null).map((share) => Math.round(share * c.users)),
 							})),

@@ -21,7 +21,7 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/templates`: workflows to start from, by category, searchable by name or app. Use template makes
 // a draft with the template's steps in the chosen folder and opens it: each step still needs its
@@ -91,7 +91,7 @@ export const matchesTemplate = (query: string, category: string) => (t: Workflow
 	const hay = `${t.title} ${t.description} ${t.apps.join(" ")} ${t.category}`.toLowerCase()
 	return (category === ALL || t.category === category) && words.every((w) => hay.includes(w))
 }
-const short = (n: number) => formatNumber(n, "en-US", { notation: "compact" })
+const short = (n: number, locale: string) => formatNumber(n, locale, { notation: "compact" })
 
 export const TemplatesPageNoDeps = Html.component({
 	name: "TemplatesPage",
@@ -161,7 +161,7 @@ export const TemplatesPageNoDeps = Html.component({
 								h.h2.attrs(sx(styles.title)).children(t.title),
 								h.p.attrs(sx(styles.desc)).children(t.description),
 								h.div.attrs(sx(styles.meta)).children(
-									h.span.children(`${t.apps.join(" · ")} · ${t.steps} steps · used by ${short(t.uses)} teams`),
+									h.span.children(`${t.apps.join(" · ")} · ${t.steps} steps · used by ${short(t.uses, localeOf(h, undefined) ?? "en-US")} teams`),
 									Button(h, { size: "sm", tone: "primary" }).attrs({ "aria-label": `Use template: ${t.title}`, disabled: model.using !== null ? "" : undefined })
 										.on("click", TemplatesPageMessage.ClickedUseTemplate({ id: t.id })).children(model.using === t.id ? "Making…" : "Use template"),
 								),

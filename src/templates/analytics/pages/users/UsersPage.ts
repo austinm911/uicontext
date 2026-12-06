@@ -27,7 +27,7 @@ import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { formatCount } from "../../../../domain/Format.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/users` and `/users/:id`: everyone in the segment, searched and sorted, a page at a time; a
 // person opens in a drawer over the list, with what they did lately, and the list stays where it
@@ -134,6 +134,7 @@ export const UsersPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadReports.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const result = h.queries.users
 		const page = AsyncResult.isSuccess(result) ? result.value : undefined
 		const open = h.props.user
@@ -146,8 +147,8 @@ export const UsersPageNoDeps = Html.component({
 			),
 			h.span.attrs(sx(styles.cell)).children(u.country),
 			h.span.attrs(sx(styles.cell)).children(u.plan),
-			h.span.attrs(sx(styles.num)).children(u.revenue === 0 ? "—" : money(u.revenue)),
-			h.span.attrs(sx(styles.seen)).children(since(u.lastSeen, h.props.now)),
+			h.span.attrs(sx(styles.num)).children(u.revenue === 0 ? "—" : money(u.revenue, locale)),
+			h.span.attrs(sx(styles.seen)).children(since(u.lastSeen, h.props.now, localeOf(h, undefined) ?? "en-US")),
 		))
 		return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 			h.div.attrs(sx(styles.tools)).children(
@@ -200,6 +201,7 @@ const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, 
 }
 
 const UserDetails = <M>(h: Html.H<M>, { user, activity, recent }: UserDetail, now: string) => {
+	const locale = localeOf(h, undefined) ?? "en-US"
 	return h.div.attrs(sx(styles.sheet)).children(
 		h.div.attrs(sx(styles.profile)).children(
 			Avatar(h, { id: user.id, name: user.name, size: "xl", decorative: true }),
@@ -216,10 +218,10 @@ const UserDetails = <M>(h: Html.H<M>, { user, activity, recent }: UserDetail, no
 			label: `${user.name}’s numbers`,
 			columns: 2,
 			facts: [
-				{ label: "Signed up", value: since(user.signedUp, now) },
-				{ label: "Last seen", value: since(user.lastSeen, now) },
-				{ label: "Sessions", value: number(user.sessions) },
-				{ label: "Revenue", value: user.revenue === 0 ? "—" : money(user.revenue) },
+				{ label: "Signed up", value: since(user.signedUp, now, localeOf(h, undefined) ?? "en-US") },
+				{ label: "Last seen", value: since(user.lastSeen, now, localeOf(h, undefined) ?? "en-US") },
+				{ label: "Sessions", value: number(user.sessions, locale) },
+				{ label: "Revenue", value: user.revenue === 0 ? "—" : money(user.revenue, locale) },
 			],
 		}),
 		h.section.attrs(sx(styles.section)).children(
@@ -231,7 +233,7 @@ const UserDetails = <M>(h: Html.H<M>, { user, activity, recent }: UserDetail, no
 			h.ul.attrs(sx(styles.events)).children(recent.map((e) => h.li.key(e.id).attrs(sx(styles.event)).children(
 				h.a.attrs({ href: eventHref(e.event), ...sx(styles.eventName) }).children(e.event),
 				h.span.attrs(sx(styles.eventDetail)).children(e.detail),
-				h.time.attrs({ datetime: e.at, ...sx(styles.eventTime) }).children(dateTime(e.at)),
+				h.time.attrs({ datetime: e.at, ...sx(styles.eventTime) }).children(dateTime(e.at, locale)),
 			))),
 		),
 	)

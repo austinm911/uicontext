@@ -191,7 +191,7 @@ export const OverviewPageNoDeps = Html.component({
 		CompletedRetryPayments: ($, { recovered, failed }) =>
 			$.evolve({ retrying: false }).send(ToastProvider, showToast({
 				id: `retried:${recovered}:${failed.length}`,
-				title: recovered === 0 ? "No payments went through" : `Recovered ${count(recovered, "payment")}`,
+				title: recovered === 0 ? "No payments went through" : `Recovered ${count(recovered, "payment", "payments", localeOf($, undefined) ?? "en-US")}`,
 				variant: failed.length === 0 ? "success" : recovered === 0 ? "danger" : "neutral",
 				...(failed.length === 0 ? {} : { description: failed.join(" ") }),
 			})),
@@ -199,6 +199,7 @@ export const OverviewPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const { range, today, now, selected } = h.props
 		const result = h.queries.overview
 		const loading = !AsyncResult.isSuccess(result)
@@ -272,15 +273,15 @@ export const OverviewPageNoDeps = Html.component({
 			),
 		),
 		h.div.attrs(sx(styles.featured)).children(
-			featured("Biggest expansion", expansion, (c) => `${perMonth(c.mrr)}, up ${money(c.mrr - c.mrrBefore)} in 30 days`, "up"),
-			featured("Most at risk", risk, (c) => `Health ${c.health} of 100 · ${statusLabel[c.status]} · ${perMonth(c.mrr)}`, "down"),
-			featured("Newest trial", trial, (c) => `Started ${since(c.signedUp, now)}${c.trialEnds === undefined ? "" : `, ends ${since(c.trialEnds, now)}`}`),
+			featured("Biggest expansion", expansion, (c) => `${perMonth(c.mrr, locale)}, up ${money(c.mrr - c.mrrBefore, locale)} in 30 days`, "up"),
+			featured("Most at risk", risk, (c) => `Health ${c.health} of 100 · ${statusLabel[c.status]} · ${perMonth(c.mrr, locale)}`, "down"),
+			featured("Newest trial", trial, (c) => `Started ${since(c.signedUp, now, localeOf(h, undefined) ?? "en-US")}${c.trialEnds === undefined ? "" : `, ends ${since(c.trialEnds, now, localeOf(h, undefined) ?? "en-US")}`}`),
 		),
 		!loading && (failed.length > 0
 			? h.section.attrs({ "aria-labelledby": "failed-title", ...sx(styles.callout) }).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.calloutIcon) }).children(FrameIcon(h, "flag", 18)),
 				h.div.attrs(sx(styles.calloutText)).children(
-					h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children(`${count(failed.length, "payment")} failed · ${money(atStake)} a month at stake`),
+					h.h2.attrs({ id: "failed-title", ...sx(styles.calloutTitle, styles.cardTitle) }).children(`${count(failed.length, "payment", "payments", locale)} failed · ${money(atStake, locale)} a month at stake`),
 					h.p.attrs(sx(styles.calloutHint)).children(failed.map((f) => f.name).join(", "), ". Cards are retried on their own in 3 days, or now."),
 				),
 				Button(h, { tone: "primary", size: "sm", style: styles.pressable }).attrs({ "aria-busy": model.retrying ? "true" : undefined, disabled: model.retrying ? "" : undefined })
@@ -297,7 +298,7 @@ export const OverviewPageNoDeps = Html.component({
 		h.section.attrs({ "aria-labelledby": "accounts-title", ...sx(styles.card) }).children(
 			h.div.attrs(sx(styles.cardHead)).children(
 				h.h2.attrs({ id: "accounts-title", ...sx(styles.cardTitle) }).children("Largest accounts"),
-				h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Customers()), ...sx(styles.more) }).children(`All ${count(customers.length, "account")}`),
+				h.a.attrs({ href: DashboardRoute.print(DashboardRoute.Customers()), ...sx(styles.more) }).children(`All ${count(customers.length, "account", "accounts", locale)}`),
 			),
 			customers.length === 0 && !AsyncResult.isSuccess(h.queries.customers)
 				? EmptyState(h, { title: "Loading accounts…" })
@@ -311,12 +312,12 @@ export const OverviewPageNoDeps = Html.component({
 							),
 						),
 						h.td.attrs(sx(styles.td, styles.optional)).children(Badge(h, { size: "sm", tone: c.plan === "Enterprise" ? "accent" : "neutral" }).children(c.plan)),
-						h.td.attrs(sx(styles.td, styles.end)).children(c.status === "trial" ? "Trial" : money(c.mrr)),
+						h.td.attrs(sx(styles.td, styles.end)).children(c.status === "trial" ? "Trial" : money(c.mrr, locale)),
 						h.td.attrs(sx(styles.td, styles.end)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.health, healthTone(c.health)) }), String(c.health)),
-						h.td.attrs(sx(styles.td, styles.end, styles.optional)).children(since(c.lastActive, now)),
+						h.td.attrs(sx(styles.td, styles.end, styles.optional)).children(since(c.lastActive, now, localeOf(h, undefined) ?? "en-US")),
 					))),
 				)),
-			h.p.attrs(sx(frame.hint)).children(`Pick an account to see it in the side panel. ${percent(customers.filter(atRisk).length / Math.max(1, customers.length), 0)} of accounts are at risk.`),
+			h.p.attrs(sx(frame.hint)).children(`Pick an account to see it in the side panel. ${percent(customers.filter(atRisk).length / Math.max(1, customers.length), 0, locale)} of accounts are at risk.`),
 		),
 		)
 		return h.div.attrs(sx(frame.page)).children(

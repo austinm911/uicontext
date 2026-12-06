@@ -37,11 +37,11 @@ export const timeZone: string = readerTimeZone()
 
 const units: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [["day", 86_400_000], ["hour", 3_600_000], ["minute", 60_000]]
 
-/** "2 minutes ago", "in 3 hours", "Nov 20": how far `iso` is from `now`. */
-export const since = (iso: string, now: string): string => {
+/** "2 minutes ago", "in 3 hours", "Nov 20": how far `iso` is from `now`; the date follows `locale`. */
+export const since = (iso: string, now: string, locale = "en-US"): string => {
 	const ms = Date.parse(iso) - Date.parse(now)
 	// after a week a date reads better than a count of days
-	if (Math.abs(ms) >= 7 * 86_400_000) return formatTime(iso, { locale: "en-US", timeZone }, { month: "short", day: "numeric" })
+	if (Math.abs(ms) >= 7 * 86_400_000) return formatTime(iso, { locale, timeZone }, { month: "short", day: "numeric" })
 	for (const [unit, size] of units) if (Math.abs(ms) >= size) return formatRelative(Math.round(ms / size), unit, "en")
 	return "just now"
 }

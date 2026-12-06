@@ -9,6 +9,7 @@ import { linkMarker, rowMarker } from "./mail.stylex.ts"
 import { LabelChip, MailIcon, type MailIconName } from "./parts.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { Spoken } from "../../../Spoken.ts"
+import { localeOf } from "../../../Locale.ts"
 
 /** A row's link, the element that takes focus, by thread id. */
 export const MailRow = Html.ref("Mail.row", "a")
@@ -125,13 +126,13 @@ const highlight = <M>(h: Html.H<M>, text: string, marks: ReadonlyArray<string>) 
 }
 
 /** The row's sentence for screen readers. */
-const rowLabel = (t: ThreadSummary, now: string) => [
+const rowLabel = (t: ThreadSummary, now: string, locale: string) => [
 	t.unread ? "Unread" : null,
 	sendersText(t),
 	t.count > 1 ? `${t.count} messages` : null,
 	t.subject.trim() === "" ? "(no subject)" : t.subject,
 	t.snippet,
-	listTime(t.at, now),
+	listTime(t.at, now, locale),
 	t.attachments ? "has attachments" : null,
 	t.starred ? "starred" : null,
 ].filter((x) => x !== null).join(", ")
@@ -166,7 +167,7 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 				h.a.ref(MailRow.at(t.id)).attrs({
 					href: options.href(t.id), "data-row": t.id, tabindex: t.id === tabStop ? "0" : "-1", "aria-current": t.id === open ? "true" : undefined,
 					...sx(styles.link, linkMarker),
-				}).on("focus", options.onFocus(t.id)).children(...Spoken(h, rowLabel(t, now),
+				}).on("focus", options.onFocus(t.id)).children(...Spoken(h, rowLabel(t, now, localeOf(h, undefined) ?? "en-US"),
 					h.span.attrs(sx(styles.top)).children(
 						h.span.attrs(sx(styles.who)).children(
 							h.span.attrs(sx(styles.from, t.unread && styles.strong)).children(highlight(h, sendersText(t), marks)),
@@ -175,8 +176,8 @@ export const MessageRows = <M>(h: Html.H<M>, options: MessageRowsOptions<M>) => 
 						h.span.attrs(sx(styles.meta)).children(
 							t.attachments && MailIcon(h, "clip", 13),
 							snoozed
-								? h.span.attrs(sx(styles.snoozed)).children(MailIcon(h, "snooze", 12), laterTime(t.snoozedUntil!, now))
-								: h.time.attrs({ datetime: t.at, ...sx(styles.time, t.unread && styles.timeUnread) }).children(listTime(t.at, now)),
+								? h.span.attrs(sx(styles.snoozed)).children(MailIcon(h, "snooze", 12), laterTime(t.snoozedUntil!, now, localeOf(h, undefined) ?? "en-US"))
+								: h.time.attrs({ datetime: t.at, ...sx(styles.time, t.unread && styles.timeUnread) }).children(listTime(t.at, now, localeOf(h, undefined) ?? "en-US")),
 						),
 					),
 					h.span.attrs(sx(styles.subject, t.unread && styles.subjectUnread)).children(highlight(h, t.subject.trim() === "" ? "(no subject)" : t.subject, marks)),

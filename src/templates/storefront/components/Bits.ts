@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type ButtonOptions, buttonStyle } from "../../../Button.ts"
 import { sx, type Style } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
+import { localeOf } from "../../../Locale.ts"
 import { money, swatch } from "../domain/Shop.ts"
 
 // Small pieces every shop screen shares: a price with its sale, a color swatch and the
@@ -45,9 +46,9 @@ export const Price = <M>(h: Html.H<M>, options: { readonly price: number; readon
 	return h.span.attrs(sx(styles.price, options.style)).children(
 		h.span.attrs(sx(styles.now, sale && styles.sale)).children(
 			sale && h.span.attrs(sx(styles.hidden)).children("Sale price "),
-			`${options.from === true ? "From " : ""}${money(options.price)}`,
+			`${options.from === true ? "From " : ""}${money(options.price, localeOf(h, undefined) ?? "en-US")}`,
 		),
-		sale && h.s.attrs(sx(styles.was)).children(h.span.attrs(sx(styles.hidden)).children("Was "), money(options.compareAt!)),
+		sale && h.s.attrs(sx(styles.was)).children(h.span.attrs(sx(styles.hidden)).children("Was "), money(options.compareAt!, localeOf(h, undefined) ?? "en-US")),
 	)
 }
 

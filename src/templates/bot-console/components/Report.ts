@@ -79,12 +79,12 @@ const styles = stylex.create({
 })
 
 /** "$5,240", "9 days", "2.84": a chart value in its unit. */
-export const formatValue = (value: number, unit?: string) =>
+export const formatValue = (value: number, unit?: string, locale = "en-US") =>
 	unit === "$"
-		? formatNumber(value, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: value % 1 === 0 && value >= 100 ? 0 : 2 })
+		? formatNumber(value, locale, { style: "currency", currency: "USD", maximumFractionDigits: value % 1 === 0 && value >= 100 ? 0 : 2 })
 		: unit === "days"
-		? `${formatNumber(value, "en-US")} ${pluralOf(value, "en-US") === "one" ? "day" : "days"}`
-		: formatNumber(value, "en-US", { maximumFractionDigits: 2 })
+		? `${formatNumber(value, locale)} ${pluralOf(value, "en-US") === "one" ? "day" : "days"}`
+		: formatNumber(value, locale, { maximumFractionDigits: 2 })
 
 const MetricValue = <M>(h: Html.H<M>, metric: Metric) =>
 	h.p.attrs(sx(styles.metricValue)).children(
@@ -135,8 +135,8 @@ export const BarChart = <M>(h: Html.H<M>, chart: ReportChart, bot: Bot) => {
 	return h.figure.attrs(sx(styles.chart)).children(
 		h.figcaption.attrs(sx(styles.chartLabel)).children(chart.label),
 		h.ol.attrs({ "aria-label": chart.label, ...sx(styles.bars) }).children(chart.points.map((point, index) =>
-			h.li.key(`${point.label}-${index}`).attrs({ "aria-label": `${point.label}: ${formatValue(point.value, chart.unit)}`, ...sx(styles.barCol) }).children(
-				h.span.attrs({ "aria-hidden": "true", ...sx(styles.barValue) }).children(formatValue(point.value, chart.unit)),
+			h.li.key(`${point.label}-${index}`).attrs({ "aria-label": `${point.label}: ${formatValue(point.value, chart.unit, localeOf(h, undefined) ?? "en-US")}`, ...sx(styles.barCol) }).children(
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.barValue) }).children(formatValue(point.value, chart.unit, localeOf(h, undefined) ?? "en-US")),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, fill[bot.persona.color], index === chart.points.length - 1 && styles.barLast, styles.barHeight(height(point.value))) }),
 			))),
 		h.ol.attrs({ "aria-hidden": "true", ...sx(styles.barLabels) }).children(chart.points.map((point, index) =>

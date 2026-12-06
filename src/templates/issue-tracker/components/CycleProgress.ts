@@ -21,8 +21,8 @@ const styles = stylex.create({
 const percent = (part: number, whole: number) => (whole === 0 ? "0%" : `${Math.round((part / whole) * 100)}%`)
 
 /** "Nov 23 → Dec 6" */
-export const cycleDates = (cycle: Cycle) => {
-	const day = (iso: string) => formatTime(`${iso}T12:00:00.000Z`, { locale: "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })
+export const cycleDates = (cycle: Cycle, locale = "en-US") => {
+	const day = (iso: string) => formatTime(`${iso}T12:00:00.000Z`, { locale }, { month: "short", day: "numeric", timeZone: "UTC" })
 	return `${day(cycle.start)} → ${day(cycle.end)}`
 }
 

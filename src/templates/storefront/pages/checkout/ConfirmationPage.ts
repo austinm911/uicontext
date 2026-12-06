@@ -17,7 +17,7 @@ import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/checkout/thank-you/:id`: the order is in. It says what was ordered, where it's going and when it
 // should arrive, and where to follow it. It doesn't say the card was charged: the provider confirms
@@ -78,7 +78,7 @@ const Confirmed = <M>(h: Html.H<M>, order: Order, now: string) => {
 			h.div.attrs(sx(styles.card)).children(h.p.attrs(sx(styles.cardTitle)).children("Shipping to"), ...addressLines(order.address).map((line) => h.p.key(line).attrs(sx(styles.cardText)).children(line))),
 			h.div.attrs(sx(styles.card)).children(
 				h.p.attrs(sx(styles.cardTitle)).children(order.delivery.label),
-				h.p.attrs(sx(styles.cardText)).children(`Arrives ${arrival(localDay(order.placedAt || now, timeZone), order.delivery.days)}`),
+				h.p.attrs(sx(styles.cardText)).children(`Arrives ${arrival(localDay(order.placedAt || now, timeZone), order.delivery.days, localeOf(h, undefined) ?? "en-US")}`),
 				h.p.attrs(sx(styles.cardTitle)).children("Payment"),
 				h.p.attrs(sx(styles.cardText)).children(order.payment === "authorized" ? "Being confirmed by your payment provider. Nothing ships until it’s approved." : "Approved"),
 			),

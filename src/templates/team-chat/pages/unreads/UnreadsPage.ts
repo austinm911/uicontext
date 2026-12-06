@@ -168,7 +168,7 @@ export const UnreadsPageNoDeps = Html.component({
 						h.ul.attrs(sx(styles.list)).children(...g.messages.slice(-SHOWN).map((m) => h.li.key(m.id).attrs(sx(styles.row)).children(
 							Avatar(h, { id: m.actor.id, name: m.actor.name, agent: m.actor.kind !== "person" }, 28),
 							h.div.children(
-								h.div.attrs(sx(styles.who)).children(h.span.attrs(sx(styles.name)).children(m.actor.name), h.span.attrs(sx(styles.time)).children(since(m.at, now))),
+								h.div.attrs(sx(styles.who)).children(h.span.attrs(sx(styles.name)).children(m.actor.name), h.span.attrs(sx(styles.time)).children(since(m.at, now, localeOf(h, undefined) ?? "en-US"))),
 								h.div.attrs(sx(styles.body)).children(Prose(h, m.body || m.card?.title || "")),
 							),
 						))),

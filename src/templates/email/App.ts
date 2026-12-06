@@ -31,7 +31,7 @@ import { ListThreads } from "./queries/ListThreads.ts"
 import { boxRoute, href, MailRoute, SIDEBAR, threadRoute } from "./routes.ts"
 import { Mail, MailFixture, MailLive, UNDO_SEND_MS } from "./services/Mail.ts"
 import { pageKeys } from "../../PageKeys.ts"
-import { localeSource } from "../../Locale.ts"
+import { localeOf, localeSource } from "../../Locale.ts"
 
 // The mail client's root: it holds the route and the clock, draws the frame (Compose, the
 // mailboxes with their counts, the labels, Settings) and picks the page. It owns the `Mail`
@@ -270,7 +270,7 @@ export const EmailNoDeps = EmailDef.make({
 			const closed = $.evolve({ windows: (ws) => ws.filter((w) => w.draft.id !== outgoing.id) })
 			return now
 				? closed.evolve({ notices: say($.model, { id: `sending:${outgoing.id}`, title: "Sending…", timeout: UNDO_SEND_MS }), seq: (n) => n + 1 }).run(AwaitSend.make({ id: outgoing.id }))
-				: closed.evolve({ notices: say($.model, { id: `scheduled:${outgoing.id}`, title: `Scheduled for ${laterTime(outgoing.at, $.model.now)}`, description: "It waits in Scheduled until then." }), seq: (n) => n + 1 })
+				: closed.evolve({ notices: say($.model, { id: `scheduled:${outgoing.id}`, title: `Scheduled for ${laterTime(outgoing.at, $.model.now, localeOf($, undefined) ?? "en-US")}`, description: "It waits in Scheduled until then." }), seq: (n) => n + 1 })
 		},
 		FailedSend: ($, { draft, reason }) => $.evolve({ windows: (ws) => ws.map((w) => (w.draft.id === draft.id ? { ...w, sending: false, mode: "open" as const } : w)), seq: (n) => n + 1,
 			notices: say($.model, { id: `send-failed:${$.model.seq}`, title: "Not sent", description: reason, variant: "danger" }) }),

@@ -328,9 +328,9 @@ const AGENT = { id: "agent", name: "Design agent", color: "#5B5BD6" }
 const suggestions = ["A settings screen", "Onboarding for the habit app", "A paywall with yearly and monthly plans", "A stats screen for this week"]
 
 /** "Worked for 5s": presence ticks are 400ms apart. */
-const workedFor = (run: AgentRun, tick: number) => {
+const workedFor = (run: AgentRun, tick: number, locale: string) => {
 	const seconds = Math.max(1, Math.round(((run.ended ?? tick) - run.started) * 0.4))
-	return `${formatNumber(seconds, "en-US")}s`
+	return `${formatNumber(seconds, locale)}s`
 }
 
 /**
@@ -1564,14 +1564,14 @@ const agentStyles = stylex.create({
 	worked: { margin: 0, color: color.faint, fontVariantNumeric: "tabular-nums" },
 })
 
-const runStatus = (run: AgentRun, tick: number) => {
+const runStatus = (run: AgentRun, tick: number, locale: string) => {
 	if (run.status === "working") {
 		const building = run.frames.find((f) => f.id === run.building)
-		if (building !== undefined) return `Drawing ${building.name} · ${formatNumber(run.layers, "en-US")} ${run.layers === 1 ? "layer" : "layers"}`
+		if (building !== undefined) return `Drawing ${building.name} · ${formatNumber(run.layers, locale)} ${run.layers === 1 ? "layer" : "layers"}`
 		return run.frames.length > 0 ? `Placing ${run.frames.length} frames` : run.log[run.log.length - 1] ?? "Thinking"
 	}
-	const frames = run.frames.length === 1 ? "1 frame" : `${formatNumber(run.frames.length, "en-US")} frames`
-	return run.status === "stopped" ? `Stopped after ${workedFor(run, tick)} · ${frames}` : `Worked for ${workedFor(run, tick)} · ${frames}`
+	const frames = run.frames.length === 1 ? "1 frame" : `${formatNumber(run.frames.length, locale)} frames`
+	return run.status === "stopped" ? `Stopped after ${workedFor(run, tick, locale)} · ${frames}` : `Worked for ${workedFor(run, tick, locale)} · ${frames}`
 }
 
 /** The bar at the bottom of the canvas: ask the agent for a design, watch it work, keep or discard it. */
@@ -1583,7 +1583,7 @@ const PromptBar = (h: Html.H<FilePageMessage>, m: FilePageModel, run: AgentRun |
 				h.span.attrs({ "aria-hidden": "true", ...sx(working ? agentStyles.spinner : agentStyles.dot) }),
 				run.title === "" ? "Design agent" : run.title,
 			),
-			h.span.attrs({ role: "status", ...sx(agentStyles.statusText) }).children(runStatus(run, m.tick)),
+			h.span.attrs({ role: "status", ...sx(agentStyles.statusText) }).children(runStatus(run, m.tick, localeOf(h, undefined) ?? "en-US")),
 			working
 				? Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedStopAgent()).children("Stop")
 				: [
@@ -1616,7 +1616,7 @@ const AgentPanel = (h: Html.H<FilePageMessage>, m: FilePageModel, canEdit: boole
 		m.runs.map((run) => h.section.key(run.id).attrs({ "aria-label": run.prompt, ...sx(agentStyles.run) }).children(
 			h.p.attrs(sx(agentStyles.ask)).children(run.prompt),
 			run.log.length > 0 && h.ul.attrs(sx(agentStyles.steps)).children(run.log.map((line, i) => h.li.key(`${i}`).children(line))),
-			h.p.attrs(sx(agentStyles.worked)).children(runStatus(run, m.tick)),
+			h.p.attrs(sx(agentStyles.worked)).children(runStatus(run, m.tick, localeOf(h, undefined) ?? "en-US")),
 		)),
 	)
 }

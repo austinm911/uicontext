@@ -20,7 +20,7 @@ import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, threadHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/saved`: messages the reader saved for later. Each can get a reminder (in 20 minutes, tomorrow
 // morning…), be marked done, or be unsaved. A reminder whose time has come is marked Due and sorts to
@@ -140,8 +140,8 @@ export const SavedPageNoDeps = Html.component({
 							h.div.attrs(sx(styles.meta)).children(
 								h.span.attrs(sx(styles.author)).children(Avatar(h, { id: x.message.actor.id, name: x.message.actor.name, agent: x.message.actor.kind !== "person" }, 18), x.message.actor.name),
 								h.a.attrs({ href, ...sx(styles.where) }).children(x.parent === null ? x.where : `Thread in ${x.where}`),
-								h.span.children(since(x.message.at, now)),
-								x.remindAt !== null && !x.done && h.span.attrs(sx(styles.reminder, isDue(x.remindAt) && styles.due)).children(isDue(x.remindAt) ? "Due" : `Remind ${whenPhrase(x.remindAt, now)}`),
+								h.span.children(since(x.message.at, now, localeOf(h, undefined) ?? "en-US")),
+								x.remindAt !== null && !x.done && h.span.attrs(sx(styles.reminder, isDue(x.remindAt) && styles.due)).children(isDue(x.remindAt) ? "Due" : `Remind ${whenPhrase(x.remindAt, now, localeOf(h, undefined) ?? "en-US")}`),
 							),
 							h.div.attrs(sx(styles.body, x.done && styles.doneBody)).children(Prose(h, x.message.body || x.message.card?.title || "")),
 						),
@@ -154,7 +154,7 @@ export const SavedPageNoDeps = Html.component({
 								align: "end",
 								entries: [
 									{ _tag: "Label", label: "Remind me" },
-									...reminderChoices(now).map((c) => ({ _tag: "Item" as const, value: c.id, label: c.label })),
+									...reminderChoices(now, localeOf(h, undefined) ?? "en-US").map((c) => ({ _tag: "Item" as const, value: c.id, label: c.label })),
 									...(x.remindAt === null ? [] : [{ _tag: "Item" as const, value: "none", label: "Remove the reminder" }]),
 									{ _tag: "Separator" },
 									{ _tag: "Item", value: "unsave", label: "Remove from saved", tone: "danger" },

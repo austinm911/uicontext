@@ -18,7 +18,7 @@ import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref, DashboardRoute, settingsHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { articles } from "../docs/DocsPage.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/search`: one field over every account (name, domain, contact) and every screen and help article.
 // Each result is a link, so it opens in a tab like any other.
@@ -92,6 +92,7 @@ export const SearchPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const q = model.query.trim().toLowerCase()
 		// pages still search when the accounts can't load; the accounts say why they're missing
 		const unreachable = AsyncResult.isFailure(h.queries.customers)
@@ -103,7 +104,7 @@ export const SearchPageNoDeps = Html.component({
 				Input(h, { style: styles.field }).attrs({ type: "search", autofocus: "", "aria-label": "Search accounts and pages", placeholder: "Search accounts, people and pages…", "aria-describedby": "search-count" })
 					.value(model.query).on("input", ({ value }) => SearchPageMessage.UpdatedQuery({ query: value })),
 				h.p.attrs({ id: "search-count", role: "status", ...sx(frame.hint) }).children(
-					q === "" ? "Type a name, a domain or a contact’s email." : accounts.length + screens.length === 0 ? "" : `${count(accounts.length, "account")}, ${count(screens.length, "page")}`,
+					q === "" ? "Type a name, a domain or a contact’s email." : accounts.length + screens.length === 0 ? "" : `${count(accounts.length, "account", "accounts", locale)}, ${count(screens.length, "page", "pages", locale)}`,
 				),
 				unreachable && QueryView(h, h.queries.customers, {
 					label: "Loading accounts",
@@ -122,7 +123,7 @@ export const SearchPageNoDeps = Html.component({
 							Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true }),
 							h.span.attrs(sx(styles.text)).children(
 								h.span.attrs(sx(styles.label)).children(Highlight(h, c.name, model.query)),
-								h.span.attrs(sx(styles.hint)).children(`${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr)} · `, Highlight(h, c.contact.email, model.query)),
+								h.span.attrs(sx(styles.hint)).children(`${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr, locale)} · `, Highlight(h, c.contact.email, model.query)),
 							),
 						),
 					))),

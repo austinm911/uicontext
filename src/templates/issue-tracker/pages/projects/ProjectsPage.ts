@@ -151,7 +151,7 @@ export const ProjectsPageNoDeps = Html.component({
 										),
 										h.span.attrs(sx(styles.cell)).children(update === undefined ? "No updates" : HealthBadge(h, update.health)),
 										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(Avatar(h, { id: p.lead, name: personName(p.lead), size: "xs", decorative: true }), personName(p.lead)),
-										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(shortDate(p.target)),
+										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(shortDate(p.target, undefined, localeOf(h, undefined) ?? "en-US")),
 										h.span.attrs(sx(styles.cell, styles.hideNarrow)).children(Progress(h, {
 											key: `progress:${p.id}`, value: Math.round(progress.share * 100), label: `${p.name} progress`, hideLabel: true, size: "sm",
 											valueText: `${progress.done} of ${progress.issues} issues done`,

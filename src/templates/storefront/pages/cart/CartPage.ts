@@ -17,7 +17,7 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/cart`: the bag at full size. Quantities edit in place and a removal offers Undo; a code applies
 // or says why it can't; shipping is estimated from a country before checkout asks for an address.
@@ -166,7 +166,7 @@ export const CartPageNoDeps = Html.component({
 								.children(countries.map((c) => h.option.key(c.code).attrs({ value: c.code }).children(c.name)))),
 						RadioGroup(h, {
 							id: "estimate-delivery", label: "Delivery", value: delivery.id,
-							options: options.map((o) => ({ value: o.id, label: `${o.label} · ${o.price === 0 ? "Free" : money(o.price)}`, description: `Arrives ${arrival(today, o.days)}` })),
+							options: options.map((o) => ({ value: o.id, label: `${o.label} · ${o.price === 0 ? "Free" : money(o.price, localeOf(h, undefined) ?? "en-US")}`, description: `Arrives ${arrival(today, o.days, localeOf(h, undefined) ?? "en-US")}` })),
 							onChange: (value) => CartPageMessage.PickedDelivery({ delivery: value }),
 						}),
 					),
