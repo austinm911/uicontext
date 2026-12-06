@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, Ref, Stream } from "effect"
 import type { ChannelMessage } from "../../../Channel.ts"
 import { toggleReaction } from "../../../Reactions.ts"
-import { roundTrip, SampleLatency } from "../../shared/sample.ts"
+import { read, roundTrip, SampleLatency, type Unreachable } from "../../shared/sample.ts"
 import {
 	type AssistantSettings, type ChannelApproval, type ChannelDetail, type ChannelInfo, ChannelNotFound, me, type Post, scout,
 	TeamRefused, type ThreadDetail,
@@ -14,9 +14,9 @@ import { actionFor, afterDecision, replyTo, seedApprovals, seedChannels, seedMes
 // `ask`), implement `Team` and point `TeamLive` at your Layer.
 
 export class Team extends Context.Service<Team, {
-	readonly channels: Effect.Effect<ReadonlyArray<ChannelInfo>>
-	readonly channel: (id: string) => Effect.Effect<ChannelDetail, ChannelNotFound>
-	readonly thread: (channel: string, parent: string) => Effect.Effect<ThreadDetail, ChannelNotFound>
+	readonly channels: Effect.Effect<ReadonlyArray<ChannelInfo>, Unreachable>
+	readonly channel: (id: string) => Effect.Effect<ChannelDetail, ChannelNotFound | Unreachable>
+	readonly thread: (channel: string, parent: string) => Effect.Effect<ThreadDetail, ChannelNotFound | Unreachable>
 	readonly post: (post: Post) => Effect.Effect<void, ChannelNotFound>
 	/**
 	 * Asks Scout in a channel: streams its reply a piece at a time, and stores it under `id` when the
@@ -31,7 +31,7 @@ export class Team extends Context.Service<Team, {
 	/** Answers the approval a message holds; `id` names the message Scout posts after. */
 	readonly answer: (answer: { readonly message: string; readonly digest: string; readonly choice: string; readonly id: string; readonly at: string }) =>
 		Effect.Effect<void, TeamRefused>
-	readonly settings: Effect.Effect<AssistantSettings>
+	readonly settings: Effect.Effect<AssistantSettings, Unreachable>
 	readonly saveSettings: (settings: AssistantSettings) => Effect.Effect<AssistantSettings, TeamRefused>
 }>()("team-assistant/Team") {
 	/** An in-memory team with sample channels, a short delay on every call, and Scout's replies streamed word by word. */
@@ -56,8 +56,8 @@ export class Team extends Context.Service<Team, {
 			Ref.update(threads, (all) => Object.fromEntries(Object.entries(all).map(([k, list]) => [k, list.map(f)]))),
 		], { discard: true })
 		return Team.of({
-			channels: roundTrip(Effect.succeed(seedChannels)),
-			channel: (id) => roundTrip(Effect.gen(function* () {
+			channels: read(Effect.succeed(seedChannels)),
+			channel: (id) => read(Effect.gen(function* () {
 				const channel = yield* info(id)
 				const hidden = yield* Ref.get(dismissed)
 				return {
@@ -67,7 +67,7 @@ export class Team extends Context.Service<Team, {
 					next: (yield* Ref.get(next))[id] ?? 1,
 				}
 			})),
-			thread: (channel, parent) => roundTrip(Effect.gen(function* () {
+			thread: (channel, parent) => read(Effect.gen(function* () {
 				yield* info(channel)
 				const found = ((yield* Ref.get(messages))[channel] ?? []).find((m) => m.id === parent)
 				if (found === undefined) return yield* new ChannelNotFound({ id: `${channel}/${parent}` })
@@ -152,7 +152,7 @@ export class Team extends Context.Service<Team, {
 				if (approval.thread === undefined) return yield* append(approval.channel, after)
 				yield* Ref.update(threads, (all) => ({ ...all, [approval.thread!]: [...(all[approval.thread!] ?? []), after] }))
 			})),
-			settings: roundTrip(Ref.get(settings)),
+			settings: read(Ref.get(settings)),
 			saveSettings: (changed) => roundTrip(Effect.gen(function* () {
 				if (changed.name.trim() === "") return yield* new TeamRefused({ reason: "The assistant needs a name." })
 				const saved = { ...changed, name: changed.name.trim() }

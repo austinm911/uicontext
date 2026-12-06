@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { toMarkdown } from "../../../Blocks.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Address,
 	type ChangeReceipt,
@@ -45,12 +45,12 @@ export const MAX_MESSAGE_BYTES = 25 * 1024 * 1024
 
 export class Mail extends Context.Service<Mail, {
 	/** every conversation, as rows; sends that are due go out first */
-	readonly threads: Effect.Effect<ReadonlyArray<ThreadSummary>>
-	readonly thread: (id: string) => Effect.Effect<Thread, MailNotFound>
-	readonly labels: Effect.Effect<ReadonlyArray<Label>>
+	readonly threads: Effect.Effect<ReadonlyArray<ThreadSummary>, Unreachable>
+	readonly thread: (id: string) => Effect.Effect<Thread, MailNotFound | Unreachable>
+	readonly labels: Effect.Effect<ReadonlyArray<Label>, Unreachable>
 	readonly createLabel: (name: string) => Effect.Effect<Label, MailRefused>
 	/** people you've written with, most often first */
-	readonly contacts: Effect.Effect<ReadonlyArray<Contact>>
+	readonly contacts: Effect.Effect<ReadonlyArray<Contact>, Unreachable>
 	/** changes conversations, and keeps what they were so the change can be undone */
 	readonly change: (ids: ReadonlyArray<string>, change: ThreadChange) => Effect.Effect<ChangeReceipt, MailRefused>
 	/** puts back what a change changed; refused once it's too old to undo */
@@ -61,16 +61,16 @@ export class Mail extends Context.Service<Mail, {
 	readonly unsubscribe: (thread: string) => Effect.Effect<void, MailNotFound>
 	/** sends this sender's mail to spam, now and later; undo lets them back in */
 	readonly block: (email: string) => Effect.Effect<ChangeReceipt, MailRefused>
-	readonly drafts: Effect.Effect<ReadonlyArray<Draft>>
+	readonly drafts: Effect.Effect<ReadonlyArray<Draft>, Unreachable>
 	readonly saveDraft: (draft: Draft) => Effect.Effect<Draft>
 	readonly deleteDraft: (id: string) => Effect.Effect<void>
 	/** messages waiting to go: in their undo window or scheduled */
-	readonly outbox: Effect.Effect<ReadonlyArray<Outgoing>>
+	readonly outbox: Effect.Effect<ReadonlyArray<Outgoing>, Unreachable>
 	/** queues a message to go at `at`, or after the undo window; the draft leaves Drafts */
 	readonly send: (draft: Draft, at: string | null) => Effect.Effect<Outgoing, MailRefused>
 	/** takes a queued message back before it goes: it's a draft again */
 	readonly cancelSend: (id: string) => Effect.Effect<Draft, MailRefused>
-	readonly settings: Effect.Effect<Settings>
+	readonly settings: Effect.Effect<Settings, Unreachable>
 	readonly saveSettings: (settings: Settings) => Effect.Effect<Settings, MailRefused>
 }>()("email/Mail") {
 	/**
@@ -138,13 +138,13 @@ export class Mail extends Context.Service<Mail, {
 		})
 
 		return Mail.of({
-			threads: roundTrip(Effect.gen(function* () {
+			threads: read(Effect.gen(function* () {
 				yield* deliver
 				const at = yield* now
 				return (yield* Ref.get(state)).threads.map((t) => summarize(t, at))
 			})),
-			thread: (id) => roundTrip(Effect.andThen(deliver, find(id))),
-			labels: roundTrip(Effect.map(Ref.get(state), (s) => s.labels)),
+			thread: (id) => read(Effect.andThen(deliver, find(id))),
+			labels: read(Effect.map(Ref.get(state), (s) => s.labels)),
 			createLabel: (name) => roundTrip(Effect.gen(function* () {
 				const clean = name.trim()
 				if (clean === "") return yield* new MailRefused({ reason: "Give the label a name." })
@@ -156,7 +156,7 @@ export class Mail extends Context.Service<Mail, {
 				yield* Ref.set(state, { ...s, labels: [...s.labels, label] })
 				return label
 			})),
-			contacts: roundTrip(Effect.map(Ref.get(state), (s) => contactsOf(s))),
+			contacts: read(Effect.map(Ref.get(state), (s) => contactsOf(s))),
 			change: (ids, change) => roundTrip(Effect.gen(function* () {
 				if (ids.length === 0) return yield* new MailRefused({ reason: "Pick a conversation first." })
 				const s = yield* Ref.get(state)
@@ -207,14 +207,14 @@ export class Mail extends Context.Service<Mail, {
 				yield* Ref.set(state, { ...s, blocked: [...new Set([...s.blocked, address])], threads: s.threads.map((t) => (before.includes(t) ? { ...t, spam: true } : t)) })
 				return yield* remember(before, { _tag: "Spam" }, s.blocked)
 			})),
-			drafts: roundTrip(Effect.map(Ref.get(state), (s) => [...s.drafts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))),
+			drafts: read(Effect.map(Ref.get(state), (s) => [...s.drafts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))),
 			saveDraft: (draft) => roundTrip(Effect.gen(function* () {
 				const saved = { ...draft, updatedAt: yield* now }
 				yield* Ref.update(state, (s) => ({ ...s, drafts: s.drafts.some((d) => d.id === draft.id) ? s.drafts.map((d) => (d.id === draft.id ? saved : d)) : [saved, ...s.drafts] }))
 				return saved
 			})),
 			deleteDraft: (id) => roundTrip(Ref.update(state, (s) => ({ ...s, drafts: s.drafts.filter((d) => d.id !== id) }))),
-			outbox: roundTrip(Effect.andThen(deliver, Effect.map(Ref.get(state), (s) => [...s.outbox].sort((a, b) => a.at.localeCompare(b.at))))),
+			outbox: read(Effect.andThen(deliver, Effect.map(Ref.get(state), (s) => [...s.outbox].sort((a, b) => a.at.localeCompare(b.at))))),
 			send: (draft, at) => roundTrip(Effect.gen(function* () {
 				const everyone = [...draft.to, ...draft.cc, ...draft.bcc]
 				if (everyone.length === 0) return yield* new MailRefused({ reason: "Add at least one recipient." })
@@ -237,7 +237,7 @@ export class Mail extends Context.Service<Mail, {
 				yield* Ref.set(state, { ...s, outbox: s.outbox.filter((o) => o.id !== id), drafts: [draft, ...s.drafts.filter((d) => d.id !== id)] })
 				return draft
 			})),
-			settings: roundTrip(Effect.map(Ref.get(state), (s) => s.settings)),
+			settings: read(Effect.map(Ref.get(state), (s) => s.settings)),
 			saveSettings: (settings) => roundTrip(Effect.gen(function* () {
 				if (settings.signatures.some((x) => x.name.trim() === "")) return yield* new MailRefused({ reason: "Every signature needs a name." })
 				if (settings.filters.some((f) => f.query.trim() === "")) return yield* new MailRefused({ reason: "A filter needs a search to match." })

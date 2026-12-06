@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { EmailTemplate } from "../../../src/templates/email/App.ts"
 import { MailFixture } from "../../../src/templates/email/services/Mail.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The mail client as a whole app on its in-memory Router: a keyboard triage session with undo, two
@@ -12,8 +12,10 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (fixture: "sample" | "worst" | "empty" = "sample", width = 1280) => {
-	const mounted = mount(EmailTemplate, {}, { width, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(MailFixture, fixture)) })
+const start = (fixture: "sample" | "worst" | "empty" = "sample", width = 1280, outage = false) => {
+	const mounted = mount(EmailTemplate, {}, {
+		width, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(MailFixture, fixture), Layer.succeed(SampleOutage, outage)),
+	})
 	dispose = mounted.dispose
 	return mounted.root
 }
@@ -23,6 +25,16 @@ const toasts = () => document.querySelector('[aria-label="Notifications"]')?.tex
 const mod = navigator.platform.includes("Mac") ? "Meta" : "Control"
 
 describe("email template", () => {
+	it("says so when the mail can’t load, and keeps the mailboxes", async () => {
+		const root = start("sample", 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("Couldn’t load your mail") === true, "the failure shows")
+		expect(text(root)).toContain("Starred")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
 	it("triages from the keyboard: opens, archives into the next one, undoes, stars and deletes", async () => {
 		const root = start()
 		await until(() => rows(root).length > 5, "the inbox loads")

@@ -8,6 +8,7 @@ import { Button } from "../../../../Button.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
 import { FormField, Input, Select, Textarea } from "../../../../FormControls.ts"
 import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../Settings.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
@@ -22,6 +23,7 @@ import { count, Filter, FilterAction, filterActions, inBox, MailTag, matches, pa
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListLabels } from "../../queries/ListLabels.ts"
 import { ListThreads } from "../../queries/ListThreads.ts"
+import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { href, MailRoute, SIDEBAR } from "../../routes.ts"
 import { Mail, MailLive } from "../../services/Mail.ts"
 
@@ -53,6 +55,7 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	ToggledContactsOnly: { on: Schema.Boolean },
 	ClickedSave: {},
 	ClickedDiscard: {},
+	ClickedRetry: {},
 	SucceededSave: {},
 	FailedSave: { reason: Schema.String },
 })
@@ -173,6 +176,7 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 		ToggledContactsOnly: ($, { on }) => $.combine(editing((s) => ({ ...s, vacation: { ...s.vacation, contactsOnly: on } }))),
 		ClickedSave: ($) => ($.model.edit === null || $.model.saving ? $.model : $.evolve({ saving: true, error: null }).run(SaveSettings.make({ settings: $.model.edit }).pipe(Command.afterRefetch("3 seconds")))),
 		ClickedDiscard: ($) => $.evolve({ edit: null, error: null, saved: false }),
+		ClickedRetry: ($) => $.run(ReloadMail.make()),
 		SucceededSave: ($) => $.evolve({ edit: null, saving: false, saved: true, seq: (n) => n + 1 }).send(ToastProvider, showToast({ id: `settings-saved:${$.model.seq}`, title: "Settings saved", variant: "success" })),
 		FailedSave: ($, { reason }) => $.evolve({ saving: false, error: reason }),
 	},
@@ -182,10 +186,12 @@ export const SettingsPageNoDeps = SettingsPageDef.make({
 		const nav = h.nav.attrs({ "aria-label": "Settings", ...sx(styles.tabs) }).children(tabs.map((t) => h.a.key(t.id).attrs({
 			href: href(MailRoute.SettingsTab({ params: { tab: t.id } })), "aria-current": t.id === tab ? "page" : undefined, ...sx(styles.tab, t.id === tab && styles.tabOn),
 		}).children(t.label)))
-		const body = AsyncResult.match(h.queries.settings, {
-			onInitial: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading settings", shape: "text", count: 6 })),
-			onFailure: () => EmptyState(h, { title: "Couldn’t load settings", hint: "Reload the page to try again." }),
-			onSuccess: ({ value: saved }) => {
+		const body = QueryView(h, h.queries.settings, {
+			label: "Loading settings",
+			loading: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading settings", shape: "text", count: 6 })),
+			copy: { Unreachable: "Couldn’t load your settings." },
+			retry: SettingsPageMessage.ClickedRetry(),
+			ready: (saved) => {
 				const s = model.edit ?? saved
 				const changes = model.edit === null ? 0 : changesOf(saved, model.edit)
 				const state = model.saving ? "saving" : model.error !== null ? "failed" : changes > 0 ? "dirty" : model.saved ? "saved" : "clean"

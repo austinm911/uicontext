@@ -7,6 +7,7 @@ import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { AgentMark } from "../../../../Glyph.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Switch } from "../../../../Switch.ts"
 import { sx } from "../../../../Sx.ts"
@@ -14,6 +15,7 @@ import { color, corner, elevation, font, space, stroke } from "../../../../token
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { type AssistantSettings, SettingsTag, SettingSwitch } from "../../domain/Team.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
+import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 
@@ -26,6 +28,7 @@ export const SettingsPageMessage = UiSchema.TaggedEnum({
 	EditedInstructions: { text: Schema.String },
 	ClickedSave: {},
 	ClickedDiscard: {},
+	ClickedRetry: {},
 	SucceededSaveSettings: { request: Schema.Number },
 	FailedSaveSettings: { request: Schema.Number, reason: Schema.String },
 })
@@ -115,6 +118,7 @@ export const SettingsPageNoDeps = Html.component({
 		EditedName: ($, { text }) => $.evolve({ name: text, notice: null }),
 		EditedInstructions: ($, { text }) => $.evolve({ instructions: text, notice: null }),
 		ClickedDiscard: ($) => $.evolve({ name: null, instructions: null, notice: null }),
+		ClickedRetry: ($) => $.run(ReloadTeam.make()),
 		ClickedSave: ($) => {
 			if (!AsyncResult.isSuccess($.queries.settings) || $.model.saving !== null) return $.model
 			const request = $.model.request + 1
@@ -132,19 +136,12 @@ export const SettingsPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const result = h.queries.settings
-		if (!AsyncResult.isSuccess(result)) {
-			return h.div.attrs(sx(frame.page)).children(
-				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: "Assistant settings" }] }),
-				h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading settings", shape: "block" })),
-			)
-		}
-		const settings = effective(model, result.value)
-		const unsaved = model.name !== null && model.name !== result.value.name || model.instructions !== null && model.instructions !== result.value.instructions
-		const settingSwitch = (field: SettingSwitch, label: string) =>
-			Switch(h, { key: field, checked: settings[field], label, onToggle: (on) => SettingsPageMessage.ToggledSetting({ field, on }) })
-		return h.div.attrs(sx(frame.page)).children(
-			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: `${result.value.name} settings` }] }),
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
+		const ready = (saved: AssistantSettings) => {
+			const settings = effective(model, saved)
+			const unsaved = model.name !== null && model.name !== saved.name || model.instructions !== null && model.instructions !== saved.instructions
+			const settingSwitch = (field: SettingSwitch, label: string) =>
+				Switch(h, { key: field, checked: settings[field], label, onToggle: (on) => SettingsPageMessage.ToggledSetting({ field, on }) })
+			return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				h.section.attrs({ "aria-label": "Identity", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.identity)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(AgentMark(h, 26)),
@@ -177,7 +174,17 @@ export const SettingsPageNoDeps = Html.component({
 						FrameIcon(h, "check", 13), " Changes to issues always show an approval card in the channel while “Ask before changing issues” is on.",
 					),
 				),
-			)),
+			))
+		}
+		return h.div.attrs(sx(frame.page)).children(
+			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: AsyncResult.isSuccess(result) ? `${result.value.name} settings` : "Assistant settings" }] }),
+			QueryView(h, result, {
+				label: "Loading settings",
+				loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading settings", shape: "block" })),
+				copy: { Unreachable: "Couldn’t load the assistant’s settings." },
+				retry: SettingsPageMessage.ClickedRetry(),
+				ready,
+			}),
 		)
 	},
 })

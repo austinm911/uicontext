@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema, Stream } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Actor } from "../../../../domain/Actor.ts"
@@ -9,6 +9,7 @@ import { Approval } from "../../../../Approval.ts"
 import { Channel, ChannelMessage } from "../../../../Channel.ts"
 import { Composer } from "../../../../Composer.ts"
 import { toggleReaction } from "../../../../Reactions.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { ThreadPane } from "../../../../ThreadPane.ts"
@@ -20,6 +21,7 @@ import { type AssistantSettings, type ChannelDetail, me, members, MessagesTag, s
 import { GetChannel } from "../../queries/GetChannel.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { GetThread } from "../../queries/GetThread.ts"
+import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { homeHref, SIDEBAR, TeamAssistantRoute } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 import { only } from "../../../../Emit.ts"
@@ -50,6 +52,7 @@ export const ChannelPageMessage = UiSchema.TaggedEnum({
 	SettledDismiss: { message: Schema.String },
 	SucceededAnswerApproval: {},
 	FailedAnswerApproval: { reason: Schema.String },
+	ClickedRetry: {},
 })
 type ChannelPageMessage = typeof ChannelPageMessage.Type
 
@@ -251,13 +254,14 @@ export const ChannelPageNoDeps = Html.component({
 		},
 		SucceededAnswerApproval: ($) => $.evolve({ answering: false }),
 		FailedAnswerApproval: ($, { reason }) => $.evolve({ answering: false, error: reason }),
+		ClickedRetry: ($) => $.run(ReloadTeam.make()),
 	},
 	view: (h, model) => {
 		const { channel: id, thread, now } = h.props
 		const result = h.queries.detail
 		const settings = AsyncResult.getOrElse(h.queries.settings, () => undefined)
 		const scoutName = settings?.name ?? scout.name
-		if (AsyncResult.isFailure(result)) {
+		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ChannelNotFound")) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: "Channel not found" }] }),
 				EmptyState(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
@@ -296,6 +300,7 @@ export const ChannelPageNoDeps = Html.component({
 			})
 		}
 		const threadResult = h.queries.thread
+		const retry = ChannelPageMessage.ClickedRetry()
 		const parent = thread === null ? undefined : messages.find((m) => m.id === thread)
 			?? (AsyncResult.isSuccess(threadResult) ? threadResult.value.parent : undefined)
 		const threadMessages: ReadonlyArray<ChannelMessage> = parent === undefined ? [] : [
@@ -316,9 +321,12 @@ export const ChannelPageNoDeps = Html.component({
 				trail: [{ label: "Commons", href: homeHref() }, { label: `#${name}` }],
 				actions: detail !== undefined && h.span.attrs(sx(styles.topic)).children(detail.channel.topic),
 			}),
-			detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading #${name}`, shape: "rows", count: 6 }))
-				: h.div.attrs(sx(styles.row)).children(
+			QueryView(h, result, {
+				label: `Loading #${name}`,
+				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading #${name}`, shape: "rows", count: 6 })),
+				copy: { Unreachable: `Couldn’t load #${name}.` },
+				retry,
+				ready: () => h.div.attrs(sx(styles.row)).children(
 					h.div.attrs(sx(styles.timeline)).children(
 						Channel(h, {
 							key: id,
@@ -350,7 +358,13 @@ export const ChannelPageNoDeps = Html.component({
 						onEmit: { RequestedClose: () => ChannelPageMessage.RequestedCloseThreadPane() },
 						slots: {
 							content: parent === undefined
-								? thread === null ? null : SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 })
+								? thread === null ? null : QueryView(h, threadResult, {
+									label: "Loading the thread",
+									loading: () => SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 }),
+									copy: { Unreachable: "Couldn’t load this thread.", ChannelNotFound: "This thread isn’t here." },
+									retry,
+									ready: () => null,
+								})
 								: Channel(h, {
 									key: `thread:${parent.id}`,
 									props: { label: "Thread", agentId: `team-assistant-thread:${parent.id}`, messages: threadMessages, me: me.id, now, thread: true },
@@ -365,6 +379,7 @@ export const ChannelPageNoDeps = Html.component({
 						},
 					}),
 				),
+			}),
 		)
 	},
 })
