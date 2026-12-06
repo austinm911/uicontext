@@ -12,6 +12,7 @@ import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../
 import { botHref, newHref, reportHref, routineHref } from "../../routes.ts"
 import type { Waiting } from "../../services/Bots.ts"
 import { pluralOf } from "../../../../domain/Format.ts"
+import { localeOf } from "../../../../Locale.ts"
 
 // `/`: what needs you today, the way a chief of staff would brief you. Needs input: cards waiting on
 // your OK. Ready for review: reports you haven't opened. Up next: what runs in the next day. Each row
@@ -74,7 +75,7 @@ export const TodayPage = <M>(h: Html.H<M>, options: {
 	readonly sidebarId: string
 }) => {
 	const { bots, now } = options
-	const format = { timeZone, locale: "en-US" }
+	const format = { timeZone, locale: localeOf(h, undefined) ?? "en-US" }
 	const botOf = (id: string) => bots.find((b) => b.id === id)
 	const unread = options.reports.filter((r) => !r.read && botOf(r.bot) !== undefined).slice(0, 8)
 	const working = bots.filter((b) => !b.paused && (b.state === "working" || b.state === "thinking") && b.activity !== undefined)

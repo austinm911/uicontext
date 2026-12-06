@@ -77,7 +77,7 @@ export const commandsFor = (open: Issue | null): ReadonlyArray<CommandItem> => {
 		})),
 		{ id: "assign", label: "Assign to…", group: "Issue", keywords: ["owner"], ...none },
 		...people.map((p) => ({ id: `assign:${p.id}`, label: p.name, parent: "assign", ...(open?.assignee === p.id ? { hint: "current" } : {}) })),
-		{ id: "read", label: open?.read === false ? "Mark as read" : "Mark as unread", group: "Issue", shortcut: ["U"], ...none },
+		{ id: "read", label: open?.read === false ? "Mark as read" : "Mark as unread", group: "Issue", shortcut: ["u"], ...none },
 		{ id: "ask", label: "Ask Scout about this issue", group: "Issue", keywords: ["agent", "chat"], ...none },
 		{ id: "go-issues", label: "Go to issues", group: "Navigation", shortcut: ["Tab"] },
 		{ id: "go-chat", label: "Go to chat", group: "Navigation", shortcut: ["Tab"] },

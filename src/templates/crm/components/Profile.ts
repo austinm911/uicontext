@@ -35,7 +35,7 @@ import { Crm, CrmLive } from "../services/Crm.ts"
 import { localDate, money } from "./format.ts"
 import { DealRows, PeopleRows, Section, TaskRows } from "./Related.ts"
 import { History, LogTouch } from "./History.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // A company's or a person's page: its fields on the side (what enrichment found says so), the
 // deals and people it's tied to, its tasks, and every touch with it, newest first.
@@ -162,7 +162,7 @@ export const ProfileNoDeps = Html.component({
 				props: {
 					record: companyItem(detail.company, companyHref(detail.company.id), deals, people.length),
 					fields: companyFields, panel: ["owner", "domain", "industry", "employees", "revenue", "location", "founded"], panelLabel: "Company",
-					outcomes: model.outcomes, titleEditable: true, agentId: `crm-company:${detail.company.id}`, locale: "en-US",
+					outcomes: model.outcomes, titleEditable: true, agentId: `crm-company:${detail.company.id}`, locale: localeOf(h, undefined) ?? "en-US",
 				},
 				slots: {
 					body: h.div.attrs(sx(styles.stack)).children(
@@ -194,7 +194,7 @@ export const ProfileNoDeps = Html.component({
 				props: {
 					record: personItem(p, personHref(p.id)),
 					fields: personFields(companies), panel: ["role", "company", "email", "phone", "owner", "lastTouch"], panelLabel: "Person",
-					outcomes: model.outcomes, titleEditable: true, agentId: `crm-person:${p.id}`, locale: "en-US",
+					outcomes: model.outcomes, titleEditable: true, agentId: `crm-person:${p.id}`, locale: localeOf(h, undefined) ?? "en-US",
 				},
 				slots: {
 					body: h.div.attrs(sx(styles.stack)).children(

@@ -1,9 +1,10 @@
-import { Component } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../../Avatar.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -14,6 +15,7 @@ import { pathOf } from "../../domain/Brain.ts"
 import { type InboxItem, nameOf } from "../../domain/Doc.ts"
 import { GetInbox } from "../../queries/GetInbox.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { formatTime } from "../../../../domain/Time.ts"
@@ -45,11 +47,13 @@ const styles = stylex.create({
 
 const day = (iso: string) => formatTime(Date.parse(iso), { locale: "en" }, { month: "short", day: "numeric" })
 
+const InboxPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+
 export const InboxPageNoDeps = Html.component({
 	name: "InboxPage",
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: InboxPageMessage,
 	reads: { locale: localeSource },
 	queries: {
 		inbox: { query: GetInbox, args: () => ({}) },
@@ -57,7 +61,7 @@ export const InboxPageNoDeps = Html.component({
 	},
 }).make({
 	init: () => ({}),
-	update: {},
+	update: { ClickedRetry: ($) => $.run(ReloadDocs.make()) },
 	view: (h) => {
 		const tree = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value.pages : []
 		const { now } = h.props
@@ -81,11 +85,14 @@ export const InboxPageNoDeps = Html.component({
 		}
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
-			h.div.attrs(sx(frame.scroll)).children(AsyncResult.match(h.queries.inbox, {
-				onInitial: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading inbox", shape: "rows", count: 5 })),
-				onFailure: () => EmptyState(h, { heading: "h2", title: "Couldn’t load your inbox", hint: "Check your connection, then reload the page." }),
-				onSuccess: ({ value: items }) => {
-					if (items.length === 0) return EmptyState(h, { heading: "h2", title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." })
+			h.div.attrs(sx(frame.scroll)).children(QueryView(h, h.queries.inbox, {
+				label: "Loading inbox",
+				loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading inbox", shape: "rows", count: 5 })),
+				copy: { Unreachable: "Couldn’t load your inbox." },
+				retry: InboxPageMessage.ClickedRetry(),
+				isEmpty: (items) => items.length === 0,
+				empty: () => EmptyState(h, { heading: "h2", title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." }),
+				ready: (items) => {
 					const reminders = items.filter((i) => i.kind !== "mention")
 					const mentions = items.filter((i) => i.kind === "mention")
 					return h.div.attrs(sx(styles.body)).children(

@@ -20,7 +20,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, font } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"
 import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
-import { localeSource } from "../Locale.ts"
+import { LocaleProvider, type LocaleProviderProps, localeSource } from "../Locale.ts"
 
 // The start of an app: the root component and the browser entry, from the app's routes and what each
 // route shows. It holds the current route, applies the theme, says when the browser is offline, and
@@ -117,8 +117,10 @@ export interface CreateAppOptions<
 	readonly agent?: AgentOptions
 	/** the document title around each page's: `(title) => \`${title} · Acme\`` */
 	readonly title?: (title: string) => string
-	/** the document language: "en" by default */
+	/** the document language: "en" by default, or the locale's */
 	readonly lang?: string
+	/** one language, formats, direction and labels for every piece: `{ locale: "de-DE", labels: de }` */
+	readonly locale?: LocaleProviderProps
 	/** the words shown while the browser is offline, or `false` to show nothing */
 	readonly offline?: string | false
 }
@@ -196,9 +198,9 @@ export const createApp = <
 			Router.subscription(routes, model.route, (route) => AppMessage.ChangedRoute({ route })),
 			connectionStatus((status) => AppMessage.ChangedConnection({ status })),
 		],
-		head: () => [Head.titleTemplate(options.title ?? ((title) => title)), HtmlHead.lang(options.lang ?? "en")],
-		view: (h, model) =>
-			h.div.attrs(rootAttrs).children(
+		head: () => [Head.titleTemplate(options.title ?? ((title) => title)), HtmlHead.lang(options.lang ?? options.locale?.locale ?? "en")],
+		view: (h, model) => {
+			const app = (dir?: "ltr" | "rtl") => h.div.attrs({ ...rootAttrs, ...(dir === undefined ? {} : { dir }) }).children(
 				auth === false
 					? draw(h, { route: model.route } as Context<Route, Auth>)
 					: AuthGate(h, {
@@ -211,7 +213,9 @@ export const createApp = <
 						}),
 				offline !== false && ConnectionNotice(h, model.connection, offline),
 				agent !== undefined && AgentConfirm(h, {}),
-			),
+			)
+			return options.locale === undefined ? app() : LocaleProvider(h, { props: options.locale, view: (locale) => app(locale.direction) })
+		},
 	})
 
 	// The session lives as long as the app: who is signed in, signing out, and where its routes are.

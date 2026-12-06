@@ -35,7 +35,7 @@ import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../rout
 import { Issues, IssuesLive } from "../services/Issues.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -366,7 +366,7 @@ export const IssuesPageNoDeps = Html.component({
 					key,
 					props: {
 						label: "Issues", agentId: `issue-tracker-timeline:${key}`, records: withStart(records), fields, view: shown, colorBy: "status", bar: ["assignee"],
-						from, to, scale: model.scale, today: now.slice(0, 10), outcomes, locale: "en-US",
+						from, to, scale: model.scale, today: now.slice(0, 10), outcomes, locale: localeOf(h, undefined) ?? "en-US",
 						dependencies: records.flatMap((i) => (Array.isArray(i.values["blocks"]) ? i.values["blocks"] : []).map((to) => ({ from: i.id, to }))),
 						milestones: workspace.projects.flatMap((p) => p.milestones.filter((m) => m.target >= from && m.target <= to).map((m) => ({ id: m.id, label: `${p.name}: ${m.name}`, date: m.target }))),
 					},
@@ -378,11 +378,11 @@ export const IssuesPageNoDeps = Html.component({
 				}))
 			}
 			return view.layout === "board"
-				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", locale: "en-US" },
+				? Board(h, { key, props: { label: "Issues", agentId: `issue-tracker-board:${key}`, records, fields: boardFields(fields, view), view: shown, shortcuts: issueShortcuts, outcomes, card, create: "New issue", locale: localeOf(h, undefined) ?? "en-US" },
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
 				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],
-					create: "New issue", locale: "en-US",
+					create: "New issue", locale: localeOf(h, undefined) ?? "en-US",
 					empty: { title: needle === "" ? "No issues match this view" : `No issues match “${query.trim()}”`, hint: "Change the filter or clear the search.", create: "New issue" } },
 				onEmit: common })
 		}
@@ -405,7 +405,7 @@ export const IssuesPageNoDeps = Html.component({
 			}),
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				props: { label: "Issues", agentId: "issue-tracker-view", fields, view, views, active: saved?.id ?? null, layouts: ["list", "board", "timeline"], display: true,
-					count: { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: "en-US" },
+					count: { shown: filterItems(records, view.filter, fields).length, total: issues.length, noun: { one: "issue", other: "issues" } }, locale: localeOf(h, undefined) ?? "en-US" },
 				onEmit: only({
 					RequestedView: ({ view }) => IssuesPageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => IssuesPageMessage.SelectedView({ view }),

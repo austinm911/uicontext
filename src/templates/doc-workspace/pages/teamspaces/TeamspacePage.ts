@@ -5,6 +5,7 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Members } from "../../../../Members.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Menu } from "../../../../Menu.ts"
@@ -13,6 +14,7 @@ import { color, corner, density, font, space, stroke } from "../../../../tokens.
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { accessOptions, me, nameOf, people, roles, type Teamspace, TeamspaceAccess, TeamspaceRole, teamspaceRoles, TreeTag } from "../../domain/Doc.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { only } from "../../../../Emit.ts"
@@ -23,6 +25,7 @@ import { localeSource } from "../../../../Locale.ts"
 // Teamspace owners change all of it; everyone else reads it.
 
 export const TeamspacePageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	PickedAccess: { access: TeamspaceAccess },
 	PickedPageAccess: { role: Schema.String },
 	ChangedMemberRole: { person: Schema.String, role: TeamspaceRole },
@@ -110,6 +113,7 @@ export const TeamspacePageNoDeps = Html.component({
 	init: () => ({}),
 	subscriptions: ($) => [TeamspaceAgent($)],
 	update: {
+		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		PickedAccess: ($, { access }) => $.run(EditTeamspace.make({ teamspace: $.props.id, access })),
 		PickedPageAccess: ($, { role }) => $.run(EditTeamspace.make({ teamspace: $.props.id, pageAccess: role })),
 		ChangedMemberRole: ($, { person, role }) => $.run(EditTeamspace.make({ teamspace: $.props.id, role: { person, role } })),
@@ -120,8 +124,13 @@ export const TeamspacePageNoDeps = Html.component({
 		const workspace = h.queries.workspace
 		if (!AsyncResult.isSuccess(workspace)) {
 			return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Teamspace" }] }),
-				AsyncResult.isFailure(workspace) ? EmptyState(h, { heading: "h2", title: "Couldn’t load the teamspace", hint: "Reload the page to try again." })
-					: h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading teamspace", shape: "rows", count: 6 })))
+				QueryView(h, workspace, {
+					label: "Loading teamspace",
+					loading: () => h.div.attrs(sx(styles.body)).children(SkeletonList(h, { label: "Loading teamspace", shape: "rows", count: 6 })),
+					copy: { Unreachable: "Couldn’t load the teamspace." },
+					retry: TeamspacePageMessage.ClickedRetry(),
+					ready: () => null,
+				}))
 		}
 		const teamspace = workspace.value.teamspaces.find((t) => t.id === h.props.id)
 		if (teamspace === undefined) {

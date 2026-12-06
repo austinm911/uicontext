@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { settle } from "../../../canvas/Scene.ts"
 import type { FileVersion } from "../../../canvas/VersionHistory.ts"
-import { roundTrip } from "../../shared/sample.ts"
+import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { type DesignFile, type DesignPage, type DevStatus, FileNotFound, type Interaction, type PinnedThread } from "../domain/Design.ts"
 import { seedFile } from "./seed.ts"
 
@@ -11,7 +11,7 @@ import { seedFile } from "./seed.ts"
 // editor keeps working on its own copy while a save is in flight, so a slow server never blocks a drag.
 
 export class Design extends Context.Service<Design, {
-	readonly file: (id: string) => Effect.Effect<DesignFile, FileNotFound>
+	readonly file: (id: string) => Effect.Effect<DesignFile, FileNotFound | Unreachable>
 	readonly savePages: (id: string, pages: ReadonlyArray<DesignPage>, wires: ReadonlyArray<Interaction>, dev: Readonly<Record<string, DevStatus>>, at: string) => Effect.Effect<FileVersion, FileNotFound>
 	readonly saveVersion: (id: string, name: string, pages: ReadonlyArray<DesignPage>, at: string) => Effect.Effect<FileVersion, FileNotFound>
 	readonly saveThreads: (id: string, threads: ReadonlyArray<PinnedThread>) => Effect.Effect<void, FileNotFound>
@@ -24,7 +24,7 @@ export class Design extends Context.Service<Design, {
 		const get = (id: string) => Effect.flatMap(Ref.get(files), (all) => (all[id] === undefined ? Effect.fail(new FileNotFound({ id })) : Effect.succeed(all[id])))
 		const update = (id: string, f: (file: DesignFile) => DesignFile) => Effect.flatMap(get(id), (file) => Ref.update(files, (all) => ({ ...all, [id]: f(file) })))
 		return {
-			file: (id) => roundTrip(get(id)),
+			file: (id) => read(get(id)),
 			savePages: (id, pages, wires, dev, at) => roundTrip(Effect.gen(function* () {
 				const file = yield* get(id)
 				const version: FileVersion = { id: `v-${Date.parse(at)}`, name: null, author: file.me.name, at }

@@ -10,6 +10,7 @@ import { FrameIcon } from "../../../../AppFrame.ts"
 import { type Bot, nextRunOf, type Report, type Routine, timeZone } from "../../domain/Bot.ts"
 import { botHref, newGroupHref, newHref } from "../../routes.ts"
 import { tint } from "../../components/tint.ts"
+import { localeOf } from "../../../../Locale.ts"
 
 // `/bots`: every bot as a card, like a team page. Its face, name and role; what it's doing or
 // waiting on; its latest report; and when it works next. The primary bot comes first. A card for a
@@ -69,7 +70,7 @@ export const DirectoryPage = <M>(h: Html.H<M>, options: {
 	readonly sidebarId: string
 }) => {
 	const { now } = options
-	const format = { timeZone, locale: "en-US" }
+	const format = { timeZone, locale: localeOf(h, undefined) ?? "en-US" }
 	const bots = [...options.bots].sort((a, b) => Number(b.primary) - Number(a.primary) || Number(a.paused) - Number(b.paused) || a.name.localeCompare(b.name))
 	return h.section.attrs({ "aria-labelledby": "directory-title", ...sx(styles.root) }).children(
 		h.header.attrs(sx(styles.head)).children(

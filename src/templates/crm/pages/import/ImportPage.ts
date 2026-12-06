@@ -21,7 +21,7 @@ import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/import`: bring contacts in from a spreadsheet. Drop a CSV; each column is matched to a
 // person's field by its header, and every match can be changed; the review says which rows can't
@@ -237,7 +237,7 @@ export const ImportPageNoDeps = Html.component({
 			switch (model.step) {
 				case "upload": return h.div.attrs(sx(styles.panel)).children(
 					Dropzone(h, {
-						props: { label: "Upload a CSV of contacts", prompt: model.reading ? "Reading the file…" : "Drop a CSV here or choose one", accept: { types: [".csv", "text/csv"], typeLabel: "CSV", typeNoun: "a CSV file", maxSize: 5_000_000, maxFiles: 1 }, multiple: false, locale: "en-US" },
+						props: { label: "Upload a CSV of contacts", prompt: model.reading ? "Reading the file…" : "Drop a CSV here or choose one", accept: { types: [".csv", "text/csv"], typeLabel: "CSV", typeNoun: "a CSV file", maxSize: 5_000_000, maxFiles: 1 }, multiple: false, locale: localeOf(h, undefined) ?? "en-US" },
 						onEmit: only({ RequestedPick: ({ files }) => (files[0] === undefined ? undefined : ImportPageMessage.PickedFile({ file: files[0] })) }),
 					}),
 					errorLine,

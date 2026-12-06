@@ -21,7 +21,7 @@ import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { productEditorHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
-import { localeSource } from "../../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../../Locale.ts"
 
 // `/admin/products`: every product in the data grid. Sort and resize the columns, change a status in
 // place, or select several and set them active, draft or archived at once. A row opens the editor.
@@ -115,7 +115,7 @@ export const ProductsPageNoDeps = Html.component({
 			key: "products",
 			props: {
 				label: "Products", agentId: "storefront-products-table", records: shown.map(productItem), fields, view: model.view ?? { widths: { status: 130, inventory: 124, variants: 116, price: 120, kind: 130, rating: 110 } }, outcomes: model.outcomes,
-				title: { label: "Product", width: 300 }, openable: true, resizable: true, hideable: true, selectable: true, rowHeight: 44, locale: "en-US",
+				title: { label: "Product", width: 300 }, openable: true, resizable: true, hideable: true, selectable: true, rowHeight: 44, locale: localeOf(h, undefined) ?? "en-US",
 				loading: !AsyncResult.isSuccess(h.queries.products),
 				actions: [{ id: "active", label: "Set active" }, { id: "draft", label: "Set draft" }, { id: "archived", label: "Archive", tone: "danger" }],
 				empty: model.q !== "" || model.status !== "all" ? { title: "No products match", hint: "Clear the search or pick All." } : { title: "No products yet", hint: "Add one to start selling." },

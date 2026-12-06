@@ -30,7 +30,7 @@ import { WatchSession } from "../../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/bots/:bot` and its panel routes: a conversation with one bot, like messaging a coworker, and
 // beside it the bot's profile: what it does, its routines, tools, connections, computer and recent
@@ -449,7 +449,7 @@ export const BotPageNoDeps = Html.component({
 					source: { _tag: "Image", src: screenImage(screen) }, state: screen.state, control: screen.control,
 					...(screen.url === undefined ? {} : { url: screen.url }),
 					...(screen.note === undefined || screen.control !== "offered" ? {} : { controlNote: screen.note }),
-					can: ["take", "return"], timeZone, locale: "en-US", aspect: "16/10", outcome: model.control,
+					can: ["take", "return"], timeZone, locale: localeOf(h, undefined) ?? "en-US", aspect: "16/10", outcome: model.control,
 				},
 				onEmit: only({
 					RequestedTakeControl: () => BotPageMessage.ClickedTakeOver(),
@@ -481,7 +481,7 @@ export const BotPageNoDeps = Html.component({
 						props: {
 							id: routine.id, name: routine.name, instruction: routine.instruction, schedules: routine.schedules.map((s) => scheduleSentence(s)), active: routine.active,
 							runs: routine.runs.map((run) => ({ id: run.id, at: run.at, status: run.status, ...(run.reason === undefined ? {} : { reason: run.reason }), ...(run.report === undefined ? {} : { href: reportHref(bot.id, run.report) }) })),
-							now, timeZone, locale: "en-US", can: ["edit", "toggle", "test", "delete"], outcome: model.routine, agentId: `bot-console-routine:${routine.id}`,
+							now, timeZone, locale: localeOf(h, undefined) ?? "en-US", can: ["edit", "toggle", "test", "delete"], outcome: model.routine, agentId: `bot-console-routine:${routine.id}`,
 						},
 						onEmit: {
 							RequestedSave: ({ name, instruction, schedules }) => BotPageMessage.RequestedSaveRoutine({ routine: routine.id, name, instruction, schedules }),

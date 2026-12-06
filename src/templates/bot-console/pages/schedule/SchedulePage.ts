@@ -15,7 +15,7 @@ import { fill } from "../../components/tint.ts"
 import { Bot, nextRunOf, Routine, routineLine, type Run, timeZone } from "../../domain/Bot.ts"
 import { reportHref, routineHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/routines`: when every bot works on its own. Today is a strip of the day with each run in its
 // bot's color and a line for now, then the day as a list: what ran (open its report), what failed and
@@ -155,7 +155,7 @@ export const SchedulePageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const { bots, routines, now } = h.props
-		const format = { timeZone, locale: "en-US" }
+		const format = { timeZone, locale: localeOf(h, undefined) ?? "en-US" }
 		const today = dayOf(now)
 		const botOf = (id: string) => bots.find((b) => b.id === id)
 		const slots: Array<Slot> = []

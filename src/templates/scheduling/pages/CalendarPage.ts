@@ -39,7 +39,7 @@ import { pageKeys } from "../../../PageKeys.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { SidebarButton } from "../../../AppShell.ts"
 import { only } from "../../../Emit.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -411,12 +411,12 @@ export const CalendarPageNoDeps = Html.component({
 		const shown = events.filter((e) => e.calendar === undefined || model.people.includes(e.calendar))
 		const w = windowOf(model.date, model.view)
 		const occurrences = expandEvents(shown, w.from, w.to)
-		const weekStart = firstDayOfWeek("en-US")
+		const weekStart = firstDayOfWeek(localeOf(h, undefined) ?? "en-US")
 		const gridView: TimeGridView = model.view === "day" ? "day" : "week"
 		const step = model.view === "month" ? 0 : periodDays(gridView, model.wide === false)
 		const titleFor = (phone: boolean) => model.view === "month"
-			? formatTime(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000, { locale: "en-US" }, { month: "long", year: "numeric", timeZone: "UTC" })
-			: model.view === "agenda" ? `From ${formatTime(epochDay(model.date) * 86_400_000, { locale: "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), "en-US")
+			? formatTime(epochDay(`${model.date.slice(0, 8)}01`) * 86_400_000, { locale: localeOf(h, undefined) ?? "en-US" }, { month: "long", year: "numeric", timeZone: "UTC" })
+			: model.view === "agenda" ? `From ${formatTime(epochDay(model.date) * 86_400_000, { locale: localeOf(h, undefined) ?? "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })}` : periodTitle(daysOf(model.date, gridView, weekStart, phone), localeOf(h, undefined) ?? "en-US")
 		// until the page has measured itself, both versions are drawn and the container shows one
 		const hideWide = model.wide === null ? styles.wideOnly : model.wide ? null : styles.gone
 		const hidePhone = model.wide === null ? styles.phoneOnly : model.wide ? styles.gone : null
@@ -445,7 +445,7 @@ export const CalendarPageNoDeps = Html.component({
 			ready: () => model.view === "month"
 				? h.div.attrs(sx(styles.monthBody)).children(Calendar(h, {
 					key: "month",
-					props: { label: "Events", records, fields, view: { start: "start" }, chip: ["color"], month: model.date.slice(0, 7), controls: false, today, outcomes: model.outcomes, locale: "en-US", agentId: "scheduling-month", perDay: 4 },
+					props: { label: "Events", records, fields, view: { start: "start" }, chip: ["color"], month: model.date.slice(0, 7), controls: false, today, outcomes: model.outcomes, locale: localeOf(h, undefined) ?? "en-US", agentId: "scheduling-month", perDay: 4 },
 					onEmit: only({
 						RequestedMonth: ({ month }) => CalendarPageMessage.ChoseDate({ date: `${month}-01` }),
 						RequestedEdit: (edit) => CalendarPageMessage.RequestedEditMonth(edit),
@@ -455,7 +455,7 @@ export const CalendarPageNoDeps = Html.component({
 				}))
 				: model.view === "agenda"
 					? h.div.attrs(sx(styles.body)).children(Agenda(h, {
-						occurrences, from: model.date, days: 14, timeZone, now, locale: "en-US", label: "Agenda", selected: model.selected,
+						occurrences, from: model.date, days: 14, timeZone, now, locale: localeOf(h, undefined) ?? "en-US", label: "Agenda", selected: model.selected,
 						onOpen: (id) => CalendarPageMessage.RequestedOpenEvent({ occurrence: id }),
 						empty: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.RequestedNewEvent()).children("New event")],
 					}))
@@ -470,7 +470,7 @@ export const CalendarPageNoDeps = Html.component({
 							...(model.secondZone === null ? {} : { secondZone: model.secondZone }),
 							now,
 							weekStart,
-							locale: "en-US",
+							locale: localeOf(h, undefined) ?? "en-US",
 							controls: false,
 							selected: model.selected,
 							outcomes: model.outcomes,
@@ -509,7 +509,7 @@ export const CalendarPageNoDeps = Html.component({
 						people.map((p) => h.div.key(p.id).attrs(sx(styles.person)).children(
 							Checkbox(h, { key: `person-${p.id}`, checked: model.people.includes(p.id), label: p.id === me ? `${p.name} (you)` : p.name, onToggle: (checked) => CalendarPageMessage.ToggledPerson({ person: p.id, checked }) }),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, dots[p.color]) }),
-							h.span.attrs(sx(styles.zone)).children(formatTime(millis(now), { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: p.timeZone })),
+							h.span.attrs(sx(styles.zone)).children(formatTime(millis(now), { locale: localeOf(h, undefined) ?? "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: p.timeZone })),
 						)),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.divider) }),
 						h.div.attrs(sx(styles.person)).children(Checkbox(h, { key: "second-zone", checked: model.secondZone !== null, label: "Second time zone", onToggle: (checked) => CalendarPageMessage.ToggledSecondZone({ checked }) })),
@@ -527,7 +527,7 @@ export const CalendarPageNoDeps = Html.component({
 				occurrence: selected,
 				event: selectedEvent,
 				timeZone,
-				locale: "en-US",
+				locale: localeOf(h, undefined) ?? "en-US",
 				onClose: CalendarPageMessage.ClosedDetails(),
 				onEdit: CalendarPageMessage.ClickedEditEvent(),
 				onDelete: CalendarPageMessage.ClickedDeleteOccurrence(),
@@ -535,7 +535,7 @@ export const CalendarPageNoDeps = Html.component({
 			model.editing !== null && EventEditor(h, {
 				key: `editor-${model.editing.key}`,
 				props: {
-					initial: model.editing.initial, isNew: model.editing.isNew, open: true, now, locale: "en-US", error: model.editing.error,
+					initial: model.editing.initial, isNew: model.editing.isNew, open: true, now, locale: localeOf(h, undefined) ?? "en-US", error: model.editing.error,
 					people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })),
 				},
 				onEmit: {

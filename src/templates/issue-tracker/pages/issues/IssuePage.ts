@@ -37,7 +37,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
@@ -360,7 +360,7 @@ export const IssuePageNoDeps = Html.component({
 				key: issue.id,
 				props: {
 					record: issue, fields, panel: panelOf(issue), outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
-					agentId: `issue-tracker-issue:${issue.id}`, locale: "en-US",
+					agentId: `issue-tracker-issue:${issue.id}`, locale: localeOf(h, undefined) ?? "en-US",
 					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
 				},
 				slots: {
@@ -422,7 +422,7 @@ export const IssuePageNoDeps = Html.component({
 									.children(subscribed ? "Unsubscribe" : "Subscribe"),
 							),
 							Activity(h, { key: `activity:${issue.id}`, props: {
-								label: `History of ${issue.id}`, entries: activity, now: h.props.now, presentation: "compact", locale: "en-US",
+								label: `History of ${issue.id}`, entries: activity, now: h.props.now, presentation: "compact", locale: localeOf(h, undefined) ?? "en-US",
 							} }),
 						),
 						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-comments`, ...sx(styles.section) }).children(
@@ -438,7 +438,7 @@ export const IssuePageNoDeps = Html.component({
 									can: ["comment"],
 									outcomes: model.commentOutcomes,
 									now: h.props.now,
-									locale: "en-US",
+									locale: localeOf(h, undefined) ?? "en-US",
 									empty: "",
 								},
 								onEmit: only({
