@@ -44,8 +44,10 @@ const styles = stylex.create({
 		backgroundColor: color.raised,
 		isolation: "isolate",
 		maxInlineSize: "100%",
+		// in a toolbar's row, keep the labels: the equal columns would otherwise give way to "C…"
+		flexShrink: 0,
 	},
-	full: { display: "grid", inlineSize: "100%" },
+	full: { display: "grid", inlineSize: "100%", flexShrink: 1 },
 	md: { height: density.control },
 	sm: { height: { default: `calc(${density.control} - 4px)`, "@media (pointer: coarse)": density.control } },
 	indicator: {

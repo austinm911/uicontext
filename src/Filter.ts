@@ -1650,6 +1650,7 @@ const bar = stylex.create({
 		rowGap: space.xs,
 		paddingTop: space.sm,
 	},
+	controlsAlone: { paddingTop: 0 },
 	filter: { flexGrow: 1, flexShrink: 1, flexBasis: "auto", minWidth: 0 },
 	menus: {
 		display: "flex",
@@ -2318,8 +2319,10 @@ export const ViewToolbar = Html.component({
 				),
 			]
 
+		// no saved views, no layout switch and no lock: the top row would be an empty band
+		const top = props.views !== undefined || props.locked !== undefined || layoutSwitch !== false
 		return h.div.attrs({ role: "group", "aria-label": t(h, "filter.labelView", { label: props.label }), ...sx(bar.root) }).children(
-			h.div.attrs(sx(bar.top, deleting !== undefined && bar.topWrap)).children(
+			top && h.div.attrs(sx(bar.top, deleting !== undefined && bar.topWrap)).children(
 				(props.views ?? []).length > 0
 					? h.nav.attrs({ "aria-label": t(h, "filter.labelViews", { label: props.label }), ...sx(bar.tabs) }).children(
 							...(props.views ?? []).map((v) =>
@@ -2396,7 +2399,7 @@ export const ViewToolbar = Html.component({
 				layouts.length > 1 && !alone && h.span.attrs({ "aria-hidden": "true", ...sx(bar.divider, bar.wide) }),
 				...(layoutSwitch || []),
 			),
-			h.div.attrs(sx(bar.controls)).children(
+			h.div.attrs(sx(bar.controls, !top && bar.controlsAlone)).children(
 				h.div.attrs(sx(bar.filter)).children(
 					FilterBar(h, {
 						props: {

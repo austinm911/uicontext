@@ -39,7 +39,7 @@ const styles = stylex.create({
 	emptyIcon: { fontSize: font.xl, color: color.faint, lineHeight: 1 },
 	emptyTitle: { margin: 0, fontSize: font.lg, fontWeight: 600, color: color.fg, letterSpacing: "-0.01em" },
 	emptyHint: { margin: 0, maxWidth: "48ch", fontSize: font.base, lineHeight: 1.5, color: color.muted },
-	emptyActions: { display: "flex", gap: space.md, marginTop: space.sm },
+	emptyActions: { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: space.md, marginTop: space.sm },
 	banner: {
 		display: "flex",
 		// the actions drop under the sentence when the banner is too narrow for both
