@@ -69,6 +69,36 @@ LocaleProvider(h, {
 // a view function reads it through the component that calls it
 const Page = Html.component({ name: "Page", reads: { locale: localeSource }, ... })`
 
+const localeSwitchExample = `import { HtmlHead } from "effect/ui/html"
+import { directionOf, LocaleProvider } from "./ui/uicontext/components/Locale.ts"
+import { de } from "./ui/uicontext/components/locale/de.ts"
+
+const Language = Schema.Literals(["en", "de"])
+const languages = {
+  en: { locale: "en-US", currency: "USD" },
+  de: { locale: "de-DE", currency: "EUR", labels: de },
+} as const
+
+// leave createApp's locale out and wrap the shell in a component that holds the language
+const Shell = Html.component({
+  name: "Shell",
+  model: Schema.Struct({ language: Language }),
+  message: UiSchema.TaggedEnum({ PickedLanguage: { language: Language } }),
+}).make({
+  init: () => ({ language: "en" }),
+  update: { PickedLanguage: ($, { language }) => $.evolve({ language }) },
+  // the deepest head wins, so <html lang> and dir follow the pick
+  head: ({ model }) => {
+    const { locale } = languages[model.language]
+    return [HtmlHead.lang(locale), HtmlHead.dir(directionOf(locale))]
+  },
+  view: (h, model) =>
+    LocaleProvider(h, {
+      props: languages[model.language],
+      view: (l) => h.div.attrs({ lang: l.locale, dir: l.direction }).children(...),
+    }),
+})`
+
 export const intro: Guide = {
 	path: "/docs",
 	title: "Introduction",
@@ -544,6 +574,10 @@ export const localization: Guide = {
 			{ words: "Set the locale once: `createApp`'s `locale` option, or `LocaleProvider` around your own root. Every piece inside takes its language, number, date and money formats, time zone, reading direction and screen-reader labels from it. A piece's own `locale` prop still wins." },
 			{ demo: "locale" },
 			{ code: localeExample, label: "One locale for the app" },
+		] },
+		{ id: "switch", title: "Switch at runtime", blocks: [
+			{ words: "Keep the language in a component's Model and pass the picked one to `LocaleProvider`. Every piece inside changes at once, and keeps its state." },
+			{ code: localeSwitchExample, label: "A language switch" },
 		] },
 		{ id: "labels", title: "Labels in other languages", blocks: [
 			{ words: "Each piece keeps its English labels in `locale/en/<piece>.ts` and ships only those. A translation such as `de` is typed against all of them, in `locale/en.ts`, so a missing key fails to compile. Keys it doesn't change stay English. Arabic, Hebrew, Persian and Urdu read right to left without being told." },
