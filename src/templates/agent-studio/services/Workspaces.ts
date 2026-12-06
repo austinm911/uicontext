@@ -3,7 +3,7 @@ import { checksSummary } from "../../../Checks.ts"
 import type { DiffSide } from "../../../Diff.ts"
 import { changeCount } from "../../../DiffStat.ts"
 import type { ToolCall } from "../../../ToolCallGroup.ts"
-import { roundTrip, SampleLatency, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	AI_REVIEWER, type Attachment, type Budget, changedFiles, type Chat, chatRunning, type Effort, type Gate, MAIN_CHAT, me, type Mode, type Model, models, type Repo, running, sampleBudget, type Turn, type Workspace,
 	WorkspaceNotFound, WorkspaceRefused,
@@ -48,10 +48,10 @@ export interface FileList {
 }
 
 export interface WorkspacesShape {
-	readonly repos: Effect.Effect<ReadonlyArray<Repo>>
+	readonly repos: Effect.Effect<ReadonlyArray<Repo>, Unreachable>
 	/** every workspace, newest first, and again after each change */
-	readonly list: Stream.Stream<ReadonlyArray<Workspace>>
-	readonly watch: (id: string) => Stream.Stream<Workspace, WorkspaceNotFound>
+	readonly list: Stream.Stream<ReadonlyArray<Workspace>, Unreachable>
+	readonly watch: (id: string) => Stream.Stream<Workspace, WorkspaceNotFound | Unreachable>
 	/** makes a worktree on a new branch, runs the repository's setup, then starts the agent */
 	readonly create: (input: NewWorkspace) => Effect.Effect<Workspace, WorkspaceRefused>
 	/** a message to the agent: a new turn, or queued while it works */
@@ -410,9 +410,9 @@ export class Workspaces extends Context.Service<Workspaces, WorkspacesShape>()("
 
 		const service: WorkspacesShape = {
 			...(connectHref === undefined ? {} : { connectHref }),
-			repos: roundTrip(Effect.succeed(repos)),
-			list: Stream.unwrap(roundTrip(Effect.succeed(SubscriptionRef.changes(ref)))),
-			watch: (id) => Stream.unwrap(roundTrip(Effect.as(find(id), SubscriptionRef.changes(ref)))).pipe(
+			repos: read(Effect.succeed(repos)),
+			list: Stream.unwrap(read(Effect.succeed(SubscriptionRef.changes(ref)))),
+			watch: (id) => Stream.unwrap(read(Effect.as(find(id), SubscriptionRef.changes(ref)))).pipe(
 				Stream.mapEffect((all) => {
 					const w = all.find((x) => x.id === id)
 					return w === undefined ? Effect.fail(new WorkspaceNotFound({ id })) : Effect.succeed(w)

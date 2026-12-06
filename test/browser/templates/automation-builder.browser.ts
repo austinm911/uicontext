@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { AutomationBuilder } from "../../../src/templates/automation-builder/App.ts"
 import { WorkflowRoute } from "../../../src/templates/automation-builder/routes.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The workflow builder as a whole app on its in-memory Router: the list, a workflow's editor and
@@ -13,8 +13,8 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: WorkflowRoute, width = 1280) => {
-	const mounted = mount(AutomationBuilder, route === undefined ? {} : { route }, { width, height: 820, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: WorkflowRoute, width = 1280, outage = false) => {
+	const mounted = mount(AutomationBuilder, route === undefined ? {} : { route }, { width, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, outage)) })
 	dispose = mounted.dispose
 	return mounted.root
 }
@@ -22,6 +22,29 @@ const text = (root: HTMLElement) => root.textContent ?? ""
 const lead = WorkflowRoute.Workflow({ params: { id: "lead-intake" } })
 
 describe("workflow builder template", () => {
+	it("says so when workflows can't load, instead of loading forever", async () => {
+		const root = start(undefined, 1280, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load workflows") === true, "the failure shows")
+		expect(text(root)).toContain("Run history")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
+	it("pages the run history, and says so when a workflow can't load", async () => {
+		const root = start(WorkflowRoute.History({ search: {} }))
+		await until(() => text(root).includes("Load older runs"), "the history shows its first page")
+		const rows = () => root.querySelectorAll("tbody tr").length
+		const before = rows()
+		await userEvent.click([...root.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Load older runs")!)
+		await until(() => rows() > before, "older runs show")
+		dispose()
+		const down = start(lead, 1280, true)
+		await until(() => down.querySelector('[role="alert"]')?.textContent?.includes("load this workflow") === true, "the editor says so")
+		expect(text(down)).not.toContain("doesn’t exist")
+	})
+
 	it("lists the workflows and opens one's editor and run history", async () => {
 		const root = start()
 		await until(() => text(root).includes("Weekly pipeline digest") && text(root).includes("1 step needs setup"), "the workflows load")

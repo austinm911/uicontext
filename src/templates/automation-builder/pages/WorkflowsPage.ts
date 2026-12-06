@@ -8,6 +8,7 @@ import { Button, buttonStyle } from "../../../Button.ts"
 import { field } from "../../../FormControls.ts"
 import { Dialog } from "../../../Dialog.ts"
 import { FormField, Input } from "../../../FormControls.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { formatDateTime } from "../../../domain/Time.ts"
@@ -18,6 +19,7 @@ import { frame, PageBar, FrameIcon } from "../../../AppFrame.ts"
 import { type Folder, FoldersTag, statusLabel, type WorkflowSummary, WorkflowsTag } from "../domain/Workflow.ts"
 import { ListFolders } from "../queries/ListFolders.ts"
 import { ListWorkflows } from "../queries/ListWorkflows.ts"
+import { ReloadWorkflows } from "../queries/Reload.ts"
 import { historyHref, homeHref, SIDEBAR, workflowHref, WorkflowRoute } from "../routes.ts"
 import { Workflows, WorkflowsLive } from "../services/Workflows.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -38,6 +40,7 @@ export const WorkflowsPageMessage = UiSchema.TaggedEnum({
 	SucceededCreateFolder: { id: Schema.String },
 	ChoseFolder: { id: Schema.String, folder: Schema.String },
 	SucceededMoveWorkflow: {},
+	ClickedRetry: {},
 })
 
 export class CreateWorkflow extends Command.Service<CreateWorkflow>()("automation-builder/CreateWorkflow", {
@@ -215,6 +218,7 @@ export const WorkflowsPageNoDeps = Html.component({
 		SucceededCreateFolder: ($, { id }) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflows({ search: { folder: id } })).pipe(Command.asNoop)),
 		ChoseFolder: ($, { id, folder }) => $.run(MoveWorkflow.make({ id, folder }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededMoveWorkflow: ($) => $.model,
+		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.workflows
@@ -265,22 +269,26 @@ export const WorkflowsPageNoDeps = Html.component({
 						` · ${plural(w.failing, "failed run", "failed runs")}`,
 					))),
 				),
-				!AsyncResult.isSuccess(result)
-					? SkeletonList(h, { label: "Loading workflows", shape: "rows", count: 5 })
-					: inScope.length === 0
-						? EmptyState(h, { title: folder === undefined ? "No workflows yet" : "This folder is empty",
-							hint: "Start from a template, or make one from scratch: a trigger and the steps after it.",
-							actions: [newButton("New workflow").children("New workflow"), h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()) }).children("Browse templates")] })
-						: shown.length === 0
-							? EmptyState(h, { title: "No workflows match", hint: `Nothing here is called “${model.query.trim()}”, or uses an app by that name.`,
-								actions: [Button(h, { size: "sm" }).on("click", WorkflowsPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
-							: folder !== undefined
-								? table(shown, folder.name)
-								: groups.map((g) => h.section.key(g.folder.id).attrs({ "aria-labelledby": `folder-${g.folder.id}`, ...sx(styles.group) }).children(
-									h.h2.attrs({ id: `folder-${g.folder.id}`, ...sx(styles.groupHead) }).children(FrameIcon(h, "folder", 14), g.folder.name,
-										h.span.attrs(sx(styles.groupCount)).children(String(g.items.length))),
-									table(g.items, g.folder.name),
-								)),
+				QueryView(h, result, {
+					label: "Loading workflows",
+					loading: () => SkeletonList(h, { label: "Loading workflows", shape: "rows", count: 5 }),
+					isEmpty: () => inScope.length === 0,
+					empty: () => EmptyState(h, { title: folder === undefined ? "No workflows yet" : "This folder is empty",
+						hint: "Start from a template, or make one from scratch: a trigger and the steps after it.",
+						actions: [newButton("New workflow").children("New workflow"), h.a.attrs({ href: WorkflowRoute.print(WorkflowRoute.Templates()) }).children("Browse templates")] }),
+					copy: { Unreachable: "Couldn’t load workflows." },
+					retry: WorkflowsPageMessage.ClickedRetry(),
+					ready: () => shown.length === 0
+						? EmptyState(h, { title: "No workflows match", hint: `Nothing here is called “${model.query.trim()}”, or uses an app by that name.`,
+							actions: [Button(h, { size: "sm" }).on("click", WorkflowsPageMessage.UpdatedQuery({ query: "" })).children("Clear search")] })
+						: folder !== undefined
+							? table(shown, folder.name)
+							: groups.map((g) => h.section.key(g.folder.id).attrs({ "aria-labelledby": `folder-${g.folder.id}`, ...sx(styles.group) }).children(
+								h.h2.attrs({ id: `folder-${g.folder.id}`, ...sx(styles.groupHead) }).children(FrameIcon(h, "folder", 14), g.folder.name,
+									h.span.attrs(sx(styles.groupCount)).children(String(g.items.length))),
+								table(g.items, g.folder.name),
+							)),
+				}),
 			)),
 			Dialog(h, {
 				key: "folder", open: model.newFolder !== null, title: "New folder", onSubmit: WorkflowsPageMessage.SubmittedFolder(), size: "sm", onOpenChange: () => WorkflowsPageMessage.ClosedFolder(),

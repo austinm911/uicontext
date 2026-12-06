@@ -5,6 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { type CatalogConnector, ConnectorCatalog } from "../../../../Connect.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 
 import { sx } from "../../../../Sx.ts"
@@ -13,6 +14,7 @@ import { frame, PageBar } from "../../../../AppFrame.ts"
 import { appOf, apps, type Connection } from "../../domain/Apps.ts"
 import { ConnectionsTag, WorkflowsTag } from "../../domain/Workflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
+import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
@@ -27,6 +29,7 @@ export const ConnectionsPageMessage = UiSchema.TaggedEnum({
 	RequestedDisconnect: { account: Schema.String },
 	SucceededConnect: { app: Schema.String, label: Schema.String },
 	SucceededDisconnect: { label: Schema.String },
+	ClickedRetry: {},
 })
 type ConnectionsPageMessage = typeof ConnectionsPageMessage.Type
 
@@ -115,6 +118,7 @@ export const ConnectionsPageNoDeps = Html.component({
 				return $.evolve({ busy: null, notice: `Connected ${appOf(message.app)?.name ?? message.app} as ${message.label}. Steps that failed on it can be replayed now.` })
 			case "SucceededDisconnect":
 				return $.evolve({ notice: `Disconnected ${message.label}.` })
+			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 		}
 	},
 	view: (h, model) => {
@@ -140,8 +144,12 @@ export const ConnectionsPageNoDeps = Html.component({
 					`${plural(expired.length, "account needs", "accounts need")} signing in again. Steps that use ${expired.length === 1 ? "it" : "them"} fail until you reconnect.`)),
 				h.section.attrs({ "aria-labelledby": "connected-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "connected-title", ...sx(styles.h2) }).children("Connected accounts"),
-					AsyncResult.isSuccess(result)
-						? ConnectorCatalog(h, { key: "connected", props: {
+					QueryView(h, result, {
+						label: "Loading connections",
+						loading: () => SkeletonList(h, { label: "Loading connections", shape: "rows", count: 4 }),
+						copy: { Unreachable: "Couldn’t load your connections." },
+						retry: ConnectionsPageMessage.ClickedRetry(),
+						ready: () => ConnectorCatalog(h, { key: "connected", props: {
 							label: "Connected accounts", agentId: "connections:connected", layout: "row", searchable: connections.length > 6,
 							connectors: connections.map((c) => accountCard(c, model.busy)),
 							emptyTitle: "No accounts yet", emptyHint: "Connect an app below to use it in a step.",
@@ -149,8 +157,8 @@ export const ConnectionsPageNoDeps = Html.component({
 							RequestedConnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 							RequestedReconnect: ({ id }) => ConnectionsPageMessage.RequestedConnect({ app: connections.find((c) => c.id === id)?.app ?? id, account: id }),
 							RequestedDisconnect: ({ id }) => ConnectionsPageMessage.RequestedDisconnect({ account: id }),
-						}) })
-						: SkeletonList(h, { label: "Loading connections", shape: "rows", count: 4 }),
+						}) }),
+					}),
 				),
 				h.section.attrs({ "aria-labelledby": "apps-title", ...sx(styles.section) }).children(
 					h.h2.attrs({ id: "apps-title", ...sx(styles.h2) }).children("Connect an app"),

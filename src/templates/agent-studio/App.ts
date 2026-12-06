@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
 import { buttonStyle } from "../../Button.ts"
 import { Dialog } from "../../Dialog.ts"
+import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../TurnFooter.ts"
@@ -22,6 +23,7 @@ import { UsagePage } from "./pages/usage/UsagePage.ts"
 import { WorkspacePage } from "./pages/workspaces/WorkspacePage.ts"
 import { ListRepos } from "./queries/ListRepos.ts"
 import { ListWorkspaces } from "./queries/ListWorkspaces.ts"
+import { ReloadStudio } from "./queries/Reload.ts"
 import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
@@ -58,6 +60,7 @@ export const AgentStudioMessage = UiSchema.TaggedEnum({
 	RequestedAnswerGate: { workspace: Schema.String, approve: Schema.Boolean },
 	SucceededAgentRequest: { id: Schema.String },
 	FailedAgentRequest: { reason: Schema.String },
+	ClickedRetry: {},
 })
 type AgentStudioMessage = typeof AgentStudioMessage.Type
 
@@ -304,11 +307,12 @@ export const AgentStudioNoDeps = Html.component({
 		RequestedAnswerGate: ($, { workspace, approve }) => $.run(AgentRequest.make({ request: { _tag: "Answer", workspace, approve } })),
 		SucceededAgentRequest: ($, { id }) => $.run(push(workspaceRoute(id))),
 		FailedAgentRequest: ($, { reason }) => $.evolve({ notice: reason }),
+		ClickedRetry: ($) => $.run(ReloadStudio.make()),
 	},
 	view: (h, model) => {
 		const workspaces = AsyncResult.getOrElse(h.queries.workspaces, () => [])
 		const repos = AsyncResult.getOrElse(h.queries.repos, () => [])
-		const loaded = AsyncResult.isSuccess(h.queries.workspaces)
+		const retry = AgentStudioMessage.ClickedRetry()
 		const route = model.route
 		const current = currentOf(route)
 		const active = workspaces.filter((w) => !w.archived)
@@ -326,7 +330,13 @@ export const AgentStudioNoDeps = Html.component({
 		const main = StudioRoute.match(route, {
 			Home: () => HomePage(h, { key: "home", props: { now: model.now, workspaces } }),
 			Workspace: (r) => WorkspacePage(h, { key: `workspace:${r.params.id}`, props: { id: r.params.id, now: model.now, timeZone, ...(r.search.pane === undefined ? {} : { pane: r.search.pane }) } }),
-			Usage: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
+			Usage: () => QueryView(h, h.queries.workspaces, {
+				label: "Loading usage",
+				loading: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
+				copy: { Unreachable: "Couldn’t load usage." },
+				retry,
+				ready: () => UsagePage(h, { key: "usage", props: { workspaces, repos } }),
+			}),
 			NotFound: () => EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn’t match any workspace.", actions: [h.a.attrs({ href: homeHref() }).children("Back to your workspaces")] }),
 		})
 		return h.div.attrs(sx(styles.frame)).onMount(h.props.inApp === true ? FollowStudioLinks() : FollowLinks()).children(h.div.attrs(sx(styles.root)).children(
@@ -337,9 +347,12 @@ export const AgentStudioNoDeps = Html.component({
 						.on("click", AgentStudioMessage.ClickedNew()).children(FrameIcon(h, "plus", 16)),
 				),
 				h.div.attrs(sx(styles.list)).children(
-					!loaded
-						? SkeletonList(h, { label: "Loading workspaces", shape: "rows", count: 6 })
-						: WorkspaceList(h, {
+					QueryView(h, AsyncResult.all({ workspaces: h.queries.workspaces, repos: h.queries.repos }), {
+						label: "Loading workspaces",
+						loading: () => SkeletonList(h, { label: "Loading workspaces", shape: "rows", count: 6 }),
+						copy: { Unreachable: "Couldn’t load your workspaces." },
+						retry,
+						ready: () => WorkspaceList(h, {
 							props: { label: "Workspaces", groups, archivable: true, newShortcut: "n", agentId: "agent-studio-workspaces", ...(current === undefined ? {} : { current }) },
 							onEmit: {
 								RequestedOpen: ({ workspace, href }) => AgentStudioMessage.RequestedOpenList({ workspace, href }),
@@ -348,6 +361,7 @@ export const AgentStudioNoDeps = Html.component({
 								RequestedToggleGroup: ({ group, collapsed }) => AgentStudioMessage.RequestedToggleGroupList({ group, collapsed }),
 							},
 						}),
+					}),
 				),
 				h.div.attrs(sx(styles.footer)).children(
 					h.a.attrs({ href: usageHref(), "aria-current": route._tag === "Usage" ? "page" : undefined, ...sx(styles.footLink, route._tag === "Usage" && styles.footCurrent) })

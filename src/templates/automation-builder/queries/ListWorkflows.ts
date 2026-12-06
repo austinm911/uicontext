@@ -2,10 +2,12 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { RunsTag, WorkflowsTag, WorkflowSummary } from "../domain/Workflow.ts"
 import { Workflows } from "../services/Workflows.ts"
+import { Unreachable } from "../../shared/sample.ts"
 
 /** Every workflow, with how its runs went. */
 export class ListWorkflows extends Query.Service<ListWorkflows>()("automation-builder/ListWorkflows", {
 	success: Schema.Array(WorkflowSummary),
+	error: Unreachable,
 	staleTime: "30 seconds",
 	tags: [WorkflowsTag, RunsTag],
 }) {

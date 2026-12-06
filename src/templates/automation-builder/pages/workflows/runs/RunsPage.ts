@@ -1,11 +1,12 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
 import { RunDetail, RunHistory } from "../../../../../Runs.ts"
+import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 
@@ -19,6 +20,7 @@ import { ConnectionsTag, findStep, RunsTag, WorkflowsTag } from "../../../domain
 import { GetRun } from "../../../queries/GetRun.ts"
 import { GetWorkflow } from "../../../queries/GetWorkflow.ts"
 import { ListRuns } from "../../../queries/ListRuns.ts"
+import { ReloadWorkflows } from "../../../queries/Reload.ts"
 import { runRoute, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../../services/Workflows.ts"
 import { Callout } from "../../../../../Callout.ts"
@@ -42,6 +44,7 @@ export const RunsPageMessage = UiSchema.TaggedEnum({
 	SucceededDeleteRuns: {},
 	SucceededReconnect: {},
 	SucceededSetAlerts: {},
+	ClickedRetry: {},
 })
 
 export class ReplayRuns extends Command.Service<ReplayRuns>()("automation-builder/ReplayRuns", {
@@ -173,6 +176,7 @@ export const RunsPageNoDeps = Html.component({
 		RequestedDeleteRuns: ($, { ids }) => $.run(DeleteRuns.make({ id: $.props.id, runs: ids }).pipe(Command.afterRefetch("3 seconds"))),
 		ClickedTestWorkflow: ($) => ($.model.busy ? $.model : $.evolve({ busy: true }).run(RunWorkflowTest.make({ id: $.props.id, at: $.props.now }).pipe(Command.afterRefetch("3 seconds")))),
 		SucceededReplayRuns: ($, { run }) => (run === null ? $.evolve({ busy: false }) : $.evolve({ busy: false }).run(open($.props.id, run))),
+		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
 		SucceededDeleteRuns: ($) => ($.props.run !== null ? $.run(Router.push(WorkflowRoute, WorkflowRoute.Runs({ params: { id: $.props.id } })).pipe(Command.asNoop)) : $.model),
 	},
 	view: (h, { busy, reconnected }) => {
@@ -180,7 +184,7 @@ export const RunsPageNoDeps = Html.component({
 		const workflow = h.queries.workflow
 		const runs = AsyncResult.getOrElse(h.queries.runs, () => [])
 		const selected = h.queries.run
-		if (AsyncResult.isFailure(workflow)) {
+		if (AsyncResult.isFailure(workflow) && Option.exists(AsyncResult.error(workflow), (e) => e._tag === "WorkflowNotFound")) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
 				EmptyState(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
@@ -189,44 +193,56 @@ export const RunsPageNoDeps = Html.component({
 		}
 		const title = AsyncResult.isSuccess(workflow) ? workflow.value.title : "Workflow"
 		const selectedId = h.props.run ?? runs[0]?.id ?? ""
+		const retry = RunsPageMessage.ClickedRetry()
+		const history = (status: "loading" | "ready") => RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId, selectable: true, status, timeZone }, onEmit: only({
+			RequestedOpen: ({ id }) => RunsPageMessage.OpenedRun({ id }),
+			RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
+			RequestedDelete: ({ ids }) => RunsPageMessage.RequestedDeleteRuns({ ids }),
+		}) })
+		const none = () => h.p.attrs(sx(styles.none)).children(h.props.run === null ? "Pick a run to see its steps." : "This run isn’t in the history any more.")
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
 				trail: [{ label: "Workflows", href: home }, { label: title, href: workflowHref(h.props.id) }, { label: "Run history" }],
 				actions: [Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-label": "Test workflow", disabled: busy ? "" : undefined })
 					.on("click", RunsPageMessage.ClickedTestWorkflow()).children(FrameIcon(h, "pulse"), h.span.attrs(sx(styles.label)).children(busy ? "Running…" : "Test workflow"))],
 			}),
-			!AsyncResult.isSuccess(workflow)
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading runs", shape: "rows", count: 5 }))
-				: [
+			QueryView(h, workflow, {
+				label: "Loading runs",
+				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading runs", shape: "rows", count: 5 })),
+				copy: { Unreachable: "Couldn’t load this workflow." },
+				retry,
+				ready: (found) => [
 					WorkflowHeader(h, {
-						id: h.props.id, title, description: workflow.value.description, status: workflow.value.status, tab: "runs", runs: runs.length,
-						live: workflow.value.live, changed: workflow.value.changed,
-						aside: [Switch(h, { checked: workflow.value.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) })],
+						id: h.props.id, title, description: found.description, status: found.status, tab: "runs", runs: runs.length,
+						live: found.live, changed: found.changed,
+						aside: [Switch(h, { checked: found.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) })],
 					}),
 					reconnected && h.div.attrs({ role: "status" }).children(Callout(h, { tone: "success" }, "Reconnected. Replay the run to try the step again.")),
 					h.div.attrs(sx(styles.split)).children(
-						h.div.attrs(sx(styles.list)).children(runs.length === 0 && AsyncResult.isSuccess(h.queries.runs)
-							? EmptyState(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
-								actions: [Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTestWorkflow()).children("Test workflow")] })
-							: RunHistory(h, { props: { label: "Runs", agentId: `runs:${h.props.id}`, runs, selected: selectedId, selectable: true,
-								status: AsyncResult.isSuccess(h.queries.runs) ? "ready" : "loading", timeZone }, onEmit: only({
-								RequestedOpen: ({ id }) => RunsPageMessage.OpenedRun({ id }),
+						h.div.attrs(sx(styles.list)).children(QueryView(h, h.queries.runs, {
+							label: "Loading runs",
+							loading: () => history("loading"),
+							isEmpty: (list) => list.length === 0,
+							empty: () => EmptyState(h, { title: "No runs yet", hint: "Test the workflow to see each step’s output here.",
+								actions: [Button(h, { size: "sm" }).on("click", RunsPageMessage.ClickedTestWorkflow()).children("Test workflow")] }),
+							copy: { Unreachable: "Couldn’t load runs." },
+							retry,
+							ready: () => history("ready"),
+						})),
+						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail) }).children(QueryView(h, selected, {
+							label: "Loading run",
+							loading: () => (runs.length === 0 ? none() : SkeletonList(h, { label: "Loading run", shape: "text", count: 5 })),
+							copy: { Unreachable: "Couldn’t load this run." },
+							retry,
+							ready: (record) => record === null ? none() : RunDetail(h, { key: record.run.id, props: { run: record.run, steps: record.steps, timeZone }, onEmit: only({
 								RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
-								RequestedDelete: ({ ids }) => RunsPageMessage.RequestedDeleteRuns({ ids }),
-							}) })),
-						h.aside.attrs({ "aria-label": "Run detail", ...sx(styles.detail) }).children(
-							AsyncResult.isSuccess(selected) && selected.value !== null
-								? RunDetail(h, { key: selected.value.run.id, props: { run: selected.value.run, steps: selected.value.steps, timeZone }, onEmit: only({
-									RequestedReplay: ({ ids, from }) => RunsPageMessage.RequestedReplay({ ids, from }),
-									RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
-									RequestedFix: ({ id, step }) => RunsPageMessage.RequestedFix({ run: id, step }),
-								}) })
-								: AsyncResult.isSuccess(selected) || runs.length === 0
-									? h.p.attrs(sx(styles.none)).children(h.props.run === null ? "Pick a run to see its steps." : "This run isn’t in the history any more.")
-									: SkeletonList(h, { label: "Loading run", shape: "text", count: 5 }),
-						),
+								RequestedReplayFromStep: ({ id, step }) => RunsPageMessage.RequestedReplayFromStep({ run: id, step }),
+								RequestedFix: ({ id, step }) => RunsPageMessage.RequestedFix({ run: id, step }),
+							}) }),
+						})),
 					),
 				],
+			}),
 		)
 	},
 })

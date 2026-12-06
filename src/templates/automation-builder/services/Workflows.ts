@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Ref } from "effect"
 import type { ProposedChange } from "../../../blocks/AssistantPanel.ts"
 import type { RunStep, RunSummary } from "../../../Runs.ts"
 import type { ConversationMessage } from "../../../Conversation.ts"
-import { roundTrip } from "../../shared/sample.ts"
+import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import { apps, appOf, type Connection, eventOf, kindOf } from "../domain/Apps.ts"
 import {
 	allPaths, type AssistantState, assistant, builder, editSequence, editStep, emptyStep, flatten, type Folder, type HistoryEntry, holds, needsLook, NeverPublished, NotReadyToPublish,
@@ -42,22 +42,22 @@ const namedStep = (text: string) => {
 const tasks = (value: number) => ({ value, unit: value === 1 ? "task" : "tasks" })
 
 export class Workflows extends Context.Service<Workflows, {
-	readonly list: Effect.Effect<ReadonlyArray<WorkflowSummary>>
-	readonly get: (id: string) => Effect.Effect<Workflow, WorkflowNotFound>
+	readonly list: Effect.Effect<ReadonlyArray<WorkflowSummary>, Unreachable>
+	readonly get: (id: string) => Effect.Effect<Workflow, WorkflowNotFound | Unreachable>
 	readonly create: (draft: { readonly title: string; readonly folder?: string | undefined }) => Effect.Effect<Workflow>
-	readonly folders: Effect.Effect<ReadonlyArray<Folder>>
+	readonly folders: Effect.Effect<ReadonlyArray<Folder>, Unreachable>
 	readonly createFolder: (name: string) => Effect.Effect<Folder>
 	/** files a workflow in another folder */
 	readonly move: (id: string, folder: string) => Effect.Effect<Workflow, WorkflowNotFound>
-	readonly templates: Effect.Effect<ReadonlyArray<WorkflowTemplate>>
+	readonly templates: Effect.Effect<ReadonlyArray<WorkflowTemplate>, Unreachable>
 	/** a draft with the template's steps, untested, each on the first working account for its app */
 	readonly useTemplate: (template: string, folder: string) => Effect.Effect<Workflow, WorkflowNotFound>
 	/** every run of every workflow, newest first */
-	readonly history: Effect.Effect<ReadonlyArray<HistoryEntry>>
-	readonly settings: Effect.Effect<RunSettings>
+	readonly history: Effect.Effect<ReadonlyArray<HistoryEntry>, Unreachable>
+	readonly settings: Effect.Effect<RunSettings, Unreachable>
 	readonly updateSettings: (change: Partial<RunSettings>) => Effect.Effect<RunSettings>
 	/** tasks used this month, against the plan's limit */
-	readonly usage: Effect.Effect<TaskUsage>
+	readonly usage: Effect.Effect<TaskUsage, Unreachable>
 	/** signs out of an account; steps that used it need another */
 	readonly disconnect: (account: string) => Effect.Effect<void>
 	/** renames it, describes it, or turns failure alerts on or off */
@@ -68,22 +68,22 @@ export class Workflows extends Context.Service<Workflows, {
 	/** makes the draft the next live version; the first publish turns the workflow on */
 	readonly publish: (id: string, note: string, at: string) => Effect.Effect<Workflow, WorkflowNotFound | NotReadyToPublish>
 	readonly setOn: (id: string, on: boolean) => Effect.Effect<Workflow, WorkflowNotFound | NeverPublished>
-	readonly versions: (id: string) => Effect.Effect<ReadonlyArray<Version>, WorkflowNotFound>
+	readonly versions: (id: string) => Effect.Effect<ReadonlyArray<Version>, WorkflowNotFound | Unreachable>
 	/** replaces the draft with an earlier version's steps */
 	readonly restore: (id: string, version: number) => Effect.Effect<Workflow, WorkflowNotFound>
-	readonly connections: Effect.Effect<ReadonlyArray<Connection>>
+	readonly connections: Effect.Effect<ReadonlyArray<Connection>, Unreachable>
 	/** signs in to an app: a new account, or `account` again when its sign-in expired */
 	readonly connect: (app: string, account: string | null) => Effect.Effect<Connection>
 	/** runs the whole workflow as a test, at `at`; the new run */
 	readonly test: (id: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
-	readonly runs: (id: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
-	readonly run: (id: string, run: string) => Effect.Effect<RunRecord | null>
+	readonly runs: (id: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound | Unreachable>
+	readonly run: (id: string, run: string) => Effect.Effect<RunRecord | null, Unreachable>
 	/** runs these again with the current steps: from the failed step, or from the start */
 	readonly replay: (id: string, runs: ReadonlyArray<string>, from: "failed" | "start", at: string) => Effect.Effect<ReadonlyArray<RunSummary>, WorkflowNotFound>
 	/** runs one again from a step, reusing what the steps before it returned */
 	readonly replayFromStep: (id: string, run: string, step: string, at: string) => Effect.Effect<RunSummary, WorkflowNotFound>
 	readonly deleteRuns: (id: string, runs: ReadonlyArray<string>) => Effect.Effect<void>
-	readonly assistant: (id: string) => Effect.Effect<AssistantState>
+	readonly assistant: (id: string) => Effect.Effect<AssistantState, Unreachable>
 	readonly ask: (id: string, ask: { readonly text: string; readonly mode: "build" | "ask"; readonly at: string }) => Effect.Effect<void, WorkflowNotFound>
 	/** accepts, undoes or dismisses proposals; accepting and undoing change the steps */
 	readonly answer: (id: string, answer: "accept" | "undo" | "dismiss", changes: ReadonlyArray<string>) => Effect.Effect<void, WorkflowNotFound>
@@ -266,18 +266,18 @@ export class Workflows extends Context.Service<Workflows, {
 		})
 
 		return Workflows.of({
-			list: roundTrip(Effect.gen(function* () {
+			list: read(Effect.gen(function* () {
 				const all = yield* Ref.get(runs)
 				const accounts = yield* Ref.get(connections)
 				return (yield* Ref.get(workflows)).map((w) => summary(w, all, accounts))
 			})),
-			get: (id) => roundTrip(find(id)),
+			get: (id) => read(find(id)),
 			create: ({ title, folder }) => roundTrip(Effect.gen(function* () {
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const first = (yield* Ref.get(folders))[0]?.id ?? ""
 				return yield* add(blankWorkflow(n, title, folder ?? first, [emptyStep(`trigger-${n}`, "trigger")]))
 			})),
-			folders: roundTrip(Ref.get(folders)),
+			folders: read(Ref.get(folders)),
 			createFolder: (name) => roundTrip(Effect.gen(function* () {
 				const n = yield* Ref.getAndUpdate(next, (x) => x + 1)
 				const folder: Folder = { id: `folder-${n}`, name: name.trim() || "New folder" }
@@ -289,7 +289,7 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* setWorkflow(id, (w) => ({ ...w, folder }))
 				return yield* find(id)
 			})),
-			templates: roundTrip(Effect.succeed(seedTemplates.map((t) => t.template))),
+			templates: read(Effect.succeed(seedTemplates.map((t) => t.template))),
 			useTemplate: (template, folder) => roundTrip(Effect.gen(function* () {
 				const found = seedTemplates.find((t) => t.template.id === template)
 				if (found === undefined) return yield* Effect.fail(new WorkflowNotFound({ id: template }))
@@ -304,15 +304,15 @@ export class Workflows extends Context.Service<Workflows, {
 				const made = { ...blankWorkflow(n, found.template.title, folder, untested(found.steps)), description: found.template.description }
 				return yield* add(made)
 			})),
-			history: roundTrip(Effect.gen(function* () {
+			history: read(Effect.gen(function* () {
 				const all = yield* Ref.get(runs)
 				return Object.entries(all)
 					.flatMap(([workflow, list]) => list.map((run) => ({ workflow, run })))
 					.toSorted((a, b) => b.run.startedAt.localeCompare(a.run.startedAt))
 			})),
-			settings: roundTrip(Ref.get(settings)),
+			settings: read(Ref.get(settings)),
 			updateSettings: (change) => roundTrip(Ref.updateAndGet(settings, (s) => ({ ...s, ...change }))),
-			usage: roundTrip(Effect.gen(function* () {
+			usage: read(Effect.gen(function* () {
 				const all = yield* Ref.get(runs)
 				const byWorkflow = (yield* Ref.get(workflows))
 					.map((w) => ({ id: w.id, title: w.title, tasks: taskCount(all[w.id] ?? []), runs: thisMonth(all[w.id] ?? []).length }))
@@ -369,7 +369,7 @@ export class Workflows extends Context.Service<Workflows, {
 				yield* setWorkflow(id, (w) => ({ ...w, status: on ? "on" : "off" }))
 				return yield* find(id)
 			})),
-			versions: (id) => roundTrip(Effect.gen(function* () {
+			versions: (id) => read(Effect.gen(function* () {
 				yield* find(id)
 				return (yield* Ref.get(versions))[id] ?? []
 			})),
@@ -378,7 +378,7 @@ export class Workflows extends Context.Service<Workflows, {
 				if (version === undefined) return yield* find(id)
 				return yield* saveSteps(id, version.steps)
 			})),
-			connections: roundTrip(Effect.gen(function* () {
+			connections: read(Effect.gen(function* () {
 				const all = yield* Ref.get(workflows)
 				return (yield* Ref.get(connections)).map((c) => ({ ...c, usedIn: all.filter((w) => flatten(w.steps).some((s) => s.account === c.id)).length }))
 			})),
@@ -395,11 +395,11 @@ export class Workflows extends Context.Service<Workflows, {
 				return made
 			})),
 			test: (id, at) => roundTrip(Effect.flatMap(find(id), (workflow) => execute(workflow, at, "Test", { test: true }))),
-			runs: (id) => roundTrip(Effect.gen(function* () {
+			runs: (id) => read(Effect.gen(function* () {
 				yield* find(id)
 				return (yield* Ref.get(runs))[id] ?? []
 			})),
-			run: (id, run) => roundTrip(Effect.gen(function* () {
+			run: (id, run) => read(Effect.gen(function* () {
 				const found = ((yield* Ref.get(runs))[id] ?? []).find((r) => r.id === run)
 				return found === undefined ? null : { run: found, steps: (yield* Ref.get(runSteps))[run] ?? [] }
 			})),
@@ -425,7 +425,7 @@ export class Workflows extends Context.Service<Workflows, {
 				return replayed
 			})),
 			deleteRuns: (id, ids) => roundTrip(Ref.update(runs, (all) => ({ ...all, [id]: (all[id] ?? []).filter((r) => !ids.includes(r.id)) }))),
-			assistant: (id) => roundTrip(Effect.map(Ref.get(talk), (all) => all[id] ?? { messages: [], changes: [] })),
+			assistant: (id) => read(Effect.map(Ref.get(talk), (all) => all[id] ?? { messages: [], changes: [] })),
 			ask: (id, { text, mode, at }) => roundTrip(Effect.gen(function* () {
 				const workflow = yield* find(id)
 				const problems = problemsOf(workflow.steps, yield* Ref.get(connections))

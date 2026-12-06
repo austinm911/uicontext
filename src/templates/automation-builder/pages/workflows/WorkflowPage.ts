@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { AssistantMode, AssistantPanel } from "../../../../blocks/AssistantPanel.ts"
@@ -12,6 +12,7 @@ import { accepted, Outcome } from "../../../../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../../../../FormControls.ts"
 import { type FlowPath, type FlowStep, ROOT, FlowDiagram } from "../../../../FlowDiagram.ts"
 import { type MapperData, type MapperField, StepPanel, type StepPanelProps } from "../../../../StepPanel.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { formatDateTime } from "../../../../domain/Time.ts"
@@ -34,6 +35,7 @@ import { GetAssistant } from "../../queries/GetAssistant.ts"
 import { GetWorkflow } from "../../queries/GetWorkflow.ts"
 import { ListConnections } from "../../queries/ListConnections.ts"
 import { ListVersions } from "../../queries/ListVersions.ts"
+import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
@@ -79,6 +81,7 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	ClickedRestore: { version: Schema.Number },
 	ConfirmedRestore: {},
 	ClickedCancelRestore: {},
+	ClickedRetry: {},
 	ClickedDetails: {},
 	UpdatedDetailsTitle: { title: Schema.String },
 	UpdatedDetailsDescription: { description: Schema.String },
@@ -665,6 +668,7 @@ export const WorkflowPageNoDeps = Html.component({
 				return m.versions.restoring === null ? m
 					: $.evolve({ versions: { open: false, restoring: null }, draft: null, saving: (n) => n + 1, selected: null })
 						.run(RestoreVersion.make({ id, version: m.versions.restoring }).pipe(Command.afterRefetch("3 seconds")))
+			case "ClickedRetry": return $.run(ReloadWorkflows.make())
 			case "ClickedCancelRestore":
 				return $.evolve({ versions: (v) => ({ ...v, restoring: null }) })
 			case "SucceededRestore":
@@ -705,7 +709,7 @@ export const WorkflowPageNoDeps = Html.component({
 		const talk = h.queries.assistant
 		const connections = AsyncResult.getOrElse(h.queries.connections, () => [] as ReadonlyArray<Connection>)
 		const home = WorkflowRoute.print(WorkflowRoute.Workflows())
-		if (AsyncResult.isFailure(result)) {
+		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "WorkflowNotFound")) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Workflows", href: home }, { label: "Not found" }] }),
 				EmptyState(h, { heading: "h2", title: "This workflow doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
@@ -745,9 +749,12 @@ export const WorkflowPageNoDeps = Html.component({
 						.on("click", WorkflowPageMessage.ClickedPublish()).children(live === null ? "Publish" : workflow?.changed === true ? "Publish changes" : "Publish"),
 				],
 			}),
-			workflow === undefined
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workflow", shape: "block" }))
-				: [
+			QueryView(h, result, {
+				label: "Loading workflow",
+				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workflow", shape: "block" })),
+				copy: { Unreachable: "Couldn’t load this workflow." },
+				retry: WorkflowPageMessage.ClickedRetry(),
+				ready: (workflow) => [
 					WorkflowHeader(h, {
 						id: workflow.id, title: workflow.title, description: workflow.description, status: workflow.status, tab: "editor",
 						live, changed: workflow.changed, onEdit: WorkflowPageMessage.ClickedDetails(),
@@ -834,6 +841,7 @@ export const WorkflowPageNoDeps = Html.component({
 							),
 					),
 				],
+			}),
 			Dialog(h, {
 				key: "publish", open: publishing.state !== "closed", title: publishing.problems.length > 0 ? "Finish these steps to publish" : live === null ? "Publish and turn on" : `Publish version ${live + 1}`, onSubmit: WorkflowPageMessage.SubmittedPublish(), size: "sm", onOpenChange: () => WorkflowPageMessage.ClosedPublish(),
 				children: publishing.problems.length > 0
@@ -887,10 +895,14 @@ export const WorkflowPageNoDeps = Html.component({
 				onOpenChange: () => WorkflowPageMessage.ClosedVersions(),
 				children: [
 					workflow !== undefined && workflow.changed && h.p.attrs(sx(styles.draftRow)).children(live === null ? "Draft · never published" : "Draft · has changes that aren’t live yet"),
-					AsyncResult.isSuccess(h.queries.versions)
-					? versions.length === 0
-						? EmptyState(h, { title: "No versions yet", hint: "Publish the workflow to make its first version." })
-						: h.ul.attrs({ "aria-label": "Versions", ...sx(styles.versions) }).children(
+					h.div.children(QueryView(h, h.queries.versions, {
+						label: "Loading versions",
+						loading: () => SkeletonList(h, { label: "Loading versions", shape: "rows", count: 3 }),
+						isEmpty: (list) => list.length === 0,
+						empty: () => EmptyState(h, { title: "No versions yet", hint: "Publish the workflow to make its first version." }),
+						copy: { Unreachable: "Couldn’t load versions." },
+						retry: WorkflowPageMessage.ClickedRetry(),
+						ready: () => h.ul.attrs({ "aria-label": "Versions", ...sx(styles.versions) }).children(
 							...versions.map((v) =>
 								h.li.key(String(v.number)).attrs(sx(styles.version)).children(
 									h.div.children(
@@ -902,8 +914,8 @@ export const WorkflowPageNoDeps = Html.component({
 										.on("click", WorkflowPageMessage.ClickedRestore({ version: v.number })).children("Edit from here"),
 								),
 							),
-						)
-					: SkeletonList(h, { label: "Loading versions", shape: "rows", count: 3 }),
+						),
+					})),
 				],
 			}),
 			ConfirmDialog(h, {
