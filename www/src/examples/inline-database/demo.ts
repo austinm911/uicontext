@@ -79,7 +79,7 @@ export const HiringTracker = Html.component({
 				? h.div.attrs(sx(styles.board)).children(
 					Board(h, {
 						key: "board",
-						props: { label: title, records, fields, view: viewOf({ groupBy: "stage" }, "board"), create: "New candidate" },
+						props: { label: title, records, fields, view: viewOf({ groupBy: "stage" }, "board"), create: "New candidate", columnWidth: "narrow" },
 						onEmit: only({
 							RequestedEdit: ({ item, key, value }) => Message.EditedCandidate({ item, key, value }),
 							RequestedCreate: () => Message.AddedCandidate(),

@@ -73,6 +73,8 @@ export const InboxProps = Schema.Struct({
 	 * set (read: false) or no done (done: false) shows no such control, key or agent action.
 	 */
 	tools: Schema.optional(Schema.Struct({ read: Schema.optional(Schema.Boolean), done: Schema.optional(Schema.Boolean) })),
+	/** how much of each row's summary shows: `one-line` (the default) or `two-lines`, for summaries that are messages */
+	preview: Schema.optional(Schema.Literals(["one-line", "two-lines"])),
 	/** what an empty inbox says: "You're all caught up" */
 	empty: Schema.optional(Schema.String),
 	/**

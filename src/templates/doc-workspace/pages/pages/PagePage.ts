@@ -829,6 +829,7 @@ export const PagePageNoDeps = Html.component({
 														props: {
 															label: found.title,
 															agentId: `doc-workspace-board:${block.id}`,
+															columnWidth: "narrow",
 															records: items,
 															fields: schema.fields,
 															view: { layout: "board", groupBy: schema.groupBy },

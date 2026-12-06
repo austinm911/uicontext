@@ -134,4 +134,10 @@ describe("Inbox", () => {
 		expect(html).not.toContain("Change 3")
 		expect(html.match(/tabindex="0"/gu)?.length).toBe(1)
 	})
+
+	it("lets summaries run to two lines", async () => {
+		const one = (await Effect.runPromise(HtmlServer.renderToHtml(Inbox, props()))).html
+		const two = (await Effect.runPromise(HtmlServer.renderToHtml(Inbox, props({ preview: "two-lines" })))).html
+		expect(two).not.toBe(one)
+	})
 })

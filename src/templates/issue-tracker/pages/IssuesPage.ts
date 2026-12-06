@@ -380,7 +380,7 @@ export const IssuesPageNoDeps = Html.component({
 					onEmit: common })
 				// a narrow list gives its width to titles: no checkboxes (j/k and x still select) and no keys
 				: RecordList(h, { key, props: { label: "Issues", agentId: `issue-tracker-list:${key}`, records: compact ? records.map(({ prefix: _, ...item }) => item) : records, fields, selectable: !compact, view: shown, shortcuts: issueShortcuts, outcomes, columns: listColumns, fresh: h.props.fresh === null ? [] : [h.props.fresh],
-					create: "New issue", rowHeight: 40, locale: "en-US",
+					create: "New issue", locale: "en-US",
 					empty: { title: needle === "" ? "No issues match this view" : `No issues match “${query.trim()}”`, hint: "Change the filter or clear the search.", create: "New issue" } },
 				onEmit: common })
 		}

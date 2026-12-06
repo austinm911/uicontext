@@ -285,7 +285,7 @@ export const ProjectPageNoDeps = Html.component({
 						key: `project:${project.id}`,
 						props: {
 							label: `${project.name} issues`, agentId: `issue-tracker-project:${project.id}`, records, fields, view: issueView, shortcuts: issueShortcuts, outcomes: model.outcomes,
-							columns, create: "New issue", rowHeight: 40, locale: "en-US",
+							columns, create: "New issue", locale: "en-US",
 							empty: { title: "No issues in this project yet", create: "New issue" },
 						},
 						onEmit: only({

@@ -161,7 +161,9 @@ export const TableProps = Schema.Struct({
 	outcomes: Schema.optional(Schema.Array(Outcome)),
 	/** a sentence about the last bulk action or a table-level refusal */
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
-	/** a row's height in pixels; 32 by default */
+	/** how tall rows are: `compact` (32px, the default) or `comfortable` (40px) */
+	density: Schema.optional(Schema.Literals(["compact", "comfortable"])),
+	/** a row's height in pixels, for a height neither density gives; wins over `density` */
 	rowHeight: Schema.optional(Schema.Number),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
@@ -2386,7 +2388,8 @@ export const Table = Html.component({
 		const titlePixels = widthOf(model, layout.columns[0]!)
 		const tableWidth = `calc(${leadOf(props)} + ${widths.reduce((total, width) => total + width, 0) - titlePixels}px + ${titleWidth(titlePixels)})`
 		// a finger needs 44px, whatever height the table asks for (tdTouch draws it before this is known)
-		const rowHeight = Math.max(props.rowHeight ?? 32, model.coarse ? 44 : 0)
+		const asked = props.rowHeight ?? (props.density === "comfortable" ? 40 : 32)
+		const rowHeight = Math.max(asked, model.coarse ? 44 : 0)
 		const allSelected = selectable && layout.order.length > 0 && selected.size === layout.order.length
 		const peekRecord = model.peek === null ? undefined : layout.byId.get(model.peek)
 
@@ -2955,7 +2958,7 @@ export const Table = Html.component({
 							.children(
 								h.td
 									.key(":lead")
-									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, props.openable && styles.leadOpenable, styles.frozenLead, props.rowHeight === undefined ? styles.tdCoarse : styles.tdTouch) })
+									.attrs({ role: "gridcell", ...sx(styles.td, styles.lead, props.openable && styles.leadOpenable, styles.frozenLead, asked === 32 ? styles.tdCoarse : styles.tdTouch) })
 									// the row number puts focus on the row's first cell; its checkbox selects
 									.on("click", TableMessage.ClickedRowNumber({ item: item.id }))
 									.children(

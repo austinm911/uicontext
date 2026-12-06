@@ -223,7 +223,7 @@ export const DealsPageNoDeps = Html.component({
 			key: `deals:${saved?.id ?? "unsaved"}`,
 			props: {
 				label: "Deals", agentId: "crm-deals-table", records, fields, view: view ?? {}, outcomes: model.outcomes,
-				title: { label: "Deal", width: 260, editable: true }, openable: true, resizable: true, hideable: true, create: "New deal", rowHeight: 40,
+				title: { label: "Deal", width: 260, editable: true }, openable: true, resizable: true, hideable: true, create: "New deal", density: "comfortable",
 				shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }], loading, locale: "en-US",
 				empty: model.query !== "" || model.range !== null
 					? { title: "No deals match", hint: "Clear the search or the close dates." }

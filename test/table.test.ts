@@ -924,4 +924,11 @@ describe("Table ranges, fill, undo and columns", () => {
 		expect(s.model.editing).toBeNull()
 		expect(s.model.pending.at(-1)).toMatchObject({ item: "p1", key: "status", value: "todo" })
 	})
+
+	it("draws comfortable rows taller than compact ones", async () => {
+		const compact = await renderHtml(Table, props())
+		const comfortable = await renderHtml(Table, props({ density: "comfortable" }))
+		expect(comfortable).not.toBe(compact)
+		expect(await renderHtml(Table, props({ density: "comfortable", rowHeight: 32 }))).toBe(compact)
+	})
 })
