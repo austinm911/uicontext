@@ -62,7 +62,7 @@ import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Board: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
 // another column is an edit of that field, sent as a request: the card lands in its new column at
@@ -1438,7 +1438,7 @@ export const Board = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected cards`, ...sx(styles.floatingBar) }).children(
+				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "board.labelSelectedCards", { label: props.label }), ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
 						...(props.actions ?? []).map((a) =>
 							h.button
@@ -1557,10 +1557,10 @@ export const Board = Html.component({
 							.onMount(FollowFocus({ want: model.following === item.id }))
 							.attrs({
 								role: "article",
-								"aria-roledescription": "card",
+								"aria-roledescription": t(h, "board.card"),
 								"aria-label": name,
 								// an article can't carry aria-selected, so the description says it
-								"aria-description": selectable && isSelected ? `Selected. ${described}` : described,
+								"aria-description": selectable && isSelected ? t(h, "board.selectedDescribed", { described }) : described,
 								"aria-describedby": lockHint === undefined ? hintId : `${lockHint} ${hintId}`,
 								"data-selected": selectable ? String(isSelected) : undefined,
 								"aria-busy": pendingAny ? "true" : undefined,
@@ -1632,13 +1632,13 @@ export const Board = Html.component({
 										.children(
 											h.span.children(r.message),
 											h.button
-												.attrs({ type: "button", tabindex: "-1", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+												.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "board.dismiss"), ...sx(styles.dismiss) })
 												.on("click", BoardMessage.ClickedDismissRefusal({ request: r.request }))
 												.children("×"),
 										),
 								),
 								h.button
-									.attrs({ type: "button", tabindex: "-1", "aria-label": `Peek at ${name}`, title: "Peek (Space)", ...sx(styles.peek) })
+									.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "board.peekAtName", { name }), title: t(h, "board.peekSpace"), ...sx(styles.peek) })
 									.on("click", BoardMessage.ClickedPeek({ item: item.id }))
 									.children("⤢"),
 								picking &&
@@ -1646,7 +1646,7 @@ export const Board = Html.component({
 										.trigger({ element: h.button.attr("id", pickerTriggerId) })
 										.attrs({
 											tabindex: "-1",
-											"aria-label": `${pickingField.label} of ${pickingCount > 1 ? `${pickingCount} cards` : name}`,
+											"aria-label": t(h, "board.labelOfValue", { label: pickingField.label, value: (pickingCount > 1 ? t(h, "board.pickingcountCards", { pickingCount }) : name) }),
 											...sx(styles.anchor),
 										}),
 								lockHint !== undefined && lockNote !== undefined && CellHint(h, lockHint, lockNote),
@@ -1699,8 +1699,8 @@ export const Board = Html.component({
 										.attrs({
 											type: "button",
 											"aria-expanded": "false",
-											"aria-label": `Show ${group.label}, ${countLabel}`,
-											title: `Show ${group.label}`,
+											"aria-label": t(h, "board.showLabelCountlabel", { label: group.label, countLabel }),
+											title: t(h, "board.showLabel", { label: group.label }),
 											...sx(styles.strip),
 										})
 										.on("click", BoardMessage.ToggledColumn({ group: group.value }))
@@ -1724,8 +1724,8 @@ export const Board = Html.component({
 										.attrs({
 											type: "text",
 											value: model.draft,
-											placeholder: "Title, then Enter",
-											"aria-label": `${props.create ?? "New"} in ${group.label}`,
+											placeholder: t(h, "board.titleThenEnter"),
+											"aria-label": t(h, "board.createInLabel", { create: (props.create ?? t(h, "board.new")), label: group.label }),
 											enterkeyhint: "done",
 											...sx(styles.quickAddInput),
 										})
@@ -1751,8 +1751,8 @@ export const Board = Html.component({
 											.attrs({
 												type: "button",
 												"aria-expanded": "true",
-												"aria-label": `Hide ${group.label}`,
-												title: "Fold column",
+												"aria-label": t(h, "board.hideLabel", { label: group.label }),
+												title: t(h, "board.foldColumn"),
 												...sx(styles.add, styles.fold),
 											})
 											.on("click", BoardMessage.ToggledColumn({ group: group.value }))
@@ -1761,7 +1761,7 @@ export const Board = Html.component({
 											h.button
 												.attrs({
 													type: "button",
-													"aria-label": `${props.create} in ${group.label}`,
+													"aria-label": t(h, "board.createInLabel", { create: props.create, label: group.label }),
 													title: props.create,
 													...sx(styles.add),
 												})
@@ -1777,7 +1777,7 @@ export const Board = Html.component({
 											? h.button
 													.attrs({ type: "button", ...sx(styles.empty, styles.emptyAdd) })
 													.on("click", BoardMessage.ClickedCreate({ group: group.value }))
-													.attrs({ "aria-label": `${props.create} in ${group.label}` })
+													.attrs({ "aria-label": t(h, "board.createInLabel", { create: props.create, label: group.label }) })
 												.children(h.span.attrs({ "aria-hidden": "true" }).children("+"), props.create!)
 											: h.div.attrs(sx(styles.empty)).children(draggable ? "Drop a card here" : "No cards")
 									: VirtualList(h, {
@@ -1853,8 +1853,8 @@ export const Board = Html.component({
 													h.span.children(pickingCount > 1 ? `${pickingCount} cards` : (pickingItem.prefix ?? "")),
 												),
 										menu.input(h.input).attrs({
-											placeholder: pickingField === undefined ? "" : `Change ${pickingField.label.toLowerCase()}…`,
-											"aria-label": pickingField === undefined ? "Filter" : `Filter ${pickingField.label.toLowerCase()}`,
+											placeholder: pickingField === undefined ? "" : t(h, "board.changeLabel", { label: pickingField.label.toLowerCase() }),
+											"aria-label": pickingField === undefined ? t(h, "board.filter") : t(h, "board.filterLabel", { label: pickingField.label.toLowerCase() }),
 											...sx(styles.menuInput),
 										}),
 										menu

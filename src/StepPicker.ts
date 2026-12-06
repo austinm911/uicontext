@@ -9,7 +9,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Step Picker: what a workflow step does, chosen from a catalog. Search apps and what they do
 // ("send email" finds every app that sends one), browse by category, or open an app and pick its
@@ -547,7 +547,7 @@ export const StepPicker = Html.component({
 			h.div.key("search").attrs(sx(styles.searchRow)).children(
 				open !== undefined &&
 					h.button
-						.attrs({ type: "button", "aria-label": "Back to all apps", ...sx(styles.back) })
+						.attrs({ type: "button", "aria-label": t(h, "stepPicker.backToAllApps"), ...sx(styles.back) })
 						.on("click", StepPickerMessage.ClickedBack())
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹"), "Apps"),
 				h.label.attrs(sx(styles.search)).children(
@@ -565,17 +565,13 @@ export const StepPicker = Html.component({
 							role: "combobox",
 							autocomplete: "off",
 							spellcheck: "false",
-							"aria-label": open === undefined ? (p.label ?? "Search apps") : `Search ${open.name}`,
+							"aria-label": open === undefined ? (p.label ?? t(h, "stepPicker.searchApps")) : t(h, "stepPicker.searchName", { name: open.name }),
 							"aria-expanded": "true",
 							"aria-controls": listId,
 							"aria-autocomplete": "list",
 							"aria-activedescendant": active === undefined ? undefined : optionId(active.key),
 							placeholder:
-								open !== undefined
-									? `Search ${open.name}`
-									: p.for === "trigger"
-										? "Search apps or events, like “new form response”"
-										: "Search apps or actions, like “send email”",
+								open !== undefined ? t(h, "stepPicker.searchName", { name: open.name }) : (p.for === "trigger" ? t(h, "stepPicker.searchAppsOrEvents") : t(h, "stepPicker.searchAppsOrActions")),
 							...sx(styles.input),
 						})
 						.value(model.query)
@@ -602,7 +598,7 @@ export const StepPicker = Html.component({
 						),
 					)
 				: model.query.trim() === "" &&
-						h.div.key("chips").attrs({ role: "group", "aria-label": "Categories", ...sx(styles.chips) }).children(
+						h.div.key("chips").attrs({ role: "group", "aria-label": t(h, "stepPicker.categories"), ...sx(styles.chips) }).children(
 							h.button
 								.key("all")
 								.attrs({ type: "button", "aria-pressed": model.category === null ? "true" : "false", ...sx(styles.chip, model.category === null && styles.chipOn) })
@@ -628,7 +624,7 @@ export const StepPicker = Html.component({
 								: "Try the app’s name, or what you want to do, like “send email”.",
 						),
 					)
-				: h.ul.key("list").attrs({ id: listId, role: "listbox", "aria-label": open?.name ?? "Apps", ...sx(styles.list) }).children(
+				: h.ul.key("list").attrs({ id: listId, role: "listbox", "aria-label": open?.name ?? t(h, "stepPicker.apps"), ...sx(styles.list) }).children(
 						...groups.map((g) =>
 							h.li.key(g.label).attrs({ role: "presentation" }).children(
 								h.ul.attrs({ role: "group", "aria-labelledby": `${base}-${domId(g.label)}`, ...sx(styles.group) }).children(

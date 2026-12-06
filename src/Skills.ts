@@ -15,7 +15,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Skills: a library of reusable skills (playbooks, plugins): list them by scope, read and edit one,
 // publish it to others and sync later edits, turn it on per agent, make it a default, accept a draft
@@ -510,7 +510,7 @@ export const SkillLibrary = Html.component({
 			const lacking = missing(d)
 			return h.form
 				.key(`editor-${d.id ?? "new"}`)
-				.attrs({ "aria-label": d.id === null ? `New ${noun}` : `Edit ${d.name}`, novalidate: "", ...sx(styles.editor) })
+				.attrs({ "aria-label": d.id === null ? t(h, "skills.newNoun", { noun }) : t(h, "skills.editName", { name: d.name }), novalidate: "", ...sx(styles.editor) })
 				.on("submit", SkillLibraryMessage.SubmittedDraft())
 				.children(
 					h.label.attrs(sx(field.label)).children(
@@ -588,7 +588,7 @@ export const SkillLibrary = Html.component({
 							s.draft !== true &&
 							h.label.attrs(sx(styles.switch)).children(
 								h.input
-									.attrs({ type: "checkbox", role: "switch", "aria-label": `Use ${s.name}`, ...sx(styles.toggle) })
+									.attrs({ type: "checkbox", role: "switch", "aria-label": t(h, "skills.useName", { name: s.name }), ...sx(styles.toggle) })
 									.checked(s.enabled)
 									.disabled(!may(p, "enable", s.id))
 									.on("change", ({ checked }) => SkillLibraryMessage.ToggledEnabled({ skill: s.id, on: checked })),
@@ -617,7 +617,7 @@ export const SkillLibrary = Html.component({
 									.children("Decline"),
 							p.can.includes("edit") &&
 								Button(h, { size: "sm", emphasis: "ghost" })
-									.attrs({ "aria-label": `Edit ${s.name}` })
+									.attrs({ "aria-label": t(h, "skills.editName", { name: s.name }) })
 									.disabled(!may(p, "edit", s.id) || model.editing !== null)
 									.on("click", SkillLibraryMessage.ClickedEdit({ skill: s.id }))
 									.children("Edit"),
@@ -625,7 +625,7 @@ export const SkillLibrary = Html.component({
 								s.unsynced === true &&
 								p.can.includes("sync") &&
 								Button(h, { size: "sm", tone: "primary", emphasis: "soft" })
-									.attrs({ "aria-label": `Sync ${s.name}` })
+									.attrs({ "aria-label": t(h, "skills.syncName", { name: s.name }) })
 									.disabled(!may(p, "sync", s.id))
 									.on("click", SkillLibraryMessage.ClickedSync({ skill: s.id }))
 									.children(busy("sync", s.id) ? "Syncing…" : "Sync changes"),
@@ -633,14 +633,14 @@ export const SkillLibrary = Html.component({
 								s.draft !== true &&
 								p.can.includes("publish") &&
 								Button(h, { size: "sm", emphasis: "ghost" })
-									.attrs({ "aria-label": `${s.published ? "Unpublish" : "Publish"} ${s.name}` })
+									.attrs({ "aria-label": `${(s.published ? t(h, "skills.unpublish") : t(h, "skills.publish"))} ${s.name}` })
 									.disabled(!may(p, "publish", s.id))
 									.on("click", SkillLibraryMessage.ClickedPublish({ skill: s.id, publish: !s.published }))
 									.children(busy("publish", s.id) ? "Publishing…" : s.published ? "Unpublish" : "Publish"),
 							s.draft !== true &&
 								p.can.includes("default") &&
 								Button(h, { size: "sm", emphasis: "ghost" })
-									.attrs({ "aria-label": `${s.isDefault === true ? "Remove default" : "Make default"}: ${s.name}` })
+									.attrs({ "aria-label": `${(s.isDefault === true ? t(h, "skills.removeDefault") : t(h, "skills.makeDefault"))}: ${s.name}` })
 									.disabled(!may(p, "default", s.id))
 									.on("click", SkillLibraryMessage.ClickedDefault({ skill: s.id, on: s.isDefault !== true }))
 									.children(s.isDefault === true ? "Remove default" : "Make default"),
@@ -674,7 +674,7 @@ export const SkillLibrary = Html.component({
 						pending === "import" ? "Importing…" : "Import",
 						h.input
 							.key(`import-${p.skills.length}`)
-							.attrs({ type: "file", multiple: "", accept: ".md,text/markdown", "aria-label": `Import ${noun}s from Markdown files`, ...sx(styles.fileInput) })
+							.attrs({ type: "file", multiple: "", accept: ".md,text/markdown", "aria-label": t(h, "skills.importNounSFrom", { noun }), ...sx(styles.fileInput) })
 							.disabled(!idle(p) || full(p))
 							.on("change", ({ files }) => SkillLibraryMessage.PickedImport({ files: [...files] })),
 					),
@@ -703,7 +703,7 @@ export const SkillLibrary = Html.component({
 				h.input
 					.key("search")
 					.ref(Search)
-					.attrs({ type: "search", placeholder: `Search ${noun}s`, "aria-label": `Search ${noun}s`, ...sx(field.input) })
+					.attrs({ type: "search", placeholder: t(h, "skills.searchNounS", { noun }), "aria-label": t(h, "skills.searchNounS", { noun }), ...sx(field.input) })
 					.value(model.query)
 					.on("input", ({ value }) => SkillLibraryMessage.UpdatedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? SkillLibraryMessage.ClickedClearQuery() : undefined)),

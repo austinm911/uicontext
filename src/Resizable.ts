@@ -6,7 +6,7 @@ import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, motion } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Resizable: panels side by side (or stacked) with a handle between each pair: a mail app's list and
 // message, an editor and its preview, a chat and its thread. Drag a handle, or focus it and use the
@@ -265,7 +265,7 @@ export const ResizableParts = Html.component({
 						role: "separator",
 						tabindex: "0",
 						"aria-orientation": vertical ? "horizontal" : "vertical",
-						"aria-label": `Resize ${panel?.label ?? ""}`,
+						"aria-label": t(p, "resizable.resizeValue", { value: (panel?.label ?? "") }),
 						"aria-controls": p.id(`panel-${index}`),
 						"aria-valuenow": String(Math.round(size)),
 						"aria-valuemin": String(panel?.collapsible === true ? 0 : minOf(panel ?? { id: "", label: "", defaultSize: 0 })),

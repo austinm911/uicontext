@@ -8,6 +8,7 @@ import { eventAnchor, millis, type Occurrence } from "./Events.ts"
 import { allDayRange, dayStart } from "./Layout.ts"
 import { eventTints } from "./TimeGrid.ts"
 import { anchorName } from "../Anchor.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Agenda: what's coming, as a list grouped by day. Each day says when it is ("Today", "Tomorrow",
 // then the date) and lists its events in order: all-day ones first, then each with its times, place
@@ -130,7 +131,7 @@ export const Agenda = <M, E extends View.Children<M> = []>(h: Html.H<M>, options
 			options.empty,
 		)
 	}
-	return h.ol.attrs({ "aria-label": options.label ?? "Agenda", ...sx(styles.list) }).children(
+	return h.ol.attrs({ "aria-label": options.label ?? t(h, "agenda.agenda"), ...sx(styles.list) }).children(
 		groups.map(({ day, entries }) => {
 			const word = say(day)
 			const dateText = dateLabel.format(epochDay(day) * 86_400_000)

@@ -5,6 +5,7 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, space } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // VersionHistory: a file's saved versions, newest first. Named versions ("Handoff — sprint 14")
 // stand out; autosaves between them fold into one line until opened. Each row shows who and when;
@@ -134,7 +135,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 			),
 		)
 	}
-	return h.div.attrs({ role: "list", "aria-label": "Version history", ...sx(styles.root) }).children(
+	return h.div.attrs({ role: "list", "aria-label": t(h, "versionHistory.versionHistory"), ...sx(styles.root) }).children(
 		items.map((item, i) => item._tag === "version"
 			? h.div.key(item.v.id).attrs({ role: "listitem" }).children(row(item.v, i === 0))
 			: h.div.key(`run-${item.first}`).attrs({ role: "listitem" }).children(

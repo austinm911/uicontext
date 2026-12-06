@@ -14,7 +14,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Shell Pane: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
@@ -884,7 +884,7 @@ export const FileEditor = Html.component({
 		return h.section.attrs({ "aria-label": p.path, ...sx(editorStyles.wrap) }).children(
 			h.header.key("head").attrs(sx(editorStyles.head)).children(
 				h.p.attrs({ title: p.path, ...sx(editorStyles.path) }).children(h.bdi.children(p.path)),
-				dirty && h.span.attrs({ role: "img", "aria-label": "Unsaved changes", ...sx(editorStyles.dot) }),
+				dirty && h.span.attrs({ role: "img", "aria-label": t(h, "shell.unsavedChanges"), ...sx(editorStyles.dot) }),
 				dirty &&
 					Button(h, { size: "sm", emphasis: "ghost" }).on("click", FileEditorMessage.ClickedDiscard()).children("Discard"),
 				editable(p) &&
@@ -907,7 +907,7 @@ export const FileEditor = Html.component({
 				? h.textarea
 						.key("text")
 						.attrs({
-							"aria-label": `Contents of ${p.path}`,
+							"aria-label": t(h, "shell.contentsOfPath", { path: p.path }),
 							spellcheck: "false",
 							autocapitalize: "off",
 							autocomplete: "off",
@@ -927,7 +927,7 @@ export const FileEditor = Html.component({
 						)
 				: h.pre
 						.key("text")
-						.attrs({ dir: "ltr", role: "region", "aria-label": `Contents of ${p.path}`, tabindex: "0", ...sx(editorStyles.pre, mono.block) })
+						.attrs({ dir: "ltr", role: "region", "aria-label": t(h, "shell.contentsOfPath", { path: p.path }), tabindex: "0", ...sx(editorStyles.pre, mono.block) })
 						.children(...value.split("\n").map((l, i) => h.span.key(`${i}`).attrs(sx(editorStyles.line)).children(l))),
 			h.footer
 				.key("foot")

@@ -10,7 +10,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Model Picker: which model answers. A button with the model's name opens a list you type to search,
 // grouped by family, where each model shows what it's good at (vision, reasoning, fast), how much it
@@ -286,14 +286,14 @@ export const ModelPicker = Html.component({
 					menu
 						.trigger({ element: h.button })
 						.attrs({
-							"aria-label": `${label}: ${current?.name ?? "none"}`,
+							"aria-label": `${label}: ${(current?.name ?? t(h, "modelPicker.none"))}`,
 							"aria-disabled": disabled === true ? "true" : undefined,
 							...sx(styles.trigger, disabled && styles.disabled),
 						})
 						.children(h.span.attrs(sx(styles.triggerName)).children(current?.name ?? "Pick a model"), Chevron(h, up)),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(
-							menu.input(h.input).attrs({ placeholder: "Search models", "aria-label": "Search models", ...sx(styles.input) }),
+							menu.input(h.input).attrs({ placeholder: t(h, "modelPicker.searchModels"), "aria-label": t(h, "modelPicker.searchModels"), ...sx(styles.input) }),
 							menu.list(h.div).attrs(sx(styles.list)).children(
 								...groups.map(({ group, models: list }) =>
 									menu.group({ element: h.div, group }).key(`group:${group}`).attrs(sx(styles.group)).children(

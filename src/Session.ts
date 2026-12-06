@@ -10,7 +10,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, font, space, density } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
 // or an invitation (`AuthScreen`), and signing out (`SignOut`). Apps use these as they are, with
@@ -563,7 +563,7 @@ export const AuthScreenNoDeps = Html.component({
 		const other = !signingUp && methods.includes("password") && methods.includes("link")
 		if (!signingUp && model.sent !== null) {
 			return h.main.attrs(sx(styles.screen)).children(
-				h.div.attrs({ role: "region", "aria-label": "Check your email", ...sx(styles.form) }).children(
+				h.div.attrs({ role: "region", "aria-label": t(h, "session.checkYourEmail"), ...sx(styles.form) }).children(
 					h.div.attrs(sx(styles.intro)).children(
 						h.h1.attrs(sx(styles.title)).children("Check your email"),
 						h.p.attrs({ role: "status", ...sx(styles.lede) }).children(`If ${model.sent} has an account, a sign-in link is on its way. It works once, for 15 minutes.`),
@@ -610,7 +610,7 @@ export const AuthScreenNoDeps = Html.component({
 									type: "email",
 									name: "email",
 									autocomplete: "email",
-									placeholder: props.copy?.emailPlaceholder ?? "you@company.com",
+									placeholder: props.copy?.emailPlaceholder ?? t(h, "session.youCompanyCom"),
 									required: "",
 									...sx(field.input),
 								})

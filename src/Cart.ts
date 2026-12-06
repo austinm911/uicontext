@@ -6,7 +6,7 @@ import { Input } from "./FormControls.ts"
 import { orderTotals } from "./OrderSummary.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Cart: what someone is about to buy, to change before paying: a shop's bag, a ticket basket, seats
 // and add-ons in a plan. Each line's quantity steps or takes a typed number, stops at what's in
@@ -313,7 +313,7 @@ export const Cart = Html.component({
 						h.div.attrs({ ...(toFree === 0 ? { "data-done": "" } : {}), ...sx(styles.meterFill, styles.fill(Math.min(1, 1 - toFree / props.freeShippingAt!))) }),
 					),
 				),
-			h.ul.attrs({ "aria-label": "Items", ...sx(styles.lines) }).children(
+			h.ul.attrs({ "aria-label": t(h, "cart.items"), ...sx(styles.lines) }).children(
 				rows.map((row) => {
 					const line = row.line
 					if (row.kind === "gone") {
@@ -341,10 +341,10 @@ export const Cart = Html.component({
 							line.compareAt === undefined || line.compareAt <= line.unitPrice ? null : h.del.attrs(sx(styles.was)).children(write(line.compareAt * line.quantity)),
 						),
 						h.div.attrs(sx(styles.qtyRow)).children(
-							h.div.attrs({ role: "group", "aria-label": `Quantity of ${line.name}`, ...sx(styles.stepper) }).children(
-								h.button.attrs({ type: "button", "aria-label": "One fewer", ...sx(styles.step) }).disabled(line.quantity <= 1).on("click", CartMessage.ClickedStep({ id: line.id, by: -1 })).children(icon(h, "M4 8h8")),
+							h.div.attrs({ role: "group", "aria-label": t(h, "cart.quantityOfName", { name: line.name }), ...sx(styles.stepper) }).children(
+								h.button.attrs({ type: "button", "aria-label": t(h, "cart.oneFewer"), ...sx(styles.step) }).disabled(line.quantity <= 1).on("click", CartMessage.ClickedStep({ id: line.id, by: -1 })).children(icon(h, "M4 8h8")),
 								h.input
-									.attrs({ type: "text", inputmode: "numeric", "aria-label": "Quantity", autocomplete: "off", ...sx(styles.count) })
+									.attrs({ type: "text", inputmode: "numeric", "aria-label": t(h, "cart.quantity"), autocomplete: "off", ...sx(styles.count) })
 									.value(draft ?? String(line.quantity))
 									.on("input", ({ value }) => CartMessage.TypedQuantity({ id: line.id, text: value }))
 									.on("change", CartMessage.CommittedQuantity({ id: line.id }))
@@ -352,7 +352,7 @@ export const Cart = Html.component({
 										key === "ArrowUp" ? CartMessage.ClickedStep({ id: line.id, by: 1 })
 										: key === "ArrowDown" ? CartMessage.ClickedStep({ id: line.id, by: -1 })
 										: undefined, { preventDefault: true }),
-								h.button.attrs({ type: "button", "aria-label": "One more", ...sx(styles.step) }).disabled(line.quantity >= cap).on("click", CartMessage.ClickedStep({ id: line.id, by: 1 })).children(icon(h, "M4 8h8M8 4v8")),
+								h.button.attrs({ type: "button", "aria-label": t(h, "cart.oneMore"), ...sx(styles.step) }).disabled(line.quantity >= cap).on("click", CartMessage.ClickedStep({ id: line.id, by: 1 })).children(icon(h, "M4 8h8M8 4v8")),
 							),
 							line.stock !== undefined && line.quantity >= line.stock ? h.span.attrs(sx(styles.note)).children(line.stock === 1 ? "Only 1 left" : `Only ${line.stock} left`) : null,
 							h.button.attrs({ type: "button", "aria-describedby": nameId, ...sx(styles.link) }).on("click", CartMessage.ClickedRemove({ id: line.id })).children("Remove"),
@@ -366,13 +366,13 @@ export const Cart = Html.component({
 					props.discount !== undefined
 						? h.span.attrs(sx(styles.applied)).children(
 							`Code ${props.discount.label}`,
-							h.button.attrs({ type: "button", "aria-label": `Remove code ${props.discount.label}`, ...sx(styles.step) }).on("click", CartMessage.ClickedRemovePromo()).children(icon(h, "M4.5 4.5l7 7M11.5 4.5l-7 7")),
+							h.button.attrs({ type: "button", "aria-label": t(h, "cart.removeCodeLabel", { label: props.discount.label }), ...sx(styles.step) }).on("click", CartMessage.ClickedRemovePromo()).children(icon(h, "M4.5 4.5l7 7M11.5 4.5l-7 7")),
 						)
 						: model.promoOpen || props.promoError !== undefined
-						? h.form.attrs({ "aria-label": "Promo code", novalidate: "", ...sx(styles.promoRow) }).on("submit", CartMessage.SubmittedPromo(), { preventDefault: true }).children(
+						? h.form.attrs({ "aria-label": t(h, "cart.promoCode"), novalidate: "", ...sx(styles.promoRow) }).on("submit", CartMessage.SubmittedPromo(), { preventDefault: true }).children(
 							Input(h, { invalid: props.promoError !== undefined, style: styles.grow })
 								.ref(PromoRef)
-								.attrs({ type: "text", "aria-label": "Promo code", placeholder: "Promo code", autocomplete: "off", autocapitalize: "characters", "aria-describedby": props.promoError === undefined ? undefined : `${base}-promo-error` })
+								.attrs({ type: "text", "aria-label": t(h, "cart.promoCode"), placeholder: t(h, "cart.promoCode"), autocomplete: "off", autocapitalize: "characters", "aria-describedby": props.promoError === undefined ? undefined : `${base}-promo-error` })
 								.value(model.promo)
 								.on("input", ({ value }) => CartMessage.TypedPromo({ text: value })),
 							h.button.attrs({ type: "submit", ...sx(styles.button) }).children("Apply"),

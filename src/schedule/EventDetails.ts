@@ -16,7 +16,7 @@ import { choice, color, corner, density, elevation, font, motion, space, stroke 
 import { describeRecurrence, EventColor, eventAnchor, eventColors, Guest, millis, type Occurrence, Recurrence, ScheduleEvent, Weekday } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchoredTo, followAnchor, withAttr } from "../Anchor.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // An event's details beside it, and the form that writes one. EventPopover opens next to the event
 // a TimeGrid marks as `selected` (on a phone, from the bottom): the title, when it is in the reader's
@@ -172,7 +172,7 @@ export const EventPopover = <M, X extends View.Children<M> = []>(h: Html.H<M>, o
 			h.div.attrs(sx(pop.head)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(pop.swatch, swatches[o.color ?? "blue"]) }),
 				h.h2.attrs({ id: titleId, ...sx(pop.title) }).children(o.title === "" ? "Untitled event" : o.title),
-				h.button.attrs({ type: "button", "aria-label": "Close", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: pop.close })) })
+				h.button.attrs({ type: "button", "aria-label": t(h, "eventDetails.close"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: pop.close })) })
 					.on("click", options.onClose)
 					.children(Icon(h, "close")),
 			),
@@ -495,7 +495,7 @@ export const EventEditor = Html.component({
 					.on("submit", EventEditorMessage.SubmittedForm(), { preventDefault: true })
 					.children(h.div.attrs(sx(ed.form)).children(
 						FormField(h, { id: `${id}-name`, label: "Title", ...(problems.title === undefined ? {} : { error: problems.title }) }, (attrs) =>
-							Input(h, { invalid: problems.title !== undefined, style: ed.titleInput }).attrs({ ...attrs, value: draft.title, placeholder: "Design review", autocomplete: "off", autofocus: props.isNew ? "" : undefined })
+							Input(h, { invalid: problems.title !== undefined, style: ed.titleInput }).attrs({ ...attrs, value: draft.title, placeholder: t(h, "eventDetails.designReview"), autocomplete: "off", autofocus: props.isNew ? "" : undefined })
 								.on("input", ({ value }) => EventEditorMessage.ChangedTitle({ value }))),
 						h.div.attrs(sx(ed.when)).children(
 							Switch(h, { checked: draft.allDay, label: "All day", size: "sm", onToggle: (checked) => EventEditorMessage.ToggledAllDay({ checked }) }),
@@ -513,17 +513,17 @@ export const EventEditor = Html.component({
 							Select(h).attrs({ ...attrs, value: draft.repeat }).on("change", ({ value }) => EventEditorMessage.PickedRepeat({ value })).children(
 								RepeatChoice.literals.map((value) => h.option.key(value).attrs({ value, selected: draft.repeat === value ? "" : undefined }).children(repeatLabels[value])),
 							)),
-						draft.repeat === "custom" && h.div.attrs({ role: "group", "aria-label": "Custom repeat", ...sx(ed.custom) }).children(
+						draft.repeat === "custom" && h.div.attrs({ role: "group", "aria-label": t(h, "eventDetails.customRepeat"), ...sx(ed.custom) }).children(
 							h.div.attrs(sx(ed.inline)).children(
 								h.label.attrs({ for: `${id}-interval` }).children("Every"),
 								Input(h, { style: ed.small }).attrs({ id: `${id}-interval`, type: "number", min: "1", max: "99", inputmode: "numeric", value: String(draft.interval) }).on("input", ({ value }) => EventEditorMessage.ChangedInterval({ value })),
-								Select(h).attrs({ "aria-label": "Unit", value: draft.freq }).on("change", ({ value }) => EventEditorMessage.PickedFrequency({ value })).children(
+								Select(h).attrs({ "aria-label": t(h, "eventDetails.unit"), value: draft.freq }).on("change", ({ value }) => EventEditorMessage.PickedFrequency({ value })).children(
 									(["daily", "weekly", "monthly"] as const).map((f) => h.option.key(f).attrs({ value: f, selected: draft.freq === f ? "" : undefined }).children(
 										{ daily: draft.interval === 1 ? "day" : "days", weekly: draft.interval === 1 ? "week" : "weeks", monthly: draft.interval === 1 ? "month" : "months" }[f],
 									)),
 								),
 							),
-							draft.freq === "weekly" && h.div.attrs({ role: "group", "aria-label": "On", ...sx(ed.days) }).children(
+							draft.freq === "weekly" && h.div.attrs({ role: "group", "aria-label": t(h, "eventDetails.on"), ...sx(ed.days) }).children(
 								// weeks read from Monday here, as the rule counts them
 								[1, 2, 3, 4, 5, 6, 0].map((d) => {
 									const on = draft.byDay.includes(d)
@@ -539,7 +539,7 @@ export const EventEditor = Html.component({
 									h.option.attrs({ value: "after", selected: draft.ends === "after" ? "" : undefined }).children("After a number of times"),
 								),
 								draft.ends === "after" && [
-									Input(h, { style: ed.small }).key("count").attrs({ type: "number", min: "1", inputmode: "numeric", "aria-label": "Times", value: String(draft.count) }).on("input", ({ value }) => EventEditorMessage.ChangedCount({ value })),
+									Input(h, { style: ed.small }).key("count").attrs({ type: "number", min: "1", inputmode: "numeric", "aria-label": t(h, "eventDetails.times"), value: String(draft.count) }).on("input", ({ value }) => EventEditorMessage.ChangedCount({ value })),
 									h.span.key("times").children(draft.count === 1 ? "time" : "times"),
 								],
 							),
@@ -551,10 +551,10 @@ export const EventEditor = Html.component({
 							onEmit: { RequestedTags: ({ tags }) => EventEditorMessage.RequestedGuests({ tags }) },
 						}),
 						FormField(h, { id: `${id}-location`, label: "Location", optional: true }, (attrs) =>
-							Input(h).attrs({ ...attrs, value: draft.location, placeholder: "Room 4, or an address", autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedLocation({ value }))),
+							Input(h).attrs({ ...attrs, value: draft.location, placeholder: t(h, "eventDetails.roomOrAnAddress"), autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedLocation({ value }))),
 						FormField(h, { id: `${id}-video`, label: "Video call", optional: true, ...(problems.video === undefined ? {} : { error: problems.video }) }, (attrs) =>
 							h.div.attrs(sx(ed.videoRow)).children(
-								Input(h, { invalid: problems.video !== undefined, style: ed.grow }).attrs({ ...attrs, type: "url", inputmode: "url", value: draft.video, placeholder: "https://", autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedVideo({ value })),
+								Input(h, { invalid: problems.video !== undefined, style: ed.grow }).attrs({ ...attrs, type: "url", inputmode: "url", value: draft.video, placeholder: t(h, "eventDetails.https"), autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedVideo({ value })),
 								draft.video === "" && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", EventEditorMessage.ClickedAddVideo()).children("Add link"),
 							)),
 						FormField(h, { id: `${id}-color`, label: "Color", group: true }, (field) =>
@@ -565,7 +565,7 @@ export const EventEditor = Html.component({
 								}).on("click", EventEditorMessage.PickedColor({ value: c }))),
 							)),
 						FormField(h, { id: `${id}-notes`, label: "Notes", optional: true }, (attrs) =>
-							Textarea(h).attrs({ ...attrs, value: draft.description, rows: "3", placeholder: "Agenda, links, what to bring" }).on("input", ({ value }) => EventEditorMessage.ChangedDescription({ value }))),
+							Textarea(h).attrs({ ...attrs, value: draft.description, rows: "3", placeholder: t(h, "eventDetails.agendaLinksWhatTo") }).on("input", ({ value }) => EventEditorMessage.ChangedDescription({ value }))),
 						props.error !== undefined && props.error !== null && h.p.attrs({ role: "alert", ...sx(ed.error) }).children(props.error),
 					)),
 			],

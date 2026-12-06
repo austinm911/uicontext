@@ -7,6 +7,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Sheet: a panel that slides in from the end, the start or the bottom of the screen, over the page:
 // filters, a record's details, a phone's menu. It's a modal dialog: focus moves in and stays, Escape
@@ -385,7 +386,7 @@ export const Sheet = <M, C extends View.Children<M>, F extends View.Children<M> 
 										drawer
 											.close(h.button)
 											.attrs({
-												"aria-label": "Close",
+												"aria-label": t(h, "sheet.close"),
 												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })),
 											})
 											.children(

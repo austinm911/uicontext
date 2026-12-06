@@ -7,7 +7,7 @@ import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // PromptTemplate: the instructions an agent or an AI feature runs with, with {{variables}} the app
 // fills in each time: a customer's name, the ticket's text, today's date. The variables stand out
@@ -315,7 +315,7 @@ export const PromptTemplate = Html.component({
 								h.div.attrs(sx(styles.varInfo)).children(
 									h.div.attrs(sx(styles.varTop)).children(
 										h.button
-											.attrs({ type: "button", "data-insert": v.name, "aria-label": `Insert {{${v.name}}}`, ...sx(styles.insert) })
+											.attrs({ type: "button", "data-insert": v.name, "aria-label": t(h, "promptTemplate.insertName", { name: v.name }), ...sx(styles.insert) })
 											.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"), `{{${v.name}}}`),
 										v.unknown ? h.span.attrs(sx(styles.unknownTag)).children("Unknown") : null,
 										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? "Not used" : `Used ${formatCount(n, "time", undefined, props.locale)}`),
@@ -323,7 +323,7 @@ export const PromptTemplate = Html.component({
 									v.description === undefined ? null : h.p.attrs(sx(styles.description)).children(v.description),
 								),
 								Input(h, { size: "sm", style: styles.sample })
-									.attrs({ id: sampleId, "aria-label": `Sample for ${v.name}`, placeholder: "Sample value", autocomplete: "off" })
+									.attrs({ id: sampleId, "aria-label": t(h, "promptTemplate.sampleForName", { name: v.name }), placeholder: t(h, "promptTemplate.sampleValue"), autocomplete: "off" })
 									.value(model.samples[v.name] ?? "")
 									.on("input", ({ value }) => PromptTemplateMessage.ChangedSample({ name: v.name, value })),
 							)

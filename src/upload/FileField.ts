@@ -12,7 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // File Field: a file input that sits with a form's other fields, the same height and edge. With one
 // file it holds the file itself (its name, size and a remove button); with several it lists them
@@ -243,11 +243,11 @@ export const FileField = Html.component({
 		const describedBy = [props.field?.["aria-describedby"], model.refused.length > 0 ? errorId : undefined].filter((id) => id !== undefined).join(" ")
 		const remove = (item: UploadItem) =>
 			!disabled &&
-			h.button.key(`remove-${item.id}`).attrs({ type: "button", "aria-label": `Remove ${item.name}`, title: "Remove", ...sx(styles.icon) })
+			h.button.key(`remove-${item.id}`).attrs({ type: "button", "aria-label": t(h, "fileField.removeName", { name: item.name }), title: t(h, "fileField.remove"), ...sx(styles.icon) })
 				.on("click", FileFieldMessage.ClickedRemove({ id: item.id })).children(CloseGlyph(h))
 		const retry = (item: UploadItem) =>
 			!disabled && uploadStatus(item) === "failed" &&
-			h.button.key(`retry-${item.id}`).attrs({ type: "button", "aria-label": `Retry ${item.name}`, ...sx(styles.icon, styles.retryText) })
+			h.button.key(`retry-${item.id}`).attrs({ type: "button", "aria-label": t(h, "fileField.retryName", { name: item.name }), ...sx(styles.icon, styles.retryText) })
 				.on("click", FileFieldMessage.ClickedRetry({ id: item.id })).children("Retry")
 		return h.div.attrs(sx(styles.root)).children(
 			h.div
@@ -285,7 +285,7 @@ export const FileField = Html.component({
 			model.refused.length > 0 &&
 				h.p.key("refused").attrs({ id: errorId, role: "alert", ...sx(styles.refusal) }).children(model.refused.map((r) => r.message).join(" ")),
 			multiple && props.value.length > 0 &&
-				h.ul.key("list").attrs({ "aria-label": props.label ?? "Chosen files", ...sx(styles.list) }).onMount(KeepFocus({})).children(
+				h.ul.key("list").attrs({ "aria-label": props.label ?? t(h, "fileField.chosenFiles"), ...sx(styles.list) }).onMount(KeepFocus({})).children(
 					props.value.map((item) =>
 						h.li.key(item.id).attrs(sx(styles.row)).children(...Item(h, item, props.locale), retry(item), remove(item))),
 				),

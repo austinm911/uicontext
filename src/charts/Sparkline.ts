@@ -8,6 +8,7 @@ import type { ChartColor, ChartFormat } from "./Data.ts"
 import { slotOf } from "./Frame.ts"
 import { formatValue } from "./Format.ts"
 import { round } from "./Scale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Sparkline: a trend the size of a word, beside a number or in a table cell. It has no axes and
 // no hover: the number next to it says what matters, and its accessible name says the rest ("from
@@ -70,7 +71,7 @@ export const Sparkline = <M>(h: Html.H<M>, options: SparklineOptions) => {
 	const box = width === "fill" ? sx(styles.root, styles.fill, styles.size("100%", `${height}px`), options.style) : sx(styles.root, styles.size(`${width}px`, `${height}px`), options.style)
 	const format = options.format
 	const locale = options.locale
-	if (present.length === 0) return h.span.attrs({ role: "img", "aria-label": `${options.label}: no data`, ...box })
+	if (present.length === 0) return h.span.attrs({ role: "img", "aria-label": t(h, "sparkline.labelNoData", { label: options.label }), ...box })
 	const ys = present.map(([, v]) => v)
 	const lo = Math.min(...ys)
 	const hi = Math.max(...ys)

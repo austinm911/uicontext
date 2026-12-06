@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Agent List: agents as a list of conversations. Each row is one agent: its face, its name, when it
 // last spoke, and its latest status in two lines, written as a result and what's next ("Inbox at 3.
@@ -175,7 +176,7 @@ export interface PinnedAgent {
 /** The agents people open most, as big faces in a row: a phone's home above its agent list. */
 export const PinnedAgents = <M>(h: Html.H<M>, options: { readonly label?: string; readonly agents: ReadonlyArray<PinnedAgent> }) =>
 	options.agents.length > 0 &&
-	h.ul.attrs({ "aria-label": options.label ?? "Pinned", ...sx(styles.pinned) }).children(
+	h.ul.attrs({ "aria-label": options.label ?? t(h, "agentList.pinned"), ...sx(styles.pinned) }).children(
 		options.agents.map((agent) =>
 			h.li.key(agent.id).children(
 				h.a.attrs({ href: agent.href, "aria-current": agent.current === true ? "page" : undefined, ...sx(styles.pin, agent.current && styles.pinCurrent) }).children(

@@ -7,7 +7,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // EnvEditor: the names and values an app, a deploy or an agent's tools run with: API keys, a
 // database's address, feature switches. One row each, a name and a value; a secret's value is
@@ -277,9 +277,9 @@ export const EnvEditor = Html.component({
 					return h.li.key(String(row.id)).attrs(sx(styles.row)).children(
 						Input(h, { size: "sm", invalid: keyBad, style: styles.key })
 							.attrs({
-								"aria-label": `Name, ${name}`,
+								"aria-label": t(h, "envEditor.nameName", { name }),
 								"data-env-key": String(row.id),
-								placeholder: "NAME",
+								placeholder: t(h, "envEditor.name"),
 								autocomplete: "off",
 								autocapitalize: "characters",
 								spellcheck: "false",
@@ -290,8 +290,8 @@ export const EnvEditor = Html.component({
 						Input(h, { size: "sm", invalid: problem !== null && row.key.trim() === "", style: styles.value })
 							.attrs({
 								type: row.secret && !row.shown ? "password" : "text",
-								"aria-label": `Value, ${name}`,
-								placeholder: "value",
+								"aria-label": t(h, "envEditor.valueName", { name }),
+								placeholder: t(h, "envEditor.value"),
 								autocomplete: "off",
 								spellcheck: "false",
 							})
@@ -300,16 +300,16 @@ export const EnvEditor = Html.component({
 						h.div.attrs(sx(styles.actions)).children(
 							row.secret
 								? h.button
-									.attrs({ type: "button", "aria-pressed": row.shown ? "true" : "false", "aria-label": `Show ${name}`, title: row.shown ? "Hide value" : "Show value", ...sx(styles.icon) })
+									.attrs({ type: "button", "aria-pressed": row.shown ? "true" : "false", "aria-label": t(h, "envEditor.showName", { name }), title: row.shown ? t(h, "envEditor.hideValue") : t(h, "envEditor.showValue"), ...sx(styles.icon) })
 									.on("click", EnvEditorMessage.ToggledShown({ id: row.id }))
 									.children(svg(h, eye))
 								: null,
 							h.button
-								.attrs({ type: "button", "aria-pressed": row.secret ? "true" : "false", "aria-label": `Secret, ${name}`, title: row.secret ? "Secret: hidden after saving" : "Mark as secret", ...sx(styles.icon) })
+								.attrs({ type: "button", "aria-pressed": row.secret ? "true" : "false", "aria-label": t(h, "envEditor.secretName", { name }), title: row.secret ? t(h, "envEditor.secretHiddenAfterSaving") : t(h, "envEditor.markAsSecret"), ...sx(styles.icon) })
 								.on("click", EnvEditorMessage.ToggledSecret({ id: row.id }))
 								.children(svg(h, lock)),
 							h.button
-								.attrs({ type: "button", "aria-label": `Remove ${name}`, title: "Remove", ...sx(styles.icon) })
+								.attrs({ type: "button", "aria-label": t(h, "envEditor.removeName", { name }), title: t(h, "envEditor.remove"), ...sx(styles.icon) })
 								.on("click", EnvEditorMessage.ClickedRemove({ id: row.id }))
 								.children(svg(h, cross)),
 						),

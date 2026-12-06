@@ -8,6 +8,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { rowsVars } from "./repeatingFields.stylex.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // RepeatingFields: a group of fields someone adds rows to, such as teammates to invite (an email
 // and a role each) or an invoice's line items. Rows are added at the end, removed, and reordered by
@@ -363,7 +364,7 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 									.attrs({
 										type: "button",
 										"data-row-handle": row.id,
-										"aria-label": `Reorder ${position}`,
+										"aria-label": t(h, "repeatingFields.reorderPosition", { position }),
 										"aria-describedby": instructions,
 										...sx(styles.icon, styles.handle),
 									})
@@ -374,9 +375,9 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 							.attrs({
 								type: "button",
 								"data-row-remove": row.id,
-								"aria-label": `Remove ${position}`,
+								"aria-label": t(h, "repeatingFields.removePosition", { position }),
 								disabled: count <= min || options.disabled === true ? "" : undefined,
-								title: count <= min ? `Keep at least ${formatCount(min, options.noun)}` : undefined,
+								title: count <= min ? t(h, "repeatingFields.keepAtLeastFormatcount", { formatCount: formatCount(min, options.noun) }) : undefined,
 								...sx(styles.icon, styles.remove),
 							})
 							.on("click", options.onRemove(row.id))

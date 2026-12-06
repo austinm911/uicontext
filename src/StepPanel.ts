@@ -19,7 +19,7 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Step Panel: one step's setup in three stages, Setup › Configure › Test, each marked done, needing
 // attention or not started, with Continue at the foot. Setup chooses what the step does (from a
@@ -1416,7 +1416,7 @@ export const StepPanel = Html.component({
 					.attrs({
 						type: "button",
 						popovertarget: id,
-						"aria-label": `Insert data into ${label}`,
+						"aria-label": t(h, "stepPanel.insertDataIntoLabel", { label }),
 						"aria-expanded": open ? "true" : "false",
 						...sx(styles.insert, anchorName(id)),
 					})
@@ -1436,11 +1436,11 @@ export const StepPanel = Html.component({
 										type: "search",
 										role: "combobox",
 										autocomplete: "off",
-										"aria-label": "Search data from earlier steps",
+										"aria-label": t(h, "stepPanel.searchDataFromEarlier"),
 										"aria-expanded": "true",
 										"aria-controls": `${id}-list`,
 										"aria-activedescendant": active === undefined ? undefined : optionId(active),
-										placeholder: "Search earlier steps",
+										placeholder: t(h, "stepPanel.searchEarlierSteps"),
 										...sx(styles.dataSearch),
 									})
 									.value(model.pickQuery)
@@ -1459,7 +1459,7 @@ export const StepPanel = Html.component({
 												? "No earlier step has data yet. Test the steps before this one to see what they return."
 												: `Nothing matches “${model.pickQuery.trim()}”.`,
 										)
-									: h.ul.attrs({ id: `${id}-list`, role: "listbox", "aria-label": "Data", ...sx(styles.dataList) }).children(
+									: h.ul.attrs({ id: `${id}-list`, role: "listbox", "aria-label": t(h, "stepPanel.data"), ...sx(styles.dataList) }).children(
 											...groups.map((g) =>
 												h.li.key(g.step.step).attrs({ role: "presentation" }).children(
 													h.ul.attrs({ role: "group", "aria-labelledby": `${id}-${g.step.step}`, ...sx(styles.dataGroup) }).children(
@@ -1528,7 +1528,7 @@ export const StepPanel = Html.component({
 								.ref(SegmentRef.at(`${editor}:${i}`))
 								.attrs({
 									rows: "1",
-									"aria-label": texts.length === 1 ? label : `${label}, text ${i + 1} of ${texts.length}`,
+									"aria-label": texts.length === 1 ? label : t(h, "stepPanel.labelTextNOf", { label, n: i + 1, length: texts.length }),
 									"aria-invalid": options.invalid ? "true" : undefined,
 									"data-small-target": !last && text === "" ? "a caret stop between two pills; the line's last run takes taps" : undefined,
 									placeholder: texts.length === 1 && last ? options.placeholder : undefined,
@@ -1573,9 +1573,7 @@ export const StepPanel = Html.component({
 									.key(`pill-${i}`)
 									.attrs({
 										title:
-											info === undefined
-												? "This data is no longer available: its step was removed or moved after this one."
-												: `${info.step.label} › ${info.field.label}${info.field.type === undefined ? "" : ` (${typeWords[info.field.type]})`}${info.field.sample === undefined ? "" : `\nSample: ${info.field.sample}`}`,
+											info === undefined ? t(h, "stepPanel.thisDataIsNo") : `${info.step.label} › ${info.field.label}${(info.field.type === undefined ? "" : ` (${typeWords[info.field.type]})`)}${(info.field.sample === undefined ? "" : t(h, "stepPanel.sampleSample", { sample: info.field.sample }))}`,
 										...sx(styles.pill, info === undefined && styles.pillBroken),
 									})
 									.children(
@@ -1585,7 +1583,7 @@ export const StepPanel = Html.component({
 										h.button
 											.attrs({
 												type: "button",
-												"aria-label": `Remove ${info === undefined ? "missing data" : `${info.field.label} from ${info.step.label}`}`,
+												"aria-label": t(h, "stepPanel.removeValue", { value: (info === undefined ? t(h, "stepPanel.missingData") : t(h, "stepPanel.labelFromLabel", { label: info.field.label, label2: info.step.label })) }),
 												...sx(styles.pillRemove),
 											})
 											.on("click", StepPanelMessage.ClickedRemoveToken({ field: editor, index: i }))
@@ -1674,7 +1672,7 @@ export const StepPanel = Html.component({
 					h.div.attrs({ role: "group", "aria-labelledby": labelId, ...sx(styles.rules) }).children(
 						...groups.flatMap((group, g) => [
 							g > 0 && h.div.key(`or-${g}`).attrs({ "aria-hidden": "true", ...sx(styles.orDivider) }).children(h.span.attrs(sx(styles.ruleJoin)).children("or")),
-							h.div.key(`group-${g}`).attrs({ role: "group", "aria-label": groups.length > 1 ? `Group ${g + 1}: every rule must hold` : "Every rule must hold", ...sx(styles.ruleGroup) }).children(
+							h.div.key(`group-${g}`).attrs({ role: "group", "aria-label": groups.length > 1 ? t(h, "stepPanel.groupGEveryRule", { g: g + 1 }) : t(h, "stepPanel.everyRuleMustHold"), ...sx(styles.ruleGroup) }).children(
 								...group.flatMap((rule, k) => {
 									const i = n++
 									const unary = operators.find((o) => o.value === rule.op)?.unary === true
@@ -1682,13 +1680,13 @@ export const StepPanel = Html.component({
 									const verdict = sampleVerdict(model, p, f, i)
 									return [
 										k > 0 && h.span.key(`and-${i}`).attrs(sx(styles.ruleJoin)).children("and"),
-										h.div.key(`rule-${i}`).attrs({ role: "group", "aria-label": `Rule ${i + 1}`, ...sx(styles.rule) }).children(
+										h.div.key(`rule-${i}`).attrs({ role: "group", "aria-label": t(h, "stepPanel.ruleN", { n: i + 1 }), ...sx(styles.rule) }).children(
 											h.div.attrs(sx(styles.ruleCell)).children(
 												pillEditor(ruleEditor(f.id, i, "left"), `Data to check, ${name}`, { long: false, invalid: false, placeholder: "Choose data", labelledBy: labelId }),
 												allTokens.length > 0 && h.div.attrs(sx(styles.tools)).children(...dataPicker(ruleEditor(f.id, i, "left"), `data to check, ${name}`)),
 											),
 											h.select
-												.attrs({ "aria-label": `Comparison, ${name}`, ...sx(fieldStyles.input, styles.ruleCell) })
+												.attrs({ "aria-label": t(h, "stepPanel.comparisonName", { name }), ...sx(fieldStyles.input, styles.ruleCell) })
 												.value(rule.op)
 												.on("change", ({ value: next }) => StepPanelMessage.ChoseOperator({ field: f.id, index: i, op: next }))
 												.children(
@@ -1701,7 +1699,7 @@ export const StepPanel = Html.component({
 														pillEditor(ruleEditor(f.id, i, "right"), `Value, ${name}`, { long: false, invalid: false, placeholder: "Type a value", labelledBy: labelId }),
 													),
 											h.button
-												.attrs({ type: "button", "aria-label": `Remove ${name}`, ...sx(styles.pillRemove, styles.ruleRemove) })
+												.attrs({ type: "button", "aria-label": t(h, "stepPanel.removeName", { name }), ...sx(styles.pillRemove, styles.ruleRemove) })
 												.disabled(total === 1 && rule.left === "" && rule.op === "" && rule.right === "")
 												.on("click", StepPanelMessage.ClickedRemoveRule({ field: f.id, index: i }))
 												.children(h.span.attrs({ "aria-hidden": "true" }).children("×")),
@@ -1716,7 +1714,7 @@ export const StepPanel = Html.component({
 								}),
 								h.div.key("and").children(
 									Button(h, { size: "sm", emphasis: "outline" })
-										.attrs({ "aria-label": groups.length > 1 ? `Add an “and” rule to group ${g + 1}` : "Add an “and” rule" })
+										.attrs({ "aria-label": groups.length > 1 ? t(h, "stepPanel.addAnAndRule", { g: g + 1 }) : t(h, "stepPanel.addAnAndRule2") })
 										.on("click", StepPanelMessage.ClickedAddRule({ field: f.id, group: g }))
 										.children("+ And"),
 								),
@@ -1861,7 +1859,7 @@ export const StepPanel = Html.component({
 					? h.h3.attrs({ id: `${base}-title`, ...sx(styles.h) }).children(p.title)
 					: h.input
 							.ref(NameRef)
-							.attrs({ id: `${base}-title`, "aria-label": "Step name", ...sx(fieldStyles.input, styles.nameInput) })
+							.attrs({ id: `${base}-title`, "aria-label": t(h, "stepPanel.stepName"), ...sx(fieldStyles.input, styles.nameInput) })
 							.value(model.renaming)
 							.on("input", ({ value }) => StepPanelMessage.UpdatedName({ name: value }))
 							.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? StepPanelMessage.PressedNameKey({ key }) : undefined), {
@@ -1875,7 +1873,7 @@ export const StepPanel = Html.component({
 			),
 			p.readOnly !== undefined && h.div.key("readonly").children(Callout(h, p.readOnly, p.readOnly.text)),
 			refusalOf(p.outcome) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
-			h.nav.key("stages").attrs({ "aria-label": "Setup stages" }).children(
+			h.nav.key("stages").attrs({ "aria-label": t(h, "stepPanel.setupStages") }).children(
 				h.ol.attrs(sx(styles.stages)).children(
 					stages.map((stage, i) => {
 						const open = stageOpen(model, p, stage)
@@ -1940,7 +1938,7 @@ export const StepPanel = Html.component({
 								p.can.includes("change") &&
 									editable(p) &&
 									Button(h, { size: "sm" })
-										.attrs({ "aria-label": `Change ${catalogApp.name}: ${catalogEvent.label}` })
+										.attrs({ "aria-label": t(h, "stepPanel.changeNameLabel", { name: catalogApp.name, label: catalogEvent.label }) })
 										.disabled(busy)
 										.on("click", StepPanelMessage.ClickedChange())
 										.children("Change"),

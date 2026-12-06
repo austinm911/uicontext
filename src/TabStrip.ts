@@ -9,7 +9,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Tab Strip: document tabs over the app's main area, as an editor or a browser has them: one per
 // open thing, opened, closed and reordered by the person. Not the tabs inside a page (`Tabs`), which
@@ -436,8 +436,8 @@ export const TabStrip = Html.component({
 											// a tab list holds only tabs: the tab announces Delete to close, so the
 											// pointer's button stays out of the accessibility tree
 											"aria-hidden": "true",
-											"aria-label": `Close ${tab.label}`,
-											title: `Close ${tab.label}`,
+											"aria-label": t(h, "tabStrip.closeLabel", { label: tab.label }),
+											title: t(h, "tabStrip.closeLabel", { label: tab.label }),
 											...sx(styles.close, (shown || tab.dirty === true) && styles.closeShown),
 										})
 										.on("click", TabStripMessage.ClickedClose({ id: tab.id }))

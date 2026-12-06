@@ -7,7 +7,7 @@ import { Input } from "./FormControls.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TreeSelect: a field that picks from a tree: a folder to move a file to, a category for a product,
 // the teams a rule applies to, a region inside a country. It opens a tree with a search: typing
@@ -412,7 +412,7 @@ export const TreeSelect = Html.component({
 				children: [
 					Input(h, { size: "sm", style: styles.search })
 						.ref(Search)
-						.attrs({ type: "search", placeholder: "Search", "aria-label": `Search ${props.label.toLocaleLowerCase()}`, "aria-controls": `${base}-tree` })
+						.attrs({ type: "search", placeholder: t(h, "treeSelect.search"), "aria-label": t(h, "treeSelect.searchLabel", { label: props.label.toLocaleLowerCase() }), "aria-controls": `${base}-tree` })
 						.value(model.query)
 						.on("input", ({ value }) => TreeSelectMessage.TypedQuery({ query: value }))
 						.on("keydown", ({ key }) => (key === "ArrowDown" || key === "Enter" ? TreeSelectMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),

@@ -12,7 +12,7 @@ import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Sharing: who has which role on an object, add people or groups, change a role, remove someone, and
 // set general access (who else can open it). Shown as a native modal <dialog> or inline on a page.
@@ -983,7 +983,7 @@ export const Share = Html.component({
 			addRowShown(props) &&
 			h.form
 				.key("add")
-				.attrs({ "aria-label": `Add people to ${props.objectName}`, novalidate: "", ...sx(styles.add) })
+				.attrs({ "aria-label": t(h, "share.addPeopleToObjectname", { objectName: props.objectName }), novalidate: "", ...sx(styles.add) })
 				.on("submit", ShareMessage.SubmittedInvite())
 				.children(
 					h.div.attrs(sx(styles.addField)).children(
@@ -1000,7 +1000,7 @@ export const Share = Html.component({
 									.children(
 										h.span.attrs(sx(styles.chipText)).children(label),
 										h.button
-											.attrs({ type: "button", "aria-label": `Remove ${label}`, ...sx(styles.chipRemove) })
+											.attrs({ type: "button", "aria-label": t(h, "share.removeLabel", { label }), ...sx(styles.chipRemove) })
 											.on("click", ShareMessage.ClickedRemovePick({ index: i }))
 											.children("×"),
 									)
@@ -1019,7 +1019,7 @@ export const Share = Html.component({
 									"aria-controls": listId,
 									"aria-activedescendant": options.length > 0 ? optionId(Math.min(model.active, options.length - 1)) : undefined,
 									"aria-describedby": problems.length > 0 ? `${base}-problems` : undefined,
-									placeholder: model.picked.length > 0 ? "" : props.inviteEmails === true ? "Names or emails, comma separated" : "Search people and groups",
+									placeholder: model.picked.length > 0 ? "" : (props.inviteEmails === true ? t(h, "share.namesOrEmailsComma") : t(h, "share.searchPeopleAndGroups")),
 									...sx(styles.query),
 								})
 								.value(model.query)
@@ -1044,7 +1044,7 @@ export const Share = Html.component({
 								),
 						),
 						h.div
-							.attrs({ id: listId, role: "listbox", "aria-label": "Suggestions", ...sx(styles.suggestions, options.length === 0 && styles.hiddenList) })
+							.attrs({ id: listId, role: "listbox", "aria-label": t(h, "share.suggestions"), ...sx(styles.suggestions, options.length === 0 && styles.hiddenList) })
 							.children(
 								...options.map((o, i) =>
 									h.div
@@ -1074,7 +1074,7 @@ export const Share = Html.component({
 						h.label.attrs(sx(field.label, styles.roleField)).children(
 							h.span.attrs(sx(styles.visuallyHidden)).children("Role"),
 							h.select
-								.attrs({ name: "role", "aria-label": "Role for the people you invite", ...sx(field.input, styles.select) })
+								.attrs({ name: "role", "aria-label": t(h, "share.roleForThePeople"), ...sx(field.input, styles.select) })
 								.on("change", ({ value }) => ShareMessage.ChoseInviteRole({ role: value }))
 								.children(...roleOptions(inviteRole)),
 						),
@@ -1101,7 +1101,7 @@ export const Share = Html.component({
 			),
 		]
 
-		const entries = h.ul.attrs({ "aria-label": "People with access", ...sx(styles.list) }).children(
+		const entries = h.ul.attrs({ "aria-label": t(h, "share.peopleWithAccess"), ...sx(styles.list) }).children(
 			...props.entries.map((entry) => {
 				const canChange = changeable(props, entry)
 				const removing = model.removing === entry.id
@@ -1123,7 +1123,7 @@ export const Share = Html.component({
 						h.div.attrs(sx(styles.controls)).children(
 							canChange
 								? h.select
-										.attrs({ "aria-label": `Role for ${label}`, ...sx(styles.roleSelect) })
+										.attrs({ "aria-label": t(h, "share.roleForLabel", { label }), ...sx(styles.roleSelect) })
 										.on("change", ({ value }) => ShareMessage.ChangedRole({ id: entry.id, role: value }))
 										.children(...roleOptions(entry.role))
 								: RoleBadge(h, { label: roleLabel(props, entry.role) }),
@@ -1131,7 +1131,7 @@ export const Share = Html.component({
 								!removing &&
 								Button(h, { size: "sm", emphasis: "ghost" })
 									.ref(RemoveButton.at(entry.id))
-									.attrs({ "aria-label": `Remove ${label}` })
+									.attrs({ "aria-label": t(h, "share.removeLabel", { label }) })
 									.on("click", ShareMessage.ClickedRemove({ id: entry.id }))
 									.children("Remove"),
 							!canChange &&
@@ -1141,7 +1141,7 @@ export const Share = Html.component({
 					),
 					removing &&
 						h.div
-							.attrs({ role: "group", "aria-label": `Remove ${label}?`, ...sx(styles.confirm) })
+							.attrs({ role: "group", "aria-label": t(h, "share.removeLabel2", { label }), ...sx(styles.confirm) })
 							.on("keydown", ({ key }) => (key === "Escape" ? ShareMessage.ClickedKeep() : undefined))
 							.children(
 								h.p
@@ -1173,7 +1173,7 @@ export const Share = Html.component({
 								.key(`general-${model.attempt}`)
 								.ref(GeneralSelect)
 								.attrs({
-									"aria-label": "General access",
+									"aria-label": t(h, "share.generalAccess"),
 									"aria-describedby": `${base}-general-description`,
 									...sx(field.input, styles.generalSelect),
 								})
@@ -1194,7 +1194,7 @@ export const Share = Html.component({
 						generalIndex(props, general.value) > 0 &&
 						h.select
 							.key(`general-role-${model.attempt}`)
-							.attrs({ "aria-label": `Role for ${current?.label ?? "general access"}`, ...sx(styles.roleSelect, styles.generalRole) })
+							.attrs({ "aria-label": t(h, "share.roleForValue", { value: (current?.label ?? t(h, "share.generalAccess2")) }), ...sx(styles.roleSelect, styles.generalRole) })
 							.on("change", ({ value }) => ShareMessage.ChoseGeneralRole({ role: value }))
 							.children(...roleOptions(general.role)),
 					h.p
@@ -1211,7 +1211,7 @@ export const Share = Html.component({
 						),
 					widening !== undefined &&
 						h.div
-							.attrs({ role: "group", "aria-label": "Confirm wider access", ...sx(styles.confirm) })
+							.attrs({ role: "group", "aria-label": t(h, "share.confirmWiderAccess"), ...sx(styles.confirm) })
 							.on("keydown", ({ key }) => (key === "Escape" ? ShareMessage.CancelledGeneral() : undefined))
 							.children(
 								h.p
@@ -1251,7 +1251,7 @@ export const Share = Html.component({
 									type: "text",
 									readonly: "",
 									value: Redacted.value(invite.url),
-									"aria-label": "Invite link",
+									"aria-label": t(h, "share.inviteLink"),
 									"aria-describedby": invite.note === undefined ? undefined : `${base}-invite-note`,
 									...sx(field.input, styles.inviteInput),
 								}),

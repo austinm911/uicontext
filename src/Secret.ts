@@ -11,7 +11,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Secrets: write-only entry for a credential. A saved value is never shown again: the field says
 // when it was saved and by whom, and offers Replace and Remove.
@@ -381,7 +381,7 @@ const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 									Button(h, { emphasis: "outline", style: styles.reveal })
 										.attrs({
 											"aria-pressed": options.reveal ? "true" : "false",
-											"aria-label": options.reveal ? "Hide what you typed" : "Show what you typed",
+											"aria-label": options.reveal ? t(h, "secret.hideWhatYouTyped") : t(h, "secret.showWhatYouTyped"),
 										})
 										.on("click", options.onReveal)
 										.children(options.reveal ? "Hide" : "Show"),
@@ -421,7 +421,7 @@ const confirmRemove = <M>(
 	},
 ) =>
 	h.div
-		.attrs({ role: "group", "aria-label": options.question ?? `Remove ${options.name}?`, ...sx(styles.confirm) })
+		.attrs({ role: "group", "aria-label": options.question ?? t(h, "secret.removeName", { name: options.name }), ...sx(styles.confirm) })
 		// Escape keeps it, as the Keep button does
 		.on("keydown", ({ key }) => (key === "Escape" ? options.onKeep : undefined), { preventDefault: true })
 		.children(
@@ -683,12 +683,12 @@ export const SecretField = Html.component({
 						canEdit(props) &&
 							Button(h, { size: "sm" })
 								.ref(ReplaceButton)
-								.attrs({ "aria-label": `Replace ${props.label}` })
+								.attrs({ "aria-label": t(h, "secret.replaceLabel", { label: props.label }) })
 								.on("click", SecretFieldMessage.ClickedReplace())
 								.children("Replace"),
 						canRemove(props) &&
 							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
-								.attrs({ "aria-label": `Remove ${props.label}` })
+								.attrs({ "aria-label": t(h, "secret.removeLabel", { label: props.label }) })
 								.on("click", SecretFieldMessage.ClickedRemove())
 								.children(props.removeLabel ?? "Remove"),
 					),
@@ -1043,19 +1043,19 @@ export const Vault = Html.component({
 																itemAllows(item, "replace") &&
 																	Button(h, { size: "sm" })
 																		.ref(ReplaceButton.at(item.id))
-																		.attrs({ "aria-label": `Replace ${item.name}` })
+																		.attrs({ "aria-label": t(h, "secret.replaceName", { name: item.name }) })
 																		.on("click", VaultMessage.ClickedReplace({ id: item.id }))
 																		.children("Replace"),
 																itemAllows(item, "rotate") &&
 																	Button(h, { size: "sm" })
 																		.ref(RotateButton.at(item.id))
-																		.attrs({ "aria-label": `Rotate ${item.name}` })
+																		.attrs({ "aria-label": t(h, "secret.rotateName", { name: item.name }) })
 																		.on("click", VaultMessage.ClickedRotate({ id: item.id }))
 																		.children("Rotate"),
 																itemAllows(item, "remove") &&
 																	Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
 																		.ref(RemoveItemButton.at(item.id))
-																		.attrs({ "aria-label": `Remove ${item.name}` })
+																		.attrs({ "aria-label": t(h, "secret.removeName2", { name: item.name }) })
 																		.on("click", VaultMessage.ClickedRemove({ id: item.id }))
 																		.children("Remove"),
 															),

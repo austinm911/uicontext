@@ -8,7 +8,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // VariantEditor: a product's options and the variants they make: sizes and colors for a shirt,
 // plans and terms for a subscription, formats for a print. Name up to three options and type their
@@ -274,7 +274,7 @@ export const VariantEditor = Html.component({
 			const cell = (field: Cell, text: string, bad: boolean, extra: object) =>
 				Input(h, { size: "sm", invalid: bad, style: field === "sku" ? styles.skuCell : styles.numCell })
 					.ref(CellRef.at(`${key}|${field}`))
-					.attrs({ type: "text", "aria-label": `${field === "price" ? "Price" : field === "sku" ? "SKU" : "Stock"}, ${name}`, ...extra })
+					.attrs({ type: "text", "aria-label": `${(field === "price" ? t(h, "variantEditor.price") : (field === "sku" ? t(h, "variantEditor.sku") : t(h, "variantEditor.stock")))}, ${name}`, ...extra })
 					.value(text)
 					.on("input", ({ value }) => VariantEditorMessage.TypedCell({ key, field, text: value }))
 					.on("blur", VariantEditorMessage.LeftCell({ key, field }))
@@ -301,14 +301,14 @@ export const VariantEditor = Html.component({
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			h.div.attrs(sx(styles.wrap)).children(
-				h.div.attrs({ role: "group", "aria-label": "Options", ...sx(styles.options) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "variantEditor.options"), ...sx(styles.options) }).children(
 					options.map((o, i) =>
 						h.div.key(`o${i}`).attrs(sx(styles.option)).children(
 							h.label.attrs(sx(styles.fieldLabel)).children(
 								`Option ${i + 1}`,
 								Input(h, { size: "md" })
 									.ref(OptionName.at(String(i)))
-									.attrs({ type: "text", placeholder: suggestedNames[i] ?? "Name" })
+									.attrs({ type: "text", placeholder: suggestedNames[i] ?? t(h, "variantEditor.name") })
 									.value(o.name)
 									.on("input", ({ value }) => VariantEditorMessage.RenamedOption({ index: i, name: value })),
 							),
@@ -320,7 +320,7 @@ export const VariantEditor = Html.component({
 								}),
 							),
 							h.button
-								.attrs({ type: "button", "aria-label": `Remove ${o.name.trim() === "" ? `option ${i + 1}` : o.name}`, ...sx(styles.button, styles.quiet) })
+								.attrs({ type: "button", "aria-label": t(h, "variantEditor.removeValue", { value: (o.name.trim() === "" ? t(h, "variantEditor.optionN", { n: i + 1 }) : o.name) }), ...sx(styles.button, styles.quiet) })
 								.on("click", VariantEditorMessage.RemovedOption({ index: i }))
 								.children("Remove"),
 						)),
@@ -345,16 +345,16 @@ export const VariantEditor = Html.component({
 							.on("click", VariantEditorMessage.ClickedFillSkus())
 							.children("Fill SKUs"),
 					)
-					: h.div.attrs({ role: "group", "aria-label": "Change the selected variants", ...sx(styles.bulk) }).children(
+					: h.div.attrs({ role: "group", "aria-label": t(h, "variantEditor.changeTheSelectedVariants"), ...sx(styles.bulk) }).children(
 						h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(`${model.selected.length} selected`),
 						Input(h, { size: "sm", style: styles.bulkInput })
-							.attrs({ type: "text", inputmode: "decimal", "aria-label": `Price for the selected, in ${currency}`, placeholder: formatMoney(0, currency, { maximumFractionDigits: 0 }, locale).replace(/0/, "…") })
+							.attrs({ type: "text", inputmode: "decimal", "aria-label": t(h, "variantEditor.priceForTheSelected", { currency }), placeholder: formatMoney(0, currency, { maximumFractionDigits: 0 }, locale).replace(/0/, "…") })
 							.value(model.bulkPrice)
 							.on("input", ({ value }) => VariantEditorMessage.TypedBulk({ field: "price", text: value }))
 							.on("keydown", ({ key }) => (key === "Enter" ? VariantEditorMessage.AppliedBulk({ field: "price" }) : undefined), { preventDefault: true }),
 						h.button.attrs({ type: "button", ...sx(styles.button) }).disabled(readNumber(model.bulkPrice) == null).on("click", VariantEditorMessage.AppliedBulk({ field: "price" })).children("Set price"),
 						Input(h, { size: "sm", style: styles.bulkInput })
-							.attrs({ type: "text", inputmode: "numeric", "aria-label": "Stock for the selected", placeholder: "0" })
+							.attrs({ type: "text", inputmode: "numeric", "aria-label": t(h, "variantEditor.stockForTheSelected"), placeholder: "0" })
 							.value(model.bulkStock)
 							.on("input", ({ value }) => VariantEditorMessage.TypedBulk({ field: "stock", text: value }))
 							.on("keydown", ({ key }) => (key === "Enter" ? VariantEditorMessage.AppliedBulk({ field: "stock" }) : undefined), { preventDefault: true }),

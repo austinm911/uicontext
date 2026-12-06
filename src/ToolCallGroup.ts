@@ -9,7 +9,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Tool Call Group: a run of an agent's tool calls, folded into one receipt. Folded, it reads like a
 // sentence: "Read 4 files, edited 2 files, ran 3 commands". Open, each call is a row in the past
@@ -269,7 +269,7 @@ export const ToolCallGroup = Html.component({
 					failed > 0 && h.span.attrs(sx(styles.count, styles.failed)).children(`${formatNumber(failed, props.locale)} failed`),
 					current !== undefined && props.calls.length > 1 && h.span.attrs(sx(styles.count)).children(`${formatNumber(props.calls.length, props.locale)} calls`),
 				),
-			open && h.ol.attrs({ id: listId, "aria-label": "Tool calls", ...sx(styles.list) }).children(
+			open && h.ol.attrs({ id: listId, "aria-label": t(h, "toolCallGroup.toolCalls"), ...sx(styles.list) }).children(
 				props.calls.map((call) => {
 					const hasStat = call.additions !== undefined || call.deletions !== undefined
 					return h.li.key(call.id).children(

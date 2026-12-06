@@ -10,7 +10,7 @@ import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Share Conversation: a read-only link to a chat as it is now. The link is a snapshot: messages sent
 // after it stay private until the person updates it, and the dialog says how many that is. Copy the
@@ -150,7 +150,7 @@ export const ShareConversation = Html.component({
 						? Switch(h, { checked: model.showName, label: "Show my name on the shared chat", onToggle: (checked) => ShareConversationMessage.ToggledShowName({ checked }) })
 						: [
 							h.div.key("link").attrs(sx(styles.linkRow)).children(
-								h.input.attrs({ type: "text", readonly: "", value: link.url, "aria-label": "Link to the chat", ...sx(styles.url) }),
+								h.input.attrs({ type: "text", readonly: "", value: link.url, "aria-label": t(h, "shareConversation.linkToTheChat"), ...sx(styles.url) }),
 								CopyButton(h, { key: link.url, props: { value: link.url, label: "Copy link" } }),
 							),
 							since > 0 && h.p.key("stale").attrs({ role: "status", ...sx(styles.stale) }).children(

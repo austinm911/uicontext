@@ -8,7 +8,7 @@ import { sx } from "./Sx.ts"
 import { scheme } from "./themes.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatCount } from "./domain/Format.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Call: a quick call in a channel or a DM. As a `bar` it docks under the sidebar while you work:
 // who's in it (a ring around whoever's speaking), how long it's run, and mute, video, share and leave.
@@ -282,20 +282,20 @@ export const Call = Html.component({
 		const length = callLength(props.startedAt, props.now)
 		const speaking = people.filter((p) => p.speaking === true && p.muted !== true)
 		const controls = [
-			h.button.key("mute").attrs({ type: "button", "aria-label": props.muted ? "Unmute" : "Mute", "aria-pressed": `${props.muted}`, title: props.muted ? "Unmute" : "Mute",
+			h.button.key("mute").attrs({ type: "button", "aria-label": props.muted ? t(h, "call.unmute") : t(h, "call.mute"), "aria-pressed": `${props.muted}`, title: props.muted ? t(h, "call.unmute") : t(h, "call.mute"),
 				...sx(styles.control, props.muted && styles.controlOff) }).on("click", CallMessage.ClickedMute()).children(Icon(h, props.muted ? icons.micOff : icons.mic)),
-			h.button.key("video").attrs({ type: "button", "aria-label": props.video ? "Turn off camera" : "Turn on camera", "aria-pressed": `${props.video}`, title: "Camera",
+			h.button.key("video").attrs({ type: "button", "aria-label": props.video ? t(h, "call.turnOffCamera") : t(h, "call.turnOnCamera"), "aria-pressed": `${props.video}`, title: t(h, "call.camera"),
 				...sx(styles.control, props.video && styles.controlOn) }).on("click", CallMessage.ClickedVideo()).children(Icon(h, props.video ? icons.video : icons.videoOff)),
-			h.button.key("share").attrs({ type: "button", "aria-label": props.sharing ? "Stop sharing" : "Share your screen", "aria-pressed": `${props.sharing}`, title: "Share screen",
+			h.button.key("share").attrs({ type: "button", "aria-label": props.sharing ? t(h, "call.stopSharing") : t(h, "call.shareYourScreen"), "aria-pressed": `${props.sharing}`, title: t(h, "call.shareScreen"),
 				...sx(styles.control, props.sharing && styles.controlOn) }).on("click", CallMessage.ClickedShare()).children(Icon(h, icons.share)),
-			h.button.key("layout").attrs({ type: "button", "aria-label": props.layout === "bar" ? `Open the ${nounOf(props)}` : `Dock the ${nounOf(props)}`, title: props.layout === "bar" ? "Open" : "Dock",
+			h.button.key("layout").attrs({ type: "button", "aria-label": props.layout === "bar" ? t(h, "call.openTheNounof", { nounOf: nounOf(props) }) : t(h, "call.dockTheNounof", { nounOf: nounOf(props) }), title: props.layout === "bar" ? t(h, "call.open") : t(h, "call.dock"),
 				...sx(styles.control) }).on("click", CallMessage.ClickedLayout()).children(Icon(h, props.layout === "bar" ? icons.expand : icons.collapse)),
-			h.button.key("leave").attrs({ type: "button", "aria-label": `Leave the ${nounOf(props)}`, title: "Leave", ...sx(styles.control, styles.leave, props.layout === "stage" && styles.stageLeave) })
+			h.button.key("leave").attrs({ type: "button", "aria-label": t(h, "call.leaveTheNounof", { nounOf: nounOf(props) }), title: t(h, "call.leave"), ...sx(styles.control, styles.leave, props.layout === "stage" && styles.stageLeave) })
 				.on("click", CallMessage.ClickedLeave()).children(Icon(h, icons.leave)),
 		]
 		const announcement = speaking.length === 0 ? "" : `${speaking.map((p) => p.name).join(" and ")} speaking`
 		if (props.layout === "bar") {
-			return h.section.attrs({ "aria-label": `${nounOf(props, true)} in ${props.title}`, ...sx(styles.bar) }).children(
+			return h.section.attrs({ "aria-label": t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(styles.bar) }).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
 					h.button.attrs({ type: "button", ...sx(styles.title) }).on("click", CallMessage.ClickedLayout()).children(
@@ -303,9 +303,9 @@ export const Call = Html.component({
 						h.span.attrs(sx(styles.titleMeta)).children(`${formatCount(people.length, "person", "people")} · ${length}`),
 					),
 				),
-				h.ul.attrs({ "aria-label": `In the ${nounOf(props)}`, ...sx(styles.faces) }).children(
+				h.ul.attrs({ "aria-label": t(h, "call.inTheNounof", { nounOf: nounOf(props) }), ...sx(styles.faces) }).children(
 					...people.slice(0, BAR_FACES).map((p) => h.li.key(p.id).attrs({
-						"aria-label": `${p.name}${p.muted === true ? ", muted" : ""}${p.speaking === true && p.muted !== true ? ", speaking" : ""}`,
+						"aria-label": `${p.name}${(p.muted === true ? t(h, "call.muted") : "")}${(p.speaking === true && p.muted !== true ? t(h, "call.speaking") : "")}`,
 						...sx(styles.face, p.speaking === true && p.muted !== true && styles.speaking),
 					}).children(
 						Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 28),
@@ -313,31 +313,31 @@ export const Call = Html.component({
 					)),
 					people.length > BAR_FACES && h.li.key("more").attrs(sx(styles.more)).children(`+${people.length - BAR_FACES}`),
 				),
-				h.div.attrs({ role: "group", "aria-label": `${nounOf(props, true)} controls`, ...sx(styles.controls) }).children(...controls),
+				h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.controls) }).children(...controls),
 			)
 		}
 		const sharer = people.find((p) => p.sharing === true)
 		// the stage is always dark, as a room with the lights down
-		return h.section.attrs({ "aria-label": `${nounOf(props, true)} in ${props.title}`, ...sx(scheme.dark, styles.stage) }).children(
+		return h.section.attrs({ "aria-label": t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(scheme.dark, styles.stage) }).children(
 			h.div.attrs(sx(styles.stageHead)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
 				h.h2.attrs(sx(styles.stageTitle)).children(props.noun === undefined ? props.title : `${nounOf(props, true)} in ${props.title}`),
 				h.span.attrs(sx(styles.stageMeta)).children(`${formatCount(people.length, "person", "people")} · ${length}`),
 				h.span.attrs({ role: "status", "aria-live": "polite", ...sx(styles.stageMeta) }).children(announcement),
 			),
-			h.ul.attrs({ "aria-label": `In the ${nounOf(props)}`, ...sx(styles.tiles) }).children(
-				sharer !== undefined && h.li.key("screen").attrs({ "aria-label": `${sharer.name}’s screen`, ...sx(styles.tile, styles.screen) }).children(
+			h.ul.attrs({ "aria-label": t(h, "call.inTheNounof", { nounOf: nounOf(props) }), ...sx(styles.tiles) }).children(
+				sharer !== undefined && h.li.key("screen").attrs({ "aria-label": t(h, "call.nameSScreen", { name: sharer.name }), ...sx(styles.tile, styles.screen) }).children(
 					h.span.attrs(sx(styles.screenText)).children(`${sharer.name} is sharing their screen`),
 				),
 				...people.map((p) => h.li.key(p.id).attrs({
-					"aria-label": `${p.name}${p.muted === true ? ", muted" : ""}${p.speaking === true && p.muted !== true ? ", speaking" : ""}`,
+					"aria-label": `${p.name}${(p.muted === true ? t(h, "call.muted") : "")}${(p.speaking === true && p.muted !== true ? t(h, "call.speaking") : "")}`,
 					...sx(styles.tile, styles.tileStage, p.speaking === true && p.muted !== true && styles.tileSpeaking),
 				}).children(
 					Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 64),
 					h.span.attrs(sx(styles.tileName)).children(p.muted === true && Icon(h, icons.micOff, 12), p.name),
 				)),
 			),
-			h.div.attrs({ role: "group", "aria-label": `${nounOf(props, true)} controls`, ...sx(styles.stageControls) }).children(...controls),
+			h.div.attrs({ role: "group", "aria-label": t(h, "call.nounofControls", { nounOf: nounOf(props, true) }), ...sx(styles.stageControls) }).children(...controls),
 		)
 	},
 })

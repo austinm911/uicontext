@@ -6,7 +6,7 @@ import { Input } from "./FormControls.ts"
 import { formatKeys, Kbd, splitKeys, spokenKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // ShortcutEditor: the keyboard shortcuts an app has, to change: a settings page's Keyboard
 // section, an editor's key bindings. Each command shows its keys; press the keys button and then
@@ -362,7 +362,7 @@ export const ShortcutEditor = Html.component({
 					h.td.attrs(sx(styles.actionsCell)).children(
 						isChanged
 							? h.button
-								.attrs({ type: "button", title: c.default === null ? "No shortcut" : `Back to ${formatKeys(c.default, { mac })}`, "aria-label": `Reset ${c.label}`, ...sx(styles.small, styles.quiet) })
+								.attrs({ type: "button", title: c.default === null ? t(h, "shortcutEditor.noShortcut") : t(h, "shortcutEditor.backToFormatkeys", { formatKeys: formatKeys(c.default, { mac }) }), "aria-label": t(h, "shortcutEditor.resetLabel", { label: c.label }), ...sx(styles.small, styles.quiet) })
 								.on("click", ShortcutEditorMessage.ClickedReset({ id: c.id }))
 								.children("Reset")
 							: null,
@@ -393,7 +393,7 @@ export const ShortcutEditor = Html.component({
 						? null
 						: h.button.attrs({ type: "button", ...sx(styles.small, styles.quiet) }).on("click", ShortcutEditorMessage.ClickedResetAll()).children(`Reset all (${changed})`),
 					Input(h, { size: "sm", style: styles.search })
-						.attrs({ type: "search", placeholder: "Search commands or keys", "aria-label": "Search shortcuts", "aria-controls": `${base}-table` })
+						.attrs({ type: "search", placeholder: t(h, "shortcutEditor.searchCommandsOrKeys"), "aria-label": t(h, "shortcutEditor.searchShortcuts"), "aria-controls": `${base}-table` })
 						.value(model.query)
 						.on("input", ({ value }) => ShortcutEditorMessage.ChangedQuery({ query: value })),
 				),

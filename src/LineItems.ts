@@ -7,7 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // LineItems: the lines of an invoice, a quote or a purchase order, typed in place: what it is, how
 // many, at what price, and the tax it takes. Each line's amount and the totals under them (subtotal,
@@ -344,23 +344,23 @@ export const LineItems = Html.component({
 					return h.li.key(String(row.id)).attrs(sx(styles.row, styles.rowIn, taxed && styles.withTax)).children(
 						Input(h, { size: "sm", style: styles.description })
 							.ref(Description.at(String(row.id)))
-							.attrs({ "aria-label": `Description, line ${n}`, placeholder: "What it's for", autocomplete: "off", enterkeyhint: "next" })
+							.attrs({ "aria-label": t(h, "lineItems.descriptionLineN", { n }), placeholder: t(h, "lineItems.whatItSFor"), autocomplete: "off", enterkeyhint: "next" })
 							.value(row.description)
 							.on("input", ({ value }) => LineItemsMessage.ChangedDescription({ id: row.id, text: value }))
 							.on("keydown", enter(row.id)),
 						Input(h, { size: "sm", invalid: qtyBad, style: styles.number })
-							.attrs({ "aria-label": `Quantity, ${name}`, inputmode: "decimal", autocomplete: "off", enterkeyhint: "next" })
+							.attrs({ "aria-label": t(h, "lineItems.quantityName", { name }), inputmode: "decimal", autocomplete: "off", enterkeyhint: "next" })
 							.value(row.quantity)
 							.on("input", ({ value }) => LineItemsMessage.ChangedQuantity({ id: row.id, text: value }))
 							.on("keydown", enter(row.id)),
 						Input(h, { size: "sm", invalid: priceBad, style: taxed ? styles.number : styles.numberToEnd })
-							.attrs({ "aria-label": `Unit price in ${currency}, ${name}`, inputmode: "decimal", placeholder: "0.00", autocomplete: "off", enterkeyhint: "next" })
+							.attrs({ "aria-label": t(h, "lineItems.unitPriceInCurrency", { currency, name }), inputmode: "decimal", placeholder: "0.00", autocomplete: "off", enterkeyhint: "next" })
 							.value(row.price)
 							.on("input", ({ value }) => LineItemsMessage.ChangedPrice({ id: row.id, text: value }))
 							.on("keydown", enter(row.id)),
 						taxed
 							? Select(h, { size: "sm", style: styles.toEndNarrow })
-								.attrs({ "aria-label": `Tax, ${name}` })
+								.attrs({ "aria-label": t(h, "lineItems.taxName", { name }) })
 								.value(row.tax === null ? "" : String(row.tax))
 								.on("change", ({ value }) => LineItemsMessage.ChoseTax({ id: row.id, rate: value }))
 								.children(
@@ -368,20 +368,20 @@ export const LineItems = Html.component({
 									rates.map((rate) => h.option.key(String(rate)).attrs({ value: String(rate) }).children(rate === 0 ? "No tax" : pct(rate))),
 								)
 							: h.span.attrs(sx(styles.hideNarrow)),
-						h.output.attrs({ "aria-label": `Amount, ${name}`, ...sx(styles.amount) }).children(money(lineAmount({ quantity: qty ?? 0, unitPrice: price ?? 0 }))),
+						h.output.attrs({ "aria-label": t(h, "lineItems.amountName", { name }), ...sx(styles.amount) }).children(money(lineAmount({ quantity: qty ?? 0, unitPrice: price ?? 0 }))),
 						h.div.attrs(sx(styles.actions)).children(
 							h.button
-								.attrs({ type: "button", "aria-label": `Move ${name} up`, title: "Move up", ...sx(styles.icon) })
+								.attrs({ type: "button", "aria-label": t(h, "lineItems.moveNameUp", { name }), title: t(h, "lineItems.moveUp"), ...sx(styles.icon) })
 								.disabled(i === 0)
 								.on("click", LineItemsMessage.ClickedMove({ id: row.id, by: -1 }))
 								.children(svg(h, ["M8 13V3M4 7l4-4 4 4"])),
 							h.button
-								.attrs({ type: "button", "aria-label": `Move ${name} down`, title: "Move down", ...sx(styles.icon) })
+								.attrs({ type: "button", "aria-label": t(h, "lineItems.moveNameDown", { name }), title: t(h, "lineItems.moveDown"), ...sx(styles.icon) })
 								.disabled(i === model.rows.length - 1)
 								.on("click", LineItemsMessage.ClickedMove({ id: row.id, by: 1 }))
 								.children(svg(h, ["M8 3v10M4 9l4 4 4-4"])),
 							h.button
-								.attrs({ type: "button", "aria-label": `Remove ${name}`, title: "Remove", ...sx(styles.icon) })
+								.attrs({ type: "button", "aria-label": t(h, "lineItems.removeName", { name }), title: t(h, "lineItems.remove"), ...sx(styles.icon) })
 								.on("click", LineItemsMessage.ClickedRemove({ id: row.id }))
 								.children(svg(h, ["M4 4l8 8M12 4l-8 8"])),
 						),
@@ -389,7 +389,7 @@ export const LineItems = Html.component({
 				}),
 			),
 			h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", LineItemsMessage.ClickedAdd()).children(svg(h, ["M8 3v10M3 8h10"]), "Add line"),
-			h.dl.attrs({ "aria-label": `Totals, ${formatCount(lines.length, "line", undefined, props.locale)}`, ...sx(styles.totals) }).children(
+			h.dl.attrs({ "aria-label": t(h, "lineItems.totalsFormatcount", { formatCount: formatCount(lines.length, "line", undefined, props.locale) }), ...sx(styles.totals) }).children(
 				h.div.key("subtotal").attrs(sx(styles.pair)).children(
 					h.dt.attrs(sx(styles.term)).children("Subtotal"),
 					h.dd.attrs(sx(styles.figure)).children(money(totals.subtotal)),

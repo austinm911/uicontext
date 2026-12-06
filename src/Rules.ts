@@ -12,7 +12,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Agent Permissions: what an agent may do without asking.
 //
@@ -427,8 +427,8 @@ export const ToolRules = Html.component({
 				h.input
 					.attrs({
 						type: "search",
-						"aria-label": `Filter ${props.label}`,
-						placeholder: `Filter ${formatCount(props.rules.length, "tool")}`,
+						"aria-label": t(h, "rules.filterLabel", { label: props.label }),
+						placeholder: t(h, "rules.filterFormatcount", { formatCount: formatCount(props.rules.length, "tool") }),
 						autocomplete: "off",
 						...sx(field.input, styles.filter),
 					})
@@ -505,7 +505,7 @@ export const ToolRules = Html.component({
 								rule.mode !== undefined &&
 								rule.inherited !== undefined &&
 								Button(h, { size: "sm", emphasis: "ghost", style: styles.reset })
-									.attrs({ "aria-label": `Reset ${rule.name} to ${rule.inherited.from}'s setting` })
+									.attrs({ "aria-label": t(h, "rules.resetNameToFrom", { name: rule.name, from: rule.inherited.from }) })
 									.on("click", ToolRulesMessage.ClickedReset({ id: rule.id }))
 									.children("Reset"),
 							// why a mode is off, in view below the row: a title on the segment never showed on touch or focus
@@ -837,7 +837,7 @@ export const PlainRules = Html.component({
 								list.limit !== undefined &&
 									h.span
 										.attrs({
-											"aria-label": `${list.rules.length} of ${list.limit} rules`,
+											"aria-label": t(h, "rules.lengthOfLimitRules", { length: list.rules.length, limit: list.limit }),
 											...sx(styles.count, isFull && styles.countFull),
 										})
 										.children(`${list.rules.length} / ${list.limit}`),
@@ -874,7 +874,7 @@ export const PlainRules = Html.component({
 													(isPending(props.outcomes, rule.id)
 														? h.span.attrs(sx(styles.byline)).children("Removing…")
 														: Button(h, { size: "sm", emphasis: "ghost", style: styles.touch })
-																.attrs({ "aria-label": `Remove rule: ${rule.text.slice(0, 60)}` })
+																.attrs({ "aria-label": t(h, "rules.removeRuleText", { text: rule.text.slice(0, 60) }) })
 																.on("click", PlainRulesMessage.ClickedRemove({ list: list.id, id: rule.id }))
 																.children("Remove")),
 											),

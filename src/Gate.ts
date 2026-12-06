@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Upgrade Prompt: a feature this person can't use yet, and what would open it: a plan, an add-on, a role,
 // a region, a waitlist, or a count that reached its limit. It names the thing that lifts the gate
@@ -303,7 +303,7 @@ export const Gate = Html.component({
 		}
 		return h.section
 			.attrs({
-				"aria-label": `${props.feature} is not available`,
+				"aria-label": t(h, "gate.featureIsNotAvailable", { feature: props.feature }),
 				...sx(layout === "banner" ? styles.banner : styles.card),
 			})
 			.children(

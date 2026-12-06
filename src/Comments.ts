@@ -18,7 +18,7 @@ import { Prose } from "./Prose.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { Reaction, Reactions } from "./Reactions.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Comments: threaded comments on an object. Each thread is a discussion (a page's inline
 // discussion has the text it's about); replies follow. Bodies are Markdown through Prose, and
@@ -843,7 +843,7 @@ export const Comments = Html.component({
 			return h.article
 				.key(comment.id)
 				.attrs({
-					"aria-label": `${comment.actor.name}'s comment`,
+					"aria-label": t(h, "comments.nameSComment", { name: comment.actor.name }),
 					"aria-busy": saving ? "true" : undefined,
 					...sx(stylex.defaultMarker(), styles.comment, saving && changed.body === null && styles.commentPending),
 				})
@@ -875,12 +875,12 @@ export const Comments = Html.component({
 								h.span.attrs(sx(styles.tools, idleReactions && styles.toolsAfterReact)).children(
 									h.button
 										.ref(EditButton.at(comment.id))
-										.attrs({ type: "button", "aria-label": "Edit comment", ...sx(styles.tool) })
+										.attrs({ type: "button", "aria-label": t(h, "comments.editComment"), ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
 										.children("Edit"),
 									h.button
 										.ref(DeleteButton.at(comment.id))
-										.attrs({ type: "button", "aria-label": "Delete comment", ...sx(styles.tool) })
+										.attrs({ type: "button", "aria-label": t(h, "comments.deleteComment"), ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
 										.children("Delete"),
 								),
@@ -892,7 +892,7 @@ export const Comments = Html.component({
 									.children(
 										h.textarea
 											.ref(EditBox)
-											.attrs({ "aria-label": "Edit comment", rows: "2", dir: "auto", ...sx(styles.textarea) })
+											.attrs({ "aria-label": t(h, "comments.editComment"), rows: "2", dir: "auto", ...sx(styles.textarea) })
 											.value(model.editing!.draft)
 											.on("input", ({ value }) => CommentsMessage.UpdatedEditDraft({ text: value }))
 											.on(
@@ -922,11 +922,11 @@ export const Comments = Html.component({
 									)
 							: h.div.attrs(sx(styles.body)).children(
 									bodyView(body),
-									comment.streaming === true && h.span.attrs({ role: "img", "aria-label": "still writing", ...sx(styles.caret) }),
+									comment.streaming === true && h.span.attrs({ role: "img", "aria-label": t(h, "comments.stillWriting"), ...sx(styles.caret) }),
 								),
 						deleting &&
 							h.div
-								.attrs({ role: "group", "aria-label": "Delete this comment?", ...sx(styles.confirm) })
+								.attrs({ role: "group", "aria-label": t(h, "comments.deleteThisComment"), ...sx(styles.confirm) })
 								.on("keydown", ({ key }) => (key === "Escape" ? CommentsMessage.CanceledDelete() : undefined))
 								.children(
 									h.span.attrs(sx(styles.confirmText)).children("Delete this comment? This can't be undone."),
@@ -1035,7 +1035,7 @@ export const Comments = Html.component({
 							{ preventDefault: true },
 						),
 					matches.length > 0 &&
-						h.div.attrs({ id: listId, role: "listbox", "aria-label": "Mention", ...sx(styles.mentions) }).children(
+						h.div.attrs({ id: listId, role: "listbox", "aria-label": t(h, "comments.mention"), ...sx(styles.mentions) }).children(
 							...matches.map((a, i) =>
 								h.button
 									.key(a.id)
@@ -1078,7 +1078,7 @@ export const Comments = Html.component({
 		const pendingView = (p: { readonly request: string; readonly body: string }) =>
 			h.article
 				.key(p.request)
-				.attrs({ "aria-busy": "true", "aria-label": "Posting", ...sx(styles.comment, styles.commentPending) })
+				.attrs({ "aria-busy": "true", "aria-label": t(h, "comments.posting"), ...sx(styles.comment, styles.commentPending) })
 				.children(
 					Avatar(h, { id: props.me.id, name: props.me.name }, 24),
 					h.div
@@ -1118,7 +1118,7 @@ export const Comments = Html.component({
 			if (thread.resolved === true) {
 				return h.section
 					.key(thread.id)
-					.attrs({ "aria-label": "Resolved discussion", ...sx(styles.thread, styles.threadResolved) })
+					.attrs({ "aria-label": t(h, "comments.resolvedDiscussion"), ...sx(styles.thread, styles.threadResolved) })
 					.children(
 						h.div.attrs(sx(styles.resolvedBar)).children(
 							h.span.children(`Resolved · ${count(thread.comments.length)}`),
@@ -1135,7 +1135,7 @@ export const Comments = Html.component({
 			return h.section
 				.key(thread.id)
 				.attrs({
-					"aria-label": thread.quote === undefined ? "Discussion" : `Discussion about “${thread.quote}”`,
+					"aria-label": thread.quote === undefined ? t(h, "comments.discussion") : t(h, "comments.discussionAboutQuote", { quote: thread.quote }),
 					...sx(styles.thread),
 				})
 				.children(
@@ -1144,7 +1144,7 @@ export const Comments = Html.component({
 							thread.quote !== undefined ? h.blockquote.attrs(sx(styles.quote, styles.quoteInHead)).children(thread.quote) : h.span.attrs(sx(styles.spacer)),
 							may(props, "resolve") &&
 								h.button
-									.attrs({ type: "button", "aria-label": "Resolve discussion", title: "Resolve", ...sx(styles.tool, styles.barTool) })
+									.attrs({ type: "button", "aria-label": t(h, "comments.resolveDiscussion"), title: t(h, "comments.resolve"), ...sx(styles.tool, styles.barTool) })
 									.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: true }))
 									.children("✓ Resolve"),
 						),

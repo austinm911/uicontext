@@ -6,6 +6,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import type { Paint, Shape } from "./Scene.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // InspectPanel: what a developer reads off a layer. Its specs (position in its frame, size, radius,
 // opacity, fills and strokes with their token names, effects, type), and its code as CSS or as a
@@ -128,7 +129,7 @@ export const InspectPanel = <M>(h: Html.H<M>, options: {
 	])
 	const spec = (label: string, value: string) => [h.dt.key(`${label}-t`).attrs(sx(styles.term)).children(label), h.dd.key(`${label}-d`).attrs(sx(styles.value)).children(value)]
 	const code = codeOf(s, options.format, options.main)
-	return h.div.attrs({ role: "region", "aria-label": "Inspect", ...sx(styles.root) }).children(
+	return h.div.attrs({ role: "region", "aria-label": t(h, "inspectPanel.inspect"), ...sx(styles.root) }).children(
 		h.h3.attrs(sx(styles.title)).children(s.name),
 		h.dl.attrs(sx(styles.specs)).children(
 			spec("Position", `${px(x)}, ${px(y)}`),
@@ -147,6 +148,6 @@ export const InspectPanel = <M>(h: Html.H<M>, options: {
 			SegmentedControl(h, { key: "code", label: "Code", size: "sm", value: options.format, options: [{ value: "css", label: "CSS" }, { value: "jsx", label: "Component" }], onChange: (v) => options.onFormat(v as CodeFormat) }),
 			CopyButton(h, { key: `copy-${options.format}`, props: { value: code, label: "Copy", accessibleName: `Copy ${options.format === "css" ? "CSS" : "component code"}` } }),
 		),
-		h.pre.attrs({ dir: "ltr", role: "region", "aria-label": options.format === "css" ? "CSS" : "Component code", tabindex: "0", ...sx(styles.code) }).children(h.code.children(code)),
+		h.pre.attrs({ dir: "ltr", role: "region", "aria-label": options.format === "css" ? t(h, "inspectPanel.css") : t(h, "inspectPanel.componentCode"), tabindex: "0", ...sx(styles.code) }).children(h.code.children(code)),
 	)
 }

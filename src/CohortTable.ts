@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber, formatPercent } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // CohortTable: how many of each group came back: customers by the month they signed up, still
 // paying a month, two, three on; users still active each week; revenue kept. A row per cohort, a
@@ -218,7 +218,7 @@ export const CohortTable = Html.component({
 					role: "gridcell",
 					tabindex: isFocus ? "0" : "-1",
 					"aria-selected": isFocus && model.touched ? "true" : undefined,
-					"aria-label": empty ? `${name}, ${period} ${col}, not yet` : undefined,
+					"aria-label": empty ? t(h, "cohortTable.namePeriodColNot", { name, period, col }) : undefined,
 					...sx(styles.cell, empty ? styles.none : shade(share), row === -1 && styles.average, isFocus && model.touched && styles.picked),
 				})
 				.on("click", CohortTableMessage.ClickedCell({ row, col }))
@@ -240,7 +240,7 @@ export const CohortTable = Html.component({
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
-				h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.switch) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "cohortTable.show"), ...sx(styles.switch) }).children(
 					h.button.attrs({ type: "button", "aria-pressed": model.show === "percent" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.ChoseShow({ show: "percent" })).children("Share"),
 					h.button.attrs({ type: "button", "aria-pressed": model.show === "count" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.ChoseShow({ show: "count" })).children(nouns.charAt(0).toLocaleUpperCase() + nouns.slice(1)),
 				),

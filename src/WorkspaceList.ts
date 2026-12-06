@@ -10,7 +10,7 @@ import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
 import { Spoken } from "./Spoken.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Workspace List: the sidebar of an app that runs many agents at once, each in its own workspace
 // (a branch or a worktree), grouped by repository. A row says what the workspace is, where its agent
@@ -375,7 +375,7 @@ export const WorkspaceList = Html.component({
 									),
 									row.age !== undefined && h.span.attrs(sx(styles.age)).children(row.age),
 								)),
-								props.archivable === true && h.button.attrs({ type: "button", "aria-label": `Archive ${row.title}`, title: "Archive", ...sx(styles.archive) })
+								props.archivable === true && h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.archiveTitle", { title: row.title }), title: t(h, "workspaceList.archive"), ...sx(styles.archive) })
 									.on("click", WorkspaceListMessage.ClickedArchive({ workspace: row.id }))
 									.children(Glyph(h, paths.archive)),
 							)

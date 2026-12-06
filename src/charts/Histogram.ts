@@ -9,7 +9,7 @@ import { chart, series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, keyHelp, navigationKeys, slotOf, stepFor } from "./Frame.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Histogram: how a set of numbers is spread: response times, order sizes, prices, ages. The values
 // fall into even bins on a round step, each a bar as tall as how many landed there, with lines for
@@ -302,8 +302,8 @@ export const Histogram = Html.component({
 							.attrs({
 								tabindex: bins.length === 0 ? undefined : "0",
 								role: "group",
-								"aria-roledescription": "histogram",
-								"aria-label": `${props.label}. ${keyHelp}${range === undefined ? "" : " Enter picks the bin."}`,
+								"aria-roledescription": t(h, "histogram.histogram"),
+								"aria-label": `${props.label}. ${keyHelp}${(range === undefined ? "" : t(h, "histogram.enterPicksTheBin"))}`,
 								...sx(styles.area, frameStyles.plot, styles.tall(`${height}px`)),
 							})
 							.on("keydown", ({ key }) => (navigationKeys.has(key) || ((key === "Enter" || key === " ") && range !== undefined) ? HistogramMessage.PressedKey({ key }) : undefined), { preventDefault: true })
@@ -360,7 +360,7 @@ export const Histogram = Html.component({
 			h.div.attrs(sx(styles.foot)).children(
 				ghost === null
 					? h.span
-					: h.ul.attrs({ "aria-label": "Legend", ...sx(styles.legend) }).children(
+					: h.ul.attrs({ "aria-label": t(h, "histogram.legend"), ...sx(styles.legend) }).children(
 						h.li.key("a").attrs(sx(styles.legendItem)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch) }), `${names[0]} · ${plural(total)}`),
 						h.li.key("b").attrs(sx(styles.legendItem)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatchLine) }), `${names[1]} · ${plural(ghostTotal)}`),
 					),

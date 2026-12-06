@@ -12,7 +12,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
@@ -590,7 +590,7 @@ export const ComputerView = Html.component({
 					p.url !== undefined &&
 						h.div.attrs(sx(styles.bar)).children(
 							h.div
-								.attrs({ role: "group", "aria-label": "Address", ...sx(styles.address) })
+								.attrs({ role: "group", "aria-label": t(h, "computer.address"), ...sx(styles.address) })
 								.children(
 									p.url.startsWith("https:") &&
 										h.svg
@@ -599,7 +599,7 @@ export const ComputerView = Html.component({
 												height: "10",
 												viewBox: "0 0 10 10",
 												role: "img",
-												"aria-label": "Secure connection",
+												"aria-label": t(h, "computer.secureConnection"),
 												...sx(styles.lock),
 											})
 											.children(
@@ -767,7 +767,7 @@ export const ComputerPreview = <M>(h: Html.H<M>, options: ComputerPreviewOptions
 	return h.figure.attrs(sx(previewStyles.root)).children(
 		options.onOpen === undefined
 			? h.div.attrs(sx(previewStyles.frame, previewStyles.still)).children(...screen)
-			: h.button.attrs({ type: "button", "aria-label": `Open ${options.label}`, ...sx(previewStyles.frame) }).on("click", options.onOpen).children(...screen),
+			: h.button.attrs({ type: "button", "aria-label": t(h, "computer.openLabel", { label: options.label }), ...sx(previewStyles.frame) }).on("click", options.onOpen).children(...screen),
 		h.figcaption.attrs(sx(previewStyles.caption)).children(options.label),
 		options.control === "offered" && options.note !== undefined && h.p.attrs({ role: "status", ...sx(previewStyles.note) }).children(options.note),
 		h.div.attrs(sx(previewStyles.actions)).children(

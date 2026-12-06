@@ -7,7 +7,7 @@ import { Checkbox } from "./Checkbox.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // NotificationMatrix: what to be told about, and where: a settings page's notifications, a team's
 // alert routing, a project's watch settings. A row per event in groups, a column per channel (email,
@@ -280,7 +280,7 @@ export const NotificationMatrix = Html.component({
 										options.length < 2 || ch.unavailable !== undefined
 											? null
 											: Select(h, { size: "sm", style: styles.cadence })
-												.attrs({ "aria-label": `How often by ${ch.name}` })
+												.attrs({ "aria-label": t(h, "notificationMatrix.howOftenByName", { name: ch.name }) })
 												.value(model.cadence[ch.id] ?? options[0]!)
 												.on("change", ({ value }) => NotificationMatrixMessage.ChoseCadence({ channel: ch.id, cadence: value }))
 												.children(options.map((o) => h.option.key(o).attrs({ value: o }).children(o))),

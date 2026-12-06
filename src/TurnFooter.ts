@@ -6,6 +6,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Turn Footer: the line under an agent's turn. How long it worked and when it finished, the tokens
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),
@@ -120,7 +121,7 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 		const body = [h.span.attrs(sx(styles.name)).children(middleTruncate(name, 24)), DiffStat(h, { additions: file.additions, deletions: file.deletions })]
 		return o.openedFile === undefined
 			? h.span.key(file.path).attrs({ title: file.path, ...sx(styles.chip) }).children(body)
-			: h.button.key(file.path).attrs({ type: "button", title: `Open ${file.path}`, ...sx(styles.chip, styles.pressable) }).on("click", o.openedFile(file.path)).children(body)
+			: h.button.key(file.path).attrs({ type: "button", title: t(h, "turnFooter.openPath", { path: file.path }), ...sx(styles.chip, styles.pressable) }).on("click", o.openedFile(file.path)).children(body)
 	}
 	return h.div.attrs(sx(styles.root)).children(
 		h.span.attrs(sx(styles.facts)).children(
@@ -129,7 +130,7 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 		o.copy !== undefined && state !== "running" && h.span.attrs(sx(styles.copy)).children(
 			CopyButton(h, { key: `copy:${o.key}`, props: { value: o.copy, label: "Copy", accessibleName: "Copy the answer" } }),
 		),
-		files.length > 0 && h.span.attrs({ role: "group", "aria-label": "Files changed in this turn", ...sx(styles.chips) }).children(
+		files.length > 0 && h.span.attrs({ role: "group", "aria-label": t(h, "turnFooter.filesChangedInThis"), ...sx(styles.chips) }).children(
 			shown.map(chip),
 			rest.length > 0 && h.span.attrs({ title: rest.map((f) => f.path).join("\n"), ...sx(styles.chip) }).children(
 				`+${formatNumber(rest.length, locale)} more`,

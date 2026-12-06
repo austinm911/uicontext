@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Stepper: where someone is in a flow of several steps, such as a sign-up wizard, an import or
 // workspace setup. Each step is complete, current, upcoming, or has an error to fix; optional steps
@@ -162,7 +163,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 	const vertical = options.orientation === "vertical"
 	const statuses = stepStatus(options.steps, options.current, options.errors, options.completed)
 	const total = options.steps.length
-	return h.nav.attrs({ "aria-label": options.label ?? "Progress", ...sx(styles.root, options.style) }).children(
+	return h.nav.attrs({ "aria-label": options.label ?? t(h, "stepper.progress"), ...sx(styles.root, options.style) }).children(
 		h.ol.attrs(sx(styles.list, vertical ? styles.vertical : styles.horizontal)).children(
 			options.steps.map((step, index) => {
 				const status = statuses[index]!

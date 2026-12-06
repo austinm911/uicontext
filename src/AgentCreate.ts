@@ -11,7 +11,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
 import { personaColor } from "./persona.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // New Agent: make a new agent the way you'd add a contact. Its face first, big, changing as you
 // pick a color and a shape; then a name, and Get started. Below, suggestions for common jobs: one
@@ -186,7 +186,7 @@ export const AgentCreate = Html.component({
 		// ids and radio groups are per pane, so two panes on a page stay apart
 		const uid = props.agentId ?? "agent-create"
 		return h.div.attrs(sx(styles.root)).children(
-			h.form.attrs({ novalidate: "", "aria-label": "New agent", ...sx(styles.form) }).on("submit", AgentCreateMessage.SubmittedForm(), { preventDefault: true }).children(
+			h.form.attrs({ novalidate: "", "aria-label": t(h, "agentCreate.newAgent"), ...sx(styles.form) }).on("submit", AgentCreateMessage.SubmittedForm(), { preventDefault: true }).children(
 				h.div.attrs(sx(styles.stage)).children(
 					PersonaAvatar(h, { persona: face, size: "xl", state: "idle", label: `${personaWords.color[face.color]} ${personaWords.shape[face.shape].toLowerCase()}`, style: styles.face }),
 				),

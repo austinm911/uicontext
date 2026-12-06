@@ -6,7 +6,7 @@ import { Dialog } from "./Dialog.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Lightbox: pictures as thumbnails that open full size, one at a time: a listing's photos, a design
 // review's screens, attachments in a thread, a product's gallery. Arrows, a swipe or the strip
@@ -321,7 +321,7 @@ export const Lightbox = Html.component({
 					h.li.key(it.id).children(
 						h.button
 							.ref(Thumb.at(String(i)))
-							.attrs({ type: "button", "aria-haspopup": "dialog", "aria-label": `${it.alt}, open full size`, ...sx(styles.thumb) })
+							.attrs({ type: "button", "aria-haspopup": "dialog", "aria-label": t(h, "lightbox.altOpenFullSize", { alt: it.alt }), ...sx(styles.thumb) })
 							.on("click", LightboxMessage.OpenedAt({ index: i }))
 							.children(h.img.attrs({ src: it.thumb ?? it.src, alt: "", loading: "lazy", decoding: "async", width: String(it.width), height: String(it.height), ...sx(styles.thumbImg) })),
 					)),
@@ -340,10 +340,10 @@ export const Lightbox = Html.component({
 						h.div.attrs(sx(styles.bar)).children(
 							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(`${model.index + 1} of ${n}`),
 							h.button
-								.attrs({ type: "button", "aria-label": model.zoomed ? "Zoom out" : "Zoom in", "aria-pressed": model.zoomed ? "true" : "false", title: model.zoomed ? "Zoom out (−)" : "Zoom in (+)", ...sx(styles.tool) })
+								.attrs({ type: "button", "aria-label": model.zoomed ? t(h, "lightbox.zoomOut") : t(h, "lightbox.zoomIn"), "aria-pressed": model.zoomed ? "true" : "false", title: model.zoomed ? t(h, "lightbox.zoomOut2") : t(h, "lightbox.zoomIn2"), ...sx(styles.tool) })
 								.on("click", LightboxMessage.ClickedZoom({ zoom: !model.zoomed }))
 								.children(icon(h, model.zoomed ? "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5M5 7h4" : "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zM14 14l-3.5-3.5M5 7h4M7 5v4")),
-							h.a.attrs({ href: item.src, download: "", "aria-label": "Download", title: "Download", ...sx(styles.tool) }).children(icon(h, "M8 2v8M4.5 6.5L8 10l3.5-3.5M3 13h10")),
+							h.a.attrs({ href: item.src, download: "", "aria-label": t(h, "lightbox.download"), title: t(h, "lightbox.download"), ...sx(styles.tool) }).children(icon(h, "M8 2v8M4.5 6.5L8 10l3.5-3.5M3 13h10")),
 						),
 						h.div.attrs(sx(styles.stageWrap)).children(
 							h.div
@@ -359,8 +359,8 @@ export const Lightbox = Html.component({
 										...sx(styles.img, model.zoomed && styles.zoom(`${Math.round(model.x * 100)}% ${Math.round(model.y * 100)}%`)),
 									}),
 								),
-							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": "Previous", ...sx(styles.tool, styles.side, styles.prev) }).on("click", LightboxMessage.Went({ index: model.index - 1 })).children(icon(h, "M10 3L5 8l5 5", true)),
-							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": "Next", ...sx(styles.tool, styles.side, styles.next) }).on("click", LightboxMessage.Went({ index: model.index + 1 })).children(icon(h, "M6 3l5 5-5 5", true)),
+							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": t(h, "lightbox.previous"), ...sx(styles.tool, styles.side, styles.prev) }).on("click", LightboxMessage.Went({ index: model.index - 1 })).children(icon(h, "M10 3L5 8l5 5", true)),
+							n < 2 ? null : h.button.attrs({ type: "button", "aria-label": t(h, "lightbox.next"), ...sx(styles.tool, styles.side, styles.next) }).on("click", LightboxMessage.Went({ index: model.index + 1 })).children(icon(h, "M6 3l5 5-5 5", true)),
 						),
 						h.div.attrs(sx(styles.caption)).children(
 							h.span.children(item.caption ?? item.alt),
@@ -368,7 +368,7 @@ export const Lightbox = Html.component({
 						),
 						n < 2
 							? null
-							: h.ul.attrs({ "aria-label": "All pictures", ...sx(styles.strip) }).children(
+							: h.ul.attrs({ "aria-label": t(h, "lightbox.allPictures"), ...sx(styles.strip) }).children(
 								items.map((it, i) =>
 									h.li.key(it.id).children(
 										h.button

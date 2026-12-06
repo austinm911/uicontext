@@ -9,7 +9,7 @@ import { formatCount } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TimeTracker: a running timer and the time it has logged: what you're working on, for which
 // project, ticking while it runs, then the day's entries under it with each day's total. Start
@@ -296,29 +296,29 @@ export const TimeTracker = Html.component({
 			key === today ? "Today" : key === yesterday ? "Yesterday" : new Intl.DateTimeFormat(props.locale, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${key}T12:00:00Z`))
 		const days = dayTotals(props.entries.filter((e) => e.end !== null), now, props.timeZone)
 		const elapsed = running === undefined ? 0 : entrySeconds(running, now)
-		return h.section.attrs({ "aria-label": "Time tracker", ...sx(styles.wrap) }).children(
+		return h.section.attrs({ "aria-label": t(h, "timeTracker.timeTracker"), ...sx(styles.wrap) }).children(
 			h.form
-				.attrs({ "aria-label": running === undefined ? "Start a timer" : "Running timer", ...(running === undefined ? {} : { "data-running": "" }), ...sx(styles.bar) })
+				.attrs({ "aria-label": running === undefined ? t(h, "timeTracker.startATimer") : t(h, "timeTracker.runningTimer"), ...(running === undefined ? {} : { "data-running": "" }), ...sx(styles.bar) })
 				.on("submit", () => (running === undefined ? TimeTrackerMessage.ClickedStart({ now: Date.now() }) : undefined), { preventDefault: true })
 				.children(
 					Input(h, { style: styles.what })
 						.ref(What)
-						.attrs({ type: "text", "aria-label": "What are you working on?", placeholder: "What are you working on?", dir: "auto", maxlength: "200" })
+						.attrs({ type: "text", "aria-label": t(h, "timeTracker.whatAreYouWorking"), placeholder: t(h, "timeTracker.whatAreYouWorking"), dir: "auto", maxlength: "200" })
 						.value(model.what)
 						.on("input", ({ value }) => TimeTrackerMessage.TypedWhat({ text: value })),
 					Select(h, { size: "sm", style: styles.project })
-						.attrs({ "aria-label": "Project" })
+						.attrs({ "aria-label": t(h, "timeTracker.project") })
 						.value(model.project ?? "")
 						.on("change", ({ value }) => TimeTrackerMessage.PickedProject({ project: value === "" ? null : value }))
 						.children(
 							h.option.key("none").attrs({ value: "" }).children("No project"),
 							props.projects.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.label)),
 						),
-					h.span.attrs({ role: "timer", "aria-label": running === undefined ? "Not running" : `Running for ${spokenDuration(elapsed)}`, ...sx(styles.elapsed, running === undefined && styles.idleTime) }).children(formatDuration(elapsed)),
+					h.span.attrs({ role: "timer", "aria-label": running === undefined ? t(h, "timeTracker.notRunning") : t(h, "timeTracker.runningForSpokenduration", { spokenDuration: spokenDuration(elapsed) }), ...sx(styles.elapsed, running === undefined && styles.idleTime) }).children(formatDuration(elapsed)),
 					running === undefined
 						? h.button.key("start").attrs({ type: "submit", ...sx(styles.button) }).children(icon(h, "M5 3l8 5-8 5z", true), "Start")
 						: h.button.key("stop").attrs({ type: "button", ...sx(styles.button, styles.stop) }).on("click", () => TimeTrackerMessage.ClickedStop({ now: Date.now() })).children(icon(h, "M4 4h8v8H4z", true), "Stop"),
-					running === undefined ? null : h.button.attrs({ type: "button", "aria-label": "Discard this timer", title: "Discard", ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDiscard()).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),
+					running === undefined ? null : h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.discardThisTimer"), title: t(h, "timeTracker.discard"), ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDiscard()).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),
 				),
 			days.length === 0
 				? h.p.attrs(sx(styles.empty)).children("Nothing logged yet. Say what you're on and press Start.")
@@ -326,7 +326,7 @@ export const TimeTracker = Html.component({
 					h.section.key(d.day).attrs({ "aria-labelledby": `${base}-${d.day}`, ...sx(styles.day) }).children(
 						h.h3.attrs({ id: `${base}-${d.day}`, ...sx(styles.dayHead) }).children(
 							h.span.children(dayName(d.day)),
-							h.span.attrs({ "aria-label": `Total ${spokenDuration(d.seconds)}`, ...sx(styles.dayTotal) }).children(formatDuration(d.seconds)),
+							h.span.attrs({ "aria-label": t(h, "timeTracker.totalSpokenduration", { spokenDuration: spokenDuration(d.seconds) }), ...sx(styles.dayTotal) }).children(formatDuration(d.seconds)),
 						),
 						h.ul.attrs(sx(styles.list)).children(
 							d.entries.map((e) => {
@@ -338,14 +338,14 @@ export const TimeTracker = Html.component({
 										model.renaming === e.id
 											? Input(h, { size: "sm" })
 												.ref(Rename)
-												.attrs({ type: "text", "aria-label": "Rename entry", dir: "auto", maxlength: "200" })
+												.attrs({ type: "text", "aria-label": t(h, "timeTracker.renameEntry"), dir: "auto", maxlength: "200" })
 												.value(model.rename)
 												.on("input", ({ value }) => TimeTrackerMessage.TypedRename({ text: value }))
 												.on("keydown", ({ key }) => (key === "Enter" ? TimeTrackerMessage.FinishedRename({ keep: true }) : key === "Escape" ? TimeTrackerMessage.FinishedRename({ keep: false }) : undefined), { preventDefault: true })
 												.on("blur", TimeTrackerMessage.FinishedRename({ keep: true }))
 											: h.button
 												.ref(Name.at(e.id))
-												.attrs({ type: "button", title: "Rename", ...sx(styles.descButton, e.description === "" && styles.untitled) })
+												.attrs({ type: "button", title: t(h, "timeTracker.rename"), ...sx(styles.descButton, e.description === "" && styles.untitled) })
 												.on("click", TimeTrackerMessage.ClickedRename({ id: e.id }))
 												.children(label),
 										proj === undefined ? null : h.span.attrs(sx(styles.tag)).children(h.span.attrs({ "aria-hidden": "true", ...sx(slotOf(proj.p.color, proj.i), styles.dot) }), proj.p.label),
@@ -353,8 +353,8 @@ export const TimeTracker = Html.component({
 									h.span.attrs(sx(styles.range)).children(`${time.format(new Date(e.start))}–${time.format(new Date(e.end!))}`),
 									h.span.attrs({ "aria-label": spokenDuration(secs), ...sx(styles.dur) }).children(formatDuration(secs)),
 									h.div.attrs(sx(styles.actions)).children(
-										h.button.attrs({ type: "button", "aria-label": `Continue ${label}`, title: "Continue", ...sx(styles.icon) }).on("click", () => TimeTrackerMessage.ClickedContinue({ id: e.id, now: Date.now() })).children(icon(h, "M5 3l8 5-8 5z", true)),
-										h.button.attrs({ type: "button", "aria-label": `Delete ${label}`, title: "Delete", ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDelete({ id: e.id })).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),
+										h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.continueLabel", { label }), title: t(h, "timeTracker.continue"), ...sx(styles.icon) }).on("click", () => TimeTrackerMessage.ClickedContinue({ id: e.id, now: Date.now() })).children(icon(h, "M5 3l8 5-8 5z", true)),
+										h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.deleteLabel", { label }), title: t(h, "timeTracker.delete"), ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDelete({ id: e.id })).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),
 									),
 								)
 							}),

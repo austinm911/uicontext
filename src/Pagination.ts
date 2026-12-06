@@ -6,6 +6,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Pagination: move through a long list a page at a time. It shows where you are ("21–40 of 1,284"),
 // the pages around the current one with the first and last always in reach, previous and next, and
@@ -167,7 +168,7 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 			: total === null
 				? [span, noun]
 				: [span, ` of ${formatNumber(total)}${noun}`]
-	return h.nav.attrs({ "aria-label": options.label ?? "Pagination", ...sx(styles.root, options.style) }).children(
+	return h.nav.attrs({ "aria-label": options.label ?? t(h, "pagination.pagination"), ...sx(styles.root, options.style) }).children(
 		h.div.attrs(sx(styles.bar)).children(
 			h.span.attrs({ role: "status", ...sx(styles.range) }).children(...range),
 			h.div.attrs(sx(styles.end)).children(

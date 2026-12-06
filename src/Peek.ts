@@ -7,6 +7,7 @@ import { Sheet } from "./Sheet.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
 import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Peek: a record's preview beside the view it came from, so triage never leaves the list. Space on
 // a focused row or card, or a row's hover action, opens it; j and k (or the arrows) move to the
@@ -144,12 +145,12 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 			h.div.key("steps").attrs(sx(styles.steps)).children(
 				options.onStep !== undefined &&
 					h.button
-						.attrs({ type: "button", "aria-label": "Previous record", title: "Previous (k)", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.attrs({ type: "button", "aria-label": t(h, "peek.previousRecord"), title: t(h, "peek.previousK"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", options.onStep(-1))
 						.children("↑"),
 				options.onStep !== undefined &&
 					h.button
-						.attrs({ type: "button", "aria-label": "Next record", title: "Next (j)", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+						.attrs({ type: "button", "aria-label": t(h, "peek.nextRecord"), title: t(h, "peek.nextJ"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", options.onStep(1))
 						.children("↓"),
 				options.position !== undefined &&

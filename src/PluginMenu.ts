@@ -5,6 +5,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Plugin Menu: what a task can draw on, from the composer's + button, and the commands to start
 // one with.
@@ -133,7 +134,7 @@ export const CommandCards = <M>(h: Html.H<M>, options: {
 	readonly label?: string
 	readonly style?: Style
 }) =>
-	h.ul.attrs({ "aria-label": options.label ?? "Commands", ...sx(styles.grid, options.style) }).children(options.commands.map((command) =>
+	h.ul.attrs({ "aria-label": options.label ?? t(h, "pluginMenu.commands"), ...sx(styles.grid, options.style) }).children(options.commands.map((command) =>
 		h.li.key(`${command.plugin}:${command.name}`).children(
 			h.button.attrs({ type: "button", ...sx(styles.card) }).on("click", options.onPick(command.plugin, command.name)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(

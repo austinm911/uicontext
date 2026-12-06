@@ -8,7 +8,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // SchemaEditor: the shape of some data, field by field: a tool's parameters for an agent, the
 // structured output a model must return, a webhook's payload, a form's fields. Each field has a
@@ -294,10 +294,10 @@ export const SchemaEditor = Html.component({
 								.attrs({
 									id: `${base}-${f.id}-name`,
 									type: "text",
-									placeholder: "name",
+									placeholder: t(h, "schemaEditor.name"),
 									spellcheck: "false",
 									autocapitalize: "off",
-									"aria-label": `Name, level ${level(f)}`,
+									"aria-label": t(h, "schemaEditor.nameLevelLevel", { level: level(f) }),
 									"aria-describedby": problem === undefined ? undefined : `${base}-${f.id}-problem`,
 								})
 								.value(f.name)
@@ -308,7 +308,7 @@ export const SchemaEditor = Html.component({
 									: alt && key === "ArrowDown" ? SchemaEditorMessage.MovedField({ id: f.id, by: 1 })
 									: undefined, { preventDefault: true }),
 							Select(h, { size: "sm" })
-								.attrs({ "aria-label": `Type of ${label}` })
+								.attrs({ "aria-label": t(h, "schemaEditor.typeOfLabel", { label }) })
 								.value(typeValue)
 								.on("change", ({ value }) => SchemaEditorMessage.ChoseType({ id: f.id, type: value }))
 								.children(
@@ -319,13 +319,13 @@ export const SchemaEditor = Html.component({
 								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: "Required", onToggle: (on) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { required: on } }) }),
 							),
 							h.span.attrs(sx(styles.actions)).children(
-								h.button.attrs({ type: "button", "aria-label": `Move ${label} up`, title: "Move up (Alt ↑)", ...sx(styles.icon) }).disabled(i === 0).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: -1 })).children(icon(h, "M8 12V4M4.5 7.5L8 4l3.5 3.5")),
-								h.button.attrs({ type: "button", "aria-label": `Move ${label} down`, title: "Move down (Alt ↓)", ...sx(styles.icon) }).disabled(i === here.length - 1).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: 1 })).children(icon(h, "M8 4v8M4.5 8.5L8 12l3.5-3.5")),
-								h.button.attrs({ type: "button", "aria-label": `Remove ${label}`, title: "Remove", ...sx(styles.icon) }).on("click", SchemaEditorMessage.RemovedField({ id: f.id })).children(icon(h, "M4 4l8 8M12 4l-8 8")),
+								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.moveLabelUp", { label }), title: t(h, "schemaEditor.moveUpAlt"), ...sx(styles.icon) }).disabled(i === 0).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: -1 })).children(icon(h, "M8 12V4M4.5 7.5L8 4l3.5 3.5")),
+								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.moveLabelDown", { label }), title: t(h, "schemaEditor.moveDownAlt"), ...sx(styles.icon) }).disabled(i === here.length - 1).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: 1 })).children(icon(h, "M8 4v8M4.5 8.5L8 12l3.5-3.5")),
+								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.removeLabel", { label }), title: t(h, "schemaEditor.remove"), ...sx(styles.icon) }).on("click", SchemaEditorMessage.RemovedField({ id: f.id })).children(icon(h, "M4 4l8 8M12 4l-8 8")),
 							),
 						),
 						Input(h, { size: "sm" })
-							.attrs({ type: "text", placeholder: "What it's for, in a sentence", "aria-label": `Description of ${label}` })
+							.attrs({ type: "text", placeholder: t(h, "schemaEditor.whatItSFor"), "aria-label": t(h, "schemaEditor.descriptionOfLabel", { label }) })
 							.value(f.description)
 							.on("input", ({ value }) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { description: value } })),
 						f.type === "enum"

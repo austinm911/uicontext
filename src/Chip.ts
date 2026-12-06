@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Chip: a small rounded label you can act on: a filter that's on ("Status: Open ×"), a link to a
 // collection ("Linen"), a choice among several ("Remote"). With `onPress` it's a button, and with
@@ -118,7 +119,7 @@ export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>): View.Content<M> 
 		return h.span.attrs(sx(styles.chip, styles.removable, options.style)).children(
 			...inner,
 			h.button
-				.attrs({ type: "button", "aria-label": options.removeLabel ?? `Remove ${options.label}`, ...sx(styles.remove) })
+				.attrs({ type: "button", "aria-label": options.removeLabel ?? t(h, "chip.removeLabel", { label: options.label }), ...sx(styles.remove) })
 				.on("click", options.onRemove)
 				.children(Cross(h)),
 		)

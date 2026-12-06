@@ -9,7 +9,7 @@ import { ChartColor, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatValue, tickFormatter } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, Legend, MeasureBox, navigationKeys, slotOf, stepFor, type TableData, Tooltip } from "./Frame.ts"
 import { linear, niceTicks, round } from "./Scale.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // K-SCATTER: how two measures go together, one dot per thing: accounts by seats and revenue, pages by
 // load time and bounce rate, deals by size and days to close. A third measure can size the dots
@@ -260,8 +260,8 @@ export const ScatterChart = Html.component({
 					.attrs({
 						tabindex: "0",
 						role: "application",
-						"aria-roledescription": "scatter chart",
-						"aria-label": `${props.label}: ${props.y.label} against ${props.x.label}, ${shown.length} points. Use the arrow keys to read each point from left to right, Home and End for the ends.`,
+						"aria-roledescription": t(h, "scatter.scatterChart"),
+						"aria-label": t(h, "scatter.labelLabelAgainstLabel", { label: props.label, label2: props.y.label, label3: props.x.label, length: shown.length }),
 						...sx(frameStyles.plot, status === "refreshing" && frameStyles.busy),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && active !== undefined) ? Message.PressedKey({ key }) : undefined), { preventDefault: true })

@@ -11,7 +11,7 @@ import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Deliverable Viewer: the finished file an agent hands back, and a viewer to read it before you take it.
 //
@@ -372,7 +372,7 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 				...sx(...buttonStyle({ size: "sm", emphasis: "outline", ...(options.onDownload === undefined ? {} : { style: card.split }) })),
 			}).on("click", options.onOpen).children(...Spoken(h, `Open ${options.name}`, open ? "Opened" : "Open")),
 			options.onDownload !== undefined && h.button.attrs({
-				type: "button", "aria-label": `Download ${options.name}`, title: "Download",
+				type: "button", "aria-label": t(h, "deliverable.downloadName", { name: options.name }), title: t(h, "deliverable.download"),
 				...sx(...buttonStyle({ size: "sm", emphasis: "outline", style: card.splitEnd })),
 			}).on("click", options.onDownload).children(Icon(h, "download", 15)),
 		),
@@ -623,13 +623,13 @@ export const DeliverableViewer = Html.component({
 			),
 			paged && pages > 0 && h.div.attrs({ role: "group", "aria-label": `${unit}s`, ...sx(viewer.pager) }).children(
 				iconButton(`Previous ${unit.toLowerCase()}`, "previous", DeliverableViewerMessage.ClickedPrevious(), { disabled: model.page <= 0 }),
-				h.span.attrs({ "aria-live": "polite", "aria-label": `${unit} ${model.page + 1} of ${pages}`, ...sx(viewer.count) }).children(
+				h.span.attrs({ "aria-live": "polite", "aria-label": t(h, "deliverable.unitPageOfPages", { unit, page: model.page + 1, pages }), ...sx(viewer.count) }).children(
 					h.span.attrs(sx(viewer.current)).children(String(model.page + 1)), ` / ${pages}`,
 				),
 				iconButton(`Next ${unit.toLowerCase()}`, "next", DeliverableViewerMessage.ClickedNext(), { disabled: model.page >= pages - 1 }),
 			),
 			h.div.attrs(sx(viewer.tools)).children(
-				h.select.attrs({ "aria-label": "Zoom", title: "Zoom", ...sx(viewer.zoom, viewer.hideNarrowSelect) })
+				h.select.attrs({ "aria-label": t(h, "deliverable.zoom"), title: t(h, "deliverable.zoom"), ...sx(viewer.zoom, viewer.hideNarrowSelect) })
 					.value(model.zoom)
 					.on("change", ({ value }) => (Schema.is(DeliverableZoom)(value) ? DeliverableViewerMessage.ChangedZoom({ zoom: value }) : undefined))
 					.children(zooms.map((z) => h.option.key(z).attrs({ value: z }).children(zoomLabel(z)))),
@@ -647,7 +647,7 @@ export const DeliverableViewer = Html.component({
 					sheet === undefined
 						? h.p.attrs(sx(viewer.empty)).children("This spreadsheet is empty.")
 						: SheetGrid(h, sheet, { scale: model.zoom === "fit" ? 1 : Number(model.zoom) / 100 }),
-					c.sheets.length > 1 && h.div.attrs({ role: "tablist", "aria-label": "Sheets", ...sx(viewer.tabs) }).children(c.sheets.map((s, i) =>
+					c.sheets.length > 1 && h.div.attrs({ role: "tablist", "aria-label": t(h, "deliverable.sheets"), ...sx(viewer.tabs) }).children(c.sheets.map((s, i) =>
 						h.button.key(`s${i}`).attrs({ type: "button", role: "tab", "aria-selected": `${i === model.sheet}`, ...sx(viewer.tab, i === model.sheet && viewer.tabOn) })
 							.on("click", DeliverableViewerMessage.PickedSheet({ sheet: i })).children(s.name))),
 				),
@@ -669,8 +669,8 @@ export const DeliverableViewer = Html.component({
 					)))
 				})),
 				h.div.attrs({
-					tabindex: "0", role: "region", "aria-roledescription": c._tag === "Slides" ? "slide viewer" : "page viewer",
-					"aria-label": `${title}, ${unit.toLowerCase()} ${model.page + 1} of ${pages}`, ...sx(viewer.stage),
+					tabindex: "0", role: "region", "aria-roledescription": c._tag === "Slides" ? t(h, "deliverable.slideViewer") : t(h, "deliverable.pageViewer"),
+					"aria-label": t(h, "deliverable.titleUnitPageOf", { title, unit: unit.toLowerCase(), page: model.page + 1, pages }), ...sx(viewer.stage),
 				}).on("keydown", ({ key, ctrl, meta, alt }) => ctrl || meta || alt || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(key)
 					? undefined
 					: DeliverableViewerMessage.PressedPageKey({ key }), { preventDefault: true }).children(

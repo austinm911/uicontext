@@ -16,7 +16,7 @@ import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Artifact: something an agent produced (a document, deck, spreadsheet, chart, page, image, video,
 // pull request) as a card, and a viewer for it.
@@ -444,7 +444,7 @@ const actionMenu = <M>(
 	const menuId = domId("artifact-menu", options.id)
 	return [
 		PopoverTrigger(h, { target: menuId, style: styles.more })
-			.attrs({ "aria-label": `Actions for ${options.title}`, title: "Actions" })
+			.attrs({ "aria-label": t(h, "artifact.actionsForTitle", { title: options.title }), title: t(h, "artifact.actions") })
 			.children(h.span.attrs({ "aria-hidden": "true" }).children("⋯")),
 		Popover(h, {
 			id: menuId,
@@ -539,7 +539,7 @@ export const ArtifactCard = Html.component({
 		const progress =
 			status === "generating" &&
 			p.progress !== undefined &&
-			h.progress.attrs({ max: "1", value: String(p.progress), "aria-label": `${p.title}: generating`, ...sx(styles.progress) })
+			h.progress.attrs({ max: "1", value: String(p.progress), "aria-label": t(h, "artifact.titleGenerating", { title: p.title }), ...sx(styles.progress) })
 		if (layout === "tile") {
 			return h.article.attrs({ "aria-label": p.title, ...sx(styles.card, styles.tile, gone(status) && styles.gone) }).children(
 				h.div
@@ -799,7 +799,7 @@ export const ArtifactViewer = Html.component({
 				h.span.attrs(sx(styles.spacer)),
 				versions.length > 1 &&
 					h.select
-						.attrs({ "aria-label": "Version", ...sx(styles.select) })
+						.attrs({ "aria-label": t(h, "artifact.version"), ...sx(styles.select) })
 						.on("change", ({ value }) => ArtifactViewerMessage.ChoseVersion({ version: value }))
 						.children(...versions.map((v) => h.option.key(v.id).attrs({ value: v.id }).selected(v.id === p.version).children(v.label))),
 				...rest.slice(0, 2).map((a) => button(a, "ghost")),
@@ -1176,7 +1176,7 @@ export const ArtifactPanel = Html.component({
 		const lines = p.source.replace(/\n$/u, "").split("\n")
 		const body = (() => {
 			if (view === "code") {
-				return h.pre.key("code").attrs({ tabindex: "0", "aria-label": `${p.title}, code`, ...sx(panelStyles.code) }).children(
+				return h.pre.key("code").attrs({ tabindex: "0", "aria-label": t(h, "artifact.titleCode", { title: p.title }), ...sx(panelStyles.code) }).children(
 					h.code.attrs({ "data-language": p.language }).children(
 						...lines.map((line, i) =>
 							h.span.key(String(i)).attrs(sx(panelStyles.line)).children(
@@ -1210,22 +1210,22 @@ export const ArtifactPanel = Html.component({
 						onChange: (value) => ArtifactPanelMessage.ClickedView({ view: value === "code" ? "code" : "preview" }),
 					}),
 				h.button
-					.attrs({ type: "button", "aria-label": `Close ${p.title}`, title: "Close", ...sx(panelStyles.iconButton) })
+					.attrs({ type: "button", "aria-label": t(h, "artifact.closeTitle", { title: p.title }), title: t(h, "artifact.close"), ...sx(panelStyles.iconButton) })
 					.on("click", ArtifactPanelMessage.ClickedClose())
 					.children(panelIcon(h, "M4.5 4.5l7 7m0-7-7 7")),
 			),
 			h.div.attrs(sx(panelStyles.body)).children(body),
 			h.footer.attrs(sx(panelStyles.foot)).children(
 				versions.length > 1 &&
-					h.div.attrs({ role: "group", "aria-label": `Version ${index + 1} of ${versions.length}`, ...sx(panelStyles.versions) }).children(
+					h.div.attrs({ role: "group", "aria-label": t(h, "artifact.versionNOfLength", { n: index + 1, length: versions.length }), ...sx(panelStyles.versions) }).children(
 						h.button
-							.attrs({ type: "button", "aria-label": "Previous version", title: "Previous version", ...sx(panelStyles.iconButton) })
+							.attrs({ type: "button", "aria-label": t(h, "artifact.previousVersion"), title: t(h, "artifact.previousVersion"), ...sx(panelStyles.iconButton) })
 							.disabled(index <= 0)
 							.on("click", ArtifactPanelMessage.ClickedVersion({ direction: "previous" }))
 							.children(panelIcon(h, "M10 3.5 5.5 8l4.5 4.5", 14)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(panelStyles.versionText) }).children(versions[index]?.label ?? ""),
 						h.button
-							.attrs({ type: "button", "aria-label": "Next version", title: "Next version", ...sx(panelStyles.iconButton) })
+							.attrs({ type: "button", "aria-label": t(h, "artifact.nextVersion"), title: t(h, "artifact.nextVersion"), ...sx(panelStyles.iconButton) })
 							.disabled(index >= versions.length - 1)
 							.on("click", ArtifactPanelMessage.ClickedVersion({ direction: "next" }))
 							.children(panelIcon(h, "M6 3.5 10.5 8 6 12.5", 14)),
@@ -1236,7 +1236,7 @@ export const ArtifactPanel = Html.component({
 				h.span.attrs(sx(panelStyles.spacer)),
 				CopyButton(h, { key: "copy", props: { value: p.source, label: "Copy", accessibleName: `Copy ${p.title}` } }),
 				h.a
-					.attrs({ href: downloadHref(p.source, filename), download: filename, "aria-label": `Download ${filename}`, title: "Download", ...sx(panelStyles.iconButton) })
+					.attrs({ href: downloadHref(p.source, filename), download: filename, "aria-label": t(h, "artifact.downloadFilename", { filename }), title: t(h, "artifact.download"), ...sx(panelStyles.iconButton) })
 					.children(panelIcon(h, "M8 2.5v8M4.75 7.25 8 10.5l3.25-3.25M3 13h10")),
 			),
 		)

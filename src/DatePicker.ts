@@ -35,7 +35,7 @@ import {
 	startOfMonth,
 	UnavailableDates,
 } from "./dates/DateMath.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // DatePicker: a DateField with a calendar beside it. The calendar opens from its button or with
 // Alt+ArrowDown: the arrow keys move by day and week, PageUp and PageDown by month (with Shift, by
@@ -239,10 +239,10 @@ export const DatePicker = Html.component({
 			.attrs({
 				type: "button",
 				popovertarget: popoverId,
-				"aria-label": `Choose ${p.label.toLowerCase()}`,
+				"aria-label": t(h, "datePicker.chooseLabel", { label: p.label.toLowerCase() }),
 				"aria-haspopup": "dialog",
 				"aria-expanded": model.open ? "true" : "false",
-				title: "Open calendar (Alt+↓)",
+				title: t(h, "datePicker.openCalendarAlt"),
 				...sx(pickerStyles.trigger),
 			})
 			.disabled(p.disabled === true)
@@ -289,8 +289,8 @@ export const DatePicker = Html.component({
 							h.input
 								.attrs({
 									type: "text",
-									placeholder: "Type a date, like “next fri”",
-									"aria-label": "Type a date",
+									placeholder: t(h, "datePicker.typeADateLike"),
+									"aria-label": t(h, "datePicker.typeADate"),
 									"aria-describedby": `${id}-typed`,
 									enterkeyhint: "done",
 									autocomplete: "off",
@@ -330,11 +330,11 @@ export const DatePicker = Html.component({
 									h.div.attrs(sx(pickerStyles.header)).children(
 										h.div.attrs(sx(pickerStyles.jump)).children(
 											h.select
-												.attrs({ "aria-label": "Month", ...sx(pickerStyles.jumpSelect) })
+												.attrs({ "aria-label": t(h, "datePicker.month"), ...sx(pickerStyles.jumpSelect) })
 												.on("change", ({ value }) => DatePickerMessage.PickedMonthOption({ month: value }))
 												.children(months.map((name, i) => h.option.key(String(i)).attrs({ value: String(i + 1) }).selected(partsOf(month)!.month === i + 1).children(name))),
 											h.select
-												.attrs({ "aria-label": "Year", ...sx(pickerStyles.jumpSelect) })
+												.attrs({ "aria-label": t(h, "datePicker.year"), ...sx(pickerStyles.jumpSelect) })
 												.on("change", ({ value }) => DatePickerMessage.PickedYearOption({ year: value }))
 												.children(
 													Array.from({ length: lastYear - firstYear + 1 }, (_, i) => lastYear - i).map((y) =>
@@ -342,8 +342,8 @@ export const DatePicker = Html.component({
 													),
 												),
 										),
-										calendar.previous(h.button.attrs({ "aria-label": "Previous month", "aria-keyshortcuts": "PageUp", ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true)),
-										calendar.next(h.button.attrs({ "aria-label": "Next month", "aria-keyshortcuts": "PageDown", ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true)),
+										calendar.previous(h.button.attrs({ "aria-label": t(h, "datePicker.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true)),
+										calendar.next(h.button.attrs({ "aria-label": t(h, "datePicker.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true)),
 									),
 									shown.heading(h.h2.attrs(sx(styles.hidden))).children(shown.title),
 									shown.grid(h.table.attrs(sx(pickerStyles.grid))).children(

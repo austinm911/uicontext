@@ -22,7 +22,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Flow Diagram: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
@@ -880,8 +880,8 @@ export const FlowDiagram = Html.component({
 					h.button
 						.attrs({
 							type: "button",
-							"aria-label": `Add a step after ${after}`,
-							title: `Add a step after ${after}`,
+							"aria-label": t(h, "flowDiagram.addAStepAfter", { after }),
+							title: t(h, "flowDiagram.addAStepAfter", { after }),
 							...sx(styles.add),
 						})
 						.disabled(!adding)
@@ -1034,7 +1034,7 @@ export const FlowDiagram = Html.component({
 												.attrs({
 													type: "button",
 													"aria-pressed": p.selected === branch.id ? "true" : "false",
-													"aria-label": `${branch.label}${branch.condition === undefined ? "" : `: ${branch.condition}`}${branch.status === "attention" || branch.status === "error" ? ", needs setup" : ""}. Open its conditions`,
+													"aria-label": t(h, "flowDiagram.labelValueValueOpen", { label: branch.label, value: (branch.condition === undefined ? "" : `: ${branch.condition}`), value2: (branch.status === "attention" || branch.status === "error" ? t(h, "flowDiagram.needsSetup") : "") }),
 													...sx(
 														styles.pathLabel,
 														(branch.status === "attention" || branch.status === "error") && styles.pathLabelAttention,
@@ -1058,7 +1058,7 @@ export const FlowDiagram = Html.component({
 							p.readOnly === undefined &&
 							h.button
 								.key("add-path")
-								.attrs({ type: "button", "aria-label": `Add a path to ${name(s)}`, ...sx(styles.addPath) })
+								.attrs({ type: "button", "aria-label": t(h, "flowDiagram.addAPathTo", { name: name(s) }), ...sx(styles.addPath) })
 								.disabled(!adding)
 								.on("click", FlowDiagramMessage.ClickedAddPath({ step: s.id }))
 								.children("+ Path"),
@@ -1084,7 +1084,7 @@ export const FlowDiagram = Html.component({
 							const announce = sortable.announcement
 							const announced = announce === undefined ? undefined : sortableSteps.find((s) => s.id === announce.id)
 							return h.div.attrs(sx(styles.item)).children(
-								sortable.list(h.ol.attrs({ "aria-label": path === ROOT ? `Steps of ${p.label}` : "Steps" })).attrs(sx(styles.list)).children(
+								sortable.list(h.ol.attrs({ "aria-label": path === ROOT ? t(h, "flowDiagram.stepsOfLabel", { label: p.label }) : t(h, "flowDiagram.steps") })).attrs(sx(styles.list)).children(
 									...sortableSteps.map((s, i) => {
 										const item = sortable.item({ element: h.li, id: s.id })
 										// A locked row can still be a drop target for a sibling.
@@ -1112,7 +1112,7 @@ export const FlowDiagram = Html.component({
 																tooltip.trigger(sortable
 																	.handle({ element: h.button, id: s.id }))
 																	.attrs({
-																		"aria-label": `Move ${name(s)}`,
+																		"aria-label": t(h, "flowDiagram.moveName", { name: name(s) }),
 																		...sx(styles.handle, moving?.id === s.id && styles.handleMoving),
 																	})
 																	.children(
@@ -1171,18 +1171,18 @@ export const FlowDiagram = Html.component({
 					),
 					toFix.length > 0 &&
 						Button(h, { size: "sm", style: styles.noShrink }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
-					h.div.attrs({ role: "group", "aria-label": "Zoom", ...sx(styles.zoom) }).children(
+					h.div.attrs({ role: "group", "aria-label": t(h, "flowDiagram.zoom"), ...sx(styles.zoom) }).children(
 						h.button
-							.attrs({ type: "button", "aria-label": "Zoom out", ...sx(styles.zoomButton) })
+							.attrs({ type: "button", "aria-label": t(h, "flowDiagram.zoomOut"), ...sx(styles.zoomButton) })
 							.disabled(zoomAt <= 0)
 							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: zooms[Math.max(0, zoomAt - 1)]! }))
 							.children("−"),
 						h.button
-							.attrs({ type: "button", "aria-label": `Zoom ${zoomLabel(model.zoom)}, reset to 100%`, ...sx(styles.zoomButton) })
+							.attrs({ type: "button", "aria-label": t(h, "flowDiagram.zoomZoomlabelResetTo", { zoomLabel: zoomLabel(model.zoom) }), ...sx(styles.zoomButton) })
 							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: "100" }))
 							.children(zoomLabel(model.zoom)),
 						h.button
-							.attrs({ type: "button", "aria-label": "Zoom in", ...sx(styles.zoomButton) })
+							.attrs({ type: "button", "aria-label": t(h, "flowDiagram.zoomIn"), ...sx(styles.zoomButton) })
 							.disabled(zoomAt >= zooms.length - 1)
 							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: zooms[Math.min(zooms.length - 1, zoomAt + 1)]! }))
 							.children("+"),

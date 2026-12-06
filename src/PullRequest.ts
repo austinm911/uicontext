@@ -13,7 +13,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Pull Request: a pull request: its state, branch and base, the size of the change, checks, reviewers, and
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a
@@ -483,7 +483,7 @@ export const PullRequestCard = Html.component({
 							p.repository ?? "",
 							p.head !== undefined && p.repository !== undefined && " · ",
 							p.head !== undefined && h.code.attrs(sx(styles.branch)).children(p.head),
-							p.head !== undefined && p.base !== undefined && h.span.attrs({ role: "img", "aria-label": "into" }).children(" → "),
+							p.head !== undefined && p.base !== undefined && h.span.attrs({ role: "img", "aria-label": t(h, "pullRequest.into") }).children(" → "),
 							p.base !== undefined && h.code.attrs(sx(styles.branch)).children(p.base),
 						),
 				),
@@ -496,8 +496,8 @@ export const PullRequestCard = Html.component({
 				h.ul.attrs(sx(styles.facts)).children(
 					p.diff !== undefined &&
 						h.li.attrs(sx(styles.fact)).children(
-							h.span.attrs({ role: "img", "aria-label": `${formatCount(p.diff.additions, "line")} added`, ...sx(styles.add) }).children(`+${formatNumber(p.diff.additions)}`),
-							h.span.attrs({ role: "img", "aria-label": `${formatCount(p.diff.deletions, "line")} removed`, ...sx(styles.del) }).children(`−${formatNumber(p.diff.deletions)}`),
+							h.span.attrs({ role: "img", "aria-label": t(h, "pullRequest.formatcountAdded", { formatCount: formatCount(p.diff.additions, "line") }), ...sx(styles.add) }).children(`+${formatNumber(p.diff.additions)}`),
+							h.span.attrs({ role: "img", "aria-label": t(h, "pullRequest.formatcountRemoved", { formatCount: formatCount(p.diff.deletions, "line") }), ...sx(styles.del) }).children(`−${formatNumber(p.diff.deletions)}`),
 							`in ${formatCount(p.diff.files, "file")}`,
 						),
 					p.review !== undefined &&
@@ -506,7 +506,7 @@ export const PullRequestCard = Html.component({
 							.children(StatusBadge(h, { tone: reviewTone[p.review.state], label: p.review.text ?? reviewWords[p.review.state] })),
 				),
 			(p.reviewers ?? []).length > 0 &&
-				h.ul.attrs({ "aria-label": "Reviewers", ...sx(styles.reviewers) }).children(
+				h.ul.attrs({ "aria-label": t(h, "pullRequest.reviewers"), ...sx(styles.reviewers) }).children(
 					...(p.reviewers ?? []).map((r) =>
 						h.li
 							.key(r.name)
@@ -543,7 +543,7 @@ export const PullRequestCard = Html.component({
 											p.can.includes("rerun") &&
 											live(p) &&
 											Button(h, { size: "sm", emphasis: "ghost" })
-												.attrs({ "aria-label": `Re-run ${c.name}` })
+												.attrs({ "aria-label": t(h, "pullRequest.reRunName", { name: c.name }) })
 												.disabled(!canRerun(p, c.name))
 												.on("click", PullRequestCardMessage.ClickedRerun({ check: c.name }))
 												.children(waitingOn === `rerun:${c.name}` ? "Re-running…" : "Re-run"),
@@ -554,7 +554,7 @@ export const PullRequestCard = Html.component({
 				),
 			showMerge &&
 				h.section
-					.attrs({ "aria-label": "Merge", ...sx(styles.merge, blockers.length === 0 && styles.mergeReady) })
+					.attrs({ "aria-label": t(h, "pullRequest.merge"), ...sx(styles.merge, blockers.length === 0 && styles.mergeReady) })
 					.children(
 						h.div.attrs(sx(styles.mergeHead)).children(
 							h.p

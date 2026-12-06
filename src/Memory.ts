@@ -17,7 +17,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Memory: what an agent remembers in one scope. Each entry says what it is, where it came from and
 // when. A person corrects it in place, forgets it (after a confirmation that quotes it), approves or
@@ -538,13 +538,13 @@ export const MemoryViewer = Html.component({
 					editing === null
 						? h.p.attrs(sx(styles.text)).children(e.text)
 						: h.form
-								.attrs({ "aria-label": "Correct this memory", "aria-busy": saving ? "true" : undefined, ...sx(field.label) })
+								.attrs({ "aria-label": t(h, "memory.correctThisMemory"), "aria-busy": saving ? "true" : undefined, ...sx(field.label) })
 								.on("submit", MemoryViewerMessage.SubmittedCorrection())
 								.children(
 									h.textarea
 										.key("draft")
 										.attrs({
-											"aria-label": "What it should remember",
+											"aria-label": t(h, "memory.whatItShouldRemember"),
 											readonly: saving ? "" : undefined,
 											...sx(field.input, styles.textarea),
 										})
@@ -583,14 +583,14 @@ export const MemoryViewer = Html.component({
 						e.state === "proposed" &&
 							p.can.includes("approve") &&
 							Button(h, { size: "sm", tone: "primary" })
-								.attrs({ "aria-label": `Approve: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.approveText", { text: e.text }) })
 								.disabled(!may(p, "approve", e.id))
 								.on("click", MemoryViewerMessage.ClickedApprove({ entry: e.id }))
 								.children(busy("approve", e.id) ? "Approving…" : "Approve"),
 						e.state === "proposed" &&
 							p.can.includes("approve") &&
 							Button(h, { size: "sm" })
-								.attrs({ "aria-label": `Reject: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.rejectText", { text: e.text }) })
 								.disabled(!may(p, "approve", e.id))
 								.on("click", MemoryViewerMessage.ClickedReject({ entry: e.id }))
 								.children("Reject"),
@@ -599,7 +599,7 @@ export const MemoryViewer = Html.component({
 							editing === null &&
 							p.can.includes("correct") &&
 							Button(h, { size: "sm", emphasis: "ghost" })
-								.attrs({ "aria-label": `Correct: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.correctText", { text: e.text }) })
 								.disabled(!canStartCorrection(model, p, e.id))
 								.on("click", MemoryViewerMessage.ClickedCorrect({ entry: e.id }))
 								.children(busy("correct", e.id) ? "Saving…" : "Correct"),
@@ -607,7 +607,7 @@ export const MemoryViewer = Html.component({
 							e.readOnly === undefined &&
 							p.can.includes("forget") &&
 							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
-								.attrs({ "aria-label": `Forget: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.forgetText", { text: e.text }) })
 								.disabled(!may(p, "forget", e.id))
 								.on("click", MemoryViewerMessage.ClickedForget({ entry: e.id }))
 								.children(busy("forget", e.id) ? "Forgetting…" : "Forget"),
@@ -630,7 +630,7 @@ export const MemoryViewer = Html.component({
 							proposed.length > 0 &&
 								h.section
 									.key("review")
-									.attrs({ "aria-label": "To review", ...sx(styles.group) })
+									.attrs({ "aria-label": t(h, "memory.toReview"), ...sx(styles.group) })
 									.children(
 										h.h4.attrs(sx(styles.groupHead)).children(`To review (${proposed.length})`),
 										h.ul.attrs(sx(styles.list)).children(...proposed.map(entryView)),
@@ -638,7 +638,7 @@ export const MemoryViewer = Html.component({
 							...groups.map((g, i) =>
 								h.section
 									.key(g.name ?? `group-${i}`)
-									.attrs({ "aria-label": g.name ?? "Remembered", ...sx(styles.group) })
+									.attrs({ "aria-label": g.name ?? t(h, "memory.remembered"), ...sx(styles.group) })
 									.children(
 										g.name !== undefined && h.h4.attrs(sx(styles.groupHead)).children(g.name),
 										h.ul.attrs(sx(styles.list)).children(...g.entries.map(entryView)),
@@ -688,8 +688,8 @@ export const MemoryViewer = Html.component({
 							.ref(Search)
 							.attrs({
 								type: "search",
-								placeholder: "Search memory",
-								"aria-label": "Search memory",
+								placeholder: t(h, "memory.searchMemory"),
+								"aria-label": t(h, "memory.searchMemory"),
 								...sx(field.input, styles.search),
 							})
 							.value(model.query)

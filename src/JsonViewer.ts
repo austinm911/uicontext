@@ -7,7 +7,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { type TreeNode, treeKey, visibleRows } from "./TreeView.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // JsonViewer: a JSON value as a tree you open and close: a tool call's input and result, an API
 // response, a webhook's payload, a record's raw fields. Each row is a key and its value, colored by
@@ -310,7 +310,7 @@ export const JsonViewer = Html.component({
 			? null
 			: h.div.attrs(sx(styles.bar)).children(
 				h.input
-					.attrs({ type: "search", value: model.query, placeholder: "Filter keys and values", "aria-label": `Filter ${props.label}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
+					.attrs({ type: "search", value: model.query, placeholder: t(h, "jsonViewer.filterKeysAndValues"), "aria-label": t(h, "jsonViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
 					.on("input", ({ value }) => JsonViewerMessage.ChangedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? JsonViewerMessage.ChangedQuery({ query: "" }) : undefined)),
 				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : found.matches.size === 0 ? "No matches" : formatCount(found.matches.size, "match", "matches")),

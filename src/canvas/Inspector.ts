@@ -10,6 +10,7 @@ import { ColorPicker, type ColorSwatch } from "./ColorPicker.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { NumberScrubber } from "./NumberScrubber.ts"
 import type { AlignEdge, EffectKind, LayoutAlign, Paint, ShapeEffect, Sizing, TextStyle } from "./Scene.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // The inspector's controls, as view functions an app lays out in its properties panel: sections,
 // the align and distribute bar, the nine-point alignment grid, the padding box, fixed / hug / fill
@@ -239,7 +240,7 @@ export const AlignBar = <M>(h: Html.H<M>, options: {
 	/** how many layers are selected: none disables it, fewer than three disables distribute */
 	readonly count: number
 }) =>
-	h.div.attrs({ role: "toolbar", "aria-label": "Align", ...sx(styles.bar) }).children(
+	h.div.attrs({ role: "toolbar", "aria-label": t(h, "inspector.align"), ...sx(styles.bar) }).children(
 		alignButtons.map(([edge, label, icon]) => h.span.key(edge).children(IconButton(h, { label, icon, onClick: options.onAlign(edge), disabled: options.count === 0 }))),
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
 		IconButton(h, { label: "Distribute horizontal spacing", icon: "distributeX", onClick: options.onDistribute("x"), disabled: options.count < 3 }),
@@ -268,7 +269,7 @@ export const AlignmentGrid = <M>(h: Html.H<M>, options: {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { value: `${options.x}:${options.y}`, items: items.map((i) => ({ value: i.value, disabled: options.disabled === true })), disabled: options.disabled === true, readOnly: false },
 		onEmit: { Picked: ({ value }) => { const [x, y] = value.split(":") as [LayoutAlign, LayoutAlign]; return options.onPick(x, y) } },
-		view: (radioGroup) => radioGroup.root(h.div).attrs({ "aria-label": "Alignment", ...sx(styles.nine) }).children(
+		view: (radioGroup) => radioGroup.root(h.div).attrs({ "aria-label": t(h, "inspector.alignment"), ...sx(styles.nine) }).children(
 			items.map((item) => {
 				const on = item.value === `${options.x}:${options.y}`
 				return radioGroup.radio({ element: h.button, value: item.value }).attrs({ title: item.label, "aria-label": item.label, ...sx(styles.dot, on && styles.dotOn) }).children(
@@ -303,7 +304,7 @@ export const PaddingBox = <M>(h: Html.H<M>, options: {
 				RequestedShift: ({ by, live }) => options.onShift(side, by, live),
 			},
 		}))
-	return h.div.attrs({ role: "group", "aria-label": "Padding", ...sx(styles.padding) }).children(
+	return h.div.attrs({ role: "group", "aria-label": t(h, "inspector.padding"), ...sx(styles.padding) }).children(
 		field("top", 0, "↑", styles.padTop),
 		field("left", 3, "←", styles.padLeft),
 		h.div.attrs({ "aria-hidden": "true", ...sx(styles.padCenter) }).children("Content"),
@@ -382,7 +383,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 						const popover = `${options.id}-${paint.id}-picker`
 						const visible = paint.visible !== false
 						return h.div.key(paint.id).attrs(sx(styles.paint, !visible && styles.paintHidden)).children(
-							PopoverTrigger(h, { target: popover, style: styles.chipButton }).attrs({ "aria-label": `${options.title} color ${paintLabel(paint)}` }).children(
+							PopoverTrigger(h, { target: popover, style: styles.chipButton }).attrs({ "aria-label": t(h, "inspector.titleColorPaintlabel", { title: options.title, paintLabel: paintLabel(paint) }) }).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip) }).children(h.span.attrs(sx(styles.chipFill, dyn.fill(toCss(paint.color, paint.opacity ?? 1))))),
 								h.span.attrs(sx(styles.chipText, paint.token !== undefined && styles.token)).children(paintLabel(paint)),
 							),
@@ -448,7 +449,7 @@ export const EffectList = <M>(h: Html.H<M>, options: {
 				},
 			})
 			return h.div.key(effect.id).attrs(sx(styles.effectRow, !visible && styles.paintHidden)).children(
-				h.select.attrs({ "aria-label": "Effect", ...sx(styles.select) }).disabled(options.disabled === true)
+				h.select.attrs({ "aria-label": t(h, "inspector.effect"), ...sx(styles.select) }).disabled(options.disabled === true)
 					.on("change", ({ value }) => options.onKind(effect.id, value as EffectKind))
 					.children((Object.keys(effectNames) as Array<EffectKind>).map((k) => h.option.key(k).attrs({ value: k }).selected(k === effect.kind).children(effectNames[k]))),
 				IconButton(h, { label: visible ? "Hide effect" : "Show effect", icon: visible ? "eye" : "eyeOff", onClick: options.onToggle(effect.id, !visible), disabled: options.disabled === true }),
@@ -493,14 +494,14 @@ export const TypeControls = <M>(h: Html.H<M>, options: {
 			},
 		})
 	return h.div.attrs(sx(styles.paints)).children(
-		h.select.attrs({ "aria-label": "Font", ...sx(styles.select, v.family !== null && dyn.family(v.family)) }).disabled(options.disabled === true)
+		h.select.attrs({ "aria-label": t(h, "inspector.font"), ...sx(styles.select, v.family !== null && dyn.family(v.family)) }).disabled(options.disabled === true)
 			.on("change", ({ value }) => options.onFamily(value))
 			.children(
 				v.family === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children("Mixed"),
 				[...new Set([...fontFamilies, ...(v.family === null ? [] : [v.family])])].map((f) => h.option.key(f).attrs({ value: f, ...sx(dyn.family(f)) }).selected(f === v.family).children(f)),
 			),
 		InspectorRow(h, [
-			h.select.attrs({ "aria-label": "Weight", ...sx(styles.select) }).disabled(options.disabled === true)
+			h.select.attrs({ "aria-label": t(h, "inspector.weight"), ...sx(styles.select) }).disabled(options.disabled === true)
 				.on("change", ({ value }) => options.onNumber("weight", Number(value), false))
 				.children(
 					v.weight === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children("Mixed"),

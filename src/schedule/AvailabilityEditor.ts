@@ -14,7 +14,7 @@ import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesPr
 import { millis } from "./Events.ts"
 import { formatCount } from "../domain/Format.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // AvailabilityEditor: when someone can be booked. Each weekday is on or off, with one or more
 // stretches of hours ("9:00 AM – 12:00 PM, 1:00 – 5:00 PM"); a day's hours copy to the rest of the
@@ -244,7 +244,7 @@ export const AvailabilityEditor = Html.component({
 				))),
 				model.adding === null
 					? h.div.children(h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm" })) }).on("click", AvailabilityEditorMessage.ClickedAddOverride()).children(Glyph(h, plusPath), "Add an override"))
-					: h.div.attrs({ role: "group", "aria-label": "New override", ...sx(styles.adding) }).children(
+					: h.div.attrs({ role: "group", "aria-label": t(h, "availabilityEditor.newOverride"), ...sx(styles.adding) }).children(
 						DatePicker(h, { key: "override-day", props: { label: "Day", value: model.adding.date, today, min: today, id: "availability-override-day", ...(props.locale === undefined ? {} : { locale: props.locale }) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
 						Switch(h, { key: "override-off", checked: model.adding.off, label: "Unavailable all day", size: "sm", onToggle: (checked) => AvailabilityEditorMessage.ToggledOverrideOff({ checked }) }),
 						h.div.attrs(sx(styles.row)).children(

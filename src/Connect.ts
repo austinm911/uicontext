@@ -11,7 +11,7 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 import type { Tone } from "./variants.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge } from "./StatusBadge.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Connections: an outside app, account or server an agent can use, and where it stands.
 //
@@ -514,7 +514,7 @@ export const ConnectorCard = Html.component({
 				props.permissions !== undefined &&
 					props.permissions.length > 0 &&
 					h.ul
-						.attrs({ "aria-label": `What ${props.name} can do`, ...sx(styles.permissions, styles.indent) })
+						.attrs({ "aria-label": t(h, "connect.whatNameCanDo", { name: props.name }), ...sx(styles.permissions, styles.indent) })
 						.children(...props.permissions.map((p) => h.li.key(p).attrs(sx(styles.permission)).children(p))),
 				props.appliesTo !== undefined &&
 					h.fieldset
@@ -545,7 +545,7 @@ export const ConnectorCard = Html.component({
 					h.div.attrs(sx(styles.actions, styles.indent)).children(step, secondary),
 				confirming &&
 					h.div
-						.attrs({ role: "group", "aria-label": `Disconnect ${props.name}?`, ...sx(styles.confirm) })
+						.attrs({ role: "group", "aria-label": t(h, "connect.disconnectName", { name: props.name }), ...sx(styles.confirm) })
 						// Escape keeps it, as the Keep button does
 						.on("keydown", ({ key }) => (key === "Escape" ? ConnectorCardMessage.ClickedKeep() : undefined), { preventDefault: true })
 						.children(
@@ -747,7 +747,7 @@ export const ConnectorCatalog = Html.component({
 									type: "search",
 									name: `${base}-search`,
 									autocomplete: "off",
-									placeholder: props.searchPlaceholder ?? "Name or what it does",
+									placeholder: props.searchPlaceholder ?? t(h, "connect.nameOrWhatIt"),
 									"aria-controls": `${base}-results`,
 									...sx(field.input),
 								})

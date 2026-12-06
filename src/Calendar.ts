@@ -26,7 +26,7 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { EmptyState } from "./States.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Calendar: records on a month of days, by a date field (`view.start`, a database's calendar
 // view). The month is the app's (usually in the URL): Previous, Today and Next ask for another month
@@ -730,19 +730,19 @@ export const Calendar = Html.component({
 		const arrow = (glyph: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.arrow) }).children(glyph)
 		const nav =
 			props.links !== undefined
-				? h.div.attrs({ role: "group", "aria-label": "Month", ...sx(styles.navGroup) }).children(
+				? h.div.attrs({ role: "group", "aria-label": t(h, "calendar.month"), ...sx(styles.navGroup) }).children(
 						h.a
-							.attrs({ href: props.links.previous, "aria-label": "Previous month", "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
+							.attrs({ href: props.links.previous, "aria-label": t(h, "calendar.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
 							.children(arrow("‹")),
 						h.a.attrs({ href: props.links.today, ...sx(styles.nav, styles.navToday) }).children("Today"),
 						h.a
-							.attrs({ href: props.links.next, "aria-label": "Next month", "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
+							.attrs({ href: props.links.next, "aria-label": t(h, "calendar.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
 							.children(arrow("›")),
 					)
 				: props.controls !== false &&
-					h.div.attrs({ role: "group", "aria-label": "Month", ...sx(styles.navGroup) }).children(
+					h.div.attrs({ role: "group", "aria-label": t(h, "calendar.month"), ...sx(styles.navGroup) }).children(
 						h.button
-							.attrs({ type: "button", "aria-label": "Previous month", "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
+							.attrs({ type: "button", "aria-label": t(h, "calendar.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
 							.on("click", CalendarMessage.ChoseMonth({ month: shiftMonth(month, -1) }))
 							.children(arrow("‹")),
 						h.button
@@ -755,12 +755,12 @@ export const Calendar = Html.component({
 							.on("click", CalendarMessage.ChoseMonth({ month: today?.slice(0, 7) ?? month }))
 							.children("Today"),
 						h.button
-							.attrs({ type: "button", "aria-label": "Next month", "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
+							.attrs({ type: "button", "aria-label": t(h, "calendar.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
 							.on("click", CalendarMessage.ChoseMonth({ month: shiftMonth(month, 1) }))
 							.children(arrow("›")),
 					)
 		return h.section
-			.attrs({ "aria-label": `${props.label} by ${date.label}`, ...sx(styles.root) })
+			.attrs({ "aria-label": t(h, "calendar.labelByLabel", { label: props.label, label2: date.label }), ...sx(styles.root) })
 			.on(
 				"keydown",
 				({ key, shift, alt, ctrl, meta, editable }) =>
@@ -780,7 +780,7 @@ export const Calendar = Html.component({
 						.children(
 							h.span.children(`${recordName(props.records.find((i) => i.id === r.item))}: ${r.message}`),
 							h.button
-								.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+								.attrs({ type: "button", "aria-label": t(h, "calendar.dismiss"), ...sx(styles.dismiss) })
 								.on("click", CalendarMessage.ClickedDismissRefusal({ request: r.request }))
 								.children("×"),
 						),
@@ -832,7 +832,7 @@ export const Calendar = Html.component({
 															.attrs({
 																type: "button",
 																tabindex: day === tabDay ? "0" : "-1",
-																"aria-label": `${props.create} on ${dayLabel.format(d)}`,
+																"aria-label": t(h, "calendar.createOnFormat", { create: props.create, format: dayLabel.format(d) }),
 																"aria-keyshortcuts": "ArrowLeft ArrowRight ArrowUp ArrowDown Home End",
 																title: props.create,
 																...sx(styles.dayHead),
@@ -857,7 +857,7 @@ export const Calendar = Html.component({
 																	.attrs({
 																		type: "button",
 																		"aria-expanded": open ? "true" : "false",
-																		"aria-label": open ? `Show fewer on ${dayLabel.format(d)}` : `${hidden} more on ${dayLabel.format(d)}`,
+																		"aria-label": open ? t(h, "calendar.showFewerOnFormat", { format: dayLabel.format(d) }) : t(h, "calendar.hiddenMoreOnFormat", { hidden, format: dayLabel.format(d) }),
 																		...sx(styles.more),
 																	})
 																	.on("click", CalendarMessage.ToggledDay({ day }))
@@ -875,7 +875,7 @@ export const Calendar = Html.component({
 						),
 					),
 				agendaDays.length > 0 &&
-					h.ol.attrs({ "aria-label": `${title} agenda`, ...sx(styles.agenda) }).children(
+					h.ol.attrs({ "aria-label": t(h, "calendar.titleAgenda", { title }), ...sx(styles.agenda) }).children(
 						...agendaDays.map((day) =>
 							h.li.key(day).attrs(sx(styles.agendaDay)).children(
 								h.h3

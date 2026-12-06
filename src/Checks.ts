@@ -12,7 +12,7 @@ import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { PullRequestCheck } from "./PullRequest.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // CI Checks: a branch's CI checks. A row of counts (in progress, passed, failed, skipped), then each
 // check with its status in words, how long it took and why it failed, with Re-run on a failed one.
@@ -217,13 +217,13 @@ export const Checks = Html.component({
 			["Failed", counts.failed, "failed"],
 			["Skipped", counts.skipped, "skipped"],
 		] as const
-		return h.section.attrs({ "aria-label": props.label ?? "CI checks", ...sx(styles.root) }).children(
+		return h.section.attrs({ "aria-label": props.label ?? t(h, "checks.ciChecks"), ...sx(styles.root) }).children(
 			h.dl.attrs(sx(styles.counts)).children(tiles.map(([label, n, status]) =>
 				h.div.key(label).attrs(sx(styles.count)).children(
 					h.dt.attrs(sx(styles.countLabel)).children(CheckMark(h, status === "pending" && n === 0 ? "skipped" : status), label),
 					h.dd.attrs(sx(styles.countValue)).children(formatNumber(n, locale)),
 				))),
-			props.checks.length > 0 && h.ul.attrs({ "aria-label": "Checks", ...sx(styles.list) }).children(props.checks.map((check) =>
+			props.checks.length > 0 && h.ul.attrs({ "aria-label": t(h, "checks.checks"), ...sx(styles.list) }).children(props.checks.map((check) =>
 				h.li.key(check.name).attrs(sx(styles.row)).children(
 					h.span.attrs(sx(styles.icon)).children(CheckMark(h, check.status)),
 					h.div.attrs(sx(styles.text)).children(
@@ -237,7 +237,7 @@ export const Checks = Html.component({
 					),
 					check.duration !== undefined && check.status !== "pending" && h.span.attrs(sx(styles.meta)).children(formatElapsed(check.duration)),
 					check.status === "failed" && props.can.includes("rerun") && h.button
-						.attrs({ type: "button", "aria-label": `Re-run ${check.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+						.attrs({ type: "button", "aria-label": t(h, "checks.reRunName", { name: check.name }), ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 						.disabled(pending !== null)
 						.on("click", ChecksMessage.ClickedRerun({ check: check.name }))
 						.children(pending === `rerun:${check.name}` ? "Starting…" : "Re-run"),

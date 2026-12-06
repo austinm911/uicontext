@@ -12,7 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Search: search with an AI answer. A search field (an ARIA combobox over the results), filters by
 // source with counts, the results as real links with the matched words marked, and above them an AI
@@ -515,7 +515,7 @@ export const Search = Html.component({
 			answer !== null
 				? h.section
 						.attrs({
-							"aria-label": "AI answer",
+							"aria-label": t(h, "search.aiAnswer"),
 							"aria-live": "polite",
 							"aria-busy": answer.status === "streaming" ? "true" : undefined,
 							...sx(styles.answer),
@@ -604,7 +604,7 @@ export const Search = Html.component({
 								.attrs({
 									id: listId,
 									role: "listbox",
-									"aria-label": `Results for ${props.query}`,
+									"aria-label": t(h, "search.resultsForQuery", { query: props.query }),
 									"aria-busy": props.status === "loading" ? "true" : undefined,
 									...sx(styles.list, props.status === "loading" && styles.busy),
 								})
@@ -658,12 +658,12 @@ export const Search = Html.component({
 		const scopes = props.scopes ?? []
 		const typing = scopeAtEnd(model.draft, scopes)
 		const scopeRow = scopes.length > 0 && (typing === undefined
-			? h.div.key("scopes").attrs({ role: "group", "aria-label": "Narrow the search", ...sx(styles.sources) }).children(
-				...scopes.map((scope) => h.button.key(scope.token).attrs({ type: "button", "aria-label": `Narrow by ${scope.label.toLowerCase()}`, title: scope.label, ...sx(styles.source) })
+			? h.div.key("scopes").attrs({ role: "group", "aria-label": t(h, "search.narrowTheSearch"), ...sx(styles.sources) }).children(
+				...scopes.map((scope) => h.button.key(scope.token).attrs({ type: "button", "aria-label": t(h, "search.narrowByLabel", { label: scope.label.toLowerCase() }), title: scope.label, ...sx(styles.source) })
 					.on("click", SearchMessage.ClickedScope({ token: scope.token }))
 					.children(h.span.attrs(sx(styles.scopeToken)).children(scope.token))),
 			)
-			: h.div.key("values").attrs({ role: "group", "aria-label": `${typing.scope.label}: pick one`, ...sx(styles.sources) }).children(
+			: h.div.key("values").attrs({ role: "group", "aria-label": t(h, "search.labelPickOne", { label: typing.scope.label }), ...sx(styles.sources) }).children(
 				...typing.scope.values
 					.filter((v) => typing.typed === "" || v.value.toLowerCase().includes(typing.typed) || v.label.toLowerCase().includes(typing.typed))
 					.slice(0, 8)
@@ -684,7 +684,7 @@ export const Search = Html.component({
 							role: "combobox",
 							autocomplete: "off",
 							"aria-label": label,
-							placeholder: props.placeholder ?? "Search…",
+							placeholder: props.placeholder ?? t(h, "search.search"),
 							"aria-expanded": `${(props.results.length > 0 && query !== "") || recent.length > 0}`,
 							"aria-controls": listId,
 							"aria-autocomplete": "list",
@@ -705,7 +705,7 @@ export const Search = Html.component({
 			scopeRow,
 			sources.length > 0 &&
 				h.div
-					.attrs({ role: "group", "aria-label": "Filter by source", ...sx(styles.sources) })
+					.attrs({ role: "group", "aria-label": t(h, "search.filterBySource"), ...sx(styles.sources) })
 					.children(
 						sourceButton(ALL, "All", undefined, selected.length === 0),
 						...sources.map((s) => sourceButton(s.id, s.label, s.count, selected.includes(s.id))),

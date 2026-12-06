@@ -7,7 +7,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Poll: a question with choices, to vote on and see how it went: lunch in a team channel, a date for
 // the offsite, which feature next. Before voting it's a list of choices (one, or several with
@@ -237,7 +237,7 @@ export const Poll = Html.component({
 							c.label,
 						)),
 				)
-				: h.ul.attrs({ "aria-label": closed ? "Result" : "Results so far", ...sx(styles.results) }).children(
+				: h.ul.attrs({ "aria-label": closed ? t(h, "poll.result") : t(h, "poll.resultsSoFar"), ...sx(styles.results) }).children(
 					results.map((r) => {
 						const mine = props.mine.includes(r.choice.id)
 						const lead = closed && r.leading
@@ -389,7 +389,7 @@ export const PollComposer = Html.component({
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.question) }).children("New poll"),
 				h.label.attrs(sx(styles.label)).children(
 					"Question",
-					Input(h, { invalid: model.tried && model.question.trim() === "" }).attrs({ type: "text", dir: "auto", placeholder: "Where should we eat on Friday?", maxlength: "200" }).value(model.question).on("input", ({ value }) => PollComposerMessage.TypedQuestion({ text: value })),
+					Input(h, { invalid: model.tried && model.question.trim() === "" }).attrs({ type: "text", dir: "auto", placeholder: t(h, "poll.whereShouldWeEat"), maxlength: "200" }).value(model.question).on("input", ({ value }) => PollComposerMessage.TypedQuestion({ text: value })),
 				),
 				h.fieldset.attrs({ ...sx(styles.fieldset) }).children(
 					h.legend.attrs(sx(styles.label)).children("Choices"),
@@ -397,7 +397,7 @@ export const PollComposer = Html.component({
 						h.div.key(`c${i}`).attrs(sx(styles.choiceRow)).children(
 							Input(h, { invalid: dupe(i) })
 								.ref(ChoiceRef.at(String(i)))
-								.attrs({ type: "text", dir: "auto", "aria-label": `Choice ${i + 1}`, placeholder: `Choice ${i + 1}`, maxlength: "80" })
+								.attrs({ type: "text", dir: "auto", "aria-label": t(h, "poll.choiceN", { n: i + 1 }), placeholder: t(h, "poll.choiceN", { n: i + 1 }), maxlength: "80" })
 								.value(c)
 								.on("input", ({ value }) => PollComposerMessage.TypedChoice({ index: i, text: value }))
 								.on("keydown", ({ key, alt }) =>
@@ -405,9 +405,9 @@ export const PollComposer = Html.component({
 									: alt && key === "ArrowUp" ? PollComposerMessage.MovedChoice({ index: i, by: -1 })
 									: alt && key === "ArrowDown" ? PollComposerMessage.MovedChoice({ index: i, by: 1 })
 									: undefined, { preventDefault: true }),
-							h.button.attrs({ type: "button", "aria-label": `Move choice ${i + 1} up`, ...sx(styles.icon) }).disabled(i === 0).on("click", PollComposerMessage.MovedChoice({ index: i, by: -1 })).children(icon("M8 12V4M4.5 7.5L8 4l3.5 3.5")),
-							h.button.attrs({ type: "button", "aria-label": `Move choice ${i + 1} down`, ...sx(styles.icon) }).disabled(i === model.choices.length - 1).on("click", PollComposerMessage.MovedChoice({ index: i, by: 1 })).children(icon("M8 4v8M4.5 8.5L8 12l3.5-3.5")),
-							h.button.attrs({ type: "button", "aria-label": `Remove choice ${i + 1}`, ...sx(styles.icon) }).disabled(model.choices.length <= 2).on("click", PollComposerMessage.RemovedChoice({ index: i })).children(icon("M4 4l8 8M12 4l-8 8")),
+							h.button.attrs({ type: "button", "aria-label": t(h, "poll.moveChoiceNUp", { n: i + 1 }), ...sx(styles.icon) }).disabled(i === 0).on("click", PollComposerMessage.MovedChoice({ index: i, by: -1 })).children(icon("M8 12V4M4.5 7.5L8 4l3.5 3.5")),
+							h.button.attrs({ type: "button", "aria-label": t(h, "poll.moveChoiceNDown", { n: i + 1 }), ...sx(styles.icon) }).disabled(i === model.choices.length - 1).on("click", PollComposerMessage.MovedChoice({ index: i, by: 1 })).children(icon("M8 4v8M4.5 8.5L8 12l3.5-3.5")),
+							h.button.attrs({ type: "button", "aria-label": t(h, "poll.removeChoiceN", { n: i + 1 }), ...sx(styles.icon) }).disabled(model.choices.length <= 2).on("click", PollComposerMessage.RemovedChoice({ index: i })).children(icon("M4 4l8 8M12 4l-8 8")),
 						)),
 					h.div.attrs(sx(styles.actions)).children(
 						h.button.attrs({ type: "button", ...sx(styles.button, styles.link) }).disabled(model.choices.length >= max).on("click", PollComposerMessage.AddedChoice()).children("Add a choice"),

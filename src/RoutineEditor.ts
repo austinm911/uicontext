@@ -14,7 +14,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { RoutineResult } from "./Routine.ts"
 import { ConfirmDialog } from "./Dialog.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Routine Editor: one routine, open beside the conversation that made it. An Active switch, Test
 // run and Delete at the top; its name and the instruction the agent follows; when it runs, as rows
@@ -251,7 +251,7 @@ export const RoutineEditor = Html.component({
 				h.span.attrs(sx(styles.grow)),
 				can("delete") && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", RoutineEditorMessage.ClickedDelete()).children("Delete"),
 				can("test") && Button(h, { size: "sm", tone: "primary" }).disabled(busy !== null || changed)
-					.attrs({ title: changed ? "Save first" : undefined })
+					.attrs({ title: changed ? t(h, "routineEditor.saveFirst") : undefined })
 					.on("click", RoutineEditorMessage.ClickedTestRun()).children(busy === "test" ? "Running…" : "Test run"),
 			),
 			h.div.attrs(sx(styles.field)).children(
@@ -271,10 +271,10 @@ export const RoutineEditor = Html.component({
 						h.li.key(`s${index}`).attrs(sx(styles.schedule)).children(
 							Icon(h, clock),
 							h.input.ref(ScheduleInput.at(String(index))).attrs({
-								type: "text", readonly: editable ? undefined : "", placeholder: "Every weekday at 9:00 AM", autocomplete: "off",
-								"aria-label": `Schedule ${index + 1}`, ...sx(field.bare, styles.scheduleInput),
+								type: "text", readonly: editable ? undefined : "", placeholder: t(h, "routineEditor.everyWeekdayAtAm"), autocomplete: "off",
+								"aria-label": t(h, "routineEditor.scheduleN", { n: index + 1 }), ...sx(field.bare, styles.scheduleInput),
 							}).value(schedule).on("input", ({ value }) => RoutineEditorMessage.UpdatedSchedule({ index, value })),
-							editable && draft.schedules.length > 1 && h.button.attrs({ type: "button", "aria-label": `Remove “${schedule || "empty schedule"}”`, title: "Remove", ...sx(styles.iconButton) })
+							editable && draft.schedules.length > 1 && h.button.attrs({ type: "button", "aria-label": t(h, "routineEditor.removeSchedule", { schedule: (schedule || t(h, "routineEditor.emptySchedule")) }), title: t(h, "routineEditor.remove"), ...sx(styles.iconButton) })
 								.on("click", RoutineEditorMessage.ClickedRemoveSchedule({ index })).children(Icon(h, "M7 7l10 10M17 7 7 17")),
 						)
 					),
@@ -287,7 +287,7 @@ export const RoutineEditor = Html.component({
 				h.h3.attrs(sx(styles.label)).children("Run history"),
 				props.runs.length === 0
 					? h.p.attrs(sx(styles.none)).children("No runs yet")
-					: h.ul.attrs({ "aria-label": "Run history", ...sx(styles.runs) }).children(props.runs.map((run) =>
+					: h.ul.attrs({ "aria-label": t(h, "routineEditor.runHistory"), ...sx(styles.runs) }).children(props.runs.map((run) =>
 						h.li.key(run.id).attrs(sx(styles.run)).children(
 							Ring(h, runRing[run.status]),
 							h.time.attrs({ datetime: run.at, ...sx(styles.runWhen) }).children(runWhen(run.at, props.now, format)),

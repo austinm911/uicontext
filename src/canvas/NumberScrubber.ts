@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { dragMount } from "./Drag.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // NumberScrubber: the inspector's number field. Drag its label left or right to change the value
 // (Shift is ten times faster, Alt a tenth), or type: the arrow keys step by 1 and Shift+arrow by 10,
@@ -252,7 +252,7 @@ export const NumberScrubber = Html.component({
 		const disabled = p.disabled === true
 		const shown = p.value === null ? "" : `${formatNumber(p.value, p.precision ?? 2)}${p.unit ?? ""}`
 		return h.div.attrs(sx(styles.root, disabled && styles.disabled)).children(
-			h.span.attrs({ "aria-hidden": "true", title: disabled ? undefined : `Drag to change ${p.name.toLowerCase()}`, ...sx(styles.label, model.scrub !== null && styles.scrubbing, disabled && styles.labelOff) })
+			h.span.attrs({ "aria-hidden": "true", title: disabled ? undefined : t(h, "numberScrubber.dragToChangeName", { name: p.name.toLowerCase() }), ...sx(styles.label, model.scrub !== null && styles.scrubbing, disabled && styles.labelOff) })
 				.onMount(Scrub())
 				.children(p.label),
 			h.input.attrs({
@@ -261,7 +261,7 @@ export const NumberScrubber = Html.component({
 				autocomplete: "off",
 				spellcheck: "false",
 				"aria-label": p.name,
-				placeholder: p.value === null ? "Mixed" : undefined,
+				placeholder: p.value === null ? t(h, "numberScrubber.mixed") : undefined,
 				...sx(styles.input) }).disabled(disabled).value(model.draft ?? shown)
 				.on("input", ({ value }) => NumberScrubberMessage.UpdatedInput({ text: value }))
 				.on("blur", () => NumberScrubberMessage.BlurredInput())

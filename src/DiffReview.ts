@@ -10,7 +10,7 @@ import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Code Review: review an agent's change and send it back with notes on its lines. Every changed
 // file as a diff; hover a line (or Tab to it and use the arrows) and press + to write a comment
@@ -248,7 +248,7 @@ export const DiffReview = Html.component({
 		const busy = sending(props)
 		const commenting = props.can.includes("comment")
 		return h.div.attrs(sx(styles.root)).children(
-			pending.length > 0 && h.div.attrs({ role: "region", "aria-label": "Your review", ...sx(styles.bar) }).children(
+			pending.length > 0 && h.div.attrs({ role: "region", "aria-label": t(h, "diffReview.yourReview"), ...sx(styles.bar) }).children(
 				h.p.attrs(sx(styles.barText)).children(
 					`${formatCount(pending.length, "comment")} on ${formatCount(new Set(pending.map((c) => c.path)).size, "file")} `,
 					h.span.attrs(sx(styles.barHint)).children("· not sent yet"),
@@ -283,7 +283,7 @@ export const DiffReview = Html.component({
 									h.span.attrs(sx(styles.author)).children(c.author),
 									h.span.attrs(sx(styles.state, tone)).children(stateWords[c.state]),
 									c.state === "draft" && h.button
-										.attrs({ type: "button", "aria-label": "Delete this draft comment", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.remove })) })
+										.attrs({ type: "button", "aria-label": t(h, "diffReview.deleteThisDraftComment"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.remove })) })
 										.on("click", DiffReviewMessage.ClickedDelete({ comment: c.id }))
 										.children("Delete"),
 								),
@@ -292,7 +292,7 @@ export const DiffReview = Html.component({
 							)
 						}),
 						commenting && h.textarea
-							.attrs({ "aria-label": here.length === 0 ? "Comment" : "Add a comment", placeholder: here.length === 0 ? "Tell the agent what to change here…" : "Add another comment…", ...sx(styles.box) })
+							.attrs({ "aria-label": here.length === 0 ? t(h, "diffReview.comment") : t(h, "diffReview.addAComment"), placeholder: here.length === 0 ? t(h, "diffReview.tellTheAgentWhat") : t(h, "diffReview.addAnotherComment"), ...sx(styles.box) })
 							.value(model.draft)
 							.on("input", ({ value }) => DiffReviewMessage.UpdatedDraft({ text: value }))
 							.on("keydown", HtmlKeyboard.shortcuts([

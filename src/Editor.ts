@@ -53,7 +53,7 @@ import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFi
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -1533,8 +1533,8 @@ export const Editor = Html.component({
 							h.button
 								.attrs({
 									type: "button",
-									"aria-label": "Add a block below",
-									title: "Add a block below",
+									"aria-label": t(h, "editor.addABlockBelow"),
+									title: t(h, "editor.addABlockBelow"),
 									"data-block-add": "",
 									...sx(styles.gutterButton),
 								})
@@ -1546,7 +1546,7 @@ export const Editor = Html.component({
 										.children(h.path.attr("d", "M8 3v10M3 8h10")),
 								),
 							h.span
-								.attrs({ "data-block-handle": "", title: "Drag to move, click for actions", ...sx(styles.handle) })
+								.attrs({ "data-block-handle": "", title: t(h, "editor.dragToMoveClick"), ...sx(styles.handle) })
 								.children(
 									Menu(h, {
 										key: "block-menu",
@@ -1580,7 +1580,7 @@ export const Editor = Html.component({
 									.attrs({
 										type: "button",
 										"data-comment-bubble": c.id,
-										"aria-label": `${formatCount(count, "comment")} on “${excerpt(textIn(p.blocks, c.range), 60)}”`,
+										"aria-label": t(h, "editor.formatcountOnExcerpt", { formatCount: formatCount(count, "comment"), excerpt: excerpt(textIn(p.blocks, c.range), 60) }),
 										"aria-pressed": active ? "true" : "false",
 										...sx(styles.bubble, active && styles.bubbleActive),
 									})
@@ -1604,7 +1604,7 @@ export const Editor = Html.component({
 								.attrs({
 									id: ids.list,
 									role: "listbox",
-									"aria-label": model.trigger?.kind === "slash" ? "Blocks" : model.trigger?.kind === "page" ? "Link a page" : "Mention",
+									"aria-label": model.trigger?.kind === "slash" ? t(h, "editor.blocks") : (model.trigger?.kind === "page" ? t(h, "editor.linkAPage") : t(h, "editor.mention")),
 									...sx(styles.menuList),
 								})
 								.children(
@@ -1665,7 +1665,7 @@ export const Editor = Html.component({
 					.attrs({
 						id: ids.toolbar,
 						role: "toolbar",
-						"aria-label": "Format text",
+						"aria-label": t(h, "editor.formatText"),
 						...sx(styles.popover),
 					})
 					.popover("manual", toolbarOpen)
@@ -1683,10 +1683,10 @@ export const Editor = Html.component({
 												.attrs({
 													type: "url",
 													name: "href",
-													"aria-label": "Link address",
+													"aria-label": t(h, "editor.linkAddress"),
 													"aria-invalid": model.linkError ? "true" : undefined,
 													"aria-describedby": model.linkError ? `${ids.toolbar}-error` : undefined,
-													placeholder: "Paste or type a link…",
+													placeholder: t(h, "editor.pasteOrTypeA"),
 													autocomplete: "url",
 													...sx(styles.linkInput, model.linkError && styles.linkInputInvalid),
 												})
@@ -1710,7 +1710,7 @@ export const Editor = Html.component({
 							: card !== undefined
 								? h.div.attrs(sx(styles.toolbar)).children(
 										h.button
-											.attrs({ type: "button", title: `Open ${card.href}`, "aria-label": `Open ${card.href}`, ...sx(styles.tool, styles.linkHref) })
+											.attrs({ type: "button", title: t(h, "editor.openHref", { href: card.href }), "aria-label": t(h, "editor.openHref", { href: card.href }), ...sx(styles.tool, styles.linkHref) })
 											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 											.on("click", EditorMessage.ClickedOpenLink())
 											.children(
@@ -1743,7 +1743,7 @@ export const Editor = Html.component({
 									(p.actions ?? []).length > 0 && h.span.attrs({ role: "separator", ...sx(styles.sep) }),
 									h.select
 										.ref(TurnSelect)
-										.attrs({ "aria-label": "Turn into", title: "Turn into", ...sx(styles.turn) })
+										.attrs({ "aria-label": t(h, "editor.turnInto"), title: t(h, "editor.turnInto"), ...sx(styles.turn) })
 										.on("change", ({ value }) => EditorMessage.ChoseTurnInto({ type: value as BlockType }))
 										.children(
 											...turnable.flatMap((i) =>
@@ -1756,8 +1756,8 @@ export const Editor = Html.component({
 									h.button
 										.attrs({
 											type: "button",
-											"aria-label": "Link",
-											title: "Link (Mod+K)",
+											"aria-label": t(h, "editor.link"),
+											title: t(h, "editor.linkModK"),
 											"aria-pressed": range !== null && rangeHref(p.blocks, range) !== undefined ? "true" : "false",
 											...sx(styles.tool, range !== null && rangeHref(p.blocks, range) !== undefined && styles.toolPressed),
 										})

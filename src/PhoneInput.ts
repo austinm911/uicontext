@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // PhoneInput: a phone number with its country: a flag and calling code to pick from, and the number
 // beside it. Type it the way it's written at home ("07700 900123") or with its code ("+44 7700
@@ -303,7 +303,7 @@ export const PhoneInput = Html.component({
 				),
 				h.select
 					.attrs({
-						"aria-label": `Country calling code: ${name} +${country.dial}`,
+						"aria-label": t(h, "phoneInput.countryCallingCodeName", { name, dial: country.dial }),
 						disabled: props.disabled === true ? "" : undefined,
 						...sx(styles.select),
 					})

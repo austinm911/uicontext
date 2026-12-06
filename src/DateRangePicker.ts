@@ -30,7 +30,7 @@ import {
 	UnavailableDates,
 } from "./dates/DateMath.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // DateRangePicker: a report's period. The button shows the range, or the preset it matches ("Last
 // 7 days"). It opens two months side by side: press a first day, see the range follow the pointer
@@ -400,7 +400,7 @@ export const DateRangePicker = Html.component({
 					),
 					h.div.attrs(sx(styles.layout)).children(
 						presets.length > 0 &&
-							h.div.attrs({ role: "group", "aria-label": "Presets", ...sx(styles.presets) }).children(
+							h.div.attrs({ role: "group", "aria-label": t(h, "dateRangePicker.presets"), ...sx(styles.presets) }).children(
 								...presets.map((preset) =>
 									h.button
 										.key(preset.id)
@@ -449,11 +449,11 @@ export const DateRangePicker = Html.component({
 											h.div.key(String(index)).attrs(sx(styles.month)).children(
 												h.div.attrs(sx(styles.monthHeader)).children(
 													index === 0
-														? calendar.previous(h.button.attrs({ "aria-label": "Previous month", ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true))
+														? calendar.previous(h.button.attrs({ "aria-label": t(h, "dateRangePicker.previousMonth"), ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true))
 														: h.span.attrs(sx(styles.navSpacer)),
 													shown.heading(h.h3.attrs(sx(styles.monthTitle))).children(shown.title),
 													index === calendar.months.length - 1
-														? calendar.next(h.button.attrs({ "aria-label": "Next month", ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true))
+														? calendar.next(h.button.attrs({ "aria-label": t(h, "dateRangePicker.nextMonth"), ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true))
 														: h.span.attrs(sx(styles.navSpacer)),
 												),
 												shown.grid(h.table.attrs(sx(pickerStyles.grid))).children(

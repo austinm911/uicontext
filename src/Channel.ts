@@ -22,7 +22,7 @@ import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Channel: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its
@@ -1126,7 +1126,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 			// a tap or click focuses the row, which shows its actions to the keyboard too
 			tabindex: "-1",
 			"data-anchor": "",
-			"aria-label": `${m.actor.name}, ${time}${m.ephemeral === true ? ", only visible to you" : ""}${m.mentioned === true ? ", mentions you" : ""}${m.delivery === "failed" ? ", not sent" : ""}`,
+			"aria-label": `${m.actor.name}, ${time}${(m.ephemeral === true ? t(h, "channel.onlyVisibleToYou") : "")}${(m.mentioned === true ? t(h, "channel.mentionsYou") : "")}${(m.delivery === "failed" ? t(h, "channel.notSent") : "")}`,
 			...sx(
 				styles.row,
 				first && styles.first,
@@ -1185,7 +1185,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				? h.p.attrs(sx(styles.deleted)).children("This message was deleted.")
 				: editing !== null
 				? h.div.attrs(sx(styles.editor)).children(
-					channel.editBox(h.textarea.attrs({ "aria-label": "Edit message", rows: "2", dir: "auto", ...sx(styles.editBox) })),
+					channel.editBox(h.textarea.attrs({ "aria-label": t(h, "channel.editMessage"), rows: "2", dir: "auto", ...sx(styles.editBox) })),
 					h.div.attrs(sx(styles.editBar)).children(
 						h.span.attrs(sx(styles.editHint)).children("Enter to save · Esc to cancel"),
 						channel.cancelEdit(h.button.attrs({ type: "button", ...sx(styles.editButton) })).children("Cancel"),
@@ -1210,68 +1210,68 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				channel.retry(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children("Retry"),
 				canDelete(props, m) && channel.remove(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children("Delete"),
 			),
-			reactions.length > 0 && h.div.attrs({ role: "group", "aria-label": "Reactions", ...sx(reactionBarStyle) }).children(
+			reactions.length > 0 && h.div.attrs({ role: "group", "aria-label": t(h, "channel.reactions"), ...sx(reactionBarStyle) }).children(
 				...ReactionChips(h, {
 					reactions,
 					disabled: !reactAllowed,
 					chip: (button, emoji, on) => channel.reaction(button, m.id, emoji, on),
 				}),
-				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Add a reaction", title: "Add a reaction", ...sx(addReactionStyle, anchorName(pickerId)) })
+				reactAllowed && h.button.key("add").attrs({ type: "button", popovertarget: pickerId, "aria-label": t(h, "channel.addAReaction"), title: t(h, "channel.addAReaction"), ...sx(addReactionStyle, anchorName(pickerId)) })
 					.children(AddReactionIcon(h)),
 			),
 			m.replies !== undefined && m.replies.count > 0 && props.thread !== true &&
 				channel.replies(h.button.attrs({ type: "button", ...sx(styles.replies) }), m.id)
 					.children(...RepliesLine(h, m.replies, { ...format, now: ctx.now })),
 		),
-		actionable(m) && editing === null && h.div.attrs({ role: "group", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(styles.tools, open !== null && open !== "sheet" && styles.toolsOpen) }).children(
+		actionable(m) && editing === null && h.div.attrs({ role: "group", "aria-label": t(h, "channel.actionsForNameS", { name: m.actor.name }), ...sx(styles.tools, open !== null && open !== "sheet" && styles.toolsOpen) }).children(
 			reactAllowed && [
 				...quick.map((emoji) => channel.reaction(h.button.key(`q:${emoji}`).attrs({
 					type: "button",
-					"aria-label": `React with ${emojiName(emoji)}`,
-					title: `React with ${emoji}`,
+					"aria-label": t(h, "channel.reactWithEmojiname", { emojiName: emojiName(emoji) }),
+					title: t(h, "channel.reactWithEmoji", { emoji }),
 					...sx(styles.tool, styles.quick),
 				}), m.id, emoji, !mineSet.has(emoji)).children(emoji)),
 				h.span.key("sep").attrs({ "aria-hidden": "true", ...sx(styles.toolSep) }),
-				h.button.key("react").attrs({ type: "button", popovertarget: pickerId, "aria-label": "Find a reaction", title: "Find a reaction", ...sx(addReactionStyle, styles.addInBar, reactions.length === 0 && anchorName(pickerId)) })
+				h.button.key("react").attrs({ type: "button", popovertarget: pickerId, "aria-label": t(h, "channel.findAReaction"), title: t(h, "channel.findAReaction"), ...sx(addReactionStyle, styles.addInBar, reactions.length === 0 && anchorName(pickerId)) })
 					.children(AddReactionIcon(h)),
 			],
 			canReply(props) &&
-				channel.replies(h.button.key("reply").attrs({ type: "button", "aria-label": "Reply in thread", title: "Reply in thread", ...sx(styles.tool) }), m.id)
+				channel.replies(h.button.key("reply").attrs({ type: "button", "aria-label": t(h, "channel.replyInThread"), title: t(h, "channel.replyInThread"), ...sx(styles.tool) }), m.id)
 					.children(ToolGlyph(h, actionIcon["reply"]!)),
 			canSave(props) &&
 				channel.save(h.button.key("save").attrs({
 					type: "button",
-					"aria-label": m.saved === true ? "Remove from saved" : "Save for later",
+					"aria-label": m.saved === true ? t(h, "channel.removeFromSaved") : t(h, "channel.saveForLater"),
 					"aria-pressed": `${m.saved === true}`,
-					title: m.saved === true ? "Remove from saved" : "Save for later",
+					title: m.saved === true ? t(h, "channel.removeFromSaved") : t(h, "channel.saveForLater"),
 					...sx(styles.tool, m.saved && styles.toolOn),
 				}), m.id, m.saved !== true).children(ToolGlyph(h, actionIcon["save"]!, m.saved === true)),
 			editable && entries.length === 1 &&
-				channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": "Edit message", title: "Edit message", ...sx(styles.tool) }), m.id)
+				channel.edit(h.button.key("edit").attrs({ type: "button", "aria-label": t(h, "channel.editMessage"), title: t(h, "channel.editMessage"), ...sx(styles.tool) }), m.id)
 					.children(ToolGlyph(h, actionIcon["edit"]!)),
 			!(editable && entries.length === 1) && entries.length > 0 &&
-				h.button.key("more").attrs({ type: "button", popovertarget: moreId, "aria-label": "More actions", "aria-haspopup": "true", title: "More actions", ...sx(styles.tool, anchorName(moreId)) })
+				h.button.key("more").attrs({ type: "button", popovertarget: moreId, "aria-label": t(h, "channel.moreActions"), "aria-haspopup": "true", title: t(h, "channel.moreActions"), ...sx(styles.tool, anchorName(moreId)) })
 					.children(ToolGlyph(h, actionIcon["more"]!)),
 		),
 		// popups sit on the row, not in the bar, so a hidden bar never hides them
 		first && ctx.profile !== undefined && channel.popup(h.div.key("profile").attrs({ id: profileId, role: "dialog", "aria-label": m.actor.name, ...sx(pickerStyles.popover, pickerStyles.profile, anchoredTo(profileId)) }), m.id, "profile", profileId, open === "profile")
 			.children(open === "profile" && ctx.profile(m.actor)),
-		reactAllowed && channel.popup(h.div.key("picker").attrs({ id: pickerId, role: "dialog", "aria-label": "Pick a reaction", ...sx(reactionPopoverStyle, pickerStyles.popover, anchoredTo(pickerId)) }), m.id, "react", pickerId, open === "react")
+		reactAllowed && channel.popup(h.div.key("picker").attrs({ id: pickerId, role: "dialog", "aria-label": t(h, "channel.pickAReaction"), ...sx(reactionPopoverStyle, pickerStyles.popover, anchoredTo(pickerId)) }), m.id, "react", pickerId, open === "react")
 			.children(open === "react" && pickerPanel()),
-		actionable(m) && entries.length > 0 && channel.popup(h.div.key("more").attrs({ id: moreId, role: "dialog", "aria-label": "More actions", ...sx(pickerStyles.popover, menuStyles.menu, anchoredTo(moreId)) }), m.id, "more", moreId, open === "more")
+		actionable(m) && entries.length > 0 && channel.popup(h.div.key("more").attrs({ id: moreId, role: "dialog", "aria-label": t(h, "channel.moreActions"), ...sx(pickerStyles.popover, menuStyles.menu, anchoredTo(moreId)) }), m.id, "more", moreId, open === "more")
 			.children(...entries.map((entry) => menuButton(ctx, m, entry, menuStyles.item))),
-		actionable(m) && channel.popup(h.div.key("sheet").attrs({ id: sheetId, role: "dialog", "aria-label": `Actions for ${m.actor.name}'s message`, ...sx(menuStyles.sheet) }), m.id, "sheet", sheetId, open === "sheet")
+		actionable(m) && channel.popup(h.div.key("sheet").attrs({ id: sheetId, role: "dialog", "aria-label": t(h, "channel.actionsForNameS", { name: m.actor.name }), ...sx(menuStyles.sheet) }), m.id, "sheet", sheetId, open === "sheet")
 			.children(
 				open === "sheet" && [
 					h.span.key("grip").attrs({ "aria-hidden": "true", ...sx(menuStyles.grip) }),
-					reactAllowed && h.div.key("quick").attrs({ role: "group", "aria-label": "React", ...sx(menuStyles.sheetReactions) }).children(
+					reactAllowed && h.div.key("quick").attrs({ role: "group", "aria-label": t(h, "channel.react"), ...sx(menuStyles.sheetReactions) }).children(
 						...FREQUENT_EMOJI.slice(0, 6).map((emoji) => channel.reaction(h.button.key(emoji).attrs({
 							type: "button",
-							"aria-label": `React with ${emojiName(emoji)}`,
+							"aria-label": t(h, "channel.reactWithEmojiname", { emojiName: emojiName(emoji) }),
 							"aria-pressed": `${mineSet.has(emoji)}`,
 							...sx(menuStyles.sheetEmoji, mineSet.has(emoji) && menuStyles.sheetEmojiOn),
 						}), m.id, emoji, !mineSet.has(emoji)).children(emoji)),
-						channel.openPicker(h.button.key("more").attrs({ type: "button", "aria-label": "More reactions", ...sx(menuStyles.sheetEmoji) }), m.id).children(AddReactionIcon(h)),
+						channel.openPicker(h.button.key("more").attrs({ type: "button", "aria-label": t(h, "channel.moreReactions"), ...sx(menuStyles.sheetEmoji) }), m.id).children(AddReactionIcon(h)),
 					),
 					h.div.key("items").attrs(sx(menuStyles.sheetItems)).children(
 						canReply(props) && channel.replies(h.button.key("reply").attrs({ type: "button", ...sx(menuStyles.sheetItem) }), m.id).children("Reply in thread"),
@@ -1454,13 +1454,13 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					const [parent, ...replies] = messages
 					const rows = groupMessages(replies)
 					return h.div.attrs(sx(styles.timeline)).children(
-						parent !== undefined && h.ol.key("parent").attrs({ "aria-label": "Thread", ...sx(styles.list) }).children(
+						parent !== undefined && h.ol.key("parent").attrs({ "aria-label": t(h, "channel.thread"), ...sx(styles.list) }).children(
 							messageRow(ctx, { message: parent, first: true, last: true }, false),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
 							replies.length === 0 ? "No replies yet" : formatCount(replies.length, "reply", "replies", props.locale),
 						),
-						h.ol.key("replies").attrs({ "aria-label": "Replies", ...sx(styles.list) }).children(
+						h.ol.key("replies").attrs({ "aria-label": t(h, "channel.replies"), ...sx(styles.list) }).children(
 							...rowsOf(ctx, rows),
 						),
 						TypingIndicator(h, props.typing ?? []),
@@ -1474,7 +1474,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					...channelDays(messages, now, props).map((day) =>
 						h.section.key(day.key).attrs({ "aria-label": day.label, ...sx(styles.day) }).children(
 							h.h3.attrs(sx(styles.separator)).children(h.span.attrs(sx(styles.separatorLabel)).children(day.label)),
-							h.ol.attrs({ "aria-label": `Messages, ${day.label}`, ...sx(styles.list) }).children(
+							h.ol.attrs({ "aria-label": t(h, "channel.messagesLabel", { label: day.label }), ...sx(styles.list) }).children(
 								...rowsOf(ctx, day.messages),
 							),
 						)),

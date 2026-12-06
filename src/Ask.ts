@@ -12,7 +12,7 @@ import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Question: the agent needs something from a person to go on, and waits. It asks one question, says
 // why, and takes the answer as a choice, several choices, or text the card checks before sending:
@@ -493,7 +493,7 @@ export const Ask = Html.component({
 			)
 		}
 		return h.section
-			.attrs({ "aria-label": `Question: ${question}`, ...sx(styles.card, canAnswer(props) && styles.waiting) })
+			.attrs({ "aria-label": t(h, "ask.questionQuestion", { question }), ...sx(styles.card, canAnswer(props) && styles.waiting) })
 			.children(
 				h.div.attrs(sx(styles.header)).children(
 					actor !== undefined && Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 28),

@@ -11,7 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { Presence, PresenceDot } from "./ChannelSidebar.ts"
 import { EmojiPicker } from "./Emoji.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Status and Presence: who's around and what they're up to. `StatusPicker` sets the reader's status (an emoji,
 // a few words, and when to clear it, from presets or their own), switches them to away, and pauses
@@ -315,10 +315,10 @@ export const StatusPicker = Html.component({
 		const format = { timeZone: props.timeZone }
 		const paused = props.pausedUntil !== null && Date.parse(props.pausedUntil) > Date.parse(props.now)
 		return h.div.attrs(sx(styles.root)).children(
-			h.form.attrs({ "aria-label": "Status", ...sx(styles.root) }).on("submit", StatusPickerMessage.SubmittedStatus()).children(
+			h.form.attrs({ "aria-label": t(h, "presence.status"), ...sx(styles.root) }).on("submit", StatusPickerMessage.SubmittedStatus()).children(
 				h.h3.attrs(sx(styles.heading)).children("Set a status"),
 				h.div.attrs(sx(styles.field)).children(
-					h.button.attrs({ type: "button", popovertarget: pickerId, "aria-label": `Status emoji: ${draft.emoji}`, ...sx(styles.emojiButton, anchorName(pickerId)) }).children(draft.emoji),
+					h.button.attrs({ type: "button", popovertarget: pickerId, "aria-label": t(h, "presence.statusEmojiEmoji", { emoji: draft.emoji }), ...sx(styles.emojiButton, anchorName(pickerId)) }).children(draft.emoji),
 					Popover(h, {
 						id: pickerId,
 						open: model.picking,
@@ -327,11 +327,11 @@ export const StatusPicker = Html.component({
 						style: styles.popover,
 						children: [model.picking && EmojiPicker(h, { props: {}, onEmit: { RequestedChange: ({ emoji }) => StatusPickerMessage.PickedEmoji({ emoji }) } })],
 					}),
-					h.input.attrs({ type: "text", "aria-label": "Status", placeholder: "What’s your status?", maxlength: "100", ...sx(styles.input) })
+					h.input.attrs({ type: "text", "aria-label": t(h, "presence.status"), placeholder: t(h, "presence.whatSYourStatus"), maxlength: "100", ...sx(styles.input) })
 						.value(draft.text)
 						.on("input", ({ value }) => StatusPickerMessage.ChangedText({ text: value })),
 				),
-				draft.text === "" && h.ul.attrs({ "aria-label": "Suggestions", ...sx(styles.presets) }).children(
+				draft.text === "" && h.ul.attrs({ "aria-label": t(h, "presence.suggestions"), ...sx(styles.presets) }).children(
 					...PRESETS.map((p) => h.li.key(p.text).children(
 						h.button.attrs({ type: "button", ...sx(styles.preset) })
 							.on("click", StatusPickerMessage.ClickedPreset({ emoji: p.emoji, text: p.text, after: p.after }))
@@ -350,7 +350,7 @@ export const StatusPicker = Html.component({
 					h.button.attrs({ type: "submit", ...sx(styles.button, styles.primary) }).disabled(draft.text.trim() === "").children("Save"),
 				),
 			),
-			h.section.attrs({ "aria-label": "Availability", ...sx(styles.section) }).children(
+			h.section.attrs({ "aria-label": t(h, "presence.availability"), ...sx(styles.section) }).children(
 				h.h4.attrs(sx(styles.sectionTitle)).children("Availability"),
 				h.button.attrs({ type: "button", "aria-pressed": `${props.away}`, ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedAway())
 					.children(props.away ? "Set yourself as active" : "Set yourself as away"),
@@ -359,7 +359,7 @@ export const StatusPicker = Html.component({
 						h.p.attrs({ role: "status", ...sx(styles.note) }).children(`Notifications paused until ${formatTime(props.pausedUntil!, format, { timeStyle: "short" })}`),
 						h.button.attrs({ type: "button", ...sx(styles.chip) }).on("click", StatusPickerMessage.ClickedResume()).children("Resume"),
 					)
-					: h.div.attrs({ role: "group", "aria-label": "Pause notifications", ...sx(styles.row) }).children(
+					: h.div.attrs({ role: "group", "aria-label": t(h, "presence.pauseNotifications"), ...sx(styles.row) }).children(
 						h.span.attrs(sx(styles.label)).children("Pause notifications"),
 						...PauseFor.literals.map((p) => h.button.key(p).attrs({ type: "button", ...sx(styles.chip) })
 							.on("click", StatusPickerMessage.ClickedPause({ pause: p })).children(pauseLabels[p])),

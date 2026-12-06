@@ -5,6 +5,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AppMark, type WorkConnector } from "./WorkRail.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Permission Sheet: what an agent may do in each of your apps, and the moment it asks.
 //
@@ -85,7 +86,7 @@ export const PermissionList = <M>(h: Html.H<M>, options: {
 	readonly style?: Style
 }) =>
 	h.div.attrs(sx(styles.wrap, options.style)).children(
-		h.ul.attrs({ "aria-label": options.label ?? "App permissions", ...sx(styles.list) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.row)).children(
+		h.ul.attrs({ "aria-label": options.label ?? t(h, "permissionSheet.appPermissions"), ...sx(styles.list) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.row)).children(
 			AppMark(h, app.mark, styles.mark),
 			h.span.attrs(sx(styles.text)).children(
 				h.span.attrs({ id: `permission-${app.id}`, ...sx(styles.name) }).children(app.name),
@@ -139,9 +140,9 @@ export const PermissionRequest = <M>(h: Html.H<M>, options: PermissionRequestOpt
 			),
 		)
 	}
-	return h.section.attrs({ "aria-label": `${options.agent} wants to use ${names(options.apps)}`, ...sx(styles.request, options.style) }).children(
+	return h.section.attrs({ "aria-label": t(h, "permissionSheet.agentWantsToUse", { agent: options.agent, names: names(options.apps) }), ...sx(styles.request, options.style) }).children(
 		h.p.attrs(sx(styles.head)).children(h.span.attrs(sx(styles.headIcon)).children(Svg(h, "M4 4l6.5 16 2.3-6.7L19.5 11 4 4Z", 18)), `${options.agent} wants to use:`),
-		h.ul.attrs({ "aria-label": "Apps", ...sx(styles.apps) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.app)).children(
+		h.ul.attrs({ "aria-label": t(h, "permissionSheet.apps"), ...sx(styles.apps) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.app)).children(
 			h.span.attrs(sx(styles.appLine)).children(
 				AppMark(h, app.mark),
 				h.span.attrs(sx(styles.appName)).children(app.name),

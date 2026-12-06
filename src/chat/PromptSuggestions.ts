@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Prompt Suggestions: what an empty chat offers to start with, each sending (or filling in) its
 // prompt when pressed. As cards, a short title and the rest of the prompt, two columns where there's
@@ -130,7 +131,7 @@ export const PromptSuggestions = <M>(
 	},
 ) =>
 	options.look === "chips"
-		? h.ul.attrs({ "aria-label": options.label ?? "Suggestions", ...sx(styles.chips) }).children(
+		? h.ul.attrs({ "aria-label": options.label ?? t(h, "promptSuggestions.suggestions"), ...sx(styles.chips) }).children(
 			...options.suggestions.map((suggestion, index) => {
 				const mark = suggestion.icon === undefined ? undefined : marks.get(suggestion.icon)
 				return h.li.key(suggestion.id).attrs(sx(index >= 4 && styles.extraChip)).children(
@@ -146,7 +147,7 @@ export const PromptSuggestions = <M>(
 				)
 			}),
 		)
-		: h.ul.attrs({ "aria-label": options.label ?? "Suggestions", ...sx(styles.grid) }).children(
+		: h.ul.attrs({ "aria-label": options.label ?? t(h, "promptSuggestions.suggestions"), ...sx(styles.grid) }).children(
 		...options.suggestions.map((suggestion, index) =>
 			h.li.key(suggestion.id).attrs(sx(index >= 2 && styles.extra)).children(
 				h.button.attrs({ type: "button", ...sx(styles.card) }).on("click", options.onPick(suggestion)).children(

@@ -8,7 +8,7 @@ import { chart, series as seriesVar } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, Legend, slotOf } from "./Frame.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // RadarChart: a few things scored on the same handful of measures, each a shape around one center:
 // two plans by price, speed, support and storage; a candidate against the role; a model's evals this
@@ -174,8 +174,8 @@ export const RadarChart = Html.component({
 						.attrs({
 							tabindex: n === 0 ? undefined : "0",
 							role: "group",
-							"aria-roledescription": "radar chart",
-							"aria-label": `${props.label}. Use the arrow keys to read each measure.`,
+							"aria-roledescription": t(h, "radar.radarChart"),
+							"aria-label": t(h, "radar.labelUseTheArrow", { label: props.label }),
 							...sx(frameStyles.plot, styles.plot),
 						})
 						.on("keydown", ({ key }) => (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"].includes(key) ? RadarChartMessage.PressedKey({ key }) : undefined), { preventDefault: true })

@@ -14,7 +14,7 @@ import { CropArea } from "./crop.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Avatar Upload: a person's photo or a workspace's logo, with Upload, Change and Remove beside it.
 // Choosing, dropping or pasting a picture opens a cropper (a circle for a person, a rounded square
@@ -244,17 +244,17 @@ export const AvatarUpload = Html.component({
 				shown !== null && shown === optimistic
 					? h.img
 						.key(shown)
-						.attrs({ src: shown, alt: `${props.label} of ${props.name}`, width: String(size), height: String(size), ...sx(styles.photo, saving && styles.faded) })
+						.attrs({ src: shown, alt: t(h, "avatarUpload.labelOfName", { label: props.label, name: props.name }), width: String(size), height: String(size), ...sx(styles.photo, saving && styles.faded) })
 						.onMount(HoldObjectUrl({ url: shown }).pipe(Mount.map(() => Component.noop)))
 					: shown !== null
 					? h.img
 						.key(shown)
-						.attrs({ src: shown, alt: `${props.label} of ${props.name}`, width: String(size), height: String(size), ...sx(styles.photo) })
+						.attrs({ src: shown, alt: t(h, "avatarUpload.labelOfName", { label: props.label, name: props.name }), width: String(size), height: String(size), ...sx(styles.photo) })
 					: circle
 						? Avatar(h, { id: props.id ?? props.name, name: props.name }, size)
 						: h.span.attrs({ role: "img", "aria-label": props.name }).children(initials(props.name)),
 				(saving || removing) &&
-					h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? "Saving" : "Removing", ...sx(styles.spinner) }).children(
+					h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? t(h, "avatarUpload.saving") : t(h, "avatarUpload.removing"), ...sx(styles.spinner) }).children(
 						h.svg.attrs({ width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", ...sx(styles.spin) }).children(
 							h.circle.attrs({ cx: "10", cy: "10", r: "8", stroke: "currentColor", "stroke-opacity": "0.3", "stroke-width": "2.5", ...sx(iconStroke.w250) }),
 							h.path.attrs({ d: "M10 2a8 8 0 0 1 8 8", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", ...sx(iconStroke.w250) }),
@@ -277,7 +277,7 @@ export const AvatarUpload = Html.component({
 									.attrs({
 										type: "file",
 										accept: acceptAttribute(accept),
-										"aria-label": `${shown === null ? "Upload" : "Change"} ${props.label.toLowerCase()}`,
+										"aria-label": `${(shown === null ? t(h, "avatarUpload.upload") : t(h, "avatarUpload.change"))} ${props.label.toLowerCase()}`,
 										"aria-describedby": hintId,
 										...sx(styles.input),
 									})
@@ -287,7 +287,7 @@ export const AvatarUpload = Html.component({
 							),
 						shown !== null &&
 							Button(h, { size: "sm", emphasis: "ghost" })
-								.attrs({ "aria-label": `Remove ${props.label.toLowerCase()}` })
+								.attrs({ "aria-label": t(h, "avatarUpload.removeLabel", { label: props.label.toLowerCase() }) })
 								.disabled(saving || removing)
 								.on("click", AvatarUploadMessage.ClickedRemove())
 								.children("Remove"),

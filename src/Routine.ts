@@ -17,7 +17,7 @@ import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Routines: one routine (a schedule or a trigger that starts an agent or automation). Its trigger
 // in plain words with the parsed result, the time zone, the next run in the person's time zone,
@@ -575,7 +575,7 @@ export const RoutineCard = Html.component({
 				refusalOf(p.outcome) !== null && Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? ""),
 				p.lastResults !== undefined &&
 					p.lastResults.length > 0 &&
-					h.ul.attrs({ "aria-label": "Recent results", ...sx(styles.results) }).children(
+					h.ul.attrs({ "aria-label": t(h, "routine.recentResults"), ...sx(styles.results) }).children(
 						...p.lastResults.map((r) => {
 							const label = `${resultWords[r.status]} · ${formatDateTime(r.at, where, dateOptions)}${r.reason === undefined ? "" : ` · ${r.reason}`}`
 							return h.li
@@ -593,7 +593,7 @@ export const RoutineCard = Html.component({
 					),
 				model.editing &&
 					h.form
-						.attrs({ "aria-label": `Schedule for ${p.title}`, ...sx(styles.editor) })
+						.attrs({ "aria-label": t(h, "routine.scheduleForTitle", { title: p.title }), ...sx(styles.editor) })
 						.on("submit", RoutineCardMessage.SubmittedSchedule())
 						.children(
 							h.div.attrs(sx(styles.row)).children(
@@ -634,7 +634,7 @@ export const RoutineCard = Html.component({
 										preview.error === undefined &&
 										preview.nextRuns.length > 0 &&
 										h.ol
-											.attrs({ "aria-label": "Next runs", ...sx(styles.previewList) })
+											.attrs({ "aria-label": t(h, "routine.nextRuns"), ...sx(styles.previewList) })
 											.children(
 												...preview.nextRuns.map((at) =>
 													h.li
@@ -735,4 +735,4 @@ export const RoutineList = <M, C extends View.Children<M>>(
 		? SkeletonList(h, { label: "Loading routines", shape: "block" })
 		: options.children.length === 0
 			? EmptyState(h, options.empty)
-			: h.section.attrs({ "aria-label": options.label ?? "Routines", ...sx(styles.list) }).children(options.children)
+			: h.section.attrs({ "aria-label": options.label ?? t(h, "routine.routines"), ...sx(styles.list) }).children(options.children)

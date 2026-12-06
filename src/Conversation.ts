@@ -22,7 +22,7 @@ import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Conversation: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
@@ -560,7 +560,7 @@ const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ConversationMessage, "at"
 		Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 20),
 		h.span.attrs(sx(styles.name)).children(actor.name),
 		m?.onBehalfOf !== undefined &&
-			h.span.attrs({ title: `for ${m.onBehalfOf.name}`, ...sx(styles.meta, styles.behalf) }).children(`for ${m.onBehalfOf.name}`),
+			h.span.attrs({ title: t(h, "conversation.forName", { name: m.onBehalfOf.name }), ...sx(styles.meta, styles.behalf) }).children(`for ${m.onBehalfOf.name}`),
 		m !== null && h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
 		m?.edited && h.span.attrs(sx(styles.meta)).children("edited"),
 		m?.meta !== undefined && h.span.attrs(sx(styles.meta)).children(m.meta),
@@ -575,7 +575,7 @@ const kindOf = (a: MessageAttachment) =>
 
 const Attachments = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachment>) =>
 	attachments.length > 0 &&
-	h.ul.attrs({ "aria-label": "Attachments", ...sx(styles.attachments) }).children(
+	h.ul.attrs({ "aria-label": t(h, "conversation.attachments"), ...sx(styles.attachments) }).children(
 		...attachments.map((a) => {
 			// a long name is cut from the middle at whatever width the chip has, so its version and extension stay in view
 			const label = [h.span.attrs({ "aria-hidden": "true", ...sx(styles.attachmentKind) }).children(kindOf(a)),
@@ -755,7 +755,7 @@ const branchPager = <M>(
 				),
 			)
 	return h.div
-		.attrs({ role: "group", "aria-label": `Version ${index} of ${branch.count}`, ...sx(styles.branch, mine && styles.branchMine) })
+		.attrs({ role: "group", "aria-label": t(h, "conversation.versionNOfCount", { n: index, count: branch.count }), ...sx(styles.branch, mine && styles.branchMine) })
 		.children(
 			button("previous", "Previous version", "M7.5 2.5 4 6l3.5 3.5", index <= 1),
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.branchCount) }).children(`${index} / ${branch.count}`),
@@ -777,7 +777,7 @@ const threadList = <M, R = never, P = never>(
 	pending: View.Input<M, P>,
 	format: TimeFormat = {},
 ) =>
-	h.ol.attrs({ "aria-label": label ?? "Messages", ...sx(styles.thread) }).children(
+	h.ol.attrs({ "aria-label": label ?? t(h, "conversation.messages"), ...sx(styles.thread) }).children(
 		rows,
 		pendingActor !== undefined && pendingRow(h, pendingActor, pending, format),
 	)
@@ -802,7 +802,7 @@ export const Conversation = <M, P extends View.Children<M> = []>(
 ) => {
 	const format = { locale: options.locale, timeZone: options.timeZone }
 	return h.ol
-		.attrs({ "aria-label": options.label ?? "Messages", ...sx(styles.thread) })
+		.attrs({ "aria-label": options.label ?? t(h, "conversation.messages"), ...sx(styles.thread) })
 		.children(
 			...groupMessages(options.messages).map((g) => row(h, g, options.me, format, { tools: false })),
 			options.pending !== undefined &&
@@ -1150,7 +1150,7 @@ const messageTools = <M>(
 	return actions.length > 0 && h.span
 		.attrs({
 			role: "group",
-			"aria-label": `Actions for ${m.actor.name}'s message`,
+			"aria-label": t(h, "conversation.actionsForNameS", { name: m.actor.name }),
 			...sx(styles.tools, styles.toolsTouch, mine && styles.mineTools, below && styles.toolsBelow, below && layout.pinned && styles.toolsPinned),
 		})
 		.children(...actions.map((a): View.Input<M, never> => {
@@ -1174,18 +1174,18 @@ const messageTools = <M>(
 const feedbackForm = <M>(h: Html.H<M>, feedback: { readonly reasons: ReadonlyArray<string>; readonly comment: string }) =>
 	h.form
 		.key("feedback")
-		.attrs({ "aria-label": "Feedback on this reply", ...sx(styles.feedback) })
+		.attrs({ "aria-label": t(h, "conversation.feedbackOnThisReply"), ...sx(styles.feedback) })
 		.on("submit", ConversationViewMessage.SubmittedFeedback() as M)
 		.on("keydown", ({ key }) => (key === "Escape" ? (ConversationViewMessage.ClickedCloseFeedback() as M) : undefined), { preventDefault: true })
 		.children(
 			h.div.attrs(sx(styles.feedbackHead)).children(
 				h.p.attrs(sx(styles.feedbackTitle)).children("What went wrong?"),
 				h.button
-					.attrs({ type: "button", "aria-label": "Close feedback", title: "Close", ...sx(styles.tool, styles.iconTool, icons.close) })
+					.attrs({ type: "button", "aria-label": t(h, "conversation.closeFeedback"), title: t(h, "conversation.close"), ...sx(styles.tool, styles.iconTool, icons.close) })
 					.on("click", ConversationViewMessage.ClickedCloseFeedback() as M)
 					.children("Close"),
 			),
-			h.div.attrs({ role: "group", "aria-label": "Reasons", ...sx(styles.reasons) }).children(
+			h.div.attrs({ role: "group", "aria-label": t(h, "conversation.reasons"), ...sx(styles.reasons) }).children(
 				...feedbackReasons.map((reason) => {
 					const on = feedback.reasons.includes(reason.id)
 					return h.button
@@ -1196,7 +1196,7 @@ const feedbackForm = <M>(h: Html.H<M>, feedback: { readonly reasons: ReadonlyArr
 				}),
 			),
 			h.textarea
-				.attrs({ "aria-label": "Tell us more", placeholder: "Tell us more (optional)", rows: "2", ...sx(styles.feedbackField) })
+				.attrs({ "aria-label": t(h, "conversation.tellUsMore"), placeholder: t(h, "conversation.tellUsMoreOptional"), rows: "2", ...sx(styles.feedbackField) })
 				.value(feedback.comment)
 				.on("input", ({ value }) => ConversationViewMessage.ChangedFeedbackComment({ comment: value }) as M),
 			h.div.attrs(sx(styles.editBar)).children(
@@ -1213,7 +1213,7 @@ const editor = <M>(h: Html.H<M>, draft: string, original: string) =>
 		h.textarea
 			.key("edit")
 			.ref(EditField)
-			.attrs({ "aria-label": "Edit your message", rows: "2", ...sx(styles.editField) })
+			.attrs({ "aria-label": t(h, "conversation.editYourMessage"), rows: "2", ...sx(styles.editField) })
 			.value(draft)
 			.on("input", ({ value }) => ConversationViewMessage.ChangedEditDraft({ draft: value }) as M)
 			.on(
@@ -1283,7 +1283,7 @@ export const ConversationView = Html.component({
 										Picked: ({ value }) => ConversationViewMessage.PickedActionChoice({ message: m.id, action: a.id, choice: value === SAME ? null : value }),
 									}),
 									view: (kitMenu) => h.span.key(a.id).attrs(sx(styles.choiceMenu)).children(
-										kitMenu.trigger({ element: h.button }).attrs({ ...attrs, "aria-label": `${a.label}…`, title: `${a.label}, or pick a model` }).children(a.label),
+										kitMenu.trigger({ element: h.button }).attrs({ ...attrs, "aria-label": `${a.label}…`, title: t(h, "conversation.labelOrPickA", { label: a.label }) }).children(a.label),
 										kitMenu.positioner(h.div).attrs(sx(styles.menuPositioner)).children(
 											kitMenu.popup(h.div).attrs(sx(motionStyles.popup, styles.menuPopup)).children(
 												kitMenu.item({ element: h.div, value: SAME }).attrs(sx(styles.menuItem)).children(a.label),

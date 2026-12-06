@@ -26,7 +26,7 @@ import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Form View: a public form over a collection. Each response asks to create one record. It's the
 // `form` layout of a View: `view.form` (a FormConfig) says which fields it asks, in what order, with
@@ -1176,7 +1176,7 @@ const Control = (
 								type: "button",
 								role: "radio",
 								"aria-checked": n === value ? "true" : "false",
-								"aria-label": n === 1 ? "1 star" : `${n} stars`,
+								"aria-label": n === 1 ? t(h, "formView.star") : t(h, "formView.nStars", { n }),
 								"aria-disabled": locked ? "true" : undefined,
 								tabindex: tabbable ? "0" : "-1",
 								...sx(styles.starButton, on && styles.starOn, invalid && !on && styles.starInvalid),
@@ -1195,12 +1195,12 @@ const Control = (
 			const links = Array.isArray(held) ? held : []
 			return h.div.attrs({ ...sx(styles.field) }).children(
 				links.length > 0 &&
-					h.ul.attrs({ "aria-label": `${asked.label}: ${links.length} added`, ...sx(styles.links) }).children(
+					h.ul.attrs({ "aria-label": t(h, "formView.labelLengthAdded", { label: asked.label, length: links.length }), ...sx(styles.links) }).children(
 						...links.map((url) =>
 							h.li.key(url).attrs({ title: url, ...sx(styles.link) }).children(
 								h.span.attrs(sx(styles.linkName)).children(fileName(url)),
 								h.button
-									.attrs({ type: "button", "aria-label": `Remove ${fileName(url)}`, ...sx(styles.remove) })
+									.attrs({ type: "button", "aria-label": t(h, "formView.removeFilename", { fileName: fileName(url) }), ...sx(styles.remove) })
 									.on("click", FormViewMessage.RemovedLink({ field: asked.key, url }))
 									.children("×"),
 							),
@@ -1209,7 +1209,7 @@ const Control = (
 				h.div.attrs(sx(styles.row)).children(
 					Input(h, { invalid, style: [styles.control, styles.grow] })
 						.ref(InputRef.at(asked.key))
-						.attrs({ ...common, type: "url", inputmode: "url", autocomplete: "url", placeholder: "https://…" })
+						.attrs({ ...common, type: "url", inputmode: "url", autocomplete: "url", placeholder: t(h, "formView.https") })
 						.value(draft)
 						.on("input", ({ value }) => FormViewMessage.ChangedDraft({ field: asked.key, text: value }))
 						.on(
@@ -1218,7 +1218,7 @@ const Control = (
 							{ preventDefault: true },
 						),
 					Button(h, { emphasis: "outline", style: styles.control })
-						.attrs({ "aria-label": `Add link to ${asked.label}` })
+						.attrs({ "aria-label": t(h, "formView.addLinkToLabel", { label: asked.label }) })
 						.on("click", FormViewMessage.AddedLink({ field: asked.key }))
 						.children("Add link"),
 				),
@@ -1237,7 +1237,7 @@ const Control = (
 						id: ids.id,
 						type: "search",
 						autocomplete: "off",
-						placeholder: `Search ${(field.relation?.target ?? asked.label).toLocaleLowerCase()}…`,
+						placeholder: t(h, "formView.searchTolocalelowercase", { toLocaleLowerCase: (field.relation?.target ?? asked.label).toLocaleLowerCase() }),
 						"aria-controls": listId,
 						// named by the question it answers, not only its placeholder
 						"aria-labelledby": ids.labelId,

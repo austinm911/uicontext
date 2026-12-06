@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // SortableList: rows you put in order by dragging them or with the keyboard: a roadmap's priorities,
 // an onboarding checklist's steps, a playlist, the order of a dashboard's widgets. The caller owns the
@@ -150,7 +151,7 @@ export const SortableList = <M>(h: Html.H<M>, options: SortableListOptions<M>) =
 				sortable.list(h.ol.attrs({ "aria-label": options.label, ...sx(styles.list) })).children(
 					options.items.map((item) =>
 						sortable.item({ element: h.li.attrs(sx(styles.item, options.numbered !== true && styles.plain)), id: item.id }).children(
-							sortable.handle({ element: h.button.attrs({ type: "button", "aria-label": `Move ${item.label}`, ...sx(styles.handle) }), id: item.id }).children(Grip(h)),
+							sortable.handle({ element: h.button.attrs({ type: "button", "aria-label": t(h, "sortableList.moveLabel", { label: item.label }), ...sx(styles.handle) }), id: item.id }).children(Grip(h)),
 							options.numbered === true ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.number) }) : null,
 							h.span.attrs(sx(styles.text)).children(
 								h.span.attrs({ dir: "auto", ...sx(styles.label) }).children(item.label),

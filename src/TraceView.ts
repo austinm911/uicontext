@@ -8,7 +8,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TraceView: where an agent's run, a request or a job spent its time, as a waterfall: each step
 // (a model call, a tool, a search, a query) is a row named in a tree, with a bar that starts when
@@ -371,7 +371,7 @@ export const TraceView = Html.component({
 			),
 			chosen === undefined
 				? null
-				: h.section.key(chosen.id).attrs({ id: detailId, "aria-label": `${chosen.name} details`, ...sx(styles.detail) }).children(
+				: h.section.key(chosen.id).attrs({ id: detailId, "aria-label": t(h, "traceView.nameDetails", { name: chosen.name }), ...sx(styles.detail) }).children(
 					h.div.attrs(sx(styles.detailHead)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindDot, styles[chosen.kind]) }),
 						h.h3.attrs(sx(styles.detailTitle)).children(chosen.name),

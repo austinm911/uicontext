@@ -7,6 +7,7 @@ import { scheme } from "./themes.stylex.ts"
 import type { ThemeValues, TypeRoleName } from "./themeValues.ts"
 import { typeRoleNames } from "./themeValues.ts"
 import { color, corner, density, elevation, family, icon, motion, signal, space, stroke, typography } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // ThemeSpec: a design language on one sheet, in nine sections: surfaces and ink with their contrast,
 // the type scale, the language's signature piece, elevation, geometry and density, icons, and
@@ -423,7 +424,7 @@ const Section = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: { r
 const ContrastBadge = <M>(h: Html.H<M>, fg: string, bg: string) => {
 	const ratio = contrastRatio(fg, bg)
 	const grade = contrastLevel(ratio)
-	return h.span.attrs({ title: `Text contrast ${formatContrast(ratio)}`, ...sx(styles.badge, text.meta, grade === "Fail" && styles.fail) }).children(`${formatContrast(ratio)} ${grade}`)
+	return h.span.attrs({ title: t(h, "themeSpec.textContrastFormatcontrast", { formatContrast: formatContrast(ratio) }), ...sx(styles.badge, text.meta, grade === "Fail" && styles.fail) }).children(`${formatContrast(ratio)} ${grade}`)
 }
 
 const surfaceRoles = [
@@ -444,7 +445,7 @@ const fillOf = (key: keyof ThemeValues["color"]) => (key === "accent" ? signal.a
 
 const Surfaces = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 	h.div.attrs(sx(styles.stack)).children(
-		h.div.attrs({ role: "list", "aria-label": "Surfaces and ink", ...sx(styles.swatches) }).children(
+		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.surfacesAndInk"), ...sx(styles.swatches) }).children(
 			surfaceRoles.map(({ key, label, ink }) => {
 				const hex = pairOf(values, key)[mode]
 				// ink and muted ink read on the canvas; every surface is read on by the ink
@@ -457,7 +458,7 @@ const Surfaces = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 				)
 			}),
 		),
-		h.div.attrs({ role: "list", "aria-label": "Signal colors", ...sx(styles.signals) }).children(
+		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.signalColors"), ...sx(styles.signals) }).children(
 			(["success", "warning", "danger", "info"] as const).map((key) =>
 				h.div.key(key).attrs({ role: "listitem", ...sx(styles.swatch) }).children(
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.signal, styles.chipFill(signal[key], color.fg)) }),
@@ -491,17 +492,17 @@ const Typography = <M>(h: Html.H<M>, values: ThemeValues) =>
 				),
 			),
 		),
-		h.ul.attrs({ "aria-label": "Type scale", ...sx(styles.specimen) }).children(
+		h.ul.attrs({ "aria-label": t(h, "themeSpec.typeScale"), ...sx(styles.specimen) }).children(
 			typeRoleNames.map((role) => {
 				const [label, sample] = roleLabels[role]
 				return h.li.key(role).attrs(sx(styles.specimenRow)).children(
 					h.span.attrs(sx(styles.muted, text.meta)).children(label),
 					h.span.attrs(sx(styles.specimenSample, text[role])).children(sample),
-					h.span.attrs({ title: `${values.typography[role].family}, size · weight · line height / tracking`, ...sx(styles.spec, text.meta) }).children(typeSpec(values.typography[role])),
+					h.span.attrs({ title: t(h, "themeSpec.familySizeWeightLine", { family: values.typography[role].family }), ...sx(styles.spec, text.meta) }).children(typeSpec(values.typography[role])),
 				)
 			}),
 		),
-		h.div.attrs({ role: "list", "aria-label": "Weights", ...sx(styles.weights) }).children(
+		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.weights"), ...sx(styles.weights) }).children(
 			(["regular", "medium", "semibold", "bold"] as const).map((key) =>
 				h.div.key(key).attrs({ role: "listitem", ...sx(styles.weight) }).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.weightSample(values.weight[key])) }).children("Aa"),
@@ -541,7 +542,7 @@ const Geometry = <M>(h: Html.H<M>, values: ThemeValues) => {
 		["Stroke", values.stroke.control],
 	] as const
 	return [
-		h.div.attrs({ role: "list", "aria-label": "Corner radius by role", ...sx(styles.radii) }).children(
+		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.cornerRadiusByRole"), ...sx(styles.radii) }).children(
 			(["tag", "control", "card", "popover", "modal", "pill"] as const).map((key) =>
 				h.div.key(key).attrs({ role: "listitem", ...sx(styles.radius) }).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.radiusShape, styles.radiusOf(corner[key])) }),
@@ -549,7 +550,7 @@ const Geometry = <M>(h: Html.H<M>, values: ThemeValues) => {
 				),
 			),
 		),
-		h.div.attrs({ role: "list", "aria-label": "Spacing scale", ...sx(styles.spacing) }).children(
+		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.spacingScale"), ...sx(styles.spacing) }).children(
 			steps.map(([key, value]) =>
 				h.div.key(key).attrs({ role: "listitem", ...sx(styles.spacingRow) }).children(
 					h.span.attrs(sx(styles.muted, text.meta)).children(key),
@@ -557,7 +558,7 @@ const Geometry = <M>(h: Html.H<M>, values: ThemeValues) => {
 				),
 			),
 		),
-		h.div.attrs({ role: "list", "aria-label": "Key dimensions", ...sx(styles.dimensions) }).children(
+		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.keyDimensions"), ...sx(styles.dimensions) }).children(
 			dims.map(([label, value]) =>
 				h.div.key(label).attrs({ role: "listitem", ...sx(styles.dimension) }).children(
 					h.span.attrs(sx(styles.muted, text.meta)).children(label),
@@ -570,7 +571,7 @@ const Geometry = <M>(h: Html.H<M>, values: ThemeValues) => {
 
 const Icons = <M>(h: Html.H<M>, values: ThemeValues) =>
 	[
-		h.div.attrs({ role: "list", "aria-label": "Icons", ...sx(styles.icons) }).children(
+		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.icons"), ...sx(styles.icons) }).children(
 			domainIcons[values.signature].map(([name, label]) =>
 				h.span.key(name).attrs({ role: "listitem", ...sx(styles.iconItem) }).children(
 					h.span.attrs(sx(styles.iconCell)).children(SpecIcon(h, name)),
@@ -590,7 +591,7 @@ const Motion = <M>(h: Html.H<M>, values: ThemeValues) => {
 	const kinds = [["Hover", values.motion.fast], ["Menu", values.motion.menu], ["Modal", values.motion.modal], ["Drawer", values.motion.drawer]] as const
 	const longest = Math.max(...kinds.map(([, v]) => px(v)), 1)
 	return h.div.attrs(sx(styles.motion)).children(
-		h.div.attrs({ dir: "ltr", role: "img", "aria-label": `Motion curve ${values.motion.easeOut}. Hover to play it.`, ...sx(styles.plot, specPlot) }).children(
+		h.div.attrs({ dir: "ltr", role: "img", "aria-label": t(h, "themeSpec.motionCurveEaseoutHover", { easeOut: values.motion.easeOut }), ...sx(styles.plot, specPlot) }).children(
 			h.svg.attrs({ viewBox: "0 0 200 140", "aria-hidden": "true", ...sx(styles.plotSvg) }).children(
 				h.path.attrs({ d: `M${X(0)} ${Y(0)} H${X(1)} V${Y(1)}`, ...sx(styles.curveGuide) }),
 				h.path.attrs({ d: `M${X(0)} ${Y(0)} L${X(x1)} ${Y(y1)} M${X(1)} ${Y(1)} L${X(x2)} ${Y(y2)}`, ...sx(styles.curveGuide) }),
@@ -602,7 +603,7 @@ const Motion = <M>(h: Html.H<M>, values: ThemeValues) => {
 		),
 		h.div.attrs(sx(styles.spacing)).children(
 			h.p.attrs(sx(styles.spec, text.meta)).children(values.motion.easeOut),
-			h.ul.attrs({ "aria-label": "Durations", ...sx(styles.durations) }).children(
+			h.ul.attrs({ "aria-label": t(h, "themeSpec.durations"), ...sx(styles.durations) }).children(
 				kinds.map(([label, value]) =>
 					h.li.key(label).attrs(sx(styles.duration, text.meta)).children(
 						h.span.attrs(sx(styles.muted)).children(label),
@@ -635,7 +636,7 @@ export interface ThemeSpecOptions<C> {
 export const ThemeSpec = <M, C extends View.Input<M, unknown> = null>(h: Html.H<M>, options: ThemeSpecOptions<C>) => {
 	const { values, mode } = options
 	const heading = options.headingLevel === 1 ? h.h1 : h.h2
-	return h.article.attrs({ "aria-label": `${values.label} theme`, "data-theme-spec": values.name, ...sx(...(options.theme ?? []), scheme[mode], styles.sheet) }).children(
+	return h.article.attrs({ "aria-label": t(h, "themeSpec.labelTheme", { label: values.label }), "data-theme-spec": values.name, ...sx(...(options.theme ?? []), scheme[mode], styles.sheet) }).children(
 		h.header.attrs(sx(styles.head)).children(
 			h.p.attrs(sx(styles.kicker, text.meta)).children(`Design language · ${mode === "dark" ? "Dark" : "Light"}`),
 			heading.attrs(sx(styles.title, text.display)).children(values.label),

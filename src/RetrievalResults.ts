@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // RetrievalResults: what a search over documents found for a question, before an assistant answers
 // from it: each passage ranked by score, with its source and place, the question's words marked in
@@ -245,7 +245,7 @@ export const RetrievalResults = Html.component({
 			),
 			sources.length < 2
 				? null
-				: h.div.attrs({ role: "group", "aria-label": "Show passages from", ...sx(styles.sources) }).children(
+				: h.div.attrs({ role: "group", "aria-label": t(h, "retrievalResults.showPassagesFrom"), ...sx(styles.sources) }).children(
 					sources.map((s) =>
 						h.button
 							.key(s.source)

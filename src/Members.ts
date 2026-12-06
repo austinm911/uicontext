@@ -14,7 +14,7 @@ import { formatCount, formatNumber } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Members: a workspace's people and invitations. Who is here with their role, searchable once the
 // list is long and shown a page at a time; a role change (a native select) and removal (an inline
@@ -475,7 +475,7 @@ export const Members = Html.component({
 					p.gone !== undefined && h.span.attrs(sx(styles.tag)).children(p.gone),
 					removing
 						? h.div
-								.attrs({ role: "group", "aria-label": `Remove ${p.name}?`, ...sx(styles.confirm) })
+								.attrs({ role: "group", "aria-label": t(h, "members.removeName", { name: p.name }), ...sx(styles.confirm) })
 								.on("keydown", ({ key }) => (key === "Escape" ? MembersMessage.PressedConfirmKey({ key }) : undefined))
 								.children(
 									h.span.children(props.removeNote ?? `Remove ${p.name}?`),
@@ -494,7 +494,7 @@ export const Members = Html.component({
 								canEdit
 									? h.select
 											// held, not disabled, while it saves: disabling the focused control drops focus to the page
-											.attrs({ "aria-label": `${p.name}'s role`, "aria-disabled": busy ? "true" : undefined, ...sx(field.input, styles.select, busy && styles.held) })
+											.attrs({ "aria-label": t(h, "members.nameSRole", { name: p.name }), "aria-disabled": busy ? "true" : undefined, ...sx(field.input, styles.select, busy && styles.held) })
 											.on("change", ({ value }) => MembersMessage.ChangedRole({ person: p.id, role: value }))
 											.children(
 												...props.roles.map((r) =>
@@ -505,7 +505,7 @@ export const Members = Html.component({
 								canRemove &&
 									h.button
 										.ref(RemoveButton.at(p.id))
-										.attrs({ type: "button", "aria-label": `Remove ${p.name}`, "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
+										.attrs({ type: "button", "aria-label": t(h, "members.removeName2", { name: p.name }), "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
 										.on("click", MembersMessage.ClickedRemove({ person: p.id }))
 										.children("Remove"),
 							),
@@ -528,7 +528,7 @@ export const Members = Html.component({
 												id: searchId,
 												type: "search",
 												autocomplete: "off",
-												placeholder: "Name, email or role",
+												placeholder: t(h, "members.nameEmailOrRole"),
 												"aria-controls": `${searchId}-list`,
 												...sx(field.input),
 											})
@@ -558,7 +558,7 @@ export const Members = Html.component({
 											}
 										: {}),
 								})
-							: h.ul.attrs({ id: `${searchId}-list`, "aria-label": "Members", ...sx(styles.card) }).onMount(KeepFocus({})).children(...visible.map(personRow)),
+							: h.ul.attrs({ id: `${searchId}-list`, "aria-label": t(h, "members.members"), ...sx(styles.card) }).onMount(KeepFocus({})).children(...visible.map(personRow)),
 						matching.length > visible.length &&
 							h.div
 								.attrs(sx(styles.more))
@@ -602,12 +602,12 @@ export const Members = Html.component({
 									h.span.attrs(sx(styles.role)).children(roleLabel(props, inv.role)),
 									props.invite !== undefined &&
 										h.button
-											.attrs({ type: "button", "aria-label": `Resend the invitation to ${who}`, "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
+											.attrs({ type: "button", "aria-label": t(h, "members.resendTheInvitationTo", { who }), "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), busy && styles.held) })
 											.on("click", MembersMessage.ClickedResend({ invitation: inv.id }))
 											.children("Resend"),
 									props.invite !== undefined &&
 										h.button
-											.attrs({ type: "button", "aria-label": `Revoke the invitation to ${who}`, "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" }), busy && styles.held) })
+											.attrs({ type: "button", "aria-label": t(h, "members.revokeTheInvitationTo", { who }), "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" }), busy && styles.held) })
 											.on("click", MembersMessage.ClickedRevoke({ invitation: inv.id }))
 											.children("Revoke"),
 								),
@@ -620,7 +620,7 @@ export const Members = Html.component({
 		const invite =
 			props.invite !== undefined &&
 			h.form
-				.attrs({ "aria-label": "Invite someone", ...sx(styles.card) })
+				.attrs({ "aria-label": t(h, "members.inviteSomeone"), ...sx(styles.card) })
 				.on("submit", MembersMessage.SubmittedInvite())
 				.children(
 					h.div.attrs(sx(styles.form)).children(
@@ -629,7 +629,7 @@ export const Members = Html.component({
 							.children(
 								h.label.attrs({ for: emailId, ...sx(styles.label) }).children("Email (optional)"),
 								h.input
-									.attrs({ id: emailId, type: "email", autocomplete: "off", placeholder: "name@example.com", ...sx(field.input) })
+									.attrs({ id: emailId, type: "email", autocomplete: "off", placeholder: t(h, "members.nameExampleCom"), ...sx(field.input) })
 									.value(model.email)
 									.on("input", ({ value }) => MembersMessage.ChangedEmail({ email: value })),
 							),

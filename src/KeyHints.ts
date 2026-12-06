@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Kbd, spokenKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // KeyHints: the strip of keys along the foot of a palette, a picker or a viewer: "↑ ↓ Move · ↵ Open ·
 // Esc Close". Each hint is one or more keys that do the same thing, then what they do. On a touch
@@ -73,7 +74,7 @@ export const KeyHints = <M>(h: Html.H<M>, options: KeyHintsOptions): View.Conten
 	const mac = options.mac === undefined ? {} : { mac: options.mac }
 	return h.ul
 		.attrs({
-			"aria-label": options.label ?? "Keyboard shortcuts",
+			"aria-label": options.label ?? t(h, "keyHints.keyboardShortcuts"),
 			...sx(styles.list, options.touch && styles.touch, options.variant === "bar" && styles.bar, options.align === "end" && styles.end, options.style),
 		})
 		.children(

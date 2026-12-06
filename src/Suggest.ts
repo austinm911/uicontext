@@ -10,7 +10,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Suggestions: a value an AI proposes, beside the property it would set, for a person to accept or
 // dismiss, with "why" (the model's reason). A value that was applied automatically shows a badge
@@ -324,7 +324,7 @@ export const Suggest = Html.component({
 			p.reason !== undefined || p.reasonLoading === true || p.status === "pending"
 				? [
 						PopoverTrigger(h, { target: whyId, style: styles.icon })
-							.attrs({ "aria-label": `Why ${p.value.label}?`, title: "Why?" })
+							.attrs({ "aria-label": t(h, "suggest.whyLabel", { label: p.value.label }), title: t(h, "suggest.why") })
 							.children("?"),
 						Popover(h, {
 							id: whyId,
@@ -337,7 +337,7 @@ export const Suggest = Html.component({
 									p.reasonLoading === true || (p.reason === undefined && model.whyOpen)
 										? h.span
 												.attrs({ role: "status", ...sx(styles.shimmer) })
-												.attrs({ "aria-label": "Loading the reason" })
+												.attrs({ "aria-label": t(h, "suggest.loadingTheReason") })
 										: h.p.attrs(sx(styles.whyText)).children(p.reason ?? "No reason was given."),
 									(p.alternatives ?? []).length > 0 &&
 										acceptable(p) &&
@@ -361,7 +361,7 @@ export const Suggest = Html.component({
 		if (p.layout === "card") {
 			const done = p.status !== "pending" && p.status !== "processing"
 			return h.section
-				.attrs({ "aria-label": p.title ?? `Suggestion: ${label}`, ...sx(styles.card, done && styles.cardDone) })
+				.attrs({ "aria-label": p.title ?? t(h, "suggest.suggestionLabel", { label }), ...sx(styles.card, done && styles.cardDone) })
 				.children(
 					h.div
 						.attrs(sx(styles.cardHead))
@@ -419,7 +419,7 @@ export const Suggest = Html.component({
 
 		if (p.status === "processing") {
 			return h.span
-				.attrs({ role: "status", "aria-label": `Finding a suggested ${p.field.toLowerCase()}`, ...sx(styles.chip) })
+				.attrs({ role: "status", "aria-label": t(h, "suggest.findingASuggestedField", { field: p.field.toLowerCase() }), ...sx(styles.chip) })
 				.children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"),
 					h.span.attrs(sx(styles.shimmer)),
@@ -427,7 +427,7 @@ export const Suggest = Html.component({
 		}
 		if (p.status === "auto-applied") {
 			return h.span
-				.attrs({ role: "group", "aria-label": `${label}, applied automatically`, ...sx(styles.chip, styles.settled) })
+				.attrs({ role: "group", "aria-label": t(h, "suggest.labelAppliedAutomatically", { label }), ...sx(styles.chip, styles.settled) })
 				.children(
 					p.value.glyph !== undefined && GlyphView(h, p.value.glyph),
 					h.span.attrs(sx(styles.label)).children(p.value.label),
@@ -444,7 +444,7 @@ export const Suggest = Html.component({
 		}
 		if (p.status === "undone") {
 			return h.span
-				.attrs({ role: "group", "aria-label": `${label}, undone`, ...sx(styles.quiet) })
+				.attrs({ role: "group", "aria-label": t(h, "suggest.labelUndone", { label }), ...sx(styles.quiet) })
 				.children(
 					`${label} · ${OUTCOME.undone}`,
 					acceptable(p) &&
@@ -462,7 +462,7 @@ export const Suggest = Html.component({
 						.children(p.status === "none" ? OUTCOME.none : `${label} · ${OUTCOME[p.status]}`)
 		}
 		return h.span
-			.attrs({ role: "group", "aria-label": `Suggested ${label}`, ...sx(styles.chip) })
+			.attrs({ role: "group", "aria-label": t(h, "suggest.suggestedLabel", { label }), ...sx(styles.chip) })
 			.children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"),
 				p.value.glyph !== undefined && GlyphView(h, p.value.glyph),

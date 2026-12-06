@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Browser Panel: the browser an agent drives, shown beside its work so a person can see the real page
 // it's reading. Tabs with their site's mark and a close button, back, forward and reload, and an
@@ -137,7 +138,7 @@ export const BrowserPanel = <M, C extends View.Children<M>>(h: Html.H<M>, option
 			.on("click", () => message)
 			.children(Icon(h, paths[name], 16))
 	return h.section.attrs({ "aria-label": options.label, ...sx(styles.root, options.style) }).children(
-		h.div.attrs({ role: "group", "aria-label": "Tabs", ...sx(styles.strip) }).children(
+		h.div.attrs({ role: "group", "aria-label": t(h, "browser.tabs"), ...sx(styles.strip) }).children(
 			options.tabs.map((tab) => {
 				const on = tab.id === active?.id
 				const mark = tab.loading === true
@@ -148,12 +149,12 @@ export const BrowserPanel = <M, C extends View.Children<M>>(h: Html.H<M>, option
 					h.button.attrs({ type: "button", "aria-current": on ? "true" : undefined, title: tab.title, ...sx(styles.tabButton) })
 						.on("click", () => options.onCurrentChange?.(tab.id))
 						.children(mark, h.span.attrs(sx(styles.tabTitle)).children(tab.title)),
-					options.onClose !== undefined && h.button.attrs({ type: "button", "aria-label": `Close ${tab.title}`, title: "Close tab", ...sx(styles.iconButton, styles.close) })
+					options.onClose !== undefined && h.button.attrs({ type: "button", "aria-label": t(h, "browser.closeTitle", { title: tab.title }), title: t(h, "browser.closeTab"), ...sx(styles.iconButton, styles.close) })
 						.on("click", options.onClose(tab.id))
 						.children(Icon(h, paths.close, 12)),
 				)
 			}),
-			options.onNew !== undefined && h.button.attrs({ type: "button", "aria-label": "New tab", title: "New tab", ...sx(styles.iconButton) })
+			options.onNew !== undefined && h.button.attrs({ type: "button", "aria-label": t(h, "browser.newTab"), title: t(h, "browser.newTab"), ...sx(styles.iconButton) })
 				.on("click", options.onNew).children(Icon(h, paths.plus)),
 		),
 		h.div.attrs(sx(styles.bar)).children(
@@ -161,7 +162,7 @@ export const BrowserPanel = <M, C extends View.Children<M>>(h: Html.H<M>, option
 			nav("forward", "Forward", options.onForward, options.canForward ?? true),
 			nav("reload", "Reload", options.onReload, active !== undefined),
 			address !== undefined && h.div.attrs({ title: active?.url, ...sx(styles.address) }).children(
-				address.secure && h.span.attrs({ title: "Secure connection", ...sx(styles.lock) }).children(Icon(h, paths.lock, 12)),
+				address.secure && h.span.attrs({ title: t(h, "browser.secureConnection"), ...sx(styles.lock) }).children(Icon(h, paths.lock, 12)),
 				h.span.attrs(sx(styles.host)).children(address.host),
 				address.rest !== "" && h.span.attrs(sx(styles.path)).children(address.rest),
 			),

@@ -6,7 +6,7 @@ import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Breadcrumbs: where a page sits, from the top of its tree down to it. Each step opens its page
 // (a real link when it has `href`); the last is the page itself. A long trail keeps its first step
@@ -124,7 +124,7 @@ export const Breadcrumbs = Html.component({
 			step.icon !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(step.icon),
 			h.span.attrs(sx(styles.label, above && step.icon !== undefined && styles.iconOnly)).children(step.label),
 		]
-		return h.nav.attrs({ "aria-label": p.label ?? "Breadcrumb", ...sx(styles.nav) }).children(
+		return h.nav.attrs({ "aria-label": p.label ?? t(h, "breadcrumbs.breadcrumb"), ...sx(styles.nav) }).children(
 			h.ol.attrs(sx(styles.list)).children(
 				...shown.map((step, index) => {
 					const isLast = step !== null && step.id === last?.id && index === shown.length - 1

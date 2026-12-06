@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // PageTitle: the top of a document. A large title the person types into, with "Untitled" until
 // they do; an icon (an emoji) and a cover that "Add icon" and "Add cover" put there, showing as
@@ -624,11 +624,11 @@ export const PageTitle = Html.component({
 								.attrs({
 									role: "slider",
 									tabindex: "0",
-									"aria-label": "Cover position",
+									"aria-label": t(h, "pageTitle.coverPosition"),
 									"aria-valuemin": "0",
 									"aria-valuemax": "100",
 									"aria-valuenow": String(position),
-									"aria-valuetext": `${position}% from the top`,
+									"aria-valuetext": t(h, "pageTitle.positionFromTheTop", { position }),
 									...sx(styles.coverFill, styles.coverMoving),
 								})
 								.onMount(FocusOnMount())
@@ -703,8 +703,8 @@ export const PageTitle = Html.component({
 								rows: "1",
 								// the body's editor finds the title by this, for ArrowUp from its first line
 								"data-page-title": p.id,
-								"aria-label": "Page title",
-								placeholder: p.placeholder ?? "Untitled",
+								"aria-label": t(h, "pageTitle.pageTitle"),
+								placeholder: p.placeholder ?? t(h, "pageTitle.untitled"),
 								spellcheck: "true",
 								...sx(styles.title),
 							})
@@ -730,7 +730,7 @@ export const PageTitle = Html.component({
 							.attrs(sx(styles.title, styles.titleRead, p.title === "" && styles.titleEmpty))
 							.children(p.title === "" ? (p.placeholder ?? "Untitled") : p.title),
 				p.record !== undefined &&
-					h.dl.attrs({ "aria-label": "Properties", ...sx(styles.properties) }).children(
+					h.dl.attrs({ "aria-label": t(h, "pageTitle.properties"), ...sx(styles.properties) }).children(
 						...p.record.fields.flatMap((field) => [
 							h.dt.key(`n:${field.key}`).attrs(sx(styles.propertyName)).children(field.label),
 							h.dd
@@ -770,7 +770,7 @@ export const PageTitle = Html.component({
 							),
 						),
 						h.input
-							.attrs({ id: `${p.id}-icon-filter`, type: "search", "aria-label": "Filter icons", placeholder: "Filter…", autocomplete: "off", ...sx(styles.filter) })
+							.attrs({ id: `${p.id}-icon-filter`, type: "search", "aria-label": t(h, "pageTitle.filterIcons"), placeholder: t(h, "pageTitle.filter"), autocomplete: "off", ...sx(styles.filter) })
 							.value(model.iconQuery)
 							.on("input", ({ value }) => PageTitleMessage.UpdatedIconQuery({ value }))
 							.on("keydown", ({ key }) => (key === "Enter" || key === "ArrowDown" ? PageTitleMessage.PressedIconQueryKey({ key }) : undefined), {
@@ -778,7 +778,7 @@ export const PageTitle = Html.component({
 							}),
 						icons.length === 0
 							? h.p.attrs(sx(styles.noMatch)).children(`No icon matches “${model.iconQuery.trim()}”`)
-							: h.div.attrs({ id: `${p.id}-icon-grid`, role: "group", "aria-label": "Icons", ...sx(styles.icons) }).children(
+							: h.div.attrs({ id: `${p.id}-icon-grid`, role: "group", "aria-label": t(h, "pageTitle.icons"), ...sx(styles.icons) }).children(
 									...icons.map((emoji) =>
 										h.button
 											.key(emoji)
@@ -820,7 +820,7 @@ export const PageTitle = Html.component({
 									.key(c)
 									.attrs({
 										type: "button",
-										"aria-label": look !== null && "gradient" in look ? `${look.gradient} gradient` : "Image",
+										"aria-label": look !== null && "gradient" in look ? t(h, "pageTitle.gradientGradient", { gradient: look.gradient }) : t(h, "pageTitle.image"),
 										"aria-pressed": c === cover ? "true" : "false",
 										...sx(styles.swatch, look !== null && "gradient" in look && gradients[look.gradient], c === cover && styles.swatchOn),
 									})
@@ -835,8 +835,8 @@ export const PageTitle = Html.component({
 								h.input
 									.attrs({
 										type: "url",
-										"aria-label": "Image link",
-										placeholder: "Paste an image link…",
+										"aria-label": t(h, "pageTitle.imageLink"),
+										placeholder: t(h, "pageTitle.pasteAnImageLink"),
 										autocomplete: "off",
 										"aria-invalid": model.coverLinkRefused ? "true" : undefined,
 										"aria-describedby": model.coverLinkRefused ? linkError : undefined,
@@ -859,6 +859,6 @@ export const PageTitle = Html.component({
 const IconButton = <M>(h: Html.H<M>, icon: string, edit: boolean, picker: string, place: Style) =>
 	edit
 		? h.button
-				.attrs({ type: "button", popovertarget: picker, "aria-label": `Change icon (${iconNames.get(icon)?.split(" ")[0] ?? icon})`, ...sx(styles.icon, place, anchorName(picker)) })
+				.attrs({ type: "button", popovertarget: picker, "aria-label": t(h, "pageTitle.changeIconValue", { value: (iconNames.get(icon)?.split(" ")[0] ?? icon) }), ...sx(styles.icon, place, anchorName(picker)) })
 				.children(icon)
-		: h.span.attrs({ role: "img", "aria-label": `Page icon: ${iconNames.get(icon)?.split(" ")[0] ?? icon}`, ...sx(styles.icon, place) }).children(icon)
+		: h.span.attrs({ role: "img", "aria-label": t(h, "pageTitle.pageIconValue", { value: (iconNames.get(icon)?.split(" ")[0] ?? icon) }), ...sx(styles.icon, place) }).children(icon)

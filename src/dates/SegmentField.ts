@@ -37,7 +37,7 @@ import {
 	type,
 	valueOf,
 } from "./Segments.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // A segmented date or time field: each part (month, day, year; hour, minute, AM/PM) is its own small
 // spin button, in the locale's order. Type digits and the field moves on by itself; the arrow keys
@@ -564,8 +564,8 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 								.attrs({
 									type: "button",
 									tabindex: "-1",
-									"aria-label": `Clear ${p.label.toLowerCase()}`,
-									title: "Clear",
+									"aria-label": t(h, "segmentField.clearLabel", { label: p.label.toLowerCase() }),
+									title: t(h, "segmentField.clear"),
 									...sx(styles.clear, empty && styles.clearHidden),
 								})
 								.on("click", SegmentFieldMessage.ClickedClear())

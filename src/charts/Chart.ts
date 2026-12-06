@@ -27,7 +27,7 @@ import {
 	TrackPlot,
 } from "./Frame.ts"
 import { bands, decimate, linear, monotonePath, niceStep, niceTicks, round, stack, type Ticks, timeTicks, unitFor } from "./Scale.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Charts: line, area, bar and combo charts on one set of axes. The app owns the data and, if it
 // wants, which series are hidden; the chart owns the reading: where the pointer or the keyboard is,
@@ -733,7 +733,7 @@ export const Chart = Html.component({
 				.attrs({
 					tabindex: "0",
 					role: "application",
-					"aria-roledescription": "chart",
+					"aria-roledescription": t(h, "chart.chart"),
 					"aria-label": `${props.label}. ${keyHelp}`,
 					...sx(frameStyles.plot, placeStyles.box(`${height}px`), status === "refreshing" && frameStyles.busy),
 				})

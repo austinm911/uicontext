@@ -16,7 +16,7 @@ import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Audit Log: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -604,7 +604,7 @@ export const AuditLog = Html.component({
 		})
 		return h.section.attrs({ "aria-labelledby": `${base}-caption`, ...sx(styles.root) }).children(
 			(props.search !== undefined || (props.filters ?? []).length > 0) &&
-				h.div.attrs({ role: "search", "aria-label": `Filter ${props.label}`, ...sx(styles.toolbar) }).children(
+				h.div.attrs({ role: "search", "aria-label": t(h, "audit.filterLabel", { label: props.label }), ...sx(styles.toolbar) }).children(
 					props.search !== undefined &&
 						h.label
 							.key("search")
@@ -616,7 +616,7 @@ export const AuditLog = Html.component({
 										type: "search",
 										name: `${base}-search`,
 										autocomplete: "off",
-										placeholder: props.search.placeholder ?? "Search the log",
+										placeholder: props.search.placeholder ?? t(h, "audit.searchTheLog"),
 										"aria-controls": `${base}-table`,
 										...sx(field.input, styles.searchInput),
 									})
@@ -650,7 +650,7 @@ export const AuditLog = Html.component({
 					h.p.attrs({ role: "status", ...sx(styles.count, styles.grow) }).children(props.entries.length === 0 ? "" : shownText),
 					...formats.map((format) =>
 						Button(h, { size: "sm" })
-							.attrs({ "aria-label": `Export ${format.toUpperCase()}: ${filtering ? "the matching entries" : "the whole log"}` })
+							.attrs({ "aria-label": t(h, "audit.exportFormatValue", { format: format.toUpperCase(), value: (filtering ? t(h, "audit.theMatchingEntries") : t(h, "audit.theWholeLog")) }) })
 							.disabled(props.exporting === true)
 							.on("click", AuditLogMessage.ClickedExport({ format }))
 							.children(props.exporting === true ? "Exporting…" : `Export ${format.toUpperCase()}`),

@@ -30,6 +30,7 @@ export {
 	type ShownCommand,
 	shownCommands,
 } from "./CommandMenu.core.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // K-CMD: the command menu. Mod+K opens it in a native modal <dialog>; typing filters every command the
 // person may run on what they're looking at (`context`), grouped; arrows move, Enter runs, Escape goes
@@ -394,7 +395,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 												h.span.attrs({ title: props.context, ...sx(styles.chip) }).children(props.context),
 											pages.length > 0 &&
 												h.button
-													.attrs({ type: "button", "aria-label": "Back", ...sx(styles.back) })
+													.attrs({ type: "button", "aria-label": t(h, "commandMenu.back"), ...sx(styles.back) })
 													.on("click", CommandMenuMessage.ClickedBack())
 													.children(`← ${pages.join(" › ")}`),
 										)
@@ -436,7 +437,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 								.attrs({
 									id: listId,
 									role: "listbox",
-									"aria-label": props.label ?? "Commands",
+									"aria-label": props.label ?? t(h, "commandMenu.commands"),
 									"aria-busy": loading ? "true" : undefined,
 									...sx(styles.list),
 								})
@@ -482,7 +483,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 															command.hint !== undefined && h.span.attrs(sx(styles.hint)).children(command.hint),
 															command.shortcut !== undefined &&
 																h.span
-																	.attrs({ "aria-label": `Shortcut ${command.shortcut.join(" ")}`, ...sx(styles.kbds) })
+																	.attrs({ "aria-label": t(h, "commandMenu.shortcutShortcut", { shortcut: command.shortcut.join(" ") }), ...sx(styles.kbds) })
 																	.children(...command.shortcut.map((k) => h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd) }).children(k))),
 															opens && h.span.attrs({ "aria-hidden": "true", ...sx(styles.more) }).children("›"),
 														)

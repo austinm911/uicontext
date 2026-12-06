@@ -9,7 +9,7 @@ import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Activity Inbox: everything in a chat aimed at the reader: mentions, replies in threads they're in,
 // and reactions to what they wrote. Filters narrow it (each with its unread count), every row says
@@ -248,14 +248,14 @@ export const ActivityInbox = Html.component({
 		const props = h.props
 		const shown = activityShown(props.items, props.filter)
 		const unread = shown.filter((i) => i.unread).length
-		return h.section.attrs({ "aria-label": "Activity", ...sx(styles.root) }).children(
+		return h.section.attrs({ "aria-label": t(h, "activityInbox.activity"), ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.bar)).children(
-				h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.filters) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "activityInbox.show"), ...sx(styles.filters) }).children(
 					...ActivityFilter.literals.map((f) => {
 						const n = props.items.filter((i) => i.unread && kindsOf[f].includes(i.kind)).length
 						return h.button.key(f).attrs({ type: "button", "aria-pressed": `${f === props.filter}`, ...sx(styles.filter, f === props.filter && styles.filterOn) })
 							.on("click", ActivityInboxMessage.ClickedFilter({ filter: f }))
-							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": `, ${n} unread`, ...sx(styles.filterCount) }).children(formatNumber(n)))
+							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": t(h, "activityInbox.nUnread", { n }), ...sx(styles.filterCount) }).children(formatNumber(n)))
 					}),
 				),
 				h.button.attrs({ type: "button", ...sx(styles.markAll) }).disabled(unread === 0).on("click", ActivityInboxMessage.ClickedMarkAllRead()).children("Mark all read"),
@@ -274,8 +274,8 @@ export const ActivityInbox = Html.component({
 						),
 						h.div.attrs(sx(styles.side)).children(
 							h.time.attrs({ datetime: item.at, ...sx(styles.time) }).children(relativeTime(item.at, props.now)),
-							item.unread && h.span.attrs({ "aria-label": "Unread", role: "img", ...sx(styles.dot) }),
-							item.unread && h.button.attrs({ type: "button", "aria-label": `Mark read: ${verb(item)}`, ...sx(styles.markRead) })
+							item.unread && h.span.attrs({ "aria-label": t(h, "activityInbox.unread"), role: "img", ...sx(styles.dot) }),
+							item.unread && h.button.attrs({ type: "button", "aria-label": t(h, "activityInbox.markReadVerb", { verb: verb(item) }), ...sx(styles.markRead) })
 								.on("click", ActivityInboxMessage.ClickedMarkRead({ id: item.id })).children("Mark read"),
 						),
 					)),

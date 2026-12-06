@@ -9,7 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Streaming Text: a message an agent is still writing. Before the first word it shows a quiet shimmering
 // "Thinking…", never an empty row. Then the text as it arrives, a Stop button while it runs, and a
@@ -236,7 +236,7 @@ export const CodeBlockView = Html.component({
 		const folded = foldable && !model.unfolded
 		const shown = folded ? lines.slice(0, FOLDED_LINES).join("\n") : code
 		const name = language ?? "code"
-		return h.figure.attrs({ "aria-label": language === undefined ? "Code" : `${language} code`, ...sx(styles.code) }).children(
+		return h.figure.attrs({ "aria-label": language === undefined ? t(h, "stream.code") : t(h, "stream.languageCode", { language }), ...sx(styles.code) }).children(
 			h.figcaption.attrs(sx(styles.codeBar)).children(
 				h.span.attrs(sx(styles.codeName)).children(
 					name,
@@ -244,7 +244,7 @@ export const CodeBlockView = Html.component({
 				),
 				h.span.attrs(sx(styles.codeTools)).children(
 					h.button
-						.attrs({ type: "button", "aria-pressed": model.wrap ? "true" : "false", title: model.wrap ? "Scroll long lines" : "Wrap long lines", ...sx(styles.codeTool) })
+						.attrs({ type: "button", "aria-pressed": model.wrap ? "true" : "false", title: model.wrap ? t(h, "stream.scrollLongLines") : t(h, "stream.wrapLongLines"), ...sx(styles.codeTool) })
 						.on("click", CodeBlockMessage.ToggledWrap())
 						.children("Wrap"),
 					runLabel !== undefined &&
@@ -256,7 +256,7 @@ export const CodeBlockView = Html.component({
 					CopyButton(h, { props: { value: code, label: "Copy", accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
 				),
 			),
-			h.pre.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": `${name} code`, ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
+			h.pre.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": t(h, "stream.nameCode", { name }), ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
 				.children(h.code.attrs({ "data-language": language }).children(shown)),
 			foldable &&
 				h.button

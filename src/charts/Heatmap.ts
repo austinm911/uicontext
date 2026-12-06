@@ -8,7 +8,7 @@ import { chart } from "./chart.stylex.ts"
 import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, MeasureBox, navigationKeys, type TableData, Tooltip } from "./Frame.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Activity Heatmap: a year of daily activity as a calendar: a column per week, a row per weekday, each day
 // shaded by how much happened. Darker is more, in one hue, with a Less–More key. On a narrow screen
@@ -269,8 +269,8 @@ export const Heatmap = Html.component({
 					.attrs({
 						tabindex: "0",
 						role: "application",
-						"aria-roledescription": "calendar heatmap",
-						"aria-label": `${props.label}, ${range}. Use the arrow keys to read each day: left and right by week, up and down by day.`,
+						"aria-roledescription": t(h, "heatmap.calendarHeatmap"),
+						"aria-label": t(h, "heatmap.labelRangeUseThe", { label: props.label, range }),
 						...sx(styles.grid, status === "refreshing" && frameStyles.busy),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && active !== null) ? HeatmapMessage.PressedKey({ key }) : undefined), { preventDefault: true })

@@ -9,6 +9,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // The frame around a form's fields: sections with a heading beside or above them, rows of two
 // fields that stack in a narrow container, the error summary at the top of a long form, the actions
@@ -275,7 +276,7 @@ export const SaveBar = <M>(
 						? "Unsaved changes"
 						: formatCount(options.changes, "unsaved change")
 	const busy = options.state === "saving"
-	return h.div.attrs({ role: "region", "aria-label": "Unsaved changes", ...sx(styles.bar) }).children(
+	return h.div.attrs({ role: "region", "aria-label": t(h, "formLayout.unsavedChanges"), ...sx(styles.bar) }).children(
 		h.p.attrs({ role: options.state === "failed" ? "alert" : "status", "aria-live": "polite", ...sx(styles.barText, options.state === "failed" && styles.barError) }).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.barDot, options.state === "saved" && styles.barDotSaved, options.state === "failed" && styles.barDotFailed) }),
 			text,

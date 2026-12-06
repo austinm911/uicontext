@@ -5,6 +5,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, density } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // StylePanel: the whiteboard's quick style controls. Color, fill, dash, size, connector route and
 // sticky note color, in one compact floating panel. A pick changes the selected shapes and the
@@ -144,7 +145,7 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 				...sx(styles.swatch, current.toUpperCase() === c.color.toUpperCase() && styles.swatchOn),
 			}).on("click", options.onPick(pick(c.color))).children(h.span.attrs({ "aria-hidden": "true", ...sx(shape === "dot" ? styles.dot : styles.note, dyn.fill(c.color)) }))),
 		)
-	return h.div.attrs({ role: "group", "aria-label": "Style", ...sx(styles.panel, options.style) }).children(
+	return h.div.attrs({ role: "group", "aria-label": t(h, "stylePanel.style"), ...sx(styles.panel, options.style) }).children(
 		swatchRow("Color", boardColors, v.stroke, (c) => ({ _tag: "color", color: c }), "dot"),
 		SegmentedControl(h, { key: "fill", label: "Fill", size: "sm", fullWidth: true, value: fillModeOf(v), options: [{ value: "none", label: "None" }, { value: "tint", label: "Tint" }, { value: "solid", label: "Solid" }], onChange: (mode) => options.onPick({ _tag: "fill", mode: mode as FillMode }) }),
 		SegmentedControl(h, { key: "dash", label: "Line", size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: "Solid" }, { value: "dashed", label: "Dashed" }, { value: "dotted", label: "Dotted" }], onChange: (dash) => options.onPick({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),

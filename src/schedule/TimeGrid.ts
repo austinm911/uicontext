@@ -16,7 +16,7 @@ import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } fro
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // TimeGrid: a day, three days, a work week or a week of hours, with the events on them. Overlapping
 // events sit side by side; an event past midnight shows on both days; all-day events and trips sit
@@ -1072,12 +1072,12 @@ export const TimeGrid = Html.component({
 
 			const toolbar = props.controls !== false && h.div.attrs(sx(styles.toolbar)).children(
 				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(periodTitle(days, props.locale)),
-				h.div.attrs({ role: "group", "aria-label": "Dates", ...sx(styles.nav) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "timeGrid.dates"), ...sx(styles.nav) }).children(
 					h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.ChoseDate({ date: today })).children("Today"),
-					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? "Previous day" : "Previous", ...sx(styles.navButton) })
+					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? t(h, "timeGrid.previousDay") : t(h, "timeGrid.previous"), ...sx(styles.navButton) })
 						.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, -periodDays(props.view, narrow)) }))
 						.children(chevron(h, "M10 3.5 5.5 8l4.5 4.5")),
-					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? "Next day" : "Next", ...sx(styles.navButton) })
+					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? t(h, "timeGrid.nextDay") : t(h, "timeGrid.next"), ...sx(styles.navButton) })
 						.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, periodDays(props.view, narrow)) }))
 						.children(chevron(h, "M6 3.5 10.5 8 6 12.5")),
 				),
@@ -1094,13 +1094,13 @@ export const TimeGrid = Html.component({
 			// on a phone the header is the week, one day picked: a tap jumps, a dot says it has events
 			const week = daysOf(props.date, "week", weekStart)
 			const busyDays = new Set(occurrences.flatMap((o) => (o.allDay === true ? [o.start] : [wallTime(millis(o.start), zone).date])))
-			const weekStrip = h.div.attrs({ role: "group", "aria-label": "Week", ...sx(styles.row, styles.strip, place.cells("repeat(7, minmax(0, 1fr))")) }).children(
+			const weekStrip = h.div.attrs({ role: "group", "aria-label": t(h, "timeGrid.week"), ...sx(styles.row, styles.strip, place.cells("repeat(7, minmax(0, 1fr))")) }).children(
 				week.map((day) => {
 					const d = epochDay(day) * DAY_MS
 					const on = day === props.date
 					return h.button.key(day).attrs({
 						type: "button",
-						"aria-label": `${dayName(props, day)}${day === today ? ", today" : ""}`,
+						"aria-label": `${dayName(props, day)}${(day === today ? t(h, "timeGrid.today") : "")}`,
 						"aria-pressed": on ? "true" : "false",
 						...sx(styles.stripDay),
 					}).on("click", TimeGridMessage.ChoseDate({ date: day })).children(
@@ -1116,7 +1116,7 @@ export const TimeGrid = Html.component({
 					return h.button.key(day).attrs({
 						type: "button",
 						// named by what it shows ("Mon 7"), so voice control can say it; the full date is its description
-						title: `${dayName(props, day)}${props.view === "day" ? "" : ". Show the day"}`,
+						title: `${dayName(props, day)}${(props.view === "day" ? "" : t(h, "timeGrid.showTheDay"))}`,
 						"aria-current": day === today ? "date" : undefined,
 						...sx(styles.dayHead, day < today && styles.pastDay),
 					}).on("click", TimeGridMessage.ClickedDayHeader({ date: day })).children(
@@ -1130,7 +1130,7 @@ export const TimeGrid = Html.component({
 			const allDayRows = shownLanes + (hiddenByDay.some((n) => n > 0) ? 1 : 0)
 			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(`repeat(${allDayRows}, auto) ${density.control}`)) }).children(
 				days.map((day, i) => (editable
-					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": `New all-day event on ${dayName(props, day)}`, ...sx(styles.allDayCell, place.column(`${i + 1}`), touchLane.cell) })
+					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "timeGrid.newAllDayEvent", { dayName: dayName(props, day) }), ...sx(styles.allDayCell, place.column(`${i + 1}`), touchLane.cell) })
 						.on("click", TimeGridMessage.ClickedAllDay({ date: day }))
 					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.column(`${i + 1}`), touchLane.cell)))),
 				bars.filter((b) => b.lane < shownLanes).map((b) => {
@@ -1232,7 +1232,7 @@ export const TimeGrid = Html.component({
 							day < today && h.div.key("past").attrs({ "aria-hidden": "true", ...sx(styles.pastTint, place.block("0", "100%")) }),
 							day === today && h.div.key("past").attrs({ "aria-hidden": "true", ...sx(styles.pastTint, place.block("0", pct(nowMinute))) }),
 							// the hour the clocks skip on a 23-hour day
-							length < 1440 && h.div.key("gap").attrs({ title: "The clocks go forward", ...sx(styles.gap, place.block(pct(skippedMinute(day, zone)), pct(1440 - length))) }),
+							length < 1440 && h.div.key("gap").attrs({ title: t(h, "timeGrid.theClocksGoForward"), ...sx(styles.gap, place.block(pct(skippedMinute(day, zone)), pct(1440 - length))) }),
 							placed[index]!.map((p) => eventBlock(p, !p.continuesBefore || index === 0)),
 							ghost.map((g) => h.div.key(`ghost-${g.top}`).attrs({ "aria-hidden": "true", ...sx(styles.ghost, tints[draggedOccurrence?.color ?? "blue"], place.box(pct(g.top), pct(g.bottom - g.top), "1px", "calc(100% - 6px)")) }).children(
 								h.span.children(draggedOccurrence?.title ?? "New event"),
@@ -1248,7 +1248,7 @@ export const TimeGrid = Html.component({
 						tabindex: focusedShown ? "-1" : "0",
 						role: "button",
 						"aria-label": `${dayName(props, cursorDay)}, ${rangeText(props, instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,
-						"aria-description": editable ? "Arrow keys move, Shift with Up or Down changes the length, Enter adds an event" : "Arrow keys move",
+						"aria-description": editable ? t(h, "timeGrid.arrowKeysMoveShift") : t(h, "timeGrid.arrowKeysMove"),
 						"aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Enter",
 						...sx(styles.cursor, place.box(pct(model.cursor.minute), pct(model.cursor.span * step), `calc(${(cursorIndex * 100) / days.length}% + 2px)`, `calc(${100 / days.length}% - 4px)`)),
 					})
@@ -1279,7 +1279,7 @@ export const TimeGrid = Html.component({
 					refused.slice(-2).map((r) =>
 						h.div.key(r.request).attrs({ role: "alert", ...sx(styles.refusal) }).children(
 							h.span.children(r.reason),
-							h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) }).on("click", TimeGridMessage.ClickedDismissRefusal({ request: r.request })).children("×"),
+							h.button.attrs({ type: "button", "aria-label": t(h, "timeGrid.dismiss"), ...sx(styles.dismiss) }).on("click", TimeGridMessage.ClickedDismissRefusal({ request: r.request })).children("×"),
 						)),
 					h.div.attrs({ "data-tg-frame": "", ...sx(styles.frame) }).children(
 						h.div.attrs({ "data-tg-scroller": "", ...sx(styles.scroller) }).onMount(ScrollToMinute({ minute: scrollMinute })).children(

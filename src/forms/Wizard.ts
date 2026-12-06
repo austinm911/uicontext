@@ -6,6 +6,7 @@ import { Button } from "../Button.ts"
 import { type Step, Stepper } from "../Stepper.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // FormWizard: a long form split into steps, such as onboarding or an import. The Stepper shows where
 // someone is; each step validates only its own fields before Next; an optional step can be skipped;
@@ -194,7 +195,7 @@ export const WizardReview = <M>(h: Html.H<M>, groups: ReadonlyArray<ReviewGroup<
 			h.section.key(group.step.id).attrs({ "aria-labelledby": `review-${group.step.id}`, ...sx(styles.reviewGroup) }).children(
 				h.div.attrs(sx(styles.reviewHead)).children(
 					h.h3.attrs({ id: `review-${group.step.id}`, ...sx(styles.reviewTitle) }).children(group.step.title),
-					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Edit ${group.step.title}` }).on("click", group.onEdit).children("Edit"),
+					Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": t(h, "wizard.editTitle", { title: group.step.title }) }).on("click", group.onEdit).children("Edit"),
 				),
 				group.skipped === true
 					? h.p.attrs(sx(styles.value, styles.empty)).children("Skipped")

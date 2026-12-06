@@ -7,7 +7,7 @@ import { formatCount, initials } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // OrgChart: who reports to whom: a company's people page, a team directory, the agents under an
 // orchestrator. Cards in a top-down tree joined by lines; each with reports has a count to open or
@@ -455,7 +455,7 @@ export const OrgChart = Html.component({
 									? null
 									: h.span
 										// for the pointer; keys open and close from the card, so this stays out of the tab order
-										.attrs({ "aria-hidden": "true", title: isOpen ? "Hide reports" : "Show reports", ...sx(styles.toggle) })
+										.attrs({ "aria-hidden": "true", title: isOpen ? t(h, "orgChart.hideReports") : t(h, "orgChart.showReports"), ...sx(styles.toggle) })
 										.on("click", OrgChartMessage.ClickedToggle({ id: p.id }))
 										.children(chevron(isOpen), h.span.attrs(sx(styles.plain)).children(formatCount(reports.length, "report", undefined, locale), under > reports.length ? ` · ${under}` : "")),
 								isOpen ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.stem) }) : null,
@@ -467,7 +467,7 @@ export const OrgChart = Html.component({
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.bar)).children(
 				Input(h, { style: styles.search })
-					.attrs({ type: "search", "aria-label": `Search ${props.label}`, placeholder: "Search people, titles, teams", autocomplete: "off", "aria-describedby": `${base}-found` })
+					.attrs({ type: "search", "aria-label": t(h, "orgChart.searchLabel", { label: props.label }), placeholder: t(h, "orgChart.searchPeopleTitlesTeams"), autocomplete: "off", "aria-describedby": `${base}-found` })
 					.value(model.query)
 					.on("input", ({ value }) => OrgChartMessage.ChangedQuery({ text: value }))
 					.on("keydown", ({ key, shift }) => (key === "Enter" || key === "Escape" ? OrgChartMessage.PressedQueryKey({ key, shift }) : undefined)),

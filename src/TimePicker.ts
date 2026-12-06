@@ -11,7 +11,7 @@ import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour }
 import { makeSegmentField } from "./dates/SegmentField.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Times of day. TimeField is typed part by part, like DateField: hour, minute and, on a 12-hour
 // clock, AM or PM, with the arrow keys stepping by `minuteStep`. TimePicker is one box you type in
@@ -322,7 +322,7 @@ export const TimePicker = Html.component({
 					combobox.inputGroup(h.div.attrs({ "data-field-control": id, ...sx(styles.group, (p.readOnly === true || p.disabled === true) && styles.groupQuiet, problem != null && styles.groupInvalid) })).children(
 						h.span.attrs(sx(styles.icon)).children(svg("M8 4.5V8l2.25 1.5M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0z")),
 						combobox.input(h.input.attrs({
-							placeholder: p.placeholder ?? (hour12 ? "9:30 AM" : "09:30"),
+							placeholder: p.placeholder ?? (hour12 ? t(h, "timePicker.am") : "09:30"),
 							autocomplete: "off",
 							spellcheck: "false",
 							enterkeyhint: "done",
@@ -330,7 +330,7 @@ export const TimePicker = Html.component({
 							"aria-describedby": [p.description === undefined ? null : `${id}-description`, problem != null ? `${id}-message` : null].filter(Boolean).join(" ") || undefined,
 							...sx(styles.input),
 						})),
-						combobox.trigger(h.button.attrs({ "aria-label": `Show times for ${p.label.toLowerCase()}`, tabindex: "-1", ...sx(styles.trigger) })).children(
+						combobox.trigger(h.button.attrs({ "aria-label": t(h, "timePicker.showTimesForLabel", { label: p.label.toLowerCase() }), tabindex: "-1", ...sx(styles.trigger) })).children(
 							combobox.icon(h.span.attrs(sx(styles.icon, styles.chevron))).children(svg("M4 6l4 4 4-4")),
 						),
 					),

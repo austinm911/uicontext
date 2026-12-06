@@ -6,7 +6,7 @@ import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // FileBrowser: folders and files to find, open and tidy: a shared drive, a project's documents,
 // what an agent saved to its workspace. The path runs across the top, each folder in it a way back;
@@ -469,7 +469,7 @@ export const FileBrowser = Html.component({
 		const folderPath = (f: FileItem) => pathTo(props.items, f.id).map((p) => p.name).join(" / ")
 		return h.div.attrs(sx(styles.root)).onMount(HearDrags({})).children(
 			h.div.attrs(sx(styles.bar)).children(
-				h.nav.attrs({ "aria-label": `${props.label}: folder path` }).children(
+				h.nav.attrs({ "aria-label": t(h, "fileBrowser.labelFolderPath", { label: props.label }) }).children(
 					h.ol.attrs(sx(styles.crumbs)).children(
 						h.li.key(TOP).attrs(sx(styles.crumbItem)).children(
 							h.button.attrs({ type: "button", "data-drop": TOP, "data-over": model.over === TOP ? "" : undefined, "aria-current": model.folder === null ? "page" : undefined, ...sx(styles.crumb) }).on("click", FileBrowserMessage.ClickedCrumb({ folder: null })).children(props.label),
@@ -481,14 +481,14 @@ export const FileBrowser = Html.component({
 							)),
 					),
 				),
-				h.div.attrs({ role: "toolbar", "aria-label": "Actions", "aria-controls": `${base}-list`, ...sx(styles.actions) }).children(
+				h.div.attrs({ role: "toolbar", "aria-label": t(h, "fileBrowser.actions"), "aria-controls": `${base}-list`, ...sx(styles.actions) }).children(
 					readOnly ? null : h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", FileBrowserMessage.ClickedNewFolder()).children("New folder"),
 					h.button.attrs({ type: "button", ...sx(styles.action) }).disabled(one === undefined).on("click", FileBrowserMessage.ClickedOpen()).children("Open"),
 					readOnly ? null : h.button.attrs({ type: "button", "aria-keyshortcuts": "F2", ...sx(styles.action) }).disabled(one === undefined).on("click", FileBrowserMessage.ClickedRename()).children("Rename"),
 					readOnly
 						? null
 						: Select(h, { size: "sm", style: styles.moveTo })
-							.attrs({ "aria-label": "Move to" })
+							.attrs({ "aria-label": t(h, "fileBrowser.moveTo") })
 							.disabled(model.selected.length === 0)
 							.value("")
 							.on("change", ({ value }) => FileBrowserMessage.ChoseMoveTo({ to: value }))
@@ -550,7 +550,7 @@ export const FileBrowser = Html.component({
 											renaming
 												? Input(h, { size: "sm", style: styles.draft })
 													.ref(Draft)
-													.attrs({ "aria-label": `Rename ${item.name}`, autocomplete: "off", spellcheck: "false" })
+													.attrs({ "aria-label": t(h, "fileBrowser.renameName", { name: item.name }), autocomplete: "off", spellcheck: "false" })
 													.value(model.draft)
 													.on("input", ({ value }) => FileBrowserMessage.ChangedDraft({ name: value }))
 													.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? FileBrowserMessage.PressedDraftKey({ key }) : undefined))

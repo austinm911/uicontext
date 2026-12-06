@@ -8,6 +8,7 @@ import { type Style, sx, varName } from "./Sx.ts"
 import { toastVars } from "./toast.stylex.ts"
 import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Toast: a short note that something happened ("Issue archived", "Couldn't save"), shown at the
 // bottom right of the screen (across the bottom on a phone) and gone after a few seconds. It's read
@@ -333,7 +334,7 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 				options.children,
 				toastProvider
 					.viewport(h.div)
-					.attrs({ "aria-label": options.label ?? "Notifications", "data-toast-viewport": "", ...sx(styles.viewport) })
+					.attrs({ "aria-label": options.label ?? t(h, "toast.notifications"), "data-toast-viewport": "", ...sx(styles.viewport) })
 					.children(
 						toastProvider.toasts.map((toast) => {
 							const variant = variantOf(toast)
@@ -364,7 +365,7 @@ export const Toaster = <M, C extends View.Children<M>>(h: Html.H<M>, options: To
 											.close({ element: h.button, toast })
 											.attrs({
 												"data-toast-close": "",
-												"aria-label": "Dismiss notification",
+												"aria-label": t(h, "toast.dismissNotification"),
 												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.close })),
 											})
 											.children(

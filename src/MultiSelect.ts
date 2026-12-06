@@ -10,7 +10,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // MultiSelect: pick several from a known list: an issue's assignees, a project's teams, the regions
 // a deploy goes to. The picks show as chips in the field, each with its own remove button; the list
@@ -283,7 +283,7 @@ export const MultiSelect = Html.component({
 									h.span.attrs({ title: label, ...sx(styles.chipText) }).children(label),
 									props.disabled === true
 										? null
-										: combobox.chipRemove({ element: h.button.attrs({ type: "button", "aria-label": `Remove ${label}`, ...sx(styles.remove) }), value }).children(
+										: combobox.chipRemove({ element: h.button.attrs({ type: "button", "aria-label": t(h, "multiSelect.removeLabel", { label }), ...sx(styles.remove) }), value }).children(
 												h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" }).children(
 													h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 												),
@@ -295,7 +295,7 @@ export const MultiSelect = Html.component({
 									"aria-labelledby": labelId,
 									"aria-describedby": message === undefined && count === null ? undefined : messageId,
 									"aria-invalid": model.error === null ? undefined : "true",
-									placeholder: props.selected.length === 0 ? (props.placeholder ?? `Add ${props.label.toLowerCase()}…`) : undefined,
+									placeholder: props.selected.length === 0 ? (props.placeholder ?? t(h, "multiSelect.addLabel", { label: props.label.toLowerCase() })) : undefined,
 									autocomplete: "off",
 									enterkeyhint: "done",
 									...sx(styles.input),

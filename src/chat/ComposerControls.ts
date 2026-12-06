@@ -9,7 +9,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Composer Controls: the switches that sit in a chat composer beside the model. `ResearchToggle`
 // turns research on for the next message: the assistant searches and reads many sources and writes
@@ -140,7 +140,7 @@ export const ResearchToggle = <M>(
 		.attrs({
 			type: "button",
 			"aria-pressed": options.on ? "true" : "false",
-			title: options.on ? `${label} is on: the next answer searches and cites many sources` : `${label}: search and read many sources, then write a cited report`,
+			title: options.on ? t(h, "composerControls.labelIsOnThe", { label }) : t(h, "composerControls.labelSearchAndRead", { label }),
 			...sx(styles.pill),
 		})
 		.disabled(options.disabled === true)
@@ -242,7 +242,7 @@ export const EffortPicker = Html.component({
 				h.div.children(
 					menu
 						.trigger({ element: h.button })
-						.attrs({ "aria-label": `Effort: ${current.label}`, title: "How hard the model thinks", "aria-disabled": h.props.disabled === true ? "true" : undefined, ...sx(styles.trigger) })
+						.attrs({ "aria-label": t(h, "composerControls.effortLabel", { label: current.label }), title: t(h, "composerControls.howHardTheModel"), "aria-disabled": h.props.disabled === true ? "true" : undefined, ...sx(styles.trigger) })
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bars) }).children(
 								...[styles.bar0, styles.bar1, styles.bar2].map((height, i) => h.span.key(String(i)).attrs(sx(styles.bar, height, i <= index && styles.barOn))),

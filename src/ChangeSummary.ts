@@ -9,7 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Changed Files Summary: what an agent's turn changed, as one card at the end of it. "Edited 16 files
 // +824 −317" with Review, then the files with the most change first, each with its own stat, and
@@ -212,7 +212,7 @@ export const ChangeSummary = Html.component({
 				can(props, "review") && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", style: styles.review })) })
 					.on("click", ChangeSummaryMessage.ClickedReview()).children(props.reviewLabel ?? "Review"),
 			),
-			files.length > 0 && h.ul.attrs({ "aria-label": "Changed files", ...sx(styles.list) }).children(
+			files.length > 0 && h.ul.attrs({ "aria-label": t(h, "changeSummary.changedFiles"), ...sx(styles.list) }).children(
 				shown.map((file) => {
 					const { dir, name } = splitPath(file.path)
 					const body = [
@@ -220,7 +220,7 @@ export const ChangeSummary = Html.component({
 							dir !== "" && h.span.attrs(sx(styles.dir)).children(dir),
 							h.span.attrs(sx(styles.name)).children(name),
 						),
-						file.unseen === true && h.span.attrs({ role: "img", "aria-label": "Not reviewed", ...sx(styles.unseen) }),
+						file.unseen === true && h.span.attrs({ role: "img", "aria-label": t(h, "changeSummary.notReviewed"), ...sx(styles.unseen) }),
 						file.status === "added" && h.span.attrs(sx(styles.badge)).children("New"),
 						file.status === "removed" && h.span.attrs(sx(styles.badge, styles.removed)).children("Deleted"),
 						DiffStat(h, { additions: file.additions, deletions: file.deletions, ...(locale === undefined ? {} : { locale }) }),

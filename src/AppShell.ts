@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, icon, motion, space, stroke } 
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // App Shell: the app frame, the anatomy most apps share. Six regions, each optional and each a named
 // landmark, so a chat app fills rail, sidebar and main while an editor fills all six:
@@ -984,7 +984,7 @@ export const AppShellComponent = Html.component({
 					role: "separator",
 					tabindex: "0",
 					"aria-orientation": "vertical",
-					"aria-label": `Resize ${name}`,
+					"aria-label": t(h, "appShell.resizeName", { name }),
 					"aria-controls": controls,
 					"aria-valuenow": String(value),
 					"aria-valuemin": String(LIMITS[side].min),
@@ -1015,7 +1015,7 @@ export const AppShellComponent = Html.component({
 				.children(SidebarIcon(h))
 		// a button that opens the narrow drawer from the tab strip, when the frame has one
 		const tabsToggle = h.button
-			.attrs({ type: "button", popovertarget: sidebarId, "aria-label": `Show ${label.toLowerCase()}`, title: `Show ${label.toLowerCase()}`, ...sx(styles.toggle, styles.headerToggle) })
+			.attrs({ type: "button", popovertarget: sidebarId, "aria-label": t(h, "appShell.showLabel", { label: label.toLowerCase() }), title: t(h, "appShell.showLabel", { label: label.toLowerCase() }), ...sx(styles.toggle, styles.headerToggle) })
 			.children(SidebarIcon(h))
 		const panelId = h.id("panel")
 		const panelLabel = props.panelLabel ?? "Panel"
@@ -1085,7 +1085,7 @@ export const AppShellComponent = Html.component({
 					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus)).onMount(RegionKeys({}).pipe(Mount.map(() => Component.noop))).children(
 						filled.tabs &&
 							h.section
-								.attrs({ "aria-label": props.tabsLabel ?? "Tabs", "data-shell-region": "tabs", ...sx(styles.tabs) })
+								.attrs({ "aria-label": props.tabsLabel ?? t(h, "appShell.tabs"), "data-shell-region": "tabs", ...sx(styles.tabs) })
 								.children(props.headerToggle === true ? null : tabsToggle, h.div.attrs(sx(styles.tabsBody)).children(h.slots.tabs)),
 						h.main
 							.attrs({ "aria-label": props.mainLabel, "data-shell-region": "main", ...sx(styles.main) })
@@ -1104,14 +1104,14 @@ export const AppShellComponent = Html.component({
 								props.panelHeader !== false &&
 									h.div.attrs(sx(styles.panelHeader)).children(
 										h.button
-											.attrs({ type: "button", "aria-label": `Close ${panelLabel.toLowerCase()}`, ...sx(styles.toggle) })
+											.attrs({ type: "button", "aria-label": t(h, "appShell.closePanellabel", { panelLabel: panelLabel.toLowerCase() }), ...sx(styles.toggle) })
 											.on("click", ShellMessage.ClickedClosePanel())
 											.children(CloseIcon(h)),
 									),
 								h.div.attrs(sx(styles.panelBody)).children(h.slots.panel),
 							),
 					filled.status &&
-						h.section.attrs({ "aria-label": props.statusLabel ?? "Status", "data-shell-region": "status", ...sx(styles.status) }).children(h.slots.status),
+						h.section.attrs({ "aria-label": props.statusLabel ?? t(h, "appShell.status"), "data-shell-region": "status", ...sx(styles.status) }).children(h.slots.status),
 				),
 				help,
 			)
@@ -1250,7 +1250,7 @@ export const StatusItem = <M>(h: Html.H<M>, options: { readonly label: string; r
 /** A button that opens the frame's list of shortcuts, as ⌘/ does: for the status bar or a help menu. */
 export const HelpButton = <M>(h: Html.H<M>, options: { readonly label: string; readonly title?: string }) =>
 	h.button
-		.attrs({ type: "button", "data-shell-help": "", "aria-haspopup": "dialog", title: options.title ?? "Keyboard shortcuts (⌘/)", ...sx(statusStyles.item, statusStyles.action) })
+		.attrs({ type: "button", "data-shell-help": "", "aria-haspopup": "dialog", title: options.title ?? t(h, "appShell.keyboardShortcuts"), ...sx(statusStyles.item, statusStyles.action) })
 		.children(options.label)
 
 /** A quick action in the status bar: a small text button. */

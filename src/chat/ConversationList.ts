@@ -12,7 +12,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30
@@ -486,7 +486,7 @@ export const ConversationList = Html.component({
 						? h.input
 							.key("rename")
 							.ref(RenameField)
-							.attrs({ type: "text", "aria-label": "Chat title", maxlength: "200", ...sx(styles.rename) })
+							.attrs({ type: "text", "aria-label": t(h, "conversationList.chatTitle"), maxlength: "200", ...sx(styles.rename) })
 							.value(renaming.draft)
 							.on("input", ({ value }) => ConversationListMessage.ChangedRenameDraft({ draft: value }))
 							.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? ConversationListMessage.PressedRenameKey({ key }) : undefined), { preventDefault: true })
@@ -495,13 +495,13 @@ export const ConversationList = Html.component({
 							.attrs({ href: hrefOf(conversation.id), "aria-current": isCurrent ? "page" : undefined, title: conversation.title, ...sx(styles.link, isCurrent && styles.current) })
 							.children(
 								h.span.attrs({ dir: "auto", ...sx(styles.title) }).children(conversation.title),
-								conversation.shared === true && h.span.attrs({ title: "Shared", ...sx(styles.shared) }).children(
+								conversation.shared === true && h.span.attrs({ title: t(h, "conversationList.shared"), ...sx(styles.shared) }).children(
 									Svg(h, "M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8", 12),
 									h.span.attrs(sx(styles.srOnly)).children("Shared"),
 								),
 							),
 					renaming === null && menu.trigger({ element: h.button.key("more").attr("id", triggerId(conversation.id)) })
-						.attrs({ "aria-label": `Options for ${conversation.title}`, title: "Options", ...sx(styles.more) })
+						.attrs({ "aria-label": t(h, "conversationList.optionsForTitle", { title: conversation.title }), title: t(h, "conversationList.options"), ...sx(styles.more) })
 						.children(Svg(h, "M4 8h.01M8 8h.01M12 8h.01", 16)),
 				)
 			}
@@ -521,7 +521,7 @@ export const ConversationList = Html.component({
 						return h.li.key(`project:${project.id}`).children(
 							h.div.attrs(sx(styles.projectRow)).children(
 								h.button
-									.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", "aria-label": `${folded ? "Show" : "Hide"} chats in ${project.name}`, title: folded ? "Show chats" : "Hide chats", ...sx(styles.fold) })
+									.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", "aria-label": t(h, "conversationList.valueChatsInName", { value: (folded ? t(h, "conversationList.show") : t(h, "conversationList.hide")), name: project.name }), title: folded ? t(h, "conversationList.showChats") : t(h, "conversationList.hideChats"), ...sx(styles.fold) })
 									.on("click", ConversationListMessage.ToggledProject({ project: project.id }))
 									.children(h.span.attrs(sx(styles.caret, !folded && styles.caretOpen)).children(Svg(h, "M6 4l4 4-4 4", 12))),
 								h.a
@@ -559,7 +559,7 @@ export const ConversationList = Html.component({
 					),
 					projects.length > 0 && h.div.key("sep-move").attrs({ role: "separator", ...sx(styles.separator) }),
 					projects.length > 0 && h.div.key("move-label").attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children("Move to project"),
-					...projects.map((p) => menu.item({ element: h.div, value: `move:${p.id}` }).attrs({ "aria-label": `Move to ${p.name}`, ...sx(styles.item) }).children(
+					...projects.map((p) => menu.item({ element: h.div, value: `move:${p.id}` }).attrs({ "aria-label": t(h, "conversationList.moveToName", { name: p.name }), ...sx(styles.item) }).children(
 						Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
 						h.span.attrs(sx(styles.itemLabel)).children(p.name),
 						open.project === p.id ? h.span.attrs(sx(styles.check)).children(Svg(h, "M3.5 8.5l3 3 6-7")) : h.span.attrs(sx(styles.check)),
@@ -578,7 +578,7 @@ export const ConversationList = Html.component({
 						h.span.attrs(sx(styles.searchIcon)).children(Svg(h, "M11.5 11.5 14 14M12.5 7a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z")),
 						h.input
 							.ref(SearchField)
-							.attrs({ type: "search", placeholder: "Search chats", "aria-label": "Search chats", autocomplete: "off", ...sx(styles.search) })
+							.attrs({ type: "search", placeholder: t(h, "conversationList.searchChats"), "aria-label": t(h, "conversationList.searchChats"), autocomplete: "off", ...sx(styles.search) })
 							.value(model.query)
 							.on("input", ({ value }) => ConversationListMessage.ChangedQuery({ query: value }))
 							.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? ConversationListMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
@@ -590,7 +590,7 @@ export const ConversationList = Html.component({
 								? h.p.key("none").attrs({ role: "status", ...sx(styles.empty) }).children(`No chats match “${query}”.`)
 								: [
 									section("pinned", "Pinned", pinned),
-									projects.length > 0 && projectSections.some((p) => p !== null) && h.section.key("projects").attrs({ "aria-label": "Projects", ...sx(styles.section) }).children(
+									projects.length > 0 && projectSections.some((p) => p !== null) && h.section.key("projects").attrs({ "aria-label": t(h, "conversationList.projects"), ...sx(styles.section) }).children(
 										h.h3.attrs(sx(styles.heading)).children("Projects"),
 										h.ul.attrs(sx(styles.list)).children(...projectSections),
 									),

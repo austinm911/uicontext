@@ -10,7 +10,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // InlineDatabase: a view of records living inside a document. It draws the frame (the collection's
 // title, a switcher between its saved views, open and new) and the app draws the records in the
@@ -334,7 +334,7 @@ export const InlineDatabase = Html.component({
 					model.renaming
 						? h.input
 								.ref(TitleInput)
-								.attrs({ id: titleId, type: "text", "aria-label": "Database name", ...sx(styles.titleInput) })
+								.attrs({ id: titleId, type: "text", "aria-label": t(h, "inlineDatabase.databaseName"), ...sx(styles.titleInput) })
 								.value(model.draft)
 								.on("input", ({ value }) => InlineDatabaseMessage.UpdatedTitleDraft({ value }))
 								.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? InlineDatabaseMessage.PressedTitleKey({ key }) : undefined), {
@@ -348,7 +348,7 @@ export const InlineDatabase = Html.component({
 									may(p, "edit")
 										? h.button
 												.ref(TitleButton)
-												.attrs({ type: "button", title: "Rename", ...sx(styles.titleButton) })
+												.attrs({ type: "button", title: t(h, "inlineDatabase.rename"), ...sx(styles.titleButton) })
 												.on("click", InlineDatabaseMessage.ClickedTitle())
 												.children(h.span.attrs(sx(styles.titleText)).children(p.title))
 										: h.span.attrs(sx(styles.titleButton)).children(h.span.attrs(sx(styles.titleText)).children(p.title)),
@@ -372,7 +372,7 @@ export const InlineDatabase = Html.component({
 							}),
 						),
 					h.div
-						.attrs({ role: "tablist", "aria-label": `${p.title} views`, ...sx(styles.tabs) })
+						.attrs({ role: "tablist", "aria-label": t(h, "inlineDatabase.titleViews", { title: p.title }), ...sx(styles.tabs) })
 						.children(
 							...p.views.map((v) => {
 								const on = v.id === p.view
@@ -402,7 +402,7 @@ export const InlineDatabase = Html.component({
 						),
 					h.div.attrs(sx(styles.actions)).children(
 						h.button
-							.attrs({ type: "button", "aria-label": `Open ${p.title} as a page`, title: "Open as a page", ...sx(styles.ghost) })
+							.attrs({ type: "button", "aria-label": t(h, "inlineDatabase.openTitleAsA", { title: p.title }), title: t(h, "inlineDatabase.openAsAPage"), ...sx(styles.ghost) })
 							.on("click", InlineDatabaseMessage.ClickedOpen())
 							.children(
 								h.svg
@@ -425,7 +425,7 @@ export const InlineDatabase = Html.component({
 						...sx(styles.body),
 					})
 					.children(
-						loading && h.div.attrs({ role: "progressbar", "aria-label": `Loading ${p.title}`, ...sx(styles.loading) }).children(h.span.attrs(sx(styles.sweep))),
+						loading && h.div.attrs({ role: "progressbar", "aria-label": t(h, "inlineDatabase.loadingTitle", { title: p.title }), ...sx(styles.loading) }).children(h.span.attrs(sx(styles.sweep))),
 						!loading && p.count === 0 && p.empty !== undefined
 							? h.div.attrs(sx(styles.empty)).children(
 									h.p.attrs(sx(styles.emptyText)).children(p.empty),

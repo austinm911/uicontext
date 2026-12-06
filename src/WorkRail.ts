@@ -6,6 +6,7 @@ import { choice, color, corner, density, font, motion, space, stroke } from "./t
 import type { SiteTone } from "./Browser.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import type { ChecklistItem } from "./AgentPlan.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Work Rail: the rail beside an agent's task, so its progress lives out of the conversation. Three
 // cards that fold:
@@ -181,7 +182,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 	const { context } = options
 	const files = context.files ?? []
 	const hasContext = context.connectors.length > 0 || context.folder !== undefined || files.length > 0
-	return h.aside.attrs({ "aria-label": options.label ?? "Task details", ...sx(styles.rail, options.style) }).children(
+	return h.aside.attrs({ "aria-label": options.label ?? t(h, "workRail.taskDetails"), ...sx(styles.rail, options.style) }).children(
 		Card(h, {
 			id: "progress", title: "Progress", open: open.has("progress"), onToggle: options.onToggle,
 			...(options.progress.length > 0 ? { count: `${done} of ${options.progress.length}` } : {}),
@@ -194,7 +195,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 			...(options.outputs.length > 0 ? { count: String(options.outputs.length) } : {}),
 			children: options.outputs.length === 0
 				? h.p.attrs(sx(styles.empty)).children("Files the task makes show here.")
-				: h.ul.attrs({ "aria-label": "Outputs", ...sx(styles.list) }).children(options.outputs.map((output) => h.li.key(output.id).children(
+				: h.ul.attrs({ "aria-label": t(h, "workRail.outputs"), ...sx(styles.list) }).children(options.outputs.map((output) => h.li.key(output.id).children(
 					h.button.attrs({ type: "button", "aria-pressed": `${output.current === true}`, ...sx(styles.output, output.current && styles.outputOn) })
 						.disabled(output.generating === true)
 						.on("click", output.onOpen)
@@ -215,7 +216,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 				? h.p.attrs(sx(styles.empty)).children("The apps and files the task uses show here.")
 				: h.div.attrs(sx(styles.contents)).children(
 					context.connectors.length > 0 && h.p.key("apps-label").attrs(sx(styles.label)).children("Connectors"),
-					context.connectors.length > 0 && h.ul.key("apps").attrs({ "aria-label": "Connectors", ...sx(styles.list) }).children(context.connectors.map((c) => h.li.key(c.id).attrs(sx(styles.row)).children(
+					context.connectors.length > 0 && h.ul.key("apps").attrs({ "aria-label": t(h, "workRail.connectors"), ...sx(styles.list) }).children(context.connectors.map((c) => h.li.key(c.id).attrs(sx(styles.row)).children(
 						AppMark(h, c.mark),
 						h.span.attrs(sx(styles.name)).children(c.name),
 						c.access !== undefined && h.span.attrs(sx(styles.access)).children(c.access),
@@ -226,7 +227,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 						h.span.attrs(sx(styles.name)).children(context.folder),
 					),
 					files.length > 0 && h.p.key("files-label").attrs(sx(styles.label)).children("Files read"),
-					files.length > 0 && h.ul.key("files").attrs({ "aria-label": "Files read", ...sx(styles.list) }).children(files.map((f) => h.li.key(f.id).attrs(sx(styles.row)).children(
+					files.length > 0 && h.ul.key("files").attrs({ "aria-label": t(h, "workRail.filesRead"), ...sx(styles.list) }).children(files.map((f) => h.li.key(f.id).attrs(sx(styles.row)).children(
 						h.span.attrs(sx(styles.folderIcon)).children(Svg(h, "M14 3H6v18h12V7l-4-4Zm0 0v4h4", 16)),
 						FileName(h, f.name, styles.file),
 					))),

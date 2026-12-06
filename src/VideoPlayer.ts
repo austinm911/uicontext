@@ -6,7 +6,7 @@ import { formatCount } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // VideoPlayer: a video with the page's own controls: a product tour, a lesson, a recorded demo, a
 // clip attached to a bug. Play, back and forward 10 seconds, a position bar that shows what's loaded,
@@ -472,13 +472,13 @@ export const VideoPlayer = Html.component({
 		const hoverChapter = hoverTime === null ? -1 : chapterAt(chapters, hoverTime)
 		return h.figure.attrs({ "aria-labelledby": `${base}-label`, ...sx(styles.root) }).onMount(DriveVideo({})).children(
 			h.div
-				.attrs({ "data-player": "", role: "group", "aria-label": props.label, "aria-roledescription": "video player", ...sx(styles.player, model.fullscreen ? styles.full : styles.ratio(`${props.width} / ${props.height}`), hidden && styles.idle) })
+				.attrs({ "data-player": "", role: "group", "aria-label": props.label, "aria-roledescription": t(h, "videoPlayer.videoPlayer"), ...sx(styles.player, model.fullscreen ? styles.full : styles.ratio(`${props.width} / ${props.height}`), hidden && styles.idle) })
 				.children(
 					h.video.attrs({ src: props.src, poster: props.poster, preload: "metadata", playsinline: "", "aria-hidden": "true", ...sx(styles.video) }),
 					// a press on the picture plays and pauses; the Play button is the same for the keyboard
 					h.div.attrs({ "data-play": "", "data-surface": "", "aria-hidden": "true", ...sx(styles.surface) }),
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.big, model.started && styles.bigGone) }).children(icon(h, playIcon, true)),
-					model.waiting && model.playing ? h.span.attrs({ role: "status", "aria-label": "Loading", ...sx(styles.spinner) }) : null,
+					model.waiting && model.playing ? h.span.attrs({ role: "status", "aria-label": t(h, "videoPlayer.loading"), ...sx(styles.spinner) }) : null,
 					h.div.attrs(sx(styles.cue, !hidden && styles.cueUp)).children(cue === undefined ? null : h.span.attrs(sx(styles.cueText)).children(cue.text)),
 					h.div.attrs(sx(styles.bar, hidden && styles.barGone)).children(
 						h.div.attrs({ "data-track": "", ...sx(styles.track) }).children(
@@ -498,32 +498,32 @@ export const VideoPlayer = Html.component({
 								max: String(Math.max(duration, 0.1)),
 								step: "any",
 								value: String(Math.min(model.time, duration)),
-								"aria-label": "Position",
-								"aria-valuetext": `${spoken(model.time)} of ${spoken(duration)}${current === -1 ? "" : `, ${chapters[current]!.label}`}`,
+								"aria-label": t(h, "videoPlayer.position"),
+								"aria-valuetext": t(h, "videoPlayer.spokenOfSpokenValue", { spoken: spoken(model.time), spoken2: spoken(duration), value: (current === -1 ? "" : `, ${chapters[current]!.label}`) }),
 								...sx(styles.range),
 							}),
 						),
 						h.div.attrs(sx(styles.row)).children(
-							h.button.attrs({ type: "button", "data-play": "", "aria-label": model.playing ? "Pause" : model.ended ? "Play again" : "Play", title: model.playing ? "Pause (k)" : "Play (k)", ...sx(styles.icon) })
+							h.button.attrs({ type: "button", "data-play": "", "aria-label": model.playing ? t(h, "videoPlayer.pause") : (model.ended ? t(h, "videoPlayer.playAgain") : t(h, "videoPlayer.play")), title: model.playing ? t(h, "videoPlayer.pauseK") : t(h, "videoPlayer.playK"), ...sx(styles.icon) })
 								.children(icon(h, model.playing ? pauseIcon : model.ended ? ["M3 8a5 5 0 1 0 1.5-3.5", "M3 2.5v2.5h2.5"] : playIcon, !model.ended || model.playing)),
-							h.button.attrs({ type: "button", "data-skip": "-10", "aria-label": "Back 10 seconds", title: "Back 10 seconds (j)", ...sx(styles.icon, styles.roomy) }).children(icon(h, ["M3 8a5 5 0 1 0 1.5-3.5", "M3 2.5v2.5h2.5"])),
-							h.button.attrs({ type: "button", "data-skip": "10", "aria-label": "Forward 10 seconds", title: "Forward 10 seconds (l)", ...sx(styles.icon, styles.roomy) }).children(icon(h, ["M13 8a5 5 0 1 1-1.5-3.5", "M13 2.5v2.5h-2.5"])),
-							h.button.attrs({ type: "button", "data-mute": "", "aria-label": quiet ? "Unmute" : "Mute", title: quiet ? "Unmute (m)" : "Mute (m)", ...sx(styles.icon) })
+							h.button.attrs({ type: "button", "data-skip": "-10", "aria-label": t(h, "videoPlayer.backSeconds"), title: t(h, "videoPlayer.backSecondsJ"), ...sx(styles.icon, styles.roomy) }).children(icon(h, ["M3 8a5 5 0 1 0 1.5-3.5", "M3 2.5v2.5h2.5"])),
+							h.button.attrs({ type: "button", "data-skip": "10", "aria-label": t(h, "videoPlayer.forwardSeconds"), title: t(h, "videoPlayer.forwardSecondsL"), ...sx(styles.icon, styles.roomy) }).children(icon(h, ["M13 8a5 5 0 1 1-1.5-3.5", "M13 2.5v2.5h-2.5"])),
+							h.button.attrs({ type: "button", "data-mute": "", "aria-label": quiet ? t(h, "videoPlayer.unmute") : t(h, "videoPlayer.mute"), title: quiet ? t(h, "videoPlayer.unmuteM") : t(h, "videoPlayer.muteM"), ...sx(styles.icon) })
 								.children(icon(h, quiet ? ["M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z", "M11 6l3 4M14 6l-3 4"] : ["M2.5 6h2.5l3.5-3v10l-3.5-3H2.5z", "M11 5.5a3.5 3.5 0 0 1 0 5", "M12.8 3.8a6 6 0 0 1 0 8.4"])),
-							h.input.attrs({ type: "range", "data-volume": "", min: "0", max: "1", step: "0.05", value: String(model.muted ? 0 : model.volume), "aria-label": "Volume", "aria-valuetext": `${Math.round((model.muted ? 0 : model.volume) * 100)}%`, ...sx(styles.volume, styles.roomy) }),
+							h.input.attrs({ type: "range", "data-volume": "", min: "0", max: "1", step: "0.05", value: String(model.muted ? 0 : model.volume), "aria-label": t(h, "videoPlayer.volume"), "aria-valuetext": `${Math.round((model.muted ? 0 : model.volume) * 100)}%`, ...sx(styles.volume, styles.roomy) }),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.time) }).children(`${clock(model.time)} / ${clock(duration)}`),
 							h.span.attrs(sx(styles.grow)).children(current === -1 ? "" : chapters[current]!.label),
 							Select(h, { size: "sm", style: styles.rate })
-								.attrs({ "data-rate": "", "aria-label": "Speed", title: "Speed" })
+								.attrs({ "data-rate": "", "aria-label": t(h, "videoPlayer.speed"), title: t(h, "videoPlayer.speed") })
 								.value(String(model.rate))
 								.children(rates.map((r) => h.option.key(String(r)).attrs({ value: String(r) }).children(r === 1 ? "1×" : `${r}×`))),
 							cues.length === 0
 								? null
 								: h.button
-									.attrs({ type: "button", "aria-label": "Captions", "aria-pressed": model.captions ? "true" : "false", title: "Captions (c)", ...sx(styles.icon, model.captions && styles.iconOn) })
+									.attrs({ type: "button", "aria-label": t(h, "videoPlayer.captions"), "aria-pressed": model.captions ? "true" : "false", title: t(h, "videoPlayer.captionsC"), ...sx(styles.icon, model.captions && styles.iconOn) })
 									.on("click", VideoPlayerMessage.ToggledCaptions())
 									.children(icon(h, ["M2 3.5h12v9H2z", "M7 6.5a1.5 1.5 0 1 0 0 3M12 6.5a1.5 1.5 0 1 0 0 3"])),
-							h.button.attrs({ type: "button", "data-screen": "", "aria-label": model.fullscreen ? "Exit full screen" : "Full screen", title: "Full screen (f)", ...sx(styles.icon) })
+							h.button.attrs({ type: "button", "data-screen": "", "aria-label": model.fullscreen ? t(h, "videoPlayer.exitFullScreen") : t(h, "videoPlayer.fullScreen"), title: t(h, "videoPlayer.fullScreenF"), ...sx(styles.icon) })
 								.children(icon(h, model.fullscreen ? ["M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4"] : ["M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"])),
 						),
 					),
@@ -531,7 +531,7 @@ export const VideoPlayer = Html.component({
 			h.figcaption.attrs({ id: `${base}-label`, ...sx(styles.heading) }).children(props.label),
 			chapters.length === 0
 				? null
-				: h.ol.attrs({ "aria-label": "Chapters", ...sx(styles.chapters) }).children(
+				: h.ol.attrs({ "aria-label": t(h, "videoPlayer.chapters"), ...sx(styles.chapters) }).children(
 					chapters.map((c, i) =>
 						h.li.key(String(i)).children(
 							h.button

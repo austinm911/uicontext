@@ -38,6 +38,7 @@ export {
 	inboxRows,
 	SnoozeChoice,
 } from "./Inbox.core.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // K-INBOX: the things that changed or wait on the person, each linking to its object. Rows are
 // links (so opening one is a real navigation, middle-click included) in a list with one Tab stop:
@@ -477,7 +478,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 							tabindex: item.id === focusId ? "0" : "-1",
 							"aria-current": props.current === item.id ? "page" : undefined,
 							// in the order it shows: the record, whether it needs you, then why it's here
-							"aria-label": `${item.prefix === undefined ? "" : `${item.prefix} `}${item.title}${item.needsYou === true && item.closed === undefined ? ". Needs you" : ""}. ${item.closed ?? item.summary}${item.read ? "" : ". Unread"}`,
+							"aria-label": `${(item.prefix === undefined ? "" : `${item.prefix} `)}${item.title}${(item.needsYou === true && item.closed === undefined ? t(h, "inbox.needsYou") : "")}. ${(item.closed ?? item.summary)}${(item.read ? "" : t(h, "inbox.unread"))}`,
 							...sx(styles.link),
 						})
 						.on("focusin", InboxMessage.FocusedItem({ item: item.id }))
@@ -507,7 +508,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 					item.closed === undefined &&
 						(item.actions ?? []).length > 0 &&
 						h.span
-							.attrs({ role: "group", "aria-label": `Answer: ${item.title}`, ...sx(styles.answers) })
+							.attrs({ role: "group", "aria-label": t(h, "inbox.answerTitle", { title: item.title }), ...sx(styles.answers) })
 							// the innermost handler takes the key: Enter and Space press the button, not the row
 							.on("keydown", () => undefined)
 							.children(
@@ -536,8 +537,8 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 								.attrs({
 									type: "button",
 									tabindex: "-1",
-									"aria-label": item.read ? `Mark unread: ${item.title}` : `Mark read: ${item.title}`,
-									title: item.read ? "Mark unread (u)" : "Mark read (u)",
+									"aria-label": item.read ? t(h, "inbox.markUnreadTitle", { title: item.title }) : t(h, "inbox.markReadTitle", { title: item.title }),
+									title: item.read ? t(h, "inbox.markUnreadU") : t(h, "inbox.markReadU"),
 									...sx(styles.tool),
 								})
 								.on("click", InboxMessage.ClickedRead({ item: item.id, read: !item.read }))
@@ -545,16 +546,16 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 							isSnoozed
 								? h.button
 										// a snoozed row's way back, so Tab reaches it (the tools show on focus) as well as s
-										.attrs({ type: "button", title: "Wake now (s)", ...sx(styles.tool) })
+										.attrs({ type: "button", title: t(h, "inbox.wakeNowS"), ...sx(styles.tool) })
 										.on("click", InboxMessage.ClickedUnsnooze({ item: item.id }))
 										.children("Wake")
 								: (props.snoozeChoices ?? []).length > 0 &&
 										PopoverTrigger(h, { target: popoverId, style: styles.tool })
-											.attrs({ tabindex: "-1", title: "Snooze (s)" })
+											.attrs({ tabindex: "-1", title: t(h, "inbox.snoozeS") })
 											.children("Snooze"),
 							canDone(props) &&
 							h.button
-								.attrs({ type: "button", tabindex: "-1", title: "Done (e)", ...sx(styles.tool) })
+								.attrs({ type: "button", tabindex: "-1", title: t(h, "inbox.doneE"), ...sx(styles.tool) })
 								.on("click", InboxMessage.ClickedDone({ item: item.id }))
 								.children("Done"),
 						),
@@ -611,7 +612,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 		}
 
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
-			h.div.attrs({ role: "group", "aria-label": `${props.label} views`, ...sx(styles.head) }).children(
+			h.div.attrs({ role: "group", "aria-label": t(h, "inbox.labelViews", { label: props.label }), ...sx(styles.head) }).children(
 				tab("all", "All", 0),
 				tab("unread", "Unread", unread),
 				tab("snoozed", "Snoozed", snoozedCount),

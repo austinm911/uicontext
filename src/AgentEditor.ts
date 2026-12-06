@@ -15,7 +15,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Agent Settings: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and
@@ -1062,7 +1062,7 @@ export const AgentEditor = Html.component({
 				),
 			h.form
 				.key("form")
-				.attrs({ "aria-label": `Settings for ${p.name}`, novalidate: "" })
+				.attrs({ "aria-label": t(h, "agentEditor.settingsForName", { name: p.name }), novalidate: "" })
 				.on("submit", AgentEditorMessage.SubmittedSave())
 				.children(
 					h.fieldset.attrs(sx(styles.fieldset)).disabled(!canEdit).children(
@@ -1095,7 +1095,7 @@ export const AgentEditor = Html.component({
 									.children(p.instructions.label ?? "Instructions"),
 								(p.instructions.tokens ?? []).length > 0 &&
 									h.select
-										.attrs({ "aria-label": "Insert a field at the caret", ...sx(field.input, styles.insert) })
+										.attrs({ "aria-label": t(h, "agentEditor.insertAFieldAt"), ...sx(field.input, styles.insert) })
 										.value("")
 										.on("change", ({ value }) => AgentEditorMessage.ChoseToken({ insert: value }))
 										.children(
@@ -1138,7 +1138,7 @@ export const AgentEditor = Html.component({
 								h.select
 									.attrs({
 										name: "model",
-										"aria-label": p.model.label ?? "Model",
+										"aria-label": p.model.label ?? t(h, "agentEditor.model"),
 										"aria-describedby": `${base}-model-note`,
 										...sx(field.input, styles.select),
 									})
@@ -1223,7 +1223,7 @@ export const AgentEditor = Html.component({
 															s.detail !== undefined && h.span.attrs(sx(styles.sourceDetail)).children(s.detail),
 														),
 													Button(h, { size: "sm", emphasis: "ghost" })
-														.attrs({ "aria-label": `Remove ${s.label}` })
+														.attrs({ "aria-label": t(h, "agentEditor.removeLabel", { label: s.label }) })
 														.disabled(busy)
 														.on("click", AgentEditorMessage.ClickedRemoveKnowledge({ source: s.id }))
 														.children("Remove"),

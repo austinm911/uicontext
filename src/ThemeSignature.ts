@@ -8,7 +8,7 @@ import { sx } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
 import { color, corner, density, elevation, family, motion, signal, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // ThemeSignature: the one piece of UI that shows a design language's personality, small but working,
 // drawn only with the language's role tokens. Eight of them, one per language:
@@ -501,8 +501,8 @@ const SlashMenu = (h: H, model: ThemeSignatureModel) =>
 				h.input
 					.attrs({
 						type: "text",
-						"aria-label": "Filter blocks",
-						placeholder: "Filter…",
+						"aria-label": t(h, "themeSignature.filterBlocks"),
+						placeholder: t(h, "themeSignature.filter"),
 						role: "combobox",
 						"aria-expanded": "true",
 						"aria-controls": h.id("list"),
@@ -518,7 +518,7 @@ const SlashMenu = (h: H, model: ThemeSignatureModel) =>
 					const active = Math.min(model.active, items.length - 1)
 					return items.length === 0
 						? h.p.attrs({ role: "status", ...sx(styles.empty, typeStyle("control")) }).children("No blocks match. Press Esc to keep typing.")
-						: h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": "Blocks", ...sx(styles.list) }).children(
+						: h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": t(h, "themeSignature.blocks"), ...sx(styles.list) }).children(
 							h.li.attrs({ role: "presentation", ...sx(styles.group, typeStyle("meta")) }).children("Basic blocks"),
 							items.map((item, index) =>
 								h.li.key(item.label).attrs({ role: "option", "aria-selected": index === active ? "true" : "false", ...sx(styles.item, index === active && styles.itemActive) })
@@ -547,14 +547,14 @@ const ChatComposer = (h: H, model: ThemeSignatureModel) =>
 		model.sent === "" ? null : h.p.attrs(sx(styles.sentBubble, typeStyle("control"))).children(model.sent),
 		h.form.attrs(sx(styles.composer)).on("submit", M.ClickedPrimary()).children(
 			h.textarea
-				.attrs({ "aria-label": "Reply", placeholder: "Reply…", rows: "2", ...sx(styles.textarea, typeStyle("control")) })
+				.attrs({ "aria-label": t(h, "themeSignature.reply"), placeholder: t(h, "themeSignature.reply2"), rows: "2", ...sx(styles.textarea, typeStyle("control")) })
 				.value(model.draft)
 				.on("input", ({ value }) => M.UpdatedDraft({ draft: value }))
 				.on("keydown", ({ key, shift }) => (key === "Enter" && !shift ? M.ClickedPrimary() : undefined), { preventDefault: true }),
 			h.div.attrs(sx(styles.between)).children(
 				h.span.attrs(sx(styles.chip, typeStyle("meta"))).children(SpecIcon(h, "sliders"), "Thoughtful"),
 				h.button
-					.attrs({ type: "submit", "aria-label": "Send", disabled: model.draft.trim() === "" ? "" : undefined, ...sx(styles.button, styles.round) })
+					.attrs({ type: "submit", "aria-label": t(h, "themeSignature.send"), disabled: model.draft.trim() === "" ? "" : undefined, ...sx(styles.button, styles.round) })
 					.children(h.span.attrs({ "aria-hidden": "true" }).children("↑")),
 			),
 		),
@@ -579,7 +579,7 @@ const QueryPanel = (h: H, model: ThemeSignatureModel) =>
 			),
 		),
 		h.textarea
-			.attrs({ "aria-label": "Query", spellcheck: "false", rows: "5", ...sx(styles.editor, typeStyle("code")) })
+			.attrs({ "aria-label": t(h, "themeSignature.query"), spellcheck: "false", rows: "5", ...sx(styles.editor, typeStyle("code")) })
 			.value(model.draft)
 			.onMount(FillDraft({ text: model.draft }))
 			.on("input", ({ value }) => M.UpdatedDraft({ draft: value }))
@@ -614,7 +614,7 @@ const TaskCard = (h: H, model: ThemeSignatureModel) =>
 			h.span.attrs(sx(styles.tag, styles.tint(model.done ? signal.success : signal.warning), typeStyle("meta"))).children(model.done ? "Approved" : "Waiting on you"),
 		),
 		h.h4.attrs(sx(styles.prose, typeStyle("cardTitle"))).children("Draft the spring launch brief"),
-		h.ul.attrs({ "aria-label": "Steps", ...sx(styles.steps) }).children(
+		h.ul.attrs({ "aria-label": t(h, "themeSignature.steps"), ...sx(styles.steps) }).children(
 			["Read last quarter’s notes", "Pull signups by week", "Write the first draft"].map((step) =>
 				h.li.key(step).attrs(sx(styles.step, typeStyle("control"))).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.check, styles.checked) }).children("✓"), h.span.children(step)),
 			),

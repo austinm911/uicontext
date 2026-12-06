@@ -12,7 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Sidebar: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -1091,7 +1091,7 @@ export const Nav = Html.component({
 										// a tree holds only its items: the row's Shift+F10 opens this same menu for the
 										// keyboard and screen readers, so the button is for the pointer alone
 										"aria-hidden": "true",
-										"aria-label": `Actions for ${item.label}`,
+										"aria-label": t(h, "nav.actionsForLabel", { label: item.label }),
 										...sx(styles.icon, styles.more, menuOpen && model.menu === item.id && styles.moreOpen),
 									})
 									.children("…"),

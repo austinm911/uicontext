@@ -23,7 +23,7 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -621,7 +621,7 @@ export const RunHistory = Html.component({
 						h.td.key("select").attrs(sx(styles.td, styles.cellPhone, styles.selectArea)).children(
 							h.label.attrs(sx(styles.checkHit)).children(
 								h.input
-									.attrs({ type: "checkbox", "aria-label": `Select ${name}`, ...sx(styles.check) })
+									.attrs({ type: "checkbox", "aria-label": t(h, "runs.selectName", { name }), ...sx(styles.check) })
 									.checked(model.checked.includes(run.id))
 									.on("change", ({ checked }) => RunHistoryMessage.ToggledRun({ id: run.id, checked })),
 							),
@@ -670,12 +670,12 @@ export const RunHistory = Html.component({
 						h.div.attrs(sx(styles.actions, styles.actionsStart)).children(
 							canStop(run) &&
 								Button(h, { size: "sm" })
-									.attrs({ "aria-label": `Stop: ${name}` })
+									.attrs({ "aria-label": t(h, "runs.stopName", { name }) })
 									.on("click", RunHistoryMessage.ClickedStop({ id: run.id }))
 									.children("Stop"),
 							canReplay(run, "failed") &&
 								Button(h, { size: "sm" })
-									.attrs({ "aria-label": `Replay: ${name}` })
+									.attrs({ "aria-label": t(h, "runs.replayName", { name }) })
 									.on("click", RunHistoryMessage.ClickedReplay({ id: run.id, from: "failed" }))
 									.children("Replay"),
 							// delete waits behind the row's menu: a red word on every row shouts
@@ -705,7 +705,7 @@ export const RunHistory = Html.component({
 				h.p.attrs({ "aria-hidden": "true", ...sx(styles.label) }).children(p.label),
 				selectable &&
 					model.checked.length > 0 &&
-					h.div.attrs({ role: "toolbar", "aria-label": "Selected runs", ...sx(styles.bulk) }).children(
+					h.div.attrs({ role: "toolbar", "aria-label": t(h, "runs.selectedRuns"), ...sx(styles.bulk) }).children(
 						`${new Intl.NumberFormat(p.locale).format(model.checked.length)} selected`,
 						Button(h, { size: "sm" }).on("click", RunHistoryMessage.ClickedReplayChecked()).children("Replay"),
 						Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
@@ -718,7 +718,7 @@ export const RunHistory = Html.component({
 			),
 			kinds.length > 1 &&
 				p.filters !== false &&
-				h.div.key("filters").attrs({ role: "group", "aria-label": "Show runs", ...sx(styles.filters) }).children(
+				h.div.key("filters").attrs({ role: "group", "aria-label": t(h, "runs.showRuns"), ...sx(styles.filters) }).children(
 					...(["all", ...kinds] as const).map((f) =>
 						h.button
 							.key(f)
@@ -736,7 +736,7 @@ export const RunHistory = Html.component({
 								h.th.key("select").attrs({ scope: "col", ...sx(styles.th) }).children(
 									h.label.attrs(sx(styles.checkHit)).children(
 										h.input
-											.attrs({ type: "checkbox", "aria-label": "Select all runs", ...sx(styles.check) })
+											.attrs({ type: "checkbox", "aria-label": t(h, "runs.selectAllRuns"), ...sx(styles.check) })
 											.checked(allChecked)
 											.on("change", ({ checked }) => RunHistoryMessage.ToggledAll({ checked })),
 									),
@@ -996,7 +996,7 @@ export const RunDetail = Html.component({
 		]
 		const reasons = steps.filter((s) => s.reasonHref !== undefined && s.reason !== undefined)
 		const failed = steps.filter((s) => (s.status === "failed" || s.status === "refused") && (s.fix !== undefined || s.reason !== undefined) && s.reasonHref === undefined)
-		return h.article.attrs({ "aria-label": `Run: ${run.title}`, ...sx(styles.detail) }).children(
+		return h.article.attrs({ "aria-label": t(h, "runs.runTitle", { title: run.title }), ...sx(styles.detail) }).children(
 			h.header.attrs(sx(styles.head)).children(
 				h.h2.attrs(sx(styles.h)).children(run.title),
 				run.test && h.span.attrs(sx(styles.tag)).children("Test"),
@@ -1054,7 +1054,7 @@ export const RunDetail = Html.component({
 						: AgentPlan(h, { steps: steps.map((s) => toStep(s, locale)), label: "Steps" }),
 				),
 			failed.length > 0 &&
-				h.ul.attrs({ "aria-label": "Steps to fix", ...sx(styles.problems) }).children(
+				h.ul.attrs({ "aria-label": t(h, "runs.stepsToFix"), ...sx(styles.problems) }).children(
 					...failed.map((s) =>
 						h.li.key(s.id).attrs(sx(styles.problem)).children(
 							h.span.attrs(sx(styles.problemTitle)).children(s.title),
@@ -1066,7 +1066,7 @@ export const RunDetail = Html.component({
 										Button(h, { size: "sm", tone: "primary" }).on("click", RunDetailMessage.ClickedFix({ step: s.id })).children(s.fix.label),
 									canReplayFromStep(run, steps, s.id) &&
 										Button(h, { size: "sm" })
-											.attrs({ "aria-label": `Replay from here: ${s.title}` })
+											.attrs({ "aria-label": t(h, "runs.replayFromHereTitle", { title: s.title }) })
 											.on("click", RunDetailMessage.PickedReplayFrom({ step: s.id }))
 											.children("Replay from here"),
 								),
@@ -1075,7 +1075,7 @@ export const RunDetail = Html.component({
 				),
 			reasons.length > 0 &&
 				h.ul
-					.attrs({ "aria-label": "Why steps didn't run", ...sx(styles.reasons) })
+					.attrs({ "aria-label": t(h, "runs.whyStepsDidnT"), ...sx(styles.reasons) })
 					.children(
 						...reasons.map((s) =>
 							h.li

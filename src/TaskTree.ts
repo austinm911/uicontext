@@ -4,6 +4,7 @@ import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Task Tree: assistants and the tasks each one owns, as a sidebar. An assistant row (face, name,
 // a star, how long since it last worked) with its tasks hanging under it on a connector line, each
@@ -121,7 +122,7 @@ const TaskRow = <M>(h: Html.H<M>, task: TreeTask) => {
 				...sx(styles.link, styles.taskLink, task.current && styles.taskCurrent) }).children(
 				h.span.attrs({ dir: "auto", ...sx(styles.taskTitle, unread && styles.unreadTitle) }).children(task.title),
 				h.span.attrs(sx(styles.meta)).children(
-					task.routine === true && h.span.attrs({ title: "Runs on a routine", ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(styles.hidden)).children("Routine")),
+					task.routine === true && h.span.attrs({ title: t(h, "taskTree.runsOnARoutine"), ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(styles.hidden)).children("Routine")),
 					unread ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }) : task.age,
 					unread && h.span.attrs(sx(styles.hidden)).children(`Unread, ${task.age ?? ""}`),
 				),
@@ -143,14 +144,14 @@ const AssistantRow = <M>(h: Html.H<M>, assistant: TreeAssistant<M>) => {
 			assistant.onStar !== undefined && h.button.attrs({
 				type: "button",
 				"aria-pressed": `${starred}`,
-				"aria-label": `Star ${assistant.name}`,
-				title: starred ? "Unstar" : "Star",
+				"aria-label": t(h, "taskTree.starName", { name: assistant.name }),
+				title: starred ? t(h, "taskTree.unstar") : t(h, "taskTree.star"),
 				...sx(styles.star, starred && styles.starOn),
 			}).on("click", assistant.onStar).children(Icon(h, star, starred)),
 			assistant.onStar !== undefined && assistant.age !== undefined && h.span.attrs(sx(styles.meta, styles.ageEnd)).children(assistant.age),
 		),
 		assistant.tasks.length > 0 &&
-			h.ul.attrs({ "aria-label": `${assistant.name} tasks`, ...sx(styles.tasks) }).children(assistant.tasks.map((task) => TaskRow(h, task))),
+			h.ul.attrs({ "aria-label": t(h, "taskTree.nameTasks", { name: assistant.name }), ...sx(styles.tasks) }).children(assistant.tasks.map((task) => TaskRow(h, task))),
 	)
 }
 

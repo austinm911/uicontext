@@ -12,7 +12,7 @@ import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's
@@ -974,7 +974,7 @@ export const PageTree = Html.component({
 							renaming
 								? h.input
 										.ref(RenameInput)
-										.attrs({ type: "text", "aria-label": "Page title", ...sx(styles.rename) })
+										.attrs({ type: "text", "aria-label": t(h, "pageTree.pageTitle"), ...sx(styles.rename) })
 										.value(model.renaming?.draft ?? "")
 										.on("input", ({ value }) => PageTreeMessage.UpdatedRename({ value }))
 										.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? PageTreeMessage.PressedRenameKey({ press: key }) : undefined), {
@@ -1000,7 +1000,7 @@ export const PageTree = Html.component({
 									),
 									may(props, "create") &&
 										h.button
-											.attrs({ type: "button", tabindex: "-1", "aria-label": `Add a page inside ${label}`, title: "Add a page inside", ...sx(styles.add) })
+											.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "pageTree.addAPageInside", { label }), title: t(h, "pageTree.addAPageInside2"), ...sx(styles.add) })
 											.on("click", PageTreeMessage.ClickedAddInside({ key: row.key }), { preventDefault: true })
 											.children(Plus(h)),
 								),
@@ -1053,7 +1053,7 @@ export const PageTree = Html.component({
 							section !== "favorites" &&
 								may(props, "create") &&
 								h.button
-									.attrs({ type: "button", "aria-label": `New page in ${sectionTitle(props, section)}`, title: "New page", ...sx(styles.add, styles.sectionAdd) })
+									.attrs({ type: "button", "aria-label": t(h, "pageTree.newPageInSectiontitle", { sectionTitle: sectionTitle(props, section) }), title: t(h, "pageTree.newPage"), ...sx(styles.add, styles.sectionAdd) })
 									.on("click", PageTreeMessage.ClickedSectionAdd({ section }))
 									.children(Plus(h)),
 						),

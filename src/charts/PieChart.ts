@@ -9,7 +9,7 @@ import { formatShort, formatValue } from "./Format.ts"
 import { series } from "./chart.stylex.ts"
 import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry, navigationKeys, slotOf, stepFor } from "./Frame.ts"
 import { round } from "./Scale.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Donut Chart: shares of one total as a donut, the total in the middle. Hover, tap or arrow to a slice and
 // the middle reads it instead: its value and its share. Past eight slices, the smallest fold into
@@ -239,8 +239,8 @@ export const PieChart = Html.component({
 					.attrs({
 						tabindex: "0",
 						role: "application",
-						"aria-roledescription": "donut chart",
-						"aria-label": `${props.label}. Total ${formatValue(total, props.format, locale)}. Use the arrow keys to read each slice.`,
+						"aria-roledescription": t(h, "pieChart.donutChart"),
+						"aria-label": t(h, "pieChart.labelTotalFormatvalueUse", { label: props.label, formatValue: formatValue(total, props.format, locale) }),
 						...sx(styles.figure, styles.size(`${size}px`)),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && model.active !== null) ? PieChartMessage.PressedKey({ key }) : undefined), { preventDefault: true })

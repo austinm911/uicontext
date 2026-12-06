@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Workspace Rail: the narrow strip at the far edge of a chat app: the workspaces you belong to, then
 // the app's top places (Home, DMs, Activity), each an icon with its name on hover. Only direct
@@ -261,7 +262,7 @@ export interface WorkspaceRailOptions<M> {
 export const WorkspaceRail = <M>(h: Html.H<M>, options: WorkspaceRailOptions<M>) =>
 	h.nav.attrs({ "aria-label": options.label, ...sx(styles.rail) }).children(
 		(options.workspaces ?? []).length > 0 && [
-			h.ul.key("workspaces").attrs({ "aria-label": "Workspaces", ...sx(styles.group, styles.workspaces) }).children(
+			h.ul.key("workspaces").attrs({ "aria-label": t(h, "workspaceRail.workspaces"), ...sx(styles.group, styles.workspaces) }).children(
 				...(options.workspaces ?? []).map((w) => h.li.key(w.id).children(
 					h.a.attrs({
 						href: w.href,

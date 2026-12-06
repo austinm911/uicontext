@@ -31,7 +31,7 @@ import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Timeline: bars over time, one row per record, between two date fields (`view.start` and
 // `view.end`: a project's start and target, a cycle's dates). `view.filter` and `view.sort` choose
@@ -929,7 +929,7 @@ export const Timeline = Html.component({
 										.ref(Bar.at(item.id))
 										.attrs({
 											tabindex: item.id === focusId ? "0" : "-1",
-											"aria-label": locked === undefined ? `${name}: no dates. Press an arrow key to schedule it` : `${name}: no dates`,
+											"aria-label": locked === undefined ? t(h, "timeline.nameNoDatesPress", { name }) : t(h, "timeline.nameNoDates", { name }),
 											...sx(styles.undated, locked === undefined && styles.undatedOpen),
 										})
 										.on("focusin", TimelineMessage.FocusedBar({ item: item.id }))
@@ -940,7 +940,7 @@ export const Timeline = Html.component({
 										.attrs({
 											tabindex: item.id === focusId ? "0" : "-1",
 											"aria-label": `${name}: ${dates}`,
-											"aria-roledescription": "bar",
+											"aria-roledescription": t(h, "timeline.bar"),
 											"aria-busy": isPending ? "true" : undefined,
 											"aria-disabled": locked === undefined ? undefined : "true",
 											"aria-describedby": hint,
@@ -1008,13 +1008,13 @@ export const Timeline = Html.component({
 		] as const
 		const toolbar =
 			props.controls !== false &&
-			h.div.attrs({ role: "toolbar", "aria-label": `${props.label} dates`, ...sx(styles.toolbar) }).children(
+			h.div.attrs({ role: "toolbar", "aria-label": t(h, "timeline.labelDates", { label: props.label }), ...sx(styles.toolbar) }).children(
 				h.span.attrs(sx(styles.range)).children(
 					`${formatDate(isoOf(first), props.locale, new Date(first * DAY).getUTCFullYear() === new Date(last * DAY).getUTCFullYear() ? {} : { year: "numeric" })} – ${formatDate(isoOf(last), props.locale, { year: "numeric" })}`,
 				),
 				h.div.attrs(sx(styles.group)).children(
 					h.button
-						.attrs({ type: "button", "aria-label": "Earlier", title: "Earlier", ...sx(styles.tool) })
+						.attrs({ type: "button", "aria-label": t(h, "timeline.earlier"), title: t(h, "timeline.earlier"), ...sx(styles.tool) })
 						.on("click", TimelineMessage.ClickedShift({ by: -1 }))
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹")),
 					h.button
@@ -1022,11 +1022,11 @@ export const Timeline = Html.component({
 						.on("click", TimelineMessage.ClickedToday())
 						.children("Today"),
 					h.button
-						.attrs({ type: "button", "aria-label": "Later", title: "Later", ...sx(styles.tool) })
+						.attrs({ type: "button", "aria-label": t(h, "timeline.later"), title: t(h, "timeline.later"), ...sx(styles.tool) })
 						.on("click", TimelineMessage.ClickedShift({ by: 1 }))
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("›")),
 				),
-				h.div.attrs({ role: "radiogroup", "aria-label": "Scale", ...sx(styles.group, styles.segments) }).children(
+				h.div.attrs({ role: "radiogroup", "aria-label": t(h, "timeline.scale"), ...sx(styles.group, styles.segments) }).children(
 					...scales.map(([value, label], index) =>
 						h.button
 							.key(value)
@@ -1062,7 +1062,7 @@ export const Timeline = Html.component({
 					.children(
 						h.span.children(`${recordName(props.records.find((i) => i.id === r.item))}: ${r.message}`),
 						h.button
-							.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+							.attrs({ type: "button", "aria-label": t(h, "timeline.dismiss"), ...sx(styles.dismiss) })
 							.on("click", TimelineMessage.ClickedDismiss({ request: r.request }))
 							.children("×"),
 					),
@@ -1104,7 +1104,7 @@ export const Timeline = Html.component({
 								h.div.attrs({ role: "row", "aria-rowindex": "1", ...sx(styles.head) }).children(
 									h.div.attrs({ role: "columnheader", ...sx(styles.corner) }).children(props.label),
 									h.div
-										.attrs({ role: "columnheader", "aria-label": `${fmt(first)} to ${fmt(last)}`, ...sx(styles.axis, place.width(`${width}px`)) })
+										.attrs({ role: "columnheader", "aria-label": t(h, "timeline.fmtToFmt", { fmt: fmt(first), fmt2: fmt(last) }), ...sx(styles.axis, place.width(`${width}px`)) })
 										.children(
 											...ticks.map((t, i) =>
 												h.span
@@ -1128,7 +1128,7 @@ export const Timeline = Html.component({
 										today >= first &&
 										today <= last &&
 										h.div
-											.attrs({ title: "Today", ...sx(styles.today, at(x(today) + dayWidth / 2, 2)) })
+											.attrs({ title: t(h, "timeline.today"), ...sx(styles.today, at(x(today) + dayWidth / 2, 2)) })
 											.onMount(RevealToday({ reveal: model.reveal })),
 									// drawn for every row, not only the rendered ones: a line's ends may be off screen
 									lines.length > 0 &&

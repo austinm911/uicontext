@@ -77,7 +77,7 @@ import {
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Data Grid, the Data Grid: records as rows and fields as typed columns. A real <table> in the
 // WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter
@@ -2398,7 +2398,7 @@ export const Table = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.floatingBar) }).children(
+				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "table.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
 						...(props.actions ?? []).map((a) =>
 							h.button
@@ -2429,7 +2429,7 @@ export const Table = Html.component({
 							h.span.attrs(sx(styles.refusal)).children(
 								model.said,
 								h.button
-									.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+									.attrs({ type: "button", "aria-label": t(h, "table.dismiss"), ...sx(styles.dismiss) })
 									.on("click", TableMessage.ClickedDismissNotice())
 									.children("×"),
 							),
@@ -2444,7 +2444,7 @@ export const Table = Html.component({
 								.children(
 									`${row?.prefix ?? row?.title ?? r.item} · ${propertyOf(props, r.key)?.label ?? r.key}: ${r.message}`,
 									h.button
-										.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+										.attrs({ type: "button", "aria-label": t(h, "table.dismiss"), ...sx(styles.dismiss) })
 										.on("click", TableMessage.ClickedDismissRefusal({ request: r.request }))
 										.children("×"),
 								)
@@ -2461,7 +2461,7 @@ export const Table = Html.component({
 				.key(":lead")
 				.attrs({
 					role: "columnheader",
-					"aria-label": "Row",
+					"aria-label": t(h, "table.row"),
 					...sx(styles.th, styles.lead, props.openable && styles.leadOpenable, styles.frozenLead, styles.thFrozen),
 				})
 				.children(
@@ -2471,7 +2471,7 @@ export const Table = Html.component({
 								.attrs({
 									type: "checkbox",
 									tabindex: "-1",
-									"aria-label": "Select all rows",
+									"aria-label": t(h, "table.selectAllRows"),
 									...sx(styles.check),
 								})
 								.checked(allSelected)
@@ -2541,13 +2541,13 @@ export const Table = Html.component({
 							h.span.attrs(sx(styles.thLabel, numeric(column.property) && styles.thLabelEnd)).children(column.property.label),
 							locked !== undefined &&
 								h.span
-									.attrs({ role: "img", "aria-label": "read-only", title: locked, ...sx(styles.locked) })
+									.attrs({ role: "img", "aria-label": t(h, "table.readOnly"), title: locked, ...sx(styles.locked) })
 									.children(isComputedKind(column.property.kind) ? "" : "🔒︎"),
 							isField &&
 								isComputedKind(column.property.kind) &&
 								column.property.error !== undefined &&
 								h.span
-									.attrs({ role: "img", "aria-label": `Error: ${column.property.error}`, title: column.property.error, ...sx(styles.headError) })
+									.attrs({ role: "img", "aria-label": t(h, "table.errorError", { error: column.property.error }), title: column.property.error, ...sx(styles.headError) })
 									.children("!"),
 							sorted !== null &&
 								h.span
@@ -2557,10 +2557,10 @@ export const Table = Html.component({
 								PopoverTrigger(h, { target: h.id("column-menu", column.key), style: styles.headerMenu })
 									.attrs({
 										tabindex: "-1",
-										"aria-label": `${column.property.label} column menu`,
+										"aria-label": t(h, "table.labelColumnMenu", { label: column.property.label }),
 										"aria-haspopup": "dialog",
 										"aria-expanded": `${model.columnMenu === column.key}`,
-										title: "Column menu (Shift+F10)",
+										title: t(h, "table.columnMenuShiftF"),
 									})
 									// its own (empty) handler keeps the press from sorting the column; the popover still opens
 									.on("click", () => undefined)
@@ -2689,7 +2689,7 @@ export const Table = Html.component({
 			if (isComputedKind(property.kind) && property.error === undefined && state?.status === "error") {
 				return [
 					h.span
-						.attrs({ title: state.note, "aria-label": `Error: ${state.note ?? "couldn't compute"}`, ...sx(styles.failed) })
+						.attrs({ title: state.note, "aria-label": t(h, "table.errorNote", { note: (state.note ?? t(h, "table.couldnTCompute")) }), ...sx(styles.failed) })
 						.children("#ERROR"),
 				]
 			}
@@ -2735,7 +2735,7 @@ export const Table = Html.component({
 									type: isTitle ? "text" : inputType(property),
 									"aria-label": property.label,
 									inputmode: property.kind === "number" ? "decimal" : undefined,
-									placeholder: property.kind === "attachment" ? "File URLs, separated by spaces" : undefined,
+									placeholder: property.kind === "attachment" ? t(h, "table.fileUrlsSeparatedBy") : undefined,
 									...sx(styles.input, numeric(property) && styles.inputNumber),
 								})
 								.value(model.draft)
@@ -2784,13 +2784,7 @@ export const Table = Html.component({
 					"aria-invalid": shown._tag === "Refused" || computedError ? "true" : undefined,
 					"aria-describedby": lockId,
 					title:
-						shown._tag === "Refused"
-							? shown.message
-							: computedError
-								? (property.error ?? state?.note)
-								: ((state?.changed === undefined ? undefined : `Changed by ${state.changed}`) ??
-									state?.note ??
-									(state?.setBy === undefined ? undefined : `Set by ${state.setBy.label}`)),
+						shown._tag === "Refused" ? shown.message : (computedError ? (property.error ?? state?.note) : (((state?.changed === undefined ? undefined : t(h, "table.changedByChanged", { changed: state.changed })) ?? state?.note) ?? (state?.setBy === undefined ? undefined : t(h, "table.setByLabel", { label: state.setBy.label })))),
 					...sx(
 						stylex.defaultMarker(),
 						isFocus && lockNote !== undefined && styles.anchor(lockAnchor),
@@ -2868,7 +2862,7 @@ export const Table = Html.component({
 										role: "gridcell",
 										colspan: String(widths.length),
 										tabindex: focus.item === id ? "0" : "-1",
-										"aria-label": `${layout.grouped?.label ?? "Group"}: ${group.label}, ${formatCount(group.items.length, "row", "rows", props.locale)}`,
+										"aria-label": `${(layout.grouped?.label ?? t(h, "table.group"))}: ${group.label}, ${formatCount(group.items.length, "row", "rows", props.locale)}`,
 										...sx(styles.groupCell),
 									})
 									.on("focusin", TableMessage.FocusedCell({ item: id, key: focus.key }))
@@ -2893,7 +2887,7 @@ export const Table = Html.component({
 													.attrs({
 														type: "button",
 														tabindex: "-1",
-														"aria-label": `${props.create} in ${group.label}`,
+														"aria-label": t(h, "table.createInLabel", { create: props.create, label: group.label }),
 														title: props.create,
 														...sx(styles.groupAdd),
 													})
@@ -2933,9 +2927,7 @@ export const Table = Html.component({
 										.trigger({ element: h.button.attr("id", editorTriggerId) })
 										.attrs({
 											"aria-label":
-												targetCount > 1
-													? `${editingProperty.label} for ${formatCount(targetCount, "row", "rows", props.locale)}`
-													: `${editingProperty.label}: ${formatValue(editingProperty, editingValue, props.locale) || "empty"}`,
+												targetCount > 1 ? t(h, "table.labelForFormatcount", { label: editingProperty.label, formatCount: formatCount(targetCount, "row", "rows", props.locale) }) : `${editingProperty.label}: ${(formatValue(editingProperty, editingValue, props.locale) || t(h, "table.empty"))}`,
 											...sx(styles.trigger),
 										})
 										.children(
@@ -2973,7 +2965,7 @@ export const Table = Html.component({
 														.attrs({
 															type: "checkbox",
 															tabindex: "-1",
-															"aria-label": `Select ${item.title}`,
+															"aria-label": t(h, "table.selectTitle", { title: item.title }),
 															...sx(styles.check, styles.slotPart, styles.revealed),
 														})
 														.checked(isSelected)
@@ -2984,8 +2976,8 @@ export const Table = Html.component({
 													.attrs({
 														type: "button",
 														tabindex: "-1",
-														"aria-label": `Peek at ${item.title === "" ? "Untitled" : item.title}`,
-														title: "Peek (Space)",
+														"aria-label": t(h, "table.peekAtValue", { value: (item.title === "" ? t(h, "table.untitled") : item.title) }),
+														title: t(h, "table.peekSpace"),
 														...sx(styles.open, styles.revealed),
 													})
 													.on("click", TableMessage.ClickedPeek({ item: item.id }))
@@ -2995,8 +2987,8 @@ export const Table = Html.component({
 														.attrs({
 															type: "button",
 															tabindex: "-1",
-															"aria-label": `Open ${item.title}`,
-															title: "Open",
+															"aria-label": t(h, "table.openTitle", { title: item.title }),
+															title: t(h, "table.open"),
 															...sx(styles.open, styles.revealed),
 														})
 														.on("click", TableMessage.ActivatedRow({ item: item.id }))
@@ -3082,15 +3074,9 @@ export const Table = Html.component({
 															.children(`${editingProperty?.label ?? ""} · ${formatCount(targetCount, "row", "rows", props.locale)}`),
 													menu.input(h.input).attrs({
 														placeholder:
-															editingProperty === undefined
-																? ""
-																: editingProperty.kind === "relation"
-																	? `Search ${editingProperty.relation?.target ?? editingProperty.label}…`
-																	: `${editingProperty.label}…`,
+															editingProperty === undefined ? "" : (editingProperty.kind === "relation" ? t(h, "table.searchValue", { value: (editingProperty.relation?.target ?? editingProperty.label) }) : `${editingProperty.label}…`),
 														"aria-label":
-															editingProperty === undefined
-																? "Filter"
-																: `Filter ${editingProperty.label.toLowerCase()}`,
+															editingProperty === undefined ? t(h, "table.filter") : t(h, "table.filterLabel", { label: editingProperty.label.toLowerCase() }),
 														...sx(styles.menuInput),
 													}),
 													menu
@@ -3164,7 +3150,7 @@ export const Table = Html.component({
 									type: "button",
 									disabled: model.history.length === 0 ? "" : undefined,
 									"aria-keyshortcuts": "Control+Z Meta+Z",
-									title: "Undo (Mod+Z)",
+									title: t(h, "table.undoModZ"),
 									...sx(styles.footerButton),
 								})
 								.on("click", TableMessage.ClickedUndo())
@@ -3174,7 +3160,7 @@ export const Table = Html.component({
 									type: "button",
 									disabled: model.future.length === 0 ? "" : undefined,
 									"aria-keyshortcuts": "Control+Shift+Z Meta+Shift+Z",
-									title: "Redo (Mod+Shift+Z)",
+									title: t(h, "table.redoModShiftZ"),
 									...sx(styles.footerButton),
 								})
 								.on("click", TableMessage.ClickedRedo())

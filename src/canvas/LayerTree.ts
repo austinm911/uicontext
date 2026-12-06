@@ -9,7 +9,7 @@ import { touchArea } from "../touch.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
 import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, isContainer, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
 import { direction, inlineKey } from "../Direction.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // LayerTree: a canvas's layers as a tree, front-most first, as they stack. Each row has its type's
 // icon and name; hovering or focusing it shows hide and lock, which stay visible once on. Click
@@ -512,20 +512,20 @@ export const LayerTree = Html.component({
 					.children(
 						over && drag?.place !== "inside" && h.span.attrs({ "aria-hidden": "true", ...sx(styles.line, drag?.place === "before" ? styles.lineBefore : styles.lineAfter, dyn.lineStart(`${indent + 20}px`)) }),
 						row.hasChildren
-							? h.button.attrs({ type: "button", tabindex: "-1", "aria-label": row.open ? `Close ${s.name}` : `Open ${s.name}`, ...sx(styles.chevron, row.open && styles.chevronOpen) })
+							? h.button.attrs({ type: "button", tabindex: "-1", "aria-label": row.open ? t(h, "layerTree.closeName", { name: s.name }) : t(h, "layerTree.openName", { name: s.name }), ...sx(styles.chevron, row.open && styles.chevronOpen) })
 								.on("click", LayerTreeMessage.ClickedToggle({ id: s.id })).children(Glyph(h, "m9 6 6 6-6 6", 12))
 							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }),
 						h.span.attrs(sx(styles.icon, isComponent && styles.component)).children(Glyph(h, kindIcons[iconOf(s)])),
 						renaming
-							? h.input.ref(NameRef).attrs({ type: "text", "aria-label": "Layer name", ...sx(styles.input) }).value(model.renaming!.name)
+							? h.input.ref(NameRef).attrs({ type: "text", "aria-label": t(h, "layerTree.layerName"), ...sx(styles.input) }).value(model.renaming!.name)
 								.on("input", ({ value }) => LayerTreeMessage.UpdatedName({ name: value }))
 								.on("blur", () => LayerTreeMessage.FinishedRename())
 								.on("keydown", ({ key }) => key === "Enter" ? LayerTreeMessage.FinishedRename() : key === "Escape" ? LayerTreeMessage.CancelledRename() : undefined, { preventDefault: true })
 							: h.span.attrs(sx(styles.name, row.depth === 0 && s.kind === "frame" && styles.frameName)).children(s.name),
 						p.readOnly !== true && !renaming && [
-							h.button.key("lock").attrs({ type: "button", tabindex: "-1", "aria-label": s.locked === true ? `Unlock ${s.name}` : `Lock ${s.name}`, "aria-pressed": s.locked === true ? "true" : "false", ...sx(styles.toggle, (s.locked === true || row.lockedByParent) && styles.toggleShown) })
+							h.button.key("lock").attrs({ type: "button", tabindex: "-1", "aria-label": s.locked === true ? t(h, "layerTree.unlockName", { name: s.name }) : t(h, "layerTree.lockName", { name: s.name }), "aria-pressed": s.locked === true ? "true" : "false", ...sx(styles.toggle, (s.locked === true || row.lockedByParent) && styles.toggleShown) })
 								.on("click", LayerTreeMessage.ClickedLock({ id: s.id })).children(Glyph(h, s.locked === true ? lock : unlock)),
-							h.button.key("hide").attrs({ type: "button", tabindex: "-1", "aria-label": s.hidden === true ? `Show ${s.name}` : `Hide ${s.name}`, "aria-pressed": s.hidden === true ? "true" : "false", ...sx(styles.toggle, s.hidden && styles.toggleShown) })
+							h.button.key("hide").attrs({ type: "button", tabindex: "-1", "aria-label": s.hidden === true ? t(h, "layerTree.showName", { name: s.name }) : t(h, "layerTree.hideName", { name: s.name }), "aria-pressed": s.hidden === true ? "true" : "false", ...sx(styles.toggle, s.hidden && styles.toggleShown) })
 								.on("click", LayerTreeMessage.ClickedHide({ id: s.id })).children(Glyph(h, s.hidden === true ? eyeOff : eye)),
 						],
 					)

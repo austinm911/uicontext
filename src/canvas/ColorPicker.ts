@@ -7,7 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { hslToRgb, hsvToRgb, parseHex, rgbToHsl, rgbToHsv, toHex, toHex6 } from "./Color.ts"
 import { dragMount, type DragPoint } from "./Drag.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // ColorPicker: a saturation and brightness square, hue and alpha sliders, the value as hex, RGB or
 // HSL, the screen eyedropper where the browser has one, and swatches: the document's colors and
@@ -365,12 +365,12 @@ export const ColorPicker = Html.component({
 				.on("input", ({ value }) => ColorPickerMessage.UpdatedField({ field: f.field, text: value }))
 				.on("blur", () => ColorPickerMessage.CommittedField())
 				.on("keydown", ({ key }) => (key === "Enter" ? ColorPickerMessage.CommittedField() : undefined), { preventDefault: true })
-		return h.div.attrs({ role: "group", "aria-label": "Color", ...sx(styles.root) }).children(
+		return h.div.attrs({ role: "group", "aria-label": t(h, "colorPicker.color"), ...sx(styles.root) }).children(
 			h.div.attrs({
 				role: "slider",
 				tabindex: "0",
-				"aria-label": "Saturation and brightness",
-				"aria-valuetext": `Saturation ${pct(hsv.s)}%, brightness ${pct(hsv.v)}%`,
+				"aria-label": t(h, "colorPicker.saturationAndBrightness"),
+				"aria-valuetext": t(h, "colorPicker.saturationPctBrightnessPct", { pct: pct(hsv.s), pct2: pct(hsv.v) }),
 				"aria-valuenow": String(pct(hsv.s)),
 				...sx(styles.square, dyn.hue(`hsl(${Math.round(hsv.h)} 100% 50%)`)),
 			}).onMount(DragSquare()).on("keydown", key("square"), { preventDefault: true }).children(
@@ -379,8 +379,8 @@ export const ColorPicker = Html.component({
 			h.div.attrs(sx(styles.row)).children(
 				h.button.attrs({
 					type: "button",
-					"aria-label": "Pick a color from the screen",
-					title: model.noEyedropper ? "This browser can't pick from the screen" : "Pick from the screen",
+					"aria-label": t(h, "colorPicker.pickAColorFrom"),
+					title: model.noEyedropper ? t(h, "colorPicker.thisBrowserCanT") : t(h, "colorPicker.pickFromTheScreen"),
 					"aria-pressed": model.picking ? "true" : "false",
 					...sx(styles.eyedropper, model.picking && styles.eyedropperOn) }).disabled(model.noEyedropper).on("click", ColorPickerMessage.ClickedEyedropper()).children(
 					h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }).children(
@@ -389,13 +389,13 @@ export const ColorPicker = Html.component({
 				),
 				h.div.attrs(sx(styles.sliders)).children(
 					h.div.attrs({
-						role: "slider", tabindex: "0", "aria-label": "Hue", "aria-valuemin": "0", "aria-valuemax": "360", "aria-valuenow": String(Math.round(hsv.h)),
+						role: "slider", tabindex: "0", "aria-label": t(h, "colorPicker.hue"), "aria-valuemin": "0", "aria-valuemax": "360", "aria-valuenow": String(Math.round(hsv.h)),
 						...sx(styles.slider, styles.hue),
 					}).onMount(DragHue()).on("keydown", key("hue"), { preventDefault: true }).children(
 						h.span.attrs(sx(styles.thumb, styles.sliderThumb, dyn.at(`${(hsv.h / 360) * 100}%`, "6px"), dyn.fill(`hsl(${Math.round(hsv.h)} 100% 50%)`))),
 					),
 					showAlpha && h.div.attrs({
-						role: "slider", tabindex: "0", "aria-label": "Opacity", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct(rgb.a)), "aria-valuetext": `${pct(rgb.a)}%`,
+						role: "slider", tabindex: "0", "aria-label": t(h, "colorPicker.opacity"), "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct(rgb.a)), "aria-valuetext": `${pct(rgb.a)}%`,
 						...sx(styles.slider, styles.checker),
 					}).onMount(DragAlpha()).on("keydown", key("alpha"), { preventDefault: true }).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.alphaFill, dyn.alpha(`linear-gradient(to right, transparent, ${opaque})`)) }),
@@ -404,7 +404,7 @@ export const ColorPicker = Html.component({
 				),
 			),
 			h.div.attrs(sx(styles.fields)).children(
-				h.select.attrs({ "aria-label": "Color format", ...sx(styles.select) })
+				h.select.attrs({ "aria-label": t(h, "colorPicker.colorFormat"), ...sx(styles.select) })
 					.on("change", ({ value }) => ColorPickerMessage.PickedFormat({ format: value === "rgb" ? "rgb" : value === "hsl" ? "hsl" : "hex" }))
 					.children(
 						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f }).selected(model.format === f).children(f === "hex" ? "Hex" : f.toUpperCase())),
@@ -412,13 +412,13 @@ export const ColorPicker = Html.component({
 				h.div.attrs(sx(styles.inputs)).children(fields.map(field)),
 				showAlpha ? field({ field: "a", label: "Opacity", text: `${pct(rgb.a)}%` }) : h.span(),
 			),
-			(p.swatches ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": "Document colors", ...sx(styles.swatches) }).children(
+			(p.swatches ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": t(h, "colorPicker.documentColors"), ...sx(styles.swatches) }).children(
 				(p.swatches ?? []).map((s) => h.button.key(s.color + s.name).attrs({
 					type: "button", title: s.name, "aria-label": s.name, "aria-pressed": s.color.toUpperCase() === p.value.toUpperCase() ? "true" : "false",
 					...sx(styles.swatch, styles.checker, dyn.alpha(`linear-gradient(${s.color}, ${s.color})`), s.color.toUpperCase() === p.value.toUpperCase() && styles.swatchOn),
 				}).on("click", ColorPickerMessage.ClickedSwatch({ color: s.color, token: null }))),
 			),
-			(p.tokens ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": "Tokens", ...sx(styles.tokens) }).children(
+			(p.tokens ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": t(h, "colorPicker.tokens"), ...sx(styles.tokens) }).children(
 				(p.tokens ?? []).map((t) => h.button.key(t.name).attrs({
 					type: "button", "aria-pressed": p.token === t.name ? "true" : "false", ...sx(styles.token, p.token === t.name && styles.tokenOn),
 				}).on("click", ColorPickerMessage.ClickedSwatch({ color: t.color, token: t.name })).children(

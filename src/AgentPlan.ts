@@ -8,6 +8,7 @@ import { Ring } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Agent Plan and Checklist: what an agent did and what it plans to do.
 //
@@ -198,7 +199,7 @@ const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => 
 
 export const AgentPlan = <M, R = never>(h: Html.H<M>, options: AgentPlanOptions<M, R>) =>
 	h.ol
-		.attrs({ "aria-label": options.label ?? "Steps", ...sx(styles.timeline) })
+		.attrs({ "aria-label": options.label ?? t(h, "agentPlan.steps"), ...sx(styles.timeline) })
 		.children(
 			...options.steps.map((step, i) => {
 				const retry = step.status === "failed" ? options.onRetry?.(step) : undefined
@@ -265,7 +266,7 @@ export const Checklist = <M>(
 	},
 ) => {
 	const plan = options.look === "plan"
-	return h.ul.attrs({ "aria-label": options.label ?? "Plan", "aria-live": "polite", ...sx(styles.list, plan && styles.planList) }).children(
+	return h.ul.attrs({ "aria-label": options.label ?? t(h, "agentPlan.plan"), "aria-live": "polite", ...sx(styles.list, plan && styles.planList) }).children(
 		...options.items.map((item) =>
 			h.li
 				.key(item.id)

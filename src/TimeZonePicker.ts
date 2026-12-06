@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TimeZonePicker: every IANA time zone, found by what people know: a city ("berlin", "são paulo"),
 // a region, a zone's name ("pacific"), its abbreviation ("CET") or its offset ("+5:30", "utc-3").
@@ -256,7 +256,7 @@ export const TimeZonePicker = Html.component({
 					p.description === undefined ? null : h.p.attrs(sx(styles.description)).children(p.description),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
 						combobox.popup(h.div.attrs({ "aria-label": p.label, "data-instant": model.instant ? "" : undefined, ...sx(motionStyles.popup, styles.popup) })).children(
-							combobox.input(h.input.attrs({ placeholder: "City, zone or offset", "aria-label": `Find a ${p.label.toLowerCase()}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })),
+							combobox.input(h.input.attrs({ placeholder: t(h, "timeZonePicker.cityZoneOrOffset"), "aria-label": t(h, "timeZonePicker.findALabel", { label: p.label.toLowerCase() }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })),
 							combobox.empty(h.div.attrs(sx(styles.empty))).children(`No time zone matches “${model.query.trim()}”. Try a city or an offset like +5:30.`),
 							combobox.list(h.div.attrs(sx(styles.list))).children(
 								combobox.groups.map((group) =>

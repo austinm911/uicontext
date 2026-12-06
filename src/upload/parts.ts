@@ -7,6 +7,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, font, motion, space, density } from "../tokens.stylex.ts"
 import { ShowThumbnail } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Pieces the upload controls share: the upload mark, a file's thumbnail or kind tile, a thin
 // progress bar, and the list of files the rules turned away.
@@ -149,7 +150,7 @@ export const RefusalList = <M>(
 				shown.map((r, i) => h.li.key(`${i}-${r.name}`).attrs(sx(styles.refusal)).children(r.message)),
 			),
 			h.button
-				.attrs({ type: "button", "aria-label": "Dismiss", title: "Dismiss", ...sx(styles.dismiss) })
+				.attrs({ type: "button", "aria-label": t(h, "parts.dismiss"), title: t(h, "parts.dismiss"), ...sx(styles.dismiss) })
 				.on("click", options.onDismiss)
 				.children(CloseGlyph(h)),
 		),

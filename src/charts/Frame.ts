@@ -8,6 +8,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { chart, series } from "./chart.stylex.ts"
 import { quietTheme, slotThemes } from "./slots.ts"
 import type { ChartColor, ChartStatus } from "./Data.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // What every chart shares: measuring its box and following the pointer, the legend, the tooltip,
 // the table twin, the loading, empty and failed states, keyboard steps and the entry motion.
@@ -403,7 +404,7 @@ export const Legend = <M>(h: Html.H<M>, options: {
 				toggle === undefined
 					? h.span.attrs(sx(frameStyles.legendItem, frameStyles.legendStatic)).children(...content)
 					: h.button
-						.attrs({ type: "button", "aria-pressed": `${!entry.hidden}`, title: entry.hidden ? `Show ${entry.label}` : `Hide ${entry.label}`, ...sx(frameStyles.legendItem, entry.hidden && frameStyles.legendOff) })
+						.attrs({ type: "button", "aria-pressed": `${!entry.hidden}`, title: entry.hidden ? t(h, "frame.showLabel", { label: entry.label }) : t(h, "frame.hideLabel", { label: entry.label }), ...sx(frameStyles.legendItem, entry.hidden && frameStyles.legendOff) })
 						.on("click", toggle(entry.id))
 						.children(...content),
 			)
@@ -507,7 +508,7 @@ export interface StateOptions<M> {
 export const ChartState = <M>(h: Html.H<M>, options: StateOptions<M>) => {
 	const box = placeStyles.box(px(options.height))
 	if (options.status === "loading") {
-		return h.div.attrs({ role: "status", "aria-label": "Loading chart", ...sx(frameStyles.plot, box) }).children(h.div.attrs(sx(frameStyles.skeleton)))
+		return h.div.attrs({ role: "status", "aria-label": t(h, "frame.loadingChart"), ...sx(frameStyles.plot, box) }).children(h.div.attrs(sx(frameStyles.skeleton)))
 	}
 	if (options.status === "error") {
 		return h.div.attrs({ role: "alert", ...sx(frameStyles.state, box) }).children(

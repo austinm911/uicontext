@@ -6,7 +6,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, font, space, stroke, corner } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // PivotTable: records summed up two ways at once: revenue by region and quarter, tickets by team
 // and priority, hours by person and project. Pick what goes down the side, what goes across, and
@@ -249,7 +249,7 @@ export const PivotTable = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			props.fixed === true
 				? null
-				: h.div.attrs({ role: "group", "aria-label": `${props.label}: how it's grouped`, ...sx(styles.controls) }).children(
+				: h.div.attrs({ role: "group", "aria-label": t(h, "pivotTable.labelHowItS", { label: props.label }), ...sx(styles.controls) }).children(
 					picker("rows", "Rows", rowField.key, dimensions.map((f) => ({ value: f.key, label: f.label })), (key) => PivotTableMessage.ChoseRows({ key })),
 					picker("columns", "Columns", hasColumns ? columnField.key : NONE, [{ value: NONE, label: "None" }, ...dimensions.filter((f) => f.key !== rowField.key).map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseColumns({ key })),
 					picker("value", "Values", valueField?.key ?? NONE, [{ value: NONE, label: "Count of records" }, ...measures.map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseValue({ key })),

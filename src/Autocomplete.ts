@@ -8,7 +8,7 @@ import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Autocomplete: a text field that suggests as you type, and keeps whatever you write: a city, a
 // job title, an address, a search. Unlike a Combobox, the text is the value; a suggestion only fills
@@ -190,7 +190,7 @@ export const Autocomplete = Html.component({
 					auto.label(h.div).attrs(sx(props.hideLabel === true ? styles.hidden : styles.label)).children(props.label),
 					auto.inputGroup(h.div).attrs(sx(styles.group)).children(
 						auto.input(h.input).attrs({ placeholder: props.placeholder, autocomplete: props.autocomplete ?? "off", spellcheck: "false", ...sx(styles.input) }),
-						auto.clear({ element: h.button.attrs({ type: "button", "aria-label": `Clear ${props.label.toLowerCase()}`, ...sx(styles.clear) }) })?.children(
+						auto.clear({ element: h.button.attrs({ type: "button", "aria-label": t(h, "autocomplete.clearLabel", { label: props.label.toLowerCase() }), ...sx(styles.clear) }) })?.children(
 							h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" }).children(
 								h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
 							),

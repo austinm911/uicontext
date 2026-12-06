@@ -9,7 +9,7 @@ import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Switch } from "./Switch.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Scheduled Tasks: work an agent does on its own, on a schedule, written as plain sentences.
 //
@@ -203,7 +203,7 @@ export const ScheduledTaskCard = <M>(h: Html.H<M>, options: ScheduledTaskCardOpt
 			h.span.attrs(sx(styles.actions)).children(
 				options.onRunNow !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 					.disabled(options.running === true).on("click", options.onRunNow).children(options.running === true ? "Starting…" : "Run now"),
-				options.onDelete !== undefined && h.button.attrs({ type: "button", "aria-label": `Delete ${task.title}`, title: "Delete", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.danger })) })
+				options.onDelete !== undefined && h.button.attrs({ type: "button", "aria-label": t(h, "scheduledTasks.deleteTitle", { title: task.title }), title: t(h, "scheduledTasks.delete"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.danger })) })
 					.on("click", options.onDelete).children(Svg(h, "M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v5m4-5v5", 15)),
 			),
 		),
@@ -340,12 +340,12 @@ export const ScheduleForm = Html.component({
 		const shown = model.tried ? problems(model) : { title: undefined, instruction: undefined, date: undefined, time: undefined }
 		const saving = h.props.saving === true
 		const error = (field: string | undefined) => (field === undefined ? {} : { error: field })
-		return h.form.attrs({ "aria-label": "Scheduled task", novalidate: "", ...sx(styles.form) }).on("submit", () => ScheduleFormMessage.SubmittedForm()).children(
+		return h.form.attrs({ "aria-label": t(h, "scheduledTasks.scheduledTask"), novalidate: "", ...sx(styles.form) }).on("submit", () => ScheduleFormMessage.SubmittedForm()).children(
 			FormField(h, { id: "schedule-title", label: "Name", required: true, ...error(shown.title) }, (attrs) =>
-				Input(h, { invalid: shown.title !== undefined }).attrs({ ...attrs, autocomplete: "off", placeholder: "Weekly pipeline review" })
+				Input(h, { invalid: shown.title !== undefined }).attrs({ ...attrs, autocomplete: "off", placeholder: t(h, "scheduledTasks.weeklyPipelineReview") })
 					.value(model.title).on("input", ({ value }) => ScheduleFormMessage.UpdatedTitle({ value }))),
 			FormField(h, { id: "schedule-instruction", label: "What to do each time", required: true, ...error(shown.instruction) }, (attrs) =>
-				Textarea(h, { invalid: shown.instruction !== undefined }).attrs({ ...attrs, rows: "4", placeholder: "Every Friday, refresh the KPI sheet and tell me what changed." })
+				Textarea(h, { invalid: shown.instruction !== undefined }).attrs({ ...attrs, rows: "4", placeholder: t(h, "scheduledTasks.everyFridayRefreshThe") })
 					.value(model.instruction).on("input", ({ value }) => ScheduleFormMessage.UpdatedInstruction({ value }))),
 			h.div.attrs(sx(styles.row)).children(
 				FormField(h, { id: "schedule-repeat", label: "Repeats" }, (attrs) =>

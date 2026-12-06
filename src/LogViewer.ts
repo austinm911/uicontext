@@ -6,7 +6,7 @@ import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // LogViewer: the lines a deploy, a job, an agent's run or a server writes, as they come: each with
 // its time, its level and where it came from. It follows the newest line until the reader scrolls
@@ -245,10 +245,10 @@ export const LogViewer = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.bar)).children(
 				h.input
-					.attrs({ type: "search", value: model.query, placeholder: "Filter lines", "aria-label": `Filter ${props.label}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
+					.attrs({ type: "search", value: model.query, placeholder: t(h, "logViewer.filterLines"), "aria-label": t(h, "logViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
 					.on("input", ({ value }) => LogViewerMessage.ChangedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? LogViewerMessage.ChangedQuery({ query: "" }) : undefined)),
-				h.div.attrs({ role: "group", "aria-label": "Levels", ...sx(styles.levels) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "logViewer.levels"), ...sx(styles.levels) }).children(
 					levels.map((level) =>
 						h.button
 							.key(level)

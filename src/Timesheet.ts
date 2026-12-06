@@ -7,7 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Timesheet: a week of hours by project, the way people fill them in on a Friday. A row per project
 // with a field per day; type "1.5", "1:30", "90m" or "1h 30m" and it reads them all. Totals run
@@ -391,7 +391,7 @@ export const Timesheet = Html.component({
 											readOnly
 												? null
 												: h.button
-													.attrs({ type: "button", "aria-label": `Remove ${name}`, title: "Remove", ...sx(styles.remove) })
+													.attrs({ type: "button", "aria-label": t(h, "timesheet.removeName", { name }), title: t(h, "timesheet.remove"), ...sx(styles.remove) })
 													.on("click", TimesheetMessage.ClickedRemoveRow({ row: r.id }))
 													.children(removeIcon),
 										),
@@ -445,7 +445,7 @@ export const Timesheet = Html.component({
 				readOnly
 					? null
 					: Select(h, { style: styles.add })
-						.attrs({ "aria-label": "Add a project" })
+						.attrs({ "aria-label": t(h, "timesheet.addAProject") })
 						.value("")
 						.on("change", ({ value }) => TimesheetMessage.ChoseProject({ project: value }))
 						.children(

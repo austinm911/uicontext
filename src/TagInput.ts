@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the
@@ -329,7 +329,7 @@ export const TagInput = Html.component({
 								h.span.attrs({ title: tag, ...sx(styles.chipText) }).children(tag),
 								props.disabled === true
 									? null
-									: combobox.chipRemove({ element: h.button.attrs({ type: "button", "aria-label": `Remove ${tag}`, ...sx(styles.remove) }), value: tag }).children(
+									: combobox.chipRemove({ element: h.button.attrs({ type: "button", "aria-label": t(h, "tagInput.removeTag", { tag }), ...sx(styles.remove) }), value: tag }).children(
 											h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" }).children(
 												h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 											),

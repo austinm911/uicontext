@@ -9,7 +9,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Context Meter: how much of the model's context window a conversation has used. A small ring in the
 // composer fills as the chat grows; pressing it opens where the tokens go (instructions, files, the
@@ -139,7 +139,7 @@ export const ContextMeter = Html.component({
 				.attrs({
 					type: "button",
 					popovertarget: id,
-					"aria-label": `Context: ${percent} used, ${formatTokens(used)} of ${formatTokens(usage.limit)} tokens`,
+					"aria-label": t(h, "contextMeter.contextPercentUsedFormattokens", { percent, formatTokens: formatTokens(used), formatTokens2: formatTokens(usage.limit) }),
 					"aria-expanded": model.open ? "true" : "false",
 					...sx(styles.trigger, warn && styles.warn, full && styles.full, anchorName(id)),
 				})
@@ -170,7 +170,7 @@ export const ContextMeter = Html.component({
 							h.p.attrs(sx(styles.title)).children("Context window"),
 							h.span.attrs(sx(styles.total)).children(`${formatTokens(used)} of ${formatTokens(usage.limit)} · ${percent}`),
 						),
-						h.svg.attrs({ viewBox: "0 0 1000 8", preserveAspectRatio: "none", role: "img", "aria-label": `${percent} of the context window used`, ...sx(styles.bar) }).children(
+						h.svg.attrs({ viewBox: "0 0 1000 8", preserveAspectRatio: "none", role: "img", "aria-label": t(h, "contextMeter.percentOfTheContext", { percent }), ...sx(styles.bar) }).children(
 							h.rect.attrs({ x: "0", y: "0", width: "1000", height: "8", ...sx(styles.free) }),
 							...segments.map((s) => h.rect.key(s.key).attrs({ x: String(s.x), y: "0", width: String(s.width), height: "8", ...sx(s.fill) })),
 						),

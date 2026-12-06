@@ -11,7 +11,7 @@ import { filterItems } from "./Filter.ts"
 import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Gallery: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
@@ -383,7 +383,7 @@ export const Gallery = Html.component({
 																href: value,
 																target: "_blank",
 																rel: "noopener noreferrer",
-																"aria-label": `${value} (${p.label} for ${title})`,
+																"aria-label": t(h, "gallery.valueLabelForTitle", { value, label: p.label, title }),
 																...sx(styles.link),
 															})
 															.children(value.replace(/^https?:\/\//u, ""))

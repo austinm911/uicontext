@@ -13,7 +13,7 @@ import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Approval: the question before a risky action runs. It shows the exact action (what, where, to
 // whom, with what content), who asked, who may answer, the choices this product offers (allow
@@ -310,7 +310,7 @@ export const Approval = Html.component({
 		const keyshortcuts = [dismiss !== undefined ? "Escape" : null, primary !== undefined ? modEnter : null].filter((k) => k !== null).join(" ")
 		return h.section
 			.attrs({
-				"aria-label": `Approval: ${title}`,
+				"aria-label": t(h, "approval.approvalTitle", { title }),
 				tabindex: answerable ? "-1" : undefined,
 				"aria-keyshortcuts": answerable && keyshortcuts !== "" ? keyshortcuts : undefined,
 				...sx(styles.card, pending && styles.pending),

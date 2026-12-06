@@ -10,7 +10,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Diff: before and after, for text or code. Lines are compared with Myers' algorithm and the words
 // inside a changed line with it again, so a one-word edit reads as one word. Removed text is a real
@@ -557,7 +557,7 @@ export const InlineDiff = <M>(h: Html.H<M>, options: {
 	readonly label?: string
 }) =>
 	h.div
-		.attrs({ role: "group", "aria-label": options.label ?? "Changes", ...sx(styles.inline) })
+		.attrs({ role: "group", "aria-label": options.label ?? t(h, "diff.changes"), ...sx(styles.inline) })
 		.children(...wordsView(h, diffWords(options.before, options.after)))
 
 // The missing final newline is worth a note only when it is the difference: when one side ends
@@ -1082,8 +1082,8 @@ export const Diff = Html.component({
 				.attrs({
 					type: "button",
 					tabindex: current ? "0" : "-1",
-					"aria-label": `Comment on line ${ref.line}${ref.side === "before" ? " of the old version" : ""}`,
-					title: "Comment on this line",
+					"aria-label": t(h, "diff.commentOnLineLine", { line: ref.line, value: (ref.side === "before" ? t(h, "diff.ofTheOldVersion") : "") }),
+					title: t(h, "diff.commentOnThisLine"),
 					"data-small-target": "one on every code line, and lines sit 21px apart",
 					...sx(styles.addComment, addVisible.on),
 				})
@@ -1108,7 +1108,7 @@ export const Diff = Html.component({
 						.key(c.id)
 						.attrs({
 							type: "button",
-							"aria-label": `${plural(count, "comment")} on line ${c.line}${c.resolved === true ? ", resolved" : ""}`,
+							"aria-label": t(h, "diff.pluralOnLineLine", { plural: plural(count, "comment"), line: c.line, value: (c.resolved === true ? t(h, "diff.resolved") : "") }),
 							"aria-expanded": opened === lineKey(c) ? "true" : "false",
 							...sx(styles.marker, opened === lineKey(c) && styles.markerOpen, c.resolved && styles.markerResolved),
 						})
@@ -1173,7 +1173,7 @@ export const Diff = Html.component({
 						open(p) &&
 							h.button
 								.ref(RejectButton.at(hunk.key))
-								.attrs({ type: "button", "aria-label": `Reject the change at line ${hunk.afterStart}`, ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
+								.attrs({ type: "button", "aria-label": t(h, "diff.rejectTheChangeAt", { afterStart: hunk.afterStart }), ...sx(...buttonStyle({ ...small, emphasis: "ghost" })) })
 								.disabled(decision === "rejected")
 								.on("click", DiffMessage.PressedDecision({ hunk: hunk.key, decision: "rejected" }))
 								.children("Reject"),
@@ -1182,7 +1182,7 @@ export const Diff = Html.component({
 								.ref(AcceptButton.at(hunk.key))
 								.attrs({
 									type: "button",
-									"aria-label": `Accept the change at line ${hunk.afterStart}`,
+									"aria-label": t(h, "diff.acceptTheChangeAt", { afterStart: hunk.afterStart }),
 									...sx(...buttonStyle({ ...small, tone: "success", emphasis: "soft" })),
 								})
 								.disabled(decision === "accepted")
@@ -1204,7 +1204,7 @@ export const Diff = Html.component({
 							h.button
 								.attrs({
 									type: "button",
-									"aria-label": `Show ${EXPAND_STEP} more lines after line ${row.previous ?? 0}`,
+									"aria-label": t(h, "diff.showExpandstepMoreLines", { expandStep: EXPAND_STEP, previous: (row.previous ?? 0) }),
 									...sx(styles.more),
 								})
 								.on("click", DiffMessage.ClickedExpandDown({ gap: row.gap }))
@@ -1214,7 +1214,7 @@ export const Diff = Html.component({
 							h.button
 								.attrs({
 									type: "button",
-									"aria-label": `Show ${EXPAND_STEP} more lines before line ${row.next ?? 1}`,
+									"aria-label": t(h, "diff.showExpandstepMoreLines2", { expandStep: EXPAND_STEP, next: (row.next ?? 1) }),
 									...sx(styles.more),
 								})
 								.on("click", DiffMessage.ClickedExpandUp({ gap: row.gap }))
@@ -1294,7 +1294,7 @@ export const Diff = Html.component({
 		const folded = p.collapsible === true && model.folded
 		const bodyId = `diff-${p.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-body`
 		const multi = (diffed?.hunks.length ?? 0) > 1
-		const frame = h.section.attrs({ "aria-label": p.title ?? "Changes", ...sx(styles.frame) })
+		const frame = h.section.attrs({ "aria-label": p.title ?? t(h, "diff.changes"), ...sx(styles.frame) })
 		return (p.layout === "split" ? frame.onMount(MeasureWidth()) : frame).children(
 			h.header.attrs(sx(styles.head, !folded && styles.headRule)).children(
 				p.collapsible === true &&
@@ -1303,7 +1303,7 @@ export const Diff = Html.component({
 							type: "button",
 							"aria-expanded": folded ? "false" : "true",
 							"aria-controls": bodyId,
-							"aria-label": `${folded ? "Show" : "Hide"} ${p.title ?? "the changes"}`,
+							"aria-label": `${(folded ? t(h, "diff.show") : t(h, "diff.hide"))} ${(p.title ?? t(h, "diff.theChanges"))}`,
 							...sx(styles.fold),
 						})
 						.on("click", DiffMessage.ClickedFold())
@@ -1313,8 +1313,8 @@ export const Diff = Html.component({
 					h.span
 						.attrs(sx(styles.counts))
 						.children(
-							h.span.attrs({ role: "img", "aria-label": `${diffed.added} added`, ...sx(styles.plus) }).children(`+${diffed.added.toLocaleString("en-US")}`),
-							h.span.attrs({ role: "img", "aria-label": `${diffed.removed} removed`, ...sx(styles.minus) }).children(`−${diffed.removed.toLocaleString("en-US")}`),
+							h.span.attrs({ role: "img", "aria-label": t(h, "diff.addedAdded", { added: diffed.added }), ...sx(styles.plus) }).children(`+${diffed.added.toLocaleString("en-US")}`),
+							h.span.attrs({ role: "img", "aria-label": t(h, "diff.removedRemoved", { removed: diffed.removed }), ...sx(styles.minus) }).children(`−${diffed.removed.toLocaleString("en-US")}`),
 						),
 				p.stale && h.span.attrs(sx(styles.stale)).children("No longer current"),
 				open(p) &&
@@ -1669,18 +1669,18 @@ export const ChangedFiles = Html.component({
 			...node.files.map(fileRow),
 		]
 		const navId = `files-${p.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-tree`
-		return h.div.attrs({ role: "region", "aria-label": p.label ?? "Changed files", ...sx(fileStyles.frame) }).children(h.div.attrs(sx(fileStyles.grid)).children(
+		return h.div.attrs({ role: "region", "aria-label": p.label ?? t(h, "diff.changedFiles"), ...sx(fileStyles.frame) }).children(h.div.attrs(sx(fileStyles.grid)).children(
 			h.div.attrs(sx(fileStyles.bar)).children(
 				h.h2.attrs(sx(fileStyles.barTitle)).children(plural(p.files.length, "file"), " changed"),
 				h.span.attrs(sx(styles.counts)).children(
-					h.span.attrs({ role: "img", "aria-label": `${formatCount(added, "line")} added`, ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
-					h.span.attrs({ role: "img", "aria-label": `${formatCount(removed, "line")} removed`, ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),
+					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountAdded", { formatCount: formatCount(added, "line") }), ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
+					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountRemoved", { formatCount: formatCount(removed, "line") }), ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),
 				),
 				h.button
 					.attrs({ type: "button", "aria-expanded": model.treeOpen ? "true" : "false", "aria-controls": navId, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" }), fileStyles.treeToggle) })
 					.on("click", ChangedFilesMessage.ToggledTree())
 					.children(model.treeOpen ? "Hide files" : "Show files"),
-				h.div.attrs({ role: "group", "aria-label": "Layout", ...sx(fileStyles.segmented) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "diff.layout"), ...sx(fileStyles.segmented) }).children(
 					...(["unified", "split"] as const).map((l) =>
 						h.button
 							.key(l)
@@ -1691,7 +1691,7 @@ export const ChangedFiles = Html.component({
 				),
 			),
 			h.nav
-				.attrs({ id: navId, "aria-label": "Files", ...sx(fileStyles.tree, !model.treeOpen && fileStyles.treeHidden) })
+				.attrs({ id: navId, "aria-label": t(h, "diff.files"), ...sx(fileStyles.tree, !model.treeOpen && fileStyles.treeHidden) })
 				.children(h.ul.attrs({ role: "list", ...sx(fileStyles.list) }).children(...branch(fileTree(p.files)))),
 			p.files.length === 0
 				? h.p.attrs(sx(styles.same)).children("No files changed.")

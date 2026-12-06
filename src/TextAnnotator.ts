@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TextAnnotator: labels on stretches of text: names, companies and amounts in a support email for
 // training a model, clauses in a contract, symptoms in a clinical note. Select words with the
@@ -365,7 +365,7 @@ export const TextAnnotator = Html.component({
 			h.div.attrs(sx(styles.main)).children(
 				readOnly
 					? null
-					: h.div.attrs({ role: "toolbar", "aria-label": "Labels", "aria-controls": `${base}-text`, ...sx(styles.toolbar) }).children(
+					: h.div.attrs({ role: "toolbar", "aria-label": t(h, "textAnnotator.labels"), "aria-controls": `${base}-text`, ...sx(styles.toolbar) }).children(
 						h.span.attrs(sx(styles.toolbarLabel)).children(chosen !== undefined ? "Change to" : "Label as"),
 						...labels.map((l, i) =>
 							h.button
@@ -386,7 +386,7 @@ export const TextAnnotator = Html.component({
 						id: `${base}-text`,
 						tabindex: "0",
 						role: "group",
-						"aria-roledescription": "text to label",
+						"aria-roledescription": t(h, "textAnnotator.textToLabel"),
 						"aria-label": props.label,
 						"aria-describedby": `${base}-status`,
 						...sx(styles.text),

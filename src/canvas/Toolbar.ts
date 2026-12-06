@@ -7,6 +7,7 @@ import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, motion, space } from "../tokens.stylex.ts"
 import type { CanvasMode, CanvasTool } from "./Viewport.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Toolbar: the floating toolbar of a canvas, at its top or bottom. Tools sit in groups; a group with
 // more than one tool shows the one in use and a small arrow that opens the others, so shapes, pens
@@ -117,7 +118,7 @@ export interface ToolbarOptions<M, E extends View.Children<M>> {
 const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Prototype", inspect: "Inspect" }
 
 export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, options: ToolbarOptions<M, E>) =>
-	h.div.attrs({ role: "toolbar", "aria-label": "Tools", ...sx(styles.bar, options.style) }).children(
+	h.div.attrs({ role: "toolbar", "aria-label": t(h, "toolbar.tools"), ...sx(styles.bar, options.style) }).children(
 		options.groups.map((group) => {
 			const active = group.tools.find((t) => t.tool === options.tool)
 			const shownTool = active ?? group.tools.find((t) => t.tool === options.shown?.[group.id]) ?? group.tools[0]!

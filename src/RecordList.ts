@@ -73,7 +73,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -1491,7 +1491,7 @@ export const RecordList = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.floatingBar) }).children(
+				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "recordList.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
 						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
 						...(props.actions ?? []).map((a) =>
 							h.button
@@ -1723,7 +1723,7 @@ export const RecordList = Html.component({
 											.attrs({
 												type: "checkbox",
 												tabindex: "-1",
-												"aria-label": `Select ${item.title}`,
+												"aria-label": t(h, "recordList.selectTitle", { title: item.title }),
 												...sx(styles.check),
 											})
 											.checked(isSelected)
@@ -1746,7 +1746,7 @@ export const RecordList = Html.component({
 												.attrs(sx(styles.refusalText))
 												.children(`${propertyOf(props, r.key)?.label ?? r.key}: ${r.message}`),
 											h.button
-												.attrs({ type: "button", tabindex: "-1", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+												.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "recordList.dismiss"), ...sx(styles.dismiss) })
 												.on("click", RecordListMessage.ClickedDismissRefusal({ request: r.request }))
 												.children("×"),
 										),
@@ -1761,8 +1761,8 @@ export const RecordList = Html.component({
 									.attrs({
 										type: "button",
 										tabindex: "-1",
-										"aria-label": `Peek at ${name}`,
-										title: "Peek (Space)",
+										"aria-label": t(h, "recordList.peekAtName", { name }),
+										title: t(h, "recordList.peekSpace"),
 										...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.peekButton })),
 									})
 									.on("click", RecordListMessage.ClickedPeek({ item: item.id }))
@@ -1826,8 +1826,8 @@ export const RecordList = Html.component({
 												.attrs({
 													type: "button",
 													tabindex: "-1",
-													"aria-label": `${props.create} in ${entry.group.label}`,
-													title: `${props.create} in ${entry.group.label}`,
+													"aria-label": t(h, "recordList.createInLabel", { create: props.create, label: entry.group.label }),
+													title: t(h, "recordList.createInLabel", { create: props.create, label: entry.group.label }),
 													...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.groupAdd })),
 												})
 												.on("click", RecordListMessage.ClickedCreate({ group: entry.group.value }))
@@ -1888,15 +1888,9 @@ export const RecordList = Html.component({
 													.children(
 														menu.input(h.input).attrs({
 															placeholder:
-																editingProperty === undefined
-																	? ""
-																	: bulk > 1
-																		? `${editingProperty.label} for ${formatCount(bulk, "record")}…`
-																		: `${editingProperty.label}…`,
+																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: formatCount(bulk, "record") }) : `${editingProperty.label}…`),
 															"aria-label":
-																editingProperty === undefined
-																	? "Filter"
-																	: `Filter ${editingProperty.label.toLowerCase()}`,
+																editingProperty === undefined ? t(h, "recordList.filter") : t(h, "recordList.filterLabel", { label: editingProperty.label.toLowerCase() }),
 															...sx(styles.menuInput),
 														}),
 														menu

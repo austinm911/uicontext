@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // EvalCompare: two or three versions of a prompt, a model or an agent run on the same test cases,
 // side by side: what each answered, whether its checks passed, its score, how long it took. The
@@ -294,7 +294,7 @@ export const EvalCompare = Html.component({
 		const ms = (n: number) => (n >= 1000 ? `${formatNumber(n / 1000, props.locale, { maximumFractionDigits: 1 })} s` : `${formatNumber(n, props.locale, { maximumFractionDigits: 0 })} ms`)
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
-			h.ul.attrs({ "aria-label": "Summary", ...sx(styles.summary) }).children(
+			h.ul.attrs({ "aria-label": t(h, "evalCompare.summary"), ...sx(styles.summary) }).children(
 				variants.map((v, i) => {
 					const s = summary[i]!
 					const rate = s.checked === 0 ? null : s.passed / s.checked
@@ -327,7 +327,7 @@ export const EvalCompare = Html.component({
 					)
 				}),
 			),
-			h.div.attrs({ role: "group", "aria-label": "Show cases", ...sx(styles.filters) }).children(
+			h.div.attrs({ role: "group", "aria-label": t(h, "evalCompare.showCases"), ...sx(styles.filters) }).children(
 				filters.map((f) => {
 					const count = props.cases.filter((c) => caseShown(c, variants, verdicts, f)).length
 					return h.button
@@ -378,7 +378,7 @@ export const EvalCompare = Html.component({
 								option("tie", "Tie"),
 								verdict === undefined
 									? null
-									: h.button.attrs({ type: "button", "aria-label": `Clear the verdict on ${c.id}`, ...sx(styles.clear) }).on("click", EvalCompareMessage.ClickedClear({ caseId: c.id })).children("Clear"),
+									: h.button.attrs({ type: "button", "aria-label": t(h, "evalCompare.clearTheVerdictOn", { id: c.id }), ...sx(styles.clear) }).on("click", EvalCompareMessage.ClickedClear({ caseId: c.id })).children("Clear"),
 							),
 						)
 					}),

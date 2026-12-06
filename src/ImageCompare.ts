@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // ImageCompare: two pictures of the same thing, one over the other, with a line to drag between
 // them: a photo before and after editing, a page before and after a redesign, a screenshot from the
@@ -251,7 +251,7 @@ export const ImageCompare = Html.component({
 							.attrs({
 								role: "slider",
 								tabindex: "0",
-								"aria-label": `${props.label}: how much of ${beforeLabel} shows`,
+								"aria-label": t(h, "imageCompare.labelHowMuchOf", { label: props.label, beforeLabel }),
 								"aria-orientation": vertical ? "vertical" : "horizontal",
 								"aria-valuemin": "0",
 								"aria-valuemax": "100",

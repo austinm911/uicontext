@@ -18,7 +18,7 @@ import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
 import { formatCount } from "../domain/Format.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,
@@ -313,7 +313,7 @@ const zoneLabel = (zone: string, at: number, locale?: string) => `${zoneName(zon
 
 const HostCard = (h: Html.H<BookingPageMessage>, props: BookingPageProps, model: BookingPageModel, durationPicker: boolean, slot: Slot | null) => {
 	const type = props.eventType
-	return h.aside.attrs({ "aria-label": "About this meeting", ...sx(styles.host) }).children(
+	return h.aside.attrs({ "aria-label": t(h, "booking.aboutThisMeeting"), ...sx(styles.host) }).children(
 		Avatar(h, { id: props.host.id, name: props.host.name, size: "lg", decorative: true, ...(props.host.image === undefined ? {} : { image: props.host.image, key: "host" }) }),
 		h.p.attrs(sx(styles.hostName)).children(props.host.name),
 		h.h1.attrs(sx(styles.typeTitle)).children(type.title),
@@ -323,7 +323,7 @@ const HostCard = (h: Html.H<BookingPageMessage>, props: BookingPageProps, model:
 			slot !== null && h.li.attrs(sx(styles.fact)).children(Icon(h, "calendar"), h.span.attrs(sx(styles.factStrong)).children(whenText(slot, model.zone, props.locale, model.hour12 ?? undefined))),
 			slot !== null && h.li.attrs(sx(styles.fact)).children(Icon(h, "globe"), h.span.children(zoneLabel(model.zone, millis(slot.start), props.locale))),
 		),
-		durationPicker && type.durations.length > 1 && h.div.attrs({ role: "group", "aria-label": "Length", ...sx(styles.durations) }).children(
+		durationPicker && type.durations.length > 1 && h.div.attrs({ role: "group", "aria-label": t(h, "booking.length"), ...sx(styles.durations) }).children(
 			type.durations.map((n) => h.button.key(String(n)).attrs({ type: "button", "aria-pressed": n === model.duration ? "true" : "false", ...sx(styles.duration, n === model.duration && styles.durationOn) })
 				.on("click", BookingPageMessage.PickedDuration({ minutes: n })).children(minutesText(n, props.locale))),
 		),
@@ -464,7 +464,7 @@ export const BookingPage = Html.component({
 
 		if (model.step === "details" && model.slot !== null) {
 			const problems = model.tried ? detailProblems(model.details, rescheduling) : {}
-			return h.section.attrs({ "aria-label": `Book ${props.eventType.title}`, ...sx(styles.root) }).children(h.div.attrs(sx(styles.card)).children(
+			return h.section.attrs({ "aria-label": t(h, "booking.bookTitle", { title: props.eventType.title }), ...sx(styles.root) }).children(h.div.attrs(sx(styles.card)).children(
 				HostCard(h, props, model, false, model.slot),
 				h.form.attrs({ novalidate: "", "aria-labelledby": "booking-details", "aria-busy": pending ? "true" : undefined, ...sx(styles.form) })
 					.on("submit", BookingPageMessage.SubmittedDetails(), { preventDefault: true })
@@ -481,7 +481,7 @@ export const BookingPage = Html.component({
 								Input(h, { invalid: problems.email !== undefined }).attrs({ ...attrs, type: "email", inputmode: "email", value: model.details.email, autocomplete: "email", spellcheck: "false" }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "email", value }))),
 						],
 						FormField(h, { id: "booking-notes", label: rescheduling ? "Reason" : "Anything to share first?", optional: true }, (attrs) =>
-							Textarea(h).attrs({ ...attrs, rows: "3", value: model.details.notes, placeholder: rescheduling ? "Something came up" : "What you'd like to cover" }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "notes", value }))),
+							Textarea(h).attrs({ ...attrs, rows: "3", value: model.details.notes, placeholder: rescheduling ? t(h, "booking.somethingCameUp") : t(h, "booking.whatYouDLike") }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "notes", value }))),
 						!rescheduling && TagInput(h, { key: "guests", props: { label: "Add guests", tags: model.details.guests, kind: "email", placeholder: "name@example.com", max: 10 }, onEmit: { RequestedTags: ({ tags }) => BookingPageMessage.RequestedGuests({ tags }) } }),
 						h.div.attrs(sx(styles.actions)).children(
 							h.button.attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", BookingPageMessage.ClickedBack()).children("Back"),
@@ -509,14 +509,14 @@ export const BookingPage = Html.component({
 		const uses12 = new Intl.DateTimeFormat(props.locale, { hour: "numeric", timeZone: zone, ...(hour12 === undefined ? {} : { hour12 }) }).resolvedOptions().hour12 ?? true
 		const nextOpen = [...monthSlots(props, addMonths(first, 1).slice(0, 7), model.duration, zone).keys()][0]
 
-		return h.section.attrs({ "aria-label": `Book ${props.eventType.title}`, ...sx(styles.root) }).children(h.div.attrs(sx(styles.card)).children(
+		return h.section.attrs({ "aria-label": t(h, "booking.bookTitle", { title: props.eventType.title }), ...sx(styles.root) }).children(h.div.attrs(sx(styles.card)).children(
 			HostCard(h, props, model, true, null),
 			h.div.attrs(sx(styles.pick, model.day === null && styles.pickOne)).children(
 				h.div.attrs(sx(styles.calendar)).children(
 					h.div.attrs(sx(styles.monthHead)).children(
 						h.h2.attrs({ id: "booking-month", "aria-live": "polite", ...sx(styles.monthTitle) }).children(monthTitle),
-						h.button.attrs({ type: "button", "aria-label": "Previous month", disabled: canPrevious ? undefined : "", ...sx(styles.nav) }).on("click", BookingPageMessage.ClickedMonth({ month: addMonths(first, -1).slice(0, 7) })).children(h.span.attrs(sx(styles.flip)).children(Icon(h, "previous"))),
-						h.button.attrs({ type: "button", "aria-label": "Next month", disabled: canNext ? undefined : "", ...sx(styles.nav) }).on("click", BookingPageMessage.ClickedMonth({ month: addMonths(first, 1).slice(0, 7) })).children(h.span.attrs(sx(styles.flip)).children(Icon(h, "next"))),
+						h.button.attrs({ type: "button", "aria-label": t(h, "booking.previousMonth"), disabled: canPrevious ? undefined : "", ...sx(styles.nav) }).on("click", BookingPageMessage.ClickedMonth({ month: addMonths(first, -1).slice(0, 7) })).children(h.span.attrs(sx(styles.flip)).children(Icon(h, "previous"))),
+						h.button.attrs({ type: "button", "aria-label": t(h, "booking.nextMonth"), disabled: canNext ? undefined : "", ...sx(styles.nav) }).on("click", BookingPageMessage.ClickedMonth({ month: addMonths(first, 1).slice(0, 7) })).children(h.span.attrs(sx(styles.flip)).children(Icon(h, "next"))),
 					),
 					h.table.attrs({ role: "grid", "aria-labelledby": "booking-month", ...sx(styles.grid) }).children(
 						h.thead.children(h.tr.children(weeks[0]!.map((d) => h.th.key(d).attrs({ scope: "col", abbr: new Intl.DateTimeFormat(props.locale, { weekday: "long", timeZone: "UTC" }).format(epochDay(d) * 86_400_000), ...sx(styles.weekday) })
@@ -531,7 +531,7 @@ export const BookingPage = Html.component({
 								"aria-disabled": open ? undefined : "true",
 								"aria-pressed": open ? (model.day === day ? "true" : "false") : undefined,
 								"aria-current": day === today ? "date" : undefined,
-								"aria-label": `${dayLabel.format(epochDay(day) * 86_400_000)}${open ? `, ${formatCount(count, "time")}` : ", no times"}`,
+								"aria-label": `${dayLabel.format(epochDay(day) * 86_400_000)}${(open ? `, ${formatCount(count, "time")}` : t(h, "booking.noTimes"))}`,
 								...sx(styles.day, !open && styles.dayNone, model.day === day && styles.dayOn),
 							}).on("click", BookingPageMessage.ClickedDay({ day }))
 								.on("keydown", ({ key }) => (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " "].includes(key) ? BookingPageMessage.PressedDayKey({ day, key }) : undefined), { preventDefault: true })
@@ -551,7 +551,7 @@ export const BookingPage = Html.component({
 				model.day !== null && h.div.attrs({ role: "region", "aria-labelledby": "booking-slots", ...sx(styles.slots) }).children(
 					h.div.attrs(sx(styles.slotsHead)).children(
 						h.h3.ref(SlotsHeading).attrs({ id: "booking-slots", tabindex: "-1", ...sx(styles.slotsTitle) }).children(new Intl.DateTimeFormat(props.locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.day) * 86_400_000)),
-						h.div.attrs({ role: "group", "aria-label": "Clock", ...sx(styles.clock) }).children(
+						h.div.attrs({ role: "group", "aria-label": t(h, "booking.clock"), ...sx(styles.clock) }).children(
 							h.button.attrs({ type: "button", "aria-pressed": uses12 ? "true" : "false", ...sx(styles.clockButton, uses12 && styles.clockOn) }).on("click", BookingPageMessage.ToggledClock({ hour12: true })).children("12h"),
 							h.button.attrs({ type: "button", "aria-pressed": uses12 ? "false" : "true", ...sx(styles.clockButton, !uses12 && styles.clockOn) }).on("click", BookingPageMessage.ToggledClock({ hour12: false })).children("24h"),
 						),

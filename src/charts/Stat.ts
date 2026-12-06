@@ -6,6 +6,7 @@ import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Stat: one number that matters, how it changed, against when, and where it's heading.
 //
@@ -137,7 +138,7 @@ export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
 		h.p.attrs({ title: options.label, ...sx(styles.label) }).children(label),
 		h.div.attrs(sx(styles.row)).children(
 			options.loading === true
-				? h.span.attrs({ role: "status", "aria-label": `Loading ${options.label}`, ...sx(styles.placeholder) })
+				? h.span.attrs({ role: "status", "aria-label": t(h, "stat.loadingLabel", { label: options.label }), ...sx(styles.placeholder) })
 				: h.p.attrs({ title: formatValue(options.value, options.format, locale), ...sx(styles.value) }).children(formatShort(options.value, options.format, locale)),
 			options.trend !== undefined && options.trend.length > 1 && options.loading !== true &&
 				h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: options.trend, label: `${options.label} trend`, format: options.format, width: "fill", height: 28, area: true, locale })),

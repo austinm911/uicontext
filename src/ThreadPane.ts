@@ -8,7 +8,7 @@ import { sx } from "./Sx.ts"
 import { color, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Thread Pane: a reply thread opened beside a channel. Where there's room it's a panel at the
 // channel's side: focus moves to its heading when it opens and goes back to what opened it when it
@@ -211,7 +211,7 @@ export const ThreadPane = Html.component({
 						.children(
 							h.header.attrs(sx(styles.header)).children(
 								screen && h.button
-									.attrs({ type: "button", "aria-label": "Back", title: "Back", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.back) })
+									.attrs({ type: "button", "aria-label": t(h, "threadPane.back"), title: t(h, "threadPane.back"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.back) })
 									.on("click", ThreadPaneMessage.ClickedClose())
 									.children(BackIcon(h)),
 								h.div.attrs(sx(styles.headings)).children(
@@ -219,7 +219,7 @@ export const ThreadPane = Html.component({
 									subtitle !== undefined && h.span.attrs(sx(styles.subtitle)).children(subtitle),
 								),
 								!screen && h.button
-									.attrs({ type: "button", "aria-label": "Close thread", title: "Close", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
+									.attrs({ type: "button", "aria-label": t(h, "threadPane.closeThread"), title: t(h, "threadPane.close"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 									.on("click", ThreadPaneMessage.ClickedClose())
 									.children(CloseIcon(h)),
 							),

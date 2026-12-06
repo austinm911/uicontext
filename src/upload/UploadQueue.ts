@@ -9,7 +9,7 @@ import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
-import { localeSource } from "../Locale.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Upload Queue: the files on their way, one row each, with the line over them saying how far the
 // whole batch is ("3 of 5 uploaded · 12.4 MB of 31 MB"). The app owns the transfer: it passes each
@@ -286,7 +286,7 @@ const Row = (h: Html.H<UploadQueueMessage>, item: UploadItem, pausable: boolean,
 		),
 		h.div.attrs(sx(styles.actions)).children(
 			status === "failed" &&
-				h.button.key("retry").attrs({ type: "button", "aria-label": `Retry ${item.name}`, ...sx(styles.icon, styles.retry) })
+				h.button.key("retry").attrs({ type: "button", "aria-label": t(h, "uploadQueue.retryName", { name: item.name }), ...sx(styles.icon, styles.retry) })
 					.on("click", UploadQueueMessage.ClickedRetry({ id: item.id })).children(Icon(h, RETRY), h.span.attrs(sx(styles.retryWord)).children("Retry")),
 			pausable && status === "uploading" && button("pause", "Pause", UploadQueueMessage.ClickedPause({ id: item.id }), PAUSE),
 			status === "paused" && button("resume", "Resume", UploadQueueMessage.ClickedResume({ id: item.id }), PLAY),
