@@ -83,6 +83,6 @@ describe("locale", () => {
 	it("gives the German every English key, with the same placeholders", () => {
 		const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/gu)].map((m) => m[1]).sort()
 		expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
-		for (const [key, text] of Object.entries(en)) expect(holes(de[key as keyof typeof de]), key).toEqual(holes(text))
+		for (const [key, text] of Object.entries(en)) expect(holes((de as Record<string, string>)[key] ?? ""), key).toEqual(holes(text))
 	})
 })
