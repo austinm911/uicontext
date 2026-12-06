@@ -8,7 +8,8 @@ import { ModelPicker } from "../../../src/chat/ModelPicker.ts"
 import { ConversationSummary } from "../../../src/domain/Chat.ts"
 import { AiChat } from "../../../src/templates/ai-chat/App.ts"
 import { manyConversations, models } from "../../../src/templates/ai-chat/services/seed.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { AiChatRoute } from "../../../src/templates/ai-chat/routes.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The chat app by real input: an answer streams and stops, Try again makes versions to page
@@ -31,6 +32,19 @@ const byLabel = (root: HTMLElement, label: string) => find<HTMLButtonElement>(ro
 const idle = (root: HTMLElement) => until(() => root.querySelector('button[aria-label="Send"]') !== null && root.querySelector('button[aria-label="Stop"]') === null, "the answer ends")
 
 describe("ai chat template", () => {
+	it("says so when the chat and the sidebar can't load, instead of loading forever", async () => {
+		const m = mount(AiChat, { route: AiChatRoute.Chat({ params: { id: "webhook-retries" } }) }, {
+			width: 1280, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, true)),
+		})
+		mounted.push(m)
+		const alerts = () => [...m.root.querySelectorAll('[role="alert"]')].map((a) => a.textContent ?? "")
+		await until(() => alerts().some((a) => a.includes("Couldn’t load this chat.")) && alerts().some((a) => a.includes("Couldn’t load your chats.")), "both failures show")
+		const retry = [...m.root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => alerts().some((a) => a.includes("Couldn’t load this chat.")), "it fails again, and says so again")
+	})
+
 	it("streams an answer, makes versions with Try again, and pages through them", async () => {
 		const root = start()
 		await userEvent.click(await find(root, 'textarea[aria-label="Message the assistant"]'))

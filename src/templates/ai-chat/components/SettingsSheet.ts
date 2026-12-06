@@ -7,6 +7,7 @@ import { Button } from "../../../Button.ts"
 import { ModelPicker } from "../../../chat/ModelPicker.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { Textarea } from "../../../FormControls.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
 import { Sheet } from "../../../Sheet.ts"
 import { Switch } from "../../../Switch.ts"
@@ -14,6 +15,7 @@ import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { type ChatSettings, SettingsTag, Theme } from "../domain/Chat.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
+import { ReloadChats } from "../queries/ReloadChats.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { only } from "../../../Emit.ts"
 import { localeSource } from "../../../Locale.ts"
@@ -31,6 +33,7 @@ export const SettingsSheetMessage = UiSchema.TaggedEnum({
 	EditedInstructions: { text: Schema.String },
 	ClickedSaveInstructions: {},
 	ClickedClose: {},
+	ClickedRetry: {},
 	SucceededSaveSettings: { instructions: Schema.Boolean },
 	FailedSaveSettings: { reason: Schema.String },
 })
@@ -118,6 +121,7 @@ export const SettingsSheetNoDeps = Html.component({
 			return $.evolve({ saving: true, notice: null }).run(SaveSettings.make({ ...next, fromInstructions: true }))
 		},
 		ClickedClose: ($) => $.emit(SettingsSheetEvents.RequestedClose()),
+		ClickedRetry: ($) => $.run(ReloadChats.make()),
 		SucceededSaveSettings: ($, { instructions }) =>
 			instructions ? $.evolve({ saving: false, draft: null, notice: { tone: "saved", text: "Saved. New messages use them." } }) : $.evolve({ pending: null }),
 		FailedSaveSettings: ($, { reason }) => $.evolve({ saving: false, pending: null, notice: { tone: "error", text: reason } }),
@@ -131,7 +135,13 @@ export const SettingsSheetNoDeps = Html.component({
 			open: h.props.open,
 			title: "Settings",
 			onOpenChange: () => SettingsSheetMessage.ClickedClose(),
-			children: settings === undefined || loaded === undefined ? [h.p.attrs(sx(styles.hint)).children("Loading…")] : [
+			children: settings === undefined || loaded === undefined ? [QueryView(h, h.queries.settings, {
+				label: "Loading settings",
+				loading: () => h.p.attrs(sx(styles.hint)).children("Loading…"),
+				copy: { Unreachable: "Couldn’t load your settings." },
+				retry: SettingsSheetMessage.ClickedRetry(),
+				ready: () => null,
+			})] : [
 				h.div.attrs(sx(styles.body)).children(
 					h.section.attrs({ "aria-label": "Appearance", ...sx(styles.section) }).children(
 						h.h3.attrs(sx(styles.label)).children("Appearance"),
