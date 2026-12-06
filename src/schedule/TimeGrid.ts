@@ -50,6 +50,8 @@ export const TimeGridProps = Schema.Struct({
 	/** a day in the period shown */
 	date: IsoDate,
 	view: TimeGridView,
+	/** the spans the view switch offers, such as ["day", "week"]; all four by default, and no switch for one */
+	views: Schema.optional(Schema.Array(TimeGridView)),
 	/** the zone times are drawn in */
 	timeZone: TimeZoneId,
 	/** a second zone, its hours beside the first */
@@ -166,6 +168,11 @@ export const daysOf = (date: IsoDate, view: TimeGridView, weekStart: number, nar
 /** How far Previous and Next move, in days. */
 export const periodDays = (view: TimeGridView, narrow = false) => (narrow || view === "day" ? 1 : view === "3day" ? 3 : 7)
 
+const viewsOf = (props: TimeGridProps): ReadonlyArray<TimeGridView> => {
+	const views = TimeGridView.literals.filter((v) => props.views === undefined || props.views.includes(v))
+	return views.length === 0 ? [props.view] : views
+}
+
 const viewLabels: Record<TimeGridView, string> = { day: "Day", "3day": "3 days", workweek: "Work week", week: "Week" }
 
 const weekStartOf = (props: TimeGridProps) => Math.min(6, Math.max(0, Math.trunc(props.weekStart ?? firstDayOfWeek(props.locale))))
@@ -268,7 +275,10 @@ const TimeGridAgent = Agent.contract({
 	choices: (_model, props) => props.occurrences.map((o) => ({ value: o.id, label: o.title })),
 	actions: {
 		PickedDate: { description: 'Show the period around a day, "YYYY-MM-DD"' },
-		PickedView: { description: "Show a day, 3 days, the work week or the week" },
+		PickedView: {
+			description: "Show a day, 3 days, the work week or the week",
+			check: (_model, props, m: { readonly view: TimeGridView }) => (viewsOf(props).includes(m.view) ? undefined : `Pick one of: ${viewsOf(props).join(", ")}.`),
+		},
 		ClickedEvent: {
 			description: "Open an event's details by its id",
 			check: (_model, props, m: { readonly occurrence: string }) => (props.occurrences.some((o) => o.id === m.occurrence) ? undefined : `There's no event ${m.occurrence}.`),
@@ -725,7 +735,7 @@ const styles = stylex.create({
 	},
 	pastTint: { position: "absolute", insetInline: 0, insetBlockStart: 0, backgroundColor: `color-mix(in srgb, ${color.app} 30%, transparent)`, pointerEvents: "none" },
 	event: {
-		position: "absolute", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 1, minWidth: 0, overflow: "hidden",
+		position: "absolute", zIndex: 1, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 1, minWidth: 0, overflow: "hidden",
 		margin: 0, paddingBlock: 2, paddingInlineStart: space.sm, paddingInlineEnd: space.xs, borderWidth: 0, borderRadius: corner.tag,
 		borderInlineStartWidth: 3, borderInlineStartStyle: "solid",
 		fontFamily: "inherit", textAlign: "start", color: color.fg, cursor: "pointer",
@@ -768,7 +778,8 @@ const styles = stylex.create({
 		fontSize: font.xs, lineHeight: "14px", fontWeight: 600, fontVariantNumeric: "tabular-nums",
 	},
 	ghostTime: { fontWeight: 500, color: color.muted },
-	nowLine: { position: "absolute", insetInline: 0, zIndex: 3, blockSize: 2, marginBlockStart: -1, backgroundColor: color.danger, pointerEvents: "none" },
+	// beneath the events, so it never strikes through a title
+	nowLine: { position: "absolute", insetInline: 0, zIndex: 0, blockSize: 2, marginBlockStart: -1, backgroundColor: color.danger, pointerEvents: "none" },
 	nowDot: { position: "absolute", insetInlineStart: -5, insetBlockStart: -4, inlineSize: 10, blockSize: 10, borderRadius: corner.pill, backgroundColor: color.danger },
 	cursor: {
 		position: "absolute", zIndex: 2, boxSizing: "border-box", borderRadius: corner.tag, pointerEvents: "none", opacity: { default: 0, ":focus-visible": 1 },
@@ -1028,8 +1039,8 @@ export const TimeGrid = Html.component({
 				return landOn(days[index] ?? addDays(day, horizontal), Math.floor(top / step) * step, model.cursor.span)
 			},
 			PickedDate: ({ date }) => goTo(date),
-			PickedView: ({ view }) => (view === props.view ? $.model : $.emit(TimeGridEvents.RequestedView({ view }))),
-			ClickedDayHeader: ({ date }) => (props.view === "day" ? goTo(date) : $.emit(TimeGridEvents.RequestedView({ view: "day" })).emit(TimeGridEvents.RequestedDate({ date }))),
+			PickedView: ({ view }) => (view === props.view || !viewsOf(props).includes(view) ? $.model : $.emit(TimeGridEvents.RequestedView({ view }))),
+			ClickedDayHeader: ({ date }) => (props.view === "day" || !viewsOf(props).includes("day") ? goTo(date) : $.emit(TimeGridEvents.RequestedView({ view: "day" })).emit(TimeGridEvents.RequestedDate({ date }))),
 			ClickedAllDay: ({ date }) => (props.readOnly !== undefined ? $.model : $.emit(TimeGridEvents.RequestedCreate({ start: date, end: date, allDay: true }))),
 			ToggledAllDay: () => $.evolve({ allDayOpen: !model.allDayOpen }),
 			ClickedDismissRefusal: ({ request }) => $.evolve({ dismissed: [...model.dismissed.slice(-49), request] }),
@@ -1087,12 +1098,12 @@ export const TimeGrid = Html.component({
 						.on("click", TimeGridMessage.PickedDate({ date: addDays(props.date, periodDays(props.view, narrow)) }))
 						.children(chevron(h, "M6 3.5 10.5 8 6 12.5")),
 				),
-				h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
+				viewsOf(props).length > 1 && h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
 					key: narrow ? "views-phone" : "views",
 					label: t(h, "timeGrid.view"),
 					size: "sm",
 					value: props.view,
-					options: TimeGridView.literals.map((value) => ({ value, label: viewLabels[value] })),
+					options: viewsOf(props).map((value) => ({ value, label: viewLabels[value] })),
 					onChange: (value) => TimeGridMessage.PickedView({ view: value as TimeGridView }),
 				})),
 			)
@@ -1244,7 +1255,7 @@ export const TimeGrid = Html.component({
 								h.span.children(draggedOccurrence?.title ?? t(h, "timeGrid.newEvent")),
 								h.span.attrs(sx(styles.ghostTime)).children(rangeText(withLocale(h, props), model.drag!.start, model.drag!.end)),
 							)),
-							day === today && h.div.key("now").attrs({ "aria-hidden": "true", ...sx(styles.nowLine, place.top(pct(nowMinute))) }).children(h.span.attrs(sx(styles.nowDot))),
+							day === today && h.div.key("now").attrs({ "aria-hidden": "true", "data-tg-now": "", ...sx(styles.nowLine, place.top(pct(nowMinute))) }).children(h.span.attrs(sx(styles.nowDot))),
 						)
 					}),
 					cursorIndex !== -1 && (primary ? h.div.ref(Cursor) : h.div).attrs({

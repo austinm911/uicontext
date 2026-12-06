@@ -74,6 +74,12 @@ export const naming: ReadonlyArray<Naming> = [
 		not: [/\breadonly level\?: [1-6] \|/u, /^\s*level: Schema\.optional\(Schema\.Literals\(\[[1-6]/u, /\breadonly heading\??: "h[1-6]"/u],
 	},
 	{
+		concept: "the values a piece's switch offers for one of its props",
+		name: "the prop's plural: views for view",
+		in: "source",
+		not: [/\b(?:allowed|available)Views\??:/u, /\bviewOptions\??:/u],
+	},
+	{
 		concept: "an agent action",
 		name: "Updated<Field> for typing, Picked<Thing> for a choice, Toggled<Thing> for on or off",
 		in: "actions",
