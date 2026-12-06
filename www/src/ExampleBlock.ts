@@ -33,6 +33,8 @@ export const ExampleBlock = Html.component({
 		slug: Schema.String,
 		/** the example's file name without `.ts`: "demo", "sizes" */
 		name: Schema.String,
+		/** the theme and direction controls: on the page's top preview only */
+		tools: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({ tab: Tab, file: Schema.String, theme: PreviewTheme, direction: PreviewDirection, data: Data }),
 	message: Message,
@@ -47,7 +49,7 @@ export const ExampleBlock = Html.component({
 		ClickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
 	view: (h, { tab, file, theme, direction, data }): View.Content<typeof Message.Type> => {
-		const { slug, name } = h.props
+		const { slug, name, tools = false } = h.props
 		const item = examplesOf(slug)
 		const listed = [item?.demo, ...(item?.examples ?? [])].find((e) => e?.name === name)
 		if (listed === undefined) return h.p.attr("class", "preview-wait").children("This example is missing.")
@@ -84,8 +86,8 @@ export const ExampleBlock = Html.component({
 				),
 				h.div.attr("class", "example-tools").children(
 					worst === undefined ? null : DataToggle(h, { current: data, options: Data.literals, choose: (data) => Message.ClickedData({ data }) }),
-					DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab !== "preview"),
-					ThemeDots(h, theme, (option) => Message.ClickedTheme({ theme: option }), tab !== "preview"),
+					tools && DirectionToggle(h, direction, (direction) => Message.ClickedDirection({ direction }), tab !== "preview"),
+					tools && ThemeDots(h, theme, (option) => Message.ClickedTheme({ theme: option }), tab !== "preview"),
 				),
 			),
 			h.div.attrs({ id: panelId("preview"), role: "tabpanel", "aria-labelledby": tabId("preview"), class: "example-panel", hidden: tab === "preview" ? undefined : "" }).children(

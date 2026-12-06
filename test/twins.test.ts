@@ -75,7 +75,10 @@ describe("Markdown twins", () => {
 		// an example says what else to install, as its page does
 		expect(files.get("/docs/components/form.md")).toContain("npx shadcn@latest add https://uicontext.com/r/radio-group.json")
 		expect(button).toContain("## API reference")
-		expect(button).toContain("pnpm dlx shadcn@latest add https://uicontext.com/r/button.json")
+		expect(button).toContain("npx shadcn@latest add https://uicontext.com/r/button.json")
+		// one install line, no menu of package managers or section of siblings
+		expect(button).not.toContain("pnpm dlx")
+		expect(button).not.toContain("## Related")
 	})
 
 	it("shows a block wired up, from its preview", () => {

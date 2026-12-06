@@ -7,7 +7,7 @@ import { examplesOf, loadText, previewOf, tabName } from "./examples/index.ts"
 import type { ExampleFile } from "./examples/index.ts"
 
 // The text of example files, each in its own chunk, as code blocks: a whole file for a Code tab, and
-// `usage.ts` split into its imports and its snippet for the Usage section. Each is a lazy component,
+// `usage.ts`, imports and snippet together, for the Usage section. Each is a lazy component,
 // so the server waits for the text and the browser loads it before it hydrates the page.
 
 const memo = <A>(make: (file: ExampleFile) => A) => {
@@ -41,10 +41,8 @@ export const usageSource = memo((file) =>
 			return Html.component({ name: `Usage:${file}`, model: Schema.Struct({}), message: Schema.Never }).make({
 				init: () => ({}),
 				update: ($) => $.model,
-				view: (h) => h.div.attr("class", "usage-blocks").children(
-					imports === "" ? null : CodeBlock(h, { key: "imports", props: { source: imports, label: "the import", fold: 0 } }),
-					CodeBlock(h, { key: "snippet", props: { source: snippet, label: "the usage example" } }),
-				),
+				// one block, so one copy brings the import with the code that uses it
+				view: (h) => CodeBlock(h, { key: "usage", props: { source: imports === "" ? snippet : `${imports}\n\n${snippet}`, label: "the usage example" } }),
 			})
 		})))
 

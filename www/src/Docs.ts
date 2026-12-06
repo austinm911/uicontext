@@ -3,7 +3,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { CodeLines } from "./Code.ts"
 import { contractOf } from "./ComponentContracts.ts"
-import { categories, componentHref, componentIndex, componentOf, components, itemGuides, previewOf, sourceHref } from "./components.ts"
+import { categories, componentHref, componentIndex, componentOf, itemGuides, previewOf, sourceHref } from "./components.ts"
 import type { CatalogItem } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { examplesOf } from "./examples/index.ts"
@@ -79,9 +79,7 @@ export const OnThisPage = <M>(h: Html.H<M>, links: ReadonlyArray<TocLink>): View
 		),
 	)
 
-type Neighbor = { readonly href: string; readonly label: string } | undefined
-
-/** A page's title row: its trail, the title with its Markdown actions and previous and next, and its lede. */
+/** A page's title row: its trail, the title with its copy action, its lede, and what follows it. */
 const DocHeader = <M>(
 	h: Html.H<M>,
 	options: {
@@ -90,8 +88,8 @@ const DocHeader = <M>(
 		readonly trail: ReadonlyArray<{ readonly href?: string; readonly label: string }>
 		readonly title: string
 		readonly description: string
-		readonly previous: Neighbor
-		readonly next: Neighbor
+		/** under the lede: a component's "use X instead" line and its install command */
+		readonly after?: View.Children<M, never>
 	},
 ): View.Content<M> =>
 	h.header.attr("class", "doc-heading").children(
@@ -103,24 +101,11 @@ const DocHeader = <M>(
 		),
 		h.div.attr("class", "doc-title-row").children(
 			h.h1.children(options.title),
-			h.div.attrs({ class: "doc-actions", "data-copy-skip": "" }).children(
-				PageActions(h, options.path),
-				NeighborLink(h, options.previous, "Previous", "left"),
-				NeighborLink(h, options.next, "Next", "right"),
-			),
+			h.div.attrs({ class: "doc-actions", "data-copy-skip": "" }).children(PageActions(h, options.path)),
 		),
 		h.p.attr("class", "lede").children(options.description),
+		...(options.after ?? []),
 	)
-
-const NeighborLink = <M>(h: Html.H<M>, neighbor: Neighbor, direction: string, icon: "left" | "right"): View.Content<M> =>
-	neighbor === undefined
-		? h.span.attrs({ class: "icon-button", "aria-disabled": "true" }).children(Icon(h, icon, 16))
-		: h.a.attrs({ href: neighbor.href, class: "icon-button", "aria-label": `${direction}: ${neighbor.label}`, title: neighbor.label }).children(Icon(h, icon, 16))
-
-export const pageNeighbors = (href: string): readonly [Neighbor, Neighbor] => {
-	const index = docPages.findIndex((page) => page.href === href)
-	return [docPages[index - 1], docPages[index + 1]]
-}
 
 export const Section = <M>(h: Html.H<M>, id: string, title: string, children: View.Children<M, never>): View.Content<M> =>
 	h.section.attrs({ id, class: "doc-section" }).children(h.h2.children(title), ...children)
@@ -150,24 +135,18 @@ const inlineCode = <M>(h: Html.H<M>, text: string) =>
 /** An example's heading id: `#example-sizes`. */
 const exampleAnchor = (name: string) => `example-${name}`
 
-/** When to use the piece, and the one to use instead: "Use Sheet instead when the content is long." */
-const WhenToUse = <M>(h: Html.H<M>, item: CatalogItem): View.Content<M> | null => {
+/** The piece to reach for instead, under the lede: "Use Sheet instead when the content is long." */
+const Instead = <M>(h: Html.H<M>, item: CatalogItem): View.Content<M> | null => {
 	const entry = Object.hasOwn(whenInstead, item.slug) ? whenInstead[item.slug] : undefined
 	const other = entry === undefined ? undefined : componentOf(entry[0])
 	if (entry === undefined || other === undefined) return null
-	return Section(h, "when-to-use", "When to use", [
-		h.p.children(`${item.description} Use `, h.a.attr("href", componentHref(other.slug)).children(other.title), ` instead when ${entry[1]}.`),
-	])
+	return h.p.attr("class", "lede-instead").children("Use ", h.a.attr("href", componentHref(other.slug)).children(other.title), ` instead when ${entry[1]}.`)
 }
 
 export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Content<M> {
-	const index = components.indexOf(item)
-	const [previous, next] = [components[index - 1], components[index + 1]].map((neighbor): Neighbor =>
-		neighbor === undefined ? undefined : { href: componentHref(neighbor.slug), label: neighbor.title })
 	const category = categories.find(({ items }) => items.includes(item))
 	const folder = examplesOf(item.slug)
 	const contract = contractOf(item.slug)
-	const related = (category?.items ?? []).filter((other) => other !== item).slice(0, 6)
 	const fallback = (result: { readonly _tag: string }) => h.p.attrs({ role: "status", class: "preview-wait" }).children(
 		result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…",
 	)
@@ -178,18 +157,22 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			trail: [{ href: componentIndex, label: "Components" }, { label: category?.title ?? "" }],
 			title: item.title,
 			description: item.description,
-			previous,
-			next,
+			after: [
+				Instead(h, item),
+				h.div.attrs({ id: "installation", class: "install-row" }).children(
+					ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
+					h.a.attrs({ href: sourceHref(item.sources[0] ?? ""), class: "source-link", "data-copy-skip": "" }).children("Source", Icon(h, "diagonal", 13)),
+				),
+			],
 		}),
 		h.section.attrs({ id: "preview", class: "doc-section doc-section--example", "aria-label": `${item.title} example`, ...prerenderedPreviewAttrs }).children(
 			folder?.demo === undefined
 				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })
-				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name }, fallback }),
+				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name, tools: true }, fallback }),
 		),
 		item.slug === "themes"
 			? h.p.attr("class", "inline-links").children(h.a.attrs({ href: "/themes/editor", class: "pill-link pill-link--primary" }).children("Make your own in the theme editor"))
 			: null,
-		WhenToUse(h, item),
 		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),
 		examples.length === 0 ? null : Section(h, "examples", "Examples", examples.map((example) =>
 			h.div.key(example.file).attrs({ class: "doc-example", ...prerenderedPreviewAttrs }).children(
@@ -205,15 +188,6 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 			ContractExample(h, { key: item.slug, props: { slug: contract.slug }, fallback }),
 		]),
 		kitPages.has(item.slug) ? null : Section(h, "accessibility", "Keyboard and accessibility", [PieceNotes(h, { key: item.slug, props: { slug: item.slug }, fallback })]),
-		ComponentReference(h, { key: `${item.slug}:install`, props: { slug: item.slug, part: "install" }, fallback }),
-		Section(h, "source", "Source", [h.ul.attr("class", "source-files").children(item.sources.map((path) => h.li.key(path).children(
-			h.a.attr("href", sourceHref(path)).children(Icon(h, "file", 14), h.span.children(path), Icon(h, "diagonal", 13)),
-		)))]),
-		related.length === 0 ? null : Section(h, "related", "Related", [h.ul.attr("class", "related-grid").children(related.map((other) =>
-			h.li.key(other.slug).children(h.a.attrs({ href: componentHref(other.slug), class: "related-card" }).children(
-				h.strong.children(other.title),
-				h.span.children(other.description),
-			))))]),
 	)
 }
 
@@ -221,7 +195,6 @@ export const componentLinks = (slug: string): ReadonlyArray<TocLink> => {
 	const folder = examplesOf(slug)
 	const examples = folder?.examples ?? []
 	return [
-		...(Object.hasOwn(whenInstead, slug) ? [["when-to-use", "When to use"] as const] : []),
 		...(folder?.usage === undefined ? [] : [["usage", "Usage"] as const]),
 		...(examples.length === 0 ? [] : [
 			["examples", "Examples"] as const,
@@ -230,9 +203,6 @@ export const componentLinks = (slug: string): ReadonlyArray<TocLink> => {
 		...(documented.has(slug) ? [["api", "API reference"] as const] : []),
 		...(contractOf(slug) === undefined ? [] : [["integration", "Wiring it to your app"] as const]),
 		...(kitPages.has(slug) ? [] : [["accessibility", "Keyboard and accessibility"] as const]),
-		["installation", "Installation"],
-		["source", "Source"],
-		["related", "Related"],
 	]
 }
 
@@ -244,5 +214,4 @@ export const DocsLayout = <M>(
 	links.length === 0 ? null : OnThisPage(h, links),
 )
 
-export const docNeighbors = pageNeighbors
 export { DocHeader }

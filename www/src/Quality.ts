@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import type { PieceQuality, QualityReport } from "../../scripts/quality.ts"
 import { repository } from "./pages.ts"
 import { sourceHref } from "./components.ts"
-import { DocHeader, pageNeighbors, Section } from "./Docs.ts"
+import { DocHeader, Section } from "./Docs.ts"
 import { Icon } from "./icons.ts"
 
 // What CI measured for each piece (scripts/quality.ts writes it before the site build), shown on the
@@ -126,14 +126,11 @@ export const QualityPage = Html.component({
 		PickedSort: ($, { key }) => $.evolve(key === $.model.sort ? { descending: !$.model.descending } : { sort: key, descending: key !== "name" }),
 	},
 	view: (h, { sort, descending }): View.Content<typeof Message.Type> => {
-		const [previous, next] = pageNeighbors("/quality")
 		const header = DocHeader(h, {
 			path: "/quality",
 			trail: [],
 			title: "Quality",
 			description: "What every piece must pass before the site deploys, and what each one measured in CI.",
-			previous,
-			next,
 		})
 		if (report === undefined) {
 			return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(

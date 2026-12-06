@@ -81,12 +81,8 @@ const doc = (...blocks: ReadonlyArray<string | null | undefined | false | Readon
 const header = (title: string, description: string, path: string) =>
 	[`# ${title}`, `> ${words(description).replace(/\s*\n\s*/gu, " ")}`, `Page: ${absolute(pageAt(path).path)}`].join("\n\n")
 
-/** The install command for each package manager, as the page's tabs offer it. */
-const install = (item: string) =>
-	[
-		fence(installCommandFor("pnpm", item), "sh"),
-		`With npm: ${code(installCommandFor("npm", item))}. With yarn: ${code(installCommandFor("yarn", item))}. With bun: ${code(installCommandFor("bun", item))}.`,
-	].join("\n\n")
+/** The install command, as the page shows it. */
+const install = (item: string) => fence(installCommandFor("npm", item), "sh")
 
 // —— Guides ——
 
@@ -157,7 +153,7 @@ const alsoUses = (uses: string | undefined) => {
 }
 
 const exampleSentence = (item: CatalogItem, example: { readonly title: string; readonly description?: string }, demo: boolean) =>
-	words(example.description ?? "") || (demo ? `The example the page opens with: ${item.title} in “${example.title}”.` : `${item.title} in “${example.title}”.`)
+	words(example.description ?? "") || (demo ? null : `${item.title} in “${example.title}”.`)
 
 const propsTable = (entry: ApiEntry) => {
 	const defaults = entry.props.some((row) => row.default !== null)
@@ -213,8 +209,6 @@ const componentTwin = async (item: CatalogItem) => {
 	const contract = contractOf(item.slug)
 	const files = api[item.slug]?.files ?? []
 	const dependencies = api[item.slug]?.dependencies ?? []
-	const category = categories.find(({ items }) => items.includes(item))
-	const related = (category?.items ?? []).filter((other) => other !== item).slice(0, 6)
 	const shown = [...(folder?.demo === undefined ? [] : [folder.demo]), ...(folder?.examples ?? [])]
 	// each sample data file once, after the examples that import it
 	const dataFiles = [...new Set(shown.flatMap((example) => example.files.slice(1)))]
@@ -223,7 +217,7 @@ const componentTwin = async (item: CatalogItem) => {
 	const examples = await Promise.all(shown.map(async (example, i) =>
 		[
 			`### ${example.title}`,
-			exampleSentence(item, example, i === 0 && folder?.demo !== undefined),
+			exampleSentence(item, example, i === 0 && folder?.demo !== undefined) ?? "",
 			...alsoUses(example.uses),
 			fence(await text(example.file), "ts", appFile(example.file), `www/src/examples/${example.file}`),
 		].join("\n\n")))
@@ -231,8 +225,12 @@ const componentTwin = async (item: CatalogItem) => {
 	const used = usedIn(item.slug)
 	return doc(
 		header(item.title, item.description, path),
-		category === undefined ? null : `Group: ${category.title}.`,
-		whenSection(item),
+		insteadLine(item),
+		"## Installation",
+		install(item.slug),
+		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],
+		dependencies.length === 0 ? null : `And installs the npm packages ${dependencies.map((dependency) => code(dependency)).join(", ")}.`,
+		`Source: ${item.sources.map((file) => `[${file}](${sourceHref(file)})`).join(", ")}.`,
 		usage === undefined ? null : ["## Usage", fence([usage.imports, usage.snippet].filter((part) => part !== "").join("\n\n"))],
 		examples.length === 0 ? null : ["## Examples", "Each example is a complete file. Its imports point where the CLI installs the source.", ...examples],
 		data.length === 0 ? null : ["### Sample data", "The examples above import these files.", ...data],
@@ -244,22 +242,17 @@ const componentTwin = async (item: CatalogItem) => {
 			keyboardSection(item.slug),
 			(pieceOf(item.slug)?.accessibility ?? []).map((note) => `- ${words(note)}`).join("\n"),
 		].filter((part): part is string => part !== null && part !== ""),
-		"## Installation",
-		install(item.slug),
-		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],
-		dependencies.length === 0 ? null : `And installs the npm packages ${dependencies.map((dependency) => code(dependency)).join(", ")}.`,
-		["## Source", item.sources.map((file) => `- [${file}](${sourceHref(file)})`).join("\n")],
-		used.length === 0 ? null : ["## Used in", used.map((link) => `- ${link}`).join("\n")],
-		related.length === 0 ? null : ["## Related", related.map((other) => itemLine(other.slug)).join("\n")],
+		// a few, not every block that uses a primitive
+		used.length === 0 ? null : ["## Used in", used.slice(0, 5).map((link) => `- ${link}`).join("\n")],
 	)
 }
 
-/** When to use a piece, and the one to use instead. */
-const whenSection = (item: CatalogItem) => {
+/** The piece to use instead, under the lede, as the page shows it. */
+const insteadLine = (item: CatalogItem) => {
 	const entry = Object.hasOwn(whenInstead, item.slug) ? whenInstead[item.slug] : undefined
 	const other = entry === undefined ? undefined : componentOf(entry[0])
 	if (entry === undefined || other === undefined) return null
-	return ["## When to use", `${words(item.description)} Use ${mdLink(other.title, `/docs/components/${other.slug}`)} instead when ${entry[1]}.`]
+	return `Use ${mdLink(other.title, `/docs/components/${other.slug}`)} instead when ${entry[1]}.`
 }
 
 /** A component in a list: its title linking to its twin, its install name, and what it's for. */
