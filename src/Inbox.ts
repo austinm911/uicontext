@@ -625,9 +625,10 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			h.div.attrs({ role: "group", "aria-label": t(h, "inbox.labelViews", { label: props.label }), ...sx(styles.head) }).children(
-				tab("all", "All", 0),
-				tab("unread", "Unread", unread),
-				tab("snoozed", "Snoozed", snoozedCount),
+				tab("all", t(h, "inbox.all"), 0),
+				tab("unread", t(h, "inbox.unread"), unread),
+				// Snoozed only where rows can be snoozed, or some already are
+				((props.snoozeChoices ?? []).length > 0 || snoozedCount > 0 || model.view === "snoozed") && tab("snoozed", t(h, "inbox.snoozed"), snoozedCount),
 				unread > 0 &&
 					canRead(props) &&
 					h.button
