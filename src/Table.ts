@@ -24,7 +24,6 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
@@ -77,7 +76,7 @@ import {
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Data Grid, the Data Grid: records as rows and fields as typed columns. A real <table> in the
 // WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter
@@ -2862,7 +2861,7 @@ export const Table = Html.component({
 										role: "gridcell",
 										colspan: String(widths.length),
 										tabindex: focus.item === id ? "0" : "-1",
-										"aria-label": `${(layout.grouped?.label ?? t(h, "table.group"))}: ${group.label}, ${formatCount(group.items.length, "row", "rows", localeOf(h, props.locale))}`,
+										"aria-label": `${(layout.grouped?.label ?? t(h, "table.group"))}: ${group.label}, ${countLabel(h, group.items.length, "row", localeOf(h, props.locale))}`,
 										...sx(styles.groupCell),
 									})
 									.on("focusin", TableMessage.FocusedCell({ item: id, key: focus.key }))
@@ -2927,7 +2926,7 @@ export const Table = Html.component({
 										.trigger({ element: h.button.attr("id", editorTriggerId) })
 										.attrs({
 											"aria-label":
-												targetCount > 1 ? t(h, "table.labelForFormatcount", { label: editingProperty.label, formatCount: formatCount(targetCount, "row", "rows", localeOf(h, props.locale)) }) : `${editingProperty.label}: ${(formatValue(editingProperty, editingValue, localeOf(h, props.locale)) || t(h, "table.empty"))}`,
+												targetCount > 1 ? t(h, "table.labelForFormatcount", { label: editingProperty.label, formatCount: countLabel(h, targetCount, "row", localeOf(h, props.locale)) }) : `${editingProperty.label}: ${(formatValue(editingProperty, editingValue, localeOf(h, props.locale)) || t(h, "table.empty"))}`,
 											...sx(styles.trigger),
 										})
 										.children(
@@ -3071,7 +3070,7 @@ export const Table = Html.component({
 													targetCount > 1 &&
 														h.div
 															.attrs(sx(styles.menuHead))
-															.children(`${editingProperty?.label ?? ""} · ${formatCount(targetCount, "row", "rows", localeOf(h, props.locale))}`),
+															.children(`${editingProperty?.label ?? ""} · ${countLabel(h, targetCount, "row", localeOf(h, props.locale))}`),
 													menu.input(h.input).attrs({
 														placeholder:
 															editingProperty === undefined ? "" : (editingProperty.kind === "relation" ? t(h, "table.searchValue", { value: (editingProperty.relation?.target ?? editingProperty.label) }) : `${editingProperty.label}…`),
@@ -3137,7 +3136,7 @@ export const Table = Html.component({
 			h.div
 				.attrs(sx(styles.footer))
 				.children(
-					formatCount(layout.order.length, "row", "rows", localeOf(h, props.locale)),
+					countLabel(h, layout.order.length, "row", localeOf(h, props.locale)),
 					layout.order.length < props.records.length &&
 						h.span.children(t(h, "table.formatFilteredOut", { format: new Intl.NumberFormat(localeOf(h, props.locale)).format(props.records.length - layout.order.length) })),
 					props.readOnly !== undefined && h.span.children(`· ${props.readOnly}`),

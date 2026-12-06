@@ -6,13 +6,12 @@ import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Avatar, Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { mirrorInRtl } from "./Direction.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long
@@ -467,7 +466,7 @@ export const Activity = Html.component({
 							h.button
 								.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more) })
 								.on("click", ActivityMessage.ClickedShowGroup({ group: first.id, reveal: group[FOLDED_SHOWN]!.id }))
-								.children(t(h, "activity.showFormatcountByName", { formatCount: formatCount(group.length - FOLDED_SHOWN, "more change"), name: actor.name })),
+								.children(t(h, "activity.showFormatcountByName", { formatCount: countLabel(h, group.length - FOLDED_SHOWN, "moreChange"), name: actor.name })),
 					),
 				)
 		}

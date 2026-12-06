@@ -2,10 +2,10 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // EvalCompare: two or three versions of a prompt, a model or an agent run on the same test cases,
 // side by side: what each answered, whether its checks passed, its score, how long it took. The
@@ -339,7 +339,7 @@ export const EvalCompare = Html.component({
 			),
 			shown.length === 0
 				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(filter === "unjudged" ? t(h, "evalCompare.everyCaseIsJudged") : t(h, "evalCompare.noCasesValue", { value: (filter === "failing" ? t(h, "evalCompare.fail") : t(h, "evalCompare.disagree")) }))
-				: h.ol.attrs({ "aria-label": formatCount(shown.length, "case", undefined, localeOf(h, props.locale)), ...sx(styles.cases) }).children(
+				: h.ol.attrs({ "aria-label": countLabel(h, shown.length, "case", localeOf(h, props.locale)), ...sx(styles.cases) }).children(
 					shown.map((c) => {
 						const verdict = verdicts[c.id]
 						const group = `${base}-${c.id}-verdict`
@@ -384,7 +384,7 @@ export const EvalCompare = Html.component({
 					}),
 				),
 			h.p.attrs({ role: "status", ...sx(styles.variantDetail) }).children(
-				t(h, "evalCompare.formatnumberOfFormatcountJudged", { formatNumber: formatNumber(Object.keys(verdicts).length, localeOf(h, props.locale)), formatCount: formatCount(props.cases.length, "case", undefined, localeOf(h, props.locale)) }),
+				t(h, "evalCompare.formatnumberOfFormatcountJudged", { formatNumber: formatNumber(Object.keys(verdicts).length, localeOf(h, props.locale)), formatCount: countLabel(h, props.cases.length, "case", localeOf(h, props.locale)) }),
 			),
 		)
 	},

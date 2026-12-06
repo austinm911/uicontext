@@ -7,12 +7,11 @@ import { Can } from "./domain/Permission.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // AI Summary: a summary a model wrote, with the sources it used, a regenerate control, and a stale
 // mark once its inputs changed. Text streams in as it's written (through Stream, with Stop), and
@@ -345,7 +344,7 @@ export const Summary = Html.component({
 						.children(
 							h.summary
 								.attrs(sx(styles.summary))
-								.children(formatCount(p.sources.length, "source", "sources", p.locale)),
+								.children(countLabel(h, p.sources.length, "source", p.locale)),
 							CiteList(h, { citations: p.sources, ...cite }),
 						),
 				(p.generatedAt !== undefined || p.attribution !== undefined) &&

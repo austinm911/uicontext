@@ -8,7 +8,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // CsvImport: bring a spreadsheet's rows into the app: contacts, products, transactions. Drop or
 // choose a CSV (commas, semicolons or tabs, quoted or not, from Excel or Sheets), match its columns
@@ -328,7 +328,7 @@ export const CsvImport = Html.component({
 		if (model.stage === "done") {
 			return h.div.attrs({ role: "status", ...sx(styles.root, styles.done) }).children(
 				h.p.attrs(sx(styles.doneTitle)).children(t(h, "csvImport.importedNouns", { nouns: nouns(model.imported) })),
-				model.skipped === 0 ? null : h.p.attrs(sx(styles.skips)).children(t(h, "csvImport.formatcountSkipped", { formatCount: formatCount(model.skipped, "row") })),
+				model.skipped === 0 ? null : h.p.attrs(sx(styles.skips)).children(t(h, "csvImport.formatcountSkipped", { formatCount: countLabel(h, model.skipped, "row") })),
 				h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedReset()).children(t(h, "csvImport.importAnotherFile")),
 			)
 		}
@@ -364,7 +364,7 @@ export const CsvImport = Html.component({
 		const fieldId = (key: string) => `${base}-map-${key}`
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.head)).children(
-				h.p.attrs(sx(styles.file)).children(model.name, h.span.attrs(sx(styles.meta)).children(` · ${formatCount(csv.rows.length, "row", undefined, localeOf(h, props.locale))}, ${formatCount(csv.headers.length, "column", undefined, localeOf(h, props.locale))}`)),
+				h.p.attrs(sx(styles.file)).children(model.name, h.span.attrs(sx(styles.meta)).children(` · ${countLabel(h, csv.rows.length, "row", localeOf(h, props.locale))}, ${countLabel(h, csv.headers.length, "column", localeOf(h, props.locale))}`)),
 				h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedReset()).children(t(h, "csvImport.chooseAnotherFile")),
 			),
 			h.section.attrs({ "aria-labelledby": `${base}-map-title` }).children(
@@ -397,7 +397,7 @@ export const CsvImport = Html.component({
 			mapped.length === 0
 				? null
 				: h.section.attrs({ "aria-labelledby": `${base}-preview-title` }).children(
-					h.h3.attrs({ id: `${base}-preview-title`, ...sx(styles.sectionTitle) }).children(t(h, "csvImport.previewFirstFormatcount", { formatCount: formatCount(previewRows.length, "row", undefined, localeOf(h, props.locale)) })),
+					h.h3.attrs({ id: `${base}-preview-title`, ...sx(styles.sectionTitle) }).children(t(h, "csvImport.previewFirstFormatcount", { formatCount: countLabel(h, previewRows.length, "row", localeOf(h, props.locale)) })),
 					h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-preview-title`, ...sx(styles.tableWrap) }).children(
 						h.table.attrs(sx(styles.table)).children(
 							h.thead.children(h.tr.children(
@@ -423,7 +423,7 @@ export const CsvImport = Html.component({
 					missing.length > 0 ? t(h, "csvImport.chooseAColumnFor", { format: new Intl.ListFormat(localeOf(h, props.locale) ?? "en", { type: "conjunction" }).format(missing.map((f) => f.label)) }) : t(h, "csvImport.nounsReadyToImport", { nouns: nouns(result.rows.length) }),
 					result.skipped.length === 0 || missing.length > 0
 						? null
-						: h.span.attrs(sx(styles.skips)).children(t(h, "csvImport.formatcountWillBeSkipped", { formatCount: formatCount(result.skipped.length, "row", undefined, localeOf(h, props.locale)), skipSummary: skipSummary(result.skipped) })),
+						: h.span.attrs(sx(styles.skips)).children(t(h, "csvImport.formatcountWillBeSkipped", { formatCount: countLabel(h, result.skipped.length, "row", localeOf(h, props.locale)), skipSummary: skipSummary(result.skipped) })),
 				),
 				h.button
 					.attrs({ type: "button", "aria-disabled": blocked ? "true" : "false", ...sx(styles.primary) })

@@ -7,7 +7,6 @@ import { buttonStyle } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -16,7 +15,7 @@ import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Artifact: something an agent produced (a document, deck, spreadsheet, chart, page, image, video,
 // pull request) as a card, and a viewer for it.
@@ -721,7 +720,7 @@ export const ArtifactViewer = Html.component({
 		const versions = p.versions ?? []
 		const actions = gone(status) ? [] : (p.actions ?? [])
 		const [primary, ...rest] = actions
-		const button = (a: ArtifactAction, emphasis: "solid" | "ghost" | "outline") =>
+		const button = (a: ArtifactAction, emphasis: "solid" | "ghost" | "outline", label?: string) =>
 			h.button
 				.key(a.id)
 				.attrs({
@@ -729,7 +728,7 @@ export const ArtifactViewer = Html.component({
 					...sx(...buttonStyle({ size: "sm", emphasis, tone: a.tone === "danger" ? "danger" : emphasis === "solid" ? "accent" : "neutral" })),
 				})
 				.on("click", ArtifactViewerMessage.ClickedAction({ action: a.id }))
-				.children(a.label)
+				.children(label ?? a.label)
 		const content = (() => {
 			if (status === "deleted") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisWasDeleted"))
 			if (status === "unavailable") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisIsnTAvailable"))
@@ -756,7 +755,7 @@ export const ArtifactViewer = Html.component({
 					return h.div.attrs(sx(styles.flush, styles.codeWrap)).children(
 						h.div.attrs(sx(styles.codeBar)).children(
 							h.span.attrs(sx(styles.codeName)).children((c.filename ?? c.language) ?? t(h, "artifact.code")),
-							h.span.attrs(sx(styles.meta)).children(formatCount(lines.length, "line")),
+							h.span.attrs(sx(styles.meta)).children(countLabel(h, lines.length, "line")),
 							h.span.attrs(sx(styles.spacer)),
 							CopyButton(h, { key: "copy", props: { value: c.text, label: t(h, "artifact.copy"), accessibleName: `Copy ${c.filename ?? p.title}` } }),
 						),
@@ -835,9 +834,9 @@ export const ArtifactViewer = Html.component({
 							: h.a.attrs({ href: safeHref(p.origin.href), ...sx(styles.meta, styles.origin) }).children(p.origin.label)),
 					h.span.attrs(sx(styles.spacer)),
 					(p.pendingEdits ?? 0) > 0 &&
-						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(formatCount(p.pendingEdits ?? 0, "unsaved edit")),
-					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost"),
-					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid"),
+						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(countLabel(h, p.pendingEdits ?? 0, "unsavedEdit")),
+					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost", t(h, "artifact.discard")),
+					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid", t(h, "artifact.save")),
 				),
 		)
 	},

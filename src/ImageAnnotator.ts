@@ -2,11 +2,10 @@ import { Component, Mount, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { formatCount } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // ImageAnnotator: notes pinned to places on a picture: feedback on a design, a bug on a screenshot,
 // a fix marked on a floor plan. Click the picture where the note goes, write it, and a numbered
@@ -389,7 +388,7 @@ export const ImageAnnotator = Html.component({
 			),
 			h.section.attrs({ "aria-label": t(h, "imageAnnotator.notesOnLabel", { label: props.label }), ...sx(styles.side) }).children(
 				h.div.attrs(sx(styles.sideHead)).children(
-					h.h3.attrs({ role: "status", ...sx(styles.sideTitle) }).children(formatCount(open, "open note", undefined, localeOf(h, props.locale))),
+					h.h3.attrs({ role: "status", ...sx(styles.sideTitle) }).children(countLabel(h, open, "openNote", localeOf(h, props.locale))),
 					resolvedCount === 0
 						? null
 						: h.button.attrs({ type: "button", "aria-pressed": model.showResolved ? "true" : "false", ...sx(styles.link) }).on("click", ImageAnnotatorMessage.ToggledResolved()).children(model.showResolved ? t(h, "imageAnnotator.hideResolved") : t(h, "imageAnnotator.showResolvedResolvedcount", { resolvedCount })),

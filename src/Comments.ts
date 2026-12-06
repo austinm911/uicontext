@@ -7,7 +7,6 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
 import { Message } from "./domain/Message.ts"
@@ -18,7 +17,7 @@ import { Prose } from "./Prose.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { Reaction, Reactions } from "./Reactions.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Comments: threaded comments on an object. Each thread is a discussion (a page's inline
 // discussion has the text it's about); replies follow. Bodies are Markdown through Prose, and
@@ -1106,11 +1105,11 @@ export const Comments = Html.component({
 					.key(`fold:${thread.id}`)
 					.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) })
 					.on("click", CommentsMessage.ClickedShowReplies({ thread: thread.id }))
-					.children(t(h, "comments.showFormatcount", { formatCount: formatCount(hidden, "more reply", "more replies", localeOf(h, props.locale)) })),
+					.children(t(h, "comments.showFormatcount", { formatCount: countLabel(h, hidden, "moreReply", localeOf(h, props.locale)) })),
 				...all.slice(-3).map(commentView),
 			]
 		}
-		const count = (n: number) => formatCount(n, "comment", "comments", localeOf(h, props.locale))
+		const count = (n: number) => countLabel(h, n, "comment", localeOf(h, props.locale))
 		const threadView = (thread: CommentThread) => {
 			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
 			if (thread.resolved === true) {

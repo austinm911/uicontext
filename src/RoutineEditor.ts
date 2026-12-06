@@ -167,14 +167,14 @@ const Icon = <M>(h: Html.H<M>, d: string) =>
 const clock = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v4l3 2"
 
 const runRing = {
-	succeeded: { _tag: "Ring", color: color.success, progress: 1, mark: "check", label: "Done" },
-	failed: { _tag: "Ring", color: color.danger, progress: 1, mark: "cross", label: "Failed" },
-	running: { _tag: "Ring", color: color.info, progress: 0.5, label: "Running" },
-	waiting: { _tag: "Ring", color: color.warning, progress: 0, label: "Waiting on you" },
-	queued: { _tag: "Ring", color: color.faint, progress: 0, label: "Queued" },
-	stopped: { _tag: "Ring", color: color.faint, progress: 1, label: "Stopped" },
-	skipped: { _tag: "Ring", color: color.faint, progress: 0, dashed: true, label: "Skipped" },
-	refused: { _tag: "Ring", color: color.warning, progress: 1, mark: "cross", label: "Refused" },
+	succeeded: { _tag: "Ring", color: color.success, progress: 1, mark: "check", label: "routineEditor.statusDone" },
+	failed: { _tag: "Ring", color: color.danger, progress: 1, mark: "cross", label: "routineEditor.statusFailed" },
+	running: { _tag: "Ring", color: color.info, progress: 0.5, label: "routineEditor.statusRunning" },
+	waiting: { _tag: "Ring", color: color.warning, progress: 0, label: "routineEditor.statusWaitingOnYou" },
+	queued: { _tag: "Ring", color: color.faint, progress: 0, label: "routineEditor.statusQueued" },
+	stopped: { _tag: "Ring", color: color.faint, progress: 1, label: "routineEditor.statusStopped" },
+	skipped: { _tag: "Ring", color: color.faint, progress: 0, dashed: true, label: "routineEditor.statusSkipped" },
+	refused: { _tag: "Ring", color: color.warning, progress: 1, mark: "cross", label: "routineEditor.statusRefused" },
 } as const
 
 /** Save, when there's a change that can be saved and no request in flight. */
@@ -289,7 +289,7 @@ export const RoutineEditor = Html.component({
 					? h.p.attrs(sx(styles.none)).children(t(h, "routineEditor.noRunsYet"))
 					: h.ul.attrs({ "aria-label": t(h, "routineEditor.runHistory"), ...sx(styles.runs) }).children(props.runs.map((run) =>
 						h.li.key(run.id).attrs(sx(styles.run)).children(
-							Ring(h, runRing[run.status]),
+							Ring(h, { ...runRing[run.status], label: t(h, runRing[run.status].label) }),
 							h.time.attrs({ datetime: run.at, ...sx(styles.runWhen) }).children(runWhen(run.at, props.now, format)),
 							run.reason !== undefined && h.span.attrs(sx(styles.runWhy)).children(run.reason),
 						)

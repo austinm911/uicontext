@@ -5,11 +5,10 @@ import { Clock, Schema, Stream } from "effect"
 import { ChartColor } from "./charts/Data.ts"
 import { slotOf } from "./charts/Frame.ts"
 import { series } from "./charts/chart.stylex.ts"
-import { formatCount } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // TimeTracker: a running timer and the time it has logged: what you're working on, for which
 // project, ticking while it runs, then the day's entries under it with each day's total. Start
@@ -59,10 +58,10 @@ export const formatDuration = (seconds: number) => {
 	return `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`
 }
 
-const spokenDuration = (seconds: number) => {
-	const h = Math.floor(seconds / 3600)
-	const m = Math.floor((seconds % 3600) / 60)
-	return [h > 0 ? formatCount(h, "hour") : null, formatCount(m, "minute")].filter((x) => x !== null).join(" ")
+const spokenDuration = (from: object, seconds: number) => {
+	const hours = Math.floor(seconds / 3600)
+	const minutes = Math.floor((seconds % 3600) / 60)
+	return [hours > 0 ? countLabel(from, hours, "hour") : null, countLabel(from, minutes, "minute")].filter((x) => x !== null).join(" ")
 }
 
 export const TimeTrackerProps = Schema.Struct({
@@ -314,7 +313,7 @@ export const TimeTracker = Html.component({
 							h.option.key("none").attrs({ value: "" }).children(t(h, "timeTracker.noProject")),
 							props.projects.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.label)),
 						),
-					h.span.attrs({ role: "timer", "aria-label": running === undefined ? t(h, "timeTracker.notRunning") : t(h, "timeTracker.runningForSpokenduration", { spokenDuration: spokenDuration(elapsed) }), ...sx(styles.elapsed, running === undefined && styles.idleTime) }).children(formatDuration(elapsed)),
+					h.span.attrs({ role: "timer", "aria-label": running === undefined ? t(h, "timeTracker.notRunning") : t(h, "timeTracker.runningForSpokenduration", { spokenDuration: spokenDuration(h, elapsed) }), ...sx(styles.elapsed, running === undefined && styles.idleTime) }).children(formatDuration(elapsed)),
 					running === undefined
 						? h.button.key("start").attrs({ type: "submit", ...sx(styles.button) }).children(icon(h, "M5 3l8 5-8 5z", true), t(h, "timeTracker.start"))
 						: h.button.key("stop").attrs({ type: "button", ...sx(styles.button, styles.stop) }).on("click", () => TimeTrackerMessage.ClickedStop({ now: Date.now() })).children(icon(h, "M4 4h8v8H4z", true), t(h, "timeTracker.stop")),
@@ -326,7 +325,7 @@ export const TimeTracker = Html.component({
 					h.section.key(d.day).attrs({ "aria-labelledby": `${base}-${d.day}`, ...sx(styles.day) }).children(
 						h.h3.attrs({ id: `${base}-${d.day}`, ...sx(styles.dayHead) }).children(
 							h.span.children(dayName(d.day)),
-							h.span.attrs({ "aria-label": t(h, "timeTracker.totalSpokenduration", { spokenDuration: spokenDuration(d.seconds) }), ...sx(styles.dayTotal) }).children(formatDuration(d.seconds)),
+							h.span.attrs({ "aria-label": t(h, "timeTracker.totalSpokenduration", { spokenDuration: spokenDuration(h, d.seconds) }), ...sx(styles.dayTotal) }).children(formatDuration(d.seconds)),
 						),
 						h.ul.attrs(sx(styles.list)).children(
 							d.entries.map((e) => {
@@ -351,7 +350,7 @@ export const TimeTracker = Html.component({
 										proj === undefined ? null : h.span.attrs(sx(styles.tag)).children(h.span.attrs({ "aria-hidden": "true", ...sx(slotOf(proj.p.color, proj.i), styles.dot) }), proj.p.label),
 									),
 									h.span.attrs(sx(styles.range)).children(`${time.format(new Date(e.start))}–${time.format(new Date(e.end!))}`),
-									h.span.attrs({ "aria-label": spokenDuration(secs), ...sx(styles.dur) }).children(formatDuration(secs)),
+									h.span.attrs({ "aria-label": spokenDuration(h, secs), ...sx(styles.dur) }).children(formatDuration(secs)),
 									h.div.attrs(sx(styles.actions)).children(
 										h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.continueLabel", { label }), title: t(h, "timeTracker.continue"), ...sx(styles.icon) }).on("click", () => TimeTrackerMessage.ClickedContinue({ id: e.id, now: Date.now() })).children(icon(h, "M5 3l8 5-8 5z", true)),
 										h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.deleteLabel", { label }), title: t(h, "timeTracker.delete"), ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDelete({ id: e.id })).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),

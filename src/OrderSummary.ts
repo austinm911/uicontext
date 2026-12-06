@@ -1,10 +1,9 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { formatCount } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { currencyOf, localeOf, t } from "./Locale.ts"
+import { countLabel, currencyOf, localeOf, t } from "./Locale.ts"
 
 // OrderSummary: what an order or a cart comes to: its lines, then subtotal, discount, shipping, tax
 // and the total. Amounts are whole minor units (cents), so the sums never pick up a stray fraction of a
@@ -131,7 +130,7 @@ export const OrderSummary = <M>(h: Html.H<M>, options: OrderSummaryOptions): Vie
 		h.div.key(key).attrs(sx(styles.row)).children(h.dt.attrs(sx(styles.key)).children(label), h.dd.attrs(sx(styles.value, valueStyle)).children(value))
 	return h.section.attrs(sx(styles.root, options.card && styles.card, options.style)).children(
 		options.title === undefined ? null : h.h3.attrs(sx(styles.title)).children(options.title),
-		h.ul.attrs({ "aria-label": formatCount(totals.items, "item", undefined, localeOf(h, options.locale)), ...sx(styles.lines) }).children(
+		h.ul.attrs({ "aria-label": countLabel(h, totals.items, "item", localeOf(h, options.locale)), ...sx(styles.lines) }).children(
 			options.lines.map((l) =>
 				h.li.key(l.id).attrs(sx(styles.line, !thumbs && styles.noThumb)).children(
 					thumbs

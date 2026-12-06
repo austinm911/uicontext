@@ -5,12 +5,11 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { Kbd } from "./Kbd.ts"
-import { formatCount } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Code Review: review an agent's change and send it back with notes on its lines. Every changed
 // file as a diff; hover a line (or Tab to it and use the arrows) and press + to write a comment
@@ -250,7 +249,7 @@ export const DiffReview = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			pending.length > 0 && h.div.attrs({ role: "region", "aria-label": t(h, "diffReview.yourReview"), ...sx(styles.bar) }).children(
 				h.p.attrs(sx(styles.barText)).children(
-					t(h, "diffReview.formatcountOnFormatcount", { formatCount: formatCount(pending.length, "comment"), formatCount2: formatCount(new Set(pending.map((c) => c.path)).size, "file") }),
+					t(h, "diffReview.formatcountOnFormatcount", { formatCount: countLabel(h, pending.length, "comment"), formatCount2: countLabel(h, new Set(pending.map((c) => c.path)).size, "file") }),
 					h.span.attrs(sx(styles.barHint)).children(t(h, "diffReview.notSentYet")),
 				),
 				props.can.includes("send") && h.button

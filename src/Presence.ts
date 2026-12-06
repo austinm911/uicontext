@@ -11,7 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { Presence, PresenceDot } from "./ChannelSidebar.ts"
 import { EmojiPicker } from "./Emoji.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource, t, timeZoneOf } from "./Locale.ts"
+import { localeSource, t, timeZoneOf, type LabelKey } from "./Locale.ts"
 
 // Status and Presence: who's around and what they're up to. `StatusPicker` sets the reader's status (an emoji,
 // a few words, and when to clear it, from presets or their own), switches them to away, and pauses
@@ -60,12 +60,12 @@ export const clearTime = (after: ClearAfter, now: string, timeZone?: string): st
 	}
 }
 
-const PRESETS: ReadonlyArray<{ readonly emoji: string; readonly text: string; readonly after: ClearAfter }> = [
-	{ emoji: "📅", text: "In a meeting", after: "1h" },
-	{ emoji: "🎧", text: "Heads down", after: "4h" },
-	{ emoji: "🚌", text: "Commuting", after: "30m" },
-	{ emoji: "🤒", text: "Out sick", after: "today" },
-	{ emoji: "🌴", text: "On vacation", after: "never" },
+const PRESETS: ReadonlyArray<{ readonly emoji: string; readonly text: LabelKey; readonly after: ClearAfter }> = [
+	{ emoji: "📅", text: "presence.inAMeeting", after: "1h" },
+	{ emoji: "🎧", text: "presence.headsDown", after: "4h" },
+	{ emoji: "🚌", text: "presence.commuting", after: "30m" },
+	{ emoji: "🤒", text: "presence.outSick", after: "today" },
+	{ emoji: "🌴", text: "presence.onVacation", after: "never" },
 ]
 
 const afterLabels: Record<ClearAfter, string> = { never: "Don’t clear", "30m": "30 minutes", "1h": "1 hour", "4h": "4 hours", today: "Today", week: "This week" }
@@ -334,8 +334,8 @@ export const StatusPicker = Html.component({
 				draft.text === "" && h.ul.attrs({ "aria-label": t(h, "presence.suggestions"), ...sx(styles.presets) }).children(
 					...PRESETS.map((p) => h.li.key(p.text).children(
 						h.button.attrs({ type: "button", ...sx(styles.preset) })
-							.on("click", StatusPickerMessage.ClickedPreset({ emoji: p.emoji, text: p.text, after: p.after }))
-							.children(h.span.attrs({ "aria-hidden": "true" }).children(p.emoji), p.text, h.span.attrs(sx(styles.presetAfter)).children(afterLabels[p.after])),
+							.on("click", StatusPickerMessage.ClickedPreset({ emoji: p.emoji, text: t(h, p.text), after: p.after }))
+							.children(h.span.attrs({ "aria-hidden": "true" }).children(p.emoji), t(h, p.text), h.span.attrs(sx(styles.presetAfter)).children(afterLabels[p.after])),
 					)),
 				),
 				h.label.attrs(sx(styles.row)).children(

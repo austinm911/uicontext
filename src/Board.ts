@@ -18,7 +18,7 @@ import {
 } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
 import { boardVars } from "./board.stylex.ts"
@@ -62,7 +62,7 @@ import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Board: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
 // another column is an edit of that field, sent as a request: the card lands in its new column at
@@ -1666,10 +1666,10 @@ export const Board = Html.component({
 						const sized = { keys: items.map((i) => i.id), itemSize: 96, initialCount: 24, overscan: 4 }
 						const limit = props.limits?.[group.value]
 						const overLimit = limit !== undefined && items.length > limit
-						const countLabel =
+						const cardsLabel =
 							limit === undefined
-								? formatCount(items.length, "card", "cards", localeOf(h, props.locale))
-								: `${formatNumber(items.length, localeOf(h, props.locale))} of ${formatCount(limit, "card", "cards", localeOf(h, props.locale))}${overLimit ? ", over the limit" : ""}`
+								? countLabel(h, items.length, "card", localeOf(h, props.locale))
+								: t(h, overLimit ? "board.nOfLimitOver" : "board.nOfLimit", { n: formatNumber(items.length, localeOf(h, props.locale)), limit: countLabel(h, limit, "card", localeOf(h, props.locale)) })
 						const canAdd = props.create !== undefined && props.readOnly === undefined
 						const collapsed = model.collapsed.includes(group.value)
 						const drop = () =>
@@ -1697,7 +1697,7 @@ export const Board = Html.component({
 										.attrs({
 											type: "button",
 											"aria-expanded": "false",
-											"aria-label": t(h, "board.showLabelCountlabel", { label: group.label, countLabel }),
+											"aria-label": t(h, "board.showLabelCountlabel", { label: group.label, countLabel: cardsLabel }),
 											title: t(h, "board.showLabel", { label: group.label }),
 											...sx(styles.strip),
 										})
@@ -1738,7 +1738,7 @@ export const Board = Html.component({
 									group.glyph !== undefined && GlyphView(h, group.glyph),
 									h.h3.attrs({ id: headingId, ...sx(styles.headerLabel) }).children(group.label),
 									h.span
-										.attrs({ "aria-label": countLabel, ...sx(styles.count, overLimit && styles.countOver) })
+										.attrs({ "aria-label": cardsLabel, ...sx(styles.count, overLimit && styles.countOver) })
 										.children(limit === undefined ? String(items.length) : `${items.length} / ${limit}`),
 									totalField !== undefined &&
 										h.span

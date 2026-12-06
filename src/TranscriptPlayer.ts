@@ -7,7 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // TranscriptPlayer: a recording and what was said in it, kept together: a meeting, a support call,
 // an interview, a voice note. The line being spoken lights up as it plays and the list keeps it in
@@ -405,9 +405,9 @@ export const TranscriptPlayer = Html.component({
 					.attrs({ type: "search", "aria-label": t(h, "transcriptPlayer.searchLabel", { label: props.label }), placeholder: t(h, "transcriptPlayer.searchTheTranscript"), autocomplete: "off" })
 					.value(model.query)
 					.on("input", ({ value }) => TranscriptPlayerMessage.ChangedQuery({ query: value })),
-				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : (hits === 0 ? t(h, "transcriptPlayer.noMatches") : formatCount(hits, "match", "matches", localeOf(h, props.locale)))),
+				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : (hits === 0 ? t(h, "transcriptPlayer.noMatches") : countLabel(h, hits, "match", localeOf(h, props.locale)))),
 			),
-			h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": t(h, "transcriptPlayer.transcriptFormatcount", { formatCount: formatCount(segments.length, "line", undefined, localeOf(h, props.locale)) }), ...sx(styles.pane) }).children(
+			h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": t(h, "transcriptPlayer.transcriptFormatcount", { formatCount: countLabel(h, segments.length, "line", localeOf(h, props.locale)) }), ...sx(styles.pane) }).children(
 				segments.map((s, i) => {
 					const isActive = i === active
 					const faded = query !== "" && countIn(s.text, query) === 0

@@ -5,7 +5,6 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
@@ -14,7 +13,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Shell Pane: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
@@ -321,7 +320,7 @@ const TerminalOutput = <M>(h: Html.H<M>, entry: TerminalEntry, maxLines: number)
 				.children(
 					h.summary
 						.attrs(sx(termStyles.earlierSummary))
-						.children(formatCount(hidden, "earlier line")),
+						.children(countLabel(h, hidden, "earlierLine")),
 					h.pre
 						.attrs({ dir: "ltr", ...sx(termStyles.earlierText, mono.block) })
 						.children(
@@ -935,7 +934,7 @@ export const FileEditor = Html.component({
 				.children(
 					h.span.attrs(sx(editorStyles.grow)).children(p.language ?? ""),
 					editable(p) && h.span.children(t(h, "shell.lnLineColColumn", { line: model.line, column: model.column })),
-					h.span.children(formatCount(value.split("\n").length, "line")),
+					h.span.children(countLabel(h, value.split("\n").length, "line")),
 				),
 		)
 	},

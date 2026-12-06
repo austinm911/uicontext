@@ -20,6 +20,7 @@ import { RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { anchorName } from "./Anchor.ts"
 import { localeSource, t } from "./Locale.ts"
+import type { LabelKey } from "./locale/en.ts"
 
 // Step Panel: one step's setup in three stages, Setup › Configure › Test, each marked done, needing
 // attention or not started, with Continue at the foot. Setup chooses what the step does (from a
@@ -520,15 +521,15 @@ const withoutKey = (record: Readonly<Record<string, string>>, key: string) =>
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text)
 
-const typeWords: Record<MapperDataType, string> = {
-	text: "Text",
-	number: "Number",
-	date: "Date",
-	boolean: "Yes/no",
-	list: "List",
-	email: "Email",
-	url: "Link",
-	object: "Object",
+const typeWords: Record<MapperDataType, LabelKey> = {
+	text: "stepPanel.typeText",
+	number: "stepPanel.typeNumber",
+	date: "stepPanel.typeDate",
+	boolean: "stepPanel.typeYesNo",
+	list: "stepPanel.typeList",
+	email: "stepPanel.typeEmail",
+	url: "stepPanel.typeLink",
+	object: "stepPanel.typeObject",
 }
 /** Data of this type fits a field expecting that type. Text fits text, email and link fields. */
 const fits = (expected: MapperDataType | undefined, actual: MapperDataType | undefined) =>
@@ -546,7 +547,7 @@ const sampleOf = (p: StepPanelProps, value: string) => {
 	return unknown ? undefined : resolved(p, value)
 }
 
-const operatorTypeWords = { text: "Text", number: "Number", date: "Date", any: "Any data" } as const
+const operatorTypeWords = { text: "stepPanel.typeText", number: "stepPanel.typeNumber", date: "stepPanel.typeDate", any: "stepPanel.typeAnyData" } as const satisfies Record<string, LabelKey>
 
 /** A conditions field's rules as shown, typed text included, as groups. */
 const shownConditions = (m: StepPanelModel, p: StepPanelProps, f: MapperField) =>
@@ -563,7 +564,7 @@ const sideWords = (p: StepPanelProps, value: string, quote: boolean) => {
 	return quote && pills.length === 0 && !/^-?[\d.,]+$/u.test(text) ? `“${text}”` : text
 }
 /** The rules in a sentence, and whether the sample data passes them (undefined when that can't be told). */
-const describeRules = (m: StepPanelModel, p: StepPanelProps, f: MapperField) => {
+const describeRules = (h: object, m: StepPanelModel, p: StepPanelProps, f: MapperField) => {
 	const conditions = shownConditions(m, p, f)
 	const groups = ruleGroups(conditions).map((g) => g.filter(written)).filter((g) => g.length > 0)
 	if (groups.length === 0) return undefined
@@ -579,7 +580,7 @@ const describeRules = (m: StepPanelModel, p: StepPanelProps, f: MapperField) => 
 		const right = sampleOf(p, r.right)
 		return left === undefined || right === undefined ? undefined : ruleHolds(r.op, left, right)
 	})
-	return { text: `Passes when ${words.join(", or ")}.`, sample }
+	return { text: t(h, "stepPanel.passesWhenWords", { words: words.join(", or ") }), sample }
 }
 /** One written rule checked against the sample data: what the data was, and whether the rule holds. */
 const sampleVerdict = (m: StepPanelModel, p: StepPanelProps, f: MapperField, index: number) => {
@@ -1483,7 +1484,7 @@ export const StepPanel = Html.component({
 																		h.span.attrs(sx(styles.dataLabel)).children(f.label),
 																		h.span.attrs(sx(styles.dataSample)).children(f.sample === undefined ? t(h, "stepPanel.noSampleYet") : f.sample),
 																	),
-																	f.type !== undefined && h.span.attrs(sx(styles.dataType)).children(typeWords[f.type]),
+																	f.type !== undefined && h.span.attrs(sx(styles.dataType)).children(t(h, typeWords[f.type])),
 																)
 														}),
 													),
@@ -1571,7 +1572,7 @@ export const StepPanel = Html.component({
 									.key(`pill-${i}`)
 									.attrs({
 										title:
-											info === undefined ? t(h, "stepPanel.thisDataIsNo") : `${info.step.label} › ${info.field.label}${(info.field.type === undefined ? "" : ` (${typeWords[info.field.type]})`)}${(info.field.sample === undefined ? "" : t(h, "stepPanel.sampleSample", { sample: info.field.sample }))}`,
+											info === undefined ? t(h, "stepPanel.thisDataIsNo") : `${info.step.label} › ${info.field.label}${(info.field.type === undefined ? "" : ` (${t(h, typeWords[info.field.type])})`)}${(info.field.sample === undefined ? "" : t(h, "stepPanel.sampleSample", { sample: info.field.sample }))}`,
 										...sx(styles.pill, info === undefined && styles.pillBroken),
 									})
 									.children(
@@ -1594,10 +1595,10 @@ export const StepPanel = Html.component({
 
 		const typeProblem = (f: MapperField, value: string) => {
 			if (f.type === undefined) return undefined
-			for (const t of value.matchAll(TOKEN)) {
-				const info = tokenInfo(p, t[0])
+			for (const match of value.matchAll(TOKEN)) {
+				const info = tokenInfo(p, match[0])
 				if (info !== undefined && !fits(f.type, info.field.type)) {
-					return `${info.field.label} is ${typeWords[info.field.type ?? "text"].toLowerCase()}; ${f.label} expects ${typeWords[f.type].toLowerCase()}. It's converted when the step runs.`
+					return `${info.field.label} is ${t(h, typeWords[info.field.type ?? "text"]).toLowerCase()}; ${f.label} expects ${t(h, typeWords[f.type]).toLowerCase()}. It's converted when the step runs.`
 				}
 			}
 			return undefined
@@ -1660,10 +1661,10 @@ export const StepPanel = Html.component({
 								const ops = operators.filter((o) => (o.type ?? "any") === type)
 								return ops.length === 0
 									? []
-									: [h.optgroup.key(type).attrs({ label: operatorTypeWords[type] }).children(...ops.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label)))]
+									: [h.optgroup.key(type).attrs({ label: t(h, operatorTypeWords[type]) }).children(...ops.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label)))]
 							})
 						: operators.map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label))
-				const summary = describeRules(model, p, f)
+				const summary = describeRules(h, model, p, f)
 				let n = 0
 				return h.div.key(f.id).attrs(sx(fieldStyles.label, styles.container)).children(
 					h.div.attrs(sx(styles.labelRow)).children(label),

@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, icon, motion, space, stroke } 
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, type LabelKey } from "./Locale.ts"
 
 // App Shell: the app frame, the anatomy most apps share. Six regions, each optional and each a named
 // landmark, so a chat app fills rail, sidebar and main while an editor fills all six:
@@ -815,12 +815,12 @@ const resize = (side: "sidebar" | "panel", width: number) =>
 	side === "sidebar" ? { sidebar: clamp(side, width) } : { panel: clamp(side, width) }
 
 /** What the frame's own keys do, listed first under ⌘/. */
-export const shellShortcuts: ReadonlyArray<ShellShortcut> = [
-	{ keys: "mod+b", label: "Show or hide the sidebar" },
-	{ keys: "mod+.", label: "Show or hide the side panel" },
-	{ keys: "F6", label: "Move to the next region" },
-	{ keys: "shift+F6", label: "Move to the previous region" },
-	{ keys: "mod+/", label: "Show keyboard shortcuts" },
+export const shellShortcuts: ReadonlyArray<{ readonly keys: string; readonly label: LabelKey }> = [
+	{ keys: "mod+b", label: "appShell.showOrHideTheSidebar" },
+	{ keys: "mod+.", label: "appShell.showOrHideTheSidePanel" },
+	{ keys: "F6", label: "appShell.moveToTheNextRegion" },
+	{ keys: "shift+F6", label: "appShell.moveToThePreviousRegion" },
+	{ keys: "mod+/", label: "appShell.showKeyboardShortcuts" },
 ]
 
 /** The frame's shortcut a key press asks for, if any. */
@@ -1027,7 +1027,7 @@ export const AppShellComponent = Html.component({
 					? styles.toggleBarCollapsedNoBar
 					: styles.toggleBarNoBar
 				: model.collapsed && styles.toggleBarShown
-		const shortcuts = [...shellShortcuts, ...(props.shortcuts ?? [])]
+		const shortcuts = [...shellShortcuts.map((s) => ({ keys: s.keys, label: t(h, s.label) })), ...(props.shortcuts ?? [])]
 		const help = Dialog(h, {
 			key: "shell-help",
 			open: model.help,

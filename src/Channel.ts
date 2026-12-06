@@ -11,7 +11,6 @@ import { formatTime, relativeTime, type TimeFormat } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
@@ -22,7 +21,7 @@ import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // Channel: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its
@@ -705,7 +704,7 @@ export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage
 		...replies.participants.slice(0, 4).map((a) =>
 			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind === "agent", app: a.kind !== "person" && a.kind !== "agent" }, 20))),
 	),
-	h.span.attrs(sx(styles.replyCount)).children(formatCount(replies.count, "reply", "replies", format.locale)),
+	h.span.attrs(sx(styles.replyCount)).children(countLabel(h, replies.count, "reply", format.locale)),
 	h.span.attrs(sx(styles.replyMeta)).children(t(h, "channel.lastReplyValue", { value: (format.now === undefined ? formatTime(replies.lastAt, format, { timeStyle: "short" }) : relativeTime(replies.lastAt, format.now, format)) })),
 ]
 
@@ -1077,11 +1076,11 @@ interface RowContext<M> {
 const domId = (scope: string, ...parts: ReadonlyArray<string>) => [scope, ...parts].join("-").replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
 
 /** The menu's entries for a message: what the bar doesn't show, in the order people look for them. */
-const menuEntries = (props: ChannelProps, m: ChannelMessage) => [
-	...(canEdit(props, m) ? [{ id: "edit", label: "Edit message" }] : []),
-	...(m.actor.id !== props.me ? [{ id: "unread", label: "Mark unread" }] : []),
+const menuEntries = (from: object, props: ChannelProps, m: ChannelMessage) => [
+	...(canEdit(props, m) ? [{ id: "edit", label: t(from, "channel.editMessage") }] : []),
+	...(m.actor.id !== props.me ? [{ id: "unread", label: t(from, "channel.markUnread") }] : []),
 	...(m.actions ?? []).map((a) => ({ id: `action:${a.id}`, label: a.label, tone: a.tone })),
-	...(canDelete(props, m) ? [{ id: "delete", label: "Delete message", tone: "danger" as const }] : []),
+	...(canDelete(props, m) ? [{ id: "delete", label: t(from, "channel.deleteMessage"), tone: "danger" as const }] : []),
 ]
 
 const menuButton = <M>(ctx: RowContext<M>, m: ChannelMessage, entry: { readonly id: string; readonly label: string; readonly tone?: "neutral" | "danger" | undefined }, style: stylex.StyleXStyles) => {
@@ -1114,7 +1113,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 	const moreId = domId(ctx.scope, "more", m.id)
 	const sheetId = domId(ctx.scope, "sheet", m.id)
 	const profileId = domId(ctx.scope, "who", m.id)
-	const entries = menuEntries(props, m)
+	const entries = menuEntries(h, props, m)
 	const quick = (props.quickReactions ?? ["👍", "🎉", "👀"]).slice(0, 3)
 	const mineSet = new Set(reactions.filter((r) => r.mine).map((r) => r.emoji))
 	const first = grouped.first || unread || m.mentioned === true
@@ -1436,7 +1435,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 				: [
 					// a list holds list items, so the separator sits inside one
 					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, ...sx(styles.unread) }).children(
-						h.span.attrs({ role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", localeOf(h, props.locale)) }).children(t(h, "channel.new")),
+						h.span.attrs({ role: "separator", "aria-label": countLabel(h, unreadCount, "newMessage", localeOf(h, props.locale)) }).children(t(h, "channel.new")),
 					),
 					messageRow(ctx, g, true),
 				])
@@ -1456,7 +1455,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 							messageRow(ctx, { message: parent, first: true, last: true }, false),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
-							replies.length === 0 ? t(h, "channel.noRepliesYet") : formatCount(replies.length, "reply", "replies", localeOf(h, props.locale)),
+							replies.length === 0 ? t(h, "channel.noRepliesYet") : countLabel(h, replies.length, "reply", localeOf(h, props.locale)),
 						),
 						h.ol.key("replies").attrs({ "aria-label": t(h, "channel.replies"), ...sx(styles.list) }).children(
 							...rowsOf(ctx, rows),
@@ -1487,7 +1486,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					inset: 34,
 					...(props.maxHeight === undefined ? {} : { maxHeight: props.maxHeight }),
 					...(own === undefined ? {} : { latest: own.id }),
-					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: formatCount(unreadCount, "new message", "new messages", localeOf(h, props.locale)) }),
+					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: countLabel(h, unreadCount, "newMessage", localeOf(h, props.locale)) }),
 				},
 				onEmit: { ReachedStart: () => (older?.more === true ? older.request : undefined) },
 				slots: { content: timeline },

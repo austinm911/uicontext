@@ -15,8 +15,8 @@ import type { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
-import { formatCount } from "./domain/Format.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { en, type LabelKey } from "./locale/en.ts"
 
 // Audit Log: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -199,7 +199,7 @@ export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
 			e.action,
 			e.target?.label ?? "",
 			e.place ?? "",
-			e.result.label ?? statusWords[e.result.status].label,
+			e.result.label ?? en[statusWords[e.result.status].label],
 			e.result.reason ?? "",
 			e.detail ?? "",
 		]),
@@ -208,16 +208,16 @@ export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
 		.join("\r\n")
 
 // an audit log's own words for each status: a finished action is "Done", one awaiting approval "Held"
-const statusWords: Record<AuditStatus, { readonly label: string; readonly tone: Tone }> = {
-	queued: { label: "Queued", tone: "neutral" },
-	running: { label: "Running", tone: "accent" },
-	waiting: { label: "Held", tone: "info" },
-	succeeded: { label: "Done", tone: "success" },
-	failed: { label: "Failed", tone: "danger" },
-	stopped: { label: "Stopped", tone: "neutral" },
-	skipped: { label: "Skipped", tone: "neutral" },
-	refused: { label: "Refused", tone: "warning" },
-	info: { label: "Recorded", tone: "neutral" },
+const statusWords: Record<AuditStatus, { readonly label: LabelKey; readonly tone: Tone }> = {
+	queued: { label: "audit.statusQueued", tone: "neutral" },
+	running: { label: "audit.statusRunning", tone: "accent" },
+	waiting: { label: "audit.statusHeld", tone: "info" },
+	succeeded: { label: "audit.statusDone", tone: "success" },
+	failed: { label: "audit.statusFailed", tone: "danger" },
+	stopped: { label: "audit.statusStopped", tone: "neutral" },
+	skipped: { label: "audit.statusSkipped", tone: "neutral" },
+	refused: { label: "audit.statusRefused", tone: "warning" },
+	info: { label: "audit.statusRecorded", tone: "neutral" },
 }
 
 /** "Nov 29, 4:02 PM", in the reader's time zone. */
@@ -285,7 +285,7 @@ const AuditLogAgent = Agent.contract({
 				action: e.action,
 				target: e.target?.label ?? null,
 				place: e.place ?? null,
-				result: e.result.label ?? statusWords[e.result.status].label,
+				result: e.result.label ?? en[statusWords[e.result.status].label],
 				reason: e.result.reason ?? null,
 				rowAction: e.rowAction ?? null,
 			})),
@@ -330,7 +330,7 @@ const AuditLogAgent = Agent.contract({
 				const e = entryOf(props, message.id)
 				return e === undefined
 					? null
-					: { id: e.id, rowAction: e.rowAction ?? null, result: e.result.label ?? statusWords[e.result.status].label }
+					: { id: e.id, rowAction: e.rowAction ?? null, result: e.result.label ?? en[statusWords[e.result.status].label] }
 			},
 			enabled: (_model, props) => props.entries.some((e) => e.rowAction !== undefined),
 			check: (_model, props, message: { readonly id: string }) =>
@@ -528,7 +528,7 @@ export const AuditLog = Html.component({
 		const shownText =
 			props.total !== undefined && props.total > props.entries.length
 				? `Showing ${count(props.entries.length)} of ${count(props.total)}`
-				: `${formatCount(total, "entry", "entries")}`
+				: `${countLabel(h, total, "entry")}`
 		const rows = props.entries.flatMap((e, i) => {
 			const words = statusWords[e.result.status]
 			const lastRow = i === last
@@ -585,7 +585,7 @@ export const AuditLog = Html.component({
 							h.div
 								.attrs(sx(styles.outcome))
 								.children(
-									StatusBadge(h, { tone: words.tone, label: e.result.label ?? words.label }),
+									StatusBadge(h, { tone: words.tone, label: e.result.label ?? t(h, words.label) }),
 									e.result.reason !== undefined && h.span.attrs(sx(styles.reason)).children(e.result.reason),
 								),
 						),

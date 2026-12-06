@@ -5,7 +5,6 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { buttonStyle } from "../Button.ts"
 import { KnowledgeFile } from "../domain/Chat.ts"
-import { formatCount } from "../domain/Format.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { FileName } from "../FileList.ts"
 import { relativeTime } from "../domain/Time.ts"
@@ -13,7 +12,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource, t } from "../Locale.ts"
+import { countLabel, localeSource, t } from "../Locale.ts"
 
 // Project Knowledge: what an assistant reads in every chat of a project. The files people added
 // (picked with Add, or dropped on the card), and the project's own instructions: how to behave and
@@ -384,7 +383,7 @@ export const ProjectKnowledge = Html.component({
 						}),
 					),
 				(p.files.length > 0 || (p.adding ?? 0) > 0) && h.p.attrs({ role: "status", ...sx(styles.status) }).children(
-					(p.adding ?? 0) > 0 ? t(h, "projectKnowledge.addingFormatcount", { formatCount: formatCount(p.adding ?? 0, "file") }) : `${formatCount(p.files.length, "file")} · ${fileSize(bytes)}`,
+					(p.adding ?? 0) > 0 ? t(h, "projectKnowledge.addingFormatcount", { formatCount: countLabel(h, p.adding ?? 0, "file") }) : `${countLabel(h, p.files.length, "file")} · ${fileSize(bytes)}`,
 				),
 				model.dropping && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children(
 					h.p.attrs(sx(styles.dropTitle)).children(t(h, "projectKnowledge.addToLabel", { label: label.toLowerCase() })),

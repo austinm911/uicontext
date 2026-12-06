@@ -13,6 +13,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
 import { localeSource, t } from "./Locale.ts"
+import type { LabelKey } from "./locale/en.ts"
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
@@ -391,16 +392,16 @@ const styles = stylex.create({
 	},
 })
 
-const stateWords: Record<ComputerState, { readonly tone: Tone; readonly label: string }> = {
-	unassigned: { tone: "neutral", label: "No computer yet" },
-	booting: { tone: "info", label: "Starting" },
-	live: { tone: "success", label: "Live" },
-	idle: { tone: "neutral", label: "Idle" },
-	asleep: { tone: "neutral", label: "Asleep" },
-	maintenance: { tone: "warning", label: "Busy" },
-	reconnecting: { tone: "warning", label: "Reconnecting" },
-	offline: { tone: "danger", label: "Offline" },
-	ended: { tone: "neutral", label: "Ended" },
+const stateWords: Record<ComputerState, { readonly tone: Tone; readonly label: LabelKey }> = {
+	unassigned: { tone: "neutral", label: "computer.noComputerYet" },
+	booting: { tone: "info", label: "computer.stateStarting" },
+	live: { tone: "success", label: "computer.live" },
+	idle: { tone: "neutral", label: "computer.stateIdle" },
+	asleep: { tone: "neutral", label: "computer.stateAsleep" },
+	maintenance: { tone: "warning", label: "computer.stateBusy" },
+	reconnecting: { tone: "warning", label: "computer.stateReconnecting" },
+	offline: { tone: "danger", label: "computer.stateOffline" },
+	ended: { tone: "neutral", label: "computer.stateEnded" },
 }
 
 const ratios = { "16/9": styles.r169, "16/10": styles.r1610, "4/3": styles.r43 } as const
@@ -469,7 +470,7 @@ export const ComputerView = Html.component({
 					? { tone: "warning", label: t(h, "computer.needsYou") }
 					: p.control === "person" && running(p)
 						? { tone: "accent", label: t(h, "computer.youHaveControl2") }
-						: state
+						: { tone: state.tone, label: t(h, state.label) }
 		// the dialog keeps its words while it fades out
 		const takeShown = model.confirmingTake || (model.confirming === null && model.shown === "take")
 		const confirming = model.shown === null || takeShown ? undefined : actionOf(p, model.shown)
@@ -509,13 +510,13 @@ export const ComputerView = Html.component({
 			const title = (fallback: string) => p.stateLabel ?? fallback
 			switch (p.state) {
 				case "unassigned":
-					return { title: title(state.label), text: p.reason ?? t(h, "computer.aComputerIsSet"), spin: false }
+					return { title: title(t(h, state.label)), text: p.reason ?? t(h, "computer.aComputerIsSet"), spin: false }
 				case "booting":
 					return { title: title("Starting the computer…"), text: p.reason, spin: true }
 				case "asleep":
-					return { title: title(state.label), text: p.reason ?? t(h, "computer.itWakesWhenThe"), spin: false }
+					return { title: title(t(h, state.label)), text: p.reason ?? t(h, "computer.itWakesWhenThe"), spin: false }
 				case "maintenance":
-					return { title: title(state.label), text: p.reason, spin: true }
+					return { title: title(t(h, state.label)), text: p.reason, spin: true }
 				case "reconnecting":
 					return { title: title("Reconnecting…"), text: p.reason ?? t(h, "computer.theViewDroppedThe"), spin: true }
 				case "offline":

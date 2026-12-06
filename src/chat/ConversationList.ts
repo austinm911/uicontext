@@ -6,13 +6,13 @@ import { Schema } from "effect"
 import * as Agent from "../agent/Agent.ts"
 import { ChatProject, ConversationSummary } from "../domain/Chat.ts"
 import { conversationRow } from "./chat.stylex.ts"
-import { formatCount, formatNumber } from "../domain/Format.ts"
+import { formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource, t, timeZoneOf } from "../Locale.ts"
+import { countLabel, localeSource, t, timeZoneOf } from "../Locale.ts"
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30
@@ -530,7 +530,7 @@ export const ConversationList = Html.component({
 									.children(
 										Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
 										h.span.attrs(sx(styles.projectName)).children(project.name),
-										h.span.attrs({ "aria-label": formatCount(items.length, "chat"), ...sx(styles.count) }).children(formatNumber(items.length)),
+										h.span.attrs({ "aria-label": countLabel(h, items.length, "chat"), ...sx(styles.count) }).children(formatNumber(items.length)),
 									),
 							),
 							!folded && items.length > 0 && h.ul.attrs(sx(styles.list)).children(...items.map((c) => row(c, true))),
@@ -544,7 +544,7 @@ export const ConversationList = Html.component({
 								h.span.attrs(sx(styles.caret, !folded && styles.caretOpen)).children(Svg(h, "M6 4l4 4-4 4", 12)),
 								Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
 								h.span.attrs(sx(styles.projectName)).children(project.name),
-								h.span.attrs({ "aria-label": formatCount(items.length, "chat"), ...sx(styles.count) }).children(formatNumber(items.length)),
+								h.span.attrs({ "aria-label": countLabel(h, items.length, "chat"), ...sx(styles.count) }).children(formatNumber(items.length)),
 							),
 						!folded && items.length > 0 && h.ul.attrs(sx(styles.list)).children(...items.map((c) => row(c, true))),
 					)
@@ -597,7 +597,7 @@ export const ConversationList = Html.component({
 									),
 									...groups.map((group) => section(`date:${group.label}`, group.label, group.items)),
 								],
-						query !== "" && shown.length > 0 && h.span.key("found").attrs({ role: "status", ...sx(styles.srOnly) }).children(formatCount(shown.length, "chat")),
+						query !== "" && shown.length > 0 && h.span.key("found").attrs({ role: "status", ...sx(styles.srOnly) }).children(countLabel(h, shown.length, "chat")),
 					),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(...popup),

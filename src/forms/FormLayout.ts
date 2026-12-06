@@ -4,12 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Button } from "../Button.ts"
 import { Dialog } from "../Dialog.ts"
-import { formatCount } from "../domain/Format.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
-import { localeSource, t } from "../Locale.ts"
+import { countLabel, localeSource, t } from "../Locale.ts"
 
 // The frame around a form's fields: sections with a heading beside or above them, rows of two
 // fields that stack in a narrow container, the error summary at the top of a long form, the actions
@@ -218,7 +217,7 @@ export const ErrorSummary = <M>(
 	const show = options.submits > 0 && (options.errors.length > 0 || options.formError !== undefined)
 	if (!show) return h.div.attrs(sx(styles.hidden))
 	const count = options.errors.length
-	const title = count === 0 ? "We couldn't save this" : (options.title ?? ((n) => `Fix ${formatCount(n, "field")} to continue`))(count)
+	const title = count === 0 ? "We couldn't save this" : (options.title ?? ((n) => `Fix ${countLabel(h, n, "field")} to continue`))(count)
 	return h.div
 		// keyed by the submit, so each failed submit reads the summary out again
 		.key(`summary-${options.submits}`)
@@ -274,7 +273,7 @@ export const SaveBar = <M>(
 					? "Saving…"
 					: options.changes === undefined || options.changes <= 1
 						? "Unsaved changes"
-						: formatCount(options.changes, "unsaved change")
+						: countLabel(h, options.changes, "unsavedChange")
 	const busy = options.state === "saving"
 	return h.div.attrs({ role: "region", "aria-label": t(h, "formLayout.unsavedChanges"), ...sx(styles.bar) }).children(
 		h.p.attrs({ role: options.state === "failed" ? "alert" : "status", "aria-live": "polite", ...sx(styles.barText, options.state === "failed" && styles.barError) }).children(

@@ -2,14 +2,13 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { buttonStyle } from "./Button.ts"
-import { formatCount } from "./domain/Format.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { type CheckRun, ChecksBadge } from "./Checks.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Branch Strip: the line that anchors shipping, above an agent's composer. Where the work goes and
 // how big it is ("main ← agent/dark-mode +85 −12"), how it stands against the base (behind, or in
@@ -116,7 +115,7 @@ export const BranchStrip = <M, const P extends View.Children<M> = [], const A ex
 		),
 		h.div.attrs(sx(styles.end)).children(
 			o.sync != null && h.span.attrs(sx(styles.chip, o.sync.state === "conflicts" ? styles.conflicts : styles.behind)).children(
-				o.sync.state === "conflicts" ? t(h, "branchStrip.conflictsInFormatcount", { formatCount: formatCount(o.sync.files, "file") }) : t(h, "branchStrip.behindBaseByFormatcount", { base: o.base, formatCount: formatCount(o.sync.commits, "commit") }),
+				o.sync.state === "conflicts" ? t(h, "branchStrip.conflictsInFormatcount", { formatCount: countLabel(h, o.sync.files, "file") }) : t(h, "branchStrip.behindBaseByFormatcount", { base: o.base, formatCount: countLabel(h, o.sync.commits, "commit") }),
 				o.syncAction !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.chipButton })) })
 					.on("click", o.syncAction.pressed).children(o.syncAction.label),
 			),

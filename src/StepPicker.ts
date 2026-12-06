@@ -4,12 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t, type LabelKey } from "./Locale.ts"
 
 // Step Picker: what a workflow step does, chosen from a catalog. Search apps and what they do
 // ("send email" finds every app that sends one), browse by category, or open an app and pick its
@@ -104,6 +103,8 @@ interface Option {
 }
 interface Group {
 	readonly label: string
+	/** what the heading says, when the app words it */
+	readonly title?: LabelKey | undefined
 	readonly options: ReadonlyArray<Option>
 }
 
@@ -152,7 +153,7 @@ const groupsOf = (m: StepPickerModel, p: StepPickerProps): ReadonlyArray<Group> 
 				.filter((e) => matches(m.query, e.label, e.description, a.name))
 				.map((e) => eventOption(a, e)),
 		)
-		const appGroup = { label: "Apps", options: found.map(appOption) }
+		const appGroup = { label: "Apps", title: "stepPicker.apps" as const, options: found.map(appOption) }
 		const eventGroup = { label: p.for === "trigger" ? "Triggers" : "Actions", options: events.slice(0, 40) }
 		// "send email" names an event: list the events first, so Enter picks it rather than opening the app
 		const namesEvent = apps.some((a) => eventsOf(p, a).some((e) => matches(m.query, e.label)))
@@ -165,7 +166,7 @@ const groupsOf = (m: StepPickerModel, p: StepPickerProps): ReadonlyArray<Group> 
 			? (p.recent ?? []).flatMap((id) => apps.find((a) => a.id === id) ?? []).slice(0, 4)
 			: []
 	return [
-		...(recent.length > 0 ? [{ label: "Recently used", options: recent.map((a) => ({ ...appOption(a), key: `recent:${a.id}` })) }] : []),
+		...(recent.length > 0 ? [{ label: "Recently used", title: "stepPicker.recentlyUsed" as const, options: recent.map((a) => ({ ...appOption(a), key: `recent:${a.id}` })) }] : []),
 		...categoriesOf(p)
 			.filter((c) => m.category === null || c === m.category)
 			.map((c) => ({ label: c, options: inCategory.filter((a) => categoryOf(a) === c).map(appOption) }))
@@ -494,10 +495,10 @@ export const StepPicker = Html.component({
 			count === 0
 				? "No results"
 				: open !== undefined
-					? `${open.name}: ${formatCount(count, "choice")}`
+					? `${open.name}: ${countLabel(h, count, "choice")}`
 					: model.query.trim() === ""
 						? ""
-						: formatCount(count, "result")
+						: countLabel(h, count, "result")
 
 		const optionView = (o: Option) => {
 			const isActive = active?.key === o.key
@@ -626,7 +627,7 @@ export const StepPicker = Html.component({
 						...groups.map((g) =>
 							h.li.key(g.label).attrs({ role: "presentation" }).children(
 								h.ul.attrs({ role: "group", "aria-labelledby": `${base}-${domId(g.label)}`, ...sx(styles.group) }).children(
-									h.li.key("label").attrs({ id: `${base}-${domId(g.label)}`, role: "presentation", ...sx(styles.groupLabel) }).children(g.label),
+									h.li.key("label").attrs({ id: `${base}-${domId(g.label)}`, role: "presentation", ...sx(styles.groupLabel) }).children(g.title === undefined ? g.label : t(h, g.title)),
 									...g.options.map(optionView),
 								),
 							),

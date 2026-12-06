@@ -2,12 +2,11 @@ import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { formatCount } from "./domain/Format.ts"
 import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // PromptTemplate: the instructions an agent or an AI feature runs with, with {{variables}} the app
 // fills in each time: a customer's name, the ticket's text, today's date. The variables stand out
@@ -277,7 +276,7 @@ export const PromptTemplate = Html.component({
 			h.div.attrs(sx(styles.field)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.label.attrs({ for: `${base}-text`, ...sx(styles.label) }).children(props.label),
-					h.span.attrs(sx(styles.count)).children(formatCount(model.text.length, "character", undefined, localeOf(h, props.locale))),
+					h.span.attrs(sx(styles.count)).children(countLabel(h, model.text.length, "character", localeOf(h, props.locale))),
 				),
 				h.div.attrs(sx(styles.editor, unknown.length > 0 && styles.editorWarn, values.minHeight(`calc(${lines} * 1.6em + 2 * ${space.md})`))).children(
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.mirror) }).children(
@@ -318,7 +317,7 @@ export const PromptTemplate = Html.component({
 											.attrs({ type: "button", "data-insert": v.name, "aria-label": t(h, "promptTemplate.insertName", { token: `{{${v.name}}}` }), ...sx(styles.insert) })
 											.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"), `{{${v.name}}}`),
 										v.unknown ? h.span.attrs(sx(styles.unknownTag)).children(t(h, "promptTemplate.unknown2")) : null,
-										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? t(h, "promptTemplate.notUsed") : t(h, "promptTemplate.usedFormatcount", { formatCount: formatCount(n, "time", undefined, localeOf(h, props.locale)) })),
+										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? t(h, "promptTemplate.notUsed") : t(h, "promptTemplate.usedFormatcount", { formatCount: countLabel(h, n, "time", localeOf(h, props.locale)) })),
 									),
 									v.description === undefined ? null : h.p.attrs(sx(styles.description)).children(v.description),
 								),

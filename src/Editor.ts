@@ -50,10 +50,9 @@ import {
 } from "./Blocks.ts"
 import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
 import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFile, Trigger } from "./EditorMount.ts"
-import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -952,7 +951,7 @@ const menuTargets = (model: EditorModel) =>
 	model.hovered === null ? model.chosen : model.chosen.includes(model.hovered) ? model.chosen : [model.hovered]
 
 /** The block menu, for the blocks it acts on. */
-export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<string>): ReadonlyArray<MenuEntry> => {
+export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<string>, from: object = {}): ReadonlyArray<MenuEntry> => {
 	const blocks = targets.flatMap((id) => props.blocks.filter((b) => b.id === id))
 	const types = new Set(blocks.map((b) => b.type))
 	const colors = new Set(blocks.map((b) => b.color ?? "default"))
@@ -963,7 +962,7 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 		{
 			_tag: "Submenu",
 			value: "turn",
-			label: "Turn into",
+			label: t(from, "editor.turnInto"),
 			disabled: !text,
 			entries: [
 				{
@@ -977,14 +976,14 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 		{
 			_tag: "Submenu",
 			value: "color",
-			label: "Color",
+			label: t(from, "editor.color"),
 			entries: [
 				{
 					_tag: "Radio",
 					group: "color",
 					value: colors.size === 1 ? [...colors][0]! : null,
 					options: [
-						{ value: "default", label: "Default" },
+						{ value: "default", label: t(from, "editor.default") },
 						...BlockColor.literals.map((tone) => ({ value: tone, label: colorLabels[tone] })),
 					],
 				},
@@ -994,9 +993,9 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 		{ _tag: "Item", value: "duplicate", label: many ? "Duplicate blocks" : "Duplicate", shortcut: "mod+d" },
 		...(props.blockLink === undefined || many
 			? []
-			: [{ _tag: "Item" as const, value: "copy-link", label: "Copy link to block" }]),
-		{ _tag: "Item", value: "move-up", label: "Move up", shortcut: "alt+shift+up" },
-		{ _tag: "Item", value: "move-down", label: "Move down", shortcut: "alt+shift+down" },
+			: [{ _tag: "Item" as const, value: "copy-link", label: t(from, "editor.copyLinkToBlock") }]),
+		{ _tag: "Item", value: "move-up", label: t(from, "editor.moveUp"), shortcut: "alt+shift+up" },
+		{ _tag: "Item", value: "move-down", label: t(from, "editor.moveDown"), shortcut: "alt+shift+down" },
 		{ _tag: "Separator" },
 		{ _tag: "Item", value: "delete", label: many ? `Delete ${blocks.length} blocks` : "Delete", tone: "danger", shortcut: "backspace" },
 	]
@@ -1552,7 +1551,7 @@ export const Editor = Html.component({
 										key: "block-menu",
 										props: {
 											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? t(h, "editor.actionsForLengthBlocks", { length: model.chosen.length }) : t(h, "editor.blockActions"),
-											entries: blockMenuEntries(p, menuTargets(model)),
+											entries: blockMenuEntries(p, menuTargets(model), h),
 											iconOnly: true,
 											icon: "⠿",
 											emphasis: "ghost",
@@ -1580,7 +1579,7 @@ export const Editor = Html.component({
 									.attrs({
 										type: "button",
 										"data-comment-bubble": c.id,
-										"aria-label": t(h, "editor.formatcountOnExcerpt", { formatCount: formatCount(count, "comment"), excerpt: excerpt(textIn(p.blocks, c.range), 60) }),
+										"aria-label": t(h, "editor.formatcountOnExcerpt", { formatCount: countLabel(h, count, "comment"), excerpt: excerpt(textIn(p.blocks, c.range), 60) }),
 										"aria-pressed": active ? "true" : "false",
 										...sx(styles.bubble, active && styles.bubbleActive),
 									})

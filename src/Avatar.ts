@@ -4,14 +4,14 @@ import { Html } from "effect/ui/html"
 import { Avatar as KitAvatar } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { formatCount, formatNumber, initials } from "./domain/Format.ts"
+import { formatNumber, initials } from "./domain/Format.ts"
 import { AgentMark } from "./Glyph.ts"
 import { Popover } from "./Popover.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Avatar: a person's picture, or their initials on a color fixed by their id, with an optional
 // presence dot. A picture that fails to load falls back to the initials. AvatarGroup stacks several
@@ -265,7 +265,7 @@ export const AvatarGroup = Html.component({
 		const shown = folded ? people.slice(0, max - 1) : people
 		const hidden = people.length - shown.length
 		const popover = h.id("more")
-		const named = `${label}: ${formatCount(people.length, "person", "people")}`
+		const named = `${label}: ${countLabel(h, people.length, "person")}`
 		return h.div.attrs({ role: "group", "aria-label": named, ...sx(groupStyles.group) }).children(
 			shown.map((person) =>
 				// no presence dots in the stack: the next face would cover them; the list says who's here
@@ -279,7 +279,7 @@ export const AvatarGroup = Html.component({
 								type: "button",
 								popovertarget: popover,
 								"aria-expanded": open ? "true" : "false",
-								"aria-label": t(h, "avatar.moretextShowAllFormatcount", { moreText: moreText(hidden), formatCount: formatCount(people.length, "person", "people") }),
+								"aria-label": t(h, "avatar.moretextShowAllFormatcount", { moreText: moreText(hidden), formatCount: countLabel(h, people.length, "person") }),
 								...sx(groupStyles.more, box[size], overlap[size], anchorName(popover)),
 							})
 							.children(moreText(hidden))

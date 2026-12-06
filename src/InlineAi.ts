@@ -487,7 +487,7 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 	const presets = p.presets ?? []
 	const canAsk = allowed(p) && !busy && p.status !== "kept" && p.status !== "discarded"
 	const showPresets = canAsk && model.draft === "" && presets.length > 0 && (p.status === "idle" || p.status === "failed")
-	const keep = keepOptions(p)
+	const keep = keepOptions(p).map((o) => (p.keepOptions !== undefined && p.keepOptions.length > 0 ? o : { ...o, label: t(h, "inlineAi.keep") }))
 	let group = ""
 	return h.section
 		.attrs({ "aria-label": t(h, "inlineAi.aiWriting"), "aria-busy": busy ? "true" : "false", ...sx(styles.card) })

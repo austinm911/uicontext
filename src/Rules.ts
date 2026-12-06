@@ -10,9 +10,8 @@ import { formatTime } from "./domain/Time.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t, type LabelKey } from "./Locale.ts"
 
 // Agent Permissions: what an agent may do without asking.
 //
@@ -34,10 +33,10 @@ export const RuleMode = Schema.Struct({
 })
 export type RuleMode = typeof RuleMode.Type
 
-export const DEFAULT_MODES: ReadonlyArray<RuleMode> = [
-	{ value: "ask", label: "Ask first", tone: "warning" },
-	{ value: "allow", label: "Allow", tone: "success" },
-	{ value: "block", label: "Block", tone: "danger" },
+export const DEFAULT_MODES: ReadonlyArray<Omit<RuleMode, "label"> & { readonly label: LabelKey }> = [
+	{ value: "ask", label: "rules.askFirst", tone: "warning" },
+	{ value: "allow", label: "rules.allow", tone: "success" },
+	{ value: "block", label: "rules.block", tone: "danger" },
 ]
 
 export const ToolRule = Schema.Struct({
@@ -410,7 +409,7 @@ export const ToolRules = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const modes = modesOf(props)
+		const modes: ReadonlyArray<RuleMode> = props.modes ?? DEFAULT_MODES.map((m) => ({ ...m, label: t(h, m.label) }))
 		const base = (props.agentId ?? `rules-${props.label}`).replaceAll(/[^A-Za-z0-9_-]+/g, "-").toLowerCase()
 		const filterable = props.rules.length >= FILTER_AT
 		const query = filterable ? model.query.trim().toLocaleLowerCase() : ""
@@ -428,7 +427,7 @@ export const ToolRules = Html.component({
 					.attrs({
 						type: "search",
 						"aria-label": t(h, "rules.filterLabel", { label: props.label }),
-						placeholder: t(h, "rules.filterFormatcount", { formatCount: formatCount(props.rules.length, "tool") }),
+						placeholder: t(h, "rules.filterFormatcount", { formatCount: countLabel(h, props.rules.length, "tool") }),
 						autocomplete: "off",
 						...sx(field.input, styles.filter),
 					})

@@ -4,9 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Stream } from "effect"
 import { Button } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Settings: a settings page's body, a scrolling column of titled sections, each a heading, a
 // sentence about it, an optional control beside the heading, and a card that holds the controls.
@@ -209,7 +208,7 @@ export const SettingsSaveBar = <M>(
 					? "Saving…"
 					: options.changes === undefined
 						? "You have unsaved changes"
-						: formatCount(options.changes, "unsaved change")
+						: countLabel(h, options.changes, "unsavedChange")
 	return h.div
 		.attrs({ role: "region", "aria-label": t(h, "settings.unsavedChanges"), ...sx(barStyles.bar) })
 		.children(

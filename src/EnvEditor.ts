@@ -2,12 +2,11 @@ import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { formatCount } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // EnvEditor: the names and values an app, a deploy or an agent's tools run with: API keys, a
 // database's address, feature switches. One row each, a name and a value; a secret's value is
@@ -264,8 +263,8 @@ export const EnvEditor = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 				h.span.attrs({ role: "status", ...sx(styles.tally) }).children(
-					formatCount(named.length, "variable", undefined, localeOf(h, props.locale)),
-					secrets === 0 ? "" : ` · ${formatCount(secrets, "secret", undefined, localeOf(h, props.locale))}`,
+					countLabel(h, named.length, "variable", localeOf(h, props.locale)),
+					secrets === 0 ? "" : ` · ${countLabel(h, secrets, "secret", localeOf(h, props.locale))}`,
 				),
 			),
 			h.ul.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.rows) }).children(

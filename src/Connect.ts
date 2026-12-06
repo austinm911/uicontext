@@ -12,6 +12,7 @@ import type { Tone } from "./variants.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { localeSource, t } from "./Locale.ts"
+import { en, type LabelKey } from "./locale/en.ts"
 
 // Connections: an outside app, account or server an agent can use, and where it stands.
 //
@@ -40,18 +41,18 @@ export const ConnectorStatus = Schema.Literals([
 ])
 export type ConnectorStatus = typeof ConnectorStatus.Type
 
-const statusWords: Record<ConnectorStatus, { readonly label: string; readonly tone: Tone } | null> = {
+const statusWords: Record<ConnectorStatus, { readonly label: LabelKey; readonly tone: Tone } | null> = {
 	available: null,
-	connecting: { label: "Connecting…", tone: "info" },
-	connected: { label: "Connected", tone: "success" },
-	syncing: { label: "Syncing", tone: "info" },
-	limited: { label: "Connected with limits", tone: "warning" },
-	expired: { label: "Expired", tone: "warning" },
-	failed: { label: "Not working", tone: "danger" },
-	requested: { label: "Waiting for approval", tone: "info" },
-	disconnecting: { label: "Disconnecting…", tone: "neutral" },
-	disconnected: { label: "Disconnected", tone: "neutral" },
-	unavailable: { label: "Not available", tone: "neutral" },
+	connecting: { label: "connect.statusConnecting", tone: "info" },
+	connected: { label: "connect.statusConnected", tone: "success" },
+	syncing: { label: "connect.statusSyncing", tone: "info" },
+	limited: { label: "connect.statusLimited", tone: "warning" },
+	expired: { label: "connect.statusExpired", tone: "warning" },
+	failed: { label: "connect.statusFailed", tone: "danger" },
+	requested: { label: "connect.statusRequested", tone: "info" },
+	disconnecting: { label: "connect.statusDisconnecting", tone: "neutral" },
+	disconnected: { label: "connect.statusDisconnected", tone: "neutral" },
+	unavailable: { label: "connect.statusUnavailable", tone: "neutral" },
 }
 
 const isConnected = (status: ConnectorStatus) => status === "connected" || status === "syncing" || status === "limited"
@@ -166,7 +167,7 @@ const checkedValues = (props: ConnectorCardProps) =>
 
 /** The status in words, as a person and an agent read it. */
 export const connectorStatusText = (props: Pick<ConnectorCardProps, "status" | "statusLabel">) =>
-	props.statusLabel ?? statusWords[props.status]?.label ?? "Not connected"
+	props.statusLabel ?? (statusWords[props.status] === null ? undefined : en[statusWords[props.status]!.label]) ?? "Not connected"
 
 const agentIdOf = (props: ConnectorCardProps) => props.agentId ?? `connector:${props.id}`
 
@@ -493,7 +494,7 @@ export const ConnectorCard = Html.component({
 									.children(
 										h.h3.attrs({ id: nameId, ...sx(styles.name) }).children(props.name),
 										words !== null &&
-											StatusBadge(h, { tone: words.tone, label: props.statusLabel ?? words.label }),
+											StatusBadge(h, { tone: words.tone, label: props.statusLabel ?? t(h, words.label) }),
 									),
 								props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 								meta !== "" && h.p.attrs(sx(styles.meta)).children(meta),

@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { localeSource, t } from "./Locale.ts"
+import type { LabelKey } from "./locale/en.ts"
 
 // Agent Plan and Checklist: what an agent did and what it plans to do.
 //
@@ -160,17 +161,17 @@ const styles = stylex.create({
 })
 
 const stepRings = {
-	succeeded: { _tag: "Ring", color: color.success, progress: 1, mark: "check", label: "Done" },
-	failed: { _tag: "Ring", color: color.danger, progress: 1, mark: "cross", label: "Failed" },
-	waiting: { _tag: "Ring", color: color.warning, progress: 0, label: "Waiting on a person" },
-	running: { _tag: "Ring", color: color.info, progress: 0.5, label: "Running" },
-	queued: { _tag: "Ring", color: color.faint, progress: 0, label: "Queued" },
-	stopped: { _tag: "Ring", color: color.faint, progress: 1, label: "Stopped" },
-	skipped: { _tag: "Ring", color: color.faint, progress: 0, dashed: true, label: "Skipped" },
-	refused: { _tag: "Ring", color: color.warning, progress: 1, mark: "cross", label: "Refused" },
+	succeeded: { _tag: "Ring", color: color.success, progress: 1, mark: "check", label: "agentPlan.done" },
+	failed: { _tag: "Ring", color: color.danger, progress: 1, mark: "cross", label: "agentPlan.failed" },
+	waiting: { _tag: "Ring", color: color.warning, progress: 0, label: "agentPlan.waitingOnAPerson" },
+	running: { _tag: "Ring", color: color.info, progress: 0.5, label: "agentPlan.running" },
+	queued: { _tag: "Ring", color: color.faint, progress: 0, label: "agentPlan.queued" },
+	stopped: { _tag: "Ring", color: color.faint, progress: 1, label: "agentPlan.stopped" },
+	skipped: { _tag: "Ring", color: color.faint, progress: 0, dashed: true, label: "agentPlan.skipped" },
+	refused: { _tag: "Ring", color: color.warning, progress: 1, mark: "cross", label: "agentPlan.refused" },
 } as const satisfies { readonly [S in RunStatus]: Parameters<typeof Ring>[1] }
 
-const stepRing = (status: RunStatus) => stepRings[status]
+const stepRing = (h: object, status: RunStatus) => ({ ...stepRings[status], label: t(h, stepRings[status].label) })
 
 export interface AgentPlanOptions<M, R = never> {
 	/** what the agent did, in order: each tool call, command or app action */
@@ -220,7 +221,7 @@ export const AgentPlan = <M, R = never>(h: Html.H<M>, options: AgentPlanOptions<
 									.children(
 										h.span
 											.attrs(sx(step.status === "running" ? styles.spin : styles.ringBox))
-											.children(Ring(h, stepRing(step.status))),
+											.children(Ring(h, stepRing(h, step.status))),
 										h.span.attrs(sx(styles.title, step.status === "failed" && styles.failed)).children(step.title),
 										step.duration !== undefined && h.span.attrs(sx(styles.meta)).children(step.duration),
 										hasPayload &&

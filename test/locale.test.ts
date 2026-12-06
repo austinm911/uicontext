@@ -2,7 +2,7 @@ import { HtmlServer, Html } from "effect/ui/html"
 import { DirectionProvider } from "effect/ui/kit"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { directionOf, LocaleProvider, localeSource, t } from "../src/Locale.ts"
+import { countLabel, directionOf, LocaleProvider, localeSource, t } from "../src/Locale.ts"
 import { de } from "../src/locale/de.ts"
 import { PivotTable } from "../src/PivotTable.ts"
 import { en } from "../src/locale/en.ts"
@@ -55,6 +55,17 @@ describe("locale", () => {
 		expect(await html(pivot({ locale: "de-DE", currency: "EUR" }, "en-US"))).toContain("€1,234,567")
 	})
 
+	it("counts in the reader's language and plural form", () => {
+		const reading = (locale: string, labels: Readonly<Record<string, string>>) => ({ reads: { locale: { locale, direction: "ltr" as const, labels } } })
+		expect(countLabel({}, 1, "item")).toBe("1 item")
+		expect(countLabel({}, 5, "item")).toBe("5 items")
+		expect(countLabel(reading("de-DE", de), 5, "item")).toBe("5 Einträge")
+		expect(countLabel(reading("de-DE", de), 1234, "item")).toBe("1.234 Einträge")
+		// Polish has a "few" form; a translation that gives it gets it
+		const pl = { "count.item.one": "{n} element", "count.item.few": "{n} elementy", "count.item.other": "{n} elementów" }
+		expect([1, 3, 5].map((n) => countLabel(reading("pl", pl), n, "item"))).toEqual(["1 element", "3 elementy", "5 elementów"])
+	})
+
 	it("reads a language's direction", () => {
 		expect(directionOf("he")).toBe("rtl")
 		expect(directionOf("de-DE")).toBe("ltr")
@@ -72,6 +83,6 @@ describe("locale", () => {
 	it("gives the German every English key, with the same placeholders", () => {
 		const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/gu)].map((m) => m[1]).sort()
 		expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
-		for (const [key, text] of Object.entries(en)) expect(holes(de[key as keyof typeof de]), key).toEqual(holes(text))
+		for (const [key, text] of Object.entries(en)) expect(holes((de as Record<string, string>)[key] ?? ""), key).toEqual(holes(text))
 	})
 })

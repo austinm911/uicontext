@@ -1,12 +1,12 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
-import { formatCount, formatNumber, middleTruncate } from "./domain/Format.ts"
+import { formatNumber, middleTruncate } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Turn Footer: the line under an agent's turn. How long it worked and when it finished, the tokens
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),
@@ -112,7 +112,7 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 			),
 		o.at !== undefined && state !== "running" && h.time.attrs({ datetime: o.at, title: new Date(o.at).toISOString() }).children(timeOf(o.at, timeZoneOf(h, o.timeZone), locale)),
 		o.model !== undefined && h.span.children(o.model),
-		o.tokens !== undefined && h.span.attrs({ title: formatCount(o.tokens, "token", "tokens", locale) })
+		o.tokens !== undefined && h.span.attrs({ title: countLabel(h, o.tokens, "token", locale) })
 			.children(`${formatTokenCount(o.tokens)} ${(new Intl.PluralRules(locale).select(o.tokens) === "one" ? t(h, "turnFooter.token") : t(h, "turnFooter.tokens"))}`),
 		o.cost !== undefined && h.span.children(formatCost(o.cost, locale)),
 	].filter((f) => f !== false)
