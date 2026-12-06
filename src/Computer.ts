@@ -726,7 +726,7 @@ const previewStyles = stylex.create({
 		fontSize: font.xs, fontWeight: 500,
 	},
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "#4ade80",
-		animationName: livePulse, animationDuration: "1.6s", animationIterationCount: "infinite" },
+		animationName: { default: livePulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.6s", animationIterationCount: "infinite" },
 	personDot: { backgroundColor: "#fbbf24", animationName: "none" },
 	caption: { margin: 0, color: color.muted, fontSize: font.sm, textAlign: "center", overflowWrap: "anywhere" },
 	note: { margin: 0, color: color.fg, fontSize: font.sm, textAlign: "center", lineHeight: 1.45 },

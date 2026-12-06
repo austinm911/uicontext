@@ -152,6 +152,14 @@ const MOTION = [{
 	// a literal press scale ignores reduced motion; the token drops to 1 there
 	selector: "Property[key.name='transform'] Property[key.value=/^:active/] > Literal[value=/^scale\\(/]",
 	message: "Press with `scale(${motion.press})`, so reduced motion keeps the press still.",
+}, {
+	// an endless loop (spinner, pulse, caret) keeps moving for someone who asked the page to hold still
+	selector: "ObjectExpression:has(> Property[key.name='animationIterationCount'][value.value='infinite']):not(:has(> Property[key.name='animationDuration'][value.type='ObjectExpression'])) > Property[key.name='animationName']:not([value.type='ObjectExpression'])",
+	message: "Give an endless animation a reduced-motion fallback: animationName: { default: spin, \"@media (prefers-reduced-motion: reduce)\": \"none\" }, or a slower animationDuration there.",
+}, {
+	// smooth scrolling is motion too
+	selector: "Property[key.name='behavior'][value.value='smooth']",
+	message: "Scroll smoothly only without reduced motion: behavior: matchMedia(\"(prefers-reduced-motion: reduce)\").matches ? \"auto\" : \"smooth\".",
 }]
 
 // Shape, density and depth come from the theme's roles (tokens/source.ts), so switching the design

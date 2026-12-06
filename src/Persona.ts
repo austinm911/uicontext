@@ -88,6 +88,8 @@ const styles = stylex.create({
 	dot: { stroke: color.panel, strokeWidth: 3 },
 	waiting: {
 		fill: color.warning,
+		// the one motion reduced motion keeps: a slow fade, so a waiting persona still reads as waiting
+		// eslint-disable-next-line no-restricted-syntax
 		animationName: breathe,
 		animationDuration: "2s",
 		animationIterationCount: "infinite",

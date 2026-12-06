@@ -44,7 +44,7 @@ const styles = stylex.create({
 	icon: { flexShrink: 0 },
 	errorIcon: { marginBlockStart: 2 },
 	spin: {
-		animationName: spin,
+		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "0.8s",
 		animationTimingFunction: "linear",
 		animationIterationCount: "infinite",

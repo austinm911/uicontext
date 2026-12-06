@@ -1980,7 +1980,7 @@ const createSession = (root: HTMLElement, first: EditorArgs, report: (r: EditorR
 			event.preventDefault()
 			const heading = action.dataset.target === undefined ? undefined : nodes.get(action.dataset.target)
 			if (heading === undefined) return
-			heading.el.scrollIntoView({ block: "start", behavior: "smooth" })
+			heading.el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
 			root.focus({ preventScroll: true })
 			write({ anchor: { block: action.dataset.target!, offset: 0 }, focus: { block: action.dataset.target!, offset: 0 } })
 			return
