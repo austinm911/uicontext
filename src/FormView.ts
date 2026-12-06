@@ -26,7 +26,7 @@ import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, tParts } from "./Locale.ts"
 
 // Form View: a public form over a collection. Each response asks to create one record. It's the
 // `form` layout of a View: `view.form` (a FormConfig) says which fields it asks, in what order, with
@@ -1665,10 +1665,12 @@ export const FormView = Html.component({
 						h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(config.title),
 						config.description !== undefined && phase !== "submitted" && h.p.attrs(sx(styles.description)).children(config.description),
 						anyRequired && fillable(phase) && h.p.attrs(sx(styles.requiredNote)).children(
-							t(h, "formView.fieldsMarked"),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
-							h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.withAnAsterisk")),
-							t(h, "formView.areRequired"),
+							...tParts(h, "formView.markedFieldsAreRequired", {
+								mark: h.span.children(
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
+									h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.withAnAsterisk")),
+								),
+							}),
 						),
 					),
 					body,

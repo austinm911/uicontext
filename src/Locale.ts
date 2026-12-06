@@ -95,6 +95,32 @@ export const t = <K extends LabelKey>(from: object, key: K, ...vars: VarsArg<K>)
 	return values === undefined ? text : text.replaceAll(/\{(\w+)\}/gu, (whole, name: string) => (name in values ? String(values[name]) : whole))
 }
 
+/**
+ * A sentence with elements in it, in the translation's order: `tParts(h, "agentEditor.typeToConfirm",
+ * { name: h.strong.children(name) })` gives `["Type ", <strong>, " to confirm"]`. Pass the pieces to
+ * `children`, so a language can put the element where its grammar wants it.
+ */
+export const tParts = <V>(from: object, key: LabelKey, parts: Readonly<Record<string, V | string | number>>): ReadonlyArray<V | string> => {
+	const text: string = localeRead(from)?.labels[key] ?? en[key]
+	const out: Array<V | string> = []
+	let last = 0
+	for (const match of text.matchAll(/\{(\w+)\}/gu)) {
+		if (match.index > last) out.push(text.slice(last, match.index))
+		const part = parts[match[1]!]
+		out.push(part === undefined ? match[0] : typeof part === "number" ? String(part) : part)
+		last = match.index + match[0].length
+	}
+	if (last < text.length) out.push(text.slice(last))
+	return out
+}
+
+/**
+ * A name with the notes that apply to it, for an accessible label: `withNotes(h, "Ada", [muted && t(h,
+ * "call.muted")])` is "Ada, muted". Each note is a whole word or phrase; the translation says how one joins.
+ */
+export const withNotes = (from: object, label: string, notes: ReadonlyArray<string | false | undefined>): string =>
+	notes.reduce<string>((text, note) => (note === false || note === undefined || note === "" ? text : t(from, "locale.withNote", { label: text, note })), label)
+
 /** A piece's own value, else the provider's: a string when the piece always has one. */
 interface Fallback {
 	(from: object, own: string): string

@@ -31,7 +31,7 @@ export {
 	FREQUENT_EMOJI,
 	insertEmoji,
 } from "./Emoji.core.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withNotes } from "./Locale.ts"
 
 // --- styles ----------------------------------------------------------------------------------------
 
@@ -219,7 +219,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 				...shown.map((e) => options.choice(h.button.key(e.emoji).attrs({
 					type: "button",
 					tabindex: "-1",
-					"aria-label": `${e.name.replaceAll("_", " ")}${(mine.has(e.emoji) ? t(h, "emoji.yours") : "")}`,
+					"aria-label": withNotes(h, e.name.replaceAll("_", " "), [mine.has(e.emoji) && t(h, "emoji.yours")]),
 					"aria-pressed": `${mine.has(e.emoji)}`,
 					title: `:${e.name}:`,
 					...sx(styles.choice, mine.has(e.emoji) && styles.chosen),

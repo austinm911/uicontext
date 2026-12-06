@@ -6,7 +6,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, tParts } from "./Locale.ts"
 
 // EnvEditor: the names and values an app, a deploy or an agent's tools run with: API keys, a
 // database's address, feature switches. One row each, a name and a value; a secret's value is
@@ -350,7 +350,7 @@ export const EnvEditor = Html.component({
 			),
 			h.div.attrs(sx(styles.foot)).children(
 				h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", EnvEditorMessage.ClickedAdd()).children(svg(h, ["M8 3v10M3 8h10"]), t(h, "envEditor.addVariable")),
-				h.p.attrs(sx(styles.hint)).children(t(h, "envEditor.pasteA"), h.span.attrs(sx(styles.code)).children(t(h, "envEditor.env")), t(h, "envEditor.fileIntoAName")),
+				h.p.attrs(sx(styles.hint)).children(...tParts(h, "envEditor.pasteFile", { file: h.span.attrs(sx(styles.code)).children(t(h, "envEditor.env")) })),
 			),
 		)
 	},

@@ -77,7 +77,8 @@ const styles = stylex.create({
 		width: 1.5,
 		height: 22,
 		backgroundColor: color.fg,
-		animationName: stylex.keyframes({ "0%, 50%": { opacity: 1 }, "51%, 100%": { opacity: 0 } }),
+		// under reduced motion the caret holds steady
+		animationName: { default: stylex.keyframes({ "0%, 50%": { opacity: 1 }, "51%, 100%": { opacity: 0 } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "1s",
 		animationIterationCount: "infinite",
 	},

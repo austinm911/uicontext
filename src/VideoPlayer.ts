@@ -309,7 +309,7 @@ const styles = stylex.create({
 		borderColor: "rgb(255 255 255 / 0.25)",
 		borderTopColor: white,
 		pointerEvents: "none",
-		animationName: stylex.keyframes({ to: { transform: "rotate(360deg)" } }),
+		animationName: { default: stylex.keyframes({ to: { transform: "rotate(360deg)" } }), "@media (prefers-reduced-motion: reduce)": "none" },
 		animationDuration: "0.9s",
 		animationIterationCount: "infinite",
 		animationTimingFunction: "linear",

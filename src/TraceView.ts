@@ -8,7 +8,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, tParts } from "./Locale.ts"
 
 // TraceView: where an agent's run, a request or a job spent its time, as a waterfall: each step
 // (a model call, a tool, a search, a query) is a row named in a tree, with a bar that starts when
@@ -299,7 +299,7 @@ export const TraceView = Html.component({
 		const detailId = `trace-detail-${props.label.replace(/\W+/g, "-")}`
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.head)).children(
-				h.span.children(h.span.attrs(sx(styles.headStrong, styles.ltr)).children(fmt(summary.end)), t(h, "traceView.inAll")),
+				h.span.children(...tParts(h, "traceView.durationInAll", { duration: h.span.attrs(sx(styles.headStrong, styles.ltr)).children(fmt(summary.end)) })),
 				h.span.children(countLabel(h, spans.length, "step", localeOf(h, props.locale))),
 				summary.tokens === 0 ? null : h.span.children(t(h, "traceView.formatnumberTokens", { formatNumber: formatNumber(summary.tokens, localeOf(h, props.locale)) })),
 				summary.errors === 0 ? null : h.span.attrs(sx(styles.headError)).children(countLabel(h, summary.errors, "error", localeOf(h, props.locale))),
