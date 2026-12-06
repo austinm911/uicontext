@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlFiles } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema, Stream } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
@@ -12,6 +12,7 @@ import { Composer } from "../../../../Composer.ts"
 import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { deliverableDetail, deliverableKind, DeliverableViewer } from "../../../../Deliverable.ts"
 import { ScheduleDraft, ScheduleForm } from "../../../../ScheduledTasks.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkRail, type WorkRailCard } from "../../../../WorkRail.ts"
@@ -25,6 +26,7 @@ import { SamplePage } from "../../components/SamplePage.ts"
 import { TaskStateBadge } from "../../components/TaskStateBadge.ts"
 import { entryDomId, Transcript } from "../../components/Transcript.ts"
 import { App, agentName, Task, type TaskDetail } from "../../domain/Work.ts"
+import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 import { only } from "../../../../Emit.ts"
@@ -67,6 +69,7 @@ export const TaskPageMessage = UiSchema.TaggedEnum({
 	FailedScheduleTask: { reason: Schema.String },
 	SawUnread: {},
 	ChangedWidth: { wide: Schema.Boolean },
+	ClickedRetry: {},
 })
 type TaskPageMessage = typeof TaskPageMessage.Type
 
@@ -319,6 +322,7 @@ export const TaskPageNoDeps = Html.component({
 		FailedScheduleTask: ($, { reason }) => $.evolve({ scheduleSaving: false, scheduleError: reason }),
 		SawUnread: ($) => $.run(MarkTaskRead.make({ task: $.props.task.id })),
 		ChangedWidth: ($, { wide }) => $.evolve({ wide, sheetOpen: false }),
+		ClickedRetry: ($) => $.run(ReloadWork.make()),
 	},
 	view: (h, model) => {
 		const { task, apps } = h.props
@@ -388,10 +392,16 @@ export const TaskPageNoDeps = Html.component({
 				RequestedDownload: ({ id }) => TaskPageMessage.ClickedDownload({ deliverable: id }),
 			},
 		})
-		const body = AsyncResult.isFailure(result)
+		const body = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "TaskNotFound")
 			? EmptyState(h, { heading: "h2", title: "This task isn't available", hint: "It may have been deleted." })
 			: detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the task", shape: "rows", count: 4 }))
+				? h.div.attrs(sx(styles.loading)).children(QueryView(h, result, {
+					label: "Loading the task",
+					loading: () => SkeletonList(h, { label: "Loading the task", shape: "rows", count: 4 }),
+					copy: { Unreachable: "Couldn’t load this task." },
+					retry: TaskPageMessage.ClickedRetry(),
+					ready: () => null,
+				}))
 				: ConversationViewport(h, {
 					key: task.id,
 					props: { label: task.title, latest: detail.entries.findLast((e) => e._tag === "Person")?.id ?? "", ...firstUnread(task.unread, detail.entries) },
