@@ -29,4 +29,11 @@ describe("API reference", () => {
 		// an `…Options` interface a function takes isn't listed again on its own
 		expect(api["input"]?.entries.map((entry) => entry.name)).toEqual(["Input", "Select", "Textarea", "InputGroup", "FormField"])
 	}, 30_000)
+
+	it("lists the var groups a caller can theme, from what the item installs", () => {
+		expect(api["board"]?.styling).toEqual([{ name: "boardVars", description: expect.stringContaining("createTheme") as string, vars: [expect.objectContaining({ name: "columnWidth", default: "300px" })] }])
+		expect(api["line-chart"]?.styling.map((group) => group.name)).toEqual(["chart"])
+		// groups the kit uses internally, such as the app shell's, aren't listed
+		expect(api["app-shell"]?.styling).toEqual([])
+	})
 })

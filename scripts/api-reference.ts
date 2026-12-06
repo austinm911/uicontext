@@ -33,8 +33,15 @@ export interface ApiEntry {
 	readonly slots: ReadonlyArray<string>
 	readonly agent: ReadonlyArray<ApiAction>
 }
+/** A var group a caller may theme: `stylex.createTheme(name, { … })` around the piece. */
+export interface ApiStyleGroup {
+	readonly name: string
+	readonly description: string
+	readonly vars: ReadonlyArray<{ readonly name: string; readonly default: string; readonly description: string }>
+}
 export interface ApiItem {
 	readonly entries: ReadonlyArray<ApiEntry>
+	readonly styling: ReadonlyArray<ApiStyleGroup>
 	readonly files: ReadonlyArray<string>
 	readonly dependencies: ReadonlyArray<string>
 }
@@ -485,6 +492,24 @@ const entriesOf = (file: string): ReadonlyArray<ApiEntry> => {
 	return entries.filter((e) => e.props.length + e.events.length + e.agent.length > 0)
 }
 
+/** The `@styling` var groups a `.stylex.ts` file exports: the piece's documented styling surface. */
+const stylingOf = (file: string): ReadonlyArray<ApiStyleGroup> => {
+	const source = readFileSync(file, "utf8")
+	const ast = parse(source, { sourceType: "module", plugins: ["typescript"], attachComment: true })
+	return ast.program.body.flatMap((statement) => {
+		if (statement.type !== "ExportNamedDeclaration" || statement.declaration?.type !== "VariableDeclaration") return []
+		const tagged = statement.leadingComments?.some((c) => c.type === "CommentBlock" && /@styling\b/u.test(c.value)) === true
+		const declarator = statement.declaration.declarations[0]
+		const init = declarator?.init
+		if (!tagged || declarator?.id.type !== "Identifier" || init?.type !== "CallExpression" || init.arguments[0]?.type !== "ObjectExpression") return []
+		const vars = init.arguments[0].properties.flatMap((property) =>
+			property.type === "ObjectProperty" && property.key.type === "Identifier"
+				? [{ name: property.key.name, default: source.slice(property.value.start!, property.value.end!).replace(/^["'`]|["'`]$/gu, ""), description: commentOf(property) }]
+				: [])
+		return [{ name: declarator.id.name, description: commentOf(statement).replace(/\s*@styling\b/u, ""), vars }]
+	})
+}
+
 export const buildApi = (): Readonly<Record<string, ApiItem>> => {
 	const registry = { items: buildItems() }
 	const result: Record<string, ApiItem> = {}
@@ -495,6 +520,7 @@ export const buildApi = (): Readonly<Record<string, ApiItem>> => {
 			result[slug] = {
 				// configuration and stylesheets have no API to list
 				entries: sources.filter((source) => /\.[cm]?ts$/u.test(source)).flatMap(entriesOf),
+				styling: [...new Set(brought.flatMap((item) => item.files.map((file) => file.path)))].filter((path) => path.endsWith(".stylex.ts")).sort().flatMap(stylingOf),
 				files: [...new Set(brought.flatMap((item) => item.files).map((f) => f.target.replace(/^~\//u, "")))].filter((f) => !f.endsWith("/LICENSE")).sort(),
 				dependencies: [...new Set(brought.flatMap((item) => item.dependencies ?? []))].sort().map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),
 			}

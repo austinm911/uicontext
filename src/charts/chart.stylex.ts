@@ -9,6 +9,11 @@ import * as stylex from "@stylexjs/stylex"
 // Theme a brand by replacing the slots with `stylex.createTheme(chart, { … })`, and check the new
 // order for color-vision separation before shipping it.
 
+/**
+ * Chart colors: eight series slots, a magnitude scale and the grid. Set them with
+ * `stylex.createTheme(chart, { … })` on an element around the charts.
+ * @styling
+ */
 export const chart = stylex.defineVars({
 	s1: "light-dark(#257de0, #338ced)",
 	s2: "light-dark(#f47230, #e76624)",

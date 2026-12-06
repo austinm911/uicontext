@@ -21,6 +21,7 @@ import { sx } from "./Sx.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
+import { boardVars } from "./board.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
@@ -621,7 +622,7 @@ const styles = stylex.create({
 		display: "flex",
 		flexDirection: "column",
 		flexShrink: 0,
-		width: { default: 300, [NARROW]: "calc(100cqi - 56px)" },
+		width: { default: boardVars.columnWidth, [NARROW]: "calc(100cqi - 56px)" },
 		scrollSnapAlign: "start",
 		minHeight: 0,
 		borderRadius: corner.card,
@@ -674,7 +675,7 @@ const styles = stylex.create({
 			"@media (hover: none)": 1,
 		},
 	},
-	columnNarrow: { width: { default: 240, [NARROW]: "calc(100cqi - 56px)" } },
+	columnNarrow: { [boardVars.columnWidth]: "240px" },
 	columnCollapsed: { width: 44, alignItems: "center" },
 	strip: {
 		display: "flex",

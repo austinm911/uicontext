@@ -4,6 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 // (reading sizes larger than the app's UI type, and the indent step). A theme overrides them with
 // stylex.createTheme(editor, {...}) like any other group.
 
+/**
+ * A document's type sizes, indent and block gap. Set them with `stylex.createTheme(editor, { … })` on an
+ * element around the editor.
+ * @styling
+ */
 export const editor = stylex.defineVars({
 	/** body text of a document */
 	body: "16px",

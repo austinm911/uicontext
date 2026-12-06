@@ -4,6 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 // purple, and the canvas behind the frames. They're the category's shared language, so people read
 // them at a glance; a theme can still replace them.
 
+/**
+ * Canvas chrome colors. Set them with `stylex.createTheme(canvasColor, { … })` on an element around
+ * the canvas.
+ * @styling
+ */
 export const canvasColor = stylex.defineVars({
 	/** behind the frames */
 	stage: "light-dark(#f3f3f4, #1c1c1f)",
