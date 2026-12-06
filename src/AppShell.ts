@@ -1196,6 +1196,8 @@ const statusStyles = stylex.create({
 	bar: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.lg, flexGrow: 1, minWidth: 0 },
 	side: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 	end: { flexShrink: 0 },
+	// the shortcut list is for a keyboard: a phone has none, as KeyHints knows
+	keyboardOnly: { display: { default: null, "@media (pointer: coarse)": "none" } },
 	item: {
 		display: "inline-flex",
 		alignItems: "center",
@@ -1250,7 +1252,7 @@ export const StatusItem = <M>(h: Html.H<M>, options: { readonly label: string; r
 /** A button that opens the frame's list of shortcuts, as ⌘/ does: for the status bar or a help menu. */
 export const HelpButton = <M>(h: Html.H<M>, options: { readonly label: string; readonly title?: string }) =>
 	h.button
-		.attrs({ type: "button", "data-shell-help": "", "aria-haspopup": "dialog", title: options.title ?? t(h, "appShell.keyboardShortcuts"), ...sx(statusStyles.item, statusStyles.action) })
+		.attrs({ type: "button", "data-shell-help": "", "aria-haspopup": "dialog", title: options.title ?? t(h, "appShell.keyboardShortcuts"), ...sx(statusStyles.item, statusStyles.action, statusStyles.keyboardOnly) })
 		.children(options.label)
 
 /** A quick action in the status bar: a small text button. */

@@ -575,7 +575,8 @@ const ScrollToMinute = Mount.make("TimeGrid.ScrollToMinute", { args: { minute: S
 		const head = node.querySelector<HTMLElement>("[data-tg-head]")?.offsetHeight ?? 0
 		if (body === null) return
 		const top = body.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop
-		node.scrollTop = Math.max(0, top - head + (body.offsetHeight * args.minute) / 1440)
+		// half a label higher, so the hour at the top shows whole rather than cut through its middle
+		node.scrollTop = Math.max(0, top - head + (body.offsetHeight * args.minute) / 1440 - 8)
 	}).pipe(Effect.as(Component.noop)),
 )
 
@@ -740,8 +741,10 @@ const styles = stylex.create({
 	eventDeclined: { textDecoration: "line-through", opacity: 0.65 },
 	eventTitle: { fontSize: font.xs, fontWeight: 600, lineHeight: "14px", overflow: "hidden", overflowWrap: "break-word", hyphens: "auto", display: "-webkit-box", WebkitBoxOrient: "vertical" },
 	eventLine: { fontSize: font.xs, lineHeight: "14px", color: color.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontVariantNumeric: "tabular-nums" },
-	// a 15-minute event is 12px tall: no padding, a tighter line
-	eventTiny: { paddingBlock: 0, gap: 0, fontSize: 10, lineHeight: "11px" },
+	// a 15-minute event is 10 to 12px tall: no padding, a tighter line, centered, and a corner small
+	// enough that the color bar stays straight
+	eventTiny: { paddingBlock: 0, gap: 0, fontSize: 10, lineHeight: "11px", justifyContent: "center", borderRadius: 2 },
+	eventOneLineTiny: { fontSize: 10, lineHeight: "11px" },
 	eventOneLine: { display: "flex", alignItems: "baseline", gap: space.xs, minWidth: 0, fontSize: font.xs, lineHeight: "14px", whiteSpace: "nowrap", overflow: "hidden" },
 	eventOneTitle: { fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 1, flexGrow: 0 },
 	// the time gives way first, so a narrow column still reads the title
@@ -1197,7 +1200,7 @@ export const TimeGrid = Html.component({
 							: undefined, { preventDefault: true })
 					.children(...Spoken(h, describe(withLocale(h, props), o),
 						...(short
-							? [h.span.attrs(sx(styles.eventOneLine)).children(
+							? [h.span.attrs(sx(styles.eventOneLine, tiny && styles.eventOneLineTiny)).children(
 								h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? t(h, "timeGrid.untitledEvent") : o.title),
 								h.span.attrs(sx(styles.eventOneTime)).children(p.continuesBefore ? "" : timeLabel.format(millis(o.start))),
 							)]
