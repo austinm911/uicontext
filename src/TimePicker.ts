@@ -35,6 +35,7 @@ export const TimeField = makeSegmentField("TimeField", "time")
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, alignContent: "start" },
 	label: { fontWeight: 500, fontSize: font.sm, color: color.fg, justifySelf: "start" },
+	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: 500 },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	group: {
 		boxSizing: "border-box",
@@ -320,8 +321,12 @@ export const TimePicker = Html.component({
 				RequestedInputValue: ({ inputValue, reason }) => TimePickerMessage.RequestedText({ text: inputValue, reason }),
 			}),
 			view: (combobox) =>
-				h.div.attrs(sx(styles.field)).children(
-					h.label.attrs({ for: `${id}-input`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(p.label),
+				// the field's id is on its wrapper, so a form's error summary and focusField find the input
+				h.div.attrs({ id, ...sx(styles.field) }).children(
+					h.label.attrs({ for: `${id}-input`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(
+						p.label,
+						p.required === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("*"),
+					),
 					combobox.inputGroup(h.div.attrs({ "data-field-control": id, ...sx(styles.group, (p.readOnly === true || p.disabled === true) && styles.groupQuiet, problem != null && styles.groupInvalid) })).children(
 						h.span.attrs(sx(styles.icon)).children(svg("M8 4.5V8l2.25 1.5M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0z")),
 						combobox.input(h.input.attrs({
