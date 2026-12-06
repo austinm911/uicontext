@@ -33,8 +33,24 @@ const blocksCrumb: Crumb = { name: "Blocks", path: "/blocks" }
  * Catalog items whose docs are a guide or another page: they stay installable, but have no component
  * page of their own, and their old address redirects there.
  */
-const languages = ["german", "french", "spanish", "japanese", "arabic"].map((language) => [`${language}-labels`, "/docs/components/locale"] as const)
-export const itemGuides: Readonly<Record<string, string>> = { testing: "/docs/testing", ...Object.fromEntries(languages) }
+const languages = ["german", "french", "spanish", "japanese", "arabic"].map((language) => [`${language}-labels`, "/docs/localization"] as const)
+export const itemGuides: Readonly<Record<string, string>> = {
+	testing: "/docs/testing",
+	"app-setup": "/docs/installation",
+	"app-bootstrap": "/docs/app",
+	locale: "/docs/localization",
+	...Object.fromEntries(languages),
+	themes: "/themes",
+	"theme-spec": "/themes",
+	"canvas-model": "/docs/canvas-model",
+}
+
+/** The guides that took over an item's page: each item's install line and API reference are there. */
+export const itemGuidePages: ReadonlyArray<{ readonly path: string; readonly title: string; readonly label: string; readonly description: string }> = [
+	{ path: "/docs/app", title: "Start an app", label: "Start an app", description: "createApp starts an app from its routes, with sign-in in front and the shell and pages behind it." },
+	{ path: "/docs/localization", title: "Localization", label: "Localization", description: "Set one locale for the app: every piece takes its language, formats, reading direction and labels from it." },
+	{ path: "/docs/canvas-model", title: "Canvas model", label: "Canvas model", description: "The scene, camera and undo behind every canvas, as pure functions you can test on a server." },
+]
 
 /** Addresses that moved, and where to: the host redirects them, and so does the browser in dev. */
 export const movedPages: ReadonlyArray<readonly [from: string, to: string]> = [
@@ -113,6 +129,8 @@ const notFound: Page = {
 /** The page at a path, as the router would read it. Unknown paths are `notFound`. */
 export const pageAt = (path: string): Page => {
 	const segments = path.replace(/\/+$/, "").split("/").slice(1)
+	const guide = itemGuidePages.find((page) => page.path === `/${segments.join("/")}`)
+	if (guide !== undefined) return { title: guide.title, description: guide.description, path: guide.path, crumbs: [docs, { name: guide.label, path: guide.path }], kind: "doc", index: true }
 	switch (segments.join("/")) {
 		case "":
 			return { title: homeTitle, description: siteDescription, path: "/", crumbs: [], kind: "home", index: true }
@@ -248,6 +266,7 @@ export const allPaths: ReadonlyArray<string> = [
 	"/docs/ai-interfaces",
 	"/docs/agents",
 	"/docs/testing",
+	...itemGuidePages.map(({ path }) => path),
 	"/quality",
 	"/docs/components",
 	...componentEntries.map(([slug]) => `/docs/components/${slug}`),

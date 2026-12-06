@@ -1,12 +1,13 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { Code, CommandBlock, DocHeader, Section } from "./Docs.ts"
+import { Code, CommandBlock, ComponentReference, DocHeader, Section } from "./Docs.ts"
 import { agents } from "./agentsGuide.ts"
 import { testing } from "./testingGuide.ts"
 import { type Guide, type GuideBlock, guideLinks, installation, intro, updating } from "./guides.ts"
 import { Icon } from "./icons.ts"
 import { InstallBlock } from "./Install.ts"
 import { LocaleDemo } from "./LocaleDemo.ts"
+import { documented } from "./generated/documented.ts"
 
 // The Introduction, Installation and Updating guides: exact commands, the files they make, and the
 // code to write, one short step at a time. The words live in guides.ts, which the Markdown twins share.
@@ -22,6 +23,7 @@ const Block = <M>(h: Html.H<M>, block: GuideBlock): View.Content<M> => {
 	if ("command" in block) return CommandBlock(h, block.command, block.label)
 	if ("code" in block) return Code(h, block.code, block.label, block.lang)
 	if ("install" in block) return InstallBlock(h, { key: block.install, props: { item: block.install } })
+	if ("reference" in block) return ComponentReference(h, { key: `${block.reference}:install`, props: { slug: block.reference, part: "install" }, fallback: wait(h) })
 	if ("steps" in block) {
 		return h.ol.attr("class", "doc-steps").children(block.steps.map((step) =>
 			h.li.key(step.title).children(h.h3.children(step.title), ...step.blocks.map((inner) => Block(h, inner)))))
@@ -39,10 +41,18 @@ const Block = <M>(h: Html.H<M>, block: GuideBlock): View.Content<M> => {
 	return h.p.children(block.links.map(({ href, label }) => h.a.key(href).attr("href", href).children(label, Icon(h, "arrow", 13))))
 }
 
+const wait = <M>(h: Html.H<M>) => (result: { readonly _tag: string }) =>
+	h.p.attrs({ role: "status", class: "preview-wait" }).children(result._tag === "Failure" ? "Couldn’t load this part of the page. Reload to retry." : "Loading…")
+
+/** The API reference of the item a guide documents, as its own section after the guide's. */
+const referenceOf = (guide: Guide) =>
+	guide.sections.flatMap((section) => section.blocks).flatMap((block) => ("reference" in block && documented.has(block.reference) ? [block.reference] : []))
+
 const GuidePage = <M>(h: Html.H<M>, guide: Guide): View.Content<M> => {
 	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
 		DocHeader(h, { path: guide.path, trail: guide.trail, title: guide.title, description: guide.description }),
 		...guide.sections.map((section) => Section(h, section.id, section.title, section.blocks.map((block) => Block(h, block)))),
+		...referenceOf(guide).map((slug) => ComponentReference(h, { key: `${slug}:api`, props: { slug, part: "api" }, fallback: wait(h) })),
 	)
 }
 
@@ -55,4 +65,8 @@ export const updatingLinks = guideLinks(updating)
 export const AgentSetup = <M>(h: Html.H<M>): View.Content<M> => GuidePage(h, agents)
 export const agentSetupLinks = guideLinks(agents)
 export const Testing = <M>(h: Html.H<M>): View.Content<M> => GuidePage(h, testing)
+/** A guide that took over an item's page: Start an app, Localization, Canvas model. */
+export const ItemGuide = <M>(h: Html.H<M>, guide: Guide): View.Content<M> => GuidePage(h, guide)
+/** Its table of contents, with the API reference the page adds. */
+export const itemGuideLinks = (guide: Guide) => [...guideLinks(guide), ...referenceOf(guide).map(() => ["api", "API reference"] as const)]
 export const testingLinks = guideLinks(testing)

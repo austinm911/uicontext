@@ -10,13 +10,14 @@ import { BlocksCatalog, blockHref, blockOf, blocksHref, Fixture, starterOf } fro
 import { Catalog } from "./Catalog.ts"
 import { categories, componentHref, componentIndex, componentOf, itemGuides } from "./components.ts"
 import {
-	ComponentDocument, DocsLayout, DocsNav, agentsHref, testingHref, aiInterfacesHref, componentLinks, docPages,
+	ComponentDocument, ComponentReference, DocsLayout, DocsNav, agentsHref, testingHref, aiInterfacesHref, componentLinks, docPages,
 	preloadComponentDocument, qualityLinks,
 } from "./Docs.ts"
-import { AgentSetup, agentSetupLinks, Installation, installationLinks, Intro, introLinks, Testing, testingLinks, Updating, updatingLinks } from "./Installation.ts"
+import { AgentSetup, agentSetupLinks, Installation, installationLinks, Intro, introLinks, ItemGuide, itemGuideLinks, Testing, testingLinks, Updating, updatingLinks } from "./Installation.ts"
+import { guides } from "./guides.ts"
 import { Icon } from "./icons.ts"
 import { pageKeys } from "./landing/keys.ts"
-import { absolute, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
+import { absolute, itemGuidePages, ogImage, pageAt, repository, siteDescription, siteName, siteUrl, twinPath } from "./pages.ts"
 import { themeNames, themeValues } from "../../src/themeValues.ts"
 import { only } from "../../src/Emit.ts"
 
@@ -52,6 +53,8 @@ export const SiteRoute = Route.union({
 	Themes: Route.make("/themes", { search: { theme: Schema.optional(Schema.String) } }),
 	ThemeEditor: Route.make("/themes/editor"),
 	Theme: Route.make("/themes/:name", { params: { name: Schema.String } }),
+	/** a guide that took over an item's page: `/docs/localization` */
+	ItemGuide: Route.make("/docs/:guide", { params: { guide: Schema.String } }),
 	NotFound: Route.make("/*"),
 })
 
@@ -66,6 +69,7 @@ export const preloadRoute = async (route: typeof SiteRoute.Type): Promise<void> 
 	if (route._tag === "Themes") return ThemesGallery.preload()
 	if (route._tag === "Theme") return ThemePage.preload()
 	if (route._tag === "Quality") return QualityPage.preload()
+	if (route._tag === "ItemGuide") return ComponentReference.preload()
 	if (route._tag === "Component") {
 		const item = componentOf(route.params.slug)
 		if (item !== undefined) await preloadComponentDocument(item.slug)
@@ -280,6 +284,11 @@ const SiteNoDeps = Html.component({
 				case "AiInterfaces": return DocsLayout(h, current, [AiInterfaces(h)], aiInterfaceLinks)
 				case "Agents": return DocsLayout(h, current, [AgentSetup(h)], agentSetupLinks)
 				case "Testing": return DocsLayout(h, current, [Testing(h)], testingLinks)
+				case "ItemGuide": {
+					const guide = guides.find(({ path }) => path === current)
+					if (guide !== undefined && itemGuidePages.some(({ path }) => path === guide.path)) return DocsLayout(h, current, [ItemGuide(h, guide)], itemGuideLinks(guide))
+					break
+				}
 				case "Quality": return DocsLayout(h, current, [QualityPage(h, { fallback })], qualityLinks)
 				case "Components": return DocsLayout(h, current, [Catalog(h, { props: {} })])
 				case "Component": if (item !== undefined) return DocsLayout(h, current, [ComponentDocument(h, item)], componentLinks(item.slug))

@@ -25,7 +25,7 @@ import { mcpPackagePublished, mcpUrl } from "./agentsGuide.ts"
 import { type Guide, type GuideBlock, guides } from "./guides.ts"
 import { installCommandFor } from "./Install.ts"
 import { pieceOf } from "./pieces/all.ts"
-import { absolute, pageAt, repository, siteDescription, siteName, twinPath, twinPaths } from "./pages.ts"
+import { absolute, itemGuidePages, pageAt, repository, siteDescription, siteName, twinPath, twinPaths } from "./pages.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
 
 const contractSources: Readonly<Record<ContractSlug, string>> = {
@@ -92,6 +92,7 @@ const guideBlock = (block: GuideBlock, depth: number): string => {
 	// a label that names a file says which file the code goes in
 	if ("code" in block) return `${/^[\w./-]+\.\w+$/u.test(block.label) ? `${code(block.label)}:\n\n` : ""}${fence(block.code, block.lang ?? "ts")}`
 	if ("install" in block) return install(block.install)
+	if ("reference" in block) return [install(block.reference), ...(apiSection(block.reference) ?? [])].flat().filter((part): part is string => typeof part === "string" && part !== "").join("\n\n")
 	if ("steps" in block) {
 		return block.steps.map((step, i) => [`${"#".repeat(depth + 1)} ${i + 1}. ${step.title}`, ...step.blocks.map((inner) => guideBlock(inner, depth + 1))].join("\n\n")).join("\n\n")
 	}
@@ -362,6 +363,11 @@ const themesTwin = () => {
 		header("Themes", page.description, page.path),
 		themeNames.map((name) => `- ${mdLink(themeValues[name].label, `/themes/${name}`)}: ${themeValues[name].summary}`).join("\n"),
 		`Or start from one and make your own in the ${mdLink("theme editor", "/themes/editor")}.`,
+		"## Install",
+		"The tokens and themes:",
+		install("themes"),
+		"A sheet that shows a theme, as on these pages:",
+		install("theme-spec"),
 	)
 }
 
@@ -428,7 +434,7 @@ export const twinAt = async (path: string): Promise<string | undefined> => {
  * then one per component group, the templates, and one per group of blocks. Each page is in one part.
  */
 const fullParts: ReadonlyArray<{ readonly file: string; readonly title: string; readonly pages: ReadonlySet<string> }> = [
-	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", "/docs/ai-interfaces", "/docs/agents", "/docs/testing", "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
+	{ file: "/llms-full-docs.txt", title: "Docs, indexes and themes", pages: new Set(["/", "/docs", "/docs/installation", "/docs/updating", "/docs/ai-interfaces", "/docs/agents", "/docs/testing", ...itemGuidePages.map(({ path }) => path), "/quality", "/docs/components", "/blocks", "/themes", "/themes/editor", ...themeNames.map((name) => `/themes/${name}`)]) },
 	...categories.map(({ id, title, items }) => ({ file: `/llms-full-components-${id}.txt`, title: `Components: ${title}`, pages: new Set(items.map(({ slug }) => `/docs/components/${slug}`)) })),
 	{ file: "/llms-full-apps.txt", title: "App templates", pages: new Set(Object.keys(starters).map((slug) => `/blocks/${slug}`)) },
 	...Object.entries(blockCategories).map(([category, { title }]) => ({
@@ -496,6 +502,7 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 			link("Build AI interfaces", "/docs/ai-interfaces", pageAt("/docs/ai-interfaces").description),
 			link("Use with coding agents", "/docs/agents", pageAt("/docs/agents").description),
 			link("Testing", "/docs/testing", pageAt("/docs/testing").description),
+			...itemGuidePages.map(({ path, title, description }) => link(title, path, description)),
 			link("Quality", "/quality", pageAt("/quality").description),
 			link("Components", "/docs/components", pageAt("/docs/components").description),
 			link("Blocks", "/blocks", pageAt("/blocks").description),
