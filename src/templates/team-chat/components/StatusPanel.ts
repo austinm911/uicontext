@@ -52,7 +52,7 @@ export const StatusPanelNoDeps = Html.component({
 		RequestedPausePicker: ($, { until }) => $.evolve({ pausedUntil: until }).run(PauseNotifications.make({ until })),
 		ClickedRetry: ($) => $.run(ReloadChat.make()),
 	},
-	view: (h, model) => QueryView(h, h.queries.me, {
+	view: (h, model) => h.div.children(QueryView(h, h.queries.me, {
 		label: "Loading your status",
 		loading: () => SkeletonList(h, { label: "Loading your status", shape: "rows", count: 3 }),
 		copy: { Unreachable: "Couldn’t load your status." },
@@ -73,7 +73,7 @@ export const StatusPanelNoDeps = Html.component({
 				RequestedPause: ({ until }) => StatusPanelMessage.RequestedPausePicker({ until }),
 			},
 		}),
-	}),
+	})),
 })
 
 export const StatusPanel = StatusPanelNoDeps.pipe(Component.provide(

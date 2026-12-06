@@ -36,6 +36,7 @@ const RecapPanelMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
 
 const styles = stylex.create({
 	panel: { display: "flex", flexDirection: "column", gap: space.lg, padding: space.lg, minWidth: 0 },
+	summary: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	who: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	whoText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 650, overflowWrap: "anywhere" },
@@ -74,21 +75,20 @@ export const RecapPanelNoDeps = Html.component({
 		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ConversationNotFound")) {
 			return h.div.attrs(sx(styles.panel)).children(EmptyState(h, { title: "Couldn’t summarize this", hint: "The conversation may have been archived. Try again from the channel." }))
 		}
-		const view = QueryView(h, result, {
+		return h.div.attrs(sx(styles.panel)).children(QueryView(h, result, {
 			label: "Dispatch is reading the messages",
-			loading: () => h.div.attrs(sx(styles.panel)).children(SkeletonList(h, { label: "Dispatch is reading the messages", shape: "text", count: 5 })),
+			loading: () => SkeletonList(h, { label: "Dispatch is reading the messages", shape: "text", count: 5 }),
 			copy: { Unreachable: "Couldn’t load the summary." },
 			retry: RecapPanelMessage.ClickedRetry(),
 			ready: (recap) => Summary(h, recap),
-		})
-		return AsyncResult.isFailure(result) ? h.div.attrs(sx(styles.panel)).children(view) : view
+		}))
 	},
 })
 
 const Summary = <M>(h: Html.H<M>, recap: Recap) => {
 	const citations = recap.citations.map(kitCitation)
 	const headings = [...new Set(recap.points.map((p) => p.heading))]
-	return h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
+	return h.div.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
 		h.div.attrs(sx(styles.who)).children(
 			Avatar(h, { id: "dispatch", name: "Dispatch", agent: true }, 28),
 			h.div.attrs(sx(styles.whoText)).children(

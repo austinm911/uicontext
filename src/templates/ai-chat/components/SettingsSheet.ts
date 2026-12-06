@@ -135,13 +135,13 @@ export const SettingsSheetNoDeps = Html.component({
 			open: h.props.open,
 			title: "Settings",
 			onOpenChange: () => SettingsSheetMessage.ClickedClose(),
-			children: settings === undefined || loaded === undefined ? [QueryView(h, h.queries.settings, {
+			children: settings === undefined || loaded === undefined ? [h.div.children(QueryView(h, h.queries.settings, {
 				label: "Loading settings",
 				loading: () => h.p.attrs(sx(styles.hint)).children("Loading…"),
 				copy: { Unreachable: "Couldn’t load your settings." },
 				retry: SettingsSheetMessage.ClickedRetry(),
 				ready: () => null,
-			})] : [
+			}))] : [
 				h.div.attrs(sx(styles.body)).children(
 					h.section.attrs({ "aria-label": "Appearance", ...sx(styles.section) }).children(
 						h.h3.attrs(sx(styles.label)).children("Appearance"),
