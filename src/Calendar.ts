@@ -495,7 +495,7 @@ const styles = stylex.create({
 	chipPending: { opacity: 0.6 },
 	chipDragging: { opacity: 0.4 },
 	chipRefused: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.danger}` },
-	chipTime: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
+	chipTime: { color: color.muted, fontVariantNumeric: "tabular-nums" },
 	chipTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// on a phone a day is too narrow for glyphs: the title alone
 	chipMark: { display: { default: "inline-flex", "@media (max-width: 560px)": "none" }, flexShrink: 0, alignItems: "center" },
@@ -665,7 +665,7 @@ export const Calendar = Html.component({
 		const tabDay = [model.focusDay, today, `${month}-01`].find((d) => d !== null && d !== undefined && shownDays.includes(d)) ?? shownDays[0]
 		const tipFields = visibleFields(props.fields, viewOf(props.view, "calendar")).filter((f) => f.key !== date.key)
 		const refused = refusals(model.pending, props.records, props.outcomes).filter((r) => !model.dismissed.includes(r.request))
-		// a record with a time of day says it first: "9:00", in the reader's clock
+		// a record with a time of day says it before its title: "9:00", in the reader's clock
 		const clock = new Intl.DateTimeFormat(localeOf(h, props.locale), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
 		const timeOf = (item: Item) => {
 			const v = shownDate(model, props, item, date.key)
@@ -674,7 +674,6 @@ export const Calendar = Html.component({
 		}
 		// the fields' glyphs lead and the title takes the rest, so a narrow day still reads the title
 		const chipBody = (item: Item, mark: typeof styles.chipMark = styles.chipMark) => [
-			...(timeOf(item) === undefined ? [] : [h.span.key("time").attrs(sx(styles.chipTime)).children(timeOf(item))]),
 			...marks
 				.filter((f) => !isEmpty(item.values[f.key]) || f.error !== undefined)
 				.map((f) =>
@@ -683,7 +682,12 @@ export const Calendar = Html.component({
 						.attrs({ "aria-hidden": "true", ...sx(mark) })
 						.children(ValueView(h, { property: f, value: item.values[f.key], iconOnly: true, locale: localeOf(h, props.locale) })),
 				),
-			h.span.attrs(sx(styles.chipTitle)).children(item.title === "" ? t(h, "calendar.unnamedRecord") : item.title),
+			// the time sits in the title's text, so what the chip shows is what it's named
+			h.span.attrs(sx(styles.chipTitle)).children(
+				timeOf(item) !== undefined && h.span.attrs(sx(styles.chipTime)).children(timeOf(item)),
+				timeOf(item) !== undefined && " ",
+				item.title === "" ? t(h, "calendar.unnamedRecord") : item.title,
+			),
 		]
 		const tip = (item: Item, locked: string | undefined) =>
 			[
