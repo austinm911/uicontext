@@ -10,7 +10,7 @@ import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // RequestBuilder: an HTTP request to try out and its response: a webhook's test send, an API
 // console in a developer portal, an agent tool's request checked by hand. The method, the URL and
@@ -488,14 +488,14 @@ export const RequestBuilder = Html.component({
 					: h.section.attrs({ "aria-label": t(h, "requestBuilder.response"), ...sx(styles.response) }).children(
 						h.div.attrs(sx(styles.responseHead)).children(
 							h.span.attrs(sx(styles.status, statusStyle)).children(`${response.status}${response.statusText === undefined ? "" : ` ${response.statusText}`}`),
-							h.span.attrs(sx(styles.fact)).children(`${formatNumber(response.timeMs, props.locale, { maximumFractionDigits: 0 })} ms`),
-							response.sizeBytes === undefined ? null : h.span.attrs(sx(styles.fact)).children(bytes(response.sizeBytes, props.locale)),
+							h.span.attrs(sx(styles.fact)).children(`${formatNumber(response.timeMs, localeOf(h, props.locale), { maximumFractionDigits: 0 })} ms`),
+							response.sizeBytes === undefined ? null : h.span.attrs(sx(styles.fact)).children(bytes(response.sizeBytes, localeOf(h, props.locale))),
 							h.span.attrs(sx(styles.grow)),
 							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: "Copy as curl" } }),
 						),
 						h.div.attrs({ role: "group", "aria-label": t(h, "requestBuilder.show"), ...sx(styles.tabs) }).children(
 							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children("Body"),
-							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children("Headers", h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, props.locale))),
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children("Headers", h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, localeOf(h, props.locale)))),
 						),
 						model.responseTab === "body"
 							? h.pre.attrs({ tabindex: "0", "aria-label": t(h, "requestBuilder.responseBody"), ...sx(styles.pre) }).children(response.body === "" ? "(empty)" : pretty(response.body))

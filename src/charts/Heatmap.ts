@@ -8,7 +8,7 @@ import { chart } from "./chart.stylex.ts"
 import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, MeasureBox, navigationKeys, type TableData, Tooltip } from "./Frame.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Activity Heatmap: a year of daily activity as a calendar: a column per week, a row per weekday, each day
 // shaded by how much happened. Darker is more, in one hue, with a Less–More key. On a narrow screen
@@ -203,7 +203,7 @@ export const Heatmap = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const width = model.width || fallbackWidth
 		const grid = gridOf(props, width)
 		const status = props.status ?? "ready"

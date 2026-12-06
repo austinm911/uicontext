@@ -9,7 +9,7 @@ import { formatShort, formatValue } from "./Format.ts"
 import { series } from "./chart.stylex.ts"
 import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry, navigationKeys, slotOf, stepFor } from "./Frame.ts"
 import { round } from "./Scale.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Donut Chart: shares of one total as a donut, the total in the middle. Hover, tap or arrow to a slice and
 // the middle reads it instead: its value and its share. Past eight slices, the smallest fold into
@@ -184,7 +184,7 @@ export const PieChart = Html.component({
 		const all = slices.reduce((sum, d) => sum + d.value, 0)
 		const size = props.size ?? 200
 		const status = props.status ?? "ready"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const share = (v: number) => formatValue(total === 0 ? 0 : v / total, { style: "percent", digits: v / total < 0.01 ? 1 : 0 }, locale)
 		const state = ChartState(h, {
 			status,

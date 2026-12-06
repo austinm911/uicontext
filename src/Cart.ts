@@ -6,7 +6,7 @@ import { Input } from "./FormControls.ts"
 import { orderTotals } from "./OrderSummary.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
 
 // Cart: what someone is about to buy, to change before paying: a shop's bag, a ticket basket, seats
 // and add-ons in a plan. Each line's quantity steps or takes a typed number, stops at what's in
@@ -273,7 +273,7 @@ export const Cart = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "cart"
-		const write = money(props.currency, props.locale)
+		const write = money(currencyOf(h, props.currency), localeOf(h, props.locale))
 		const present = new Set(props.lines.map((l) => l.id))
 		// a removed line shows until it's back in the cart
 		const removed = model.removed.filter((r) => !present.has(r.line.id))

@@ -8,7 +8,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // TraceView: where an agent's run, a request or a job spent its time, as a waterfall: each step
 // (a model call, a tool, a search, a query) is a row named in a tree, with a bar that starts when
@@ -295,14 +295,14 @@ export const TraceView = Html.component({
 		const ticks = axisTicks(total)
 		const kinds = [...new Set(spans.map((s) => s.kind))]
 		const chosen = model.selected === null ? undefined : byId.get(model.selected)
-		const fmt = (ms: number) => formatDuration(ms, props.locale)
+		const fmt = (ms: number) => formatDuration(ms, localeOf(h, props.locale))
 		const detailId = `trace-detail-${props.label.replace(/\W+/g, "-")}`
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.span.children(h.span.attrs(sx(styles.headStrong, styles.ltr)).children(fmt(summary.end)), " in all"),
-				h.span.children(formatCount(spans.length, "step", undefined, props.locale)),
-				summary.tokens === 0 ? null : h.span.children(`${formatNumber(summary.tokens, props.locale)} tokens`),
-				summary.errors === 0 ? null : h.span.attrs(sx(styles.headError)).children(formatCount(summary.errors, "error", undefined, props.locale)),
+				h.span.children(formatCount(spans.length, "step", undefined, localeOf(h, props.locale))),
+				summary.tokens === 0 ? null : h.span.children(`${formatNumber(summary.tokens, localeOf(h, props.locale))} tokens`),
+				summary.errors === 0 ? null : h.span.attrs(sx(styles.headError)).children(formatCount(summary.errors, "error", undefined, localeOf(h, props.locale))),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.legend) }).children(
 					kinds.map((kind) => h.span.key(kind).attrs(sx(styles.legendItem)).children(h.span.attrs(sx(styles.swatch, styles[kind])), kindNames[kind])),
 				),
@@ -384,8 +384,8 @@ export const TraceView = Html.component({
 						[
 							["Took", fmt(chosen.duration)],
 							["Started", `+${fmt(chosen.start)}`],
-							["Share of the run", `${formatNumber(chosen.duration / total, props.locale, { style: "percent", maximumFractionDigits: 1 })}`],
-							chosen.tokens === undefined ? null : ["Tokens", `${formatNumber(chosen.tokens.input, props.locale)} in · ${formatNumber(chosen.tokens.output, props.locale)} out`],
+							["Share of the run", `${formatNumber(chosen.duration / total, localeOf(h, props.locale), { style: "percent", maximumFractionDigits: 1 })}`],
+							chosen.tokens === undefined ? null : ["Tokens", `${formatNumber(chosen.tokens.input, localeOf(h, props.locale))} in · ${formatNumber(chosen.tokens.output, localeOf(h, props.locale))} out`],
 						]
 							.filter((f): f is [string, string] => f !== null)
 							.map(([name, value]) => h.div.key(name).attrs(sx(styles.fact)).children(h.dt.attrs(sx(styles.factName)).children(name), h.dd.attrs(sx(styles.factValue)).children(value))),

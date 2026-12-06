@@ -11,7 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { Presence, PresenceDot } from "./ChannelSidebar.ts"
 import { EmojiPicker } from "./Emoji.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Status and Presence: who's around and what they're up to. `StatusPicker` sets the reader's status (an emoji,
 // a few words, and when to clear it, from presets or their own), switches them to away, and pauses
@@ -300,19 +300,19 @@ export const StatusPicker = Html.component({
 			const draft = draftOf($.model, $.props)
 			const text = draft.text.trim()
 			if (text === "") return $.model
-			const until = clearTime(draft.after, $.props.now, $.props.timeZone)
+			const until = clearTime(draft.after, $.props.now, timeZoneOf($, $.props.timeZone))
 			return $.evolve({ draft: null }).emit(StatusPickerEvents.RequestedStatus({ emoji: draft.emoji, text, ...(until === undefined ? {} : { until }) }))
 		},
 		ClickedClear: ($) => $.evolve({ draft: null }).emit(StatusPickerEvents.RequestedClearStatus()),
 		ClickedAway: ($) => $.emit(StatusPickerEvents.RequestedAway({ away: !$.props.away })),
-		ClickedPause: ($, { pause }) => $.emit(StatusPickerEvents.RequestedPause({ until: pauseUntil(pause, $.props.now, $.props.timeZone) })),
+		ClickedPause: ($, { pause }) => $.emit(StatusPickerEvents.RequestedPause({ until: pauseUntil(pause, $.props.now, timeZoneOf($, $.props.timeZone)) })),
 		ClickedResume: ($) => $.emit(StatusPickerEvents.RequestedPause({ until: null })),
 	},
 	view: (h, model) => {
 		const props = h.props
 		const draft = draftOf(model, props)
 		const pickerId = h.id("emoji")
-		const format = { timeZone: props.timeZone }
+		const format = { timeZone: timeZoneOf(h, props.timeZone) }
 		const paused = props.pausedUntil !== null && Date.parse(props.pausedUntil) > Date.parse(props.now)
 		return h.div.attrs(sx(styles.root)).children(
 			h.form.attrs({ "aria-label": t(h, "presence.status"), ...sx(styles.root) }).on("submit", StatusPickerMessage.SubmittedStatus()).children(
@@ -393,8 +393,8 @@ export interface ProfileCardOptions<M> {
 /** A person's card: face, presence, title, status, local time, and Message and Call. */
 export const ProfileCard = <M>(h: Html.H<M>, options: ProfileCardOptions<M>) => {
 	const { person } = options
-	const local = options.timeZone === undefined ? null : formatTime(options.now, { timeZone: options.timeZone }, { timeStyle: "short" })
-	const zone = options.timeZone === undefined ? null : new Intl.DateTimeFormat("en-US", { timeZone: options.timeZone, timeZoneName: "short" })
+	const local = timeZoneOf(h, options.timeZone) === undefined ? null : formatTime(options.now, { timeZone: timeZoneOf(h, options.timeZone) }, { timeStyle: "short" })
+	const zone = timeZoneOf(h, options.timeZone) === undefined ? null : new Intl.DateTimeFormat("en-US", { timeZone: timeZoneOf(h, options.timeZone), timeZoneName: "short" })
 		.formatToParts(new Date(options.now)).find((p) => p.type === "timeZoneName")?.value
 	return h.div.attrs({ "aria-label": person.name, ...sx(styles.card) }).children(
 		h.div.attrs(sx(styles.cardHead)).children(
@@ -413,7 +413,7 @@ export const ProfileCard = <M>(h: Html.H<M>, options: ProfileCardOptions<M>) => 
 			// one run of text, so "until 6:45 AM" wraps with the status instead of becoming a column
 			h.span.attrs(sx(styles.statusText)).children(
 				options.status.text,
-				options.status.until !== undefined && h.span.attrs(sx(styles.meta, styles.until)).children(` · until ${formatTime(options.status.until, { timeZone: options.timeZone }, { timeStyle: "short" })}`),
+				options.status.until !== undefined && h.span.attrs(sx(styles.meta, styles.until)).children(` · until ${formatTime(options.status.until, { timeZone: timeZoneOf(h, options.timeZone) }, { timeStyle: "short" })}`),
 			),
 		),
 		local !== null && h.span.attrs(sx(styles.time)).children(`${local} local time${zone === undefined ? "" : ` (${zone})`}`),

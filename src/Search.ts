@@ -12,7 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Search: search with an AI answer. A search field (an ARIA combobox over the results), filters by
 // source with counts, the results as real links with the matched words marked, and above them an AI
@@ -509,7 +509,7 @@ export const Search = Html.component({
 				.attrs({ type: "button", "aria-pressed": `${on}`, ...sx(styles.source, on && styles.sourceOn) })
 				.on("click", SearchMessage.ToggledSource({ id }))
 				// a count belongs to a query: before one, "Pages 0" would read as an empty workspace
-				.children(text, count !== undefined && query !== "" && h.span.attrs(sx(styles.sourceCount)).children(new Intl.NumberFormat(props.locale).format(count)))
+				.children(text, count !== undefined && query !== "" && h.span.attrs(sx(styles.sourceCount)).children(new Intl.NumberFormat(localeOf(h, props.locale)).format(count)))
 
 		const answerCard =
 			answer !== null
@@ -714,7 +714,7 @@ export const Search = Html.component({
 			query !== "" &&
 				h.p
 					.attrs({ role: "status", ...sx(styles.count) })
-					.children(props.status === "loading" ? "Searching…" : countText(total, props.locale)),
+					.children(props.status === "loading" ? "Searching…" : countText(total, localeOf(h, props.locale))),
 			body,
 		)
 	},

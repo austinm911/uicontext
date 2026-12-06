@@ -26,7 +26,7 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { EmptyState } from "./States.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Calendar: records on a month of days, by a date field (`view.start`, a database's calendar
 // view). The month is the app's (usually in the URL): Previous, Today and Next ask for another month
@@ -559,7 +559,7 @@ export const Calendar = Html.component({
 			const value = onDay(current, day)
 			if (current === value) return $.evolve(cleared)
 			const request = `${model.nonce}.${model.seq}`
-			const dayName = new Intl.DateTimeFormat(props.locale, { dateStyle: "full", timeZone: "UTC" }).format(
+			const dayName = new Intl.DateTimeFormat(localeOf($, props.locale), { dateStyle: "full", timeZone: "UTC" }).format(
 				new Date(`${day}T00:00:00Z`),
 			)
 			const step = $.evolve({
@@ -647,7 +647,7 @@ export const Calendar = Html.component({
 		const month = MONTH.test(props.month) ? props.month : (today?.slice(0, 7) ?? "1970-01")
 		const weekStart = Math.min(6, Math.max(0, Math.trunc(props.weekStart ?? 0)))
 		const weeks = weeksOf(month, weekStart)
-		const days = byDay(model, props, date.key)
+		const days = byDay(model, withLocale(h, props), date.key)
 		const marks = chipFields(props, date)
 		const perDay = Math.max(1, Math.trunc(props.perDay ?? 3))
 		const canCreate = props.create !== undefined && props.readOnly === undefined
@@ -663,7 +663,7 @@ export const Calendar = Html.component({
 					h.span
 						.key(f.key)
 						.attrs({ "aria-hidden": "true", ...sx(mark) })
-						.children(ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: props.locale })),
+						.children(ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: localeOf(h, props.locale) })),
 				),
 			h.span.attrs(sx(styles.chipTitle)).children(item.title === "" ? "Unnamed record" : item.title),
 		]
@@ -671,17 +671,17 @@ export const Calendar = Html.component({
 			[
 				titleOf(item),
 				...tipFields.flatMap((f) => {
-					const text = formatValue(f, item.values[f.key], props.locale)
+					const text = formatValue(f, item.values[f.key], localeOf(h, props.locale))
 					return text === "" ? [] : [`${f.label}: ${text}`]
 				}),
 				...(locked === undefined || locked === props.readOnly ? [] : [locked]),
 			].join("\n")
 		const [y = 1970, m = 1] = month.split("-").map(Number)
-		const title = new Intl.DateTimeFormat(props.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+		const title = new Intl.DateTimeFormat(localeOf(h, props.locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(
 			new Date(Date.UTC(y, m - 1, 1)),
 		)
-		const weekday = (style: "short" | "long") => new Intl.DateTimeFormat(props.locale, { weekday: style, timeZone: "UTC" })
-		const dayLabel = new Intl.DateTimeFormat(props.locale, { dateStyle: "full", timeZone: "UTC" })
+		const weekday = (style: "short" | "long") => new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: style, timeZone: "UTC" })
+		const dayLabel = new Intl.DateTimeFormat(localeOf(h, props.locale), { dateStyle: "full", timeZone: "UTC" })
 		const chip = (item: Item, agenda: boolean) => {
 			const locked = lockedReason(props, item, date)
 			const shown = shownEdit(model.pending, props.outcomes, item, date.key)
@@ -725,7 +725,7 @@ export const Calendar = Html.component({
 						.children(...chipBody(item, agenda ? styles.agendaMark : styles.chipMark))
 		}
 		const agendaDays = weeks.flat().filter((day) => day.startsWith(month) && (days.get(day)?.length ?? 0) > 0)
-		const agendaLabel = new Intl.DateTimeFormat(props.locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
+		const agendaLabel = new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 		const titleId = h.id("calendar-title")
 		const arrow = (glyph: string) => h.span.attrs({ "aria-hidden": "true", ...sx(styles.arrow) }).children(glyph)
 		const nav =

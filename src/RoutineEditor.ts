@@ -14,7 +14,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { RoutineResult } from "./Routine.ts"
 import { ConfirmDialog } from "./Dialog.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Routine Editor: one routine, open beside the conversation that made it. An Active switch, Test
 // run and Delete at the top; its name and the instruction the agent follows; when it runs, as rows
@@ -236,7 +236,7 @@ export const RoutineEditor = Html.component({
 		const refusal = refusalOf(props.outcome)
 		const changed = dirty(model, props)
 		const invalid = changed ? problem(tidy(draft)) : null
-		const format = { timeZone: props.timeZone, locale: props.locale }
+		const format = { timeZone: timeZoneOf(h, props.timeZone), locale: localeOf(h, props.locale) }
 		const id = (part: string) => `routine-${props.id}-${part}`
 		return h.div.attrs(sx(styles.root)).on("keydown", ({ key, meta, ctrl }) =>
 			(meta || ctrl) && key.toLowerCase() === "s" ? RoutineEditorMessage.PressedSaveShortcut() : undefined, { preventDefault: true }).children(

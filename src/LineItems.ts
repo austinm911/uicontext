@@ -7,7 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
 
 // LineItems: the lines of an invoice, a quote or a purchase order, typed in place: what it is, how
 // many, at what price, and the tax it takes. Each line's amount and the totals under them (subtotal,
@@ -315,13 +315,13 @@ export const LineItems = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "lines"
-		const currency = props.currency ?? "USD"
-		const money = (n: number) => formatMoney(n, currency, {}, props.locale)
+		const currency = currencyOf(h, props.currency) ?? "USD"
+		const money = (n: number) => formatMoney(n, currency, {}, localeOf(h, props.locale))
 		const rates = props.taxRates ?? []
 		const taxed = rates.length > 0
 		const lines = model.rows.filter(filled).map(lineOf)
 		const totals = lineTotals(lines)
-		const pct = (rate: number) => formatPercent(rate, 2, { maximumFractionDigits: 2 }, props.locale)
+		const pct = (rate: number) => formatPercent(rate, 2, { maximumFractionDigits: 2 }, localeOf(h, props.locale))
 		const enter = (id: number) => ({ key }: { readonly key: string }) => (key === "Enter" ? LineItemsMessage.PressedEnter({ id }) : undefined)
 		return h.div.attrs(sx(styles.root)).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
@@ -389,7 +389,7 @@ export const LineItems = Html.component({
 				}),
 			),
 			h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", LineItemsMessage.ClickedAdd()).children(svg(h, ["M8 3v10M3 8h10"]), "Add line"),
-			h.dl.attrs({ "aria-label": t(h, "lineItems.totalsFormatcount", { formatCount: formatCount(lines.length, "line", undefined, props.locale) }), ...sx(styles.totals) }).children(
+			h.dl.attrs({ "aria-label": t(h, "lineItems.totalsFormatcount", { formatCount: formatCount(lines.length, "line", undefined, localeOf(h, props.locale)) }), ...sx(styles.totals) }).children(
 				h.div.key("subtotal").attrs(sx(styles.pair)).children(
 					h.dt.attrs(sx(styles.term)).children("Subtotal"),
 					h.dd.attrs(sx(styles.figure)).children(money(totals.subtotal)),

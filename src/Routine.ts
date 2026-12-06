@@ -17,7 +17,7 @@ import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, timeZoneOf, withLocale } from "./Locale.ts"
 
 // Routines: one routine (a schedule or a trigger that starts an agent or automation). Its trigger
 // in plain words with the parsed result, the time zone, the next run in the person's time zone,
@@ -467,7 +467,7 @@ export const RoutineCard = Html.component({
 			if (!canReschedule($.props)) return $.model
 			// after a refusal, reopen on what the person typed; otherwise on the current schedule
 			const draft = refusalOf($.props.outcome) !== null && $.model.draft !== "" ? $.model.draft : $.props.trigger.text
-			return editSchedule($, draft, $.props.timeZone)
+			return editSchedule($, draft, timeZoneOf($, $.props.timeZone))
 		},
 		UpdatedSchedule: ($, { text }) =>
 			$.model.editing ? editSchedule($, text, $.model.zone) : $.model,
@@ -616,7 +616,7 @@ export const RoutineCard = Html.component({
 										.attrs({ name: "timeZone", ...sx(field.input, styles.select) })
 										.value(model.zone)
 										.on("change", ({ value }) => RoutineCardMessage.ChoseTimeZone({ timeZone: value }))
-										.children(...zonesOf(p).map((z) => h.option.key(z).attrs({ value: z }).children(z))),
+										.children(...zonesOf(withLocale(h, p)).map((z) => h.option.key(z).attrs({ value: z }).children(z))),
 								),
 							),
 							h.div

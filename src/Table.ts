@@ -77,7 +77,7 @@ import {
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Data Grid, the Data Grid: records as rows and fields as typed columns. A real <table> in the
 // WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter
@@ -1578,7 +1578,7 @@ export const Table = Html.component({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const layout = layoutOf(props, model.collapsed)
+		const layout = layoutOf(withLocale($, props), model.collapsed)
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const editable = (itemId: string, key: string) => {
 			const item = layout.byId.get(itemId)
@@ -1819,7 +1819,7 @@ export const Table = Html.component({
 					range.keys
 						.map((key) => {
 							const property = propertyOf(props, key)
-							return property === undefined ? "" : copiedText(property, shownValue(model, props, row, key), props.locale)
+							return property === undefined ? "" : copiedText(property, shownValue(model, props, row, key), localeOf($, props.locale))
 						})
 						.join("\t"),
 				)
@@ -2336,7 +2336,7 @@ export const Table = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const layout = layoutOf(props, model.collapsed)
+		const layout = layoutOf(withLocale(h, props), model.collapsed)
 		const sorts = layout.view.sort
 		const columnActions = props.columnActions ?? []
 		const hasColumnMenu = columnActions.length > 0 || props.hideable === true || props.freezable === true
@@ -2693,7 +2693,7 @@ export const Table = Html.component({
 						.children("#ERROR"),
 				]
 			}
-			return [ValueView(h, { property, value, locale: props.locale })]
+			return [ValueView(h, { property, value, locale: localeOf(h, props.locale) })]
 		}
 
 		const cellView = (item: Item, column: Column, index: number) => {
@@ -2862,7 +2862,7 @@ export const Table = Html.component({
 										role: "gridcell",
 										colspan: String(widths.length),
 										tabindex: focus.item === id ? "0" : "-1",
-										"aria-label": `${(layout.grouped?.label ?? t(h, "table.group"))}: ${group.label}, ${formatCount(group.items.length, "row", "rows", props.locale)}`,
+										"aria-label": `${(layout.grouped?.label ?? t(h, "table.group"))}: ${group.label}, ${formatCount(group.items.length, "row", "rows", localeOf(h, props.locale))}`,
 										...sx(styles.groupCell),
 									})
 									.on("focusin", TableMessage.FocusedCell({ item: id, key: focus.key }))
@@ -2927,12 +2927,12 @@ export const Table = Html.component({
 										.trigger({ element: h.button.attr("id", editorTriggerId) })
 										.attrs({
 											"aria-label":
-												targetCount > 1 ? t(h, "table.labelForFormatcount", { label: editingProperty.label, formatCount: formatCount(targetCount, "row", "rows", props.locale) }) : `${editingProperty.label}: ${(formatValue(editingProperty, editingValue, props.locale) || t(h, "table.empty"))}`,
+												targetCount > 1 ? t(h, "table.labelForFormatcount", { label: editingProperty.label, formatCount: formatCount(targetCount, "row", "rows", localeOf(h, props.locale)) }) : `${editingProperty.label}: ${(formatValue(editingProperty, editingValue, localeOf(h, props.locale)) || t(h, "table.empty"))}`,
 											...sx(styles.trigger),
 										})
 										.children(
 											anchorsField
-												? ValueView(h, { property: column.property, value, locale: props.locale })
+												? ValueView(h, { property: column.property, value, locale: localeOf(h, props.locale) })
 												: display(item, column.property, value),
 										),
 								)
@@ -3071,7 +3071,7 @@ export const Table = Html.component({
 													targetCount > 1 &&
 														h.div
 															.attrs(sx(styles.menuHead))
-															.children(`${editingProperty?.label ?? ""} · ${formatCount(targetCount, "row", "rows", props.locale)}`),
+															.children(`${editingProperty?.label ?? ""} · ${formatCount(targetCount, "row", "rows", localeOf(h, props.locale))}`),
 													menu.input(h.input).attrs({
 														placeholder:
 															editingProperty === undefined ? "" : (editingProperty.kind === "relation" ? t(h, "table.searchValue", { value: (editingProperty.relation?.target ?? editingProperty.label) }) : `${editingProperty.label}…`),
@@ -3137,11 +3137,11 @@ export const Table = Html.component({
 			h.div
 				.attrs(sx(styles.footer))
 				.children(
-					formatCount(layout.order.length, "row", "rows", props.locale),
+					formatCount(layout.order.length, "row", "rows", localeOf(h, props.locale)),
 					layout.order.length < props.records.length &&
-						h.span.children(`· ${new Intl.NumberFormat(props.locale).format(props.records.length - layout.order.length)} filtered out`),
+						h.span.children(`· ${new Intl.NumberFormat(localeOf(h, props.locale)).format(props.records.length - layout.order.length)} filtered out`),
 					props.readOnly !== undefined && h.span.children(`· ${props.readOnly}`),
-					spread !== null && h.span.attrs({ "aria-live": "polite" }).children(rangeSummary(spread, props, model)),
+					spread !== null && h.span.attrs({ "aria-live": "polite" }).children(rangeSummary(spread, withLocale(h, props), model)),
 					props.readOnly === undefined &&
 						(model.history.length > 0 || model.future.length > 0) &&
 						h.span.attrs(sx(styles.footerTools)).children(
@@ -3174,7 +3174,7 @@ export const Table = Html.component({
 				...(peekRecord === undefined
 					? {}
 					: { position: { index: layout.index.get(peekRecord.id) ?? 0, count: layout.order.length } }),
-				locale: props.locale,
+				locale: localeOf(h, props.locale),
 				onClose: TableMessage.ClosedPeek(),
 				...(props.openable === true ? { onOpen: TableMessage.OpenedPeekRecord() } : {}),
 				onStep: (by) => TableMessage.SteppedPeek({ by }),

@@ -14,7 +14,7 @@ import { CropArea } from "./crop.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Avatar Upload: a person's photo or a workspace's logo, with Upload, Change and Remove beside it.
 // Choosing, dropping or pasting a picture opens a cropper (a circle for a person, a rounded square
@@ -190,7 +190,7 @@ export const AvatarUpload = Html.component({
 	update: {
 		ReceivedFiles: ($, { files }) => {
 			if ($.props.disabledReason != null || $.model.rendering || files.length === 0) return $.evolve({ over: false })
-			const { accepted, refused } = checkFiles(files.slice(0, 1), $.props.accept ?? defaultAccept, 0, $.props.locale)
+			const { accepted, refused } = checkFiles(files.slice(0, 1), $.props.accept ?? defaultAccept, 0, localeOf($, $.props.locale))
 			const file = accepted[0]
 			const step = $.evolve({ over: false, refused, error: null })
 			return file === undefined ? step : step.run(OpenImage.make({ file }))
@@ -261,7 +261,7 @@ export const AvatarUpload = Html.component({
 						),
 					),
 			)
-		const hint = model.refused[0]?.message ?? refusal ?? props.disabledReason ?? describeAccept(accept, props.locale)
+		const hint = model.refused[0]?.message ?? refusal ?? props.disabledReason ?? describeAccept(accept, localeOf(h, props.locale))
 		const failing = model.refused.length > 0 || refusal !== null
 		return h.div.attrs(sx(styles.root)).children(
 			picture,

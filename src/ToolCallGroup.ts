@@ -9,7 +9,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Tool Call Group: a run of an agent's tool calls, folded into one receipt. Folded, it reads like a
 // sentence: "Read 4 files, edited 2 files, ran 3 commands". Open, each call is a row in the past
@@ -264,10 +264,10 @@ export const ToolCallGroup = Html.component({
 				.children(
 					current !== undefined ? Spinner(h, "Running") : Icon(h, "m6 4 4 4-4 4", styles.chevron, open && styles.chevronOpen),
 					h.span.attrs(sx(styles.summary)).children(
-						current !== undefined ? `${callWords(current)} ${shortTarget(current)}` : toolCallSummary(props.calls, props.locale),
+						current !== undefined ? `${callWords(current)} ${shortTarget(current)}` : toolCallSummary(props.calls, localeOf(h, props.locale)),
 					),
-					failed > 0 && h.span.attrs(sx(styles.count, styles.failed)).children(`${formatNumber(failed, props.locale)} failed`),
-					current !== undefined && props.calls.length > 1 && h.span.attrs(sx(styles.count)).children(`${formatNumber(props.calls.length, props.locale)} calls`),
+					failed > 0 && h.span.attrs(sx(styles.count, styles.failed)).children(`${formatNumber(failed, localeOf(h, props.locale))} failed`),
+					current !== undefined && props.calls.length > 1 && h.span.attrs(sx(styles.count)).children(`${formatNumber(props.calls.length, localeOf(h, props.locale))} calls`),
 				),
 			open && h.ol.attrs({ id: listId, "aria-label": t(h, "toolCallGroup.toolCalls"), ...sx(styles.list) }).children(
 				props.calls.map((call) => {
@@ -277,7 +277,7 @@ export const ToolCallGroup = Html.component({
 							call.status === "running" ? Spinner(h, "Running") : Icon(h, kindIcons[call.kind], styles.icon, call.status === "failed" && styles.failed),
 							h.span.attrs(sx(styles.verb, call.status === "failed" && styles.failed, call.status === "queued" && styles.queued)).children(callWords(call)),
 							call.target !== "" && h.code.attrs({ title: call.target, ...sx(styles.target) }).children(shortTarget(call)),
-							hasStat && DiffStat(h, { additions: call.additions ?? 0, deletions: call.deletions ?? 0, hideZero: true, ...(props.locale === undefined ? {} : { locale: props.locale }) }),
+							hasStat && DiffStat(h, { additions: call.additions ?? 0, deletions: call.deletions ?? 0, hideZero: true, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }) }),
 							h.span.attrs(sx(styles.meta)).children(
 								call.status === "failed" ? "Failed" : call.status === "waiting" ? "Waiting for you" : call.status === "queued" ? "Next" : call.status === "stopped" ? "Stopped"
 									: call.duration !== undefined ? formatElapsed(call.duration) : "",

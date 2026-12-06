@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeOf } from "./Locale.ts"
 
 // ShowMore: the footer of a list that shows part of it: "Showing 20 of 134 orders" and a button for
 // the next page. While the next page loads, the button says so and stays put, so a second press
@@ -98,10 +99,10 @@ export const ShowMore = <M>(h: Html.H<M>, options: ShowMoreOptions<M>): View.Con
 	const all = total !== undefined && shown >= total
 	const count =
 		total === undefined
-			? `Showing ${formatCount(shown, options.noun, options.nouns, options.locale)}`
+			? `Showing ${formatCount(shown, options.noun, options.nouns, localeOf(h, options.locale))}`
 			: all
-			? `All ${formatCount(total, options.noun, options.nouns, options.locale)} shown`
-			: `Showing ${formatNumber(shown, options.locale)} of ${formatCount(total, options.noun, options.nouns, options.locale)}`
+			? `All ${formatCount(total, options.noun, options.nouns, localeOf(h, options.locale))} shown`
+			: `Showing ${formatNumber(shown, localeOf(h, options.locale))} of ${formatCount(total, options.noun, options.nouns, localeOf(h, options.locale))}`
 	const step = options.step === undefined ? undefined : total === undefined ? options.step : Math.min(options.step, total - shown)
 	const loading = options.loading === true
 	return h.div.attrs(sx(styles.root, options.align === "center" && styles.center, options.style)).children(
@@ -113,7 +114,7 @@ export const ShowMore = <M>(h: Html.H<M>, options: ShowMoreOptions<M>): View.Con
 				.on("click", (): M | undefined => (loading ? undefined : options.onMore))
 				.children(
 					loading ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner) }) : null,
-					loading ? "Loading…" : step === undefined ? "Show more" : `Show ${formatNumber(step, options.locale)} more`,
+					loading ? "Loading…" : step === undefined ? "Show more" : `Show ${formatNumber(step, localeOf(h, options.locale))} more`,
 				),
 	)
 }

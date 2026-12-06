@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber, formatPercent } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // CohortTable: how many of each group came back: customers by the month they signed up, still
 // paying a month, two, three on; users still active each week; revenue kept. A row per cohort, a
@@ -198,7 +198,7 @@ export const CohortTable = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "cohorts"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const period = props.period ?? "Month"
 		const noun = props.noun ?? "person"
 		const nouns = noun === "person" ? "people" : `${noun}s`

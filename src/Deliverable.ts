@@ -11,7 +11,7 @@ import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Deliverable Viewer: the finished file an agent hands back, and a viewer to read it before you take it.
 //
@@ -356,7 +356,7 @@ export interface DeliverableCardOptions<M> {
 
 /** The finished file in the conversation: kind, name, "Slides · PPTX · 8 slides", Open and Download. */
 export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions<M>) => {
-	const meta = [deliverableKind(options.content), deliverableFormat(options.name), deliverableDetail(options.content, options.locale)].filter((part) => part !== "").join(" · ")
+	const meta = [deliverableKind(options.content), deliverableFormat(options.name), deliverableDetail(options.content, localeOf(h, options.locale))].filter((part) => part !== "").join(" · ")
 	const open = options.open === true
 	return h.div.attrs({ role: "group", "aria-label": options.name, ...sx(card.card, open && card.open, options.style) }).children(
 		KindTile(h, options.name, card.tile),

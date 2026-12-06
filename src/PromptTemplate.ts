@@ -7,7 +7,7 @@ import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // PromptTemplate: the instructions an agent or an AI feature runs with, with {{variables}} the app
 // fills in each time: a customer's name, the ticket's text, today's date. The variables stand out
@@ -277,7 +277,7 @@ export const PromptTemplate = Html.component({
 			h.div.attrs(sx(styles.field)).children(
 				h.div.attrs(sx(styles.head)).children(
 					h.label.attrs({ for: `${base}-text`, ...sx(styles.label) }).children(props.label),
-					h.span.attrs(sx(styles.count)).children(formatCount(model.text.length, "character", undefined, props.locale)),
+					h.span.attrs(sx(styles.count)).children(formatCount(model.text.length, "character", undefined, localeOf(h, props.locale))),
 				),
 				h.div.attrs(sx(styles.editor, unknown.length > 0 && styles.editorWarn, values.minHeight(`calc(${lines} * 1.6em + 2 * ${space.md})`))).children(
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.mirror) }).children(
@@ -318,7 +318,7 @@ export const PromptTemplate = Html.component({
 											.attrs({ type: "button", "data-insert": v.name, "aria-label": t(h, "promptTemplate.insertName", { token: `{{${v.name}}}` }), ...sx(styles.insert) })
 											.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"), `{{${v.name}}}`),
 										v.unknown ? h.span.attrs(sx(styles.unknownTag)).children("Unknown") : null,
-										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? "Not used" : `Used ${formatCount(n, "time", undefined, props.locale)}`),
+										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? "Not used" : `Used ${formatCount(n, "time", undefined, localeOf(h, props.locale))}`),
 									),
 									v.description === undefined ? null : h.p.attrs(sx(styles.description)).children(v.description),
 								),

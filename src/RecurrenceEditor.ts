@@ -7,7 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // RecurrenceEditor: when something repeats: a meeting, a report an agent writes every Monday, a
 // backup each night, an invoice on the first of the month. Hourly, daily, weekly or monthly, every
@@ -522,12 +522,12 @@ export const RecurrenceEditor = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "repeat"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const r = model.rule
 		const runs = nextRuns(r, props.from, props.preview ?? 5)
 		const cron = toCron(r)
 		const units = { hourly: ["hour", "hours"], daily: ["day", "days"], weekly: ["week", "weeks"], monthly: ["month", "months"] }[r.frequency]
-		const zone = props.timeZone === undefined ? null : h.span.attrs(sx(styles.zone)).children(props.timeZone)
+		const zone = timeZoneOf(h, props.timeZone) === undefined ? null : h.span.attrs(sx(styles.zone)).children(timeZoneOf(h, props.timeZone))
 		const label = (text: string, forId?: string, gap = false) =>
 			forId === undefined
 				? h.span.attrs({ id: `${base}-${text.toLowerCase().replace(/\W+/g, "-")}`, ...sx(styles.rowLabel, gap && styles.rowLabelGap) }).children(text)
@@ -692,7 +692,7 @@ export const RecurrenceEditor = Html.component({
 						),
 					],
 			),
-			h.h4.attrs({ id: `${base}-runs`, ...sx(styles.runsHead) }).children(props.timeZone === undefined ? "Next runs" : `Next runs, ${props.timeZone}`),
+			h.h4.attrs({ id: `${base}-runs`, ...sx(styles.runsHead) }).children(timeZoneOf(h, props.timeZone) === undefined ? "Next runs" : `Next runs, ${timeZoneOf(h, props.timeZone)}`),
 			h.ol.attrs({ "aria-labelledby": `${base}-runs`, ...sx(styles.runs) }).children(
 				runs.length === 0
 					? h.li.attrs(sx(styles.none)).children("No more runs.")

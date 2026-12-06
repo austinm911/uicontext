@@ -22,7 +22,7 @@ import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Channel: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its
@@ -1438,7 +1438,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 				: [
 					// a list holds list items, so the separator sits inside one
 					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, ...sx(styles.unread) }).children(
-						h.span.attrs({ role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", props.locale) }).children("New"),
+						h.span.attrs({ role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", localeOf(h, props.locale)) }).children("New"),
 					),
 					messageRow(ctx, g, true),
 				])
@@ -1458,7 +1458,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 							messageRow(ctx, { message: parent, first: true, last: true }, false),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
-							replies.length === 0 ? "No replies yet" : formatCount(replies.length, "reply", "replies", props.locale),
+							replies.length === 0 ? "No replies yet" : formatCount(replies.length, "reply", "replies", localeOf(h, props.locale)),
 						),
 						h.ol.key("replies").attrs({ "aria-label": t(h, "channel.replies"), ...sx(styles.list) }).children(
 							...rowsOf(ctx, rows),
@@ -1489,7 +1489,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					inset: 34,
 					...(props.maxHeight === undefined ? {} : { maxHeight: props.maxHeight }),
 					...(own === undefined ? {} : { latest: own.id }),
-					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: formatCount(unreadCount, "new message", "new messages", props.locale) }),
+					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: formatCount(unreadCount, "new message", "new messages", localeOf(h, props.locale)) }),
 				},
 				onEmit: { ReachedStart: () => (older?.more === true ? older.request : undefined) },
 				slots: { content: timeline },

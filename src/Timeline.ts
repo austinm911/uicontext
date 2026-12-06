@@ -31,7 +31,7 @@ import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Timeline: bars over time, one row per record, between two date fields (`view.start` and
 // `view.end`: a project's start and target, a cycle's dates). `view.filter` and `view.sort` choose
@@ -668,13 +668,13 @@ export const Timeline = Html.component({
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const dayWidth = widths[props.scale ?? "week"]
 		const keys = timelineDates(props)
-		const rows = rowsOf(props)
+		const rows = rowsOf(withLocale($, props))
 
 		const shownDate = (item: Item, key: string) => {
 			const shown = shownEdit(pending, props.outcomes, item, key)
 			return shown._tag === "Pending" ? shown.value : readValue(item, key)
 		}
-		const spoken = (value: Value | undefined) => (typeof value === "string" && value !== "" ? formatDate(value.slice(0, 10), props.locale) : "no date")
+		const spoken = (value: Value | undefined) => (typeof value === "string" && value !== "" ? formatDate(value.slice(0, 10), localeOf($, props.locale)) : "no date")
 
 		/** asks for new dates, one request per date that changed; an undo passes the history it leaves */
 		const writeDates = (itemId: string, start: Value, end: Value, undo?: NonNullable<TimelineModel["undo"]>) => {
@@ -842,7 +842,7 @@ export const Timeline = Html.component({
 		const width = days * dayWidth
 		const hintPrefix = h.id("hint")
 		const x = (day: number) => (day - first) * dayWidth
-		const rows = rowsOf(props)
+		const rows = rowsOf(withLocale(h, props))
 		const keys = timelineDates(props)
 		const view = viewOf(props.view, "timeline")
 		const barFields = (props.bar ?? []).flatMap((key) =>
@@ -854,7 +854,7 @@ export const Timeline = Html.component({
 		const focusId = rows.some((i) => i.id === model.focus) ? model.focus : (rows[0]?.id ?? null)
 		const colorProperty =
 			props.colorBy === undefined ? undefined : props.fields.find((p) => p.key === props.colorBy)
-		const fmt = (day: number) => formatDate(isoOf(day), props.locale)
+		const fmt = (day: number) => formatDate(isoOf(day), localeOf(h, props.locale))
 
 		// the axis: a tick per day, Monday or month start, by scale
 		const ticks: Array<{ day: number; label: string; strong: boolean }> = []
@@ -862,7 +862,7 @@ export const Timeline = Html.component({
 			const date = new Date(d * DAY)
 			const monthStart = date.getUTCDate() === 1
 			const monthLabel = () =>
-				new Intl.DateTimeFormat(props.locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(date)
+				new Intl.DateTimeFormat(localeOf(h, props.locale), { month: "short", year: "numeric", timeZone: "UTC" }).format(date)
 			const tick =
 				scale === "day"
 					? { day: d, label: String(date.getUTCDate()), strong: monthStart || d === first }
@@ -875,7 +875,7 @@ export const Timeline = Html.component({
 		}
 		const tickWidth = (i: number) => ((ticks[i + 1]?.day ?? last + 1) - ticks[i]!.day) * dayWidth
 
-		const lines = dependencyLines(model, props)
+		const lines = dependencyLines(model, withLocale(h, props))
 		// for each bar, what blocks it: read with its dates
 		const blockers = new Map<string, Array<string>>()
 		for (const line of lines) {
@@ -899,7 +899,7 @@ export const Timeline = Html.component({
 			const blockedBy = blockers.get(item.id)
 			const marks = barFields.filter((f) => !isEmpty(item.values[f.key]) || f.error !== undefined)
 			const said = marks.flatMap((f) => {
-				const text = formatValue(f, item.values[f.key], props.locale)
+				const text = formatValue(f, item.values[f.key], localeOf(h, props.locale))
 				return text === "" ? [] : [`${f.label}: ${text}`]
 			})
 			const dates =
@@ -983,7 +983,7 @@ export const Timeline = Html.component({
 														.key(f.key)
 														.attrs({ "aria-hidden": "true", ...sx(styles.barMark) })
 														.children(
-															ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: props.locale }),
+															ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: localeOf(h, props.locale) }),
 														),
 												),
 											locked === undefined &&
@@ -1010,7 +1010,7 @@ export const Timeline = Html.component({
 			props.controls !== false &&
 			h.div.attrs({ role: "toolbar", "aria-label": t(h, "timeline.labelDates", { label: props.label }), ...sx(styles.toolbar) }).children(
 				h.span.attrs(sx(styles.range)).children(
-					`${formatDate(isoOf(first), props.locale, new Date(first * DAY).getUTCFullYear() === new Date(last * DAY).getUTCFullYear() ? {} : { year: "numeric" })} – ${formatDate(isoOf(last), props.locale, { year: "numeric" })}`,
+					`${formatDate(isoOf(first), localeOf(h, props.locale), new Date(first * DAY).getUTCFullYear() === new Date(last * DAY).getUTCFullYear() ? {} : { year: "numeric" })} – ${formatDate(isoOf(last), localeOf(h, props.locale), { year: "numeric" })}`,
 				),
 				h.div.attrs(sx(styles.group)).children(
 					h.button
@@ -1117,7 +1117,7 @@ export const Timeline = Html.component({
 												.map((m) =>
 													h.span
 														.key(m.id)
-														.attrs({ title: `${m.label}, ${formatDate(m.date, props.locale)}`, ...sx(styles.milestone, at(x(dayOf(m.date)) + dayWidth / 2, 1)) })
+														.attrs({ title: `${m.label}, ${formatDate(m.date, localeOf(h, props.locale))}`, ...sx(styles.milestone, at(x(dayOf(m.date)) + dayWidth / 2, 1)) })
 														.children(h.span.attrs(sx(styles.milestoneLabel)).children(`◆ ${m.label}`)),
 												),
 										),

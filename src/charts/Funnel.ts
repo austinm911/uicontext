@@ -7,6 +7,7 @@ import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartDatum, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { slotOf } from "./Frame.ts"
+import { localeOf } from "../Locale.ts"
 
 // Funnel: how many reach each step, as bars against the first step, with the share that made it
 // and the drop from the step before. Every number is written out, so the list reads the same to
@@ -94,7 +95,7 @@ export const funnelRates = (steps: ReadonlyArray<ChartDatum>) => {
 
 /** Steps toward a goal as bars against the first, with the share that made it and the drop between. */
 export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
-	const locale = options.locale
+	const locale = localeOf(h, options.locale)
 	const percent = (v: number) => formatValue(v, { style: "percent", digits: v > 0 && v < 0.1 ? 1 : 0 }, locale)
 	const rates = funnelRates(options.steps)
 	return h.ol.attrs({ "aria-label": options.label, ...sx(slotOf(options.color, 0), styles.root, options.style) }).children(

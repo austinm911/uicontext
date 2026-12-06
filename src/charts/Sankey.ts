@@ -8,7 +8,7 @@ import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
-import { localeSource } from "../Locale.ts"
+import { localeOf, localeSource } from "../Locale.ts"
 
 // SankeyChart: where things go from one stage to the next, as bands as wide as how many went: visits
 // from each source to signup and on to paid, a budget from income to spending, tickets from channel to
@@ -235,8 +235,8 @@ export const SankeyChart = Html.component({
 		const props = h.props
 		const base = props.id ?? "sankey"
 		const layout = sankeyLayout(props.nodes, props.links)
-		const fmt = (n: number) => formatValue(n, props.format, props.locale)
-		const share = (n: number, of: number) => formatValue(of <= 0 ? 0 : n / of, { style: "percent", digits: 0 }, props.locale)
+		const fmt = (n: number) => formatValue(n, props.format, localeOf(h, props.locale))
+		const share = (n: number, of: number) => formatValue(of <= 0 ? 0 : n / of, { style: "percent", digits: 0 }, localeOf(h, props.locale))
 		const x = (column: number) => (layout.columns <= 1 ? 0 : (column / (layout.columns - 1)) * (W - BAR))
 		const placed = new Map(layout.nodes.map((p) => [p.node.id, p]))
 		const active = model.active === null ? undefined : placed.get(model.active)

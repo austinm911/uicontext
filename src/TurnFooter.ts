@@ -6,7 +6,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Turn Footer: the line under an agent's turn. How long it worked and when it finished, the tokens
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),
@@ -103,14 +103,14 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const shown = files.slice(0, limit)
 	const rest = files.slice(limit)
 	const restTotal = sumChanges(rest)
-	const locale = o.locale
+	const locale = localeOf(h, o.locale)
 	const facts = [
 		state === "running"
 			? h.span.attrs({ role: "status", ...sx(styles.running) }).children(Spinner(h, "Working"), `Working · ${formatElapsed(o.elapsed)}`)
 			: h.span.attrs(sx(state === "stopped" && styles.stopped, state === "failed" && styles.failed)).children(
 				state === "stopped" ? `Stopped after ${formatElapsed(o.elapsed)}` : state === "failed" ? `Failed after ${formatElapsed(o.elapsed)}` : formatElapsed(o.elapsed),
 			),
-		o.at !== undefined && state !== "running" && h.time.attrs({ datetime: o.at, title: new Date(o.at).toISOString() }).children(timeOf(o.at, o.timeZone, locale)),
+		o.at !== undefined && state !== "running" && h.time.attrs({ datetime: o.at, title: new Date(o.at).toISOString() }).children(timeOf(o.at, timeZoneOf(h, o.timeZone), locale)),
 		o.model !== undefined && h.span.children(o.model),
 		o.tokens !== undefined && h.span.attrs({ title: formatCount(o.tokens, "token", "tokens", locale) })
 			.children(`${formatTokenCount(o.tokens)} ${new Intl.PluralRules(locale).select(o.tokens) === "one" ? "token" : "tokens"}`),

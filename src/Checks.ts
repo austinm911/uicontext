@@ -12,7 +12,7 @@ import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { PullRequestCheck } from "./PullRequest.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // CI Checks: a branch's CI checks. A row of counts (in progress, passed, failed, skipped), then each
 // check with its status in words, how long it took and why it failed, with Re-run on a failed one.
@@ -207,7 +207,7 @@ export const Checks = Html.component({
 	},
 	view: (h) => {
 		const props = h.props
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const { counts } = checksSummary(props.checks)
 		const pending = pendingRequest(props)
 		const refusal = props.outcome?._tag === "Refused" ? props.outcome.reason : null

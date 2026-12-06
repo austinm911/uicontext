@@ -7,7 +7,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Poll: a question with choices, to vote on and see how it went: lunch in a team channel, a date for
 // the offsite, which feature next. Before voting it's a list of choices (one, or several with
@@ -210,14 +210,14 @@ export const Poll = Html.component({
 		const props = h.props
 		const p = props.poll
 		const now = props.now ?? Date.now()
-		const left = timeLeft(p.closesAt, now, props.locale)
+		const left = timeLeft(p.closesAt, now, localeOf(h, props.locale))
 		const closed = p.closed === true || left === "Closed"
 		const voted = props.mine.length > 0
 		const voting = !closed && (!voted || model.changing)
 		const results = pollResults(p.choices, props.counts)
 		const meta = [
 			p.author === undefined ? null : `Asked by ${p.author}`,
-			props.voters === 1 ? "1 vote" : `${formatNumber(props.voters, props.locale)} votes`,
+			props.voters === 1 ? "1 vote" : `${formatNumber(props.voters, localeOf(h, props.locale))} votes`,
 			p.multiple ? "Pick any" : null,
 			p.anonymous ? "Anonymous" : null,
 			closed ? "Closed" : left,
@@ -241,7 +241,7 @@ export const Poll = Html.component({
 					results.map((r) => {
 						const mine = props.mine.includes(r.choice.id)
 						const lead = closed && r.leading
-						const pct = formatNumber(r.share, props.locale, { style: "percent", maximumFractionDigits: 0 })
+						const pct = formatNumber(r.share, localeOf(h, props.locale), { style: "percent", maximumFractionDigits: 0 })
 						return h.li.key(r.choice.id).attrs(sx(styles.result)).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.fillTrack) }),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.fillBar, lead && styles.fillLead, styles.fill(r.share)) }),
@@ -250,7 +250,7 @@ export const Poll = Html.component({
 								r.choice.label,
 								mine ? h.span.attrs(sx(styles.resultNum)).children("· your vote") : null,
 							),
-							h.span.attrs(sx(styles.resultNum, lead && styles.strong)).children(`${pct} · ${formatNumber(r.count, props.locale)}`),
+							h.span.attrs(sx(styles.resultNum, lead && styles.strong)).children(`${pct} · ${formatNumber(r.count, localeOf(h, props.locale))}`),
 						)
 					}),
 				),

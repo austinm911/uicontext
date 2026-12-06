@@ -7,6 +7,7 @@ import { color, corner, font, space } from "../tokens.stylex.ts"
 import { Chart } from "./Chart.ts"
 import { chart } from "./chart.stylex.ts"
 import type { ChartSeries } from "./Data.ts"
+import { localeOf } from "../Locale.ts"
 
 // BurnChart: a sprint, cycle or milestone between two dates, as work done against work planned. Above
 // the chart, the scope (and how much it grew), what's done and what's left, and a forecast in words:
@@ -185,7 +186,7 @@ export const burnSentence = (f: BurnForecast, unit: { readonly one: string; read
 export const BurnChart = <M>(h: Html.H<M>, options: BurnChartOptions) => {
 	const weekend = options.weekend ?? [0, 6]
 	const unit = options.unit ?? { one: "point", other: "points" }
-	const locale = options.locale
+	const locale = localeOf(h, options.locale)
 	const down = options.mode === "down"
 	const days = filled(options)
 	const f = burnForecast(options)

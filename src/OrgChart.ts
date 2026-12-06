@@ -7,7 +7,7 @@ import { formatCount, initials } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // OrgChart: who reports to whom: a company's people page, a team directory, the agents under an
 // orchestrator. Cards in a top-down tree joined by lines; each with reports has a count to open or
@@ -387,7 +387,7 @@ export const OrgChart = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "org"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const tree = reportsOf(props.people)
 		const open = new Set(model.open)
 		const found = matches(props.people, model.query)

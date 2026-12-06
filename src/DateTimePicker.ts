@@ -24,7 +24,7 @@ import {
 	zonedInstant,
 	zoneCity,
 } from "./dates/DateMath.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, withLocale } from "./Locale.ts"
 
 // DateTimePicker: a day, a time and, when it matters, a time zone: a meeting, a booking, a release.
 // The value is the wall-clock time in `timeZone` ("2026-12-04T09:30"), and every pick also reports
@@ -142,7 +142,7 @@ export const DateTimePicker = Html.component({
 	init: () => ({ date: null, time: null, moved: null }),
 	update: ($, message: DateTimePickerMessage) => {
 		const p = $.props
-		const zone = zoneOf(p)
+		const zone = zoneOf(withLocale($, p))
 		const current = split(p.value)
 		const emit = (date: string | null, time: string | null, timeZone: TimeZoneId) => {
 			if (date === null && time === null) {
@@ -167,7 +167,7 @@ export const DateTimePicker = Html.component({
 	view: (h, model) => {
 		const p = h.props
 		const id = idOf(p)
-		const zone = zoneOf(p)
+		const zone = zoneOf(withLocale(h, p))
 		const local = localZoneOf(p)
 		const nowMillis = instantMillis(p.now) ?? 0
 		const today = wallTime(nowMillis, zone).date

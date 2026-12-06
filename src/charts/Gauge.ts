@@ -7,6 +7,7 @@ import { chart } from "./chart.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { round } from "./Scale.ts"
+import { localeOf } from "../Locale.ts"
 
 // K-GAUGE: one reading on a half dial between a floor and a ceiling, with the stretches that mean
 // something marked on the track: a latency budget, an SLO's error rate, a CSAT score, a CPU's load.
@@ -102,7 +103,7 @@ export const Gauge = <M>(h: Html.H<M>, options: GaugeOptions) => {
 	const share = gaugeShare(options.value, min, options.max)
 	const band = bandOf(bands, options.value)
 	const tone = band?.tone ?? "neutral"
-	const read = (v: number) => formatValue(v, options.format, options.locale)
+	const read = (v: number) => formatValue(v, options.format, localeOf(h, options.locale))
 	const valueText = `${read(options.value)} of ${read(min)} to ${read(options.max)}${band === undefined ? "" : `, ${band.label}`}${options.target === undefined ? "" : `; target ${read(options.target)}`}`
 	const [tx0, ty0] = options.target === undefined ? [0, 0] : pointAt(gaugeShare(options.target, min, options.max), R - 8)
 	const [tx1, ty1] = options.target === undefined ? [0, 0] : pointAt(gaugeShare(options.target, min, options.max), R + 8)
@@ -132,9 +133,9 @@ export const Gauge = <M>(h: Html.H<M>, options: GaugeOptions) => {
 				...sx(styles.value, toneStroke[tone]),
 			}),
 			options.target !== undefined && h.line.attrs({ x1: String(tx0), y1: String(ty0), x2: String(tx1), y2: String(ty1), ...sx(styles.target) }),
-			h.svgText.attrs({ x: "10", y: "60", "text-anchor": "middle", ...sx(styles.ends) }).children(formatShort(min, options.format, options.locale)),
-			h.svgText.attrs({ x: "90", y: "60", "text-anchor": "middle", ...sx(styles.ends) }).children(formatShort(options.max, options.format, options.locale)),
-			h.svgText.attrs({ x: "50", y: "48", "text-anchor": "middle", ...sx(styles.number) }).children(formatShort(options.value, options.format, options.locale)),
+			h.svgText.attrs({ x: "10", y: "60", "text-anchor": "middle", ...sx(styles.ends) }).children(formatShort(min, options.format, localeOf(h, options.locale))),
+			h.svgText.attrs({ x: "90", y: "60", "text-anchor": "middle", ...sx(styles.ends) }).children(formatShort(options.max, options.format, localeOf(h, options.locale))),
+			h.svgText.attrs({ x: "50", y: "48", "text-anchor": "middle", ...sx(styles.number) }).children(formatShort(options.value, options.format, localeOf(h, options.locale))),
 		),
 		h.figcaption.attrs({ "aria-hidden": "true", ...sx(styles.reading) }).children(
 			band !== undefined && h.span.attrs(sx(styles.verdict, toneText[tone])).children(band.label),

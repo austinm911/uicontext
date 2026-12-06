@@ -6,7 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // TextAnnotator: labels on stretches of text: names, companies and amounts in a support email for
 // training a model, clauses in a contract, symptoms in a clinical note. Select words with the
@@ -410,7 +410,7 @@ export const TextAnnotator = Html.component({
 				),
 			),
 			h.section.attrs({ "aria-labelledby": `${base}-found`, ...sx(styles.side) }).children(
-				h.h3.attrs({ id: `${base}-found`, ...sx(styles.sideTitle) }).children(formatCount(model.spans.length, "label", undefined, props.locale)),
+				h.h3.attrs({ id: `${base}-found`, ...sx(styles.sideTitle) }).children(formatCount(model.spans.length, "label", undefined, localeOf(h, props.locale))),
 				model.spans.length === 0
 					? h.p.attrs(sx(styles.empty)).children("Nothing labeled yet.")
 					: h.div.children(
@@ -419,7 +419,7 @@ export const TextAnnotator = Html.component({
 								h.div.attrs(sx(styles.groupHead)).children(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, values.fill(hueOf.get(g.label.id)!)) }),
 									g.label.name,
-									h.span.attrs(sx(styles.count)).children(formatNumber(g.spans.length, props.locale)),
+									h.span.attrs(sx(styles.count)).children(formatNumber(g.spans.length, localeOf(h, props.locale))),
 								),
 								h.ul.attrs({ "aria-label": g.label.name, ...sx(styles.group) }).children(
 									g.spans.map((s) =>

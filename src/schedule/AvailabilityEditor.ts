@@ -14,7 +14,7 @@ import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesPr
 import { millis } from "./Events.ts"
 import { formatCount } from "../domain/Format.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // AvailabilityEditor: when someone can be booked. Each weekday is on or off, with one or more
 // stretches of hours ("9:00 AM – 12:00 PM, 1:00 – 5:00 PM"); a day's hours copy to the rest of the
@@ -131,7 +131,7 @@ export const AvailabilityEditor = Html.component({
 		const value = $.props.value
 		const change = (next: Availability, said = "") => ($.props.disabled === true ? $.model : $.evolve({ said }).emit(AvailabilityEditorEvents.RequestedChange({ value: next })))
 		const setDay = (day: number, ranges: ReadonlyArray<HoursRange>) => ({ ...value, weekly: replaceAt(value.weekly.length === 7 ? value.weekly : [[], [], [], [], [], [], []], day, ranges) })
-		const dayName = (day: number) => new Intl.DateTimeFormat($.props.locale, { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2026, 10, 1 + day))
+		const dayName = (day: number) => new Intl.DateTimeFormat(localeOf($, $.props.locale), { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2026, 10, 1 + day))
 		return AvailabilityEditorMessage.match(message, {
 			ToggledDay: ({ day, checked }) => change(setDay(day, checked ? [{ start: 540, end: 1020 }] : [])),
 			PickedRangeTime: ({ day, index, edge, value: v }) => {
@@ -177,16 +177,16 @@ export const AvailabilityEditor = Html.component({
 		const value = props.value
 		const step = Math.max(5, props.step ?? 15)
 		const disabled = props.disabled === true
-		const first = firstDayOfWeek(props.locale)
+		const first = firstDayOfWeek(localeOf(h, props.locale))
 		const order = [0, 1, 2, 3, 4, 5, 6].map((i) => (first + i) % 7)
-		const dayName = (day: number) => new Intl.DateTimeFormat(props.locale, { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2026, 10, 1 + day))
+		const dayName = (day: number) => new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2026, 10, 1 + day))
 		const times = (from: number, to: number) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step)
 		const today = wallTime(millis(props.now), value.timeZone).date
 		const timeSelect = (label: string, current: number, from: number, to: number, toMessage: (v: string) => typeof AvailabilityEditorMessage.Type) =>
 			Select(h, { style: styles.time }).attrs({ "aria-label": label, value: String(current), disabled: disabled ? "" : undefined }).on("change", ({ value: v }) => toMessage(v)).children(
 				// the value it has stays listed even off the step, so a stored 9:10 isn't lost
 				[...new Set([...times(from, to), current])].sort((a, b) => a - b).map((m) =>
-					h.option.key(String(m)).attrs({ value: String(m), selected: m === current ? "" : undefined }).children(m === 1440 ? `${formatMinute(0, props.locale, props.hour12)} (next day)` : formatMinute(m, props.locale, props.hour12))),
+					h.option.key(String(m)).attrs({ value: String(m), selected: m === current ? "" : undefined }).children(m === 1440 ? `${formatMinute(0, localeOf(h, props.locale), props.hour12)} (next day)` : formatMinute(m, localeOf(h, props.locale), props.hour12))),
 			)
 		const iconButton = (label: string, d: string, message: typeof AvailabilityEditorMessage.Type) =>
 			h.button.attrs({ type: "button", "aria-label": label, title: label, disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) }).on("click", message).children(Glyph(h, d))
@@ -196,7 +196,7 @@ export const AvailabilityEditor = Html.component({
 					[...choices, ...(choices.some(([v]) => v === current) ? [] : [[current, current] as const])].map(([v, text]) => h.option.key(v).attrs({ value: v, selected: v === current ? "" : undefined }).children(text)),
 				))
 		const minutes = (n: number) => (n === 0 ? "None" : n < 60 ? `${n} minutes` : n % 1440 === 0 ? `${n / 1440} ${n === 1440 ? "day" : "days"}` : n % 60 === 0 ? `${n / 60} ${n === 60 ? "hour" : "hours"}` : `${n} minutes`)
-		const longDate = (date: string) => new Intl.DateTimeFormat(props.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(epochDay(date) * 86_400_000)
+		const longDate = (date: string) => new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(epochDay(date) * 86_400_000)
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(model.said),
 			h.section.attrs({ "aria-labelledby": "availability-weekly", ...sx(styles.section) }).children(
@@ -214,7 +214,7 @@ export const AvailabilityEditor = Html.component({
 									timeSelect(`${name}, from`, range.start, 0, 1440 - step, (v) => AvailabilityEditorMessage.PickedRangeTime({ day, index, edge: "start", value: v })),
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.dash) }).children("–"),
 									timeSelect(`${name}, to`, range.end, step, 1440, (v) => AvailabilityEditorMessage.PickedRangeTime({ day, index, edge: "end", value: v })),
-									iconButton(`Remove ${formatHoursRange(range, props.locale, props.hour12)} on ${name}`, xPath, AvailabilityEditorMessage.ClickedRemoveRange({ day, index })),
+									iconButton(`Remove ${formatHoursRange(range, localeOf(h, props.locale), props.hour12)} on ${name}`, xPath, AvailabilityEditorMessage.ClickedRemoveRange({ day, index })),
 								))
 								: h.span.attrs(sx(styles.off)).children("Unavailable"),
 							problem !== null && h.p.attrs({ role: "alert", ...sx(styles.problem) }).children(problem),
@@ -245,7 +245,7 @@ export const AvailabilityEditor = Html.component({
 				model.adding === null
 					? h.div.children(h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm" })) }).on("click", AvailabilityEditorMessage.ClickedAddOverride()).children(Glyph(h, plusPath), "Add an override"))
 					: h.div.attrs({ role: "group", "aria-label": t(h, "availabilityEditor.newOverride"), ...sx(styles.adding) }).children(
-						DatePicker(h, { key: "override-day", props: { label: "Day", value: model.adding.date, today, min: today, id: "availability-override-day", ...(props.locale === undefined ? {} : { locale: props.locale }) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
+						DatePicker(h, { key: "override-day", props: { label: "Day", value: model.adding.date, today, min: today, id: "availability-override-day", ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
 						Switch(h, { key: "override-off", checked: model.adding.off, label: "Unavailable all day", size: "sm", onToggle: (checked) => AvailabilityEditorMessage.ToggledOverrideOff({ checked }) }),
 						h.div.attrs(sx(styles.row)).children(
 							h.button.attrs({ type: "button", disabled: model.adding.date === null ? "" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", AvailabilityEditorMessage.ClickedSaveOverride()).children(model.adding.off ? "Add day off" : "Add, then set hours"),
@@ -256,7 +256,7 @@ export const AvailabilityEditor = Html.component({
 			h.section.attrs({ "aria-labelledby": "availability-rules", ...sx(styles.section) }).children(
 				h.h3.attrs({ id: "availability-rules", ...sx(styles.heading) }).children(props.hoursOnly === true ? "Time zone" : "Booking rules"),
 				h.div.attrs(sx(styles.grid)).children(
-					TimeZonePicker(h, { key: "zone", props: { label: "Time zone", value: value.timeZone, now: props.now, description: "The zone these hours are in.", ...(props.locale === undefined ? {} : { locale: props.locale }), ...(disabled ? { disabled } : {}) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedZone({ value: v }) } }),
+					TimeZonePicker(h, { key: "zone", props: { label: "Time zone", value: value.timeZone, now: props.now, description: "The zone these hours are in.", ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }), ...(disabled ? { disabled } : {}) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedZone({ value: v }) } }),
 					props.hoursOnly !== true && [
 						numberField("minimumNotice", "Minimum notice", [0, 60, 120, 240, 720, 1440, 2880].map((n) => [String(n), minutes(n)] as const), String(value.minimumNotice), "The soonest a booking can start."),
 						numberField("horizonDays", "Booking window", [["7", "1 week ahead"], ["14", "2 weeks ahead"], ["30", "30 days ahead"], ["60", "60 days ahead"], ["90", "90 days ahead"], ["", "No limit"]], value.horizonDays === undefined ? "" : String(value.horizonDays)),

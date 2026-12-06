@@ -12,7 +12,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { mirrorInRtl } from "./Direction.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long
@@ -400,7 +400,7 @@ export const Activity = Html.component({
 		const earlier = hidden > 0 && h.button.key("earlier")
 			.attrs({ type: "button", ...sx(styles.earlier) })
 			.on("click", ActivityMessage.ClickedShowEarlier())
-			.children(hidden > size ? `Show ${size} earlier · ${hidden.toLocaleString(props.locale)} more` : `Show ${hidden} earlier`)
+			.children(hidden > size ? `Show ${size} earlier · ${hidden.toLocaleString(localeOf(h, props.locale))} more` : `Show ${hidden} earlier`)
 		// why Restore is off, said once in view and named by each Restore button: a title never showed on
 		// touch, and a disabled button takes no focus
 		const restoreNoteId = h.id("restore-why")
@@ -428,10 +428,10 @@ export const Activity = Html.component({
 						h.time
 							.attrs({
 								datetime: entry.at,
-								title: timeText(entry.at, undefined, props.locale, props.timeZone),
+								title: timeText(entry.at, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)),
 								...sx(styles.time),
 							})
-							.children(timeText(entry.at, props.now, props.locale, props.timeZone)),
+							.children(timeText(entry.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
 						entry.href !== undefined && dot(),
 						entry.href !== undefined && h.a.attrs({ href: entry.href, ...sx(styles.link) }).children("Open"),
 						entry.restore !== undefined &&
@@ -485,14 +485,14 @@ export const Activity = Html.component({
 			// a revision list reads as one list; a timeline reads by day
 			...(compact
 				? [listView(visible, "all")]
-				: byDay(visible, props.timeZone).map(({ day, entries }) =>
+				: byDay(visible, timeZoneOf(h, props.timeZone)).map(({ day, entries }) =>
 						h.section
 							.key(day)
-							.attrs({ "aria-label": dayLabel(entries[0]!.at, props.now, props.locale, props.timeZone), ...sx(styles.day) })
+							.attrs({ "aria-label": dayLabel(entries[0]!.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)), ...sx(styles.day) })
 							.children(
 								h.h3
 									.attrs(sx(styles.dayLabel))
-									.children(dayLabel(entries[0]!.at, props.now, props.locale, props.timeZone)),
+									.children(dayLabel(entries[0]!.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
 								listView(entries, "list"),
 							),
 					)),

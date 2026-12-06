@@ -23,7 +23,7 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -984,7 +984,7 @@ export const RunDetail = Html.component({
 	},
 	view: (h, model) => {
 		const { run, steps, locale } = h.props
-		const where = { timeZone: h.props.timeZone, locale }
+		const where = { timeZone: timeZoneOf(h, h.props.timeZone), locale }
 		const streaming = h.props.streaming === true
 		const total = run.cost
 		const facts: Array<readonly [string, string]> = [

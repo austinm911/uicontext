@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // PhoneInput: a phone number with its country: a flag and calling code to pick from, and the number
 // beside it. Type it the way it's written at home ("07700 900123") or with its code ("+44 7700
@@ -292,7 +292,7 @@ export const PhoneInput = Html.component({
 		const country = countryOf(props, model.code)
 		const field = props.field
 		const invalid = field?.["aria-invalid"] === "true"
-		const name = countryName(country.code, props.locale)
+		const name = countryName(country.code, localeOf(h, props.locale))
 		const example = formatPhone("1234567890123".slice(0, Math.max(...country.lengths)), country)
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.picker, invalid && styles.pickerInvalid, props.disabled && styles.pickerDisabled)).children(
@@ -309,7 +309,7 @@ export const PhoneInput = Html.component({
 					})
 					.value(country.code)
 					.on("change", ({ value }) => PhoneInputMessage.ChoseCountry({ code: value }))
-					.children(list.map((option) => h.option.key(option.code).attrs({ value: option.code }).children(`${flagOf(option.code)} ${countryName(option.code, props.locale)} +${option.dial}`))),
+					.children(list.map((option) => h.option.key(option.code).attrs({ value: option.code }).children(`${flagOf(option.code)} ${countryName(option.code, localeOf(h, props.locale))} +${option.dial}`))),
 			),
 			Input(h, { invalid, style: styles.input })
 				.attrs({

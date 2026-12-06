@@ -16,7 +16,7 @@ import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } fro
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf, withLocale } from "../Locale.ts"
 
 // TimeGrid: a day, three days, a work week or a week of hours, with the events on them. Overlapping
 // events sit side by side; an event past midnight shows on both days; all-day events and trips sit
@@ -857,8 +857,8 @@ export const TimeGrid = Html.component({
 		const props = $.props
 		const model = $.model
 		const step = stepOf(props)
-		const zone = props.timeZone
-		const weekStart = weekStartOf(props)
+		const zone = timeZoneOf($, props.timeZone)
+		const weekStart = weekStartOf(withLocale($, props))
 		const days = daysOf(props.date, props.view, weekStart, model.narrow === true)
 		const pending = settle(model.pending, props)
 		const occurrences = shownOccurrences({ ...model, pending }, props)
@@ -873,7 +873,7 @@ export const TimeGrid = Html.component({
 				drag: null,
 				seq: model.seq + 1,
 				pending: [...pending, { request, occurrence: o.id, start, end }],
-				said: `${verb} ${o.title === "" ? "the event" : o.title} to ${rangeText(props, start, end)}, ${dayName(props, wallTime(millis(start), zone).date)}.`,
+				said: `${verb} ${o.title === "" ? "the event" : o.title} to ${rangeText(withLocale($, props), start, end)}, ${dayName(withLocale($, props), wallTime(millis(start), zone).date)}.`,
 			}).emit(TimeGridEvents.RequestedChange({ request, occurrence: o.id, start, end, previous: { start: o.start, end: o.end } }))
 		}
 		const create = (start: string, end: string) =>
@@ -945,7 +945,7 @@ export const TimeGrid = Html.component({
 			PressedCursorKey: ({ key: pressed, shift }) => {
 				// days run in reading order, so Left is the next day in right-to-left text
 				const key = inlineKey(pressed, $.reads.direction)
-				const today = todayOf(props)
+				const today = todayOf(withLocale($, props))
 				const day = model.cursor.day !== null && days.includes(model.cursor.day) ? model.cursor.day : days.includes(today) ? today : days[0]!
 				const { minute, span } = model.cursor
 				switch (key) {
@@ -1040,12 +1040,12 @@ export const TimeGrid = Html.component({
 		/** the grid, one day for a phone or the view's days; `primary` holds the keyboard's refs */
 		const drawGrid = (narrow: boolean, primary: boolean) => {
 			const props = h.props
-			const zone = props.timeZone
+			const zone = timeZoneOf(h, props.timeZone)
 			const step = stepOf(props)
-			const weekStart = weekStartOf(props)
+			const weekStart = weekStartOf(withLocale(h, props))
 			const days = daysOf(props.date, props.view, weekStart, narrow)
 			const nowMs = millis(props.now)
-			const today = todayOf(props)
+			const today = todayOf(withLocale(h, props))
 			const pending = settle(model.pending, props)
 			const occurrences = shownOccurrences({ ...model, pending }, props)
 			const placed = placedDays(occurrences, days, zone)
@@ -1054,9 +1054,9 @@ export const TimeGrid = Html.component({
 			const shownLanes = lanes > 3 && !model.allDayOpen ? 2 : lanes
 			const refused = refusals(model, props)
 			const editable = props.readOnly === undefined
-			const timeLabel = timeFormat(props)
-			const hourLabel = new Intl.DateTimeFormat(props.locale, { hour: "numeric", timeZone: zone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
-			const secondLabel = props.secondZone === undefined ? undefined : new Intl.DateTimeFormat(props.locale, { hour: "numeric", minute: "2-digit", timeZone: props.secondZone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
+			const timeLabel = timeFormat(withLocale(h, props))
+			const hourLabel = new Intl.DateTimeFormat(localeOf(h, props.locale), { hour: "numeric", timeZone: zone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
+			const secondLabel = props.secondZone === undefined ? undefined : new Intl.DateTimeFormat(localeOf(h, props.locale), { hour: "numeric", minute: "2-digit", timeZone: props.secondZone, ...(props.hour12 === undefined ? {} : { hour12: props.hour12 }) })
 			const columnsTemplate = place.cells(`repeat(${days.length}, minmax(0, 1fr))`)
 			const work = props.workingHours ?? [[], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], [{ start: 540, end: 1020 }], []]
 			// opens an hour before the day starts: the working hours, or the first event if it comes earlier
@@ -1066,12 +1066,12 @@ export const TimeGrid = Html.component({
 			const cursorDay = model.cursor.day !== null && days.includes(model.cursor.day) ? model.cursor.day : days.includes(today) ? today : days[0]!
 			const cursorIndex = days.indexOf(cursorDay)
 			const focusedShown = model.focused !== null && occurrences.some((o) => o.id === model.focused)
-			const zoneShort = (z: string) => zoneName(z, nowMs, props.locale, "short")
+			const zoneShort = (z: string) => zoneName(z, nowMs, localeOf(h, props.locale), "short")
 			const titleId = h.id(narrow ? "time-grid-title-phone" : "time-grid-title")
 			const gutterColumns = props.secondZone === undefined ? styles.gutter1 : styles.gutter2
 
 			const toolbar = props.controls !== false && h.div.attrs(sx(styles.toolbar)).children(
-				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(periodTitle(days, props.locale)),
+				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(periodTitle(days, localeOf(h, props.locale))),
 				h.div.attrs({ role: "group", "aria-label": t(h, "timeGrid.dates"), ...sx(styles.nav) }).children(
 					h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.ChoseDate({ date: today })).children("Today"),
 					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? t(h, "timeGrid.previousDay") : t(h, "timeGrid.previous"), ...sx(styles.navButton) })
@@ -1100,12 +1100,12 @@ export const TimeGrid = Html.component({
 					const on = day === props.date
 					return h.button.key(day).attrs({
 						type: "button",
-						"aria-label": `${dayName(props, day)}${(day === today ? t(h, "timeGrid.today") : "")}`,
+						"aria-label": `${dayName(withLocale(h, props), day)}${(day === today ? t(h, "timeGrid.today") : "")}`,
 						"aria-pressed": on ? "true" : "false",
 						...sx(styles.stripDay),
 					}).on("click", TimeGridMessage.ChoseDate({ date: day })).children(
-						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(props, { weekday: "narrow" }).format(d)),
-						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber, on && day !== today && styles.pickedNumber)).children(dayFormat(props, { day: "numeric" }).format(d)),
+						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(withLocale(h, props), { weekday: "narrow" }).format(d)),
+						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber, on && day !== today && styles.pickedNumber)).children(dayFormat(withLocale(h, props), { day: "numeric" }).format(d)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.stripDot, busyDays.has(day) && styles.stripDotOn) }),
 					)
 				}),
@@ -1116,12 +1116,12 @@ export const TimeGrid = Html.component({
 					return h.button.key(day).attrs({
 						type: "button",
 						// named by what it shows ("Mon 7"), so voice control can say it; the full date is its description
-						title: `${dayName(props, day)}${(props.view === "day" ? "" : t(h, "timeGrid.showTheDay"))}`,
+						title: `${dayName(withLocale(h, props), day)}${(props.view === "day" ? "" : t(h, "timeGrid.showTheDay"))}`,
 						"aria-current": day === today ? "date" : undefined,
 						...sx(styles.dayHead, day < today && styles.pastDay),
 					}).on("click", TimeGridMessage.ClickedDayHeader({ date: day })).children(
-						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(props, { weekday: "short" }).format(d)),
-						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber)).children(dayFormat(props, { day: "numeric" }).format(d)),
+						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(withLocale(h, props), { weekday: "short" }).format(d)),
+						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber)).children(dayFormat(withLocale(h, props), { day: "numeric" }).format(d)),
 					)
 				}),
 			)
@@ -1130,7 +1130,7 @@ export const TimeGrid = Html.component({
 			const allDayRows = shownLanes + (hiddenByDay.some((n) => n > 0) ? 1 : 0)
 			const allDayRow = h.div.attrs({ "data-tg-swipe": "", ...sx(styles.allDay, styles.allDayBorder, columnsTemplate, place.allDayLanes(`repeat(${allDayRows}, auto) ${density.control}`)) }).children(
 				days.map((day, i) => (editable
-					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "timeGrid.newAllDayEvent", { dayName: dayName(props, day) }), ...sx(styles.allDayCell, place.column(`${i + 1}`), touchLane.cell) })
+					? h.button.key(`cell-${day}`).attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "timeGrid.newAllDayEvent", { dayName: dayName(withLocale(h, props), day) }), ...sx(styles.allDayCell, place.column(`${i + 1}`), touchLane.cell) })
 						.on("click", TimeGridMessage.ClickedAllDay({ date: day }))
 					: h.div.key(`cell-${day}`).attrs(sx(styles.allDayCell, styles.allDayCellStatic, place.column(`${i + 1}`), touchLane.cell)))),
 				bars.filter((b) => b.lane < shownLanes).map((b) => {
@@ -1145,7 +1145,7 @@ export const TimeGrid = Html.component({
 							place.area(`${b.from + 1} / ${b.to + 2}`, `${b.lane + 1}`)),
 					}).on("click", TimeGridMessage.ClickedEvent({ occurrence: o.id }))
 						.on("keydown", ({ key }) => (key === "Enter" || key === " " ? TimeGridMessage.ClickedEvent({ occurrence: o.id }) : undefined), { preventDefault: true })
-						.children(...Spoken(h, describe(props, o), o.title === "" ? "Untitled event" : o.title))
+						.children(...Spoken(h, describe(withLocale(h, props), o), o.title === "" ? "Untitled event" : o.title))
 				}),
 				hiddenByDay.map((n, i) => n > 0 && h.button.key(`more-${days[i]}`).attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more, place.area(`${i + 1}`, `${shownLanes + 1}`)) })
 					.on("click", TimeGridMessage.ToggledAllDay()).children(`${n} more`)),
@@ -1166,7 +1166,7 @@ export const TimeGrid = Html.component({
 				const short = height < 40
 				const tiny = height < 25
 				const lines = Math.max(1, Math.min(4, Math.floor(((height * (48 / 60)) - 18) / 14)))
-				const time = rangeText(props, o.start, o.end)
+				const time = rangeText(withLocale(h, props), o.start, o.end)
 				// an event over midnight has a piece on each day; the keyboard and screen readers get the first
 				const button = first && primary ? h.button.key(o.id).ref(EventButton.at(o.id)) : h.button.key(o.id)
 				return button.attrs({
@@ -1195,7 +1195,7 @@ export const TimeGrid = Html.component({
 						!ctrl && !meta && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " ", "Delete", "Backspace"].includes(key)
 							? TimeGridMessage.PressedEventKey({ occurrence: o.id, key, shift, alt })
 							: undefined, { preventDefault: true })
-					.children(...Spoken(h, describe(props, o),
+					.children(...Spoken(h, describe(withLocale(h, props), o),
 						...(short
 							? [h.span.attrs(sx(styles.eventOneLine)).children(
 								h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? "Untitled event" : o.title),
@@ -1236,7 +1236,7 @@ export const TimeGrid = Html.component({
 							placed[index]!.map((p) => eventBlock(p, !p.continuesBefore || index === 0)),
 							ghost.map((g) => h.div.key(`ghost-${g.top}`).attrs({ "aria-hidden": "true", ...sx(styles.ghost, tints[draggedOccurrence?.color ?? "blue"], place.box(pct(g.top), pct(g.bottom - g.top), "1px", "calc(100% - 6px)")) }).children(
 								h.span.children(draggedOccurrence?.title ?? "New event"),
-								h.span.attrs(sx(styles.ghostTime)).children(rangeText(props, model.drag!.start, model.drag!.end)),
+								h.span.attrs(sx(styles.ghostTime)).children(rangeText(withLocale(h, props), model.drag!.start, model.drag!.end)),
 							)),
 							day === today && h.div.key("now").attrs({ "aria-hidden": "true", ...sx(styles.nowLine, place.top(pct(nowMinute))) }).children(h.span.attrs(sx(styles.nowDot))),
 						)
@@ -1247,7 +1247,7 @@ export const TimeGrid = Html.component({
 						"data-small-target": "the keyboard cursor, sized by its time span",
 						tabindex: focusedShown ? "-1" : "0",
 						role: "button",
-						"aria-label": `${dayName(props, cursorDay)}, ${rangeText(props, instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,
+						"aria-label": `${dayName(withLocale(h, props), cursorDay)}, ${rangeText(withLocale(h, props), instantAt(cursorDay, model.cursor.minute, zone), instantAt(cursorDay, model.cursor.minute + model.cursor.span * step, zone))}`,
 						"aria-description": editable ? t(h, "timeGrid.arrowKeysMoveShift") : t(h, "timeGrid.arrowKeysMove"),
 						"aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Enter",
 						...sx(styles.cursor, place.box(pct(model.cursor.minute), pct(model.cursor.span * step), `calc(${(cursorIndex * 100) / days.length}% + 2px)`, `calc(${100 / days.length}% - 4px)`)),

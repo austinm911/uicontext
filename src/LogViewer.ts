@@ -6,7 +6,7 @@ import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // LogViewer: the lines a deploy, a job, an agent's run or a server writes, as they come: each with
 // its time, its level and where it came from. It follows the newest line until the reader scrolls
@@ -224,18 +224,18 @@ export const LogViewer = Html.component({
 		const drawn = passing.length > limit ? passing.slice(passing.length - limit) : passing
 		const filtered = passing.length !== props.lines.length
 		const status = filtered
-			? `${formatNumber(passing.length, props.locale)} of ${formatCount(props.lines.length, "line", undefined, props.locale)}`
-			: formatCount(props.lines.length, "line", undefined, props.locale)
+			? `${formatNumber(passing.length, localeOf(h, props.locale))} of ${formatCount(props.lines.length, "line", undefined, localeOf(h, props.locale))}`
+			: formatCount(props.lines.length, "line", undefined, localeOf(h, props.locale))
 		const content = h.div.children(
 			drawn.length < passing.length
-				? h.p.attrs(sx(styles.note)).children(`${formatCount(passing.length - drawn.length, "older line", undefined, props.locale)} not shown`)
+				? h.p.attrs(sx(styles.note)).children(`${formatCount(passing.length - drawn.length, "older line", undefined, localeOf(h, props.locale))} not shown`)
 				: null,
 			drawn.length === 0
 				? h.p.attrs(sx(styles.empty)).children(props.lines.length === 0 ? "Nothing logged yet." : "No lines match.")
 				: h.ol.attrs({ "aria-label": props.label, ...sx(styles.list, model.wrap && styles.listWrap, styles.ltr) }).children(
 					drawn.map((line) =>
 						h.li.key(line.id).attrs(sx(styles.line, line.level === "error" && styles.error, line.level === "warn" && styles.warn)).children(
-							h.time.attrs({ datetime: line.time, ...sx(styles.time) }).children(logTime(line.time, props.timeZone, props.locale)),
+							h.time.attrs({ datetime: line.time, ...sx(styles.time) }).children(logTime(line.time, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))),
 							h.span.attrs({ title: levelNames[line.level], ...sx(styles.tag, styles[`tag${line.level}`]) }).children(levelTags[line.level]),
 							h.span.attrs(sx(styles.source)).children(line.source ?? ""),
 							h.span.attrs(sx(styles.message, model.wrap && styles.wrap, line.level === "debug" && styles.debugText)).children(...marked(h, line.message, model.query)),
@@ -256,7 +256,7 @@ export const LogViewer = Html.component({
 							.on("click", LogViewerMessage.ToggledLevel({ level }))
 							.children(
 								levelNames[level],
-								h.span.attrs(sx(styles.tally)).children(formatNumber(counts[level], props.locale)),
+								h.span.attrs(sx(styles.tally)).children(formatNumber(counts[level], localeOf(h, props.locale))),
 							)),
 				),
 				h.button

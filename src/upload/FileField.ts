@@ -12,7 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // File Field: a file input that sits with a form's other fields, the same height and edge. With one
 // file it holds the file itself (its name, size and a remove button); with several it lists them
@@ -218,7 +218,7 @@ export const FileField = Html.component({
 		ReceivedFiles: ($, { files }) => {
 			if ($.props.disabled === true || files.length === 0) return $.evolve({ over: false })
 			const multiple = $.props.multiple === true
-			const { accepted, refused } = checkFiles(multiple ? files : files.slice(0, 1), $.props.accept, multiple ? $.props.value.length : 0, $.props.locale)
+			const { accepted, refused } = checkFiles(multiple ? files : files.slice(0, 1), $.props.accept, multiple ? $.props.value.length : 0, localeOf($, $.props.locale))
 			const step = $.evolve({ over: false, refused })
 			const picked = accepted.length > 0 ? step.emit(FileFieldEvents.RequestedPick({ files: accepted })) : step
 			return refused.length > 0 ? picked.emit(FileFieldEvents.Refused({ refused })) : picked
@@ -234,7 +234,7 @@ export const FileField = Html.component({
 		const single = multiple ? undefined : props.value[0]
 		const max = props.accept?.maxFiles
 		// a Form Field's description already gives the rules, so the field doesn't repeat them
-		const rules = props.field?.["aria-describedby"] === undefined ? describeAccept(props.accept, props.locale) : ""
+		const rules = props.field?.["aria-describedby"] === undefined ? describeAccept(props.accept, localeOf(h, props.locale)) : ""
 		const placeholder = multiple && props.value.length > 0
 			? max !== undefined && props.value.length >= max ? `That's the most: ${formatCount(max, "file")}` : "Add more"
 			: props.placeholder ?? (rules || (multiple ? "No files chosen" : "No file chosen"))
@@ -277,7 +277,7 @@ export const FileField = Html.component({
 							h.span.key("placeholder").attrs(sx(styles.placeholder)).children(placeholder),
 						]
 						: [
-							h.span.key(`chosen-${single.id}`).attrs(sx(styles.chosen)).children(...Item(h, single, props.locale)),
+							h.span.key(`chosen-${single.id}`).attrs(sx(styles.chosen)).children(...Item(h, single, localeOf(h, props.locale))),
 							retry(single),
 							remove(single),
 						],
@@ -287,7 +287,7 @@ export const FileField = Html.component({
 			multiple && props.value.length > 0 &&
 				h.ul.key("list").attrs({ "aria-label": props.label ?? t(h, "fileField.chosenFiles"), ...sx(styles.list) }).onMount(KeepFocus({})).children(
 					props.value.map((item) =>
-						h.li.key(item.id).attrs(sx(styles.row)).children(...Item(h, item, props.locale), retry(item), remove(item))),
+						h.li.key(item.id).attrs(sx(styles.row)).children(...Item(h, item, localeOf(h, props.locale)), retry(item), remove(item))),
 				),
 		)
 	},

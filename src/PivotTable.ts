@@ -6,7 +6,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, font, space, stroke, corner } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
 
 // PivotTable: records summed up two ways at once: revenue by region and quarter, tickets by team
 // and priority, hours by person and project. Pick what goes down the side, what goes across, and
@@ -219,12 +219,12 @@ export const PivotTable = Html.component({
 		const result = pivot(props.records, { rows: rowField, columns: columnField === rowField ? null : columnField, value: valueField, aggregate })
 		const format = (n: number) =>
 			aggregate === "count" || valueField === null
-				? formatNumber(n, props.locale)
+				? formatNumber(n, localeOf(h, props.locale))
 				: valueField.format === "currency"
-				? formatNumber(n, props.locale, { style: "currency", currency: props.currency ?? "USD", maximumFractionDigits: 0 })
+				? formatNumber(n, localeOf(h, props.locale), { style: "currency", currency: currencyOf(h, props.currency) ?? "USD", maximumFractionDigits: 0 })
 				: valueField.format === "percent"
-				? formatNumber(n, props.locale, { style: "percent", maximumFractionDigits: 1 })
-				: formatNumber(n, props.locale, { maximumFractionDigits: 2 })
+				? formatNumber(n, localeOf(h, props.locale), { style: "percent", maximumFractionDigits: 1 })
+				: formatNumber(n, localeOf(h, props.locale), { maximumFractionDigits: 2 })
 		const sort = model.sort
 		const valueOf = (row: string) => (sort === null ? 0 : sort.column === "\u0000total" ? (result.rowTotals.get(row) ?? 0) : (result.cells.get(cellKey(row, sort.column)) ?? -Infinity))
 		const rowKeys = sort === null ? result.rowKeys : [...result.rowKeys].sort((a, b) => (sort.descending ? valueOf(b) - valueOf(a) : valueOf(a) - valueOf(b)))

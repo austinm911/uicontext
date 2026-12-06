@@ -7,7 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { flagOf } from "./PhoneInput.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeOf, localeSource } from "./Locale.ts"
 
 // AddressInput: a postal address that fits the country it's in: checkout, shipping, billing, a
 // company's registered office. Pick the country and the fields change to match: ZIP code and state
@@ -248,7 +248,7 @@ export const AddressInput = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "address"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const a = model.address
 		const f = formatOf(a.country)
 		const codes = props.countries ?? Object.keys(addressFormats)

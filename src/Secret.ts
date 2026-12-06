@@ -11,7 +11,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Secrets: write-only entry for a credential. A saved value is never shown again: the field says
 // when it was saved and by whom, and offers Replace and Remove.
@@ -669,7 +669,7 @@ export const SecretField = Html.component({
 							h.p.attrs({ id: headingId, ...sx(styles.title) }).children(props.label),
 							props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 							saved !== null &&
-								h.p.attrs(sx(styles.meta)).children(savedText(saved, props.timeZone, props.locale)),
+								h.p.attrs(sx(styles.meta)).children(savedText(saved, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))),
 							state === "empty" && h.p.attrs(sx(styles.meta)).children("Not set"),
 							props.usedBy !== undefined && h.p.attrs(sx(styles.usedBy)).children(props.usedBy),
 							props.lockedReason !== undefined && h.p.attrs(sx(styles.locked)).children(props.lockedReason),
@@ -1025,7 +1025,7 @@ export const Vault = Html.component({
 													h.p
 														.attrs(sx(styles.itemMeta))
 														.children(
-															[savedText(item.saved, props.timeZone, props.locale), item.usedBy]
+															[savedText(item.saved, timeZoneOf(h, props.timeZone), localeOf(h, props.locale)), item.usedBy]
 																.filter((part) => part !== undefined)
 																.join(" · "),
 														),

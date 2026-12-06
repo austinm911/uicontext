@@ -41,7 +41,7 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { pageKeys } from "./PageKeys.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Record Detail: one record's page. A title (editable in place), a banner when the record is in a
 // special state (a duplicate, in the trash), the app's body (an editor) and footer (activity,
@@ -678,7 +678,7 @@ export const Detail = Html.component({
 				undone: history === undefined ? "" : model.undone ?? "",
 			}).emit(DetailEvents.RequestedEdit({ request, item: props.record.id, key, value }))
 			if (props.undoToast !== true || history !== undefined) return step
-			const shown = (v: Value | undefined) => formatValue(property, v, props.locale) || "empty"
+			const shown = (v: Value | undefined) => formatValue(property, v, localeOf($, props.locale)) || "empty"
 			return step.send(ToastProvider, showToast({
 				id: `edited:${request}`,
 				title: `${property.label} changed`,
@@ -1010,7 +1010,7 @@ export const Detail = Html.component({
 						const locked = lockedReason(props, key)
 						const editing = model.editing === key
 						const state = item.cells?.[key]
-						const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
+						const name = `${property.label}: ${formatValue(property, value, localeOf(h, props.locale)) || "empty"}`
 						const display = [
 							property.kind === "checkbox"
 								? h.input
@@ -1031,10 +1031,10 @@ export const Detail = Html.component({
 												h.span
 													.key(one)
 													.attrs(sx(styles.chipCell))
-													.children(ValueView(h, { property, value: [one], locale: props.locale })),
+													.children(ValueView(h, { property, value: [one], locale: localeOf(h, props.locale) })),
 											),
 										)
-									: ValueView(h, { property, value, locale: props.locale, labelEmpty: true }),
+									: ValueView(h, { property, value, locale: localeOf(h, props.locale), labelEmpty: true }),
 							CellMarks(h, state),
 							props.showLocks === true &&
 								locked !== undefined &&

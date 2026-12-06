@@ -43,7 +43,7 @@ import {
 } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 /** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
 const formatCount = (count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {
@@ -979,13 +979,13 @@ export const FilterBar = Html.component({
 			const popover = popoverOf(group, index)
 			const id = h.id("condition", popover)
 			const inGroup = group === undefined ? {} : { group }
-			const value = takesValue(condition.op) ? valueText(property, condition.value, props.locale) : ""
+			const value = takesValue(condition.op) ? valueText(property, condition.value, localeOf(h, props.locale)) : ""
 			return h.span
 				.key(popover)
 				.attrs(sx(styles.chip, incomplete(condition) && styles.chipIncomplete))
 				.children(
 					PopoverTrigger(h, { target: id, style: styles.chipButton })
-						.attrs({ "aria-label": t(h, "filter.describeconditionEditFilter", { describeCondition: describeCondition(property, condition, props.locale) }) })
+						.attrs({ "aria-label": t(h, "filter.describeconditionEditFilter", { describeCondition: describeCondition(property, condition, localeOf(h, props.locale)) }) })
 						.children(
 							// word breaks between key, operator and value; the inline flex drops them
 							h.span.attrs(sx(styles.chipKey)).children(property.label),
@@ -1212,7 +1212,7 @@ export const FilterBar = Html.component({
 					h.span
 						.attrs({ role: "status", ...sx(styles.count) })
 						.children(
-							formatCount(props.count, !isEmptyFilter(filter) || props.count.shown < props.count.total, props.locale),
+							formatCount(props.count, !isEmptyFilter(filter) || props.count.shown < props.count.total, localeOf(h, props.locale)),
 						),
 			),
 		)
@@ -2427,7 +2427,7 @@ export const ViewToolbar = Html.component({
 							properties: props.fields,
 							filter: view.filter,
 							saveAs: false,
-							...(props.locale === undefined ? {} : { locale: props.locale }),
+							...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }),
 						},
 						onEmit: only({
 							RequestedChangeFilter: ({ filter }) => ViewToolbarMessage.ChangedFilterChips({ filter }),
@@ -2563,7 +2563,7 @@ export const ViewToolbar = Html.component({
 					props.count !== undefined &&
 						h.span
 							.attrs({ role: "status", ...sx(bar.count) })
-							.children(formatCount(props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, props.locale)),
+							.children(formatCount(props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale))),
 				),
 			),
 		)

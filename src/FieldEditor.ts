@@ -29,7 +29,7 @@ import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from 
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Field Editor: a dialog to create a field or change one: its name, kind, description, and what the
 // kind needs: choices and their colors for a select, the format of a number (with a live preview),
@@ -990,7 +990,7 @@ export const FieldEditor = Html.component({
 				),
 				h.div.attrs({ "aria-live": "polite", ...sx(styles.preview) }).children(
 					h.span.attrs(sx(styles.previewLabel)).children("Preview"),
-					h.span.attrs(sx(styles.previewValue)).children(formatPreview(draft.format, props.locale)),
+					h.span.attrs(sx(styles.previewValue)).children(formatPreview(draft.format, localeOf(h, props.locale))),
 				),
 			)
 
@@ -1253,7 +1253,7 @@ export const FieldEditor = Html.component({
 						draft.result === "date" &&
 							h.div.attrs(sx(styles.preview)).children(
 								h.span.attrs(sx(styles.previewLabel)).children("Preview"),
-								h.span.attrs(sx(styles.previewValue)).children(formatDate("2026-12-18", props.locale)),
+								h.span.attrs(sx(styles.previewValue)).children(formatDate("2026-12-18", localeOf(h, props.locale))),
 							),
 					)
 				default:

@@ -22,7 +22,7 @@ import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Conversation: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
@@ -800,7 +800,7 @@ export const Conversation = <M, P extends View.Children<M> = []>(
 		readonly timeZone?: string
 	},
 ) => {
-	const format = { locale: options.locale, timeZone: options.timeZone }
+	const format = { locale: localeOf(h, options.locale), timeZone: timeZoneOf(h, options.timeZone) }
 	return h.ol
 		.attrs({ "aria-label": options.label ?? t(h, "conversation.messages"), ...sx(styles.thread) })
 		.children(

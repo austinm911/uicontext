@@ -4,6 +4,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { diffLines } from "./Diff.ts"
+import { localeOf } from "./Locale.ts"
 
 // Diff Stat: the size of a change, "+297 −2", in green and red. It goes everywhere a change is
 // named: a workspace row, a file in a list, a pull request, a branch. Numbers never truncate and use
@@ -77,12 +78,12 @@ const styles = stylex.create({
 export const DiffStat = <M>(h: Html.H<M>, o: DiffStatOptions) => {
 	const shown = (n: number) => o.hideZero !== true || n !== 0
 	const nothing = o.additions === 0 && o.deletions === 0
-	return h.span.attrs({ "aria-label": diffStatText(o.additions, o.deletions, o.locale), role: "img", ...sx(styles.root, styles[o.size ?? "xs"], o.boxed && styles.boxed) }).children(
+	return h.span.attrs({ "aria-label": diffStatText(o.additions, o.deletions, localeOf(h, o.locale)), role: "img", ...sx(styles.root, styles[o.size ?? "xs"], o.boxed && styles.boxed) }).children(
 		nothing && o.hideZero === true
 			? h.span.attrs({ "aria-hidden": "true", ...sx(styles.none) }).children("0")
 			: [
-				shown(o.additions) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.add) }).children(`+${formatNumber(o.additions, o.locale)}`),
-				shown(o.deletions) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.del) }).children(`−${formatNumber(o.deletions, o.locale)}`),
+				shown(o.additions) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.add) }).children(`+${formatNumber(o.additions, localeOf(h, o.locale))}`),
+				shown(o.deletions) && h.span.attrs({ "aria-hidden": "true", ...sx(styles.del) }).children(`−${formatNumber(o.deletions, localeOf(h, o.locale))}`),
 			],
 	)
 }

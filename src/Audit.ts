@@ -16,7 +16,7 @@ import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Audit Log: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -523,7 +523,7 @@ export const AuditLog = Html.component({
 			actor.kind === "person" || actor.kind === "agent"
 				? Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind === "agent" }, 20)
 				: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(kindMark[actor.kind])
-		const day = (iso: string) => auditDay(iso, props.timeZone, props.locale)
+		const day = (iso: string) => auditDay(iso, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))
 		const total = props.total ?? props.entries.length
 		const shownText =
 			props.total !== undefined && props.total > props.entries.length
@@ -545,8 +545,8 @@ export const AuditLog = Html.component({
 						.attrs(cell(styles.tdMeta))
 						.children(
 							h.time
-								.attrs({ datetime: e.at, title: auditTime(e.at, props.timeZone, props.locale), ...sx(styles.when) })
-								.children(auditClock(e.at, props.timeZone, props.locale)),
+								.attrs({ datetime: e.at, title: auditTime(e.at, timeZoneOf(h, props.timeZone), localeOf(h, props.locale)), ...sx(styles.when) })
+								.children(auditClock(e.at, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))),
 							e.place !== undefined && h.span.attrs(sx(styles.placeInline)).children(` · ${e.place}`),
 						),
 					h.td.attrs(cell(styles.tdWho)).children(
@@ -595,7 +595,7 @@ export const AuditLog = Html.component({
 							.children(
 								e.rowAction !== undefined &&
 									Button(h, { size: "sm", emphasis: "ghost" })
-										.attrs({ "aria-label": `${e.rowAction}: ${e.actor.name}, ${auditTime(e.at, props.timeZone, props.locale)}` })
+										.attrs({ "aria-label": `${e.rowAction}: ${e.actor.name}, ${auditTime(e.at, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))}` })
 										.on("click", AuditLogMessage.ClickedRowAction({ id: e.id }))
 										.children(e.rowAction),
 							),

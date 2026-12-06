@@ -16,7 +16,7 @@ import { color, corner, font, space, stroke, density } from "../../tokens.stylex
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
-import { localeSource } from "../../Locale.ts"
+import { currencyOf, localeOf, localeSource } from "../../Locale.ts"
 
 // The billing page: the plan and what it costs, usage against the plan's limits, the card on file,
 // and every invoice with its PDF. Cancelling asks why (optional) and says what happens before it
@@ -201,7 +201,7 @@ export const Billing = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const { plan } = props
-		const money = (n: number) => formatMoney(n, props.currency, props.locale === undefined ? {} : { locale: props.locale })
+		const money = (n: number) => formatMoney(n, currencyOf(h, props.currency), localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) })
 		const cancel = outcomeOf(props.outcome, "cancel")
 		const resume = outcomeOf(props.outcome, "resume")
 		const refused = cancel?._tag === "Refused" ? cancel.reason : resume?._tag === "Refused" ? resume.reason : null

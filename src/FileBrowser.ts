@@ -6,7 +6,7 @@ import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // FileBrowser: folders and files to find, open and tidy: a shared drive, a project's documents,
 // what an agent saved to its workspace. The path runs across the top, each folder in it a way back;
@@ -558,7 +558,7 @@ export const FileBrowser = Html.component({
 												: h.span.attrs(sx(styles.name)).children(item.name),
 										),
 										h.span.attrs(sx(styles.meta, styles.hideNarrow)).children(item.modified ?? "—"),
-										h.span.attrs(sx(styles.meta)).children(item.kind === "folder" ? formatCount(props.items.filter((i) => i.parent === item.id).length, "item", undefined, props.locale) : bytes(item.size, props.locale)),
+										h.span.attrs(sx(styles.meta)).children(item.kind === "folder" ? formatCount(props.items.filter((i) => i.parent === item.id).length, "item", undefined, localeOf(h, props.locale)) : bytes(item.size, localeOf(h, props.locale))),
 									)
 							}),
 						),
@@ -566,8 +566,8 @@ export const FileBrowser = Html.component({
 			h.div.attrs({ role: "status", ...sx(styles.foot) }).children(
 				h.span.attrs(sx(styles.plain)).children(
 					model.selected.length === 0
-						? formatCount(rows.length, "item", undefined, props.locale)
-						: `${formatNumber(model.selected.length, props.locale)} of ${formatCount(rows.length, "item", undefined, props.locale)} selected${selectedBytes === 0 ? "" : `, ${bytes(selectedBytes, props.locale)}`}`,
+						? formatCount(rows.length, "item", undefined, localeOf(h, props.locale))
+						: `${formatNumber(model.selected.length, localeOf(h, props.locale))} of ${formatCount(rows.length, "item", undefined, localeOf(h, props.locale))} selected${selectedBytes === 0 ? "" : `, ${bytes(selectedBytes, localeOf(h, props.locale))}`}`,
 				),
 				h.span.attrs(sx(styles.plain)).children(readOnly ? "Double-click or Enter opens." : "Double-click or Enter opens. Drag onto a folder to move."),
 			),

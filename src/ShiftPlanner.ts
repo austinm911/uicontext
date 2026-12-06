@@ -8,7 +8,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // ShiftPlanner: who works when, for a week: a café's rota, a support desk's cover, a clinic's
 // nurses. People down the side, days across; each shift is a block in its cell with its hours.
@@ -357,7 +357,7 @@ export const ShiftPlanner = Html.component({
 		const hours = weekHours(model.shifts)
 		const cover = dayCover(model.shifts)
 		const clash = clashes(model.shifts)
-		const days = props.days.map((d) => ({ iso: d, ...dayParts(d, props.locale) }))
+		const days = props.days.map((d) => ({ iso: d, ...dayParts(d, localeOf(h, props.locale)) }))
 		const open = model.open === null ? undefined : model.shifts.find((s) => s.id === model.open)
 		const openPerson = open === undefined ? undefined : props.people.find((p) => p.id === open.person)
 		const openDay = open === undefined ? undefined : days.find((d) => d.iso === open.day)
@@ -380,7 +380,7 @@ export const ShiftPlanner = Html.component({
 							return h.th.key(d.iso).attrs({ scope: "col", ...sx(styles.dayHead) }).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dayName) }).children(d.short),
 								h.span.attrs(sx(styles.caption)).children(d.long),
-								h.span.attrs(sx(styles.cover, short && styles.short)).children(need === undefined ? `${formatNumber(on, props.locale)} on` : `${formatNumber(on, props.locale)} of ${formatNumber(need, props.locale)}${short ? ", short" : ""}`),
+								h.span.attrs(sx(styles.cover, short && styles.short)).children(need === undefined ? `${formatNumber(on, localeOf(h, props.locale))} on` : `${formatNumber(on, localeOf(h, props.locale))} of ${formatNumber(need, localeOf(h, props.locale))}${short ? ", short" : ""}`),
 							)
 						}),
 					)),
@@ -392,9 +392,9 @@ export const ShiftPlanner = Html.component({
 									h.span.attrs(sx(styles.name)).children(p.name),
 									h.span.attrs(sx(styles.meta, total > max && styles.over)).children(
 										p.role === undefined ? "" : `${p.role} · `,
-										h.span.attrs({ "aria-hidden": "true" }).children(hoursText(total, props.locale)),
-										h.span.attrs(sx(styles.caption)).children(`${spokenHours(total, props.locale)} this week`),
-										total > max ? `, over ${formatNumber(max, props.locale)}` : "",
+										h.span.attrs({ "aria-hidden": "true" }).children(hoursText(total, localeOf(h, props.locale))),
+										h.span.attrs(sx(styles.caption)).children(`${spokenHours(total, localeOf(h, props.locale))} this week`),
+										total > max ? `, over ${formatNumber(max, localeOf(h, props.locale))}` : "",
 									),
 								),
 								...days.map((d, di) => {
@@ -430,8 +430,8 @@ export const ShiftPlanner = Html.component({
 															.on("click", ShiftPlannerMessage.ClickedShift({ id: s.id }))
 															.children(
 																h.span.attrs(sx(styles.times)).children(`${s.start}–${s.end}`),
-																h.span.attrs({ "aria-hidden": "true", ...sx(clash.has(s.id) ? styles.clashNote : styles.length) }).children(clash.has(s.id) ? "Overlaps" : hoursText(shiftHours(s), props.locale)),
-																h.span.attrs(sx(styles.caption)).children(`, ${spokenHours(shiftHours(s), props.locale)}${clash.has(s.id) ? ", overlaps another shift" : ""}`),
+																h.span.attrs({ "aria-hidden": "true", ...sx(clash.has(s.id) ? styles.clashNote : styles.length) }).children(clash.has(s.id) ? "Overlaps" : hoursText(shiftHours(s), localeOf(h, props.locale))),
+																h.span.attrs(sx(styles.caption)).children(`, ${spokenHours(shiftHours(s), localeOf(h, props.locale))}${clash.has(s.id) ? ", overlaps another shift" : ""}`),
 															)),
 												),
 										)
@@ -460,7 +460,7 @@ export const ShiftPlanner = Html.component({
 							.value(open.end)
 							.on("change", ({ value }) => ShiftPlannerMessage.ChangedEnd({ value })),
 					),
-					h.span.attrs({ "aria-live": "polite", ...sx(styles.editorHours) }).children(spokenHours(shiftHours(open), props.locale)),
+					h.span.attrs({ "aria-live": "polite", ...sx(styles.editorHours) }).children(spokenHours(shiftHours(open), localeOf(h, props.locale))),
 					h.span.attrs(sx(styles.spacer)),
 					h.button.attrs({ type: "button", ...sx(styles.button, styles.danger) }).on("click", ShiftPlannerMessage.ClickedRemove()).children("Remove shift"),
 					h.button.attrs({ type: "button", ...sx(styles.button, styles.primary) }).on("click", ShiftPlannerMessage.ClickedDone()).children("Done"),

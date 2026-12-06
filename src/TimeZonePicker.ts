@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // TimeZonePicker: every IANA time zone, found by what people know: a city ("berlin", "são paulo"),
 // a region, a zone's name ("pacific"), its abbreviation ("CET") or its offset ("+5:30", "utc-3").
@@ -213,7 +213,7 @@ export const TimeZonePicker = Html.component({
 		const p = h.props
 		const id = idOf(p)
 		const local = localZoneOf(p)
-		const options = optionsOf(p)
+		const options = optionsOf(withLocale(h, p))
 		const current = options.find((o) => o.zone === p.value) ?? describeZone(p.value, momentOf(p.now), p.locale)
 		const item = (o: ZoneOption) => ({ value: o.zone, label: o.city, group: o.zone === local ? "local" : "all" })
 		// only what matches, the reader's zone first; without a query, every zone

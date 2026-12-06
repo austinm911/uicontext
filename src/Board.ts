@@ -62,7 +62,7 @@ import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Board: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
 // another column is an edit of that field, sent as a request: the card lands in its new column at
@@ -1033,7 +1033,7 @@ export const Board = Html.component({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const layout = layoutOf(model, props)
+		const layout = layoutOf(model, withLocale($, props))
 		const groupBy = layout.groupBy
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		// a placement holds until the app's order shows the card there, or the card's move settles
@@ -1404,7 +1404,7 @@ export const Board = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const layout = layoutOf(model, props)
+		const layout = layoutOf(model, withLocale(h, props))
 		const groupBy = layout.groupBy
 		const view = viewOf(props.view, "board")
 		const selectable = props.selectable !== false
@@ -1542,7 +1542,7 @@ export const Board = Html.component({
 						const described = [
 							column.group.label,
 							...cardProperties.flatMap((c) => {
-								const text = formatValue(c.property, valueOf(c.key), props.locale)
+								const text = formatValue(c.property, valueOf(c.key), localeOf(h, props.locale))
 								return text === "" ? [] : [`${c.property.label}: ${text}`]
 							}),
 						].join(". ")
@@ -1593,7 +1593,7 @@ export const Board = Html.component({
 														property: c.property,
 														value: valueOf(c.key),
 														compact: true,
-														locale: props.locale,
+														locale: localeOf(h, props.locale),
 													}),
 												),
 											),
@@ -1609,7 +1609,7 @@ export const Board = Html.component({
 											h.span
 												.key(c.key)
 												.attrs({
-													title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), props.locale)}`,
+													title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), localeOf(h, props.locale))}`,
 													...sx(styles.chip, c.compact && styles.chipCompact),
 												})
 												.children(
@@ -1619,7 +1619,7 @@ export const Board = Html.component({
 																property: c.property,
 																value: valueOf(c.key),
 																compact: c.compact === true,
-																locale: props.locale,
+																locale: localeOf(h, props.locale),
 															}),
 													CellMarks(h, item.cells?.[c.key]),
 												),
@@ -1670,8 +1670,8 @@ export const Board = Html.component({
 						const overLimit = limit !== undefined && items.length > limit
 						const countLabel =
 							limit === undefined
-								? formatCount(items.length, "card", "cards", props.locale)
-								: `${formatNumber(items.length, props.locale)} of ${formatCount(limit, "card", "cards", props.locale)}${overLimit ? ", over the limit" : ""}`
+								? formatCount(items.length, "card", "cards", localeOf(h, props.locale))
+								: `${formatNumber(items.length, localeOf(h, props.locale))} of ${formatCount(limit, "card", "cards", localeOf(h, props.locale))}${overLimit ? ", over the limit" : ""}`
 						const canAdd = props.create !== undefined && props.readOnly === undefined
 						const collapsed = model.collapsed.includes(group.value)
 						const drop = () =>
@@ -1744,8 +1744,8 @@ export const Board = Html.component({
 										.children(limit === undefined ? String(items.length) : `${items.length} / ${limit}`),
 									totalField !== undefined &&
 										h.span
-											.attrs({ "aria-label": `${totalField.label} ${formatValue(totalField, sumOf(items, totalField.key), props.locale)}`, ...sx(styles.total) })
-											.children(shortTotal(totalField, sumOf(items, totalField.key), props.locale)),
+											.attrs({ "aria-label": `${totalField.label} ${formatValue(totalField, sumOf(items, totalField.key), localeOf(h, props.locale))}`, ...sx(styles.total) })
+											.children(shortTotal(totalField, sumOf(items, totalField.key), localeOf(h, props.locale))),
 									h.span.attrs(sx(styles.headerTools)).children(
 										h.button
 											.attrs({
@@ -1904,7 +1904,7 @@ export const Board = Html.component({
 				...(peeked === undefined
 					? {}
 					: { position: { index: layout.order.indexOf(peeked.id), count: layout.order.length } }),
-				locale: props.locale,
+				locale: localeOf(h, props.locale),
 				onClose: BoardMessage.ClosedPeek(),
 				onOpen: BoardMessage.OpenedPeekRecord(),
 				onStep: (by) => BoardMessage.SteppedPeek({ by }),

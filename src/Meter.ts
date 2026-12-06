@@ -3,6 +3,7 @@ import { Meter as KitMeter } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space } from "./tokens.stylex.ts"
+import { localeOf } from "./Locale.ts"
 
 // Meter: how much of a fixed amount is used, read at a glance: a server's disk and memory, a
 // battery, a drive's storage by kind of file. It stands still, unlike Progress, which moves toward
@@ -124,7 +125,7 @@ export interface MeterBreakdownOptions {
 
 /** How a fixed amount is split: storage by kind of file, seats by team. */
 export const MeterBreakdown = <M>(h: Html.H<M>, options: MeterBreakdownOptions) => {
-	const number = new Intl.NumberFormat(options.locale, { maximumFractionDigits: 1 })
+	const number = new Intl.NumberFormat(localeOf(h, options.locale), { maximumFractionDigits: 1 })
 	const unit = options.unit === undefined ? "" : ` ${options.unit}`
 	// rounded, so 84.6 + 41.3 + … doesn't come out as 144.79999999999998
 	const used = Math.round(options.parts.reduce((sum, p) => sum + Math.max(0, p.value), 0) * 1000) / 1000

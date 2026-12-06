@@ -7,7 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
-import { localeSource } from "../Locale.ts"
+import { localeOf, localeSource } from "../Locale.ts"
 
 // Dropzone: where files come in. Drop them on it, click it (or Tab to it and press Space or Enter)
 // to open the picker, or paste. With `page`, a drop or paste anywhere on the page counts too, and
@@ -200,7 +200,7 @@ const picked = ($: { readonly model: DropzoneModel; readonly props: DropzoneProp
 	const single = props.multiple === false || props.accept?.maxFiles === 1
 	// one file at a time: the first one counts, and the rest are left out without a scolding
 	const given = single && props.accept?.maxFiles === undefined ? files.slice(0, 1) : files
-	return checkFiles(given, props.accept, props.count ?? 0, props.locale)
+	return checkFiles(given, props.accept, props.count ?? 0, localeOf($, props.locale))
 }
 
 const fromReceived = (received: Received): DropzoneMessage =>
@@ -235,7 +235,7 @@ export const Dropzone = Html.component({
 		const small = props.size === "sm"
 		const hintId = h.id("hint")
 		const promptId = h.id("prompt")
-		const hint = describeAccept(props.accept, props.locale)
+		const hint = describeAccept(props.accept, localeOf(h, props.locale))
 		const multiple = props.multiple ?? props.accept?.maxFiles !== 1
 		const over = model.over === "zone"
 		return h.div.attrs(sx(styles.root)).children(

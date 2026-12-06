@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // RetrievalResults: what a search over documents found for a question, before an assistant answers
 // from it: each passage ranked by score, with its source and place, the question's words marked in
@@ -187,7 +187,7 @@ export const RetrievalResults = Html.component({
 		const sources = [...new Set(ranked.map((c) => c.source))].map((s) => ({ source: s, count: ranked.filter((c) => c.source === s).length }))
 		const shown = ranked.filter((c) => model.source === null || c.source === model.source)
 		const used = ranked.filter((c) => c.used === true).length
-		const score = (n: number) => formatNumber(n, props.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+		const score = (n: number) => formatNumber(n, localeOf(h, props.locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 		const marked = (text: string): Array<View.Content<typeof RetrievalResultsMessage.Type> | string> =>
 			pattern === null ? [text] : text.split(pattern).map((part, i) => (i % 2 === 1 ? h.mark.attrs(sx(styles.mark)).children(part) : part))
 		const cutAt = props.cutoff === undefined ? -1 : shown.findIndex((c) => c.score < props.cutoff!)
@@ -239,8 +239,8 @@ export const RetrievalResults = Html.component({
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 				h.p.attrs(sx(styles.query)).children(h.span.attrs(sx(styles.queryLabel)).children("Searched for "), `“${props.query}”`),
 				h.p.attrs({ role: "status", ...sx(styles.tally) }).children(
-					`${formatCount(ranked.length, "passage", undefined, props.locale)} from ${formatCount(sources.length, "source", undefined, props.locale)} · ${formatNumber(used, props.locale)} used`,
-					model.excluded.length === 0 ? "" : ` · ${formatNumber(model.excluded.length, props.locale)} excluded`,
+					`${formatCount(ranked.length, "passage", undefined, localeOf(h, props.locale))} from ${formatCount(sources.length, "source", undefined, localeOf(h, props.locale))} · ${formatNumber(used, localeOf(h, props.locale))} used`,
+					model.excluded.length === 0 ? "" : ` · ${formatNumber(model.excluded.length, localeOf(h, props.locale))} excluded`,
 				),
 			),
 			sources.length < 2
@@ -251,7 +251,7 @@ export const RetrievalResults = Html.component({
 							.key(s.source)
 							.attrs({ type: "button", "aria-pressed": model.source === s.source ? "true" : "false", ...sx(styles.source) })
 							.on("click", RetrievalResultsMessage.ChoseSource({ source: s.source }))
-							.children(h.span.attrs(sx(styles.sourceName)).children(s.source), h.span.attrs(sx(styles.sourceCount)).children(formatNumber(s.count, props.locale)))),
+							.children(h.span.attrs(sx(styles.sourceName)).children(s.source), h.span.attrs(sx(styles.sourceCount)).children(formatNumber(s.count, localeOf(h, props.locale))))),
 				),
 			shown.length === 0 ? h.p.attrs(sx(styles.empty)).children("Nothing was found.") : h.ol.attrs({ "aria-label": props.label, ...sx(styles.list) }).children(...items),
 		)

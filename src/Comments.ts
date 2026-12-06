@@ -18,7 +18,7 @@ import { Prose } from "./Prose.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { Reaction, Reactions } from "./Reactions.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Comments: threaded comments on an object. Each thread is a discussion (a page's inline
 // discussion has the text it's about); replies follow. Bodies are Markdown through Prose, and
@@ -861,8 +861,8 @@ export const Comments = Html.component({
 							comment.onBehalfOf !== undefined &&
 								h.span.attrs(sx(styles.meta)).children(`for ${comment.onBehalfOf.name}`),
 							h.time
-								.attrs({ datetime: comment.at, title: timeText(comment.at, undefined, props.locale, props.timeZone), ...sx(styles.meta) })
-								.children(timeText(comment.at, props.now, props.locale, props.timeZone)),
+								.attrs({ datetime: comment.at, title: timeText(comment.at, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)), ...sx(styles.meta) })
+								.children(timeText(comment.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
 							saving
 								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? "Deleting…" : "Saving…")
 								: comment.edited && h.span.attrs(sx(styles.meta)).children("(edited)"),
@@ -1108,11 +1108,11 @@ export const Comments = Html.component({
 					.key(`fold:${thread.id}`)
 					.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) })
 					.on("click", CommentsMessage.ClickedShowReplies({ thread: thread.id }))
-					.children(`Show ${formatCount(hidden, "more reply", "more replies", props.locale)}`),
+					.children(`Show ${formatCount(hidden, "more reply", "more replies", localeOf(h, props.locale))}`),
 				...all.slice(-3).map(commentView),
 			]
 		}
-		const count = (n: number) => formatCount(n, "comment", "comments", props.locale)
+		const count = (n: number) => formatCount(n, "comment", "comments", localeOf(h, props.locale))
 		const threadView = (thread: CommentThread) => {
 			const posting = shownPending.filter((p) => p.thread === thread.id && !isSettledOutcome(outcomeOf(p.request)))
 			if (thread.resolved === true) {

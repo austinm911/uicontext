@@ -11,7 +11,7 @@ import { filterItems } from "./Filter.ts"
 import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Gallery: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
@@ -311,7 +311,7 @@ export const Gallery = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const records = shownRecords(props)
+		const records = shownRecords(withLocale(h, props))
 		if (props.loading === true && records.length === 0) {
 			return SkeletonList(h, { label: `Loading ${props.label}`, shape: "block" })
 		}
@@ -387,7 +387,7 @@ export const Gallery = Html.component({
 																...sx(styles.link),
 															})
 															.children(value.replace(/^https?:\/\//u, ""))
-													: ValueView(h, { property: p, value, locale: props.locale }),
+													: ValueView(h, { property: p, value, locale: localeOf(h, props.locale) }),
 											),
 										)
 								}),

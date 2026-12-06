@@ -7,7 +7,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // EnvEditor: the names and values an app, a deploy or an agent's tools run with: API keys, a
 // database's address, feature switches. One row each, a name and a value; a secret's value is
@@ -264,8 +264,8 @@ export const EnvEditor = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 				h.span.attrs({ role: "status", ...sx(styles.tally) }).children(
-					formatCount(named.length, "variable", undefined, props.locale),
-					secrets === 0 ? "" : ` · ${formatCount(secrets, "secret", undefined, props.locale)}`,
+					formatCount(named.length, "variable", undefined, localeOf(h, props.locale)),
+					secrets === 0 ? "" : ` · ${formatCount(secrets, "secret", undefined, localeOf(h, props.locale))}`,
 				),
 			),
 			h.ul.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.rows) }).children(

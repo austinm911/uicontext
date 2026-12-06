@@ -73,7 +73,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -1072,7 +1072,7 @@ export const RecordList = Html.component({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const layout = layoutOf(props, model.collapsed)
+		const layout = layoutOf(withLocale($, props), model.collapsed)
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
 		const closed = { editing: null, targets: [], draft: "", query: "" }
@@ -1451,7 +1451,7 @@ export const RecordList = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const layout = layoutOf(props, model.collapsed)
+		const layout = layoutOf(withLocale(h, props), model.collapsed)
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
 		const hintPrefix = h.id("hint")
@@ -1568,7 +1568,7 @@ export const RecordList = Html.component({
 				fields: visibleFields(props.fields, { order: viewOf(props.view, "list").order ?? [] }),
 				shown: (record, key) => shownValue(model, props, record, key),
 				...(peekIndex < 0 ? {} : { position: { index: peekIndex, count: layout.rows.length } }),
-				locale: props.locale,
+				locale: localeOf(h, props.locale),
 				onClose: RecordListMessage.ClosedPeek(),
 				onOpen: RecordListMessage.OpenedPeekRecord(),
 				onStep: (by) => RecordListMessage.SteppedPeek({ by }),
@@ -1601,8 +1601,8 @@ export const RecordList = Html.component({
 						const state = item.cells?.[key]
 						const display = h.span
 							.attrs(sx(styles.display))
-							.children(ValueView(h, { property, value, compact, locale: props.locale }), CellMarks(h, state))
-						const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
+							.children(ValueView(h, { property, value, compact, locale: localeOf(h, props.locale) }), CellMarks(h, state))
+						const name = `${property.label}: ${formatValue(property, value, localeOf(h, props.locale)) || "empty"}`
 						const editor = editorOf(property)
 						// why it can't change, why a change was refused, or a note on its value
 						const note = locked ?? (shown._tag === "Refused" ? shown.message : (state?.note ?? undefined))
@@ -1682,8 +1682,8 @@ export const RecordList = Html.component({
 											styles.slot,
 											editing && editor === "input"
 												? null
-												: (numericWidth(column, property, props.records, props.locale) ??
-													contentWidth(column, property, props.records, props.locale) ??
+												: (numericWidth(column, property, props.records, localeOf(h, props.locale)) ??
+													contentWidth(column, property, props.records, localeOf(h, props.locale)) ??
 													chipWidth(property.kind, compact)),
 											column.wide && styles.wideOnly,
 											!compact && styles.lineTwo,

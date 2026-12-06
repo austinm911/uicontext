@@ -8,6 +8,7 @@ import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
 import { round } from "./Scale.ts"
+import { localeOf } from "../Locale.ts"
 
 // Progress Ring: progress toward a goal as a ring. `ProgressRing` is one, with its share in the middle;
 // `RadialChart` nests several, each named beside the rings with its value, so nothing hides behind a
@@ -106,12 +107,12 @@ export const ProgressRing = <M>(h: Html.H<M>, options: {
 		"aria-valuemin": "0",
 		"aria-valuemax": String(options.max),
 		"aria-valuenow": String(Math.min(options.value, options.max)),
-		"aria-valuetext": meterText(datum, options.format, options.locale),
+		"aria-valuetext": meterText(datum, options.format, localeOf(h, options.locale)),
 		...sx(styles.ring, styles.size(`${size}px`), options.style),
 	}).children(
 		h.svg.attrs({ viewBox: "0 0 100 100", "aria-hidden": "true", ...sx(styles.svg) }).children(Ring(h, "ring", 50 - width / 2 - 1, width, datum, 0)),
 		h.div.attrs({ "aria-hidden": "true", ...sx(styles.center) }).children(
-			h.span.attrs(sx(styles.value, styles.valueSize(`${Math.max(12, Math.round(size * 0.22))}px`))).children(formatValue(share(options.value, options.max), { style: "percent", digits: 0 }, options.locale)),
+			h.span.attrs(sx(styles.value, styles.valueSize(`${Math.max(12, Math.round(size * 0.22))}px`))).children(formatValue(share(options.value, options.max), { style: "percent", digits: 0 }, localeOf(h, options.locale))),
 			size >= 80 && options.caption !== undefined && h.span.attrs(sx(styles.caption)).children(options.caption),
 		),
 	)
@@ -146,14 +147,14 @@ export const RadialChart = <M>(h: Html.H<M>, options: {
 					"aria-valuemin": "0",
 					"aria-valuemax": String(ring.max),
 					"aria-valuenow": String(Math.min(ring.value, ring.max)),
-					"aria-valuetext": meterText(ring, options.format, options.locale),
+					"aria-valuetext": meterText(ring, options.format, localeOf(h, options.locale)),
 					...sx(styles.item),
 				}).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(slotOf(ring.color, i), frameStyles.swatch) }),
 					h.span.attrs(sx(styles.name)).children(ring.label),
 					h.span.attrs(sx(styles.figures)).children(
-						h.span.attrs(sx(styles.strong)).children(formatShort(ring.value, options.format, options.locale)),
-						` / ${formatShort(ring.max, options.format, options.locale)}`,
+						h.span.attrs(sx(styles.strong)).children(formatShort(ring.value, options.format, localeOf(h, options.locale))),
+						` / ${formatShort(ring.max, options.format, localeOf(h, options.locale))}`,
 					),
 				),
 			),

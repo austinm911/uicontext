@@ -38,7 +38,7 @@ export {
 	inboxRows,
 	SnoozeChoice,
 } from "./Inbox.core.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // K-INBOX: the things that changed or wait on the person, each linking to its object. Rows are
 // links (so opening one is a real navigation, middle-click included) in a list with one Tab stop:
@@ -563,8 +563,8 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 							.attrs({ datetime: item.at, ...sx(styles.time) })
 							.children(
 								isSnoozed && item.snoozedUntil !== undefined
-									? `Until ${timeText(item.snoozedUntil, undefined, props.locale, props.timeZone)}`
-									: timeText(item.at, props.now, props.locale, props.timeZone),
+									? `Until ${timeText(item.snoozedUntil, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))}`
+									: timeText(item.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)),
 							),
 						!isSnoozed &&
 							(props.snoozeChoices ?? []).length > 0 &&

@@ -12,7 +12,7 @@ import { color, corner, elevation, font, space, stroke } from "../../tokens.styl
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
-import { localeSource } from "../../Locale.ts"
+import { currencyOf, localeOf, localeSource } from "../../Locale.ts"
 
 // Checkout for a seat-based plan: the order on one side (plan, period, a seats stepper, a promo
 // code, tax and the total due today, then what renews), and billing details on the other.
@@ -338,7 +338,7 @@ export const Checkout = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const totals = checkoutTotals(props, model.seats)
-		const money = (n: number) => formatMoney(n, props.currency, props.locale === undefined ? {} : { locale: props.locale })
+		const money = (n: number) => formatMoney(n, currencyOf(h, props.currency), localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) })
 		const found = model.tried ? problemsOf(model, props) : { email: undefined, name: undefined, number: undefined, expiry: undefined, cvc: undefined, postal: undefined }
 		const pay = outcomeOf(props.outcome, "pay")
 		const promo = outcomeOf(props.outcome, "promo")

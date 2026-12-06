@@ -9,7 +9,7 @@ import { ChartColor, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatValue, tickFormatter } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, Legend, MeasureBox, navigationKeys, slotOf, stepFor, type TableData, Tooltip } from "./Frame.ts"
 import { linear, niceTicks, round } from "./Scale.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // K-SCATTER: how two measures go together, one dot per thing: accounts by seats and revenue, pages by
 // load time and bounce rate, deals by size and days to close. A third measure can size the dots
@@ -166,7 +166,7 @@ export const ScatterChart = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const width = model.width || fallbackWidth
 		const height = props.height ?? 300
 		const status = props.status ?? "ready"

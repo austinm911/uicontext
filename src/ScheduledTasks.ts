@@ -9,7 +9,7 @@ import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Switch } from "./Switch.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Scheduled Tasks: work an agent does on its own, on a schedule, written as plain sentences.
 //
@@ -184,8 +184,8 @@ export interface ScheduledTaskCardOptions<M> {
 /** One scheduled task as a card: label, title, instruction, last and next run, pause, Run now, Delete. */
 export const ScheduledTaskCard = <M>(h: Html.H<M>, options: ScheduledTaskCardOptions<M>) => {
 	const { task, now } = options
-	const format = { locale: options.locale ?? "en-US", ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }) }
-	const next = task.paused ? undefined : nextRun(task.schedule, now, options.timeZone ?? "UTC")
+	const format = { locale: localeOf(h, options.locale) ?? "en-US", ...(timeZoneOf(h, options.timeZone) === undefined ? {} : { timeZone: timeZoneOf(h, options.timeZone) }) }
+	const next = task.paused ? undefined : nextRun(task.schedule, now, timeZoneOf(h, options.timeZone) ?? "UTC")
 	const last = task.lastRun === undefined ? "Hasn't run yet" : `Ran ${relativeTime(task.lastRun, now, format)}`
 	const upcoming = task.paused ? "Paused" : next === undefined ? "Won't run again" : `Next ${relativeTime(next, now, format)}`
 	return h.article.attrs({ "aria-label": task.title, ...sx(styles.card, task.paused && styles.paused, options.style) }).children(
@@ -365,7 +365,7 @@ export const ScheduleForm = Html.component({
 				model.repeat === "once" && FormField(h, { id: "schedule-date", label: "Date", ...error(shown.date) }, (attrs) =>
 					Input(h, { invalid: shown.date !== undefined }).attrs({ ...attrs, type: "date", ...(h.props.today === undefined ? {} : { min: h.props.today }) })
 						.value(model.date).on("input", ({ value }) => ScheduleFormMessage.UpdatedDate({ value }))),
-				FormField(h, { id: "schedule-time", label: "At", ...error(shown.time), ...(h.props.timeZone === undefined ? {} : { description: h.props.timeZone.replaceAll("_", " ") }) }, (attrs) =>
+				FormField(h, { id: "schedule-time", label: "At", ...error(shown.time), ...(timeZoneOf(h, h.props.timeZone) === undefined ? {} : { description: timeZoneOf(h, h.props.timeZone).replaceAll("_", " ") }) }, (attrs) =>
 					Input(h, { invalid: shown.time !== undefined }).attrs({ ...attrs, type: "time", step: "300" })
 						.value(model.time).on("input", ({ value }) => ScheduleFormMessage.UpdatedTime({ value }))),
 			),

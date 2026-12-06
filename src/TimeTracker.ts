@@ -9,7 +9,7 @@ import { formatCount } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // TimeTracker: a running timer and the time it has logged: what you're working on, for which
 // project, ticking while it runs, then the day's entries under it with each day's total. Start
@@ -289,12 +289,12 @@ export const TimeTracker = Html.component({
 			const i = props.projects.findIndex((p) => p.id === id)
 			return i === -1 ? undefined : { p: props.projects[i]!, i }
 		}
-		const time = new Intl.DateTimeFormat(props.locale, { timeZone: props.timeZone, hour: "numeric", minute: "2-digit" })
-		const today = dayKey(new Date(now).toISOString(), props.timeZone)
-		const yesterday = dayKey(new Date(now - 86400e3).toISOString(), props.timeZone)
+		const time = new Intl.DateTimeFormat(localeOf(h, props.locale), { timeZone: timeZoneOf(h, props.timeZone), hour: "numeric", minute: "2-digit" })
+		const today = dayKey(new Date(now).toISOString(), timeZoneOf(h, props.timeZone))
+		const yesterday = dayKey(new Date(now - 86400e3).toISOString(), timeZoneOf(h, props.timeZone))
 		const dayName = (key: string) =>
-			key === today ? "Today" : key === yesterday ? "Yesterday" : new Intl.DateTimeFormat(props.locale, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${key}T12:00:00Z`))
-		const days = dayTotals(props.entries.filter((e) => e.end !== null), now, props.timeZone)
+			key === today ? "Today" : key === yesterday ? "Yesterday" : new Intl.DateTimeFormat(localeOf(h, props.locale), { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${key}T12:00:00Z`))
+		const days = dayTotals(props.entries.filter((e) => e.end !== null), now, timeZoneOf(h, props.timeZone))
 		const elapsed = running === undefined ? 0 : entrySeconds(running, now)
 		return h.section.attrs({ "aria-label": t(h, "timeTracker.timeTracker"), ...sx(styles.wrap) }).children(
 			h.form

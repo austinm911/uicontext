@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { directionOf, LocaleProvider, localeSource, t } from "../src/Locale.ts"
 import { de } from "../src/locale/de.ts"
+import { PivotTable } from "../src/PivotTable.ts"
 import { en } from "../src/locale/en.ts"
 
 const Reader = Html.component({
@@ -24,6 +25,17 @@ const page = (props: Parameters<typeof LocaleProvider>[1]["props"] | null) =>
 		view: (h) => (props === null ? Reader(h, {}) : LocaleProvider(h, { props, view: (l) => h.main.attrs({ lang: l.locale, dir: l.direction }).children(Reader(h, {})) })),
 	})
 
+const pivot = (provider: Parameters<typeof LocaleProvider>[1]["props"], own?: string) =>
+	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({
+		init: () => ({}),
+		update: ($) => $.model,
+		view: (h) => LocaleProvider(h, { props: provider, view: () => PivotTable(h, { props: {
+			label: "Revenue", rows: "region", value: "amount", fixed: true, ...(own === undefined ? {} : { locale: own }),
+			fields: [{ key: "region", label: "Region" }, { key: "amount", label: "Amount", measure: true, format: "currency" }],
+			records: [{ region: "North", amount: 1234567 }],
+		} }) }),
+	})
+
 const render = async (props: Parameters<typeof page>[0]) => (await Effect.runPromise(HtmlServer.renderToHtml(page(props), {}))).html
 
 describe("locale", () => {
@@ -35,6 +47,12 @@ describe("locale", () => {
 
 	it("leaves a piece English and left to right without a provider", async () => {
 		expect(await render(null)).toContain("none - none")
+	})
+
+	it("formats with the provider's language and currency, unless the piece sets its own", async () => {
+		const html = async (page: ReturnType<typeof pivot>) => (await Effect.runPromise(HtmlServer.renderToHtml(page, {}))).html
+		expect(await html(pivot({ locale: "de-DE", currency: "EUR" }))).toContain("1.234.567\u00a0€")
+		expect(await html(pivot({ locale: "de-DE", currency: "EUR" }, "en-US"))).toContain("€1,234,567")
 	})
 
 	it("reads a language's direction", () => {

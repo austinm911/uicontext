@@ -6,7 +6,7 @@ import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Stat: one number that matters, how it changed, against when, and where it's heading.
 //
@@ -115,7 +115,7 @@ const arrowDown = "M6 2v8M2.5 6.5 6 10l3.5-3.5"
 
 /** A key number in a card: its label, value, change against a period, and an optional trend. */
 export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
-	const locale = options.locale
+	const locale = localeOf(h, options.locale)
 	const change = options.change
 	const good = options.good ?? "up"
 	const changeFormat: ChartFormat = change?.as === "absolute" ? (options.format ?? { style: "number" }) : { style: "percent" }

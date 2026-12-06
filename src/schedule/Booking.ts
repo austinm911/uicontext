@@ -18,7 +18,7 @@ import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
 import { formatCount } from "../domain/Format.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf, withLocale } from "../Locale.ts"
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,
@@ -448,9 +448,9 @@ export const BookingPage = Html.component({
 					h.p.attrs(sx(styles.hint)).children(`An invitation is on its way to ${model.details.email}.`),
 					h.dl.attrs(sx(styles.summary)).children(
 						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("What"), h.dd.attrs(sx(styles.summaryValue)).children(`${props.eventType.title} with ${props.host.name}`)),
-						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("When"), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, zone, props.locale, hour12))),
-						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("Time zone"), h.dd.attrs(sx(styles.summaryValue)).children(zoneLabel(zone, millis(slot.start), props.locale))),
-						!sameClock && h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(`For ${props.host.name.split(" ")[0]}`), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, hostZone, props.locale, hour12))),
+						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("When"), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, zone, localeOf(h, props.locale), hour12))),
+						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("Time zone"), h.dd.attrs(sx(styles.summaryValue)).children(zoneLabel(zone, millis(slot.start), localeOf(h, props.locale)))),
+						!sameClock && h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(`For ${props.host.name.split(" ")[0]}`), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, hostZone, localeOf(h, props.locale), hour12))),
 						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("Where"), h.dd.attrs(sx(styles.summaryValue)).children(props.eventType.location)),
 					),
 					h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary" })) }).on("click", BookingPageMessage.ClickedAddToCalendar()).children(Icon(h, "calendar"), "Add to calendar"),
@@ -465,7 +465,7 @@ export const BookingPage = Html.component({
 		if (model.step === "details" && model.slot !== null) {
 			const problems = model.tried ? detailProblems(model.details, rescheduling) : {}
 			return h.section.attrs({ "aria-label": t(h, "booking.bookTitle", { title: props.eventType.title }), ...sx(styles.root) }).children(h.div.attrs(sx(styles.card)).children(
-				HostCard(h, props, model, false, model.slot),
+				HostCard(h, withLocale(h, props), model, false, model.slot),
 				h.form.attrs({ novalidate: "", "aria-labelledby": "booking-details", "aria-busy": pending ? "true" : undefined, ...sx(styles.form) })
 					.on("submit", BookingPageMessage.SubmittedDetails(), { preventDefault: true })
 					.children(
@@ -493,24 +493,24 @@ export const BookingPage = Html.component({
 		}
 
 		const byDay = monthSlots(props, model.month, model.duration, zone)
-		const weekStart = firstDayOfWeek(props.locale)
+		const weekStart = firstDayOfWeek(localeOf(h, props.locale))
 		const first = startOfMonth(`${model.month}-01`)
 		const gridStart = startOfWeek(first, weekStart)
 		const last = endOfMonth(first)
 		const weeks = Array.from({ length: Math.ceil((epochDay(last) - epochDay(gridStart) + 1) / 7) }, (_, w) => Array.from({ length: 7 }, (__, d) => addDays(gridStart, w * 7 + d)))
 		const tabDay = [model.focusDay, model.day, [...byDay.keys()][0], today < first ? first : today].find((d): d is string => d !== null && d !== undefined && d.startsWith(model.month)) ?? first
-		const monthTitle = new Intl.DateTimeFormat(props.locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(epochDay(first) * 86_400_000)
-		const dayLabel = new Intl.DateTimeFormat(props.locale, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })
+		const monthTitle = new Intl.DateTimeFormat(localeOf(h, props.locale), { month: "long", year: "numeric", timeZone: "UTC" }).format(epochDay(first) * 86_400_000)
+		const dayLabel = new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })
 		const horizon = props.availability.horizonDays === undefined ? null : wallTime(now + props.availability.horizonDays * 86_400_000, zone).date
 		const canPrevious = model.month > today.slice(0, 7)
 		const canNext = horizon === null || addMonths(first, 1) <= horizon
 		const daySlots = model.day === null ? [] : (byDay.get(model.day) ?? [])
-		const time = new Intl.DateTimeFormat(props.locale, { hour: "numeric", minute: "2-digit", timeZone: zone, ...(hour12 === undefined ? {} : { hour12 }) })
-		const uses12 = new Intl.DateTimeFormat(props.locale, { hour: "numeric", timeZone: zone, ...(hour12 === undefined ? {} : { hour12 }) }).resolvedOptions().hour12 ?? true
+		const time = new Intl.DateTimeFormat(localeOf(h, props.locale), { hour: "numeric", minute: "2-digit", timeZone: zone, ...(hour12 === undefined ? {} : { hour12 }) })
+		const uses12 = new Intl.DateTimeFormat(localeOf(h, props.locale), { hour: "numeric", timeZone: zone, ...(hour12 === undefined ? {} : { hour12 }) }).resolvedOptions().hour12 ?? true
 		const nextOpen = [...monthSlots(props, addMonths(first, 1).slice(0, 7), model.duration, zone).keys()][0]
 
 		return h.section.attrs({ "aria-label": t(h, "booking.bookTitle", { title: props.eventType.title }), ...sx(styles.root) }).children(h.div.attrs(sx(styles.card)).children(
-			HostCard(h, props, model, true, null),
+			HostCard(h, withLocale(h, props), model, true, null),
 			h.div.attrs(sx(styles.pick, model.day === null && styles.pickOne)).children(
 				h.div.attrs(sx(styles.calendar)).children(
 					h.div.attrs(sx(styles.monthHead)).children(
@@ -519,8 +519,8 @@ export const BookingPage = Html.component({
 						h.button.attrs({ type: "button", "aria-label": t(h, "booking.nextMonth"), disabled: canNext ? undefined : "", ...sx(styles.nav) }).on("click", BookingPageMessage.ClickedMonth({ month: addMonths(first, 1).slice(0, 7) })).children(h.span.attrs(sx(styles.flip)).children(Icon(h, "next"))),
 					),
 					h.table.attrs({ role: "grid", "aria-labelledby": "booking-month", ...sx(styles.grid) }).children(
-						h.thead.children(h.tr.children(weeks[0]!.map((d) => h.th.key(d).attrs({ scope: "col", abbr: new Intl.DateTimeFormat(props.locale, { weekday: "long", timeZone: "UTC" }).format(epochDay(d) * 86_400_000), ...sx(styles.weekday) })
-							.children(new Intl.DateTimeFormat(props.locale, { weekday: "short", timeZone: "UTC" }).format(epochDay(d) * 86_400_000))))),
+						h.thead.children(h.tr.children(weeks[0]!.map((d) => h.th.key(d).attrs({ scope: "col", abbr: new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "long", timeZone: "UTC" }).format(epochDay(d) * 86_400_000), ...sx(styles.weekday) })
+							.children(new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "short", timeZone: "UTC" }).format(epochDay(d) * 86_400_000))))),
 						h.tbody.children(weeks.map((week) => h.tr.key(week[0]!).children(week.map((day) => {
 							const inMonth = day.startsWith(model.month)
 							const open = inMonth && byDay.has(day)
@@ -544,20 +544,20 @@ export const BookingPage = Html.component({
 					),
 					h.div.attrs(sx(styles.zone)).children(TimeZonePicker(h, {
 						key: "zone",
-						props: { label: "Time zone", value: zone, now: props.now, ...(props.locale === undefined ? {} : { locale: props.locale }), localZone: zoneOf(props) },
+						props: { label: "Time zone", value: zone, now: props.now, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }), localZone: zoneOf(props) },
 						onEmit: { RequestedChange: ({ value }) => BookingPageMessage.PickedZone({ value }) },
 					})),
 				),
 				model.day !== null && h.div.attrs({ role: "region", "aria-labelledby": "booking-slots", ...sx(styles.slots) }).children(
 					h.div.attrs(sx(styles.slotsHead)).children(
-						h.h3.ref(SlotsHeading).attrs({ id: "booking-slots", tabindex: "-1", ...sx(styles.slotsTitle) }).children(new Intl.DateTimeFormat(props.locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.day) * 86_400_000)),
+						h.h3.ref(SlotsHeading).attrs({ id: "booking-slots", tabindex: "-1", ...sx(styles.slotsTitle) }).children(new Intl.DateTimeFormat(localeOf(h, props.locale), { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(epochDay(model.day) * 86_400_000)),
 						h.div.attrs({ role: "group", "aria-label": t(h, "booking.clock"), ...sx(styles.clock) }).children(
 							h.button.attrs({ type: "button", "aria-pressed": uses12 ? "true" : "false", ...sx(styles.clockButton, uses12 && styles.clockOn) }).on("click", BookingPageMessage.ToggledClock({ hour12: true })).children("12h"),
 							h.button.attrs({ type: "button", "aria-pressed": uses12 ? "false" : "true", ...sx(styles.clockButton, !uses12 && styles.clockOn) }).on("click", BookingPageMessage.ToggledClock({ hour12: false })).children("24h"),
 						),
 					),
 					h.ul.attrs(sx(styles.slotList)).children(daySlots.map((slot) => h.li.key(slot.start).children(
-						h.button.attrs({ type: "button", "aria-label": `${time.format(millis(slot.start))}, ${minutesText(model.duration, props.locale)}`, ...sx(styles.slot) })
+						h.button.attrs({ type: "button", "aria-label": `${time.format(millis(slot.start))}, ${minutesText(model.duration, localeOf(h, props.locale))}`, ...sx(styles.slot) })
 							.on("click", BookingPageMessage.ClickedSlot({ start: slot.start, end: slot.end }))
 							.children(time.format(millis(slot.start))),
 					))),
@@ -612,7 +612,7 @@ export const BookingCancel = Html.component({
 		const props = h.props
 		const outcome = props.outcome !== undefined && props.outcome !== null && props.outcome.request === model.request ? props.outcome : null
 		const done = outcome?._tag === "Accepted"
-		const when = whenText(props, props.timeZone, props.locale)
+		const when = whenText(props, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))
 		return h.section.attrs({ "aria-labelledby": "booking-cancel", ...sx(styles.root) }).children(h.div.attrs(sx(styles.card, styles.pickOne)).children(
 			h.form.attrs({ novalidate: "", ...sx(styles.done) }).on("submit", BookingCancelMessage.SubmittedCancel(), { preventDefault: true }).children(
 				h.h1.attrs({ id: "booking-cancel", ...sx(styles.doneTitle) }).children(done ? "Cancelled" : props.closed !== undefined ? "Nothing to cancel" : "Cancel this booking?"),

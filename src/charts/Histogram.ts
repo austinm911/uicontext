@@ -9,7 +9,7 @@ import { chart, series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, keyHelp, navigationKeys, slotOf, stepFor } from "./Frame.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Histogram: how a set of numbers is spread: response times, order sizes, prices, ages. The values
 // fall into even bins on a round step, each a bar as tall as how many landed there, with lines for
@@ -241,7 +241,7 @@ export const Histogram = Html.component({
 		const props = h.props
 		const base = props.id ?? "histogram"
 		const format = props.format
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const unit = props.unit ?? "value"
 		const height = props.height ?? 200
 		const bins = histogramBins(props.values, { bins: props.bins, domain: props.domain })
