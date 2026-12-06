@@ -236,6 +236,7 @@ const styles = stylex.create({
 		color: color.muted,
 		fontSize: font.sm,
 	},
+	summaryTwoLines: { display: "-webkit-box", whiteSpace: "normal", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 },
 	needs: {
 		flexShrink: 0,
 		display: "inline-flex",
@@ -499,7 +500,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 										item.closed === undefined &&
 										h.span.attrs(sx(styles.needs)).children("Needs you"),
 									" ",
-									h.span.attrs(sx(styles.summary)).children(item.closed ?? item.summary),
+									h.span.attrs(sx(styles.summary, props.preview === "two-lines" && styles.summaryTwoLines)).children(item.closed ?? item.summary),
 								),
 						),
 					// answers sit under the text, so a row that asks for a decision keeps its full title

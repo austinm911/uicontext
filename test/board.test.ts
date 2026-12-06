@@ -449,4 +449,10 @@ describe("Board on the server", () => {
 		expect(html).not.toContain('aria-label="T-298 Task 298"')
 		expect(html.match(/tabindex="0"/gu)?.length ?? 0).toBe(1)
 	})
+
+	it("draws narrow columns with their own class", async () => {
+		const regular = (await Effect.runPromise(HtmlServer.renderToHtml(Board, props()))).html
+		const narrow = (await Effect.runPromise(HtmlServer.renderToHtml(Board, props({ columnWidth: "narrow" })))).html
+		expect(narrow).not.toBe(regular)
+	})
 })

@@ -103,6 +103,7 @@ export const TriageInbox = Html.component({
 				props: {
 					label: "Inbox",
 					agentId: "inbox-triage",
+					preview: "two-lines",
 					items: model.items,
 					current: model.current,
 					now,

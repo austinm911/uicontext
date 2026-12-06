@@ -114,7 +114,7 @@ export const CustomersPageNoDeps = Html.component({
 			props: {
 				label: "Accounts", agentId: "dashboard-customers-table", records: shown.map(customerItem), fields: customerFields,
 				view: model.view ?? { sort: [{ key: "mrr", direction: "desc" }] },
-				title: { label: "Account", width: 240 }, openable: true, resizable: true, hideable: true, selectable: false, rowHeight: 40,
+				title: { label: "Account", width: 240 }, openable: true, resizable: true, hideable: true, selectable: false, density: "comfortable",
 				loading: !AsyncResult.isSuccess(result), locale: "en-US",
 				empty: model.query !== "" ? { title: "No accounts match", hint: "Try a name, a domain or a contact’s email." } : { title: "No accounts here", hint: "Show all accounts instead." },
 				notice: model.query === "" && model.show === "all" ? null : `${count(shown.length, "account")} shown`,

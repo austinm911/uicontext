@@ -334,7 +334,7 @@ export const TablePageNoDeps = Html.component({
 						card: cards[table], create: `New ${one}` }, onEmit: common })
 				case "list":
 					return RecordList(h, { key, props: { label: table, agentId, records, fields, view, shortcuts: shortcuts[table], outcomes, actions,
-						columns: listColumns[table], create: `New ${one}`, rowHeight: 40,
+						columns: listColumns[table], create: `New ${one}`,
 						empty: { title: `No ${noun[table][1]} match this view`, hint: "Change the filter or clear the search." } }, onEmit: common })
 				case "calendar":
 					return h.div.attrs(sx(styles.stage)).children(

@@ -144,6 +144,8 @@ export const BoardProps = Schema.Struct({
 	notice: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the locale numbers and dates are formatted in; the browser's by default */
 	locale: Schema.optional(Schema.String),
+	/** how wide columns are: `regular` (300px, the default) or `narrow` (240px), for a board inside a page */
+	columnWidth: Schema.optional(Schema.Literals(["regular", "narrow"])),
 })
 export type BoardProps = typeof BoardProps.Type
 
@@ -672,6 +674,7 @@ const styles = stylex.create({
 			"@media (hover: none)": 1,
 		},
 	},
+	columnNarrow: { width: { default: 240, [NARROW]: "calc(100cqi - 56px)" } },
 	columnCollapsed: { width: 44, alignItems: "center" },
 	strip: {
 		display: "flex",
@@ -1470,7 +1473,7 @@ export const Board = Html.component({
 					...[0, 1, 2, 3].map((c) =>
 						h.div
 							.key(String(c))
-							.attrs(sx(styles.column))
+							.attrs(sx(styles.column, props.columnWidth === "narrow" && styles.columnNarrow))
 							.children(
 								h.div.attrs(sx(styles.header)),
 								h.div
@@ -1688,7 +1691,7 @@ export const Board = Html.component({
 						// a folded column is a narrow strip that still takes drops; pressing it opens the column
 						if (collapsed) {
 							return drop()
-								.attrs({ "aria-labelledby": headingId, ...sx(styles.column, styles.columnCollapsed, over && styles.columnOver) })
+								.attrs({ "aria-labelledby": headingId, ...sx(styles.column, props.columnWidth === "narrow" && styles.columnNarrow, styles.columnCollapsed, over && styles.columnOver) })
 								.children(
 									h.button
 										.attrs({
@@ -1729,7 +1732,7 @@ export const Board = Html.component({
 										.on("blur", BoardMessage.BlurredQuickAdd()),
 								)
 						return drop()
-							.attrs({ "aria-labelledby": headingId, ...sx(styles.column, over && styles.columnOver) })
+							.attrs({ "aria-labelledby": headingId, ...sx(styles.column, props.columnWidth === "narrow" && styles.columnNarrow, over && styles.columnOver) })
 							.children(
 								h.header.attrs(sx(styles.header)).children(
 									group.glyph !== undefined && GlyphView(h, group.glyph),

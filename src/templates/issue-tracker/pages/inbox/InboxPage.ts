@@ -151,7 +151,7 @@ export const InboxPageNoDeps = Html.component({
 			key: "inbox",
 			props: {
 				label: "Inbox", agentId: "issue-tracker-inbox", items, now, snoozeChoices: snoozeChoices(now), locale: "en-US", timeZone,
-				loading, empty: "You’re all caught up.",
+				loading, empty: "You’re all caught up.", preview: "two-lines",
 			},
 			onEmit: only({
 				RequestedOpen: ({ item }) => InboxPageMessage.RequestedOpen({ item }),

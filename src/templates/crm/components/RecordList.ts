@@ -104,7 +104,7 @@ export const RecordListNoDeps = Html.component({
 			props: {
 				label: noun, agentId: `crm-${kind}-table`, records, fields, view, outcomes: model.outcomes,
 				title: { label: kind === "company" ? "Company" : "Name", width: 240, editable: true }, openable: true, resizable: true, hideable: true,
-				rowHeight: 40, selectable: false, loading, locale: "en-US",
+				density: "comfortable", selectable: false, loading, locale: "en-US",
 				empty: needle === "" ? { title: kind === "company" ? "No companies yet" : "No people yet", hint: kind === "company" ? "Companies appear as you add deals." : "Import contacts from a spreadsheet to start." }
 					: { title: `No ${noun.toLowerCase()} match “${model.query.trim()}”`, hint: "Try a name, an email or a domain." },
 			},
