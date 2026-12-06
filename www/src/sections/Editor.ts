@@ -189,7 +189,7 @@ export const EditorSection = Html.component({
 								id: "gallery-note",
 								label: "Description",
 								blocks: model.note,
-								compact: true,
+								density: "compact",
 								emptyPlaceholder: "Add a description…",
 								blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "quote", "code"],
 							},
@@ -200,7 +200,7 @@ export const EditorSection = Html.component({
 						}),
 					),
 					h.span.attrs(sx(gallery.label)).children("Read-only"),
-					h.div.attrs(sx(styles.field)).children(BlocksView(h, { blocks: model.doc.slice(0, 4), compact: true })),
+					h.div.attrs(sx(styles.field)).children(BlocksView(h, { blocks: model.doc.slice(0, 4), density: "compact" })),
 					h.span.attrs(sx(gallery.label)).children("Markdown"),
 					h.pre.attrs(sx(styles.markdown)).children(toMarkdown(model.doc)),
 					h.div

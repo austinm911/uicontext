@@ -184,7 +184,7 @@ export const StatusPage = <M>(h: Html.H<M>, options: StatusPageOptions<M>) => {
 	return Section(h, {
 		labelledBy: "status-title",
 		children: h.div.attrs(sx(styles.column)).children(
-			SectionHeader(h, { id: "status-title", level: 1, title: options.title ?? "System status" }),
+			SectionHeader(h, { id: "status-title", headingLevel: 1, title: options.title ?? "System status" }),
 			h.div.attrs(sx(styles.group)).children(h.div.attrs({ role: "status", ...sx(styles.banner, ok ? styles.bannerOk : styles.bannerBad) }).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.bannerIcon, ok ? styles.iconOk : styles.iconBad) }).children(Icon(h, ok ? "check" : "alert", 18)),
 				h.div.attrs(sx(styles.bannerText)).children(

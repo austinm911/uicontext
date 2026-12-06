@@ -136,7 +136,7 @@ export const SchedulingNoDeps = Html.component({
 			Reschedule: (r) => ReschedulePage(h, { key: SchedulingRoute.printPath(r), props: { id: r.params.id, now } }),
 			Cancel: (r) => CancelPage(h, { key: SchedulingRoute.printPath(r), props: { id: r.params.id, now } }),
 			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
-				heading: "h2", title: "Page not found", hint: "This link doesn't match a page here.",
+				headingLevel: 2, title: "Page not found", hint: "This link doesn't match a page here.",
 				actions: [h.a.attrs({ href: home }).children("Go to the calendar")],
 			})),
 		})

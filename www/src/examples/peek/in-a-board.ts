@@ -42,7 +42,7 @@ export const PeekBoard = Html.component({
 					records,
 					fields: issueFields,
 					view: viewOf({ groupBy: "status" }, "board"),
-					card: [{ key: "assignee", at: "corner" }, { key: "priority", compact: true }],
+					card: [{ key: "assignee", at: "corner" }, { key: "priority", iconOnly: true }],
 					selectable: false,
 					outcomes,
 				},

@@ -30,7 +30,7 @@ export interface LandingPageOptions<M> {
 	readonly features?: Parameters<typeof FeatureGrid<M>>[1]
 	readonly stats?: Parameters<typeof Stats<M>>[1]
 	readonly testimonials?: Parameters<typeof Testimonials<M>>[1]
-	/** the Pricing block, with `level: 2` */
+	/** the Pricing block, with `headingLevel: 2` */
 	readonly pricing?: View.Content<M>
 	readonly faq?: Parameters<typeof Faq<M>>[1]
 	readonly cta?: Parameters<typeof CtaBanner<M>>[1]

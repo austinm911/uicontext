@@ -217,7 +217,7 @@ export const TablesNoDeps = Html.component({
 					// one page per table: a view change keeps the search, and the record view keeps its parent
 					? TablePage(h, { key: table, props: { table, view: route._tag === "View" ? route.params.view : null, assistantOpen: assistant.open, now }, onEmit: toggled })
 					: h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
-						heading: "h2", title: "Page not found", hint: "This link doesn’t match a table or record in the base.",
+						headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a table or record in the base.",
 						actions: [h.a.attrs({ href: home }).children("Go to companies")],
 					})),
 		}))

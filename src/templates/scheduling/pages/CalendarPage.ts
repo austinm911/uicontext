@@ -521,7 +521,7 @@ export const CalendarPageNoDeps = Html.component({
 				Button(h, { tone: "primary", size: "sm" }).attrs({ "aria-keyshortcuts": "c", "aria-label": "New event" }).on("click", CalendarPageMessage.RequestedNewEvent()).children(FrameIcon(h, "plus"), h.span.attrs(sx(styles.label)).children("New event")),
 			),
 			!loading && model.people.length === 0
-				? EmptyState(h, { heading: "h2", title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })
+				? EmptyState(h, { headingLevel: 2, title: "No calendars shown", hint: "Pick whose calendars to see in Calendars.", actions: [Button(h, { size: "sm" }).on("click", CalendarPageMessage.ToggledPerson({ person: me, checked: true })).children("Show mine")] })
 				: body,
 			selected !== undefined && selectedEvent !== undefined && model.view !== "month" && EventPopover(h, {
 				open: true,

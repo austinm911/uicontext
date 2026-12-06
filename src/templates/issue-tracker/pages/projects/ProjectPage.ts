@@ -135,12 +135,12 @@ const ProjectPageModel = Schema.Struct({
 const emptyWorkspace: Workspace = { cycles: [], projects: [] }
 const issueView = defaultView("list", { groupBy: "milestone", subGroupBy: null, sort: [{ key: "status", direction: "asc" }, { key: "priority", direction: "asc" }], hidden: [...quietFields, "project", "due"] })
 const columns = [
-	{ key: "priority", at: "start", compact: true },
-	{ key: "status", at: "start", compact: true },
+	{ key: "priority", at: "start", iconOnly: true },
+	{ key: "status", at: "start", iconOnly: true },
 	{ key: "labels" },
-	{ key: "cycle", compact: true },
+	{ key: "cycle", iconOnly: true },
 	{ key: "estimate" },
-	{ key: "assignee", compact: true },
+	{ key: "assignee", iconOnly: true },
 ] as const
 
 export const ProjectPageNoDeps = Html.component({
@@ -198,7 +198,7 @@ export const ProjectPageNoDeps = Html.component({
 		const fields = issueFieldsFor(workspace, all)
 		const ready = () => {
 			if (project === undefined) {
-				return EmptyState(h, { heading: "h2", title: "This project doesn’t exist", hint: "It may have been deleted.",
+				return EmptyState(h, { headingLevel: 2, title: "This project doesn’t exist", hint: "It may have been deleted.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()) }).children("All projects")] })
 			}
 			const progress = projectProgress(project.id, all)

@@ -161,6 +161,8 @@ export const Changelog = <M>(
 		readonly title: string
 		readonly lede?: string
 		/** 1 when the changelog is the page */
+		readonly headingLevel?: 1 | 2
+		/** @deprecated Use `headingLevel`. */
 		readonly level?: 1 | 2
 		readonly entries: ReadonlyArray<ChangelogEntry<M>>
 		/** under the header: a feed, a newsletter */
@@ -169,14 +171,15 @@ export const Changelog = <M>(
 	},
 ) => {
 	const id = options.id ?? "changelog-title"
-	const entryHeading = options.level === 1 ? h.h2 : h.h3
+	const page = (options.headingLevel ?? options.level) === 1
+	const entryHeading = page ? h.h2 : h.h3
 	return Section(h, {
 		labelledBy: id,
 		children: [
 			SectionHeader(h, {
 				id,
 				title: options.title,
-				...(options.level === 1 ? { level: 1 as const } : {}),
+				...(page ? { headingLevel: 1 as const } : {}),
 				...(options.lede === undefined ? {} : { lede: options.lede }),
 				...(options.subscribe === undefined ? {} : { actions: ArrowLink(h, options.subscribe) }),
 			}),
@@ -209,17 +212,18 @@ export const Changelog = <M>(
 /** The blog's index: the newest post across the top, the rest in a grid, each card one link. */
 export const BlogIndex = <M>(
 	h: Html.H<M>,
-	options: { readonly id?: string; readonly title: string; readonly lede?: string; readonly level?: 1 | 2; readonly posts: ReadonlyArray<Post>; readonly locale?: string; readonly more?: Action },
+	options: { readonly id?: string; readonly title: string; readonly lede?: string; readonly headingLevel?: 1 | 2; /** @deprecated Use `headingLevel`. */ readonly level?: 1 | 2; readonly posts: ReadonlyArray<Post>; readonly locale?: string; readonly more?: Action },
 ) => {
 	const id = options.id ?? "blog-title"
-	const postHeading = options.level === 1 ? h.h2 : h.h3
+	const page = (options.headingLevel ?? options.level) === 1
+	const postHeading = page ? h.h2 : h.h3
 	return Section(h, {
 		labelledBy: id,
 		children: [
 			SectionHeader(h, {
 				id,
 				title: options.title,
-				...(options.level === 1 ? { level: 1 as const } : {}),
+				...(page ? { headingLevel: 1 as const } : {}),
 				...(options.lede === undefined ? {} : { lede: options.lede }),
 			}),
 			h.ul.attrs(sx(sectionStyles.list, styles.posts)).children(

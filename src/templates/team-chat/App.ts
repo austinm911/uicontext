@@ -407,7 +407,7 @@ export const TeamChatNoDeps = Html.component({
 					StatusPanel(h, { key: "you", props: { now, timeZone } }),
 				),
 				NotFound: () => EmptyState(h, {
-					heading: "h2", title: "Page not found", hint: "This link doesn’t match any conversation.",
+					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any conversation.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Back to your conversations")],
 				}),
 			})

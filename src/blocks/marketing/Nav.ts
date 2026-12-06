@@ -58,7 +58,9 @@ export const SiteNavProps = Schema.Struct({
 	current: Schema.optional(Schema.String),
 	/** stays at the top of the page as it scrolls */
 	sticky: Schema.optional(Schema.Boolean),
-	/** shows the phone layout, the Menu button and its sheet, at any width */
+	/** `phone` shows the phone layout, the Menu button and its sheet, at any width; `auto` by default */
+	layout: Schema.optional(Schema.Literals(["auto", "phone"])),
+	/** @deprecated Use `layout: "phone"`. */
 	compact: Schema.optional(Schema.Boolean),
 })
 export type SiteNavProps = typeof SiteNavProps.Type
@@ -253,7 +255,7 @@ export const SiteNav = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const compact = props.compact === true
+		const compact = props.layout === "phone" || props.compact === true
 		const wide = compact ? styles.compactHide : styles.wide
 		const groups = props.items.filter((item): item is NavGroup => item._tag === "Group")
 		const links = props.items.filter((item) => item._tag === "Link")

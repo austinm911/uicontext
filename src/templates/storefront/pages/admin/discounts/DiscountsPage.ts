@@ -180,7 +180,7 @@ export const DiscountsPageNoDeps = Html.component({
 					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading discounts", shape: "text", count: 6 }),
 					isEmpty: (list) => list.length === 0,
-					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] })),
+					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, { headingLevel: 2, title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] })),
 					copy: { Unreachable: "Couldn’t load discount codes." },
 					retry: DiscountsPageMessage.ClickedRetry(),
 					ready: () => h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Discount codes", ...sx(admin.table) }).children(

@@ -96,27 +96,27 @@ const actions = [
 ]
 
 const wideColumns = [
-	{ key: "priority", at: "start", compact: true },
+	{ key: "priority", at: "start", iconOnly: true },
 	{ key: "tags", width: 150 },
-	{ key: "channel", compact: true },
+	{ key: "channel", iconOnly: true },
 	{ key: "requester", width: 150 },
 	{ key: "sla", width: 84 },
-	{ key: "assignee", compact: true },
+	{ key: "assignee", iconOnly: true },
 ] as const
 // a mid-width list (a laptop with the sidebar open) keeps the tags and gives the subject the requester's room
 const mediumColumns = [
-	{ key: "priority", at: "start", compact: true },
+	{ key: "priority", at: "start", iconOnly: true },
 	{ key: "tags", width: 140 },
-	{ key: "requester", compact: true },
+	{ key: "requester", iconOnly: true },
 	{ key: "sla", width: 84 },
-	{ key: "assignee", compact: true },
+	{ key: "assignee", iconOnly: true },
 ] as const
 const narrowColumns = [
-	{ key: "priority", at: "start", compact: true },
+	{ key: "priority", at: "start", iconOnly: true },
 	{ key: "tags", width: 120 },
-	{ key: "requester", compact: true },
+	{ key: "requester", iconOnly: true },
 	{ key: "sla", width: 72 },
-	{ key: "assignee", compact: true },
+	{ key: "assignee", iconOnly: true },
 ] as const
 
 const Search = Html.ref("QueuePage.search", "input")

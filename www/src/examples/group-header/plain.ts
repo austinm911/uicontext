@@ -20,9 +20,9 @@ export const ReviewLanes = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.wrap)).children(
 		lanes.map((lane) =>
 			h.section.key(lane.title).children(
-				GroupHeader(h, { title: lane.title, count: lane.rows.length, ...(lane.tone === undefined ? {} : { tone: lane.tone }), level: 2 }),
+				GroupHeader(h, { title: lane.title, count: lane.rows.length, ...(lane.tone === undefined ? {} : { tone: lane.tone }), headingLevel: 2 }),
 				h.ul.attrs(sx(styles.rows)).children(lane.rows.map((r) => h.li.key(r).attrs(sx(styles.row)).children(r))),
 			)),
 	)
 
-export const example = { title: "Plain headings", description: "Without `onToggle` it's a heading and a count; `level` places it among the page's headings.", order: 1 }
+export const example = { title: "Plain headings", description: "Without `onToggle` it's a heading and a count; `headingLevel` places it among the page's headings.", order: 1 }

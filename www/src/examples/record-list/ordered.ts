@@ -43,7 +43,7 @@ export const PlannedList = Html.component({
 					label: "Next up",
 					records,
 					fields: issueFields,
-					columns: [{ key: "priority", at: "start", compact: true }, { key: "estimate" }, { key: "assignee", compact: true }],
+					columns: [{ key: "priority", at: "start", iconOnly: true }, { key: "estimate" }, { key: "assignee", iconOnly: true }],
 					reorderable: true,
 					selectable: false,
 				},

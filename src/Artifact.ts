@@ -518,7 +518,7 @@ export const ArtifactCard = Html.component({
 					.children(p.notice !== undefined && (status === "failed" || status === "blocked") ? p.notice : word),
 			p.pinned === true && h.span.children(t(h, "artifact.pinned")),
 			p.detail !== undefined && h.span.children(p.detail),
-			p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
+			p.attribution !== undefined && Attribution(h, { ...p.attribution, iconOnly: true }),
 			p.origin !== undefined &&
 				(p.origin.href === undefined || safeHref(p.origin.href) === undefined
 					? h.span.children(p.origin.label)
@@ -827,7 +827,7 @@ export const ArtifactViewer = Html.component({
 			content,
 			((p.pendingEdits ?? 0) > 0 || p.attribution !== undefined || p.origin !== undefined) &&
 				h.footer.attrs(sx(styles.footer)).children(
-					p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
+					p.attribution !== undefined && Attribution(h, { ...p.attribution, iconOnly: true }),
 					p.origin !== undefined &&
 						(p.origin.href === undefined || safeHref(p.origin.href) === undefined
 							? h.span.attrs(sx(styles.meta)).children(p.origin.label)

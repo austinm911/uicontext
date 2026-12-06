@@ -663,7 +663,7 @@ export const Calendar = Html.component({
 					h.span
 						.key(f.key)
 						.attrs({ "aria-hidden": "true", ...sx(mark) })
-						.children(ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: localeOf(h, props.locale) })),
+						.children(ValueView(h, { property: f, value: item.values[f.key], iconOnly: true, locale: localeOf(h, props.locale) })),
 				),
 			h.span.attrs(sx(styles.chipTitle)).children(item.title === "" ? t(h, "calendar.unnamedRecord") : item.title),
 		]

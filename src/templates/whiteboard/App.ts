@@ -103,9 +103,9 @@ export const WhiteboardNoDeps = Html.component({
 		const section = sectionOf(route)
 		const home = BoardRoute.print(BoardRoute.Home({ search: {} }))
 		const body = route._tag === "NotFound"
-			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 			: AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "BoardNotFound")
-				? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+				? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
 				: QueryView(h, result, {
 					label: "Opening the board",
 					fill: true,

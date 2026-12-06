@@ -29,7 +29,7 @@ export const FieldSources = <M>(h: Html.H<M>) =>
 			...rows.map((row) =>
 				h.tr.key(row.field).children(
 					h.td.attrs(sx(styles.cell)).children(row.field),
-					h.td.attrs(sx(styles.cell)).children(h.span.attrs(sx(styles.value)).children(row.value, Attribution(h, { ...row.by, compact: true }))),
+					h.td.attrs(sx(styles.cell)).children(h.span.attrs(sx(styles.value)).children(row.value, Attribution(h, { ...row.by, iconOnly: true }))),
 				),
 			),
 		),
@@ -37,6 +37,6 @@ export const FieldSources = <M>(h: Html.H<M>) =>
 
 export const example = {
 	title: "Compact",
-	description: "`compact: true` draws only the actor's mark: a letter for a person, ✦ for an agent.",
+	description: "`iconOnly: true` draws only the actor's mark: a letter for a person, ✦ for an agent.",
 	order: 1,
 }

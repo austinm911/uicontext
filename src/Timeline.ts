@@ -983,7 +983,7 @@ export const Timeline = Html.component({
 														.key(f.key)
 														.attrs({ "aria-hidden": "true", ...sx(styles.barMark) })
 														.children(
-															ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: localeOf(h, props.locale) }),
+															ValueView(h, { property: f, value: item.values[f.key], iconOnly: true, locale: localeOf(h, props.locale) }),
 														),
 												),
 											locked === undefined &&

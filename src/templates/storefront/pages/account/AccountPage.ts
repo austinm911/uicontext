@@ -58,7 +58,7 @@ export const AccountPageNoDeps = Html.component({
 		fill: true,
 		loading: () => SkeletonGroup(h, { label: "Loading your orders" }).children(h.div.attrs(sx(styles.loading)).children([0, 1, 2].map((i) => Skeleton(h, { style: styles.box }).key(String(i))))),
 		isEmpty: (orders) => orders.length === 0,
-		empty: () => EmptyState(h, { heading: "h2", title: "No orders yet", hint: "When you buy something, it shows here with its tracking.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] }),
+		empty: () => EmptyState(h, { headingLevel: 2, title: "No orders yet", hint: "When you buy something, it shows here with its tracking.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] }),
 		copy: { Unreachable: "Couldn’t load your orders." },
 		retry: AccountPageMessage.ClickedRetry(),
 		ready: (orders) => h.ul.attrs({ "aria-label": "Your orders", ...sx(styles.list) }).children(orders.map((o) => h.li.key(o.id).children(OrderRow(h, o)))),

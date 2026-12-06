@@ -32,6 +32,24 @@ export const naming: ReadonlyArray<Naming> = [
 		not: [/^\s+Set[A-Z]\w*: [{(S]/u],
 	},
 	{
+		concept: "how tightly rows, cards, steps or text sit",
+		name: `density: "comfortable" | "compact"`,
+		in: "source",
+		not: [/\breadonly dense\??:/u, /\bvariant\??: "page" \| "compact"/u],
+	},
+	{
+		concept: "showing only an icon or glyph, its label kept as the accessible name",
+		name: "iconOnly",
+		in: "source",
+		not: [/\breadonly compact\??: boolean/u, /^\s*compact: Schema\.optional\(Schema\.Boolean\)/u],
+	},
+	{
+		concept: "the heading level of a piece's title",
+		name: "headingLevel",
+		in: "source",
+		not: [/\breadonly level\?: [1-6] \|/u, /^\s*level: Schema\.optional\(Schema\.Literals\(\[[1-6]/u, /\breadonly heading\??: "h[1-6]"/u],
+	},
+	{
 		concept: "an agent action",
 		name: "Updated<Field> for typing, Picked<Thing> for a choice, Toggled<Thing> for on or off",
 		in: "actions",

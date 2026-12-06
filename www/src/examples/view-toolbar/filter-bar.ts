@@ -46,7 +46,7 @@ export const BugFilter = Html.component({
 						label: "Filtered issues",
 						records: shown,
 						fields: issueFields,
-						columns: [{ key: "priority", at: "start", compact: true }, { key: "status", at: "start", compact: true }, { key: "labels" }, { key: "assignee", compact: true }],
+						columns: [{ key: "priority", at: "start", iconOnly: true }, { key: "status", at: "start", iconOnly: true }, { key: "labels" }, { key: "assignee", iconOnly: true }],
 						selectable: false,
 						empty: { title: "No issues match", hint: "Remove a condition to see more." },
 					},

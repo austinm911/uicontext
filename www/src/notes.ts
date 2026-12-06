@@ -345,7 +345,7 @@ export const accessibility: Readonly<Record<string, ReadonlyArray<string>>> = {
 	],
 	attribution: [
 		"The line is plain text: what happened, who did it, who for and who approved it, with the time as a `<time>`.",
-		"The compact mark is an image named with that whole sentence. Agents, routines and integrations have their own mark, so an agent never reads as a person.",
+		"The icon-only mark is an image named with that whole sentence. Agents, routines and integrations have their own mark, so an agent never reads as a person.",
 	],
 	sharing: [
 		"Opens as a modal dialog or sits inline, titled either way. Adding someone is a form with labelled selects for the person and the role.",

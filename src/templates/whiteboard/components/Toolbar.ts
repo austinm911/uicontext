@@ -63,7 +63,7 @@ export interface ToolbarOptions<M> {
 	readonly onLock: M
 	readonly assistant: { readonly open: boolean; readonly onToggle: M }
 	/** a phone: fewer tools, the rest in More */
-	readonly compact?: boolean
+	readonly layout?: "auto" | "phone"
 	readonly style?: Style
 }
 
@@ -83,7 +83,7 @@ export const BoardToolbar = <M>(h: Html.H<M>, options: ToolbarOptions<M>) => {
 			Icon(h, t.icon),
 		)
 	}
-	const compact = options.compact === true
+	const compact = options.layout === "phone"
 	const all = [...boardTools, ...extraTools]
 	const shown = compact ? all.filter((t) => phoneTools.has(t.tool)) : null
 	const hidden = compact ? all.filter((t) => !phoneTools.has(t.tool)) : []

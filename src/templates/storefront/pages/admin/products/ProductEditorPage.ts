@@ -260,7 +260,7 @@ export const ProductEditorPageNoDeps = Html.component({
 				saved !== undefined
 					? Editor(h, model.draft ?? saved, saved, model, isNew)
 					: isMissing(result)
-						? EmptyState(h, { heading: "h2", title: "This product doesn’t exist", hint: "It may have been deleted.", actions: [h.a.attrs({ href: href(StoreRoute.Products()) }).children("All products")] })
+						? EmptyState(h, { headingLevel: 2, title: "This product doesn’t exist", hint: "It may have been deleted.", actions: [h.a.attrs({ href: href(StoreRoute.Products()) }).children("All products")] })
 						: QueryView(h, result, {
 							label: "Loading the product",
 							fill: true,

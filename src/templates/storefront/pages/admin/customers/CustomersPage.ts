@@ -102,7 +102,7 @@ export const CustomersPageNoDeps = Html.component({
 					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading customers", shape: "text", count: 10 }),
 					isEmpty: () => rows.length === 0,
-					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." })),
+					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, { headingLevel: 2, title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." })),
 					copy: { Unreachable: "Couldn’t load customers." },
 					retry: CustomersPageMessage.ClickedRetry(),
 					ready: () => h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Customers", ...sx(admin.table) }).children(

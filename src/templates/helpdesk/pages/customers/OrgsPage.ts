@@ -80,11 +80,11 @@ export const OrgsPageNoDeps = Html.component({
 					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading organizations", shape: "rows", count: 8 }),
 					isEmpty: (v) => v.orgs.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "No organizations yet", hint: "Organizations show here once their people write in." }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No organizations yet", hint: "Organizations show here once their people write in." }),
 					copy: { Unreachable: "Couldn’t load organizations." },
 					retry: OrgsPageMessage.ClickedRetry(),
 					ready: () => shown.length === 0
-							? EmptyState(h, { heading: "h2", title: "No organization matches", hint: `No name or domain has “${model.query.trim()}”.` })
+							? EmptyState(h, { headingLevel: 2, title: "No organization matches", hint: `No name or domain has “${model.query.trim()}”.` })
 							: DirectoryTable(h, {
 								label: "Organizations",
 								columns: [{ label: "Name" }, { label: "Plan", optional: true }, { label: "Seats", end: true, optional: true }, { label: "Lifetime value", end: true }, { label: "People", end: true, optional: true }, { label: "Open", end: true, optional: true }],

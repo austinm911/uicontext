@@ -747,7 +747,7 @@ export const PagePageNoDeps = Html.component({
 		)
 		if (loaded === null) {
 			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail) && Option.exists(AsyncResult.error(detail), (e) => e._tag === "PageNotFound")
-				? EmptyState(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
+				? EmptyState(h, { headingLevel: 2, title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
 				: QueryView(h, detail, {
 					label: "Loading page",

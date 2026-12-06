@@ -976,7 +976,7 @@ export const BoardPageNoDeps = Html.component({
 			onPick: (picked) => BoardPageMessage.PickedTool({ tool: picked }),
 			onLock: BoardPageMessage.ToggledToolLock(),
 			assistant: { open: m.panel === "assistant", onToggle: BoardPageMessage.ClickedPanel({ panel: "assistant" }) },
-			compact: m.phone,
+			layout: m.phone ? "phone" : "auto",
 		})
 
 		const stylePanel = showStyle && BoardStylePanel(h, {

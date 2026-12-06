@@ -190,7 +190,7 @@ export const CheckoutPageNoDeps = Html.component({
 		if (cart.lines.length === 0 && !model.placing) {
 			return h.div.attrs(sx(styles.page)).children(
 				h.h1.attrs(sx(styles.title)).children("Checkout"),
-				EmptyState(h, { heading: "h2", title: "Your bag is empty", hint: "Add something to check out.", actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")] }),
+				EmptyState(h, { headingLevel: 2, title: "Your bag is empty", hint: "Add something to check out.", actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")] }),
 			)
 		}
 		const rules = countryOf(model.address.country)

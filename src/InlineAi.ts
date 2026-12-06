@@ -594,7 +594,7 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 							.attrs({ type: "button", "aria-pressed": model.showDiff ? "true" : "false", ...sx(styles.toggle) })
 							.on("click", InlineAiMessage.ToggledDiff())
 							.children(model.showDiff ? t(h, "inlineAi.hideChanges") : t(h, "inlineAi.showChanges")),
-					p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
+					p.attribution !== undefined && Attribution(h, { ...p.attribution, iconOnly: true }),
 					p.generatedAt !== undefined && h.span.attrs(sx(styles.meta)).children(generatedText(p)),
 					p.usage !== undefined && h.span.attrs(sx(styles.meta)).children(p.usage),
 				),

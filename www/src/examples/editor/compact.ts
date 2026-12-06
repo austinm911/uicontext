@@ -38,7 +38,7 @@ export const IssueDescription = Html.component({
 					id: "issue-description",
 					label: "Description",
 					blocks,
-					compact: true,
+					density: "compact",
 					emptyPlaceholder: "Add a description…",
 					blockTypes: ["paragraph", "bulleted", "numbered", "todo", "quote", "code"],
 				},

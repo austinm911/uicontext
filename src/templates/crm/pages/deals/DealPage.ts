@@ -264,7 +264,7 @@ export const DealPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Sales", href: CrmRoute.print(CrmRoute.Pipeline()) }, { label: "Deals", href: dealsHref }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(missing
-				? EmptyState(h, { heading: "h2", title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				? EmptyState(h, { headingLevel: 2, title: "This deal doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: dealsHref }).children("Back to deals")] })
 				: QueryView(h, result, {
 					label: "Loading deal",

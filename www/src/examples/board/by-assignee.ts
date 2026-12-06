@@ -42,7 +42,7 @@ export const WorkloadBoard = Html.component({
 					records,
 					fields: issueFields,
 					view: viewOf({ groupBy: "assignee", sort: [{ key: "priority", direction: "asc" }] }, "board"),
-					card: [{ key: "status", compact: true }, { key: "priority", compact: true }, { key: "estimate" }],
+					card: [{ key: "status", iconOnly: true }, { key: "priority", iconOnly: true }, { key: "estimate" }],
 					showEmptyGroup: true,
 					selectable: false,
 					outcomes,

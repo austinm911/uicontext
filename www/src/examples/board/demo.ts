@@ -80,7 +80,7 @@ export const IssueBoard = Html.component({
 						records,
 						fields: issueFields,
 						view,
-						card: [{ key: "assignee", at: "corner" }, { key: "priority", compact: true }, { key: "labels" }, { key: "due" }],
+						card: [{ key: "assignee", at: "corner" }, { key: "priority", iconOnly: true }, { key: "labels" }, { key: "due" }],
 						// single keys open a field's picker on the focused card (or every selected one)
 						shortcuts: issueShortcuts,
 						create: "New issue",

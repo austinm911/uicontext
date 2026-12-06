@@ -176,7 +176,7 @@ export const AnalyticsNoDeps = Html.component({
 			Settings: () => SettingsPage(h, { key: "settings", props: { tab: "team", now } }),
 			SettingsTab: (r) => SettingsPage(h, { key: "settings", props: { tab: r.params.tab, now } }),
 			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
-				heading: "h2", title: "Page not found", hint: "This link doesn’t match a report.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
+				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a report.", actions: [h.a.attrs({ href: home }).children("Go to the overview")],
 			})),
 		})
 		const current = route._tag === "User" ? "Users" : route._tag === "Event" ? "Events" : route._tag === "SettingsTab" ? "Settings" : route._tag

@@ -137,12 +137,12 @@ export const IssueViews = Html.component({
 								props: {
 									...props,
 									columns: [
-										{ key: "priority", at: "start", compact: true },
-										{ key: "status", at: "start", compact: true },
+										{ key: "priority", at: "start", iconOnly: true },
+										{ key: "status", at: "start", iconOnly: true },
 										{ key: "labels" },
 										{ key: "impact" },
 										{ key: "due" },
-										{ key: "assignee", compact: true },
+										{ key: "assignee", iconOnly: true },
 									],
 								},
 								onEmit: shared,

@@ -128,11 +128,11 @@ export const ArticlesPageNoDeps = Html.component({
 					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading articles", shape: "rows", count: 8 }),
 					isEmpty: (all) => all.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No articles yet", hint: "Write the answers you give most often, and link them from replies.", actions: [Button(h, { tone: "primary" }).on("click", ArticlesPageMessage.ClickedNew()).children("Write the first article")] }),
 					copy: { Unreachable: "Couldn’t load articles." },
 					retry: ArticlesPageMessage.ClickedRetry(),
 					ready: () => shown.length === 0
-							? EmptyState(h, { heading: "h2", title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
+							? EmptyState(h, { headingLevel: 2, title: "No articles match", hint: needle === "" ? "Nothing here with that status." : `No title or text has “${model.query.trim()}”.` })
 							: [...sections, ...new Set(shown.map((a) => a.section).filter((s) => !(sections as ReadonlyArray<string>).includes(s)))].map((section) => {
 								const inSection = shown.filter((a) => a.section === section).sort((a, b) => b.views - a.views)
 								return inSection.length === 0 ? null : h.section.key(section).attrs({ "aria-label": section, ...sx(styles.section) }).children(

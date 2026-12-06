@@ -120,7 +120,7 @@ export const ProjectsPageNoDeps = Html.component({
 					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading projects", shape: "rows", count: 3 })),
 					isEmpty: () => projects.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "No projects yet", hint: "A project groups issues toward one outcome and a date." }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No projects yet", hint: "A project groups issues toward one outcome and a date." }),
 					copy: { Unreachable: "Couldn’t load the projects." },
 					retry: ProjectsPageMessage.ClickedRetry(),
 					ready: () => model.layout === "timeline"

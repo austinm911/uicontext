@@ -114,7 +114,7 @@ export const OrdersPageNoDeps = Html.component({
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading orders", shape: "text", count: 10 })),
 					isEmpty: () => rows.length === 0,
 					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, {
-						heading: "h2",
+						headingLevel: 2,
 						title: q !== undefined && q !== "" ? "No orders match" : status === "unfulfilled" ? "All caught up" : "No orders here",
 						hint: q !== undefined && q !== "" ? "Check the number or the spelling, or search all orders." : status === "unfulfilled" ? "Every order has shipped." : "Orders show here as they come in.",
 						...(q !== undefined && q !== "" ? { actions: [h.a.attrs({ href: StoreRoute.print(StoreRoute.Orders({ search: { page: 1 } })) }).children("Clear search")] } : {}),

@@ -14,7 +14,7 @@ export const FailedDeploy = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.wrap)).children(
 		StatusTimeline(h, {
 			label: "Deploy 8f3c2a1 to production",
-			dense: true,
+			density: "compact",
 			steps: [
 				{ title: "Build", state: "done", time: "14:02", meta: "1m 48s" },
 				{ title: "Tests", state: "done", time: "14:04", meta: "3m 12s" },
@@ -27,6 +27,6 @@ export const FailedDeploy = <M>(h: Html.H<M>) =>
 
 export const example = {
 	title: "A deploy that failed",
-	description: "`meta` sits beside the time; `dense` tightens the steps for a side panel.",
+	description: "`meta` sits beside the time; `density: \"compact\"` tightens the steps for a side panel.",
 	order: 1,
 }

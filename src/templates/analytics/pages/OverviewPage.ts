@@ -235,7 +235,7 @@ export const OverviewPageNoDeps = Html.component({
 /** A project that hasn't sent anything yet: how to start. */
 const Setup = <M>(h: Html.H<M>) =>
 	h.div.attrs(sx(styles.setup)).children(
-		EmptyState(h, { heading: "h2", icon: "◔", title: "No data yet", hint: `Add this snippet to every page of your site. Numbers show here within a minute of the first visit.` }),
+		EmptyState(h, { headingLevel: 2, icon: "◔", title: "No data yet", hint: `Add this snippet to every page of your site. Numbers show here within a minute of the first visit.` }),
 		h.pre.attrs(sx(styles.snippet)).children(snippet),
 		h.div.attrs(sx(styles.setupActions)).children(
 			CopyButton(h, { props: { value: snippet, label: "Copy snippet", accessibleName: "Copy the tracking snippet" } }),

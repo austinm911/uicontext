@@ -81,11 +81,11 @@ export const CustomersPageNoDeps = Html.component({
 					fill: true,
 					loading: () => SkeletonList(h, { label: "Loading people", shape: "rows", count: 8 }),
 					isEmpty: (v) => v.customers.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "No customers yet", hint: "People show here once they write in by email, chat or the web form." }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No customers yet", hint: "People show here once they write in by email, chat or the web form." }),
 					copy: { Unreachable: "Couldn’t load people." },
 					retry: CustomersPageMessage.ClickedRetry(),
 					ready: () => shown.length === 0
-							? EmptyState(h, { heading: "h2", title: "No one matches", hint: `Nobody’s name, email or organization has “${model.query.trim()}”.` })
+							? EmptyState(h, { headingLevel: 2, title: "No one matches", hint: `Nobody’s name, email or organization has “${model.query.trim()}”.` })
 							: DirectoryTable(h, {
 								label: "People",
 								columns: [{ label: "Name" }, { label: "Organization", optional: true }, { label: "Open", end: true }, { label: "Tickets", end: true, optional: true }, { label: "Last wrote", end: true, optional: true }],

@@ -168,12 +168,12 @@ const styles = stylex.create({
 })
 
 const listColumns = {
-	Companies: [{ key: "stage" }, { key: "industry" }, { key: "health" }, { key: "owner", compact: true }],
-	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", compact: true }],
+	Companies: [{ key: "stage" }, { key: "industry" }, { key: "health" }, { key: "owner", iconOnly: true }],
+	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", iconOnly: true }],
 } as const
 const cards = {
-	Companies: [{ key: "arr" }, { key: "health" }, { key: "industry" }, { key: "renewal" }, { key: "owner", compact: true }],
-	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", compact: true }],
+	Companies: [{ key: "arr" }, { key: "health" }, { key: "industry" }, { key: "renewal" }, { key: "owner", iconOnly: true }],
+	Contacts: [{ key: "company" }, { key: "role" }, { key: "engagement" }, { key: "owner", iconOnly: true }],
 } as const
 const actions = [{ id: "delete", label: "Delete", tone: "danger", consequential: true }] as const
 

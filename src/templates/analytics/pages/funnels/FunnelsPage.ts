@@ -111,7 +111,7 @@ export const FunnelsPageNoDeps = Html.component({
 				h.div.key("retention").attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading retention", shape: "rows", count: 8 })),
 			],
 			isEmpty: ({ steps }) => steps[0]?.users === 0,
-			empty: () => EmptyState(h, { heading: "h2", title: "No visits in this period", hint: "Pick a longer period, or clear the segment." }),
+			empty: () => EmptyState(h, { headingLevel: 2, title: "No visits in this period", hint: "Pick a longer period, or clear the segment." }),
 			copy: { Unreachable: "Couldn’t load the funnel." },
 			retry: FunnelsPageMessage.ClickedRetry(),
 			ready,

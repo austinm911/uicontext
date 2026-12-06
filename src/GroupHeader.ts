@@ -89,6 +89,8 @@ export interface GroupHeaderOptions<M> {
 	/** Sticks to the top of its scrolling list while its rows pass under it. */
 	readonly sticky?: boolean
 	/** The heading level, so the groups show in a screen reader's list of headings. 3 by default. */
+	readonly headingLevel?: 2 | 3 | 4
+	/** @deprecated Use `headingLevel`. */
 	readonly level?: 2 | 3 | 4
 	/** Whether the group is open; with `onToggle`, the header folds it. */
 	readonly open?: boolean
@@ -109,7 +111,7 @@ export const GroupHeader = <M>(h: Html.H<M>, options: GroupHeaderOptions<M>): Vi
 		h.span.attrs({ dir: "auto", ...sx(styles.title, options.tone !== undefined && styles[options.tone]) }).children(options.title),
 		options.count === undefined ? null : h.span.attrs(sx(styles.count)).children(formatNumber(options.count, localeOf(h, options.locale))),
 	]
-	const heading = h[headings[options.level ?? 3]].attrs(sx(styles.heading)).children(
+	const heading = h[headings[options.headingLevel ?? options.level ?? 3]].attrs(sx(styles.heading)).children(
 		options.onToggle === undefined
 			? words
 			: h.button

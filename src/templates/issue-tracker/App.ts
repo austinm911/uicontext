@@ -300,7 +300,7 @@ export const IssueTrackerNoDeps = Html.component({
 			Projects: () => ProjectsPage(h, { key: "projects", props: { now }, onEmit: onCreate }),
 			Project: (r) => ProjectPage(h, { key: IssueTrackerRoute.printPath(r), props: { id: r.params.id, now }, onEmit: onCreate }),
 			NotFound: () => h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
-				heading: "h2", title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
+				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any page in the workspace.",
 				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
 			})),
 		})

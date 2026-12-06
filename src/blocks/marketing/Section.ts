@@ -269,6 +269,8 @@ export interface SectionHeaderOptions<M> {
 	/** Centered, or at the start; at the start by default. */
 	readonly align?: "start" | "center"
 	/** 1 for the page's headline (a hero), 2 by default. */
+	readonly headingLevel?: 1 | 2
+	/** @deprecated Use `headingLevel`. */
 	readonly level?: 1 | 2
 	/** Links under the lede. */
 	readonly actions?: View.Content<M> | null
@@ -277,10 +279,11 @@ export interface SectionHeaderOptions<M> {
 
 export const SectionHeader = <M>(h: Html.H<M>, options: SectionHeaderOptions<M>) => {
 	const center = options.align === "center"
-	const heading = options.level === 1 ? h.h1 : h.h2
+	const level = options.headingLevel ?? options.level ?? 2
+	const heading = level === 1 ? h.h1 : h.h2
 	return h.header.attrs(sx(sectionStyles.header, center && sectionStyles.headerCenter, options.style)).children(
 		options.eyebrow !== undefined && h.p.attrs(sx(sectionStyles.eyebrow)).children(options.eyebrow),
-		heading.attrs({ id: options.id, ...sx(options.level === 1 ? sectionStyles.display : sectionStyles.title) }).children(options.title),
+		heading.attrs({ id: options.id, ...sx(level === 1 ? sectionStyles.display : sectionStyles.title) }).children(options.title),
 		options.lede !== undefined && h.p.attrs(sx(sectionStyles.lede)).children(options.lede),
 		options.actions,
 	)

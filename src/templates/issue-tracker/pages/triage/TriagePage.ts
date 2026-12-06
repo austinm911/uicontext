@@ -241,7 +241,7 @@ export const TriagePageNoDeps = Html.component({
 				fill: true,
 				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading triage", shape: "rows", count: 6 })),
 				isEmpty: () => queue.length === 0,
-				empty: () => EmptyState(h, { heading: "h2", title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." }),
+				empty: () => EmptyState(h, { headingLevel: 2, title: "Triage is clear", hint: "New requests from support, the error tracker and other teams land here." }),
 				copy: { Unreachable: "Couldn’t load the triage queue." },
 				retry: TriagePageMessage.ClickedRetry(),
 				ready: () => h.div.attrs(sx(styles.split)).children(
@@ -292,7 +292,7 @@ export const TriagePageNoDeps = Html.component({
 							AsyncResult.isSuccess(detail) && detail.value.issue.id === focus.id
 								? (detail.value.description.length === 0
 									? h.p.attrs(sx(styles.quiet)).children("No description.")
-									: BlocksView(h, { blocks: detail.value.description, compact: true, label: "Description" }))
+									: BlocksView(h, { blocks: detail.value.description, density: "compact", label: "Description" }))
 								: h.p.attrs(sx(styles.quiet)).children(AsyncResult.isFailure(detail) ? "Couldn’t load the description." : "Loading…"),
 						]),
 					),

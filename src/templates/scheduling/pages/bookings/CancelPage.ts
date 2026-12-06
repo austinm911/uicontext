@@ -76,7 +76,7 @@ export const CancelPageNoDeps = Html.component({
 			copy: { Unreachable: "Couldn’t load this booking." },
 			retry: CancelPageMessage.ClickedRetry(),
 			ready: () => booking === undefined || type === undefined || host === undefined
-				? EmptyState(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
+				? EmptyState(h, { headingLevel: 2, title: "This link doesn't work", hint: "The booking may have been removed." })
 				: BookingCancel(h, {
 					key: `cancel-${booking.id}`,
 					props: {

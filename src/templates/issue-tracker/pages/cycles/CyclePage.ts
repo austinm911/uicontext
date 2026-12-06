@@ -97,11 +97,11 @@ const styles = stylex.create({
 })
 
 const IssueListColumns = [
-	{ key: "priority", at: "start", compact: true },
-	{ key: "status", at: "start", compact: true },
+	{ key: "priority", at: "start", iconOnly: true },
+	{ key: "status", at: "start", iconOnly: true },
 	{ key: "labels" },
 	{ key: "estimate" },
-	{ key: "assignee", compact: true },
+	{ key: "assignee", iconOnly: true },
 ] as const
 
 const CyclePageModel = Schema.Struct({ outcomes: Schema.Array(Outcome), confirming: Schema.Boolean, moving: Schema.Boolean })
@@ -169,7 +169,7 @@ export const CyclePageNoDeps = Html.component({
 		const state = cycle === undefined ? undefined : cycleState(cycle, now)
 		const ready = () => {
 			if (cycle === undefined || totals === undefined) {
-				return EmptyState(h, { heading: "h2", title: "This cycle doesn’t exist", hint: "It may have been removed.",
+				return EmptyState(h, { headingLevel: 2, title: "This cycle doesn’t exist", hint: "It may have been removed.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()) }).children("All cycles")] })
 			}
 			return h.div.attrs(sx(styles.split)).children(

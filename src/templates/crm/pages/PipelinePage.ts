@@ -280,7 +280,7 @@ export const PipelinePageNoDeps = Html.component({
 				loading: () => pipeline(),
 				isEmpty: (all) => !loading && all.length === 0,
 				empty: () => EmptyState(h, {
-					heading: "h2", title: "No deals yet", icon: "◎",
+					headingLevel: 2, title: "No deals yet", icon: "◎",
 					hint: "Add the first deal you’re working on, or bring in your contacts from a spreadsheet.",
 					actions: [
 						Button(h, { tone: "primary" }).on("click", PipelinePageMessage.RequestedNewDeal({})).children("Add a deal"),

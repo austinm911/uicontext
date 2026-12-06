@@ -95,7 +95,7 @@ export const BookingsPageNoDeps = Html.component({
 					fill: true,
 					loading: () => h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…"),
 					isEmpty: () => all.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No bookings yet", hint: "Share a booking page and what people book shows here.", actions: [h.a.attrs({ href: SchedulingRoute.print(SchedulingRoute.EventTypes()) }).children("Your booking pages")] }),
 					copy: { Unreachable: "Couldn’t load your bookings." },
 					retry: BookingsPageMessage.ClickedRetry(),
 					ready: () => [

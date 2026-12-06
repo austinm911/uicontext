@@ -83,7 +83,7 @@ export const DesignToolNoDeps = Html.component({
 		const result = h.queries.file
 		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "FileNotFound")
 		const body = missing
-			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { heading: "h2", title: "This file didn't open", hint: "Check your connection and reload the page." }))
+			? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, { headingLevel: 2, title: "This file didn't open", hint: "Check your connection and reload the page." }))
 			: QueryView(h, result, {
 				label: "Opening the file",
 				fill: true,
@@ -97,7 +97,7 @@ export const DesignToolNoDeps = Html.component({
 					const page = route._tag === "Page" ? route.params.page : file.pages[0]!.id
 					if (route._tag === "NotFound" || !file.pages.some((p) => p.id === page)) {
 						return h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
-							heading: "h2", title: "Page not found", hint: "This file has no page at that link.",
+							headingLevel: 2, title: "Page not found", hint: "This file has no page at that link.",
 							actions: [h.a.attrs({ href: pageHref(file.pages[0]!.id) }).children(`Open ${file.pages[0]!.name}`)],
 						}))
 					}

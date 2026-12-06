@@ -154,8 +154,8 @@ const styles = stylex.create({
 
 // priority bars, the key, the status ring, then the title; chips on the end side
 const listColumns = [
-	{ key: "priority", at: "start", compact: true },
-	{ key: "status", at: "start", compact: true },
+	{ key: "priority", at: "start", iconOnly: true },
+	{ key: "status", at: "start", iconOnly: true },
 	// the chips a compact list leaves out are also wide-only, so a phone's first paint already has
 	// the compact rows' height instead of shrinking once ObserveLayout reports
 	{ key: "labels", wide: true },
@@ -167,12 +167,12 @@ const listColumns = [
 	{ key: "due", wide: true },
 	{ key: "start", wide: true },
 	{ key: "created", wide: true },
-	{ key: "creator", compact: true, wide: true },
-	{ key: "assignee", compact: true },
+	{ key: "creator", iconOnly: true, wide: true },
+	{ key: "assignee", iconOnly: true },
 ] as const
 const compactHidden: ReadonlyArray<string> = ["labels", "project", "milestone", "cycle", "estimate", "due", "start", "created", "creator", "team"]
 const card = [
-	{ key: "priority", compact: true }, { key: "labels" }, { key: "project" }, { key: "estimate" }, { key: "due" }, { key: "cycle", compact: true },
+	{ key: "priority", iconOnly: true }, { key: "labels" }, { key: "project" }, { key: "estimate" }, { key: "due" }, { key: "cycle", iconOnly: true },
 	{ key: "assignee", at: "corner" },
 ] as const
 
