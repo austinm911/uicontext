@@ -8,7 +8,7 @@ import { Button, buttonStyle } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { CopyButton } from "../../../../CopyButton.ts"
 import { Dialog } from "../../../../Dialog.ts"
-import { FormField, Input, InputGroup, inGroup, Textarea } from "../../../../FormControls.ts"
+import { FormField, Input, InputGroup, Textarea } from "../../../../FormControls.ts"
 import { EmptyState } from "../../../../States.ts"
 import { eventColors } from "../../../../schedule/Events.ts"
 import { eventTints } from "../../../../schedule/TimeGrid.ts"
@@ -204,7 +204,7 @@ export const EventTypesPageNoDeps = Html.component({
 						FormField(h, { id: "type-title", label: "Title", ...(problems.title === undefined ? {} : { error: problems.title }) }, (attrs) =>
 							Input(h, { invalid: problems.title !== undefined }).attrs({ ...attrs, value: editing.draft.title, placeholder: "Intro call", autofocus: "" }).on("input", ({ value }) => EventTypesPageMessage.UpdatedField({ field: "title", value }))),
 						FormField(h, { id: "type-slug", label: "Link", ...(problems.slug === undefined ? {} : { error: problems.slug }) }, (attrs) =>
-							InputGroup(h, { start: `/book/${me}/` }, Input(h, { invalid: problems.slug !== undefined, style: inGroup }).attrs({ ...attrs, value: editing.draft.slug, placeholder: "intro", autocomplete: "off", spellcheck: "false" }).on("input", ({ value }) => EventTypesPageMessage.UpdatedField({ field: "slug", value })))),
+							InputGroup(h, { start: `/book/${me}/` }, Input(h, { invalid: problems.slug !== undefined }).attrs({ ...attrs, value: editing.draft.slug, placeholder: "intro", autocomplete: "off", spellcheck: "false" }).on("input", ({ value }) => EventTypesPageMessage.UpdatedField({ field: "slug", value })))),
 						FormField(h, { id: "type-lengths", label: "Lengths", group: true, ...(problems.durations === undefined ? {} : { error: problems.durations }) }, (field) =>
 							h.div.attrs({ role: "group", "aria-labelledby": field["aria-labelledby"], ...sx(styles.lengths) }).children(LENGTHS.map((n) =>
 								Checkbox(h, { key: `len-${n}`, checked: editing.draft.durations.includes(n), label: minutes(n), onToggle: (checked) => EventTypesPageMessage.ToggledLength({ minutes: n, checked }) })))),

@@ -1,6 +1,7 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
+import { iconStroke } from "./IconStroke.ts"
 import { formatKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -10,11 +11,12 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 // currency, a domain, a ⌘K hint, a Copy or Show button, a unit picker. The frame and its focus ring
 // go around all of it, so it reads as one field.
 //
-//   InputAddons(h, { start: [{ icon: searchIcon }], end: [{ kbd: "mod+k" }] }, Input(h, { style: inAddons }).attrs({ "aria-label": "Search" }))
+//   InputAddons(h, { start: [{ icon: searchIcon(h) }], end: [{ kbd: "mod+k" }] }, Input(h).attrs({ "aria-label": "Search" }))
 //   InputAddons(h, { start: [{ text: "https://" }], end: [{ button: { label: "Copy", onPress: Msg.Copied() } }] }, input)
 //
 // Words in a `text` addon are hidden from screen readers: say them in the label when they matter
 // ("Price in USD"). A button is its own Tab stop after the input; give an icon-only one a label.
+// An Input or Select inside drops its own frame: the group draws it.
 
 export type InputAddon<M> =
 	/** fixed words on a quiet fill, with a line between: "https://", "USD", "kg" */
@@ -155,11 +157,17 @@ export interface InputAddonsOptions<M> {
 
 /** An input with icons, words, key hints or buttons inside its frame. */
 export const InputAddons = <M, C extends View.Input<M, unknown>>(h: Html.H<M>, options: InputAddonsOptions<M>, input: C) =>
-	h.div.attrs({ dir: options.dir, ...sx(styles.group, options.style) }).children(
+	h.div.attrs({ dir: options.dir, "data-control-frame": "", ...sx(styles.group, stylex.defaultMarker(), options.style) }).children(
 		...(options.start ?? []).map((item, i) => addon(h, item, "start", `start-${i}`)),
 		input,
 		...(options.end ?? []).map((item, i) => addon(h, item, "end", `end-${i}`)),
 	)
 
-/** The input's style inside InputAddons, which draws the frame: `Input(h, { style: inAddons })`. */
+/** @deprecated An input inside InputAddons drops its frame on its own. */
 export const inAddons = styles.input
+
+/** A magnifier for a search field's start: `start: [{ icon: searchIcon(h) }]`. */
+export const searchIcon = <M>(h: Html.H<M>) =>
+	h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
+		h.path.attrs({ d: "M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM14.5 14.5l-3.6-3.6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
+	)

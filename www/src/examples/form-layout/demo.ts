@@ -2,7 +2,7 @@ import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Schema } from "effect"
-import { FormField, inGroup, Input, InputGroup, Select, Textarea } from "../../../../src/FormControls.ts"
+import { FormField, Input, InputGroup, Select, Textarea } from "../../../../src/FormControls.ts"
 import { fieldId, focusField, make } from "../../../../src/forms/Form.ts"
 import { ErrorSummary, FieldGrid, FormBody, FormSection, LeaveDialog, LeaveGuard, SaveBar, type SaveState } from "../../../../src/forms/FormLayout.ts"
 import { ShowText } from "../../../../src/ShowText.ts"
@@ -243,7 +243,7 @@ const WorkspaceSettingsPageNoDeps = Html.component({
 										children: [
 											text("name", "Workspace name", "text", "organization"),
 											FormField(h, { id: fieldId(FORM, "slug"), label: "Workspace URL", required: true, description: "Changing it breaks old links.", ...error("slug") }, (attrs) =>
-												InputGroup(h, { start: "northpeak.dev/" }, Input(h, { invalid: checked.field("slug").error !== undefined, style: inGroup })
+												InputGroup(h, { start: "northpeak.dev/" }, Input(h, { invalid: checked.field("slug").error !== undefined })
 													.attrs({ ...attrs, autocapitalize: "none", spellcheck: "false" })
 													.value(values.slug)
 													.on("input", ({ value }) => Message.UpdatedField({ name: "slug", value: value.toLowerCase() }))

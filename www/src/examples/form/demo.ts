@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../src/Button.ts"
-import { FormField, inGroup, Input, InputGroup } from "../../../../src/FormControls.ts"
+import { FormField, Input, InputGroup } from "../../../../src/FormControls.ts"
 import { fieldId, focusField, make } from "../../../../src/forms/Form.ts"
 import { ErrorSummary, FormActions } from "../../../../src/forms/FormLayout.ts"
 import { RadioGroup } from "../../../../src/RadioGroup.ts"
@@ -205,7 +205,7 @@ const CreateWorkspaceFormNoDeps = Html.component({
 					...(slug.error === undefined ? {} : { error: slug.error }),
 					...(slugStatus === undefined ? {} : { status: slugStatus }),
 				}, (attrs) =>
-					InputGroup(h, { start: DOMAIN }, Input(h, { invalid: slug.error !== undefined, style: inGroup })
+					InputGroup(h, { start: DOMAIN }, Input(h, { invalid: slug.error !== undefined })
 						.attrs({ ...attrs, autocapitalize: "none", autocomplete: "off", spellcheck: "false", placeholder: "acme-design", readonly: model.submitting ? "" : undefined })
 						.value(model.form.values.slug)
 						.on("input", ({ value }) => Message.UpdatedField({ name: "slug", value }))

@@ -19,6 +19,7 @@ const chevron =
 // the hover hairline: a step from the resting one toward the text color
 const controlHover = `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`
 
+
 const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
@@ -59,13 +60,19 @@ const styles = stylex.create({
 	// a line of its text, or the 14px icon nudged 2px down where that is taller
 	reserved: { margin: 0, fontSize: font.sm, minBlockSize: "max(1lh, 16px)" },
 	empty: { position: "absolute", margin: 0, width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
+	// inside InputAddons or InputGroup (marked `data-control-frame` with StyleX's default marker) the
+	// group draws the frame and focus ring, so the field drops its own and fills the group
 	control: {
 		boxSizing: "border-box",
+		flexGrow: { default: null, [stylex.when.ancestor("[data-control-frame]")]: 1 },
+		alignSelf: { default: null, [stylex.when.ancestor("[data-control-frame]")]: "stretch" },
+		blockSize: { default: null, [stylex.when.ancestor("[data-control-frame]")]: "auto" },
+		marginBlock: { default: null, [stylex.when.ancestor("[data-control-frame]")]: `calc(-1 * ${stroke.control})` },
 		inlineSize: "100%",
 		minInlineSize: 0,
 		// a finger needs a taller target than a pointer
-		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
-		borderWidth: stroke.control,
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control, [stylex.when.ancestor("[data-control-frame]")]: 0 },
+		borderWidth: { default: stroke.control, [stylex.when.ancestor("[data-control-frame]")]: 0 },
 		borderStyle: "solid",
 		// hover darkens the hairline a step and focus takes the text color; an error stays red through
 		// both; read-only and disabled fields drop to a quiet hairline
@@ -76,20 +83,20 @@ const styles = stylex.create({
 			":is(:disabled, [readonly]):not(:focus-visible)": color.lineStrong,
 			':is([aria-invalid="true"])': color.danger,
 		},
-		borderRadius: corner.control,
+		borderRadius: { default: corner.control, [stylex.when.ancestor("[data-control-frame]")]: 0 },
 		// read-only and disabled fields sit on a recessed fill, so they don't read as fields to type in
-		backgroundColor: { default: color.panel, ":is(:disabled, [readonly])": color.raised },
+		backgroundColor: { default: color.panel, ":is(:disabled, [readonly])": { default: color.raised, [stylex.when.ancestor("[data-control-frame]")]: "transparent" }, [stylex.when.ancestor("[data-control-frame]")]: "transparent" },
 		color: { default: color.fg, ":disabled": color.muted },
 		fontFamily: "inherit",
 		fontSize: { default: font.base, "@media (pointer: coarse)": "1rem" },
 		lineHeight: 1.5,
 		paddingBlock: space.xs,
-		paddingInline: space.lg,
-		outline: { default: "none", ":focus": "2px solid transparent" },
+		paddingInline: { default: space.lg, [stylex.when.ancestor("[data-control-frame]")]: space.md },
+		outline: { default: "none", ":focus": { default: "2px solid transparent", [stylex.when.ancestor("[data-control-frame]")]: "none" } },
 		boxShadow: {
 			default: "none",
-			":focus-visible": `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`,
-			':is([aria-invalid="true"]):focus-visible': `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`,
+			":focus-visible": { default: `0 0 0 3px color-mix(in srgb, ${color.focusRing} 24%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
+			':is([aria-invalid="true"]):focus-visible': { default: `0 0 0 3px color-mix(in srgb, ${color.danger} 20%, transparent)`, [stylex.when.ancestor("[data-control-frame]")]: "none" },
 		},
 		transitionProperty: "border-color, box-shadow, background-color",
 		transitionDuration: motion.fast,
@@ -132,6 +139,8 @@ const styles = stylex.create({
 		alignItems: "stretch",
 		inlineSize: "100%",
 		minInlineSize: 0,
+		// a field's height, which the input inside stretches to fill
+		minBlockSize: { default: `calc(${density.control} + 4px)`, "@media (pointer: coarse)": density.control },
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: {
@@ -223,13 +232,13 @@ export const InputGroup = <M, C extends View.Input<M, unknown>>(
 	options: { readonly start?: string; readonly end?: string; readonly style?: Style },
 	input: C,
 ) =>
-	h.div.attrs(sx(styles.group, options.style)).children(
+	h.div.attrs({ "data-control-frame": "", ...sx(styles.group, stylex.defaultMarker(), options.style) }).children(
 		options.start === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.addon, styles.addonStart) }).children(options.start),
 		input,
 		options.end === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.addon, styles.addonEnd) }).children(options.end),
 	)
 
-/** The input's styles inside an InputGroup: the group draws the frame. */
+/** @deprecated An input inside InputGroup drops its frame on its own. */
 export const inGroup = styles.inGroup
 
 export interface FieldOptions {
