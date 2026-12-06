@@ -5,7 +5,7 @@ import { Effect, Layer, Redacted, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
 import { AgentConfirm, layer as agentConfirmLayer } from "../agent/AgentConfirm.ts"
 import { type AllowList, layer as agentPageLayer, type TaskTool } from "../agent/AgentPage.ts"
-import { type AppTheme, themeAttrs } from "../AppTheme.ts"
+import { type AppTheme, SCHEME_KEY, themeAttrs } from "../AppTheme.ts"
 import {
 	type Arrival,
 	type AuthCopy,
@@ -150,6 +150,18 @@ export const arrivalFromRoute = (route: unknown): Arrival => {
 	return { _tag: "SignIn" }
 }
 
+/** The light or dark pick `ChangeScheme` saved, applied before the first paint unless the page pinned one (`schemeScript`). */
+const applySavedScheme = () => {
+	const html = document.documentElement
+	if (html.dataset["scheme"] !== undefined) return
+	try {
+		const saved = localStorage.getItem(SCHEME_KEY)
+		if (saved === "light" || saved === "dark") html.dataset["scheme"] = saved
+	} catch {
+		// storage is off: follow the device
+	}
+}
+
 /** Builds the app's root component and its browser entry. */
 export const createApp = <
 	Routes extends Router.Routes,
@@ -239,6 +251,7 @@ export const createApp = <
 	const run = (root: Element | string = "#app") => {
 		const element = typeof root === "string" ? document.querySelector(root) : root
 		if (element === null) throw new Error(`createApp: nothing matches ${String(root)} to mount the app into.`)
+		applySavedScheme()
 		return Layer.launch(layer(element)).pipe(Effect.runFork)
 	}
 

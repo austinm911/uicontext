@@ -386,6 +386,7 @@ export const installation: Guide = {
 			{ title: "Pin Effect", blocks: [
 				{ words: "Effect UI ships in `effect`. Add these `overrides` to `package.json` so every item uses the same `effect`. Bun needs them before `add`." },
 				{ code: overrides, label: "the overrides", lang: "json" },
+				{ words: "With npm, also put `save-exact=true` in `.npmrc`. Otherwise npm saves `^4.2.0` and then refuses its own override." },
 			] },
 			{ title: "Add the app setup", blocks: [
 				{ words: "This installs the Vite config with StyleX, a base stylesheet and shared TypeScript settings, plus two dev helpers." },
