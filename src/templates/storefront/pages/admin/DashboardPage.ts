@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Chart } from "../../../../charts/Chart.ts"
 import type { ChartFormat } from "../../../../charts/Data.ts"
 import { Stat } from "../../../../charts/Stat.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
@@ -16,6 +17,7 @@ import { ProductArt } from "../../components/ProductArt.ts"
 import { count, moneyExact } from "../../domain/Shop.ts"
 import type { Dashboard } from "../../domain/Store.ts"
 import { GetDashboard } from "../../queries/GetDashboard.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { href, ordersHref, productEditorHref, SIDEBAR, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { localeSource } from "../../../../Locale.ts"
@@ -24,7 +26,7 @@ import { localeSource } from "../../../../Locale.ts"
 // 14 or 30 days, each against the days before; the same three as charts; then what needs doing
 // (orders to fulfill, variants running low) and what sells.
 
-export const DashboardPageMessage = UiSchema.TaggedEnum({ PickedRange: { days: Schema.String } })
+export const DashboardPageMessage = UiSchema.TaggedEnum({ PickedRange: { days: Schema.String }, ClickedRetry: {} })
 
 const styles = stylex.create({
 	stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: space.lg },
@@ -57,7 +59,10 @@ export const DashboardPageNoDeps = Html.component({
 	queries: { dashboard: { query: GetDashboard, args: () => ({}) } },
 }).make({
 	init: () => ({ days: "14" as const }),
-	update: { PickedRange: ($, { days }) => (days === "7" || days === "14" || days === "30" ? $.evolve({ days }) : $.model) },
+	update: {
+		PickedRange: ($, { days }) => (days === "7" || days === "14" || days === "30" ? $.evolve({ days }) : $.model),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
+	},
 	view: (h, model) => {
 		const result = h.queries.dashboard
 		const data: Dashboard | undefined = AsyncResult.isSuccess(result) ? result.value : undefined
@@ -85,7 +90,12 @@ export const DashboardPageNoDeps = Html.component({
 				trail: [{ label: "Home" }],
 				actions: SegmentedControl(h, { label: "Period", size: "sm", value: model.days, options: [{ value: "7", label: "7 days" }, { value: "14", label: "14 days" }, { value: "30", label: "30 days" }], onChange: (days) => DashboardPageMessage.PickedRange({ days }) }),
 			}),
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
+			h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(result) ? h.div.attrs(sx(admin.body)).children(QueryView(h, result, {
+				label: "Loading the dashboard",
+				copy: { Unreachable: "Couldn’t load the dashboard." },
+				retry: DashboardPageMessage.ClickedRetry(),
+				ready: () => null,
+			})) : h.div.attrs(sx(admin.body)).children(
 				data !== undefined && data.toFulfill > 0 && h.div.attrs(sx(styles.todo)).children(
 					h.p.attrs(sx(styles.todoText)).children(`${count(data.toFulfill, "order")} to fulfill`),
 					h.a.attrs({ href: ordersHref("unfulfilled"), ...linkButton({ size: "sm" }) }).children("Fulfill orders"),

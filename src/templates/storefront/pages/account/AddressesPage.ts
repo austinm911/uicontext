@@ -7,6 +7,7 @@ import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { Dialog } from "../../../../Dialog.ts"
 import { FormField, Input } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -16,6 +17,7 @@ import { AddressFields } from "../../components/AddressFields.ts"
 import { type AddressField, addressLines, addressProblems, emptyAddress, normalizePostal } from "../../domain/Shop.ts"
 import { AccountTag, Address, type SavedAddress } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { localeSource } from "../../../../Locale.ts"
@@ -25,6 +27,7 @@ import { localeSource } from "../../../../Locale.ts"
 // the next address when it goes.
 
 export const AddressesPageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	ClickedAdd: {},
 	ClickedEdit: { id: Schema.String },
 	ClickedClose: {},
@@ -116,6 +119,7 @@ export const AddressesPageNoDeps = Html.component({
 		ClickedConfirmDelete: ($) => ($.model.deleting === null ? $.model : $.evolve({ deleting: null }).run(SaveAddress.make({ change: { _tag: "Delete", id: $.model.deleting } }))),
 		SucceededSave: ($) => $.evolve({ busy: false, draft: null }),
 		FailedSave: ($, { reason }) => $.evolve({ busy: false, error: reason }),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => {
 		const addresses = AsyncResult.getOrElse(h.queries.addresses, () => [] as ReadonlyArray<SavedAddress>)
@@ -124,15 +128,19 @@ export const AddressesPageNoDeps = Html.component({
 		const problems = draft === null ? {} : addressProblems(draft.address)
 		// errors show after Save, then follow the typing
 		const errors: Partial<Record<AddressField, string>> = model.tried ? problems : {}
-		return AccountFrame(h, "addresses", [
+		return AccountFrame(h, "addresses",
 			h.div.key("top").attrs(sx(styles.top)).children(
 				h.h2.attrs(sx(styles.subtitle)).children("Addresses"),
 				Button(h, {}).attrs({ "data-add-address": "" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address"),
 			),
-			AsyncResult.isSuccess(h.queries.addresses)
-				? addresses.length === 0
-					? EmptyState(h, { heading: "h3", title: "No saved addresses", hint: "Save one to check out faster next time.", actions: [Button(h, { tone: "primary" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address")] })
-					: h.ul.key("list").attrs({ "aria-label": "Saved addresses", ...sx(styles.list) }).children(addresses.map((a) =>
+			QueryView(h, h.queries.addresses, {
+				label: "Loading addresses",
+				loading: () => SkeletonGroup(h, { label: "Loading addresses" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
+				isEmpty: (list) => list.length === 0,
+				empty: () => EmptyState(h, { heading: "h3", title: "No saved addresses", hint: "Save one to check out faster next time.", actions: [Button(h, { tone: "primary" }).on("click", AddressesPageMessage.ClickedAdd()).children("Add address")] }),
+				copy: { Unreachable: "Couldn’t load your addresses." },
+				retry: AddressesPageMessage.ClickedRetry(),
+				ready: () => h.ul.key("list").attrs({ "aria-label": "Saved addresses", ...sx(styles.list) }).children(addresses.map((a) =>
 						h.li.key(a.id).attrs(sx(styles.card)).children(
 							h.div.children(
 								h.div.attrs(sx(styles.cardHead)).children(h.p.attrs(sx(styles.label)).children(a.label), a.isDefault && Pill(h, "Default", "neutral")),
@@ -143,8 +151,8 @@ export const AddressesPageNoDeps = Html.component({
 								!a.isDefault && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Make ${a.label} the default` }).on("click", AddressesPageMessage.ClickedMakeDefault({ id: a.id })).children("Make default"),
 								RowMenu(h, { key: `menu-${a.id}`, label: `More for ${a.label}`, items: [{ value: "delete", label: "Delete", tone: "danger" }], picked: () => AddressesPageMessage.ClickedDelete({ id: a.id }) }),
 							),
-						)))
-				: SkeletonGroup(h, { label: "Loading addresses" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
+						))),
+			}),
 			Dialog(h, {
 				key: "address", open: draft !== null, onOpenChange: () => AddressesPageMessage.ClickedClose(),
 				title: draft === null || draft.id === null ? "Add an address" : "Edit address",
@@ -173,7 +181,7 @@ export const AddressesPageNoDeps = Html.component({
 					Button(h, { tone: "danger" }).on("click", AddressesPageMessage.ClickedConfirmDelete()).children("Delete"),
 				],
 			}),
-		])
+		)
 	},
 })
 

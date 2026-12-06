@@ -1,8 +1,8 @@
-import { Component } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -13,12 +13,15 @@ import { ProductArt } from "../../components/ProductArt.ts"
 import { count, moneyExact } from "../../domain/Shop.ts"
 import type { Order } from "../../domain/Store.ts"
 import { ListMyOrders } from "../../queries/ListMyOrders.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { localeSource } from "../../../../Locale.ts"
 
 // `/account`: the shopper's orders, newest first, each with where it stands and what's in it. A
 // whole row opens the order, with its tracking.
+
+export const AccountPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
 
 const styles = stylex.create({
 	list: { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: space.md },
@@ -44,19 +47,21 @@ export const AccountPageNoDeps = Html.component({
 	name: "AccountPage",
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: AccountPageMessage,
 	reads: { locale: localeSource },
 	queries: { orders: { query: ListMyOrders, args: () => ({}) } },
 }).make({
 	init: () => ({}),
-	update: ({ model }) => model,
-	view: (h) => AccountFrame(h, "orders", [AsyncResult.match(h.queries.orders, {
-		onInitial: () => SkeletonGroup(h, { label: "Loading your orders" }).children(h.div.attrs(sx(styles.loading)).children([0, 1, 2].map((i) => Skeleton(h, { style: styles.box }).key(String(i))))),
-		onFailure: () => EmptyState(h, { heading: "h2", title: "Couldn’t load your orders", hint: "Reload the page to try again." }),
-		onSuccess: ({ value }) => value.length === 0
-			? EmptyState(h, { heading: "h2", title: "No orders yet", hint: "When you buy something, it shows here with its tracking.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
-			: h.ul.attrs({ "aria-label": "Your orders", ...sx(styles.list) }).children(value.map((o) => h.li.key(o.id).children(OrderRow(h, o)))),
-	})]),
+	update: { ClickedRetry: ($) => $.run(ReloadStore.make()) },
+	view: (h) => AccountFrame(h, "orders", QueryView(h, h.queries.orders, {
+		label: "Loading your orders",
+		loading: () => SkeletonGroup(h, { label: "Loading your orders" }).children(h.div.attrs(sx(styles.loading)).children([0, 1, 2].map((i) => Skeleton(h, { style: styles.box }).key(String(i))))),
+		isEmpty: (orders) => orders.length === 0,
+		empty: () => EmptyState(h, { heading: "h2", title: "No orders yet", hint: "When you buy something, it shows here with its tracking.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] }),
+		copy: { Unreachable: "Couldn’t load your orders." },
+		retry: AccountPageMessage.ClickedRetry(),
+		ready: (orders) => h.ul.attrs({ "aria-label": "Your orders", ...sx(styles.list) }).children(orders.map((o) => h.li.key(o.id).children(OrderRow(h, o)))),
+	})),
 })
 
 const OrderRow = <M>(h: Html.H<M>, order: Order) => {

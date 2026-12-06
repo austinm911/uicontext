@@ -8,6 +8,7 @@ import { Button } from "../../../../../Button.ts"
 import { Dialog } from "../../../../../Dialog.ts"
 import { FormField, Input, InputGroup, inGroup } from "../../../../../FormControls.ts"
 import { FieldGrid, fullRow } from "../../../../../forms/FormLayout.ts"
+import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { RadioGroup } from "../../../../../RadioGroup.ts"
@@ -21,6 +22,7 @@ import { admin } from "../../../components/admin.ts"
 import { discountLabel, money, parseMoney, localDay } from "../../../domain/Shop.ts"
 import { CartTag, type Discount, DiscountsTag, type StoreNotFound, type StoreRefused } from "../../../domain/Store.ts"
 import { ListDiscounts } from "../../../queries/ListDiscounts.ts"
+import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { timeZone } from "../../../../shared/clock.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
@@ -45,6 +47,7 @@ export const DiscountsPageMessage = UiSchema.TaggedEnum({
 	ClickedConfirmDelete: {},
 	SucceededDiscount: { message: Schema.String },
 	FailedDiscount: { reason: Schema.String },
+	ClickedRetry: {},
 })
 
 const Change = Schema.Union([
@@ -163,6 +166,7 @@ export const DiscountsPageNoDeps = Html.component({
 		},
 		SucceededDiscount: ($, { message }) => $.evolve({ busy: false, draft: null }).send(ToastProvider, showToast({ id: `discount:${message}`, title: message, variant: "success" })),
 		FailedDiscount: ($, { reason }) => ($.model.draft !== null ? $.evolve({ busy: false, error: reason }) : $.send(ToastProvider, showToast({ id: "discount-failed", title: "Couldn’t change the code", description: reason, variant: "danger" }))),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => {
 		const today = localDay(h.props.now, timeZone)
@@ -171,11 +175,14 @@ export const DiscountsPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Discounts" }], actions: Button(h, { tone: "primary", size: "sm" }).attrs({ "data-create-discount": "" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
-				!AsyncResult.isSuccess(h.queries.discounts)
-					? SkeletonList(h, { label: "Loading discounts", shape: "text", count: 6 })
-					: all.length === 0
-						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] }))
-						: h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Discount codes", ...sx(admin.table) }).children(
+				QueryView(h, h.queries.discounts, {
+					label: "Loading discounts",
+					loading: () => SkeletonList(h, { label: "Loading discounts", shape: "text", count: 6 }),
+					isEmpty: (list) => list.length === 0,
+					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: "No discount codes", hint: "Create one to give shoppers a reason to come back.", actions: [Button(h, { tone: "primary" }).on("click", DiscountsPageMessage.ClickedCreate()).children("Create discount")] })),
+					copy: { Unreachable: "Couldn’t load discount codes." },
+					retry: DiscountsPageMessage.ClickedRetry(),
+					ready: () => h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Discount codes", ...sx(admin.table) }).children(
 								h.thead.children(h.tr.children(
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Code"),
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Discount"),
@@ -199,6 +206,7 @@ export const DiscountsPageNoDeps = Html.component({
 									)
 								})),
 							)),
+				}),
 			)),
 			CreateDialog(h, model),
 			Dialog(h, {

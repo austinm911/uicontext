@@ -1,8 +1,8 @@
-import { Component } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -12,6 +12,7 @@ import { linkButton } from "../../components/Bits.ts"
 import { addressLines, arrival, countryOf, localDay } from "../../domain/Shop.ts"
 import type { Order } from "../../domain/Store.ts"
 import { GetMyOrder } from "../../queries/GetMyOrder.ts"
+import { isMissing, ReloadStore } from "../../queries/ReloadStore.ts"
 import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
@@ -39,21 +40,27 @@ const styles = stylex.create({
 	box: { blockSize: 120, borderRadius: corner.card },
 })
 
+export const ConfirmationPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+
 export const ConfirmationPageNoDeps = Html.component({
 	name: "ConfirmationPage",
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: ConfirmationPageMessage,
 	reads: { locale: localeSource },
 	queries: { order: { query: GetMyOrder, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({}),
-	update: ({ model }) => model,
-	view: (h) => h.div.attrs(sx(styles.page)).children(AsyncResult.match(h.queries.order, {
-		onInitial: () => SkeletonGroup(h, { label: "Loading your order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xxl", lines: 2 }), Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
-		onFailure: () => EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] }),
-		onSuccess: ({ value }) => Confirmed(h, value, h.props.now),
-	})),
+	update: { ClickedRetry: ($) => $.run(ReloadStore.make()) },
+	view: (h) => h.div.attrs(sx(styles.page)).children(isMissing(h.queries.order)
+		? EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] })
+		: QueryView(h, h.queries.order, {
+			label: "Loading your order",
+			loading: () => SkeletonGroup(h, { label: "Loading your order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xxl", lines: 2 }), Skeleton(h, { style: styles.box }), Skeleton(h, { style: styles.box }))),
+			copy: { Unreachable: "Couldn’t load your order." },
+			retry: ConfirmationPageMessage.ClickedRetry(),
+			ready: (order) => Confirmed(h, order, h.props.now),
+		})),
 })
 
 const Confirmed = <M>(h: Html.H<M>, order: Order, now: string) => {

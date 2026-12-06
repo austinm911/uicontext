@@ -1,7 +1,7 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { StorefrontTemplate } from "../../../src/templates/storefront/App.ts"
 import { StoreRoute } from "../../../src/templates/storefront/routes.ts"
 import { type StoreFixture, StoreFixtureRef } from "../../../src/templates/storefront/services/Store.ts"
@@ -13,9 +13,9 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: StoreRoute, fixture: StoreFixture = "sample", width = 1280) => {
+const start = (route?: StoreRoute, fixture: StoreFixture = "sample", width = 1280, outage = false) => {
 	const mounted = mount(StorefrontTemplate, route === undefined ? {} : { route }, {
-		width, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(StoreFixtureRef, fixture)),
+		width, height: 820, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(StoreFixtureRef, fixture), Layer.succeed(SampleOutage, outage)),
 	})
 	dispose = mounted.dispose
 	return mounted.root
@@ -111,6 +111,22 @@ describe("storefront template", () => {
 		await until(() => document.querySelectorAll("[data-line]").length === 30, "thirty lines")
 		const shop = root.querySelector<HTMLElement>("[data-shop]")!
 		expect(shop.scrollWidth).toBeLessThanOrEqual(shop.clientWidth + 1)
+	})
+
+	it("says so when the shop can't load, in the shop and the admin", async () => {
+		const failure = async (route: StoreRoute, words: string) => {
+			const root = start(route, "sample", 1280, true)
+			await until(() => root.querySelector('[role="alert"]')?.textContent?.includes(words) === true, `the failure shows: ${words}`)
+			const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+			expect(retry).toBeDefined()
+			await userEvent.click(retry!)
+			await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+			await dispose()
+		}
+		await failure(StoreRoute.Home(), "Couldn’t load the shop.")
+		await failure(StoreRoute.Product({ params: { handle: "everyday-crew-tee" }, search: {} }), "Couldn’t load this product.")
+		await failure(StoreRoute.Cart(), "Couldn’t load your bag.")
+		await failure(StoreRoute.Orders({ search: { page: 1 } }), "Couldn’t load orders.")
 	})
 
 	it("opens an empty shop with a way in", async () => {

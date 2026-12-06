@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Input, Select } from "../../../../../FormControls.ts"
+import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Sheet } from "../../../../../Sheet.ts"
@@ -17,6 +18,7 @@ import { count, countryName, moneyExact } from "../../../domain/Shop.ts"
 import type { Customer, Order } from "../../../domain/Store.ts"
 import { ListCustomers } from "../../../queries/ListCustomers.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
+import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { adminOrderHref, SIDEBAR } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
@@ -31,6 +33,7 @@ export const CustomersPageMessage = UiSchema.TaggedEnum({
 	PickedSort: { sort: Schema.String },
 	ClickedCustomer: { id: Schema.String },
 	RequestedCloseCustomer: {},
+	ClickedRetry: {},
 })
 
 const sorts = [["spent", "Most spent"], ["orders", "Most orders"], ["recent", "Ordered recently"], ["name", "Name"]] as const
@@ -77,6 +80,7 @@ export const CustomersPageNoDeps = Html.component({
 		PickedSort: ($, { sort }) => $.evolve({ sort }),
 		ClickedCustomer: ($, { id }) => $.evolve({ open: id }),
 		RequestedCloseCustomer: ($) => $.evolve({ open: null }),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => {
 		const all = AsyncResult.getOrElse(h.queries.customers, () => [] as ReadonlyArray<Customer>)
@@ -93,11 +97,14 @@ export const CustomersPageNoDeps = Html.component({
 					Select(h, { style: styles.sort }).attrs({ "aria-label": "Sort customers" }).value(model.sort).on("change", ({ value }) => CustomersPageMessage.PickedSort({ sort: value }))
 						.children(sorts.map(([value, label]) => h.option.key(value).attrs({ value }).children(label))),
 				),
-				loading
-					? SkeletonList(h, { label: "Loading customers", shape: "text", count: 10 })
-					: rows.length === 0
-						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." }))
-						: h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Customers", ...sx(admin.table) }).children(
+				QueryView(h, h.queries.customers, {
+					label: "Loading customers",
+					loading: () => SkeletonList(h, { label: "Loading customers", shape: "text", count: 10 }),
+					isEmpty: () => rows.length === 0,
+					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, { heading: "h2", title: all.length === 0 ? "No customers yet" : "No customers match", hint: all.length === 0 ? "People show here after their first order." : "Check the spelling, or search by email." })),
+					copy: { Unreachable: "Couldn’t load customers." },
+					retry: CustomersPageMessage.ClickedRetry(),
+					ready: () => h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Customers", ...sx(admin.table) }).children(
 								h.thead.children(h.tr.children(
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Customer"),
 									h.th.attrs({ scope: "col", ...sx(admin.th, styles.hideNarrow) }).children("Location"),
@@ -116,6 +123,7 @@ export const CustomersPageNoDeps = Html.component({
 									h.td.attrs(sx(admin.td, styles.hideNarrow)).children(c.marketing ? Pill(h, "Subscribed", "success") : Pill(h, "Not subscribed", "neutral")),
 								))),
 							)),
+				}),
 				!loading && rows.length > 0 && h.p.attrs(sx(admin.muted)).children(count(rows.length, "customer")),
 			)),
 			Sheet(h, {

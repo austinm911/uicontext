@@ -8,6 +8,7 @@ import { Button } from "../../../../Button.ts"
 import { Carousel } from "../../../../Carousel.ts"
 import { Dialog } from "../../../../Dialog.ts"
 import { direction, inlineKey } from "../../../../Direction.ts"
+import { LoadMore, QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -23,6 +24,7 @@ import { ProductOptions } from "../../components/ProductOptions.ts"
 import { arrival, FREE_SHIPPING, firstInStock, money, variantFor, variantLabel, localDay } from "../../domain/Shop.ts"
 import type { Product, ProductDetail, Review } from "../../domain/Store.ts"
 import { GetProduct } from "../../queries/GetProduct.ts"
+import { isMissing, ReloadStore } from "../../queries/ReloadStore.ts"
 import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
@@ -54,6 +56,7 @@ export const ProductPageMessage = UiSchema.TaggedEnum({
 	ClickedStarFilter: { stars: Schema.Number },
 	ClickedClearStarFilter: {},
 	ClickedMoreReviews: {},
+	ClickedRetry: {},
 })
 
 const ProductPageModel = Schema.Struct({
@@ -205,6 +208,7 @@ const styles = stylex.create({
 	loading: { display: "grid", gridTemplateColumns: { default: "minmax(0, 1fr)", [wide]: "minmax(0, 1.2fr) minmax(0, 1fr)" }, gap: 56, paddingBlockStart: 56 },
 	loadingImage: { aspectRatio: "4 / 5", inlineSize: "100%", borderRadius: `calc(${corner.card} + 4px)` },
 	loadingInfo: { display: "grid", gap: space.lg, alignContent: "start" },
+	failed: { paddingBlockStart: space.xxl },
 	w60: { inlineSize: "60%" },
 	w30: { inlineSize: "30%" },
 	related: { paddingBlockEnd: space.xxl },
@@ -266,19 +270,30 @@ export const ProductPageNoDeps = Html.component({
 			ClickedStarFilter: ({ stars }) => $.evolve({ stars: (s) => (s === stars ? null : stars), reviews: REVIEWS }),
 			ClickedClearStarFilter: () => $.evolve({ stars: null, reviews: REVIEWS }),
 			ClickedMoreReviews: () => $.evolve({ reviews: (n) => n + REVIEWS }),
+			ClickedRetry: () => $.run(ReloadStore.make()),
 		})
 	},
-	view: (h, model) => AsyncResult.match(h.queries.detail, {
-		onInitial: () => h.div.attrs(sx(styles.page)).children(SkeletonGroup(h, { label: "Loading product" }).children(h.div.attrs(sx(styles.loading)).children(
-			Skeleton(h, { style: styles.loadingImage }),
-			h.div.attrs(sx(styles.loadingInfo)).children(Skeleton(h, { text: "xxl", style: styles.w60 }), Skeleton(h, { text: "xl", style: styles.w30 }), Skeleton(h, { lines: 4 }), Skeleton(h, { style: styles.add })),
-		))),
-		onFailure: () => h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.loading)).children(EmptyState(h, {
-			heading: "h2", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
-			actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
-		}))),
-		onSuccess: ({ value }) => ProductView(h, value, model, h.props),
-	}),
+	view: (h, model) => {
+		const result = h.queries.detail
+		if (AsyncResult.isSuccess(result)) return ProductView(h, result.value, model, h.props)
+		const missing = isMissing(result)
+		return h.div.attrs(sx(styles.page, AsyncResult.isFailure(result) && !missing && styles.failed)).children(missing
+			? h.div.attrs(sx(styles.loading)).children(EmptyState(h, {
+				heading: "h2", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
+				actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
+			}))
+			: QueryView(h, result, {
+				label: "Loading product",
+				loading: () => SkeletonGroup(h, { label: "Loading product" }).children(h.div.attrs(sx(styles.loading)).children(
+					Skeleton(h, { style: styles.loadingImage }),
+					h.div.attrs(sx(styles.loadingInfo)).children(Skeleton(h, { text: "xxl", style: styles.w60 }), Skeleton(h, { text: "xl", style: styles.w30 }), Skeleton(h, { lines: 4 }), Skeleton(h, { style: styles.add })),
+				)),
+				copy: { Unreachable: "Couldn’t load this product." },
+				retry: ProductPageMessage.ClickedRetry(),
+				// a loaded product is drawn above, at full width
+				ready: () => null,
+			}))
+	},
 })
 
 type H = Html.H<typeof ProductPageMessage.Type>
@@ -399,10 +414,11 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 								`${filtered.length} ${model.stars}-star ${filtered.length === 1 ? "review" : "reviews"}`,
 								Button(h, { size: "sm", emphasis: "ghost" }).on("click", ProductPageMessage.ClickedClearStarFilter()).children("Show all"),
 							),
-							h.ul.attrs({ "aria-label": "Reviews", ...sx(styles.list) }).children(filtered.slice(0, model.reviews).map((r) => ReviewItem(h, r))),
-							filtered.length > model.reviews && h.div.attrs(sx(styles.moreRow)).children(
-								Button(h, {}).on("click", ProductPageMessage.ClickedMoreReviews()).children(`Show more reviews (${filtered.length - model.reviews} left)`),
-							),
+							h.ul.attrs({ id: "product-reviews", "aria-label": "Reviews", ...sx(styles.list) }).children(filtered.slice(0, model.reviews).map((r) => ReviewItem(h, r))),
+							filtered.length > model.reviews && h.div.attrs(sx(styles.moreRow)).children(LoadMore(h, {
+								hasMore: filtered.length > model.reviews, onMore: ProductPageMessage.ClickedMoreReviews(), controls: "product-reviews",
+								label: `Show more reviews (${filtered.length - model.reviews} left)`,
+							})),
 						),
 					),
 		}),

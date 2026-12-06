@@ -8,6 +8,7 @@ import { Button } from "../../../../../Button.ts"
 import { Checkbox } from "../../../../../Checkbox.ts"
 import { FormField, Input, InputGroup, inGroup, Select, Textarea } from "../../../../../FormControls.ts"
 import { FieldGrid, FormBody, FormSection, fullRow, SaveBar } from "../../../../../forms/FormLayout.ts"
+import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { sx } from "../../../../../Sx.ts"
@@ -22,6 +23,7 @@ import { ProductImage } from "../../../components/ProductArt.ts"
 import { count, money, palette, parseMoney, sizeOrder } from "../../../domain/Shop.ts"
 import { CatalogTag, Kind, Media, type Product, ProductDraft, type Variant } from "../../../domain/Store.ts"
 import { GetAdminProduct } from "../../../queries/GetAdminProduct.ts"
+import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { href, productHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
@@ -61,6 +63,7 @@ const changes = (a: ProductDraft, b: ProductDraft) =>
 	(Object.keys(a) as Array<keyof ProductDraft>).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])).length
 
 export const ProductEditorPageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	UpdatedField: { field: Schema.Literals(["title", "handle", "description", "seoTitle", "seoDescription"]), value: Schema.String },
 	PickedStatus: { status: Schema.String },
 	PickedKind: { kind: Schema.String },
@@ -221,6 +224,7 @@ export const ProductEditorPageNoDeps = Html.component({
 				return $.props.id === null ? step.run(Router.replace(StoreRoute, StoreRoute.ProductEditor({ params: { id } })).pipe(Command.asNoop)) : step
 			},
 			FailedSaveProduct: ({ reason }) => $.evolve({ saving: false, error: reason }),
+			ClickedRetry: () => $.run(ReloadStore.make()),
 		})
 	},
 	view: (h, model) => {
@@ -234,11 +238,18 @@ export const ProductEditorPageNoDeps = Html.component({
 				...(!isNew && AsyncResult.isSuccess(result) && result.value.status === "active" ? { actions: h.a.attrs({ href: productHref(result.value.handle), target: "_blank", rel: "noopener", ...sx(admin.muted) }).children("View in shop ↗") } : {}),
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
-				saved === undefined
-					? AsyncResult.isFailure(result)
+				saved !== undefined
+					? Editor(h, model.draft ?? saved, saved, model, isNew)
+					: isMissing(result)
 						? EmptyState(h, { heading: "h2", title: "This product doesn’t exist", hint: "It may have been deleted.", actions: [h.a.attrs({ href: href(StoreRoute.Products()) }).children("All products")] })
-						: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the product", shape: "text", count: 10 }))
-					: Editor(h, model.draft ?? saved, saved, model, isNew),
+						: QueryView(h, result, {
+							label: "Loading the product",
+							loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the product", shape: "text", count: 10 })),
+							copy: { Unreachable: "Couldn’t load this product." },
+							retry: ProductEditorPageMessage.ClickedRetry(),
+							// a loaded product is drawn by the editor above
+							ready: () => null,
+						}),
 			)),
 		)
 	},
