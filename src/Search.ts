@@ -596,7 +596,6 @@ export const Search = Html.component({
 						? EmptyState(h, {
 								title: t(h, "search.noResultsForQuery", { query: props.query }),
 								hint: selected.length > 0 ? t(h, "search.searchOnlyShowsWhat") : t(h, "search.searchOnlyShowsWhat2"),
-								heading: "p",
 							})
 						: h.ul
 								.attrs({

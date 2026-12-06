@@ -98,7 +98,7 @@ export const Careers = <M>(h: Html.H<M>, options: CareersOptions) => {
 		Section(h, {
 			labelledBy: "careers-title",
 			children: [
-				SectionHeader(h, { id: "careers-title", level: 1, eyebrow: "Careers", title: options.title, lede: options.lede }),
+				SectionHeader(h, { id: "careers-title", headingLevel: 1, eyebrow: "Careers", title: options.title, lede: options.lede }),
 				h.ul.key("principles").attrs({ "aria-label": "How we work", ...sx(styles.principles) }).children(
 					options.principles.map((principle) =>
 						h.li.key(principle.title).attrs(sx(styles.principle)).children(

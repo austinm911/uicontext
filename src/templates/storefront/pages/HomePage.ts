@@ -138,7 +138,7 @@ export const HomePageNoDeps = Html.component({
 					label: "Loading best sellers",
 					loading: () => GridSkeleton(h, 8),
 					isEmpty: () => best.length === 0,
-					empty: () => EmptyState(h, { heading: "h3", title: "Nothing for sale yet", hint: "Products show here once they’re active in the admin." }),
+					empty: () => EmptyState(h, { headingLevel: 3, title: "Nothing for sale yet", hint: "Products show here once they’re active in the admin." }),
 					copy: { Unreachable: "Couldn’t load the shop." },
 					retry: HomePageMessage.ClickedRetry(),
 					ready: () => ProductGrid(h, "Best sellers").children(best.map(card)),

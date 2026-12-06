@@ -163,7 +163,7 @@ export const ArticlePageNoDeps = Html.component({
 		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 900 }).pipe(Mount.map((wide) => ArticlePageMessage.Resized({ wide })))).children(
 			!AsyncResult.isSuccess(result) && PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: missing ? "Not found" : "Article" }] }),
 			missing
-				? EmptyState(h, { heading: "h2", title: "This article doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to the knowledge base")] })
+				? EmptyState(h, { headingLevel: 2, title: "This article doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to the knowledge base")] })
 				: QueryView(h, result, {
 					label: "Loading article",
 					fill: true,

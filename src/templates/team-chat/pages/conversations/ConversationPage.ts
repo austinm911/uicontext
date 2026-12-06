@@ -666,7 +666,7 @@ export const ConversationPageNoDeps = Html.component({
 		const summary = conversations.find((c) => c.id === props.id)
 		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ConversationNotFound")) {
 			return h.div.attrs(sx(styles.page)).children(EmptyState(h, {
-				heading: "h2", title: "This conversation doesn’t exist", hint: "It may have been archived, or you were removed from it.",
+				headingLevel: 2, title: "This conversation doesn’t exist", hint: "It may have been archived, or you were removed from it.",
 				actions: [h.a.attrs({ href: homeHref() }).children("Back to your conversations")],
 			}))
 		}
@@ -764,7 +764,7 @@ export const ConversationPageNoDeps = Html.component({
 		const toolBody = model.tab === "canvas"
 			? canvas === null
 				? h.div.attrs(sx(styles.toolEmpty)).children(EmptyState(h, {
-					heading: "h2", title: "No canvas yet", hint: "A canvas is a doc that lives with this channel: plans, notes, decisions.",
+					headingLevel: 2, title: "No canvas yet", hint: "A canvas is a doc that lives with this channel: plans, notes, decisions.",
 					actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "canvas" })).children("Create a canvas")],
 				}))
 				: ChannelCanvas(h, {
@@ -777,7 +777,7 @@ export const ConversationPageNoDeps = Html.component({
 				})
 			: list === null
 			? h.div.attrs(sx(styles.toolEmpty)).children(EmptyState(h, {
-				heading: "h2", title: "No list yet", hint: "A list tracks work with this channel: tasks, owners, status and dates.",
+				headingLevel: 2, title: "No list yet", hint: "A list tracks work with this channel: tasks, owners, status and dates.",
 				actions: [Button(h, { tone: "primary" }).on("click", ConversationPageMessage.ClickedCreateTool({ tool: "list" })).children("Create a list")],
 			}))
 			: ChannelList(h, {

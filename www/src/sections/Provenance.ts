@@ -78,8 +78,8 @@ export const ProvenanceSection = Html.component({
 							.attrs(sx(gallery.row))
 							.children(
 								h.span.attrs(sx(gallery.label)).children("Compact"),
-								Attribution(h, { actor: agent, onBehalfOf: ana, compact: true }),
-								Attribution(h, { actor: ana, compact: true }),
+								Attribution(h, { actor: agent, onBehalfOf: ana, iconOnly: true }),
+								Attribution(h, { actor: ana, iconOnly: true }),
 								AiMark(h),
 							),
 					),

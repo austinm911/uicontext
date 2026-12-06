@@ -393,7 +393,7 @@ export const TaskPageNoDeps = Html.component({
 			},
 		})
 		const body = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "TaskNotFound")
-			? EmptyState(h, { heading: "h2", title: "This task isn't available", hint: "It may have been deleted." })
+			? EmptyState(h, { headingLevel: 2, title: "This task isn't available", hint: "It may have been deleted." })
 			: detail === undefined
 				? h.div.attrs(sx(styles.loading)).children(QueryView(h, result, {
 					label: "Loading the task",

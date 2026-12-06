@@ -185,7 +185,7 @@ export const EventTypesPageNoDeps = Html.component({
 					fill: true,
 					loading: () => h.p.attrs({ role: "status", ...sx(styles.meta) }).children("Loading…"),
 					isEmpty: ({ types }) => types.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No booking pages yet", hint: "A booking page lets people pick a time on your calendar from a link.", actions: [Button(h, { tone: "primary", size: "sm" }).on("click", EventTypesPageMessage.ClickedNew()).children("Make one")] }),
 					copy: { Unreachable: "Couldn’t load your booking pages." },
 					retry: EventTypesPageMessage.ClickedRetry(),
 					ready: () => [

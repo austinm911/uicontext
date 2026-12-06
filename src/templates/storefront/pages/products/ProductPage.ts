@@ -279,7 +279,7 @@ export const ProductPageNoDeps = Html.component({
 		const missing = isMissing(result)
 		return h.div.attrs(sx(styles.page, AsyncResult.isFailure(result) && !missing && styles.failed)).children(missing
 			? h.div.attrs(sx(styles.loading)).children(EmptyState(h, {
-				heading: "h2", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
+				headingLevel: 2, title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
 				actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 			}))
 			: QueryView(h, result, {
@@ -391,7 +391,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 		Section(h, {
 			id: "reviews", title: "Reviews",
 			children: total === 0
-				? EmptyState(h, { heading: "h3", title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
+				? EmptyState(h, { headingLevel: 3, title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
 				: h.div.attrs(sx(styles.reviews)).children(
 						h.div.attrs(sx(styles.summaryCard)).children(
 							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), RatingDisplay(h, { value: average, size: "lg", hideScore: true })),

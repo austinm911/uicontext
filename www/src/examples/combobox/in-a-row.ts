@@ -53,16 +53,16 @@ export const IssueRows = Html.component({
 		h.div.attrs(sx(styles.list)).children(
 			model.issues.map((issue) =>
 				h.div.key(issue.id).attrs(sx(styles.row)).children(
-					// compact: only the glyph shows; the name and value are its accessible name
+					// iconOnly: only the glyph shows; the name and value are its accessible name
 					Picker(h, {
 						key: `priority:${issue.id}`,
-						props: { agentId: `priority:${issue.id}`, name: "Priority", options: priorities, selected: issue.priority, empty: priorities[0]!, compact: true },
+						props: { agentId: `priority:${issue.id}`, name: "Priority", options: priorities, selected: issue.priority, empty: priorities[0]!, iconOnly: true },
 						onEmit: { RequestedChange: ({ value }) => Message.PickedPriority({ id: issue.id, value }) },
 					}),
 					h.span.attrs(sx(styles.id)).children(issue.id),
 					Picker(h, {
 						key: `status:${issue.id}`,
-						props: { agentId: `status:${issue.id}`, name: "Status", options: statuses, selected: issue.status, empty: statuses[0]!, compact: true },
+						props: { agentId: `status:${issue.id}`, name: "Status", options: statuses, selected: issue.status, empty: statuses[0]!, iconOnly: true },
 						onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ id: issue.id, value }) },
 					}),
 					h.span.attrs(sx(styles.title)).children(issue.title),
@@ -72,6 +72,6 @@ export const IssueRows = Html.component({
 
 export const example = {
 	title: "Compact, in a list",
-	description: "With `compact` only the glyph shows, for a row's status or priority. Its accessible name still says the property and its value.",
+	description: "With `iconOnly` only the glyph shows, for a row's status or priority. Its accessible name still says the property and its value.",
 	order: 1,
 }

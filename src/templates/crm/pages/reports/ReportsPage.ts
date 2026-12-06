@@ -218,7 +218,7 @@ export const ReportsPageNoDeps = Html.component({
 					fill: true,
 					loading: () => sections(),
 					isEmpty: (all) => all.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing to report yet", hint: "Reports fill in as deals are won and lost.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Pipeline()) }).children("Go to the pipeline")] }),
 					copy: { Unreachable: "Couldn’t load the report." },
 					retry: ReportsPageMessage.ClickedRetry(),
 					ready: () => sections(),

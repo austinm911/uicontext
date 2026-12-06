@@ -74,7 +74,7 @@ describe("group header", () => {
 	})
 
 	it("is a plain heading without onToggle", async () => {
-		const html = await ssr(page((h) => GroupHeader(h, { title: "Waiting on others", count: 3, level: 2 })), {})
+		const html = await ssr(page((h) => GroupHeader(h, { title: "Waiting on others", count: 3, headingLevel: 2 })), {})
 		expect(html).toContain("<h2")
 		expect(html).not.toContain("<button")
 	})

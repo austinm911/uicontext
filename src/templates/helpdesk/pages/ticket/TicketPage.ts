@@ -476,7 +476,7 @@ export const TicketPageNoDeps = Html.component({
 				],
 			}),
 			missing ? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
-				heading: "h2", title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				headingLevel: 2, title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 				actions: [h.a.attrs({ href: HelpdeskRoute.print(view === null ? HelpdeskRoute.Queue() : viewRoute(view)) }).children("Back to the queue")],
 			})) : QueryView(h, result, {
 				label: "Loading ticket",

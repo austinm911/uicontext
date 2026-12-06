@@ -397,7 +397,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 				Editor(h, {
 					key: `body:${id}`,
 					props: {
-						id: `${id}-body`, label: "Message", blocks: model.body, compact: true, handles: false,
+						id: `${id}-body`, label: "Message", blocks: model.body, density: "compact", handles: false,
 						blockTypes: ["paragraph", "heading3", "bulleted", "numbered", "quote", "code", "divider"],
 						placeholder: "Write your message", emptyPlaceholder: "Write your message",
 					},

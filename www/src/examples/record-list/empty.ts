@@ -38,7 +38,7 @@ export const EmptyList = Html.component({
 					label: "Mobile app issues",
 					records,
 					fields: issueFields,
-					columns: [{ key: "status", at: "start", compact: true }],
+					columns: [{ key: "status", at: "start", iconOnly: true }],
 					empty: { title: "No issues yet", hint: "Issues for the mobile app show up here.", create: "New issue" },
 				},
 				onEmit: only({

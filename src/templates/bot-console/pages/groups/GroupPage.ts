@@ -136,7 +136,7 @@ export const GroupPageNoDeps = Html.component({
 			),
 			h.div.attrs(sx(styles.thread)).children(
 				AsyncResult.isFailure(result)
-					? EmptyState(h, { heading: "h2", title: "This group is gone", hint: "It may have been deleted." })
+					? EmptyState(h, { headingLevel: 2, title: "This group is gone", hint: "It may have been deleted." })
 					: session === undefined
 					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
 					: ConversationViewport(h, {

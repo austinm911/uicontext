@@ -169,7 +169,7 @@ export const CrmNoDeps = Html.component({
 			Reports: () => ReportsPage(h, { key: "reports", props: { now } }),
 			Import: () => ImportPage(h, { key: "import", props: {} }),
 			NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
-				heading: "h2", title: "Page not found", hint: "This link doesn’t match a deal, company or person.",
+				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a deal, company or person.",
 				actions: [h.a.attrs({ href: home }).children("Go to the pipeline")],
 			})),
 		})

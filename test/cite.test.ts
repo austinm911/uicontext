@@ -61,7 +61,7 @@ describe("K-ATTRIB", () => {
 	it("renders the line with a time element, and a compact mark named by the sentence", async () => {
 		const html = await serverHtml((h) => [
 			Attribution(h, { action: "Posted", actor: agent, onBehalfOf: ana, at: "2026-11-29T10:00:00Z", href: "/t/1" }),
-			Attribution(h, { actor: agent, onBehalfOf: ana, compact: true }),
+			Attribution(h, { actor: agent, onBehalfOf: ana, iconOnly: true }),
 		])
 		expect(html).toContain('datetime="2026-11-29T10:00:00Z"')
 		expect(html).toContain('href="/t/1"')

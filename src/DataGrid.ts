@@ -3050,8 +3050,8 @@ export const DataGrid = Html.component({
 										h.div.attrs(sx(slot.fallback)).children(EmptyState(
 											h,
 											props.empty?.hint === undefined
-												? { title: props.empty?.title ?? t(h, "table.noRows"), variant: "compact" }
-												: { title: props.empty.title, hint: props.empty.hint, variant: "compact" },
+												? { title: props.empty?.title ?? t(h, "table.noRows"), density: "compact" }
+												: { title: props.empty.title, hint: props.empty.hint, density: "compact" },
 										)),
 									props.create !== undefined &&
 										props.readOnly === undefined &&

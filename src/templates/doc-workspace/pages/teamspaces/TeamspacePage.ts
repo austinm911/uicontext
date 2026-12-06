@@ -136,7 +136,7 @@ export const TeamspacePageNoDeps = Html.component({
 		const teamspace = workspace.value.teamspaces.find((t) => t.id === h.props.id)
 		if (teamspace === undefined) {
 			return h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Teamspace" }] }),
-				EmptyState(h, { heading: "h2", title: "No such teamspace", hint: "It may have been deleted, or the link is mistyped." }))
+				EmptyState(h, { headingLevel: 2, title: "No such teamspace", hint: "It may have been deleted, or the link is mistyped." }))
 		}
 		const owner = teamspace.members.some((m) => m.person === me.id && m.role === "owner")
 		const memberIds = new Set(teamspace.members.map((m) => m.person))

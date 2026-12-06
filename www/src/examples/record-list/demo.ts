@@ -49,12 +49,12 @@ export const IssueList = Html.component({
 						fields: issueFields,
 						view,
 						columns: [
-							{ key: "priority", at: "start", compact: true },
-							{ key: "status", at: "start", compact: true },
+							{ key: "priority", at: "start", iconOnly: true },
+							{ key: "status", at: "start", iconOnly: true },
 							{ key: "labels" },
 							{ key: "impact" },
 							{ key: "due" },
-							{ key: "assignee", compact: true },
+							{ key: "assignee", iconOnly: true },
 						],
 						// j/k move, x selects, Space peeks, Enter opens; s, p and a open these pickers
 						shortcuts: issueShortcuts,

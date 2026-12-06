@@ -103,7 +103,7 @@ export const Security = <M>(h: Html.H<M>, options: SecurityOptions) =>
 		Section(h, {
 			labelledBy: "security-title",
 			children: [
-				SectionHeader(h, { id: "security-title", level: 1, eyebrow: "Security", title: options.title, lede: options.lede, actions: Actions(h, { primary: options.primary, secondary: options.secondary }) }),
+				SectionHeader(h, { id: "security-title", headingLevel: 1, eyebrow: "Security", title: options.title, lede: options.lede, actions: Actions(h, { primary: options.primary, secondary: options.secondary }) }),
 				h.ul.key("practices").attrs({ "aria-label": "How we protect your data", ...sx(styles.practices) }).children(
 					options.practices.map((practice) =>
 						h.li.key(practice.title).attrs(sx(styles.practice)).children(

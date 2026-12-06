@@ -55,6 +55,8 @@ export const PricingProps = Schema.Struct({
 	current: Schema.optional(Schema.String),
 	locale: Schema.optional(Schema.String),
 	/** 2 when pricing is one section of a longer page: the title is an h2 and the plans' names h3s */
+	headingLevel: Schema.optional(Schema.Literals([1, 2])),
+	/** @deprecated Use `headingLevel`. */
 	level: Schema.optional(Schema.Literals([1, 2])),
 })
 export type PricingProps = typeof PricingProps.Type
@@ -234,7 +236,7 @@ export const Pricing = Html.component({
 		const saving = yearlySaving(props.plans)
 		const money = (n: number) => formatMoney(n, currencyOf(h, props.currency), { whole: true, ...given("locale", localeOf(h, props.locale)) })
 		const yearly = period === "yearly"
-		const section = props.level === 2
+		const section = (props.headingLevel ?? props.level) === 2
 		const top = section ? h.h2 : h.h1
 		const sub = section ? h.h3 : h.h2
 		return (section ? h.section.attrs({ "aria-labelledby": "pricing-title", ...sx(styles.root) }) : h.div.attrs(sx(styles.root))).children(

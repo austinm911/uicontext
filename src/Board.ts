@@ -89,6 +89,8 @@ export const BoardCardProperty = Schema.Struct({
 	key: Schema.String,
 	at: Schema.optional(Schema.Literals(["corner", "footer"])),
 	/** only the value's glyph */
+	iconOnly: Schema.optional(Schema.Boolean),
+	/** @deprecated Use `iconOnly`. */
 	compact: Schema.optional(Schema.Boolean),
 })
 export type BoardCardProperty = typeof BoardCardProperty.Type
@@ -1422,7 +1424,7 @@ export const Board = Html.component({
 			shown.filter((p) => p.key !== groupBy).map((p): BoardCardProperty => ({ key: p.key }))
 		).flatMap((c) => {
 			const property = props.fields.find((p) => p.key === c.key)
-			return property === undefined ? [] : [{ ...c, property }]
+			return property === undefined ? [] : [{ ...c, iconOnly: c.iconOnly ?? c.compact, property }]
 		})
 		const draggable = props.readOnly === undefined && layout.property?.readOnly === undefined
 		const hintId = h.id("hint")
@@ -1590,7 +1592,7 @@ export const Board = Html.component({
 													ValueView(h, {
 														property: c.property,
 														value: valueOf(c.key),
-														compact: true,
+														iconOnly: true,
 														locale: localeOf(h, props.locale),
 													}),
 												),
@@ -1608,7 +1610,7 @@ export const Board = Html.component({
 												.key(c.key)
 												.attrs({
 													title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), localeOf(h, props.locale))}`,
-													...sx(styles.chip, c.compact && styles.chipCompact),
+													...sx(styles.chip, c.iconOnly === true && styles.chipCompact),
 												})
 												.children(
 													c.property.kind === "checkbox"
@@ -1616,7 +1618,7 @@ export const Board = Html.component({
 														: ValueView(h, {
 																property: c.property,
 																value: valueOf(c.key),
-																compact: c.compact === true,
+																iconOnly: c.iconOnly === true,
 																locale: localeOf(h, props.locale),
 															}),
 													CellMarks(h, item.cells?.[c.key]),

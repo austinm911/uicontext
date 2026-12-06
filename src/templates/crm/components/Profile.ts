@@ -227,7 +227,7 @@ export const ProfileNoDeps = Html.component({
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				kind === "company"
 					? missing(h.queries.company)
-						? EmptyState(h, { heading: "h2", title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] })
+						? EmptyState(h, { headingLevel: 2, title: "This company doesn’t exist", hint: "It may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to companies")] })
 						: QueryView(h, h.queries.company, {
 							label: "Loading company",
 							loading: () => SkeletonList(h, { label: "Loading company", shape: "text", count: 8 }),
@@ -236,7 +236,7 @@ export const ProfileNoDeps = Html.component({
 							ready: company,
 						})
 					: missing(h.queries.person)
-						? EmptyState(h, { heading: "h2", title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] })
+						? EmptyState(h, { headingLevel: 2, title: "This person doesn’t exist", hint: "They may have been merged or deleted.", actions: [h.a.attrs({ href: listHref }).children("Back to people")] })
 						: QueryView(h, h.queries.person, {
 							label: "Loading person",
 							loading: () => SkeletonList(h, { label: "Loading person", shape: "text", count: 8 }),

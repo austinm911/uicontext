@@ -131,7 +131,7 @@ export const CustomerCardNoDeps = Html.component({
 		const { wide, now } = h.props
 		// an account that isn't there is said plainly; any other failure offers Try again
 		if (Option.exists(AsyncResult.error(result), (e) => e._tag === "DashboardNotFound")) {
-			return h.div.attrs(sx(styles.root)).children(EmptyState(h, { heading: "h2", title: "Account not found", hint: "It may have been deleted. Pick another one from the list." }))
+			return h.div.attrs(sx(styles.root)).children(EmptyState(h, { headingLevel: 2, title: "Account not found", hint: "It may have been deleted. Pick another one from the list." }))
 		}
 		if (!AsyncResult.isSuccess(result)) {
 			return h.div.attrs(sx(styles.root)).children(QueryView(h, result, {
@@ -209,6 +209,6 @@ const ActivityList = <M>(h: Html.H<M>, activity: ReadonlyArray<Activity>, now: s
 
 /** What the side panel says before an account is picked. */
 export const NoCustomer = <M>(h: Html.H<M>) =>
-	h.div.attrs(sx(styles.root)).children(EmptyState(h, { heading: "h2", icon: "◎", title: "No account picked", hint: "Pick an account in the sidebar, a card or the table to see its details here." }))
+	h.div.attrs(sx(styles.root)).children(EmptyState(h, { headingLevel: 2, icon: "◎", title: "No account picked", hint: "Pick an account in the sidebar, a card or the table to see its details here." }))
 
 export const CustomerCard = CustomerCardNoDeps.pipe(Component.provide(Layer.mergeAll(GetCustomer.layer, AddNote.layer).pipe(Layer.provide(DashboardLive))))

@@ -64,7 +64,7 @@ export const ReturnsPageNoDeps = Html.component({
 			fill: true,
 			loading: () => SkeletonGroup(h, { label: "Loading returns" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }))),
 			isEmpty: (returns) => returns.length === 0,
-			empty: () => EmptyState(h, { heading: "h3", title: "No returns", hint: "If something isn’t right, start a return from its order.", actions: [h.a.attrs({ href: href(StoreRoute.Account()), ...linkButton({}) }).children("Your orders")] }),
+			empty: () => EmptyState(h, { headingLevel: 3, title: "No returns", hint: "If something isn’t right, start a return from its order.", actions: [h.a.attrs({ href: href(StoreRoute.Account()), ...linkButton({}) }).children("Your orders")] }),
 			copy: { Unreachable: "Couldn’t load your returns." },
 			retry: ReturnsPageMessage.ClickedRetry(),
 			ready: (returns) => h.ul.attrs({ "aria-label": "Your returns", ...sx(styles.list) }).children(returns.map((r) => ReturnCard(h, r))),

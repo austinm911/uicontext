@@ -656,7 +656,7 @@ export const languageName = (language: string) => codeLanguages.find(([value]) =
  */
 export const BlocksView = <M>(
 	h: Html.H<M>,
-	options: { readonly blocks: ReadonlyArray<Block>; readonly compact?: boolean; readonly label?: string; readonly style?: Style },
+	options: { readonly blocks: ReadonlyArray<Block>; readonly density?: "comfortable" | "compact"; /** @deprecated Use `density`. */ readonly compact?: boolean; readonly label?: string; readonly style?: Style },
 ) => {
 	const numbers = numbering(options.blocks)
 	const view = (block: Block, index: number) => {
@@ -847,7 +847,7 @@ export const BlocksView = <M>(
 		.attrs({
 			role: options.label === undefined ? undefined : "group",
 			"aria-label": options.label,
-			...sx(blockStyles.doc, options.compact && blockStyles.compact, options.style),
+			...sx(blockStyles.doc, (options.density ?? (options.compact === true ? "compact" : "comfortable")) === "compact" && blockStyles.compact, options.style),
 		})
 		.children(...children)
 }

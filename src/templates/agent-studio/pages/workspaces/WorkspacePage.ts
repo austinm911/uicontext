@@ -628,7 +628,7 @@ export const WorkspacePageNoDeps = Html.component({
 		if (w === undefined) {
 			const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "WorkspaceNotFound")
 			return h.div.attrs(sx(styles.page)).children(missing
-				? EmptyState(h, { heading: "h2", title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
+				? EmptyState(h, { headingLevel: 2, title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
 				: QueryView(h, result, {
 					label: "Loading workspace",
 					fill: true,

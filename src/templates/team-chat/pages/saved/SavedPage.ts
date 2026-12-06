@@ -126,8 +126,8 @@ export const SavedPageNoDeps = Html.component({
 				loading: () => h.div.attrs(sx(styles.empty)).children(SkeletonList(h, { label: "Loading saved messages", shape: "rows", count: 3 })),
 				isEmpty: () => shown.length === 0,
 				empty: () => h.div.attrs(sx(styles.empty)).children(EmptyState(h, model.filter === "open"
-					? { heading: "h2", title: "Nothing saved", hint: "Hover a message and choose Save for later. It waits here, with a reminder if you want one." }
-					: { heading: "h2", title: "Nothing done yet", hint: "Tick a saved message when you’ve dealt with it." })),
+					? { headingLevel: 2, title: "Nothing saved", hint: "Hover a message and choose Save for later. It waits here, with a reminder if you want one." }
+					: { headingLevel: 2, title: "Nothing done yet", hint: "Tick a saved message when you’ve dealt with it." })),
 				copy: { Unreachable: "Couldn’t load your saved messages." },
 				retry: SavedPageMessage.ClickedRetry(),
 				ready: () => h.ul.attrs({ "aria-label": model.filter === "open" ? "Saved messages" : "Done", ...sx(styles.list) }).children(...shown.map((x) => {
