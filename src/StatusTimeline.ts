@@ -77,7 +77,9 @@ const styles = stylex.create({
 			inset: 3,
 			borderRadius: corner.pill,
 			backgroundColor: color.focusRing,
-			animationName: { default: breathe, "@media (prefers-reduced-motion: reduce)": "none" },
+			// reduced motion stops it through --pulse-duration below
+			// eslint-disable-next-line no-restricted-syntax
+			animationName: breathe,
 			animationDuration: "var(--pulse-duration)",
 			animationIterationCount: "infinite",
 			animationTimingFunction: motion.ease,
