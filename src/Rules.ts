@@ -952,7 +952,7 @@ export const PlainRules = Html.component({
 									isFull &&
 										h.span
 											.attrs({ id: `${listId}-full`, ...sx(styles.note) })
-											.children(t(h, "rules.fullRemoveARule", {  })),
+											.children(t(h, "rules.fullRemoveARule")),
 								),
 					)
 				}),

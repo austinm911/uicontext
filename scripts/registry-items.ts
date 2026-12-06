@@ -47,8 +47,8 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
  */
 const carried = new Set(["src/tokens.stylex.ts"])
 
-/** Files every item installs: `only()`, which handles some of any piece's events. */
-const everywhere = ["src/Emit.ts"]
+/** Files every item installs: `only()`, which handles some of any piece's events, and the locale every piece reads. */
+const everywhere = ["src/Emit.ts", "src/Locale.ts", "src/locale/key.ts", "src/locale/en.ts"]
 
 type Imports = { readonly local: readonly string[]; readonly packages: readonly string[] }
 const modules = new Map<string, Imports>()

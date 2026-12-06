@@ -2191,7 +2191,6 @@ export const en = {
 	"signaturePad.typeYourFullName": "Type your full name",
 	"signaturePad.undo": "Undo",
 	"signaturePad.yourFullName": "Your full name",
-	"skeleton.sm": "sm",
 	"skills.accept": "Accept",
 	"skills.accepting": "Accepting…",
 	"skills.addLackingToSave": "Add {lacking} to save.",

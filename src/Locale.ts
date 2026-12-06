@@ -3,7 +3,7 @@ import { DirectionProvider } from "effect/ui/kit"
 import type { View } from "effect/ui"
 import { Schema } from "effect"
 import { en, type LabelKey } from "./locale/en.ts"
-import { LocaleKey, LocaleValue } from "./locale/key.ts"
+import { LocaleKey, localeSource, LocaleValue } from "./locale/key.ts"
 
 // One locale for the app: its language and formats, its reading direction, and the words pieces say
 // to screen readers. Wrap the app, or one region, in `LocaleProvider`; each piece reads the nearest one.
@@ -11,11 +11,9 @@ import { LocaleKey, LocaleValue } from "./locale/key.ts"
 //
 //   LocaleProvider(h, { props: { locale: "de-DE", labels: de }, view: (l) => h.main.attrs({ lang: l.locale, dir: l.direction }).children(...) })
 
-export { LocaleKey, LocaleValue }
+export { LocaleKey, localeSource, LocaleValue }
 export type { LabelKey }
 
-/** The `reads` entry for the nearest `LocaleProvider`, if any: `reads: { locale: localeSource }`. */
-export const localeSource = { owner: LocaleKey, optional: true } as const
 
 const rtlLanguages = new Set(["ar", "dv", "fa", "he", "ku", "ps", "sd", "ug", "ur", "yi"])
 
@@ -59,15 +57,16 @@ const LocaleOwner = Html.component({
  * set `lang` and `dir` on the element `view` returns. It also provides the direction to
  * `DirectionProvider` readers, so arrow keys follow it.
  */
-export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: { readonly key?: string; readonly props: LocaleProviderProps; readonly view: (locale: LocaleValue) => View.Content<M, R> }) =>
+export const LocaleProvider = <M>(h: Html.H<M>, options: { readonly key?: string; readonly props: LocaleProviderProps; readonly view: (locale: LocaleValue) => View.Content<M> }): View.Content<M> =>
+	// what the pieces inside read is optional, so the provider asks nothing of the page around it
 	LocaleOwner(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: options.props,
 		view: (locale) => DirectionProvider(h, { props: { direction: locale.direction }, view: () => options.view(locale) }),
-	})
+	}) as View.Content<M>
 
-type Vars<S extends string> = S extends `${string}{${infer V}}${infer Rest}` ? V | Vars<Rest> : never
-type VarsArg<K extends LabelKey> = [Vars<(typeof en)[K]>] extends [never] ? [] : [vars: { readonly [V in Vars<(typeof en)[K]>]: string | number }]
+type Vars<S extends string> = S extends `${string}{${infer V}}${infer Rest}` ? (V extends "" ? never : V) | Vars<Rest> : never
+type VarsArg<K extends LabelKey> = [Vars<(typeof en)[K]>] extends [never] ? [] : [vars: { readonly [V in Vars<(typeof en)[K]>]: string | number | null | undefined }]
 
 /** The locale a piece's `h` or `$` reads, if its component lists `localeSource` in `reads`. */
 export const localeRead = (from: object): LocaleValue | undefined => {
@@ -81,7 +80,7 @@ export const localeRead = (from: object): LocaleValue | undefined => {
  */
 export const t = <K extends LabelKey>(from: object, key: K, ...vars: VarsArg<K>): string => {
 	const text: string = localeRead(from)?.labels[key] ?? en[key]
-	const values = vars[0] as Readonly<Record<string, string | number>> | undefined
+	const values = vars[0] as Readonly<Record<string, string | number | null | undefined>> | undefined
 	return values === undefined ? text : text.replaceAll(/\{(\w+)\}/gu, (whole, name: string) => (name in values ? String(values[name]) : whole))
 }
 
@@ -92,13 +91,13 @@ interface Fallback {
 }
 
 /** The language formats follow: the piece's own `locale` prop, else the provider's, else the reader's browser's. */
-export const localeOf: Fallback = (from: object, own: string | undefined) => own ?? localeRead(from)?.locale
+export const localeOf = ((from: object, own: string | undefined) => own ?? localeRead(from)?.locale) as Fallback
 
 /** The time zone dates show in: the piece's own, else the provider's, else the reader's. */
-export const timeZoneOf: Fallback = (from: object, own: string | undefined) => own ?? localeRead(from)?.timeZone
+export const timeZoneOf = ((from: object, own: string | undefined) => own ?? localeRead(from)?.timeZone) as Fallback
 
 /** The currency amounts show in: the piece's own, else the provider's. */
-export const currencyOf: Fallback = (from: object, own: string | undefined) => own ?? localeRead(from)?.currency
+export const currencyOf = ((from: object, own: string | undefined) => own ?? localeRead(from)?.currency) as Fallback
 
 const filled = new WeakMap<object, { readonly key: string; readonly props: object }>()
 

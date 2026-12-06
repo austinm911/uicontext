@@ -160,9 +160,9 @@ export const SkeletonList = <M>(h: Html.H<M>, options: SkeletonListOptions) => {
 					shape === "rows"
 						? h.div.key(String(i)).attrs(sx(list.row)).children(
 								Skeleton(h, { shape: "circle", style: list.dot }),
-								Skeleton(h, { text: t(h, "skeleton.sm"), style: widths[i % widths.length] }),
+								Skeleton(h, { text: "sm", style: widths[i % widths.length] }),
 							)
-						: h.div.key(String(i)).children(Skeleton(h, { text: t(h, "skeleton.sm"), style: widths[i % widths.length] })),
+						: h.div.key(String(i)).children(Skeleton(h, { text: "sm", style: widths[i % widths.length] })),
 				),
 	)
 }

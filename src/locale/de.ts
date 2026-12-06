@@ -2192,7 +2192,6 @@ export const de: Translation = {
 	"signaturePad.typeYourFullName": "Vollständigen Namen eingeben",
 	"signaturePad.undo": "Rückgängig",
 	"signaturePad.yourFullName": "Ihr vollständiger Name",
-	"skeleton.sm": "sm",
 	"skills.accept": "Annehmen",
 	"skills.accepting": "Wird angenommen…",
 	"skills.addLackingToSave": "Fügen Sie {lacking} hinzu, um zu speichern.",
