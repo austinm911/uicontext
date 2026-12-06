@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { MultiSelect, type MultiSelectOption } from "../../../../src/MultiSelect.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, worstActors } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, worstActors } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.xl, inlineSize: "min(100%, 28rem)" } })
 

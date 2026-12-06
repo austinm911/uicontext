@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { CommandCards, type Plugin, PluginMenu } from "../../../../src/PluginMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

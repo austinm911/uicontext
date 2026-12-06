@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { PersonaAvatar, type PersonaState, personaFor } from "../../../../src/Persona.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { bot, germanLabel } from "../_shared/worst-case.ts"
+import { bot, germanLabel } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	list: { display: "grid", gap: space.md, margin: 0, padding: 0, listStyle: "none", inlineSize: "min(100%, 20rem)" },

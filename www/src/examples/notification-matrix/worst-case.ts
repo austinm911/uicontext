@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { NotificationMatrix, type NotifyChannel, type NotifyGroup } from "../../../../src/NotificationMatrix.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "min(100%, 360px)" } })
 

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { PullRequestCard, type PullRequestCheck } from "../../../../src/PullRequest.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { christopher, germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 // A title as long as a sentence on branches with nowhere to break, a change in the millions, 24
 // checks with long names, reviewers with the longest names and a conflict; then one with nothing but

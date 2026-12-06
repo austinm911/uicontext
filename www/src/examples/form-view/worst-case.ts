@@ -4,7 +4,7 @@ import type { FormConfig } from "../../../../src/domain/Record.ts"
 import { FormView } from "../../../../src/FormView.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields } from "../_shared/issues.ts"
-import { germanLabel, longTitle, longUrl, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl, worstPeople } from "../_shared/worst-data.ts"
 
 // a long title and description, questions in German, Chinese and Arabic, help with a link that has
 // nowhere to break, hard names to pick from, 40 customers, and answers already long

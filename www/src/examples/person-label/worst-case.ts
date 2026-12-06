@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { PersonLabel, type PersonLabelOptions } from "../../../../src/PersonLabel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { longEmail } from "../_shared/worst-case.ts"
+import { longEmail } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	panel: { display: "grid", gap: space.md, inlineSize: "min(100%, 16rem)", padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },

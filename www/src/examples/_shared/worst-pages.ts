@@ -1,5 +1,5 @@
 import type { TreePage } from "../../../../src/PageTree.ts"
-import { longTitle, germanLabel } from "./worst-case.ts"
+import { longTitle, germanLabel } from "./worst-data.ts"
 
 // Pages with the worst realistic titles, for the page tree.
 

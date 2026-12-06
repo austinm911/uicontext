@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ArtifactCard } from "../../../../src/Artifact.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, cameraFile, germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { aleksandra, bot, cameraFile, germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },

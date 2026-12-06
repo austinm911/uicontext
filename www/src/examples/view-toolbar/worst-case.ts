@@ -4,7 +4,7 @@ import { type SavedView, viewOf } from "../../../../src/domain/Record.ts"
 import { ViewToolbar } from "../../../../src/Filter.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { issueFields } from "../_shared/issues.ts"
-import { germanLabel, longTitle, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, worstPeople } from "../_shared/worst-data.ts"
 
 // a dozen saved views with long, one-letter, German, Chinese, Arabic and emoji names; five
 // conditions with many values and a far-off date; an unsaved view; 1,284 of 10,000 records

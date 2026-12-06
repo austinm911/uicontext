@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Toggle } from "../../../../src/Toggle.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail } from "../_shared/worst-data.ts"
 
 // a narrow bar that has to wrap: a German compound, an address with nowhere to break, emoji, Chinese, Arabic, one letter
 const styles = stylex.create({

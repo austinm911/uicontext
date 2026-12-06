@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Callout } from "../../../../src/Callout.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // a narrow column: a long title, an address and a URL with nowhere to break, a huge count, Arabic,
 // a German link, and a callout with no title at all

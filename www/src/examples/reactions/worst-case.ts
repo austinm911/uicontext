@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Reaction, Reactions, toggleReaction } from "../../../../src/Reactions.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, worstActors } from "../_shared/worst-case.ts"
+import { aleksandra, worstActors } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: { display: "grid", gap: space.md, inlineSize: "min(100%, 30rem)" },

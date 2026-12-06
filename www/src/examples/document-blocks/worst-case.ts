@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { fromMarkdown } from "../../../../src/Blocks.ts"
 import { BlocksView } from "../../../../src/EditorBlocks.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A heading as long as a sentence, a link and a German compound with nowhere to break, Arabic and
 // Chinese text, a list nested five deep, a one-letter to-do and a code line wider than the page.

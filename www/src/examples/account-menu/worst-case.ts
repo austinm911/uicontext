@@ -6,7 +6,7 @@ import { type AccountWorkspace, AccountMenu } from "../../../../src/AccountMenu.
 import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, germanLabel, longEmail } from "../_shared/worst-case.ts"
+import { aleksandra, germanLabel, longEmail } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.md },

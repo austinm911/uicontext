@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { TurnFooter } from "../../../../src/TurnFooter.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { worstNow } from "../_shared/worst-case.ts"
+import { worstNow } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

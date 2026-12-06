@@ -9,7 +9,7 @@ import { WorkspaceRail } from "../../../../src/WorkspaceRail.ts"
 import { only } from "../../../../src/Emit.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { christopher, germanLabel, longTitle, longUrl, worstActors } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longTitle, longUrl, worstActors } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	box: { inlineSize: "100%", blockSize: 520, overflow: "hidden", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card },

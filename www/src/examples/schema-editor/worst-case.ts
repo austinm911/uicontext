@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { SchemaEditor, type SchemaField } from "../../../../src/SchemaEditor.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { longTitle } from "../_shared/worst-case.ts"
+import { longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "min(100%, 44rem)" } })
 

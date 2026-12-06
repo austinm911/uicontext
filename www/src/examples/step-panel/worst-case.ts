@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { type MapperData, StepPanel } from "../../../../src/StepPanel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { catalog } from "../_shared/automation.ts"
-import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 import { only } from "../../../../src/Emit.ts"
 
 export const example = {

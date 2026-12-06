@@ -6,7 +6,7 @@ import { ContextMenu, contextMenuClosed, ContextMenuState } from "../../../../sr
 import type { MenuEntry } from "../../../../src/Menu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { cameraFile, germanLabel, longFile } from "../_shared/worst-case.ts"
+import { cameraFile, germanLabel, longFile } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	list: {

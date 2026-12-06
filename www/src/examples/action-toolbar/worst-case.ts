@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { ActionToolbar } from "../../../../src/ActionToolbar.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // a narrow toolbar that has to wrap: a huge count, a German compound, a long label, emoji, Chinese,
 // Arabic, a one-letter button and a disabled one

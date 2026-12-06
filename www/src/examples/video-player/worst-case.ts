@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { VideoPlayer, type VideoChapter, type VideoCue } from "../../../../src/VideoPlayer.ts"
-import { cameraFile, longTitle } from "../_shared/worst-case.ts"
+import { cameraFile, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.xl, inlineSize: "min(100%, 48rem)" },

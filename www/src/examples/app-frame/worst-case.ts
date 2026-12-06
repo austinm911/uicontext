@@ -4,7 +4,7 @@ import { AppFrame, PageBar } from "../../../../src/AppFrame.ts"
 import { Button } from "../../../../src/Button.ts"
 import { EmptyState } from "../../../../src/States.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "100%", blockSize: 420 } })
 

@@ -6,7 +6,7 @@ import { Button } from "../../../../src/Button.ts"
 import { ShareConversation, type SharedLink } from "../../../../src/chat/ShareConversation.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longTitle, worstNow } from "../_shared/worst-case.ts"
+import { longTitle, worstNow } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ row: { display: "flex", flexWrap: "wrap", gap: space.sm } })
 

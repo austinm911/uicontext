@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { ImageAnnotator, ImageNote } from "../../../../src/ImageAnnotator.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { checkoutScreen } from "../_shared/checkout-screen.ts"
-import { aleksandra, bot, christopher, fox, germanLabel, j, longTitle, longUrl, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, christopher, fox, germanLabel, j, longTitle, longUrl, xiuying } from "../_shared/worst-data.ts"
 
 // A crowded review: 128 notes, so pins pass 100 and pile up on one spot and in the corners; a long
 // note, a link with nowhere to break, Arabic and Chinese, a note with no author or time, and the

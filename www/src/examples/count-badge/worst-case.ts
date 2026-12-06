@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type CountBadgeOptions, CountBadge } from "../../../../src/CountBadge.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, density, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 // a narrow sidebar: counts of 1, 99, 100 and 10,000, a raised limit, a zero kept on purpose, a
 // plural that isn't an s, a German compound with German digits, Chinese, Arabic and a dot alone

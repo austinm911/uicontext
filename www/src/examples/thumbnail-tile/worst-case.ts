@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../../../../src/Sx.ts"
 import { ThumbnailTile, type ThumbnailTileOptions } from "../../../../src/ThumbnailTile.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { cameraFile, longFile } from "../_shared/worst-case.ts"
+import { cameraFile, longFile } from "../_shared/worst-data.ts"
 import { longName } from "../_shared/upload-worst-case.ts"
 
 const styles = stylex.create({

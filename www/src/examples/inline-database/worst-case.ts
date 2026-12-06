@@ -6,7 +6,7 @@ import { InlineDatabase } from "../../../../src/InlineDatabase.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A collection named with a German compound, eight views whose names run long, in Arabic, Chinese,
 // one letter and emoji, a view of 10,000 records, a view with none, and rows with the longest titles.

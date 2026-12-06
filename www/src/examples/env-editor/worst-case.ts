@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { EnvEditor, EnvVar } from "../../../../src/EnvEditor.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.xl, inlineSize: "min(100%, 44rem)" } })
 

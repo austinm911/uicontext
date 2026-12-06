@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { FormField, inGroup, Input, InputGroup, Select, Textarea } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // a narrow form: a German label, an address with nowhere to break, a long error, Arabic, a huge amount
 const styles = stylex.create({

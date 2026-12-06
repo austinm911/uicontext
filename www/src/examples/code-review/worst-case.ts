@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { DiffSide } from "../../../../src/Diff.ts"
 import { DiffReview, ReviewComment, type ReviewFile } from "../../../../src/DiffReview.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { christopher, germanLabel, longUrl } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longUrl } from "../_shared/worst-data.ts"
 
 // A path too long for its header with a minified line that never breaks, Arabic and Chinese strings,
 // a removed file, comments with a bare link, a German compound, one letter and an emoji, an agent's

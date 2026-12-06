@@ -33,7 +33,7 @@ describe("pieces", () => {
 		})
 		expect(missing.map(({ slug }) => slug)).toEqual([])
 		// and a worst-case file always shows behind the demo's switch
-		const unlisted = items.filter(({ slug }) => existsSync(new URL(`../www/src/examples/${slug}/worst-case.ts`, import.meta.url)) && pieceOf(slug)?.worstCase !== "worst-case.ts")
+		const unlisted = pieces.filter(({ slug }) => existsSync(new URL(`../www/src/examples/${slug}/worst-case.ts`, import.meta.url)) && pieceOf(slug)?.worstCase !== "worst-case.ts")
 		expect(unlisted.map(({ slug }) => slug)).toEqual([])
 	})
 

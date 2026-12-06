@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { SegmentedControl } from "../../../../src/SegmentedControl.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // a narrow column: long labels with huge counts, a German compound, and all eight segments it
 // holds, with emoji, Chinese, Arabic, one letter and a disabled one

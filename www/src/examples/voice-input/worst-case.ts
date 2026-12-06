@@ -7,7 +7,7 @@ import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 // a long run-on dictation: a URL with nowhere to break, Arabic and Chinese mid-sentence, emoji and a
 // long number, so the one-line transcript has to keep its newest words in view

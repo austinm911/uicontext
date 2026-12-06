@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { LogViewer, type LogLine } from "../../../../src/LogViewer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longEmail, longUrl } from "../_shared/worst-case.ts"
+import { longEmail, longUrl } from "../_shared/worst-data.ts"
 
 // 10,000 lines, of which the newest 2,000 draw; a token and a URL with nowhere to break, a source
 // name too long for its column, Arabic and Chinese messages, a stack trace, a line with no source and

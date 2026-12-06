@@ -6,7 +6,7 @@ import { FormField, Input } from "../../../../src/FormControls.ts"
 import { inAddons, InputAddons } from "../../../../src/InputAddons.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longEmail, longUrl } from "../_shared/worst-case.ts"
+import { longEmail, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 26rem)" } })
 

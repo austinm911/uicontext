@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Glyph, GlyphView } from "../../../../src/Glyph.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { worstActors } from "../_shared/worst-case.ts"
+import { worstActors } from "../_shared/worst-data.ts"
 
 // a narrow column: initials from hard names (one letter, emoji, Chinese, Vietnamese, Arabic), an
 // agent with a long name, and status and priority labels far longer than the shape

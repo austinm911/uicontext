@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { TimeRow, Timesheet, type TimeProject } from "../../../../src/Timesheet.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 import { only } from "../../../../src/Emit.ts"
 
 // A long project name and client, a German compound, Chinese and Arabic, a row whose project was

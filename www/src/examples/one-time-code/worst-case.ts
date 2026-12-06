@@ -5,7 +5,7 @@ import { Redacted, Schema } from "effect"
 import { OneTimeCode } from "../../../../src/OneTimeCode.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longEmail } from "../_shared/worst-case.ts"
+import { longEmail } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.xxl, inlineSize: "min(100%, 24rem)" } })
 

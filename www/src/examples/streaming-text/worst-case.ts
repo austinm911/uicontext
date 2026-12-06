@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Stream, type StreamOptions } from "../../../../src/Stream.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { christopher, longUrl } from "../_shared/worst-case.ts"
+import { christopher, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	rows: { display: "grid", gap: space.xl, inlineSize: "min(100%, 36rem)" },

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Picker, type PickerOption } from "../../../../src/Picker.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, worstPeople } from "../_shared/worst-data.ts"
 import { unassigned } from "./options.ts"
 
 const styles = stylex.create({

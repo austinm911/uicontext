@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { PromptTemplate, type TemplateVariable } from "../../../../src/PromptTemplate.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { aleksandra, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { aleksandra, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "min(100%, 44rem)" } })
 

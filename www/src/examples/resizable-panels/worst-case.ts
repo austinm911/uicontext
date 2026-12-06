@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Resizable } from "../../../../src/Resizable.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "100%", blockSize: 320, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },

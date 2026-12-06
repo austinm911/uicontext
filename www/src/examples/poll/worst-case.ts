@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Poll, type PollSpec } from "../../../../src/Poll.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { christopher, germanLabel, longTitle, worstNow } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, longTitle, worstNow } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.lg, inlineSize: "min(100%, 32rem)" } })
 

@@ -1,5 +1,5 @@
 import type { Item } from "../../../../src/Property.ts"
-import { aleksandra, christopher, j, fox, longUrl, longTitle, germanLabel } from "./worst-case.ts"
+import { aleksandra, christopher, j, fox, longUrl, longTitle, germanLabel } from "./worst-data.ts"
 
 /** Issues for the record views, with the issue fields from issues.ts; status, labels and estimates stretched. */
 export const worstIssues: ReadonlyArray<Item> = [

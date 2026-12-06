@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { NavigationMenu, type NavigationMenuItem } from "../../../../src/NavigationMenu.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, stroke, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	header: {

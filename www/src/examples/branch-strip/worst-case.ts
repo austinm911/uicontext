@@ -7,7 +7,7 @@ import { BranchStrip } from "../../../../src/BranchStrip.ts"
 import { type CheckRun, Checks } from "../../../../src/Checks.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longTitle } from "../_shared/worst-case.ts"
+import { longTitle } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

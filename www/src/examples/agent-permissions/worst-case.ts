@@ -4,7 +4,7 @@ import { refused } from "../../../../src/domain/Outcome.ts"
 import { PlainRules, type ToolRule, ToolRules } from "../../../../src/Rules.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, j, longEmail, longUrl, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, j, longEmail, longUrl, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ column: { display: "grid", gap: space.xl, inlineSize: "min(100%, 40rem)" } })
 

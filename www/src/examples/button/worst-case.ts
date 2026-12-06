@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Button, ButtonLink } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longFile, longUrl } from "../_shared/worst-data.ts"
 
 // a narrow column: a German compound, a file name, an address with nowhere to break, emoji, Arabic, one letter
 const styles = stylex.create({

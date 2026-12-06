@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { TaskTree, type TreeTask } from "../../../../src/TaskTree.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { bot, germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { bot, germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { width: "min(100%, 17rem)", padding: space.md, borderRadius: corner.card, backgroundColor: color.raised } })
 

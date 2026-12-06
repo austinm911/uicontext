@@ -6,7 +6,7 @@ import { InspectPanel } from "../../../../src/canvas/InspectPanel.ts"
 import type { Shape } from "../../../../src/canvas/Scene.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 // A layer with everything set: a sentence for a name, fractional and huge numbers, four fills with
 // long token names, two strokes, three shadows and a blur; a text layer in Arabic with a long font

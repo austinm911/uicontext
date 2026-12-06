@@ -4,7 +4,7 @@ import { Masonry } from "../../../../src/Masonry.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { picture } from "../_shared/pictures.ts"
-import { cameraFile, longTitle } from "../_shared/worst-case.ts"
+import { cameraFile, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	wrap: { inlineSize: "100%" },

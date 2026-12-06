@@ -7,7 +7,7 @@ import { CopyButton } from "../../../../src/CopyButton.ts"
 import { Popover, PopoverTrigger } from "../../../../src/Popover.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", justifyContent: "center", gap: space.md },

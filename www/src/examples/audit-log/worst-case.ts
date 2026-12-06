@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { AuditLog, type AuditEntry } from "../../../../src/Audit.ts"
-import { aleksandra, bot, christopher, fox, germanLabel, j, longTitle, longUrl, ngocHan, worstActors, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, christopher, fox, germanLabel, j, longTitle, longUrl, ngocHan, worstActors, xiuying } from "../_shared/worst-data.ts"
 
 // long names acting for others, an action and a target that wrap, a URL with nowhere to break, a
 // long refusal, one long German word, a one-letter name with nothing else, emoji, Chinese and

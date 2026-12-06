@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { type AppAccess, type AppPermission, type RequestedApp, PermissionList, PermissionRequest } from "../../../../src/PermissionSheet.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

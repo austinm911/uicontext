@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Badge } from "../../../../src/Badge.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail } from "../_shared/worst-data.ts"
 
 // a narrow column: a German compound and an address with nowhere to break, a long state, money,
 // counts of 0, 1 and 10,000, emoji, Chinese and Arabic

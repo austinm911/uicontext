@@ -5,7 +5,7 @@ import { Composer } from "../../../../src/Composer.ts"
 import { ThreadPane } from "../../../../src/ThreadPane.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, christopher, fox, j, longEmail, longUrl, worstActors, worstNow, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, christopher, fox, j, longEmail, longUrl, worstActors, worstNow, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: {

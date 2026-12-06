@@ -4,7 +4,7 @@ import { refused } from "../../../../src/domain/Outcome.ts"
 import { UsageLimit, UsageMeter } from "../../../../src/Usage.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 320px)", display: "flex", flexDirection: "column", gap: space.lg } })
 

@@ -1,5 +1,5 @@
 import type { ChannelMessage } from "../../../../src/Channel.ts"
-import { aleksandra, christopher, jo, fox, bot, longEmail, germanLabel } from "./worst-case.ts"
+import { aleksandra, christopher, jo, fox, bot, longEmail, germanLabel } from "./worst-data.ts"
 
 export const worstChannel: ReadonlyArray<ChannelMessage> = [
 	{

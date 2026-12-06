@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { GroupHeader } from "../../../../src/GroupHeader.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	box: { inlineSize: "min(100%, 30rem)", borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.app },

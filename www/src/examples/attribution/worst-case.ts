@@ -4,7 +4,7 @@ import type { Actor } from "../../../../src/domain/Actor.ts"
 import { Attribution } from "../../../../src/Attribution.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, christopher, fox, germanLabel, j, ngocHan, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, christopher, fox, germanLabel, j, ngocHan, xiuying } from "../_shared/worst-data.ts"
 
 // In a narrow panel: every part at once with the longest names, a one-letter name with no time, an
 // Arabic name in an Arabic locale, Chinese and emoji names, a routine with a long tool name and a

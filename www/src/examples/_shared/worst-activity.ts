@@ -1,5 +1,5 @@
 import type { ActivityEntry } from "../../../../src/Activity.ts"
-import { aleksandra, christopher, j, bot, longFile, longTitle } from "./worst-case.ts"
+import { aleksandra, christopher, j, bot, longFile, longTitle } from "./worst-data.ts"
 
 export const worstActivity: ReadonlyArray<ActivityEntry> = [
 	{ id: "wa1", actor: aleksandra, action: "changed the status", from: { label: "In Progress" }, to: { label: "Waiting for the customer's legal team" }, at: "2026-12-01T11:59:40Z" },

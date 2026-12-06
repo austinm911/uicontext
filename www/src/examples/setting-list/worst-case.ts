@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { pending, refused } from "../../../../src/domain/Outcome.ts"
 import { SettingItem, SettingList } from "../../../../src/SettingList.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 360px)" } })
 

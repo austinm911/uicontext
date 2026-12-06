@@ -4,7 +4,7 @@ import { ImageCompare } from "../../../../src/ImageCompare.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { picture } from "../_shared/pictures.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.xl, inlineSize: "min(100%, 44rem)" } })
 

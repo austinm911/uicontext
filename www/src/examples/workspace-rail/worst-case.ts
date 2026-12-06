@@ -4,7 +4,7 @@ import { Avatar } from "../../../../src/Glyph.ts"
 import { TabBar, WorkspaceRail, type RailPlace, type RailWorkspace } from "../../../../src/WorkspaceRail.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra } from "../_shared/worst-case.ts"
+import { aleksandra } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	row: { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: space.xl },

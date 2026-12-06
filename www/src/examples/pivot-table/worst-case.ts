@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { PivotTable, type PivotField, type PivotRecord } from "../../../../src/PivotTable.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { christopher, germanLabel, j, xiuying } from "../_shared/worst-case.ts"
+import { christopher, germanLabel, j, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "100%" } })
 

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { InlineNotice } from "../../../../src/InlineNotice.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longFile } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longFile } from "../_shared/worst-data.ts"
 
 // a narrow column: a long error with a link, an address and a file name with nowhere to break, a
 // huge count, Arabic and Chinese, a German word, and an empty notice waiting for its first message

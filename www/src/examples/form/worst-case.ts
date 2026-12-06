@@ -8,7 +8,7 @@ import { ErrorSummary, FormActions } from "../../../../src/forms/FormLayout.ts"
 import { Button } from "../../../../src/Button.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // Submitted once with the worst values: a name far past its limit, an address with nowhere to
 // break, a right-to-left name, an empty choice under a long German label, and the server's error

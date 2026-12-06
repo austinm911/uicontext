@@ -6,7 +6,7 @@ import { Lightbox, type LightboxItem } from "../../../../src/Lightbox.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { picture } from "../_shared/pictures.ts"
-import { cameraFile, christopher, germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { cameraFile, christopher, germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.md, inlineSize: "min(100%, 44rem)" } })
 

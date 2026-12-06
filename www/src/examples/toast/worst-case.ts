@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import { ToastPreview } from "../../../../src/Toast.ts"
-import { germanLabel, longEmail, longFile, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longFile, longTitle } from "../_shared/worst-data.ts"
 
 // a title that wraps, an address and a file name with nowhere to break, a long German word with an
 // action, a one-letter title, emoji, Chinese and Arabic, and a big count

@@ -1,5 +1,5 @@
 import type { Guest, ScheduleEvent } from "../../../../src/schedule/Events.ts"
-import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 import { zone } from "../_shared/schedule.ts"
 
 // A week of the worst realistic events, in New York around the shared "now" (Tuesday, December 8,

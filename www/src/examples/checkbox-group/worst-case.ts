@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { type CheckboxChoice, CheckboxGroup } from "../../../../src/CheckboxGroup.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.xxl, inlineSize: "min(100%, 28rem)" } })
 

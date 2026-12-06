@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import type { Step } from "../../../../src/Stepper.ts"
 import { FormWizard, goToStep, nextStep, previousStep, WizardReview, WizardState } from "../../../../src/forms/Wizard.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // Eight steps, some with long titles and one in German with nowhere to break, at the review: one
 // step skipped, one with an error, an answer left empty, 64 invitees in one line and a name in Arabic.

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { TimeEntry, TimeTracker, type TrackedProject } from "../../../../src/TimeTracker.ts"
-import { germanLabel, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // A timer left running since January 2025, so it reads in the thousands of hours; a long
 // description and project, a link with nowhere to break, no description, Chinese and Arabic, a

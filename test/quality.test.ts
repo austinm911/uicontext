@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { a11yPages } from "../scripts/check-pages.ts"
 import { catalog } from "../scripts/catalog.ts"
-import { allPaths, pageAt, twinPath } from "../www/src/pages.ts"
+import { allPaths, itemGuides, pageAt, twinPath } from "../www/src/pages.ts"
 import { twinAt } from "../www/src/twins.ts"
 
 // The quality strip and /quality claim what CI measured. These keep the claims tied to CI: the site
@@ -24,7 +24,8 @@ describe("Quality measurements", () => {
 
 	it("cover every component page in the accessibility check", () => {
 		const checked = new Set(a11yPages(allPaths))
-		for (const slug of Object.values(catalog).flatMap((entries) => Object.keys(entries))) {
+		// an item whose docs are a guide has no page of its own
+		for (const slug of Object.values(catalog).flatMap((entries) => Object.keys(entries)).filter((slug) => !Object.hasOwn(itemGuides, slug))) {
 			expect(checked.has(`/docs/components/${slug}`), slug).toBe(true)
 		}
 	})

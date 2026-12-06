@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { ActivityFilter, ActivityInbox, ActivityItem } from "../../../../src/ActivityInbox.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
-import { bot, christopher, fox, j, longTitle, longUrl, worstNow, xiuying } from "../_shared/worst-case.ts"
+import { bot, christopher, fox, j, longTitle, longUrl, worstNow, xiuying } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 44rem)", overflow: "hidden", borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel },

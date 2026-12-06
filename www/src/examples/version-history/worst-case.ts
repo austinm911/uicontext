@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { type FileVersion, VersionHistory } from "../../../../src/canvas/VersionHistory.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, christopher, fox, germanLabel, j, longTitle, longUrl, worstNow, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, christopher, fox, germanLabel, j, longTitle, longUrl, worstNow, xiuying } from "../_shared/worst-data.ts"
 
 // A narrow panel: the longest version name, a word with nowhere to break, a note in Arabic, a run of
 // 1,284 autosaves folded into one line, a version from years ago, and a file with no versions yet.

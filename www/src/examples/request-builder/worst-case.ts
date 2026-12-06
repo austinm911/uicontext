@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { HttpRequest, HttpResponse, RequestBuilder } from "../../../../src/RequestBuilder.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { longEmail, longTitle } from "../_shared/worst-case.ts"
+import { longEmail, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { inlineSize: "min(100%, 52rem)" } })
 

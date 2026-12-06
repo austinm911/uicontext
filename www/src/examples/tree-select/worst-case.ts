@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { TreeSelect, type TreeNode } from "../../../../src/TreeSelect.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile } from "../_shared/worst-case.ts"
+import { germanLabel, longFile } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.lg, inlineSize: "min(100%, 24rem)" } })
 

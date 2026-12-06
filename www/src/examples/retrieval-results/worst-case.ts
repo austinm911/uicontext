@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { RetrievalResults, type RetrievedChunk } from "../../../../src/RetrievalResults.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longFile, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { longFile, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

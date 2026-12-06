@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Channel, type ChannelMessage } from "../../../../src/Channel.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
-import { aleksandra, bot, christopher, fox, j, jo, konstantin, longUrl, ngocHan, worstNow, xiuying } from "../_shared/worst-case.ts"
+import { aleksandra, bot, christopher, fox, j, jo, konstantin, longUrl, ngocHan, worstNow, xiuying } from "../_shared/worst-data.ts"
 import { worstChannel } from "../_shared/worst-channel.ts"
 
 const styles = stylex.create({

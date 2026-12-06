@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ChannelHeader } from "../../../../src/ChannelHeader.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { christopher, j, longTitle, worstActors } from "../_shared/worst-case.ts"
+import { christopher, j, longTitle, worstActors } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.lg },

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
 import { type TreeNode, TreeView } from "../../../../src/TreeView.ts"
 import { color, corner, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile } from "../_shared/worst-case.ts"
+import { germanLabel, longFile } from "../_shared/worst-data.ts"
 
 // a sidebar's width: a long file name, a German compound with nowhere to break, "x", Hebrew and
 // Chinese names, a deep path, a folder still loading, and a folder of 1,284 generated files

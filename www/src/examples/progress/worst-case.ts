@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Progress, ProgressCircle } from "../../../../src/Progress.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longFile } from "../_shared/worst-case.ts"
+import { longFile } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	wrap: { display: "grid", gap: space.xl, inlineSize: "min(100%, 22rem)" },

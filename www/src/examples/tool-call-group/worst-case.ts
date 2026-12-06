@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type ToolCall, ToolCallGroup } from "../../../../src/ToolCallGroup.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 export const example = {
 	title: "Worst case",

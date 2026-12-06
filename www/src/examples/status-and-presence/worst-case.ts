@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ProfileCard, StatusPicker } from "../../../../src/Presence.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, elevation, space } from "../../../../src/tokens.stylex.ts"
-import { bot, christopher, j, longUrl, worstNow } from "../_shared/worst-case.ts"
+import { bot, christopher, j, longUrl, worstNow } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", gap: space.xl },

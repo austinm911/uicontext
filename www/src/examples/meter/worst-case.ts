@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Meter, MeterBreakdown } from "../../../../src/Meter.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longUrl } from "../_shared/worst-case.ts"
+import { longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ wrap: { display: "grid", gap: space.xl, inlineSize: "min(100%, 22rem)" } })
 

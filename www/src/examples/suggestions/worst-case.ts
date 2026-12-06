@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Suggest } from "../../../../src/Suggest.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { bot, germanLabel, longTitle, worstPeople } from "../_shared/worst-case.ts"
+import { bot, germanLabel, longTitle, worstPeople } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	properties: {

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Composer } from "../../../../src/Composer.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { bot, germanLabel, longUrl, worstActors } from "../_shared/worst-case.ts"
+import { bot, germanLabel, longUrl, worstActors } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	rows: { display: "grid", gap: space.xl, inlineSize: "min(100%, 36rem)" },

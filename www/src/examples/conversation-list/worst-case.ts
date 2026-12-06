@@ -4,7 +4,7 @@ import { ConversationList } from "../../../../src/chat/ConversationList.ts"
 import type { ConversationSummary } from "../../../../src/domain/Chat.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { longTitle, longUrl, worstNow } from "../_shared/worst-case.ts"
+import { longTitle, longUrl, worstNow } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: { display: "flex", flexDirection: "column", inlineSize: "min(100%, 17rem)", blockSize: "34rem", padding: space.md, borderRadius: corner.card, backgroundColor: color.raised, boxShadow: `inset 0 0 0 1px ${color.line}` },

@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { SplitView } from "../../../../src/SplitView.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { christopher, fox, germanLabel, j, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { christopher, fox, germanLabel, j, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	box: { inlineSize: "100%", blockSize: 420, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, overflow: "hidden" },

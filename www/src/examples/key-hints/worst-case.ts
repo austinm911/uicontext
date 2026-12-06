@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { KeyHints } from "../../../../src/KeyHints.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space, stroke } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // a narrow panel: four keys for one hint, a long combination spelled out off a Mac, a long label,
 // a German compound, Chinese and Arabic labels, and a strip of one hint at the end

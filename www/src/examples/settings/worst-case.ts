@@ -8,7 +8,7 @@ import { SettingsBody, SettingsSaveBar, SettingsSection } from "../../../../src/
 import { ShowText } from "../../../../src/ShowText.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	frame: { inlineSize: "min(100%, 360px)", blockSize: 560, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: corner.card, borderWidth: 1, borderStyle: "solid", borderColor: color.line },

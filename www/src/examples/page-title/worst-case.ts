@@ -6,7 +6,7 @@ import { PageTitle } from "../../../../src/PageTitle.ts"
 import type { Property } from "../../../../src/Property.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle, worstPeople } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle, worstPeople } from "../_shared/worst-data.ts"
 
 // A title as long as a sentence with every property stretched or empty, then read-only titles: a
 // German compound with nowhere to break, Arabic with no icon or cover, and an empty title.

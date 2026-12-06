@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { EmptyNote } from "../../../../src/EmptyNote.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // a narrow column: a long sentence and a German action, an address with nowhere to break, Arabic
 // and Chinese, and a note of one character

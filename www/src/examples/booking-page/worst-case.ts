@@ -5,7 +5,7 @@ import { Outcome } from "../../../../src/domain/Outcome.ts"
 import type { Availability } from "../../../../src/schedule/Availability.ts"
 import { BookingDetails, BookingPage } from "../../../../src/schedule/Booking.ts"
 import { now, zone } from "../_shared/schedule.ts"
-import { germanLabel, longEmail, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
 
 // A host with a long name and title and a picture that never loads; a long title, description and
 // address; eight lengths from 5 minutes to 8 hours; Mondays open all day in 5-minute steps (288

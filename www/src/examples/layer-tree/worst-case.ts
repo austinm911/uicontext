@@ -7,7 +7,7 @@ import { CanvasChange, type Shape } from "../../../../src/canvas/Scene.ts"
 import { LayerTree } from "../../../../src/canvas/LayerTree.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longFile, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longFile, longTitle } from "../_shared/worst-data.ts"
 
 // A narrow panel: groups nested eight deep with the selection at the bottom, so every parent
 // opens; a sentence for a name, a German compound, Arabic, Chinese, emoji and one letter; hidden and

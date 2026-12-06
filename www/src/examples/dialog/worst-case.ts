@@ -4,7 +4,7 @@ import { Button } from "../../../../src/Button.ts"
 import { DialogBody, DialogPreview } from "../../../../src/Dialog.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longEmail, longFile, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longEmail, longFile, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	stack: { display: "grid", justifyItems: "center", gap: space.xl, inlineSize: "100%" },

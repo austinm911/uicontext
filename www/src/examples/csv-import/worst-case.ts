@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CsvImport, type ImportField } from "../../../../src/CsvImport.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { longEmail, longTitle } from "../_shared/worst-case.ts"
+import { longEmail, longTitle } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 44rem)" } })
 

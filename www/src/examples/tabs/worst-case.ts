@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Tabs } from "../../../../src/Tabs.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longUrl } from "../_shared/worst-case.ts"
+import { germanLabel, longUrl } from "../_shared/worst-data.ts"
 
 const styles = stylex.create({
 	rows: { display: "grid", gap: space.xxl, inlineSize: "min(100%, 22rem)" },

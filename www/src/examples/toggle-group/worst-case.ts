@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../../../../src/Sx.ts"
 import { ToggleGroup } from "../../../../src/ToggleGroup.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel } from "../_shared/worst-case.ts"
+import { germanLabel } from "../_shared/worst-data.ts"
 
 // a narrow column: a German compound, a long label, emoji, Chinese, Arabic, one letter, and a disabled one
 const styles = stylex.create({

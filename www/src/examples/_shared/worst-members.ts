@@ -1,5 +1,5 @@
 import type { Member } from "../../../../src/Members.ts"
-import { aleksandra, christopher, j, fox, xiuying, bot, longEmail } from "./worst-case.ts"
+import { aleksandra, christopher, j, fox, xiuying, bot, longEmail } from "./worst-data.ts"
 
 // Members with the worst realistic names and addresses.
 

@@ -6,7 +6,7 @@ import { FormField, Input } from "../../../../src/FormControls.ts"
 import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
-import { longTitle, longUrl } from "../_shared/worst-case.ts"
+import { longTitle, longUrl } from "../_shared/worst-data.ts"
 
 // Line items at their limit: a description that runs on, one with nowhere to break, Arabic, Japanese
 // and emoji, a one-letter item, a quantity of 9,999 and a price in the billions, and an empty row

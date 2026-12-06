@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { ColorDot } from "../../../../src/ColorDot.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
-import { germanLabel, longTitle } from "../_shared/worst-case.ts"
+import { germanLabel, longTitle } from "../_shared/worst-data.ts"
 
 // the colors people really pick: white on a pale page, black on a dark one, a see-through one, a
 // color a light theme washes out, and long, German, Chinese and Arabic names beside them
