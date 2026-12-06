@@ -4,11 +4,10 @@ import { Html } from "effect/ui/html"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
 import { blockHref } from "./BlockCatalog.ts"
-import { installCommand } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
-import { cardWake, deferredStill, flagships, type LandingApp, moreApps, piecesOf, previewHref, stillHref } from "./landing/apps.ts"
+import { deferredStill, flagships, type LandingApp, moreApps, piecesOf, previewHref, stillHref } from "./landing/apps.ts"
 import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
 import { nestAppHeadings } from "./landing/headings.ts"
 import { AppIcon } from "./landing/icons.ts"
@@ -221,7 +220,6 @@ export const Landing = Html.component({
 								],
 							}),
 							h.a.attrs({ class: "stage-action", href: blockHref(app.slug), "aria-label": `${app.name} docs` }).children("Docs"),
-							CopyIcon(h, { key: "install", props: { value: installCommand(app.slug), label: `Copy the command that installs ${app.name}`, text: "Install" } }),
 							h.a.attrs({ class: "stage-action stage-action--primary", href: previewHref(app.slug) }).children("Open full app", Icon(h, "diagonal", 13)),
 						),
 					),
@@ -238,13 +236,11 @@ export const Landing = Html.component({
 			h.section.attrs({ class: "every-app", "aria-labelledby": "every-app-title" }).children(
 				h.div.attr("class", "section-head").children(
 					h.div.children(
-						h.h2.attr("id", "every-app-title").children("Every app"),
+						h.h2.attr("id", "every-app-title").children("More templates"),
 						h.p.attr("class", "section-sub").children("Each installs as a template: pages, sample data and agent tools."),
 					),
 				),
-				h.ul.attrs({ class: "app-grid", "aria-label": "Flagship apps" }).children(flagships.map((app) => AppCard(h, app, "h3", cardWake(app)))),
-				h.h3.attr("class", "app-grid-label").children("More templates"),
-				h.ul.attrs({ class: "app-grid", "aria-label": "More templates" }).onMount(LoadStills({})).children(moreApps.map((app) => AppCard(h, app, "h3", cardWake(app)))),
+				h.ul.attrs({ class: "app-grid" }).onMount(LoadStills({})).children(moreApps.map((app) => AppCard(h, app, "h3", "still"))),
 			),
 		)
 	},

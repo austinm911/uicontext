@@ -421,6 +421,7 @@ const SiteNoDeps = Html.component({
 							h.a.attr("href", github).children("GitHub"),
 							h.a.attr("href", `${github}/blob/main/LICENSE`).children("MIT license"),
 							h.a.attr("href", "/llms.txt").children("llms.txt"),
+							h.a.attr("href", "/quality").children("Quality"),
 						),
 					),
 				),

@@ -2,7 +2,7 @@
 // the catalog group it sits in, and the components it's made from.
 
 export const blockCategories = {
-	apps: { title: "Work apps", intro: "Single screens from the app templates." },
+	apps: { title: "Work apps", intro: "Single screens from the app templates. Each installs on its own." },
 	auth: { title: "Sign in and accounts", intro: "Every screen between a visitor and a signed-in member, with autofill and real server errors." },
 	onboarding: { title: "Onboarding", intro: "The first minutes in a new workspace: set it up, learn the next steps, find the features." },
 	billing: { title: "Billing", intro: "Plans, checkout and the billing page, ready for your payment provider." },
