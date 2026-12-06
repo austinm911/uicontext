@@ -1,13 +1,14 @@
 import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { MailNotFound, MailTag, Thread } from "../domain/Mail.ts"
+import { Unreachable } from "../../shared/sample.ts"
 import { Mail } from "../services/Mail.ts"
 
 /** One conversation with every message. */
 export class GetThread extends Query.Service<GetThread>()("email/GetThread", {
 	args: { id: Schema.String },
 	success: Thread,
-	error: MailNotFound,
+	error: Schema.Union([MailNotFound, Unreachable]),
 	staleTime: "30 seconds",
 	tags: [MailTag],
 }) {

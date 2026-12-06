@@ -10,6 +10,7 @@ import { DateTimePicker } from "../../../DateTimePicker.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { KeymapLegend } from "../../../RecordKeys.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
@@ -49,6 +50,7 @@ import { ListDrafts } from "../queries/ListDrafts.ts"
 import { ListLabels } from "../queries/ListLabels.ts"
 import { ListOutbox } from "../queries/ListOutbox.ts"
 import { ListThreads } from "../queries/ListThreads.ts"
+import { ReloadMail } from "../queries/ReloadMail.ts"
 import { href, listRoute, MailRoute, SIDEBAR, threadRoute } from "../routes.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
 import { formatNumber } from "../../../domain/Format.ts"
@@ -77,6 +79,7 @@ export const MailPageMessage = UiSchema.TaggedEnum({
 	SwipedRow: { id: Schema.String, action: Schema.Literals(["archive", "snooze"]) },
 	ClickedBulk: { action: Schema.String },
 	ClickedSelectAll: {},
+	ClickedRetry: {},
 	ClickedClearSelection: {},
 	/** change conversations by id: what the keys, buttons, swipes and agents all ask for */
 	RequestedChange: { ids: Schema.Array(Schema.String), change: ThreadChange },
@@ -512,6 +515,7 @@ export const MailPageNoDeps = MailPageDef.make({
 			if (action === "spam") return $.combine(changeThreads(ids, { _tag: "Spam" }))
 			return Schema.is(RowAction)(action) ? $.combine(rowAction(ids, action)) : $.model
 		},
+		ClickedRetry: ($) => $.run(ReloadMail.make()),
 		ClickedSelectAll: ($) => $.evolve({ selected: listing($).flat.map((t) => t.id) }),
 		ClickedClearSelection: ($) => $.evolve({ selected: [] }),
 		RequestedChange: ($, { ids, change }) => $.combine(changeThreads(ids, change)),
@@ -743,7 +747,8 @@ const MailView = MailPageDef.view((h, model) => {
 	const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
 	const labelMap = new Map(labels.map((l) => [l.id, l]))
 	const { groups, flat, all } = listingOf(model, props, AsyncResult.getOrElse(threads, () => []), labels)
-	const loading = !AsyncResult.isSuccess(threads)
+	const loaded = AsyncResult.isSuccess(threads)
+	const loading = !loaded && !AsyncResult.isFailure(threads)
 	const openRow = open === null ? undefined : all.find((t) => t.id === open)
 	const position = open === null ? null : flat.findIndex((t) => t.id === open)
 	const backHref = href(listRoute(box, query))
@@ -796,13 +801,13 @@ const MailView = MailPageDef.view((h, model) => {
 		: query !== null
 			? h.div.attrs(sx(styles.title)).children(
 				h.h1.attrs(sx(styles.titleText)).children("Search"),
-				!loading && h.span.attrs({ "aria-live": "polite", ...sx(styles.titleCount) }).children(count(flat.length, "result")),
+				loaded && h.span.attrs({ "aria-live": "polite", ...sx(styles.titleCount) }).children(count(flat.length, "result")),
 			)
 			: box === "inbox"
 				? h.div.attrs({ role: "tablist", "aria-label": "Inbox", ...sx(styles.tabs) }).children(splitTab("important", "Important", unread(true)), splitTab("other", "Other", unread(false)))
 				: h.div.attrs(sx(styles.title)).children(
 					h.h1.attrs(sx(styles.titleText)).children(boxLabel(box, labels)),
-					!loading && h.span.attrs(sx(styles.titleCount)).children(isPlain ? "" : count(flat.length, "conversation")),
+					loaded && h.span.attrs(sx(styles.titleCount)).children(isPlain ? "" : count(flat.length, "conversation")),
 				)
 
 	// --- the rows
@@ -821,9 +826,9 @@ const MailView = MailPageDef.view((h, model) => {
 			),
 		)
 	}
-	const rows = () => {
-		if (loading) return h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading mail", shape: "rows", count: 9 }))
-		if (isPlain) return box === "drafts" ? DraftRows(h, props) : ScheduledRows(h, props)
+	const skeleton = () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading mail", shape: "rows", count: 9 }))
+	const retry = MailPageMessage.ClickedRetry()
+	const conversations = () => {
 		if (flat.length === 0) {
 			if (query !== null) return EmptyState(h, { title: "No conversations match", hint: parsed?.in === null ? "Spam and trash aren’t searched. Add in:anywhere to search them too, or try fewer words." : "Try fewer words or another operator." })
 			if (box === "inbox") return caughtUp()
@@ -840,6 +845,14 @@ const MailView = MailPageDef.view((h, model) => {
 			onStar: (id, on) => MailPageMessage.ClickedStar({ id, on }),
 			onAction: (id, action) => MailPageMessage.ClickedRowAction({ id, action }),
 		}))
+	}
+	const rows = () => {
+		if (isPlain) {
+			return box === "drafts"
+				? QueryView(h, h.queries.drafts, { label: "Loading drafts", loading: skeleton, copy: { Unreachable: "Couldn’t load your drafts." }, retry, ready: () => DraftRows(h, props) })
+				: QueryView(h, h.queries.outbox, { label: "Loading scheduled mail", loading: skeleton, copy: { Unreachable: "Couldn’t load scheduled mail." }, retry, ready: () => ScheduledRows(h, props) })
+		}
+		return QueryView(h, threads, { label: "Loading mail", loading: skeleton, copy: { Unreachable: "Couldn’t load your mail." }, retry, ready: conversations })
 	}
 	const listPane = h.section.attrs({ "aria-label": query !== null ? "Search results" : boxLabel(box, labels), ...sx(styles.listPane, open !== null && styles.hideNarrow) }).children(
 		h.div.attrs(sx(styles.head)).children(h.div.attrs(sx(styles.searchRow)).children(SidebarButton(h, { sidebarId: SIDEBAR, label: "Show mailboxes" }), searchBox), heading, parsed !== null && parsed.unknown.length > 0 && h.p.attrs(sx(styles.notice)).children(`Couldn’t read ${parsed.unknown.join(", ")}. Write dates as 2026-11-30.`)),

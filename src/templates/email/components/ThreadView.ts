@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Avatar } from "../../../Avatar.ts"
 import { Button, buttonStyle } from "../../../Button.ts"
@@ -9,6 +9,7 @@ import { Dialog, DialogBody } from "../../../Dialog.ts"
 import { fromMarkdown } from "../../../Blocks.ts"
 import { BlocksView } from "../../../EditorBlocks.ts"
 import { FileName, KindTile } from "../../../FileList.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Menu } from "../../../Menu.ts"
@@ -29,6 +30,7 @@ import {
 	ThreadChange,
 } from "../domain/Mail.ts"
 import { GetThread } from "../queries/GetThread.ts"
+import { ReloadMail } from "../queries/ReloadMail.ts"
 import { Mail, MailLive } from "../services/Mail.ts"
 import { ReplyMode, ReplySource } from "./drafts.ts"
 import { bytes, eventSpan, fullTime, listTime } from "./format.ts"
@@ -49,6 +51,7 @@ export const ThreadViewMessage = UiSchema.TaggedEnum({
 	LoadedThread: { open: Schema.NullOr(Schema.Array(Schema.String)) },
 	ClickedMessage: { message: Schema.String },
 	ClickedEarlier: {},
+	ClickedRetry: {},
 	ClickedQuote: { message: Schema.String },
 	ClickedRecipients: { message: Schema.String },
 	ClickedAttachment: { attachment: Schema.String },
@@ -261,6 +264,7 @@ export const ThreadViewNoDeps = Html.component({
 		LoadedThread: ($, { open }) => ($.model.opened !== null || open === null ? $.model : $.evolve({ opened: open })),
 		ClickedMessage: ($, { message }) => $.evolve({ toggled: (t) => (t.includes(message) ? t.filter((x) => x !== message) : [...t, message]) }),
 		ClickedEarlier: ($) => $.evolve({ earlier: true }),
+		ClickedRetry: ($) => $.run(ReloadMail.make()),
 		ClickedQuote: ($, { message }) => $.evolve({ quotes: (q) => (q.includes(message) ? q.filter((x) => x !== message) : [...q, message]) }),
 		ClickedRecipients: ($, { message }) => $.evolve({ recipients: (r) => (r.includes(message) ? r.filter((x) => x !== message) : [...r, message]) }),
 		ClickedAttachment: ($, { attachment }) => $.evolve({ preview: attachment }),
@@ -348,12 +352,17 @@ export const ThreadViewNoDeps = Html.component({
 			props.position !== null && tipped("previous", "up", "Newer", "previous", "k"),
 			props.position !== null && tipped("next", "down", "Older", "next", "j"),
 		)
-		const content = AsyncResult.match(h.queries.thread, {
-			onInitial: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading the conversation", shape: "text", count: 8 })),
-			onFailure: () => EmptyState(h, { heading: "h2", title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
-				actions: [h.a.attrs({ href: props.back }).children("Back to the list")] }),
-			onSuccess: ({ value: thread }) => Conversation(h, thread, model, props),
-		})
+		const missing = AsyncResult.isFailure(h.queries.thread) && Option.exists(AsyncResult.error(h.queries.thread), (e) => e._tag === "MailNotFound")
+		const content = missing
+			? EmptyState(h, { heading: "h2", title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
+				actions: [h.a.attrs({ href: props.back }).children("Back to the list")] })
+			: QueryView(h, h.queries.thread, {
+				label: "Loading the conversation",
+				loading: () => h.div.attrs(sx(styles.pad)).children(SkeletonList(h, { label: "Loading the conversation", shape: "text", count: 8 })),
+				copy: { Unreachable: "Couldn’t load this conversation." },
+				retry: ThreadViewMessage.ClickedRetry(),
+				ready: (thread) => Conversation(h, thread, model, props),
+			})
 		return h.section.attrs({ "aria-label": "Conversation", "data-reader": "", ...sx(styles.root) }).children(toolbar, h.div.attrs({ "data-reader-scroll": "", ...sx(styles.scroll) }).children(content))
 	},
 })
