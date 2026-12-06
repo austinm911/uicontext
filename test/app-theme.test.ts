@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { contrastRatio, createAppTheme, textOn, themeAttrs } from "../src/AppTheme.ts"
+import { contrastRatio, createAppTheme, schemeScript, textOn, themeAttrs } from "../src/AppTheme.ts"
 import { choice, color, status } from "../src/tokens.stylex.ts"
 
 const property = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1] ?? variable
@@ -51,5 +52,13 @@ describe("contrast helpers", () => {
 		expect(textOn("#facc15")).toBe("#18181b")
 		expect(textOn("#1d4ed8")).toBe("#ffffff")
 		expect(() => contrastRatio("red", "#000000")).toThrow()
+	})
+})
+
+describe("schemeScript", () => {
+	it("is the head script the installation guide and the fresh app use", () => {
+		const tag = `<script>${schemeScript}</script>`
+		expect(readFileSync(new URL("../www/src/guides.ts", import.meta.url), "utf8")).toContain(tag)
+		expect(readFileSync(new URL("../verification/registry-consumer/fresh/index.html", import.meta.url), "utf8")).toContain(tag)
 	})
 })
