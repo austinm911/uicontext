@@ -188,13 +188,14 @@ export const UsersPageNoDeps = Html.component({
 const UserSheet = <M>(h: Html.H<M>, result: AsyncResult.AsyncResult<UserDetail, { readonly _tag: string }>, now: string, retry: M) => {
 	const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "AnalyticsNotFound")
 	if (missing) return EmptyState(h, { title: "This user isn’t here", hint: "They may have deleted their account." })
-	return QueryView(h, result, {
+	// a Sheet takes elements, so the four states sit in one
+	return h.div.children(QueryView(h, result, {
 		label: "Loading user",
 		loading: () => SkeletonGroup(h, { label: "Loading user" }).children(Skeleton(h, { shape: "circle", style: styles.avatar }), Skeleton(h, { text: "lg", lines: 3 })),
 		copy: { Unreachable: "Couldn’t load this user." },
 		retry,
 		ready: (detail) => UserDetails(h, detail, now),
-	})
+	}))
 }
 
 const UserDetails = <M>(h: Html.H<M>, { user, activity, recent }: UserDetail, now: string) => {
