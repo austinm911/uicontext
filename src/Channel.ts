@@ -326,6 +326,10 @@ const styles = stylex.create({
 	list: { display: "flex", flexDirection: "column", margin: 0, padding: 0, listStyle: "none" },
 	row: {
 		position: "relative",
+		// a channel can hold thousands of rows: the browser skips styling, laying out and painting the
+		// ones off screen. The row in use renders whole, so its toolbar above the top edge isn't clipped.
+		contentVisibility: { default: "auto", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": "visible" }, ":focus-within": "visible" },
+		containIntrinsicSize: "auto 56px",
 		display: "grid",
 		gridTemplateColumns: "32px minmax(0, 1fr)",
 		columnGap: space.lg,
