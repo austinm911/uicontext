@@ -47,7 +47,7 @@ export const fulfillmentStatus = (f: Fulfillment): { readonly label: string; rea
 export const paymentStatus = (p: Payment): { readonly label: string; readonly tone: Tone } =>
 	p === "authorized" ? { label: "Authorized", tone: "warning" } : p === "paid" ? { label: "Paid", tone: "neutral" } : p === "partially_refunded" ? { label: "Partly refunded", tone: "info" } : p === "refunded" ? { label: "Refunded", tone: "neutral" } : { label: "Voided", tone: "neutral" }
 
-export const AccountFrame = <M, C extends View.Children<M>>(h: Html.H<M>, current: "orders" | "addresses" | "returns", children: C) => {
+export const AccountFrame = <M, const C extends ReadonlyArray<View.Input<M, unknown>>>(h: Html.H<M>, current: "orders" | "addresses" | "returns", ...children: C) => {
 	const tab = (id: typeof current, label: string, link: string) =>
 		h.a.key(id).attrs({ href: link, "aria-current": id === current ? "page" : undefined, ...sx(styles.tab, id === current && styles.tabOn) }).children(label)
 	return h.div.attrs(sx(styles.page)).children(
@@ -59,7 +59,7 @@ export const AccountFrame = <M, C extends View.Children<M>>(h: Html.H<M>, curren
 				tab("returns", "Returns", href(StoreRoute.Returns())),
 			),
 		),
-		children,
+		...children,
 	)
 }
 

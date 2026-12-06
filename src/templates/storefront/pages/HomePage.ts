@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Carousel } from "../../../Carousel.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../../tokens.stylex.ts"
@@ -15,6 +16,7 @@ import { FREE_SHIPPING, money } from "../domain/Shop.ts"
 import { CartEdit, type Product } from "../domain/Store.ts"
 import { ListCatalog } from "../queries/ListCatalog.ts"
 import { ListCollections } from "../queries/ListCollections.ts"
+import { ReloadStore } from "../queries/ReloadStore.ts"
 import { collectionHref } from "../routes.ts"
 import { StoreLive } from "../services/Store.ts"
 import { linkButton } from "../components/Bits.ts"
@@ -27,6 +29,7 @@ export const HomePageMessage = UiSchema.TaggedEnum({
 	ClickedQuickView: { product: Schema.String },
 	RequestedCloseQuickView: {},
 	RequestedCartEditQuickView: { edit: CartEdit, open: Schema.Boolean },
+	ClickedRetry: {},
 })
 
 export const ShopPageEvents = UiSchema.TaggedEnum({
@@ -92,6 +95,7 @@ export const HomePageNoDeps = Html.component({
 		ClickedQuickView: ($, { product }) => $.evolve({ quick: product }),
 		RequestedCloseQuickView: ($) => $.evolve({ quick: null }),
 		RequestedCartEditQuickView: ($, { edit, open }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit, open })),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => {
 		const catalog = AsyncResult.getOrElse(h.queries.catalog, () => [] as ReadonlyArray<Product>)
@@ -128,11 +132,15 @@ export const HomePageNoDeps = Html.component({
 			),
 			Section(h, {
 				id: "best-sellers", title: "Best sellers", link: { href: collectionHref("all"), label: "Shop all" }, style: styles.inset,
-				children: loading
-					? GridSkeleton(h, 8)
-					: best.length === 0
-						? EmptyState(h, { heading: "h3", title: "Nothing for sale yet", hint: "Products show here once they’re active in the admin." })
-						: ProductGrid(h, "Best sellers").children(best.map(card)),
+				children: QueryView(h, h.queries.catalog, {
+					label: "Loading best sellers",
+					loading: () => GridSkeleton(h, 8),
+					isEmpty: () => best.length === 0,
+					empty: () => EmptyState(h, { heading: "h3", title: "Nothing for sale yet", hint: "Products show here once they’re active in the admin." }),
+					copy: { Unreachable: "Couldn’t load the shop." },
+					retry: HomePageMessage.ClickedRetry(),
+					ready: () => ProductGrid(h, "Best sellers").children(best.map(card)),
+				}),
 			}),
 			!loading && fresh.length > 0 && Section(h, {
 				id: "new-arrivals", title: "New arrivals", link: { href: collectionHref("new"), label: "See all" }, style: styles.inset,

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
+import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { Sheet } from "../../Sheet.ts"
 import { sx } from "../../Sx.ts"
@@ -37,6 +38,7 @@ import { GetCart } from "./queries/GetCart.ts"
 import { ListCatalog } from "./queries/ListCatalog.ts"
 import { ListCollections } from "./queries/ListCollections.ts"
 import { ListOrders } from "./queries/ListOrders.ts"
+import { ReloadStore } from "./queries/ReloadStore.ts"
 import { collectionHref, href, isAdmin, SIDEBAR, StoreRoute } from "./routes.ts"
 import { Store, type StoreFixture, StoreFixtureRef, StoreLive } from "./services/Store.ts"
 import { linkButton } from "./components/Bits.ts"
@@ -61,6 +63,7 @@ export const StoreShellMessage = UiSchema.TaggedEnum({
 	RequestedCloseMenu: {},
 	UpdatedSearch: { text: Schema.String },
 	SubmittedSearch: {},
+	ClickedRetry: {},
 })
 type StoreShellMessage = typeof StoreShellMessage.Type
 
@@ -165,6 +168,7 @@ export const StoreShell = Html.component({
 			const q = $.model.search.trim()
 			return $.evolve({ menuOn: null }).run(nav(StoreRoute.Collection({ params: { id: "all" }, search: { sort: "featured", page: 1, ...(q === "" ? {} : { q }) } })))
 		},
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => {
 		const { route, now } = h.props
@@ -176,12 +180,20 @@ export const StoreShell = Html.component({
 		const onEmit = { RequestedCartEdit: ({ edit: e, open }: { readonly edit: CartEdit; readonly open: boolean }) => edit(e, open) }
 		const collections = AsyncResult.getOrElse(h.queries.collections, () => [])
 		if (isAdmin(route)) return AdminFrame(h, route, now, h.queries.orders, h.props.account)
+		// the bag couldn't be read: its pages and its sheet say so, rather than show it empty
+		const bagFailed = AsyncResult.isFailure(h.queries.cart)
+		const bagFailure = QueryView(h, h.queries.cart, {
+			label: "Loading your bag",
+			copy: { Unreachable: "Couldn’t load your bag." },
+			retry: StoreShellMessage.ClickedRetry(),
+			ready: () => null,
+		})
 		const page = StoreRoute.match(route, {
 			Home: () => HomePage(h, { key: "home", props: { now }, onEmit }),
 			Collection: (r) => CollectionPage(h, { key: `collection:${r.params.id}`, props: { route: r, now }, onEmit }),
 			Product: (r) => ProductPage(h, { key: `product:${r.params.handle}`, props: { handle: r.params.handle, variant: r.search.variant ?? null, now }, onEmit }),
-			Cart: () => CartPage(h, { key: "cart", props: { cart: cart ?? null, busy, now }, onEmit }),
-			Checkout: () => CheckoutPage(h, { key: "checkout", props: { cart: cart ?? null, busy, now }, onEmit }),
+			Cart: () => bagFailed ? h.div.attrs(sx(styles.notFound)).children(bagFailure) : CartPage(h, { key: "cart", props: { cart: cart ?? null, busy, now }, onEmit }),
+			Checkout: () => bagFailed ? h.div.attrs(sx(styles.notFound)).children(bagFailure) : CheckoutPage(h, { key: "checkout", props: { cart: cart ?? null, busy, now }, onEmit }),
 			Confirmation: (r) => ConfirmationPage(h, { key: `thanks:${r.params.id}`, props: { id: r.params.id, now } }),
 			Account: () => AccountPage(h, { key: "account", props: { now } }),
 			AccountOrder: (r) => AccountOrderPage(h, { key: `my-order:${r.params.id}`, props: { id: r.params.id, now } }),
@@ -201,7 +213,9 @@ export const StoreShell = Html.component({
 			onSearchInput: (text) => StoreShellMessage.UpdatedSearch({ text }), onSearch: StoreShellMessage.SubmittedSearch(),
 			overlays: Sheet(h, {
 				key: "bag", open: model.bagOn === here(route), title: count === 0 ? "Your bag" : `Your bag (${count})`, onOpenChange: () => StoreShellMessage.RequestedCloseBag(),
-				children: [lines.length === 0
+				children: [bagFailed
+					? h.div.children(bagFailure)
+					: lines.length === 0
 					? EmptyState(h, { heading: "h3", title: "Your bag is empty", hint: "Find something you’ll use every day.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
 					: h.div.attrs({ "aria-busy": busy ? "true" : "false", ...sx(styles.sheetBody) }).children(
 							FreeShipping(h, subtotal),

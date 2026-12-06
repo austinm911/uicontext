@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { sampleClock, timeZone } from "../../shared/clock.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { deliveryOptions, discountLabel, discountProblem, localDay, refundAmount, returnable, salesByDay, shippingRefunded, subtotalOf, totalsOf } from "../domain/Shop.ts"
 import {
 	type Address,
@@ -49,38 +49,38 @@ export interface Fulfill { readonly carrier: string; readonly number: string; re
 
 export class Store extends Context.Service<Store, {
 	// the shop
-	readonly catalog: Effect.Effect<ReadonlyArray<Product>>
-	readonly collections: Effect.Effect<ReadonlyArray<Collection>>
-	readonly product: (handle: string) => Effect.Effect<ProductDetail, StoreNotFound>
-	readonly cart: Effect.Effect<Cart>
+	readonly catalog: Effect.Effect<ReadonlyArray<Product>, Unreachable>
+	readonly collections: Effect.Effect<ReadonlyArray<Collection>, Unreachable>
+	readonly product: (handle: string) => Effect.Effect<ProductDetail, StoreNotFound | Unreachable>
+	readonly cart: Effect.Effect<Cart, Unreachable>
 	readonly editCart: (edit: CartEdit) => Effect.Effect<Cart, StoreRefused>
 	readonly applyPromo: (code: string) => Effect.Effect<Cart, StoreRefused>
 	readonly removePromo: Effect.Effect<Cart>
 	readonly placeOrder: (order: PlaceOrder) => Effect.Effect<Order, StoreRefused>
 	// the shopper's account
-	readonly myOrders: Effect.Effect<ReadonlyArray<Order>>
-	readonly myOrder: (id: string) => Effect.Effect<Order, StoreNotFound>
-	readonly addresses: Effect.Effect<ReadonlyArray<SavedAddress>>
+	readonly myOrders: Effect.Effect<ReadonlyArray<Order>, Unreachable>
+	readonly myOrder: (id: string) => Effect.Effect<Order, StoreNotFound | Unreachable>
+	readonly addresses: Effect.Effect<ReadonlyArray<SavedAddress>, Unreachable>
 	readonly saveAddress: (address: { readonly id: string | null; readonly label: string; readonly address: Address; readonly isDefault: boolean }) => Effect.Effect<SavedAddress, StoreRefused>
 	readonly deleteAddress: (id: string) => Effect.Effect<void>
-	readonly returns: Effect.Effect<ReadonlyArray<ReturnRequest>>
+	readonly returns: Effect.Effect<ReadonlyArray<ReturnRequest>, Unreachable>
 	readonly requestReturn: (request: { readonly order: string; readonly lines: ReadonlyArray<{ readonly variant: string; readonly quantity: number }>; readonly reason: ReturnReason }) => Effect.Effect<ReturnRequest, StoreRefused>
 	// the merchant
-	readonly dashboard: Effect.Effect<Dashboard>
-	readonly products: Effect.Effect<ReadonlyArray<Product>>
-	readonly productById: (id: string) => Effect.Effect<Product, StoreNotFound>
+	readonly dashboard: Effect.Effect<Dashboard, Unreachable>
+	readonly products: Effect.Effect<ReadonlyArray<Product>, Unreachable>
+	readonly productById: (id: string) => Effect.Effect<Product, StoreNotFound | Unreachable>
 	readonly saveProduct: (id: string | null, draft: ProductDraft) => Effect.Effect<Product, StoreRefused>
 	readonly setProductStatus: (id: string, status: Product["status"]) => Effect.Effect<void, StoreNotFound>
-	readonly orders: Effect.Effect<ReadonlyArray<Order>>
-	readonly order: (id: string) => Effect.Effect<Order, StoreNotFound>
+	readonly orders: Effect.Effect<ReadonlyArray<Order>, Unreachable>
+	readonly order: (id: string) => Effect.Effect<Order, StoreNotFound | Unreachable>
 	readonly fulfill: (id: string, how: Fulfill) => Effect.Effect<Order, StoreRefused>
 	/** moves a fulfilled order along: in transit, then delivered */
 	readonly advance: (id: string) => Effect.Effect<Order, StoreRefused>
 	readonly refund: (id: string, request: RefundRequest) => Effect.Effect<Order, StoreRefused>
 	readonly cancel: (id: string, restock: boolean) => Effect.Effect<Order, StoreRefused>
 	readonly addNote: (id: string, text: string) => Effect.Effect<Order, StoreRefused>
-	readonly customers: Effect.Effect<ReadonlyArray<Customer>>
-	readonly discounts: Effect.Effect<ReadonlyArray<Discount>>
+	readonly customers: Effect.Effect<ReadonlyArray<Customer>, Unreachable>
+	readonly discounts: Effect.Effect<ReadonlyArray<Discount>, Unreachable>
 	readonly createDiscount: (discount: NewDiscount) => Effect.Effect<Discount, StoreRefused>
 	readonly setDiscountActive: (id: string, active: boolean) => Effect.Effect<void, StoreNotFound>
 	readonly deleteDiscount: (id: string) => Effect.Effect<void>
@@ -146,9 +146,9 @@ export class Store extends Context.Service<Store, {
 		})
 
 		return Store.of({
-			catalog: roundTrip(Effect.map(get, (s) => s.products.filter((p) => p.status === "active"))),
-			collections: roundTrip(Effect.map(get, (s) => s.collections)),
-			product: (handle) => roundTrip(Effect.gen(function* () {
+			catalog: read(Effect.map(get, (s) => s.products.filter((p) => p.status === "active"))),
+			collections: read(Effect.map(get, (s) => s.collections)),
+			product: (handle) => read(Effect.gen(function* () {
 				const s = yield* get
 				const product = s.products.find((p) => p.handle === handle && p.status === "active")
 				if (product === undefined) return yield* new StoreNotFound({ what: "product" })
@@ -161,7 +161,7 @@ export class Store extends Context.Service<Store, {
 					.slice(0, 4)
 				return { product, reviews, histogram, related }
 			})),
-			cart: roundTrip(cartNow),
+			cart: read(cartNow),
 			editCart: (edit) => roundTrip(Effect.gen(function* () {
 				const s = yield* get
 				const found = variantOf(s, edit.variant)
@@ -244,9 +244,9 @@ export class Store extends Context.Service<Store, {
 				}))
 				return order
 			})),
-			myOrders: roundTrip(Effect.map(get, (s) => s.orders.filter((o) => o.customer === shopper.id))),
-			myOrder: (id) => roundTrip(Effect.flatMap(findOrder(id), (o) => (o.customer === shopper.id ? Effect.succeed(o) : Effect.fail(new StoreNotFound({ what: "order" }))))),
-			addresses: roundTrip(Effect.map(get, (s) => s.addresses)),
+			myOrders: read(Effect.map(get, (s) => s.orders.filter((o) => o.customer === shopper.id))),
+			myOrder: (id) => read(Effect.flatMap(findOrder(id), (o) => (o.customer === shopper.id ? Effect.succeed(o) : Effect.fail(new StoreNotFound({ what: "order" }))))),
+			addresses: read(Effect.map(get, (s) => s.addresses)),
 			saveAddress: ({ id, label, address, isDefault }) => roundTrip(Effect.gen(function* () {
 				const s = yield* get
 				const saved: SavedAddress = { id: id ?? (yield* freshId("a")), label: label.trim() || "Address", address, isDefault: isDefault || s.addresses.length === 0 }
@@ -260,7 +260,7 @@ export class Store extends Context.Service<Store, {
 				// the first left becomes the default when the default goes
 				return { ...s, addresses: rest.some((a) => a.isDefault) ? rest : rest.map((a, i) => (i === 0 ? { ...a, isDefault: true } : a)) }
 			})),
-			returns: roundTrip(Effect.map(get, (s) => s.returns)),
+			returns: read(Effect.map(get, (s) => s.returns)),
 			requestReturn: ({ order: orderId, lines, reason }) => roundTrip(Effect.gen(function* () {
 				const order = yield* refuseMissing(findOrder(orderId))
 				if (order.fulfillment !== "delivered") return yield* new StoreRefused({ reason: "Items can be returned once they’re delivered." })
@@ -281,7 +281,7 @@ export class Store extends Context.Service<Store, {
 				yield* update((s) => ({ ...s, returns: [request, ...s.returns], orders: s.orders.map((o) => (o.id === order.id ? { ...o, events: [note, ...o.events] } : o)) }))
 				return request
 			})),
-			dashboard: roundTrip(Effect.gen(function* () {
+			dashboard: read(Effect.gen(function* () {
 				const s = yield* get
 				// days are the merchant's calendar days, not UTC's: an order at 9 PM lands on today
 				const days = salesByDay(s.orders, yield* today, zone).map((d, i) => ({ ...d, sessions: s.sessions[i] ?? 0 }))
@@ -299,8 +299,8 @@ export class Store extends Context.Service<Store, {
 					lowStock: lowStock.sort((a, b) => a.stock - b.stock).slice(0, 6),
 				}
 			})),
-			products: roundTrip(Effect.map(get, (s) => s.products)),
-			productById: (id) => roundTrip(Effect.flatMap(get, (s) => {
+			products: read(Effect.map(get, (s) => s.products)),
+			productById: (id) => read(Effect.flatMap(get, (s) => {
 				const product = s.products.find((p) => p.id === id)
 				return product === undefined ? Effect.fail(new StoreNotFound({ what: "product" })) : Effect.succeed(product)
 			})),
@@ -331,8 +331,8 @@ export class Store extends Context.Service<Store, {
 				if (!s.products.some((p) => p.id === id)) return yield* new StoreNotFound({ what: "product" })
 				yield* update((st) => ({ ...st, products: st.products.map((p) => (p.id === id ? { ...p, status } : p)) }))
 			})),
-			orders: roundTrip(Effect.map(get, (s) => s.orders)),
-			order: (id) => roundTrip(findOrder(id)),
+			orders: read(Effect.map(get, (s) => s.orders)),
+			order: (id) => read(findOrder(id)),
 			fulfill: (id, how) => roundTrip(Effect.gen(function* () {
 				const order = yield* refuseMissing(findOrder(id))
 				if (order.fulfillment !== "unfulfilled") return yield* new StoreRefused({ reason: `${order.number} is already ${order.fulfillment === "canceled" ? "canceled" : "fulfilled"}.` })
@@ -391,11 +391,11 @@ export class Store extends Context.Service<Store, {
 				yield* saveOrder(next)
 				return next
 			})),
-			customers: roundTrip(Effect.map(get, (s) => s.customers.map((c) => {
+			customers: read(Effect.map(get, (s) => s.customers.map((c) => {
 				const theirs = s.orders.filter((o) => o.customer === c.id && o.fulfillment !== "canceled")
 				return { ...c, orders: theirs.length, spent: theirs.reduce((n, o) => n + o.total - o.refunded, 0), lastOrder: theirs[0]?.placedAt ?? null }
 			}))),
-			discounts: roundTrip(Effect.map(get, (s) => s.discounts)),
+			discounts: read(Effect.map(get, (s) => s.discounts)),
 			createDiscount: (draft) => roundTrip(Effect.gen(function* () {
 				const s = yield* get
 				const code = draft.code.trim().toUpperCase()

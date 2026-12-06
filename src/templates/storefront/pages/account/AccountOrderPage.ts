@@ -5,6 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { FormField, Select } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
@@ -16,6 +17,7 @@ import { addressLines, arrival, countryOf, returnable, variantLabel, localDay } 
 import { AccountTag, type Order, OrdersTag, ReturnReason, type ReturnRequest, returnReasons } from "../../domain/Store.ts"
 import { GetMyOrder } from "../../queries/GetMyOrder.ts"
 import { ListReturns } from "../../queries/ListReturns.ts"
+import { isMissing, ReloadStore } from "../../queries/ReloadStore.ts"
 import { href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
@@ -25,6 +27,7 @@ import { timeZone } from "../../../shared/clock.ts"
 // goes back and why, and the label follows by email.
 
 export const AccountOrderPageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	ClickedStartReturn: {},
 	ClickedCancelReturn: {},
 	PickedReturnQuantity: { variant: Schema.String, quantity: Schema.Number },
@@ -95,12 +98,17 @@ export const AccountOrderPageNoDeps = Html.component({
 		},
 		SucceededReturn: ($) => $.evolve({ returning: null, returned: true }),
 		FailedReturn: ($, { reason }) => $.evolve({ returning: (r) => (r === null ? r : { ...r, busy: false, error: reason }) }),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
-	view: (h, model) => AccountFrame(h, "orders", [AsyncResult.match(h.queries.order, {
-		onInitial: () => SkeletonGroup(h, { label: "Loading the order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xl" }), Skeleton(h, { style: styles.box }))),
-		onFailure: () => EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] }),
-		onSuccess: ({ value }) => h.div.attrs(sx(styles.stack)).children(OrderView(h, value, AsyncResult.getOrElse(h.queries.returns, () => []).filter((r) => r.order === value.id), model, h.props.now)),
-	})]),
+	view: (h, model) => AccountFrame(h, "orders", isMissing(h.queries.order)
+		? EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] })
+		: QueryView(h, h.queries.order, {
+			label: "Loading the order",
+			loading: () => SkeletonGroup(h, { label: "Loading the order" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { text: "xl" }), Skeleton(h, { style: styles.box }))),
+			copy: { Unreachable: "Couldn’t load this order." },
+			retry: AccountOrderPageMessage.ClickedRetry(),
+			ready: (order) => h.div.attrs(sx(styles.stack)).children(OrderView(h, order, AsyncResult.getOrElse(h.queries.returns, () => []).filter((r) => r.order === order.id), model, h.props.now)),
+		})),
 })
 
 type H = Html.H<typeof AccountOrderPageMessage.Type>

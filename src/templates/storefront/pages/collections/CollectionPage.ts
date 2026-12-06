@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import { Button } from "../../../../Button.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { Select } from "../../../../FormControls.ts"
+import { LoadMore, QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Progress } from "../../../../Progress.ts"
 import { Sheet } from "../../../../Sheet.ts"
@@ -20,6 +21,7 @@ import { bySize, count, inStock, isOnSale, offered, priceRange } from "../../dom
 import { CartEdit, type Collection, type Product } from "../../domain/Store.ts"
 import { ListCatalog } from "../../queries/ListCatalog.ts"
 import { ListCollections } from "../../queries/ListCollections.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { type CollectionRoute, collectionHref, Sort, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
@@ -112,6 +114,7 @@ export const CollectionPageMessage = UiSchema.TaggedEnum({
 	ClickedQuickView: { product: Schema.String },
 	RequestedCloseQuickView: {},
 	RequestedCartEditQuickView: { edit: CartEdit, open: Schema.Boolean },
+	ClickedRetry: {},
 })
 
 const wide = "@container (min-width: 900px)"
@@ -222,6 +225,7 @@ export const CollectionPageNoDeps = Html.component({
 			ClickedQuickView: ({ product }) => $.evolve({ quick: product }),
 			RequestedCloseQuickView: () => $.evolve({ quick: null }),
 			RequestedCartEditQuickView: ({ edit, open }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit, open })),
+			ClickedRetry: () => $.run(ReloadStore.make()),
 		})
 	},
 	view: (h, model) => {
@@ -229,7 +233,8 @@ export const CollectionPageNoDeps = Html.component({
 		const id = route.params.id
 		const collections = AsyncResult.getOrElse(h.queries.collections, () => [])
 		const collection = collections.find((c) => c.id === id)
-		const loading = !AsyncResult.isSuccess(h.queries.catalog) || !AsyncResult.isSuccess(h.queries.collections)
+		const result = AsyncResult.all({ catalog: h.queries.catalog, collections: h.queries.collections })
+		const loading = !AsyncResult.isSuccess(result)
 		if (!loading && collection === undefined) {
 			return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.head)).children(EmptyState(h, {
 				heading: "h2", title: "Collection not found", hint: "It may have ended, or the link is mistyped.",
@@ -290,7 +295,7 @@ export const CollectionPageNoDeps = Html.component({
 				h.aside.attrs({ "aria-label": "Filters", ...sx(styles.side) }).children(filters("side")),
 				h.div.children(
 					h.div.attrs(sx(styles.toolbar)).children(
-						h.span.attrs({ role: "status", "data-count": loading ? undefined : String(results.length), ...sx(styles.count) }).children(loading ? "Loading…" : count(results.length, "product")),
+						h.span.attrs({ role: "status", "data-count": loading ? undefined : String(results.length), ...sx(styles.count) }).children(AsyncResult.isFailure(result) ? "" : loading ? "Loading…" : count(results.length, "product")),
 						h.div.attrs(sx(styles.tools)).children(
 							Button(h, { style: styles.filtersButton }).attrs({ "aria-haspopup": "dialog" }).on("click", CollectionPageMessage.ClickedFilters())
 								.children(active.length === 0 ? "Filters" : `Filters (${active.length})`),
@@ -304,19 +309,23 @@ export const CollectionPageNoDeps = Html.component({
 							.on("click", CollectionPageMessage.ClickedRemoveFilter({ kind: a.kind, value: a.value })).children(a.label, h.span.attrs({ "aria-hidden": "true" }).children("✕"))),
 						h.button.attrs({ type: "button", ...sx(styles.clear) }).on("click", CollectionPageMessage.ClickedClearFilters()).children("Clear all"),
 					),
-					loading
-						? GridSkeleton(h, PAGE_SIZE)
-						: results.length === 0
-							? EmptyState(h, {
-									heading: "h2",
-									title: base.length === 0 ? "Nothing here yet" : "No products match",
-									hint: base.length === 0 ? "This collection fills up as products are added." : "Try fewer filters, or a different search.",
-									actions: base.length === 0 ? [h.a.attrs({ href: collectionHref("all") }).children("Shop all")] : [Button(h, { tone: "primary" }).on("click", CollectionPageMessage.ClickedClearFilters()).children("Clear filters")],
-								})
-							: ProductGrid(h, title).children(shown.map((p, i) => GridItem(h, p.id).children(ProductCard(h, { product: p, eager: i < 4, onQuickView: CollectionPageMessage.ClickedQuickView({ product: p.id }) })))),
+					QueryView(h, result, {
+						label: "Loading products",
+						loading: () => GridSkeleton(h, PAGE_SIZE),
+						isEmpty: () => results.length === 0,
+						empty: () => EmptyState(h, {
+							heading: "h2",
+							title: base.length === 0 ? "Nothing here yet" : "No products match",
+							hint: base.length === 0 ? "This collection fills up as products are added." : "Try fewer filters, or a different search.",
+							actions: base.length === 0 ? [h.a.attrs({ href: collectionHref("all") }).children("Shop all")] : [Button(h, { tone: "primary" }).on("click", CollectionPageMessage.ClickedClearFilters()).children("Clear filters")],
+						}),
+						copy: { Unreachable: "Couldn’t load these products." },
+						retry: CollectionPageMessage.ClickedRetry(),
+						ready: () => ProductGrid(h, title).children(shown.map((p, i) => GridItem(h, p.id).children(ProductCard(h, { product: p, eager: i < 4, onQuickView: CollectionPageMessage.ClickedQuickView({ product: p.id }) })))),
+					}),
 					!loading && results.length > PAGE_SIZE && h.div.attrs(sx(styles.more)).children(
 						Progress(h, { key: "shown", label: `Showing ${shown.length} of ${results.length}`, value: shown.length, max: results.length, showValue: false, size: "sm", style: styles.progress }),
-						shown.length < results.length && Button(h, { size: "lg" }).attrs({ "data-load-more": "" }).on("click", CollectionPageMessage.ClickedLoadMore()).children("Load more"),
+						LoadMore(h, { hasMore: shown.length < results.length, onMore: CollectionPageMessage.ClickedLoadMore() }),
 					),
 				),
 			),
