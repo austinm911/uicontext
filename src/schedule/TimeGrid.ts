@@ -1073,7 +1073,7 @@ export const TimeGrid = Html.component({
 			const toolbar = props.controls !== false && h.div.attrs(sx(styles.toolbar)).children(
 				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(periodTitle(days, localeOf(h, props.locale))),
 				h.div.attrs({ role: "group", "aria-label": t(h, "timeGrid.dates"), ...sx(styles.nav) }).children(
-					h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.ChoseDate({ date: today })).children("Today"),
+					h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.ChoseDate({ date: today })).children(t(h, "timeGrid.today2")),
 					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? t(h, "timeGrid.previousDay") : t(h, "timeGrid.previous"), ...sx(styles.navButton) })
 						.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, -periodDays(props.view, narrow)) }))
 						.children(chevron(h, "M10 3.5 5.5 8l4.5 4.5")),
@@ -1148,7 +1148,7 @@ export const TimeGrid = Html.component({
 						.children(...Spoken(h, describe(withLocale(h, props), o), o.title === "" ? "Untitled event" : o.title))
 				}),
 				hiddenByDay.map((n, i) => n > 0 && h.button.key(`more-${days[i]}`).attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more, place.area(`${i + 1}`, `${shownLanes + 1}`)) })
-					.on("click", TimeGridMessage.ToggledAllDay()).children(`${n} more`)),
+					.on("click", TimeGridMessage.ToggledAllDay()).children(t(h, "timeGrid.nMore", { n }))),
 			)
 
 			const ghostOccurrence = model.drag === null ? null : { id: "ghost", event: "ghost", title: "", start: model.drag.start, end: model.drag.end }
@@ -1198,11 +1198,11 @@ export const TimeGrid = Html.component({
 					.children(...Spoken(h, describe(withLocale(h, props), o),
 						...(short
 							? [h.span.attrs(sx(styles.eventOneLine)).children(
-								h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? "Untitled event" : o.title),
+								h.span.attrs(sx(styles.eventOneTitle)).children(o.title === "" ? t(h, "timeGrid.untitledEvent") : o.title),
 								h.span.attrs(sx(styles.eventOneTime)).children(p.continuesBefore ? "" : timeLabel.format(millis(o.start))),
 							)]
 							: [
-								h.span.key("t").attrs(sx(styles.eventTitle, clamps[lines])).children(o.title === "" ? "Untitled event" : o.title, o.repeats === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.repeatMark) }).children("↻")),
+								h.span.key("t").attrs(sx(styles.eventTitle, clamps[lines])).children(o.title === "" ? t(h, "timeGrid.untitledEvent") : o.title, o.repeats === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.repeatMark) }).children("↻")),
 								h.span.key("w").attrs(sx(styles.eventLine)).children(time),
 								height >= 75 && o.location !== undefined && h.span.key("l").attrs(sx(styles.eventLine)).children(o.location),
 							]),
@@ -1235,7 +1235,7 @@ export const TimeGrid = Html.component({
 							length < 1440 && h.div.key("gap").attrs({ title: t(h, "timeGrid.theClocksGoForward"), ...sx(styles.gap, place.block(pct(skippedMinute(day, zone)), pct(1440 - length))) }),
 							placed[index]!.map((p) => eventBlock(p, !p.continuesBefore || index === 0)),
 							ghost.map((g) => h.div.key(`ghost-${g.top}`).attrs({ "aria-hidden": "true", ...sx(styles.ghost, tints[draggedOccurrence?.color ?? "blue"], place.box(pct(g.top), pct(g.bottom - g.top), "1px", "calc(100% - 6px)")) }).children(
-								h.span.children(draggedOccurrence?.title ?? "New event"),
+								h.span.children(draggedOccurrence?.title ?? t(h, "timeGrid.newEvent")),
 								h.span.attrs(sx(styles.ghostTime)).children(rangeText(withLocale(h, props), model.drag!.start, model.drag!.end)),
 							)),
 							day === today && h.div.key("now").attrs({ "aria-hidden": "true", ...sx(styles.nowLine, place.top(pct(nowMinute))) }).children(h.span.attrs(sx(styles.nowDot))),
@@ -1291,9 +1291,7 @@ export const TimeGrid = Html.component({
 								dayHeader,
 								(bars.length > 0 || editable) && [
 									h.div.key("adg").attrs(sx(styles.allDayGutter)).children(
-										lanes > 3
-											? h.button.attrs({ type: "button", "aria-expanded": model.allDayOpen ? "true" : "false", ...sx(styles.moreToggle) }).on("click", TimeGridMessage.ToggledAllDay()).children(model.allDayOpen ? "Fewer" : "All day")
-											: "All day",
+										lanes > 3 ? h.button.attrs({ type: "button", "aria-expanded": model.allDayOpen ? "true" : "false", ...sx(styles.moreToggle) }).on("click", TimeGridMessage.ToggledAllDay()).children(model.allDayOpen ? t(h, "timeGrid.fewer") : t(h, "timeGrid.allDay")) : t(h, "timeGrid.allDay"),
 									),
 									allDayRow,
 								],

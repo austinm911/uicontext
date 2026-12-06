@@ -307,7 +307,7 @@ export const PaddingBox = <M>(h: Html.H<M>, options: {
 	return h.div.attrs({ role: "group", "aria-label": t(h, "inspector.padding"), ...sx(styles.padding) }).children(
 		field("top", 0, "↑", styles.padTop),
 		field("left", 3, "←", styles.padLeft),
-		h.div.attrs({ "aria-hidden": "true", ...sx(styles.padCenter) }).children("Content"),
+		h.div.attrs({ "aria-hidden": "true", ...sx(styles.padCenter) }).children(t(h, "inspector.content")),
 		field("right", 1, "→", styles.padRight),
 		field("bottom", 2, "↓", styles.padBottom),
 	)
@@ -378,7 +378,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 		children: [
 			h.div.attrs(sx(styles.paints)).children(
 				options.paints === null
-					? h.p.attrs(sx(styles.empty)).children("Mixed. Add one to replace them.")
+					? h.p.attrs(sx(styles.empty)).children(t(h, "inspector.mixedAddOneTo"))
 					: paints.map((paint) => {
 						const popover = `${options.id}-${paint.id}-picker`
 						const visible = paint.visible !== false
@@ -497,14 +497,14 @@ export const TypeControls = <M>(h: Html.H<M>, options: {
 		h.select.attrs({ "aria-label": t(h, "inspector.font"), ...sx(styles.select, v.family !== null && dyn.family(v.family)) }).disabled(options.disabled === true)
 			.on("change", ({ value }) => options.onFamily(value))
 			.children(
-				v.family === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children("Mixed"),
+				v.family === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children(t(h, "inspector.mixed")),
 				[...new Set([...fontFamilies, ...(v.family === null ? [] : [v.family])])].map((f) => h.option.key(f).attrs({ value: f, ...sx(dyn.family(f)) }).selected(f === v.family).children(f)),
 			),
 		InspectorRow(h, [
 			h.select.attrs({ "aria-label": t(h, "inspector.weight"), ...sx(styles.select) }).disabled(options.disabled === true)
 				.on("change", ({ value }) => options.onNumber("weight", Number(value), false))
 				.children(
-					v.weight === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children("Mixed"),
+					v.weight === null && h.option.attrs({ value: "" }).selected(true).disabled(true).children(t(h, "inspector.mixed")),
 					weights.map(([w, name]) => h.option.key(String(w)).attrs({ value: String(w) }).selected(w === v.weight).children(name)),
 				),
 			number("size", "Aa", "Font size", { min: 1, precision: 1 }),

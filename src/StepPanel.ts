@@ -1390,7 +1390,7 @@ export const StepPanel = Html.component({
 					.on("change", ({ value }) => message(value))
 					.children(
 						choice.value === null &&
-							h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children(choice.placeholder ?? `Choose ${label.toLowerCase()}…`),
+							h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children(choice.placeholder ?? t(h, "stepPanel.chooseLabel", { label: label.toLowerCase() })),
 						...choice.options.map((o) =>
 							h.option
 								.key(o.value)
@@ -1420,7 +1420,7 @@ export const StepPanel = Html.component({
 						"aria-expanded": open ? "true" : "false",
 						...sx(styles.insert, anchorName(id)),
 					})
-					.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.insertIcon) }).children("{ }"), "Insert data"),
+					.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.insertIcon) }).children("{ }"), t(h, "stepPanel.insertData")),
 				Popover(h, {
 					id,
 					open,
@@ -1455,9 +1455,7 @@ export const StepPanel = Html.component({
 									),
 								groups.length === 0
 									? h.p.attrs(sx(styles.dataEmpty)).children(
-											(p.data ?? []).length === 0
-												? "No earlier step has data yet. Test the steps before this one to see what they return."
-												: `Nothing matches “${model.pickQuery.trim()}”.`,
+											(p.data ?? []).length === 0 ? t(h, "stepPanel.noEarlierStepHas") : t(h, "stepPanel.nothingMatchesPickquery", { pickQuery: model.pickQuery.trim() }),
 										)
 									: h.ul.attrs({ id: `${id}-list`, role: "listbox", "aria-label": t(h, "stepPanel.data"), ...sx(styles.dataList) }).children(
 											...groups.map((g) =>
@@ -1483,7 +1481,7 @@ export const StepPanel = Html.component({
 																.children(
 																	h.span.attrs(sx(styles.dataText)).children(
 																		h.span.attrs(sx(styles.dataLabel)).children(f.label),
-																		h.span.attrs(sx(styles.dataSample)).children(f.sample === undefined ? "No sample yet" : f.sample),
+																		h.span.attrs(sx(styles.dataSample)).children(f.sample === undefined ? t(h, "stepPanel.noSampleYet") : f.sample),
 																	),
 																	f.type !== undefined && h.span.attrs(sx(styles.dataType)).children(typeWords[f.type]),
 																)
@@ -1578,7 +1576,7 @@ export const StepPanel = Html.component({
 									})
 									.children(
 										h.span.attrs({ "aria-hidden": "true", ...sx(styles.pillStep) }).children(info === undefined ? "!" : (stepNumber ?? "·")),
-										h.span.attrs(sx(styles.pillLabel)).children(info === undefined ? "Missing data" : info.field.label),
+										h.span.attrs(sx(styles.pillLabel)).children(info === undefined ? t(h, "stepPanel.missingData2") : info.field.label),
 										info?.field.sample !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.pillSample) }).children(info.field.sample),
 										h.button
 											.attrs({
@@ -1623,14 +1621,14 @@ export const StepPanel = Html.component({
 				.children(
 					f.label,
 					f.required === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.required) }).children("*"),
-					f.required && h.span.attrs(sx(styles.sr)).children(" (required)"),
+					f.required && h.span.attrs(sx(styles.sr)).children(t(h, "stepPanel.required")),
 				)
 			const errorView =
 				(f.error !== undefined || isBroken) &&
 				h.p
 					.key("error")
 					.attrs({ id: `${id}-error`, ...sx(styles.error) })
-					.children(f.error ?? "Some of this data is no longer available. Remove it, or choose data from an earlier step.")
+					.children(f.error ?? t(h, "stepPanel.someOfThisData"))
 			const hintView = f.hint !== undefined && h.span.key("hint").attrs({ id: `${id}-hint`, ...sx(fieldStyles.hint) }).children(f.hint)
 			const canMap = f.mappable === true && allTokens.length > 0
 			const custom = isCustom(model, f)
@@ -1640,7 +1638,7 @@ export const StepPanel = Html.component({
 					.key("custom")
 					.attrs({ type: "button", ...sx(styles.linkButton) })
 					.on("click", StepPanelMessage.ClickedCustom({ field: f.id, custom: !custom }))
-					.children(custom ? "Choose from list" : "Use custom value")
+					.children(custom ? t(h, "stepPanel.chooseFromList") : t(h, "stepPanel.useCustomValue"))
 			const preview =
 				(f.kind === "text" || f.kind === "long" || custom) &&
 				value.includes("{{") &&
@@ -1649,7 +1647,7 @@ export const StepPanel = Html.component({
 				h.p
 					.key("preview")
 					.attrs(sx(styles.preview))
-					.children("Sample: ", h.span.attrs(sx(styles.previewValue)).children(clip(resolved(p, value), 200)))
+					.children(t(h, "stepPanel.sample"), h.span.attrs(sx(styles.previewValue)).children(clip(resolved(p, value), 200)))
 
 			if (f.kind === "conditions") {
 				const groups = ruleGroups(conditionsOf(f.value))
@@ -1671,7 +1669,7 @@ export const StepPanel = Html.component({
 					h.div.attrs(sx(styles.labelRow)).children(label),
 					h.div.attrs({ role: "group", "aria-labelledby": labelId, ...sx(styles.rules) }).children(
 						...groups.flatMap((group, g) => [
-							g > 0 && h.div.key(`or-${g}`).attrs({ "aria-hidden": "true", ...sx(styles.orDivider) }).children(h.span.attrs(sx(styles.ruleJoin)).children("or")),
+							g > 0 && h.div.key(`or-${g}`).attrs({ "aria-hidden": "true", ...sx(styles.orDivider) }).children(h.span.attrs(sx(styles.ruleJoin)).children(t(h, "stepPanel.or"))),
 							h.div.key(`group-${g}`).attrs({ role: "group", "aria-label": groups.length > 1 ? t(h, "stepPanel.groupGEveryRule", { g: g + 1 }) : t(h, "stepPanel.everyRuleMustHold"), ...sx(styles.ruleGroup) }).children(
 								...group.flatMap((rule, k) => {
 									const i = n++
@@ -1679,7 +1677,7 @@ export const StepPanel = Html.component({
 									const name = `rule ${i + 1}`
 									const verdict = sampleVerdict(model, p, f, i)
 									return [
-										k > 0 && h.span.key(`and-${i}`).attrs(sx(styles.ruleJoin)).children("and"),
+										k > 0 && h.span.key(`and-${i}`).attrs(sx(styles.ruleJoin)).children(t(h, "stepPanel.and")),
 										h.div.key(`rule-${i}`).attrs({ role: "group", "aria-label": t(h, "stepPanel.ruleN", { n: i + 1 }), ...sx(styles.rule) }).children(
 											h.div.attrs(sx(styles.ruleCell)).children(
 												pillEditor(ruleEditor(f.id, i, "left"), `Data to check, ${name}`, { long: false, invalid: false, placeholder: "Choose data", labelledBy: labelId }),
@@ -1690,7 +1688,7 @@ export const StepPanel = Html.component({
 												.value(rule.op)
 												.on("change", ({ value: next }) => StepPanelMessage.ChoseOperator({ field: f.id, index: i, op: next }))
 												.children(
-													rule.op === "" && h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children("Choose a comparison…"),
+													rule.op === "" && h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children(t(h, "stepPanel.chooseAComparison")),
 													...opOptions(),
 												),
 											unary
@@ -1706,8 +1704,8 @@ export const StepPanel = Html.component({
 											verdict !== undefined &&
 												h.p.attrs(sx(styles.ruleSample, verdict.holds ? styles.samplePass : styles.sampleFail)).children(
 													h.span.attrs({ "aria-hidden": "true" }).children(verdict.holds ? "✓ " : "✕ "),
-													`Sample: ${verdict.value === "" ? "empty" : clip(verdict.value, 60)}`,
-													h.span.attrs(sx(styles.sr)).children(verdict.holds ? ", holds" : ", doesn’t hold"),
+													t(h, "stepPanel.sampleValue", { value: (verdict.value === "" ? t(h, "stepPanel.empty") : clip(verdict.value, 60)) }),
+													h.span.attrs(sx(styles.sr)).children(verdict.holds ? t(h, "stepPanel.holds") : t(h, "stepPanel.doesnTHold")),
 												),
 										),
 									]
@@ -1716,12 +1714,12 @@ export const StepPanel = Html.component({
 									Button(h, { size: "sm", emphasis: "outline" })
 										.attrs({ "aria-label": groups.length > 1 ? t(h, "stepPanel.addAnAndRule", { g: g + 1 }) : t(h, "stepPanel.addAnAndRule2") })
 										.on("click", StepPanelMessage.ClickedAddRule({ field: f.id, group: g }))
-										.children("+ And"),
+										.children(t(h, "stepPanel.and2")),
 								),
 							),
 						]),
 						h.div.key("or").attrs(sx(styles.orAdd)).children(
-							Button(h, { size: "sm", emphasis: "outline" }).on("click", StepPanelMessage.ClickedAddGroup({ field: f.id })).children("+ Add “or” group"),
+							Button(h, { size: "sm", emphasis: "outline" }).on("click", StepPanelMessage.ClickedAddGroup({ field: f.id })).children(t(h, "stepPanel.addOrGroup")),
 						),
 					),
 					summary !== undefined &&
@@ -1729,7 +1727,7 @@ export const StepPanel = Html.component({
 							h.p.attrs(sx(styles.ruleSummaryText)).children(summary.text),
 							summary.sample !== undefined &&
 								h.p.attrs(sx(styles.ruleSummaryVerdict, summary.sample ? styles.samplePass : styles.sampleFail)).children(
-									summary.sample ? "The sample data passes." : "The sample data doesn’t pass: a run with it would stop here.",
+									summary.sample ? t(h, "stepPanel.theSampleDataPasses") : t(h, "stepPanel.theSampleDataDoesn"),
 								),
 						),
 					hintView,
@@ -1776,7 +1774,7 @@ export const StepPanel = Html.component({
 										.key("")
 										// selected as well: a select whose only option is disabled shows blank without it
 										.attrs({ value: "", disabled: "", selected: "" })
-										.children(f.optionsStatus === "loading" ? "Loading choices…" : (f.placeholder ?? "Choose…")),
+										.children(f.optionsStatus === "loading" ? t(h, "stepPanel.loadingChoices") : (f.placeholder ?? t(h, "stepPanel.choose"))),
 								f.value !== "" &&
 									!(f.options ?? []).some((o) => o.value === f.value) &&
 									h.option.key("current").attrs({ value: f.value }).children(f.value),
@@ -1807,12 +1805,12 @@ export const StepPanel = Html.component({
 							h.button
 								.attrs({ type: "button", ...sx(styles.linkButton) })
 								.on("click", StepPanelMessage.ClickedRefreshOptions({ field: f.id }))
-								.children("Load again"),
+								.children(t(h, "stepPanel.loadAgain")),
 						(f.kind === "text" || f.kind === "long" || custom) && allTokens.length > 0 && dataPicker(f.id, f.label),
 					),
 				),
 				control,
-				f.kind === "select" && !custom && f.optionsStatus === "error" && h.p.key("options").attrs(sx(styles.error)).children("Couldn’t load the choices."),
+				f.kind === "select" && !custom && f.optionsStatus === "error" && h.p.key("options").attrs(sx(styles.error)).children(t(h, "stepPanel.couldnTLoadThe")),
 				preview,
 				typeHint !== undefined && h.p.key("type").attrs({ id: `${id}-type`, ...sx(styles.warn) }).children(typeHint),
 				hintView,
@@ -1869,7 +1867,7 @@ export const StepPanel = Html.component({
 				model.renaming === null &&
 					p.can.includes("rename") &&
 					editable(p) &&
-					Button(h, { size: "sm", emphasis: "ghost" }).on("click", StepPanelMessage.ClickedRename()).children("Rename"),
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", StepPanelMessage.ClickedRename()).children(t(h, "stepPanel.rename")),
 			),
 			p.readOnly !== undefined && h.div.key("readonly").children(Callout(h, p.readOnly, p.readOnly.text)),
 			refusalOf(p.outcome) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
@@ -1896,7 +1894,7 @@ export const StepPanel = Html.component({
 				),
 			),
 			current === "setup" && h.fieldset.key("setup").attrs(sx(styles.stageBody, styles.container)).disabled(!editable(p)).children(
-				h.legend.attrs(sx(styles.sr)).children("Setup"),
+				h.legend.attrs(sx(styles.sr)).children(t(h, "stepPanel.setup")),
 				catalog === undefined
 					? [
 							select("app", "App", p.app, (value) => StepPanelMessage.ChoseApp({ value })),
@@ -1923,7 +1921,7 @@ export const StepPanel = Html.component({
 									catalogEvent !== undefined &&
 									h.div.children(
 										Button(h, { size: "sm", emphasis: "ghost" }).on("click", StepPanelMessage.RequestedCloseStepPicker()).children(
-											`Keep ${catalogEvent.label}`,
+											t(h, "stepPanel.keepLabel", { label: catalogEvent.label }),
 										),
 									),
 							)
@@ -1941,7 +1939,7 @@ export const StepPanel = Html.component({
 										.attrs({ "aria-label": t(h, "stepPanel.changeNameLabel", { name: catalogApp.name, label: catalogEvent.label }) })
 										.disabled(busy)
 										.on("click", StepPanelMessage.ClickedChange())
-										.children("Change"),
+										.children(t(h, "stepPanel.change")),
 							),
 				account !== undefined &&
 					!choosing &&
@@ -1949,8 +1947,8 @@ export const StepPanel = Html.component({
 						// with no account to choose there's nothing to select: the label, why, and Connect below
 						account.options.length === 0
 							? h.div.attrs(sx(fieldStyles.label)).children(
-									h.span.attrs(sx(styles.labelText)).children(account.label ?? "Account"),
-									h.span.attrs(sx(fieldStyles.hint)).children(account.placeholder ?? "No accounts yet. Connect one to use this step."),
+									h.span.attrs(sx(styles.labelText)).children(account.label ?? t(h, "stepPanel.account")),
+									h.span.attrs(sx(fieldStyles.hint)).children(account.placeholder ?? t(h, "stepPanel.noAccountsYetConnect")),
 								)
 							: select("account", "Account", account, (value) => StepPanelMessage.ChoseAccount({ value })),
 						account.reconnect !== undefined &&
@@ -1960,7 +1958,7 @@ export const StepPanel = Html.component({
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(busy)
 										.on("click", StepPanelMessage.ClickedReconnect())
-										.children(pendingOf(p.outcome) === "connect" ? "Reconnecting…" : "Reconnect"),
+										.children(pendingOf(p.outcome) === "connect" ? t(h, "stepPanel.reconnecting") : t(h, "stepPanel.reconnect")),
 							),
 						p.can.includes("connect") &&
 							account.reconnect === undefined &&
@@ -1969,9 +1967,7 @@ export const StepPanel = Html.component({
 									.disabled(busy)
 									.on("click", StepPanelMessage.ClickedConnect())
 									.children(
-										pendingOf(p.outcome) === "connect"
-											? "Connecting…"
-											: (account.connectLabel ?? (account.options.length === 0 ? "Connect an account" : "Connect another account")),
+										pendingOf(p.outcome) === "connect" ? t(h, "stepPanel.connecting") : (account.connectLabel ?? (account.options.length === 0 ? t(h, "stepPanel.connectAnAccount") : t(h, "stepPanel.connectAnotherAccount"))),
 									),
 							),
 					),
@@ -1982,15 +1978,15 @@ export const StepPanel = Html.component({
 					.attrs(sx(styles.stageBody, styles.container))
 					.disabled(!editable(p))
 					.children(
-						h.legend.attrs(sx(styles.sr)).children("Configure"),
+						h.legend.attrs(sx(styles.sr)).children(t(h, "stepPanel.configure")),
 						(p.fields ?? []).length === 0
-							? h.p.key("none").attrs(sx(styles.note)).children("This step has nothing to fill in.")
+							? h.p.key("none").attrs(sx(styles.note)).children(t(h, "stepPanel.thisStepHasNothing"))
 							: (p.fields ?? []).map(fieldView),
 					),
 			current === "test" &&
 				test !== undefined &&
 				h.fieldset.key("test").attrs(sx(styles.stageBody, styles.container)).disabled(!editable(p)).children(
-					h.legend.attrs(sx(styles.sr)).children("Test"),
+					h.legend.attrs(sx(styles.sr)).children(t(h, "stepPanel.test")),
 					h.div
 						.attrs(sx(styles.row))
 						.children(
@@ -2004,15 +2000,7 @@ export const StepPanel = Html.component({
 									.disabled(!canTest(model, p))
 									.on("click", StepPanelMessage.ClickedTest())
 									.children(
-										test.status === "running" || test.status === "queued" || pendingOf(p.outcome) === "test"
-											? "Testing…"
-											: test.samples !== undefined
-												? test.status === undefined
-													? "Find records"
-													: "Find new records"
-												: test.status === undefined
-													? "Test step"
-													: "Test again",
+										test.status === "running" || test.status === "queued" || pendingOf(p.outcome) === "test" ? t(h, "stepPanel.testing") : (test.samples !== undefined ? (test.status === undefined ? t(h, "stepPanel.findRecords") : t(h, "stepPanel.findNewRecords")) : (test.status === undefined ? t(h, "stepPanel.testStep") : t(h, "stepPanel.testAgain"))),
 									),
 						),
 					test.note !== undefined && h.p.attrs({ id: `${base}-test-note`, ...sx(styles.note) }).children(test.note),
@@ -2026,7 +2014,7 @@ export const StepPanel = Html.component({
 					test.samples !== undefined &&
 						test.samples.options.length > 0 &&
 						h.fieldset.key("samples").attrs(sx(styles.samples)).children(
-							h.legend.attrs(sx(styles.note)).children("Choose the record later steps use as their sample"),
+							h.legend.attrs(sx(styles.note)).children(t(h, "stepPanel.chooseTheRecordLater")),
 							...test.samples.options.map((o) =>
 								h.label.key(o.id).attrs(sx(styles.sample)).children(
 									h.input
@@ -2043,19 +2031,19 @@ export const StepPanel = Html.component({
 					(test.fields ?? []).length > 0 &&
 						h.div.key("returned").attrs(sx(styles.stageBody)).children(
 							h.p.attrs({ id: `${base}-returned`, ...sx(styles.note) }).children(
-								test.samples === undefined ? "What the test returned. Later steps can insert each of these." : "The chosen record. Later steps can insert each of these.",
+								test.samples === undefined ? t(h, "stepPanel.whatTheTestReturned") : t(h, "stepPanel.theChosenRecordLater"),
 							),
 							h.dl.attrs({ "aria-labelledby": `${base}-returned`, ...sx(styles.result) }).children(
 								...(test.fields ?? []).flatMap((r, i) => [
 									h.dt.key(`k${i}`).attrs(sx(styles.outKey)).children(r.label),
-									h.dd.key(`v${i}`).attrs(sx(styles.resultValue)).children(r.value === "" ? h.span.attrs(sx(styles.resultKey)).children("(empty)") : r.value),
+									h.dd.key(`v${i}`).attrs(sx(styles.resultValue)).children(r.value === "" ? h.span.attrs(sx(styles.resultKey)).children(t(h, "stepPanel.empty2")) : r.value),
 								]),
 							),
 						),
 					test.output !== undefined &&
 						h.details
 							.key("output")
-							.children(h.summary.attrs(sx(styles.summary)).children((test.fields ?? []).length > 0 ? "Raw output" : "Output"), h.pre.attrs({ dir: "ltr", ...sx(styles.output) }).children(test.output)),
+							.children(h.summary.attrs(sx(styles.summary)).children((test.fields ?? []).length > 0 ? t(h, "stepPanel.rawOutput") : t(h, "stepPanel.output")), h.pre.attrs({ dir: "ltr", ...sx(styles.output) }).children(test.output)),
 				),
 			editable(p) &&
 				!choosing &&

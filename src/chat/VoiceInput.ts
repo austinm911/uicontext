@@ -395,7 +395,7 @@ export const VoiceInput = Html.component({
 					h.span.attrs({ "data-clock": "", "aria-hidden": "true", ...sx(styles.clock) }).children("0:00"),
 					h.span.attrs({ "aria-live": "polite", ...sx(styles.heard, transcript === "" && styles.waiting) }).children(
 						h.span.attrs(sx(styles.heardText)).children(
-							phase === "finishing" ? "Finishing…" : transcript === "" ? (phase === "starting" ? "Starting the microphone…" : "Listening…") : transcript,
+							phase === "finishing" ? t(h, "voiceInput.finishing") : (transcript === "" ? (phase === "starting" ? t(h, "voiceInput.startingTheMicrophone") : t(h, "voiceInput.listening")) : transcript),
 						),
 					),
 					h.button
@@ -409,9 +409,7 @@ export const VoiceInput = Html.component({
 				.attrs({ role: "alert", ...sx(styles.panel) })
 				.on("keydown", ({ key }) => panelKeys(key), { preventDefault: true })
 				.children(
-					h.p.attrs(sx(styles.error)).children(phase === "denied"
-						? "The microphone is blocked. Allow it in your browser's site settings, then try again."
-						: "No microphone is available. Connect one, or type instead."),
+					h.p.attrs(sx(styles.error)).children(phase === "denied" ? t(h, "voiceInput.theMicrophoneIsBlocked") : t(h, "voiceInput.noMicrophoneIsAvailable")),
 					h.button
 						.attrs({ type: "button", "aria-label": t(h, "voiceInput.close"), title: t(h, "voiceInput.close"), ...sx(styles.cancel) })
 						.on("click", VoiceInputMessage.ClickedDismissError())

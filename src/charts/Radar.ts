@@ -212,7 +212,7 @@ export const RadarChart = Html.component({
 					h.div.attrs(sx(styles.detail)).children(
 						h.p.attrs({ "aria-hidden": "true", ...sx(styles.detailTitle) }).children(active === undefined ? "" : active.label),
 						active === undefined
-							? h.p.attrs(sx(styles.hint)).children("Point at a measure, or Tab here and use the arrows, to compare them on it.")
+							? h.p.attrs(sx(styles.hint)).children(t(h, "radar.pointAtAMeasure"))
 							: h.ul.attrs({ "aria-hidden": "true", ...sx(styles.rows) }).children(
 								rows.map(({ s, i, v }) =>
 									h.li.key(s.id).attrs(sx(styles.row)).children(
@@ -230,7 +230,7 @@ export const RadarChart = Html.component({
 					entries: props.series.map((s, i) => ({ id: s.id, label: s.label, color: s.color, index: i, shape: s.dashed === true ? "dashed" : "box", hidden: model.hidden.includes(s.id) })),
 					toggle: props.series.length > 1 ? (id) => RadarChartMessage.ToggledSeries({ id }) : undefined,
 				}),
-				h.button.attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(frameStyles.tableToggle) }).on("click", RadarChartMessage.ToggledTable()).children(model.table ? "Show as chart" : "Show as table"),
+				h.button.attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(frameStyles.tableToggle) }).on("click", RadarChartMessage.ToggledTable()).children(model.table ? t(h, "radar.showAsChart") : t(h, "radar.showAsTable")),
 			),
 		)
 	},

@@ -266,8 +266,8 @@ export const ToolCallGroup = Html.component({
 					h.span.attrs(sx(styles.summary)).children(
 						current !== undefined ? `${callWords(current)} ${shortTarget(current)}` : toolCallSummary(props.calls, localeOf(h, props.locale)),
 					),
-					failed > 0 && h.span.attrs(sx(styles.count, styles.failed)).children(`${formatNumber(failed, localeOf(h, props.locale))} failed`),
-					current !== undefined && props.calls.length > 1 && h.span.attrs(sx(styles.count)).children(`${formatNumber(props.calls.length, localeOf(h, props.locale))} calls`),
+					failed > 0 && h.span.attrs(sx(styles.count, styles.failed)).children(t(h, "toolCallGroup.formatnumberFailed", { formatNumber: formatNumber(failed, localeOf(h, props.locale)) })),
+					current !== undefined && props.calls.length > 1 && h.span.attrs(sx(styles.count)).children(t(h, "toolCallGroup.formatnumberCalls", { formatNumber: formatNumber(props.calls.length, localeOf(h, props.locale)) })),
 				),
 			open && h.ol.attrs({ id: listId, "aria-label": t(h, "toolCallGroup.toolCalls"), ...sx(styles.list) }).children(
 				props.calls.map((call) => {
@@ -279,8 +279,7 @@ export const ToolCallGroup = Html.component({
 							call.target !== "" && h.code.attrs({ title: call.target, ...sx(styles.target) }).children(shortTarget(call)),
 							hasStat && DiffStat(h, { additions: call.additions ?? 0, deletions: call.deletions ?? 0, hideZero: true, ...given("locale", localeOf(h, props.locale)) }),
 							h.span.attrs(sx(styles.meta)).children(
-								call.status === "failed" ? "Failed" : call.status === "waiting" ? "Waiting for you" : call.status === "queued" ? "Next" : call.status === "stopped" ? "Stopped"
-									: call.duration !== undefined ? formatElapsed(call.duration) : "",
+								call.status === "failed" ? t(h, "toolCallGroup.failed") : (call.status === "waiting" ? t(h, "toolCallGroup.waitingForYou") : (call.status === "queued" ? t(h, "toolCallGroup.next") : (call.status === "stopped" ? t(h, "toolCallGroup.stopped") : (call.duration !== undefined ? formatElapsed(call.duration) : "")))),
 							),
 						),
 						call.status === "failed" && call.output !== undefined && h.pre.attrs(sx(styles.output)).children(call.output),

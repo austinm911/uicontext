@@ -156,14 +156,14 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 				options.position !== undefined &&
 					h.span
 						.attrs({ "aria-live": "polite", ...sx(styles.position) })
-						.children(`${options.position.index + 1} of ${options.position.count}`),
+						.children(t(h, "peek.nOfCount", { n: options.position.index + 1, count: options.position.count })),
 			),
 			options.onOpen !== undefined &&
 				h.button
 					.key("open")
 					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 					.on("click", options.onOpen)
-					.children("Open", Kbd(h, "mod+enter", { size: "sm" })),
+					.children(t(h, "peek.open"), Kbd(h, "mod+enter", { size: "sm" })),
 		],
 	})
 }

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatCount } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { currencyOf, localeOf } from "./Locale.ts"
+import { currencyOf, localeOf, t } from "./Locale.ts"
 
 // OrderSummary: what an order or a cart comes to: its lines, then subtotal, discount, shipping, tax
 // and the total. Amounts are whole minor units (cents), so the sums never pick up a stray fraction of a
@@ -124,14 +124,14 @@ const money = (currency: string, locale?: string) => {
 /** An order's lines, then subtotal, discount, shipping, tax and total, in its currency. */
 export const OrderSummary = <M>(h: Html.H<M>, options: OrderSummaryOptions): View.Content<M> => {
 	const write = money(currencyOf(h, options.currency), localeOf(h, options.locale))
-	const t = orderTotals(options)
+	const totals = orderTotals(options)
 	const thumbs = options.lines.some((l) => l.image !== undefined)
 	const taxLabel = options.taxLabel ?? "Tax"
 	const row = (key: string, label: View.Content<M> | string, value: string, valueStyle?: Style) =>
 		h.div.key(key).attrs(sx(styles.row)).children(h.dt.attrs(sx(styles.key)).children(label), h.dd.attrs(sx(styles.value, valueStyle)).children(value))
 	return h.section.attrs(sx(styles.root, options.card && styles.card, options.style)).children(
 		options.title === undefined ? null : h.h3.attrs(sx(styles.title)).children(options.title),
-		h.ul.attrs({ "aria-label": formatCount(t.items, "item", undefined, localeOf(h, options.locale)), ...sx(styles.lines) }).children(
+		h.ul.attrs({ "aria-label": formatCount(totals.items, "item", undefined, localeOf(h, options.locale)), ...sx(styles.lines) }).children(
 			options.lines.map((l) =>
 				h.li.key(l.id).attrs(sx(styles.line, !thumbs && styles.noThumb)).children(
 					thumbs
@@ -147,21 +147,21 @@ export const OrderSummary = <M>(h: Html.H<M>, options: OrderSummaryOptions): Vie
 						),
 					),
 					h.span.attrs(sx(styles.amount)).children(
-						l.compareAt === undefined || l.compareAt <= l.unitPrice ? null : h.del.attrs(sx(styles.was)).children(h.span.attrs(sx(styles.sr)).children("was "), write(l.compareAt * l.quantity)),
+						l.compareAt === undefined || l.compareAt <= l.unitPrice ? null : h.del.attrs(sx(styles.was)).children(h.span.attrs(sx(styles.sr)).children(t(h, "orderSummary.was")), write(l.compareAt * l.quantity)),
 						write(l.unitPrice * l.quantity),
 					),
 				)),
 		),
 		h.dl.attrs(sx(styles.sums)).children(
-			row("subtotal", "Subtotal", write(t.subtotal)),
-			options.discount === undefined || t.discount === 0
+			row("subtotal", "Subtotal", write(totals.subtotal)),
+			options.discount === undefined || totals.discount === 0
 				? null
-				: row("discount", h.span.children("Discount", h.span.attrs(sx(styles.code)).children(options.discount.label)), `−${write(t.discount)}`, styles.saving),
-			row("shipping", "Shipping", t.shipping === null ? "Calculated at next step" : t.shipping === 0 ? "Free" : write(t.shipping)),
-			options.taxRate === undefined ? null : row("tax", options.taxIncluded === true ? `Including ${taxLabel}` : taxLabel, write(t.tax)),
+				: row("discount", h.span.children(t(h, "orderSummary.discount"), h.span.attrs(sx(styles.code)).children(options.discount.label)), `−${write(totals.discount)}`, styles.saving),
+			row("shipping", "Shipping", totals.shipping === null ? "Calculated at next step" : totals.shipping === 0 ? "Free" : write(totals.shipping)),
+			options.taxRate === undefined ? null : row("tax", options.taxIncluded === true ? `Including ${taxLabel}` : taxLabel, write(totals.tax)),
 			h.div.key("total").attrs(sx(styles.row, styles.total)).children(
-				h.dt.attrs(sx(styles.key, styles.totalKey)).children("Total"),
-				h.dd.attrs(sx(styles.value)).children(h.span.attrs(sx(styles.currency)).children(currencyOf(h, options.currency)), write(t.total)),
+				h.dt.attrs(sx(styles.key, styles.totalKey)).children(t(h, "orderSummary.total")),
+				h.dd.attrs(sx(styles.value)).children(h.span.attrs(sx(styles.currency)).children(currencyOf(h, options.currency)), write(totals.total)),
 			),
 		),
 	)

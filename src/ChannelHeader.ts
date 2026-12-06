@@ -297,7 +297,7 @@ export const ChannelHeader = Html.component({
 					}).on("click", ChannelHeaderMessage.ClickedCall()).children(...Spoken(h,
 						props.call === null ? `Start a ${callWord}` : props.call.joined ? `In the ${callWord}` : `Join the ${callWord}, ${props.call.people} in it`,
 						Icon(h, callIcon),
-						props.call !== null && h.span.children(props.call.joined ? `In ${callWord}` : `Join · ${props.call.people}`),
+						props.call !== null && h.span.children(props.call.joined ? t(h, "channelHeader.inCallword", { callWord }) : t(h, "channelHeader.joinPeople", { people: props.call.people })),
 						props.call === null && h.span.attrs(sx(styles.callLabel)).children(callNoun),
 					)),
 					Menu(h, {

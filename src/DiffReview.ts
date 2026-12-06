@@ -250,13 +250,13 @@ export const DiffReview = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			pending.length > 0 && h.div.attrs({ role: "region", "aria-label": t(h, "diffReview.yourReview"), ...sx(styles.bar) }).children(
 				h.p.attrs(sx(styles.barText)).children(
-					`${formatCount(pending.length, "comment")} on ${formatCount(new Set(pending.map((c) => c.path)).size, "file")} `,
-					h.span.attrs(sx(styles.barHint)).children("· not sent yet"),
+					t(h, "diffReview.formatcountOnFormatcount", { formatCount: formatCount(pending.length, "comment"), formatCount2: formatCount(new Set(pending.map((c) => c.path)).size, "file") }),
+					h.span.attrs(sx(styles.barHint)).children(t(h, "diffReview.notSentYet")),
 				),
 				props.can.includes("send") && h.button
 					.attrs({ type: "button", "aria-disabled": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 					.on("click", DiffReviewMessage.ClickedSend())
-					.children(busy ? "Sending…" : (props.sendLabel ?? "Send to agent")),
+					.children(busy ? t(h, "diffReview.sending") : (props.sendLabel ?? t(h, "diffReview.sendToAgent"))),
 			),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 			ChangedFiles(h, {
@@ -285,10 +285,10 @@ export const DiffReview = Html.component({
 									c.state === "draft" && h.button
 										.attrs({ type: "button", "aria-label": t(h, "diffReview.deleteThisDraftComment"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.remove })) })
 										.on("click", DiffReviewMessage.ClickedDelete({ comment: c.id }))
-										.children("Delete"),
+										.children(t(h, "diffReview.delete")),
 								),
 								h.p.attrs(sx(styles.body)).children(c.body),
-								c.reply !== undefined && h.p.attrs(sx(styles.reply)).children(h.span.attrs(sx(styles.replyWho)).children("Agent"), c.reply),
+								c.reply !== undefined && h.p.attrs(sx(styles.reply)).children(h.span.attrs(sx(styles.replyWho)).children(t(h, "diffReview.agent")), c.reply),
 							)
 						}),
 						commenting && h.textarea
@@ -300,13 +300,13 @@ export const DiffReview = Html.component({
 								{ key: "Escape", whileTyping: true, message: DiffReviewMessage.ClickedClose() },
 							]), { preventDefault: true }),
 						h.div.attrs(sx(styles.row)).children(
-							commenting && h.span.attrs(sx(styles.hint)).children(Kbd(h, "mod+enter", { size: "sm" }), " to add"),
-							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", DiffReviewMessage.ClickedClose()).children("Close"),
+							commenting && h.span.attrs(sx(styles.hint)).children(Kbd(h, "mod+enter", { size: "sm" }), t(h, "diffReview.toAdd")),
+							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", DiffReviewMessage.ClickedClose()).children(t(h, "diffReview.close")),
 							commenting && h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 								.disabled(model.draft.trim() === "")
 								.on("click", DiffReviewMessage.ClickedAdd())
-								.children("Add comment"),
+								.children(t(h, "diffReview.addComment")),
 						),
 					),
 				},

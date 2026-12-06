@@ -8,7 +8,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // CsvImport: bring a spreadsheet's rows into the app: contacts, products, transactions. Drop or
 // choose a CSV (commas, semicolons or tabs, quoted or not, from Excel or Sheets), match its columns
@@ -327,9 +327,9 @@ export const CsvImport = Html.component({
 		const nouns = (n: number) => formatCount(n, props.noun, props.nouns, localeOf(h, props.locale))
 		if (model.stage === "done") {
 			return h.div.attrs({ role: "status", ...sx(styles.root, styles.done) }).children(
-				h.p.attrs(sx(styles.doneTitle)).children(`Imported ${nouns(model.imported)}`),
-				model.skipped === 0 ? null : h.p.attrs(sx(styles.skips)).children(`${formatCount(model.skipped, "row")} skipped`),
-				h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedReset()).children("Import another file"),
+				h.p.attrs(sx(styles.doneTitle)).children(t(h, "csvImport.importedNouns", { nouns: nouns(model.imported) })),
+				model.skipped === 0 ? null : h.p.attrs(sx(styles.skips)).children(t(h, "csvImport.formatcountSkipped", { formatCount: formatCount(model.skipped, "row") })),
+				h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedReset()).children(t(h, "csvImport.importAnotherFile")),
 			)
 		}
 		if (model.stage === "pick") {
@@ -348,8 +348,8 @@ export const CsvImport = Html.component({
 				props.sample === undefined
 					? null
 					: h.p.attrs(sx(styles.summary)).children(
-						"No file to hand? ",
-						h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedSample()).children(`Try ${props.sample.name}`),
+						t(h, "csvImport.noFileToHand"),
+						h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedSample()).children(t(h, "csvImport.tryName", { name: props.sample.name })),
 					),
 			)
 		}
@@ -365,10 +365,10 @@ export const CsvImport = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.p.attrs(sx(styles.file)).children(model.name, h.span.attrs(sx(styles.meta)).children(` · ${formatCount(csv.rows.length, "row", undefined, localeOf(h, props.locale))}, ${formatCount(csv.headers.length, "column", undefined, localeOf(h, props.locale))}`)),
-				h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedReset()).children("Choose another file"),
+				h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", CsvImportMessage.ClickedReset()).children(t(h, "csvImport.chooseAnotherFile")),
 			),
 			h.section.attrs({ "aria-labelledby": `${base}-map-title` }).children(
-				h.h3.attrs({ id: `${base}-map-title`, ...sx(styles.sectionTitle) }).children("Match columns"),
+				h.h3.attrs({ id: `${base}-map-title`, ...sx(styles.sectionTitle) }).children(t(h, "csvImport.matchColumns")),
 				h.ul.attrs(sx(styles.mapList)).children(
 					props.fields.map((field) => {
 						const at = model.mapping[field.key] ?? -1
@@ -384,11 +384,11 @@ export const CsvImport = Html.component({
 								.value(String(at))
 								.on("change", ({ value }) => CsvImportMessage.ChoseColumn({ field: field.key, column: Number(value) }))
 								.children(
-									h.option.attrs({ value: "-1" }).children(field.required === true ? "Choose a column" : "Don't import"),
+									h.option.attrs({ value: "-1" }).children(field.required === true ? t(h, "csvImport.chooseAColumn") : t(h, "csvImport.donTImport")),
 									...csv.headers.map((header, i) => h.option.key(String(i)).attrs({ value: String(i) }).children(header)),
 								),
 							h.span.attrs({ id: `${fieldId(field.key)}-sample`, title: sample, ...sx(styles.sample, (problem !== null || (field.required === true && at === -1)) && styles.sampleBad) }).children(
-								at === -1 ? (field.required === true ? "Required: pick its column" : "Not imported") : problem ?? (sample === "" ? "First row is empty" : `e.g. ${sample}`),
+								at === -1 ? (field.required === true ? t(h, "csvImport.requiredPickItsColumn") : t(h, "csvImport.notImported")) : (problem ?? (sample === "" ? t(h, "csvImport.firstRowIsEmpty") : `e.g. ${sample}`)),
 							),
 						)
 					}),
@@ -397,11 +397,11 @@ export const CsvImport = Html.component({
 			mapped.length === 0
 				? null
 				: h.section.attrs({ "aria-labelledby": `${base}-preview-title` }).children(
-					h.h3.attrs({ id: `${base}-preview-title`, ...sx(styles.sectionTitle) }).children(`Preview, first ${formatCount(previewRows.length, "row", undefined, localeOf(h, props.locale))}`),
+					h.h3.attrs({ id: `${base}-preview-title`, ...sx(styles.sectionTitle) }).children(t(h, "csvImport.previewFirstFormatcount", { formatCount: formatCount(previewRows.length, "row", undefined, localeOf(h, props.locale)) })),
 					h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-preview-title`, ...sx(styles.tableWrap) }).children(
 						h.table.attrs(sx(styles.table)).children(
 							h.thead.children(h.tr.children(
-								h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Line"),
+								h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "csvImport.line")),
 								...mapped.map((f) => h.th.key(f.key).attrs({ scope: "col", ...sx(styles.th) }).children(f.label)),
 							)),
 							h.tbody.children(
@@ -420,17 +420,15 @@ export const CsvImport = Html.component({
 				),
 			h.div.attrs(sx(styles.foot)).children(
 				h.p.attrs({ role: "status", ...sx(styles.summary) }).children(
-					missing.length > 0
-						? `Choose a column for ${new Intl.ListFormat(localeOf(h, props.locale) ?? "en", { type: "conjunction" }).format(missing.map((f) => f.label))} to import.`
-						: `${nouns(result.rows.length)} ready to import`,
+					missing.length > 0 ? t(h, "csvImport.chooseAColumnFor", { format: new Intl.ListFormat(localeOf(h, props.locale) ?? "en", { type: "conjunction" }).format(missing.map((f) => f.label)) }) : t(h, "csvImport.nounsReadyToImport", { nouns: nouns(result.rows.length) }),
 					result.skipped.length === 0 || missing.length > 0
 						? null
-						: h.span.attrs(sx(styles.skips)).children(`${formatCount(result.skipped.length, "row", undefined, localeOf(h, props.locale))} will be skipped: ${skipSummary(result.skipped)}`),
+						: h.span.attrs(sx(styles.skips)).children(t(h, "csvImport.formatcountWillBeSkipped", { formatCount: formatCount(result.skipped.length, "row", undefined, localeOf(h, props.locale)), skipSummary: skipSummary(result.skipped) })),
 				),
 				h.button
 					.attrs({ type: "button", "aria-disabled": blocked ? "true" : "false", ...sx(styles.primary) })
 					.on("click", CsvImportMessage.ClickedImport())
-					.children(`Import ${nouns(result.rows.length)}`),
+					.children(t(h, "csvImport.importNouns", { nouns: nouns(result.rows.length) })),
 			),
 		)
 	},

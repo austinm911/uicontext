@@ -338,7 +338,7 @@ export const TimePicker = Html.component({
 					h.p.attrs({ id: `${id}-message`, "aria-live": "polite", ...sx(problem != null ? styles.message : styles.hidden) }).children(problem ?? ""),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
 						combobox.popup(h.div.attrs({ "data-instant": model.instant ? "" : undefined, ...sx(motionStyles.popup, styles.popup) })).children(
-							combobox.empty(h.div.attrs(sx(styles.empty))).children(`Type a time like ${hour12 ? "9:30 PM, 930p" : "21:30"}`),
+							combobox.empty(h.div.attrs(sx(styles.empty))).children(t(h, "timePicker.typeATimeLike", { value: (hour12 ? t(h, "timePicker.pmP") : "21:30") })),
 							combobox.list(h.div).children(
 								combobox.items.map((item) =>
 									combobox.item({ element: h.div.attrs(sx(styles.item, typed !== null && item.value === typed && styles.typed)), value: item.value }).children(

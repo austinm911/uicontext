@@ -248,7 +248,7 @@ export const Poll = Html.component({
 							h.span.attrs(sx(styles.resultName, lead && styles.strong)).children(
 								mine ? tickIcon(h) : null,
 								r.choice.label,
-								mine ? h.span.attrs(sx(styles.resultNum)).children("· your vote") : null,
+								mine ? h.span.attrs(sx(styles.resultNum)).children(t(h, "poll.yourVote")) : null,
 							),
 							h.span.attrs(sx(styles.resultNum, lead && styles.strong)).children(`${pct} · ${formatNumber(r.count, localeOf(h, props.locale))}`),
 						)
@@ -258,11 +258,11 @@ export const Poll = Html.component({
 				? null
 				: h.div.attrs(sx(styles.actions)).children(
 					voting
-						? h.button.key("vote").attrs({ type: "button", ...sx(styles.button, styles.primary) }).disabled(model.picked.length === 0).on("click", PollMessage.ClickedVote()).children(model.changing ? "Save vote" : "Vote")
-						: h.button.key("change").attrs({ type: "button", ...sx(styles.button) }).on("click", PollMessage.ClickedChange()).children("Change vote"),
-					voting && model.changing ? h.button.key("cancel").attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollMessage.ClickedCancel()).children("Cancel") : null,
-					!voting ? h.button.key("retract").attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollMessage.ClickedRetract()).children("Take back") : null,
-					props.canClose === true ? h.button.key("close").attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollMessage.ClickedClose()).children("Close poll") : null,
+						? h.button.key("vote").attrs({ type: "button", ...sx(styles.button, styles.primary) }).disabled(model.picked.length === 0).on("click", PollMessage.ClickedVote()).children(model.changing ? t(h, "poll.saveVote") : t(h, "poll.vote"))
+						: h.button.key("change").attrs({ type: "button", ...sx(styles.button) }).on("click", PollMessage.ClickedChange()).children(t(h, "poll.changeVote")),
+					voting && model.changing ? h.button.key("cancel").attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollMessage.ClickedCancel()).children(t(h, "poll.cancel")) : null,
+					!voting ? h.button.key("retract").attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollMessage.ClickedRetract()).children(t(h, "poll.takeBack")) : null,
+					props.canClose === true ? h.button.key("close").attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollMessage.ClickedClose()).children(t(h, "poll.closePoll")) : null,
 				),
 		)
 	},
@@ -386,13 +386,13 @@ export const PollComposer = Html.component({
 			.attrs({ "aria-labelledby": `${base}-title`, novalidate: "", ...sx(styles.form) })
 			.on("submit", PollComposerMessage.ClickedPost(), { preventDefault: true })
 			.children(
-				h.h3.attrs({ id: `${base}-title`, ...sx(styles.question) }).children("New poll"),
+				h.h3.attrs({ id: `${base}-title`, ...sx(styles.question) }).children(t(h, "poll.newPoll")),
 				h.label.attrs(sx(styles.label)).children(
-					"Question",
+					t(h, "poll.question"),
 					Input(h, { invalid: model.tried && model.question.trim() === "" }).attrs({ type: "text", dir: "auto", placeholder: t(h, "poll.whereShouldWeEat"), maxlength: "200" }).value(model.question).on("input", ({ value }) => PollComposerMessage.TypedQuestion({ text: value })),
 				),
 				h.fieldset.attrs({ ...sx(styles.fieldset) }).children(
-					h.legend.attrs(sx(styles.label)).children("Choices"),
+					h.legend.attrs(sx(styles.label)).children(t(h, "poll.choices")),
 					model.choices.map((c, i) =>
 						h.div.key(`c${i}`).attrs(sx(styles.choiceRow)).children(
 							Input(h, { invalid: dupe(i) })
@@ -410,31 +410,31 @@ export const PollComposer = Html.component({
 							h.button.attrs({ type: "button", "aria-label": t(h, "poll.removeChoiceN", { n: i + 1 }), ...sx(styles.icon) }).disabled(model.choices.length <= 2).on("click", PollComposerMessage.RemovedChoice({ index: i })).children(icon("M4 4l8 8M12 4l-8 8")),
 						)),
 					h.div.attrs(sx(styles.actions)).children(
-						h.button.attrs({ type: "button", ...sx(styles.button, styles.link) }).disabled(model.choices.length >= max).on("click", PollComposerMessage.AddedChoice()).children("Add a choice"),
-						h.span.attrs(sx(styles.hint)).children(`${model.choices.length} of ${max}`),
+						h.button.attrs({ type: "button", ...sx(styles.button, styles.link) }).disabled(model.choices.length >= max).on("click", PollComposerMessage.AddedChoice()).children(t(h, "poll.addAChoice")),
+						h.span.attrs(sx(styles.hint)).children(t(h, "poll.lengthOfMax", { length: model.choices.length, max })),
 					),
 				),
 				h.div.attrs(sx(styles.settings)).children(
 					Checkbox(h, { key: "multiple", checked: model.multiple, label: "People can pick more than one", onToggle: (on) => PollComposerMessage.ToggledMultiple({ on }) }),
 					Checkbox(h, { key: "anonymous", checked: model.anonymous, label: "Don't show who voted for what", onToggle: (on) => PollComposerMessage.ToggledAnonymous({ on }) }),
 					h.label.attrs(sx(styles.label)).children(
-						"Closes",
+						t(h, "poll.closes"),
 						Select(h, { size: "sm" })
 							.value(model.closes)
 							.on("change", ({ value }) => PollComposerMessage.ChoseCloses({ closes: value === "never" || value === "1h" || value === "1d" || value === "3d" || value === "1w" ? value : "1d" }))
 							.children(
-								h.option.attrs({ value: "1h" }).children("In an hour"),
-								h.option.attrs({ value: "1d" }).children("In a day"),
-								h.option.attrs({ value: "3d" }).children("In 3 days"),
-								h.option.attrs({ value: "1w" }).children("In a week"),
-								h.option.attrs({ value: "never" }).children("When I close it"),
+								h.option.attrs({ value: "1h" }).children(t(h, "poll.inAnHour")),
+								h.option.attrs({ value: "1d" }).children(t(h, "poll.inADay")),
+								h.option.attrs({ value: "3d" }).children(t(h, "poll.inDays")),
+								h.option.attrs({ value: "1w" }).children(t(h, "poll.inAWeek")),
+								h.option.attrs({ value: "never" }).children(t(h, "poll.whenICloseIt")),
 							),
 					),
 				),
 				problem === null ? null : h.p.attrs({ role: "alert", ...sx(styles.problem) }).children(problem),
 				h.div.attrs(sx(styles.actions)).children(
-					h.button.attrs({ type: "submit", ...sx(styles.button, styles.primary) }).children("Post poll"),
-					h.button.attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollComposerMessage.ClickedCancel()).children("Cancel"),
+					h.button.attrs({ type: "submit", ...sx(styles.button, styles.primary) }).children(t(h, "poll.postPoll")),
+					h.button.attrs({ type: "button", ...sx(styles.button, styles.link) }).on("click", PollComposerMessage.ClickedCancel()).children(t(h, "poll.cancel")),
 				),
 			)
 	},

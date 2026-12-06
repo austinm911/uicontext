@@ -494,29 +494,21 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 										h.div
 											.attrs(sx(styles.status))
 											.children(
-												loading
-													? "Searching…"
-													: model.query.trim() === ""
-														? "Nothing here yet."
-														: `Nothing matches “${model.query.trim()}”. Try fewer letters.`,
+												loading ? t(h, "commandMenu.searching") : (model.query.trim() === "" ? t(h, "commandMenu.nothingHereYet") : t(h, "commandMenu.nothingMatchesQueryTry", { query: model.query.trim() })),
 											),
-									shown.length > 0 && loading && h.div.attrs(sx(styles.status, styles.statusMore)).children("Searching for more…"),
+									shown.length > 0 && loading && h.div.attrs(sx(styles.status, styles.statusMore)).children(t(h, "commandMenu.searchingForMore")),
 								),
 							h.div
 								.attrs({ role: "status", ...sx(styles.sr) })
 								.children(
-									loading && shown.length === 0
-										? "Searching…"
-										: shown.length === 1
-											? "1 command"
-											: `${shown.length} commands`,
+									loading && shown.length === 0 ? t(h, "commandMenu.searching") : (shown.length === 1 ? t(h, "commandMenu.command") : t(h, "commandMenu.lengthCommands", { length: shown.length })),
 								),
 							h.div
 								.attrs({ "aria-hidden": "true", ...sx(styles.footer) })
 								.children(
-									h.span.children("↑↓ to move"),
-									h.span.children("↵ to run"),
-									h.span.children(pages.length > 0 ? "esc to go back" : "esc to close"),
+									h.span.children(t(h, "commandMenu.toMove")),
+									h.span.children(t(h, "commandMenu.toRun")),
+									h.span.children(pages.length > 0 ? t(h, "commandMenu.escToGoBack") : t(h, "commandMenu.escToClose")),
 								),
 						),
 					]

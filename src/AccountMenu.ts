@@ -343,7 +343,7 @@ export const AccountMenu = Html.component({
 														.attrs({ "aria-label": t(h, "accountMenu.workspaces") })
 														.children(
 															menu.separator(h.div).attrs(sx(styles.separator)),
-															h.div.attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children("Workspaces"),
+															h.div.attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children(t(h, "accountMenu.workspaces")),
 															...workspaces.map((w) => {
 																const value = WORKSPACE + w.id
 																return menu
@@ -398,7 +398,7 @@ export const AccountMenu = Html.component({
 															menu
 																.item({ element: h.div, value: SIGN_OUT })
 																.attrs(sx(styles.entry))
-																.children(h.span.attrs(sx(styles.entryLabel)).children("Sign out")),
+																.children(h.span.attrs(sx(styles.entryLabel)).children(t(h, "accountMenu.signOut"))),
 														),
 											]
 										: []),

@@ -10,7 +10,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Usage: spend, credits or tasks against a limit, per scope, and what happens at the limit.
 //
@@ -170,10 +170,10 @@ export const UsageMeter = <M>(h: Html.H<M>, options: UsageMeterOptions) => {
 					status !== null &&
 						h.span
 							.attrs(sx(styles.status, level === "near" ? styles.statusNear : styles.statusAt))
-							.children(level === "over" && limit !== null ? `${status} by ${number(options.used - limit)}` : status),
+							.children(level === "over" && limit !== null ? t(h, "usage.statusByNumber", { status, number: number(options.used - limit) }) : status),
 					options.held !== undefined &&
 						options.held > 0 &&
-						h.span.children(`${number(options.held)} ${options.unit} on hold`),
+						h.span.children(t(h, "usage.numberUnitOnHold", { number: number(options.held), unit: options.unit })),
 					options.resets !== undefined && h.span.children(options.resets),
 				),
 		options.atLimit !== undefined &&
@@ -387,7 +387,7 @@ export const UsageLimit = Html.component({
 						.on("submit", () => UsageLimitMessage.SubmittedLimit({ limit: draft }))
 						.children(
 							h.label.attrs(sx(field.label)).children(
-								`New limit (${props.unit})`,
+								t(h, "usage.newLimitUnit", { unit: props.unit }),
 								h.input
 									.attrs({
 										id: inputId,
@@ -407,8 +407,8 @@ export const UsageLimit = Html.component({
 							),
 							Button(h, { tone: "primary", type: "submit" })
 								.disabled(pending)
-								.children(pending ? "Saving…" : "Save"),
-							Button(h, { emphasis: "ghost" }).on("click", UsageLimitMessage.ClickedCancel()).children("Cancel"),
+								.children(pending ? t(h, "usage.saving") : t(h, "usage.save")),
+							Button(h, { emphasis: "ghost" }).on("click", UsageLimitMessage.ClickedCancel()).children(t(h, "usage.cancel")),
 							model.error !== null &&
 								h.p.attrs({ id: errorId, role: "alert", ...sx(field.error) }).children(model.error),
 							model.error === null &&
@@ -416,26 +416,26 @@ export const UsageLimit = Html.component({
 								draft < props.used &&
 								h.p
 									.attrs({ role: "status", ...sx(styles.warn) })
-									.children(`${number(props.used)} ${props.unit} are already used, so the new limit applies at once.`),
+									.children(t(h, "usage.numberUnitAreAlready", { number: number(props.used), unit: props.unit })),
 						)
 				: h.div.attrs(sx(styles.row)).children(
 						canEdit(props) &&
 							Button(h, { size: "sm" })
 								.disabled(pending)
 								.on("click", UsageLimitMessage.ClickedEdit())
-								.children(props.limit === null ? "Set a limit" : "Change limit"),
+								.children(props.limit === null ? t(h, "usage.setALimit") : t(h, "usage.changeLimit")),
 						canClear(props) &&
 							props.limit !== null &&
 							Button(h, { size: "sm", emphasis: "ghost" })
 								.disabled(pending)
 								.on("click", UsageLimitMessage.ClickedClearLimit())
-								.children("Remove limit"),
+								.children(t(h, "usage.removeLimit")),
 						props.request !== undefined &&
 							Button(h, { size: "sm", tone: "primary", emphasis: "soft" })
 								.disabled(props.request.sent === true)
 								.on("click", UsageLimitMessage.ClickedRequestMore())
-								.children(props.request.sent === true ? "Request sent" : props.request.label),
-						pending && h.span.attrs({ role: "status", ...sx(styles.note) }).children("Saving…"),
+								.children(props.request.sent === true ? t(h, "usage.requestSent") : props.request.label),
+						pending && h.span.attrs({ role: "status", ...sx(styles.note) }).children(t(h, "usage.saving")),
 					),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(field.error) }).children(refusal),
 			props.note !== undefined && h.p.attrs(sx(styles.note)).children(props.note),

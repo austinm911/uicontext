@@ -706,9 +706,7 @@ export const RepliesLine = <M>(h: Html.H<M>, replies: NonNullable<ChannelMessage
 			h.span.key(a.id).attrs(sx(styles.face)).children(Avatar(h, { id: a.id, name: a.name, agent: a.kind === "agent", app: a.kind !== "person" && a.kind !== "agent" }, 20))),
 	),
 	h.span.attrs(sx(styles.replyCount)).children(formatCount(replies.count, "reply", "replies", format.locale)),
-	h.span.attrs(sx(styles.replyMeta)).children(`Last reply ${format.now === undefined
-		? formatTime(replies.lastAt, format, { timeStyle: "short" })
-		: relativeTime(replies.lastAt, format.now, format)}`),
+	h.span.attrs(sx(styles.replyMeta)).children(t(h, "channel.lastReplyValue", { value: (format.now === undefined ? formatTime(replies.lastAt, format, { timeStyle: "short" }) : relativeTime(replies.lastAt, format.now, format)) })),
 ]
 
 // --- the agent contract ----------------------------------------------------------------------------
@@ -1154,44 +1152,44 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 		h.div.attrs(sx(styles.main, m.delivery === "pending" && styles.pending)).children(
 			(m.pinned === true || m.saved === true) && h.div.attrs(sx(styles.marker, m.saved && styles.savedMarker)).children(
 				ToolGlyph(h, m.saved === true ? actionIcon["saved"]! : actionIcon["pin"]!, m.saved === true),
-				m.saved === true && m.pinned === true ? "Pinned · Saved for later" : m.saved === true ? "Saved for later" : "Pinned",
+				m.saved === true && m.pinned === true ? t(h, "channel.pinnedSavedForLater") : (m.saved === true ? t(h, "channel.savedForLater") : t(h, "channel.pinned")),
 			),
 			m.fromThread !== undefined &&
 				channel.threadLink(h.button.attrs({ type: "button", ...sx(styles.fromThread) }), m.fromThread.parent).children(
-					h.span.attrs(sx(styles.fromThreadLabel)).children("Replied to a thread:"),
+					h.span.attrs(sx(styles.fromThreadLabel)).children(t(h, "channel.repliedToAThread")),
 					h.span.attrs(sx(styles.fromThreadSnippet)).children(m.fromThread.snippet),
 				),
 			first && h.div.attrs(sx(styles.head)).children(
 				ctx.profile === undefined
 					? h.span.attrs(sx(styles.name)).children(m.actor.name)
 					: h.button.attrs({ type: "button", popovertarget: profileId, "aria-haspopup": "dialog", ...sx(styles.name, styles.nameButton, anchorName(profileId)) }).children(m.actor.name),
-				agentLike && h.span.attrs(sx(styles.badge)).children(m.actor.kind === "agent" ? "Agent" : m.actor.kind === "routine" ? "Routine" : "App"),
-				m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(`for ${m.onBehalfOf.name}`),
+				agentLike && h.span.attrs(sx(styles.badge)).children(m.actor.kind === "agent" ? t(h, "channel.agent") : (m.actor.kind === "routine" ? t(h, "channel.routine") : t(h, "channel.app"))),
+				m.onBehalfOf !== undefined && h.span.attrs(sx(styles.meta)).children(t(h, "channel.forName", { name: m.onBehalfOf.name })),
 				h.time.attrs({ datetime: m.at, title: formatTime(m.at, format), ...sx(styles.meta) }).children(time),
-				m.edited === true && m.deleted !== true && h.span.attrs(sx(styles.meta)).children("(edited)"),
+				m.edited === true && m.deleted !== true && h.span.attrs(sx(styles.meta)).children(t(h, "channel.edited")),
 			),
-			!first && m.edited === true && m.deleted !== true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.meta) }).children("(edited)"),
+			!first && m.edited === true && m.deleted !== true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.meta) }).children(t(h, "channel.edited")),
 			m.ephemeral && h.div.attrs(sx(styles.only)).children(
 				h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }).children(
 					h.path.attrs({ d: "M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z", stroke: "currentColor", "stroke-width": "1.3", ...sx(iconStroke.w130) }),
 					h.circle.attrs({ cx: "8", cy: "8", r: "2", stroke: "currentColor", "stroke-width": "1.3", ...sx(iconStroke.w130) }),
 				),
-				"Only you can see this",
-				channel.dismiss(h.button.attrs({ type: "button", ...sx(styles.dismiss) }), m.id).children("Dismiss"),
+				t(h, "channel.onlyYouCanSee"),
+				channel.dismiss(h.button.attrs({ type: "button", ...sx(styles.dismiss) }), m.id).children(t(h, "channel.dismiss")),
 			),
 			m.deleted !== true && m.status !== undefined && StatusLine(h, m.status),
 			m.deleted !== true && m.reasoning !== undefined && m.reasoning.thinking !== true && Reasoning(h, m.reasoning),
 			m.deleted === true
-				? h.p.attrs(sx(styles.deleted)).children("This message was deleted.")
+				? h.p.attrs(sx(styles.deleted)).children(t(h, "channel.thisMessageWasDeleted"))
 				: editing !== null
 				? h.div.attrs(sx(styles.editor)).children(
 					channel.editBox(h.textarea.attrs({ "aria-label": t(h, "channel.editMessage"), rows: "2", dir: "auto", ...sx(styles.editBox) })),
 					h.div.attrs(sx(styles.editBar)).children(
-						h.span.attrs(sx(styles.editHint)).children("Enter to save · Esc to cancel"),
-						channel.cancelEdit(h.button.attrs({ type: "button", ...sx(styles.editButton) })).children("Cancel"),
+						h.span.attrs(sx(styles.editHint)).children(t(h, "channel.enterToSaveEsc")),
+						channel.cancelEdit(h.button.attrs({ type: "button", ...sx(styles.editButton) })).children(t(h, "channel.cancel")),
 						channel.saveEdit(h.button.attrs({ type: "button", ...sx(styles.editButton, styles.saveButton) }))
 							.disabled(editing.draft.trim() === "")
-							.children("Save"),
+							.children(t(h, "channel.save")),
 					),
 				)
 				: custom !== undefined
@@ -1204,11 +1202,11 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				...(m.links ?? []).map((link) => LinkCard(h, link)),
 				m.card !== undefined && AppCardView(h, m.card, (button, id) => channel.action(button, m.id, id)),
 			),
-			m.delivery === "pending" && h.span.attrs({ role: "status", ...sx(styles.delivery) }).children("Sending…"),
+			m.delivery === "pending" && h.span.attrs({ role: "status", ...sx(styles.delivery) }).children(t(h, "channel.sending")),
 			m.delivery === "failed" && h.div.attrs({ role: "alert", ...sx(styles.delivery) }).children(
-				h.span.attrs(sx(styles.notSent)).children("Not sent."),
-				channel.retry(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children("Retry"),
-				canDelete(props, m) && channel.remove(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children("Delete"),
+				h.span.attrs(sx(styles.notSent)).children(t(h, "channel.notSent2")),
+				channel.retry(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children(t(h, "channel.retry")),
+				canDelete(props, m) && channel.remove(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children(t(h, "channel.delete")),
 			),
 			reactions.length > 0 && h.div.attrs({ role: "group", "aria-label": t(h, "channel.reactions"), ...sx(reactionBarStyle) }).children(
 				...ReactionChips(h, {
@@ -1274,11 +1272,11 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 						channel.openPicker(h.button.key("more").attrs({ type: "button", "aria-label": t(h, "channel.moreReactions"), ...sx(menuStyles.sheetEmoji) }), m.id).children(AddReactionIcon(h)),
 					),
 					h.div.key("items").attrs(sx(menuStyles.sheetItems)).children(
-						canReply(props) && channel.replies(h.button.key("reply").attrs({ type: "button", ...sx(menuStyles.sheetItem) }), m.id).children("Reply in thread"),
+						canReply(props) && channel.replies(h.button.key("reply").attrs({ type: "button", ...sx(menuStyles.sheetItem) }), m.id).children(t(h, "channel.replyInThread")),
 						canSave(props) && channel.save(h.button.key("save").attrs({ type: "button", ...sx(menuStyles.sheetItem) }), m.id, m.saved !== true)
-							.children(m.saved === true ? "Remove from saved" : "Save for later"),
+							.children(m.saved === true ? t(h, "channel.removeFromSaved") : t(h, "channel.saveForLater")),
 						...entries.map((entry) => menuButton(ctx, m, entry, menuStyles.sheetItem)),
-						channel.closePopup(h.button.key("cancel").attrs({ type: "button", ...sx(menuStyles.sheetItem, menuStyles.cancel) })).children("Cancel"),
+						channel.closePopup(h.button.key("cancel").attrs({ type: "button", ...sx(menuStyles.sheetItem, menuStyles.cancel) })).children(t(h, "channel.cancel")),
 					),
 				],
 			),
@@ -1438,7 +1436,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 				: [
 					// a list holds list items, so the separator sits inside one
 					h.li.key(`new:${g.message.id}`).attrs({ id: unreadLine, ...sx(styles.unread) }).children(
-						h.span.attrs({ role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", localeOf(h, props.locale)) }).children("New"),
+						h.span.attrs({ role: "separator", "aria-label": formatCount(unreadCount, "new message", "new messages", localeOf(h, props.locale)) }).children(t(h, "channel.new")),
 					),
 					messageRow(ctx, g, true),
 				])
@@ -1458,7 +1456,7 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 							messageRow(ctx, { message: parent, first: true, last: true }, false),
 						),
 						h.div.key("divider").attrs({ role: "separator", ...sx(styles.divider) }).children(
-							replies.length === 0 ? "No replies yet" : formatCount(replies.length, "reply", "replies", localeOf(h, props.locale)),
+							replies.length === 0 ? t(h, "channel.noRepliesYet") : formatCount(replies.length, "reply", "replies", localeOf(h, props.locale)),
 						),
 						h.ol.key("replies").attrs({ "aria-label": t(h, "channel.replies"), ...sx(styles.list) }).children(
 							...rowsOf(ctx, rows),
@@ -1468,9 +1466,9 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 				})()
 				: h.div.attrs(sx(styles.timeline)).children(
 					older?.more === true
-						? h.p.key("older").attrs({ role: "status", ...sx(styles.older) }).children("Loading earlier messages…")
+						? h.p.key("older").attrs({ role: "status", ...sx(styles.older) }).children(t(h, "channel.loadingEarlierMessages"))
 						: props.start !== undefined && h.p.key("start").attrs(sx(styles.intro)).children(props.start),
-					messages.length === 0 && h.p.attrs(sx(styles.empty)).children(options.empty ?? "No messages yet."),
+					messages.length === 0 && h.p.attrs(sx(styles.empty)).children(options.empty ?? t(h, "channel.noMessagesYet")),
 					...channelDays(messages, now, props).map((day) =>
 						h.section.key(day.key).attrs({ "aria-label": day.label, ...sx(styles.day) }).children(
 							h.h3.attrs(sx(styles.separator)).children(h.span.attrs(sx(styles.separatorLabel)).children(day.label)),

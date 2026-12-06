@@ -334,7 +334,7 @@ export const Approval = Html.component({
 						h.h3.attrs(sx(styles.title)).children(title),
 						h.div.attrs(sx(styles.asker)).children(
 							Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 16),
-							h.span.children(`${actor.name} wants to`),
+							h.span.children(t(h, "approval.nameWantsTo", { name: actor.name })),
 							h.props.tool !== undefined && h.code.attrs(sx(styles.tool)).children(h.props.tool),
 						),
 					),
@@ -354,7 +354,7 @@ export const Approval = Html.component({
 					),
 				h.div.attrs({ role: "status", ...sx(styles.footer) }).children(
 					pending && expires !== undefined && h.span.attrs(sx(styles.note)).children(expires),
-					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? "Someone else answers this."),
+					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? t(h, "approval.someoneElseAnswersThis")),
 					state._tag === "Answered" &&
 						h.span
 							.attrs(sx(styles.outcome))
@@ -362,7 +362,7 @@ export const Approval = Html.component({
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, state.choice === primary?.id && styles.approved) }),
 								`${answeredLabel} · ${state.actor.name}${state.at.trim() === "" ? "" : ` · ${formatTime(state.at, h.props)}`}`,
 							),
-					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
+					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children(t(h, "approval.expiredWithoutAnAnswer")),
 					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 					// secondary choices first, the main one last at the right edge

@@ -270,16 +270,16 @@ export const SignaturePad = Html.component({
 						model.mode === "type"
 							? h.svgText.attrs({ x: String(W / 2), y: "136", "text-anchor": "middle", ...(model.text.length > 16 ? { textLength: "520", lengthAdjust: "spacingAndGlyphs" } : {}), ...sx(styles.typed) }).children(model.text)
 							: h.path.attrs({ d: signaturePath(model.strokes), "vector-effect": "non-scaling-stroke", ...sx(styles.ink) }),
-						empty && model.mode === "draw" ? h.svgText.attrs({ x: String(W / 2), y: "100", "text-anchor": "middle", ...sx(styles.sign) }).children("Sign here") : null,
+						empty && model.mode === "draw" ? h.svgText.attrs({ x: String(W / 2), y: "100", "text-anchor": "middle", ...sx(styles.sign) }).children(t(h, "signaturePad.signHere")) : null,
 					),
 			),
 			h.div.attrs(sx(styles.foot)).children(
 				h.p.attrs({ id: `${id}-hint`, role: props.invalid === true && empty ? "alert" : undefined, ...sx(styles.hint, props.invalid === true && empty && styles.error) }).children(hint ?? ""),
 				h.div.attrs(sx(styles.tools)).children(
 					model.mode === "draw"
-						? h.button.attrs({ type: "button", disabled: disabled || model.strokes.length === 0 ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedUndo()).children("Undo")
+						? h.button.attrs({ type: "button", disabled: disabled || model.strokes.length === 0 ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedUndo()).children(t(h, "signaturePad.undo"))
 						: null,
-					h.button.attrs({ type: "button", disabled: disabled || empty ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedClear()).children("Clear"),
+					h.button.attrs({ type: "button", disabled: disabled || empty ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedClear()).children(t(h, "signaturePad.clear")),
 				),
 			),
 		)

@@ -115,7 +115,7 @@ export const InspectPanel = <M>(h: Html.H<M>, options: {
 	readonly onFormat: (format: CodeFormat) => M
 }) => {
 	const s = options.shape
-	if (s === null) return h.div.attrs(sx(styles.empty)).children("Select a layer to see its specs and code.")
+	if (s === null) return h.div.attrs(sx(styles.empty)).children(t(h, "inspectPanel.selectALayerTo"))
 	const parent = options.parent ?? null
 	const x = parent === null ? s.x : s.x - parent.x
 	const y = parent === null ? s.y : s.y - parent.y

@@ -177,7 +177,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 				const text = h.span.attrs({ "aria-hidden": "true", ...sx(styles.text, !vertical && styles.textNarrow) }).children(
 					h.span.attrs(sx(styles.title, status === "upcoming" && styles.titleMuted, status === "error" && styles.titleError)).children(
 						step.title,
-						step.optional === true ? h.span.attrs(sx(styles.optional)).children(" · Optional") : null,
+						step.optional === true ? h.span.attrs(sx(styles.optional)).children(t(h, "stepper.optional")) : null,
 					),
 					// a word break between title and description; the grid drops it
 					step.description === undefined ? null : " ",
@@ -211,8 +211,8 @@ const Caption = <M>(h: Html.H<M>, steps: ReadonlyArray<Step>, statuses: Readonly
 	const step = steps[index]
 	if (step === undefined) return null
 	return h.div.attrs({ "aria-hidden": "true", ...sx(styles.caption) }).children(
-		h.span.attrs(sx(styles.captionStep)).children(`Step ${index + 1} of ${total}`),
-		h.span.attrs(sx(styles.title)).children(step.title, step.optional === true ? h.span.attrs(sx(styles.optional)).children(" · Optional") : null),
+		h.span.attrs(sx(styles.captionStep)).children(t(h, "stepper.stepNOfTotal", { n: index + 1, total })),
+		h.span.attrs(sx(styles.title)).children(step.title, step.optional === true ? h.span.attrs(sx(styles.optional)).children(t(h, "stepper.optional")) : null),
 		step.description === undefined ? null : h.span.attrs(sx(styles.description)).children(step.description),
 	)
 }

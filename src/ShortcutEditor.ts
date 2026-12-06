@@ -320,7 +320,7 @@ export const ShortcutEditor = Html.component({
 				h.tr.key(c.id).attrs(sx(styles.row)).children(
 					h.th.attrs({ scope: "row", id: `${base}-${c.id}`, ...sx(styles.name) }).children(
 						c.label,
-						others === undefined ? null : h.span.attrs({ id: `${base}-${c.id}-clash`, ...sx(styles.clashNote) }).children(`Same keys as ${others.map(nameOf).join(", ")}`),
+						others === undefined ? null : h.span.attrs({ id: `${base}-${c.id}-clash`, ...sx(styles.clashNote) }).children(t(h, "shortcutEditor.sameKeysAsJoin", { join: others.map(nameOf).join(", ") })),
 					),
 					h.td.attrs(sx(styles.keysCell)).children(
 						h.button
@@ -348,11 +348,11 @@ export const ShortcutEditor = Html.component({
 							.on("keyup", (k) => (recording && !k.shift && !k.ctrl && !k.alt && !k.meta ? ShortcutEditorMessage.HeldKeys({ held: "" }) : undefined))
 							.children(
 								h.span.attrs(sx(styles.srOnly)).children(
-									`${c.label}, ${recording ? "recording: press the new keys, Escape to cancel, Backspace to remove" : keys === null ? "no shortcut" : spokenKeys(keys, { mac })}`,
+									`${c.label}, ${(recording ? t(h, "shortcutEditor.recordingPressTheNew") : (keys === null ? t(h, "shortcutEditor.noShortcut2") : spokenKeys(keys, { mac })))}`,
 								),
 								recording
 									? model.held === ""
-										? h.span.attrs({ "aria-hidden": "true", ...sx(styles.prompt) }).children("Press keys…")
+										? h.span.attrs({ "aria-hidden": "true", ...sx(styles.prompt) }).children(t(h, "shortcutEditor.pressKeys"))
 										: h.span.attrs({ "aria-hidden": "true" }).children(Kbd(h, model.held, { mac, size: "sm" }))
 									: keys === null
 									? h.span.attrs({ "aria-hidden": "true", ...sx(styles.none) }).children("—")
@@ -364,7 +364,7 @@ export const ShortcutEditor = Html.component({
 							? h.button
 								.attrs({ type: "button", title: c.default === null ? t(h, "shortcutEditor.noShortcut") : t(h, "shortcutEditor.backToFormatkeys", { formatKeys: formatKeys(c.default, { mac }) }), "aria-label": t(h, "shortcutEditor.resetLabel", { label: c.label }), ...sx(styles.small, styles.quiet) })
 								.on("click", ShortcutEditorMessage.ClickedReset({ id: c.id }))
-								.children("Reset")
+								.children(t(h, "shortcutEditor.reset"))
 							: null,
 					),
 				),
@@ -376,10 +376,10 @@ export const ShortcutEditor = Html.component({
 								h.span.attrs({ id: `${base}-${c.id}-problem`, ...sx(styles.alertText) }).children(problemText(problem)),
 								problem.kind === "clash"
 									? [
-										h.button.key("keep").attrs({ type: "button", ...sx(styles.small) }).on("click", ShortcutEditorMessage.ClickedKeep()).children("Cancel"),
-										h.button.key("replace").attrs({ type: "button", ...sx(styles.small, styles.primary) }).on("click", ShortcutEditorMessage.ClickedReplace()).children(`Use for ${c.label}`),
+										h.button.key("keep").attrs({ type: "button", ...sx(styles.small) }).on("click", ShortcutEditorMessage.ClickedKeep()).children(t(h, "shortcutEditor.cancel")),
+										h.button.key("replace").attrs({ type: "button", ...sx(styles.small, styles.primary) }).on("click", ShortcutEditorMessage.ClickedReplace()).children(t(h, "shortcutEditor.useForLabel", { label: c.label })),
 									]
-									: h.button.key("ok").attrs({ type: "button", ...sx(styles.small) }).on("click", ShortcutEditorMessage.ClickedKeep()).children("OK"),
+									: h.button.key("ok").attrs({ type: "button", ...sx(styles.small) }).on("click", ShortcutEditorMessage.ClickedKeep()).children(t(h, "shortcutEditor.ok")),
 							),
 						),
 					),
@@ -391,7 +391,7 @@ export const ShortcutEditor = Html.component({
 				h.div.attrs(sx(styles.tools)).children(
 					changed === 0
 						? null
-						: h.button.attrs({ type: "button", ...sx(styles.small, styles.quiet) }).on("click", ShortcutEditorMessage.ClickedResetAll()).children(`Reset all (${changed})`),
+						: h.button.attrs({ type: "button", ...sx(styles.small, styles.quiet) }).on("click", ShortcutEditorMessage.ClickedResetAll()).children(t(h, "shortcutEditor.resetAllChanged", { changed })),
 					Input(h, { size: "sm", style: styles.search })
 						.attrs({ type: "search", placeholder: t(h, "shortcutEditor.searchCommandsOrKeys"), "aria-label": t(h, "shortcutEditor.searchShortcuts"), "aria-controls": `${base}-table` })
 						.value(model.query)
@@ -400,10 +400,10 @@ export const ShortcutEditor = Html.component({
 			),
 			h.div.attrs(sx(styles.frame)).children(
 				shown.length === 0
-					? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(`No command or shortcut matches “${model.query.trim()}”.`)
+					? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "shortcutEditor.noCommandOrShortcut", { query: model.query.trim() }))
 					: h.table.attrs({ id: `${base}-table`, "aria-labelledby": `${base}-title`, ...sx(styles.table) }).children(
 						h.thead.attrs(sx(styles.srOnly)).children(
-							h.tr.children(h.th.attrs({ scope: "col" }).children("Command"), h.th.attrs({ scope: "col" }).children("Shortcut"), h.th.attrs({ scope: "col" }).children("Reset")),
+							h.tr.children(h.th.attrs({ scope: "col" }).children(t(h, "shortcutEditor.command")), h.th.attrs({ scope: "col" }).children(t(h, "shortcutEditor.shortcut")), h.th.attrs({ scope: "col" }).children(t(h, "shortcutEditor.reset"))),
 						),
 						groups.map(([g, list]) =>
 							h.tbody.key(`g-${g}`).children(

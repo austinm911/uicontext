@@ -327,7 +327,7 @@ const HostCard = (h: Html.H<BookingPageMessage>, props: BookingPageProps, model:
 			type.durations.map((n) => h.button.key(String(n)).attrs({ type: "button", "aria-pressed": n === model.duration ? "true" : "false", ...sx(styles.duration, n === model.duration && styles.durationOn) })
 				.on("click", BookingPageMessage.PickedDuration({ minutes: n })).children(minutesText(n, props.locale))),
 		),
-		props.rescheduling !== undefined && h.p.attrs(sx(styles.was)).children("Was ", h.span.attrs(sx(styles.wasTime)).children(whenText(props.rescheduling, model.zone, props.locale, model.hour12 ?? undefined))),
+		props.rescheduling !== undefined && h.p.attrs(sx(styles.was)).children(t(h, "booking.was"), h.span.attrs(sx(styles.wasTime)).children(whenText(props.rescheduling, model.zone, props.locale, model.hour12 ?? undefined))),
 		type.description !== undefined && type.description !== "" && h.p.attrs(sx(styles.description)).children(type.description),
 	)
 }
@@ -444,19 +444,19 @@ export const BookingPage = Html.component({
 			return h.section.attrs({ "aria-labelledby": "booking-done", ...sx(styles.root) }).children(h.div.attrs(sx(styles.card, styles.pickOne)).children(
 				h.div.attrs({ role: "status", ...sx(styles.done) }).children(
 					h.span.attrs(sx(styles.check)).children(Icon(h, "check", 24)),
-					h.h1.attrs({ id: "booking-done", ...sx(styles.doneTitle) }).children(rescheduling ? "Rescheduled" : "You're booked"),
-					h.p.attrs(sx(styles.hint)).children(`An invitation is on its way to ${model.details.email}.`),
+					h.h1.attrs({ id: "booking-done", ...sx(styles.doneTitle) }).children(rescheduling ? t(h, "booking.rescheduled") : t(h, "booking.youReBooked")),
+					h.p.attrs(sx(styles.hint)).children(t(h, "booking.anInvitationIsOn", { email: model.details.email })),
 					h.dl.attrs(sx(styles.summary)).children(
-						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("What"), h.dd.attrs(sx(styles.summaryValue)).children(`${props.eventType.title} with ${props.host.name}`)),
-						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("When"), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, zone, localeOf(h, props.locale), hour12))),
-						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("Time zone"), h.dd.attrs(sx(styles.summaryValue)).children(zoneLabel(zone, millis(slot.start), localeOf(h, props.locale)))),
-						!sameClock && h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(`For ${props.host.name.split(" ")[0]}`), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, hostZone, localeOf(h, props.locale), hour12))),
-						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("Where"), h.dd.attrs(sx(styles.summaryValue)).children(props.eventType.location)),
+						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.what")), h.dd.attrs(sx(styles.summaryValue)).children(t(h, "booking.titleWithName", { title: props.eventType.title, name: props.host.name }))),
+						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.when")), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, zone, localeOf(h, props.locale), hour12))),
+						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.timeZone")), h.dd.attrs(sx(styles.summaryValue)).children(zoneLabel(zone, millis(slot.start), localeOf(h, props.locale)))),
+						!sameClock && h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.forValue", { value: props.host.name.split(" ")[0] })), h.dd.attrs(sx(styles.summaryValue)).children(whenText(slot, hostZone, localeOf(h, props.locale), hour12))),
+						h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.where")), h.dd.attrs(sx(styles.summaryValue)).children(props.eventType.location)),
 					),
-					h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary" })) }).on("click", BookingPageMessage.ClickedAddToCalendar()).children(Icon(h, "calendar"), "Add to calendar"),
+					h.button.attrs({ type: "button", ...sx(...buttonStyle({ tone: "primary" })) }).on("click", BookingPageMessage.ClickedAddToCalendar()).children(Icon(h, "calendar"), t(h, "booking.addToCalendar")),
 					props.manage !== undefined && h.div.attrs(sx(styles.links)).children(
-						h.a.attrs({ href: props.manage.reschedule, ...sx(styles.link) }).children("Reschedule"),
-						h.a.attrs({ href: props.manage.cancel, ...sx(styles.link) }).children("Cancel"),
+						h.a.attrs({ href: props.manage.reschedule, ...sx(styles.link) }).children(t(h, "booking.reschedule")),
+						h.a.attrs({ href: props.manage.cancel, ...sx(styles.link) }).children(t(h, "booking.cancel")),
 					),
 				),
 			))
@@ -469,10 +469,10 @@ export const BookingPage = Html.component({
 				h.form.attrs({ novalidate: "", "aria-labelledby": "booking-details", "aria-busy": pending ? "true" : undefined, ...sx(styles.form) })
 					.on("submit", BookingPageMessage.SubmittedDetails(), { preventDefault: true })
 					.children(
-						h.h2.attrs({ id: "booking-details", ...sx(styles.formTitle) }).children(rescheduling ? "Move it to this time?" : "Your details"),
+						h.h2.attrs({ id: "booking-details", ...sx(styles.formTitle) }).children(rescheduling ? t(h, "booking.moveItToThis") : t(h, "booking.yourDetails")),
 						refused !== null && h.div.attrs({ role: "alert", ...sx(styles.refusal) }).children(
 							refused, " ",
-							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", BookingPageMessage.ClickedPickAnother()).children("Pick another time"),
+							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", BookingPageMessage.ClickedPickAnother()).children(t(h, "booking.pickAnotherTime")),
 						),
 						!rescheduling && [
 							FormField(h, { id: "booking-name", label: "Name", required: true, ...(problems.name === undefined ? {} : { error: problems.name }) }, (attrs) =>
@@ -484,9 +484,9 @@ export const BookingPage = Html.component({
 							Textarea(h).attrs({ ...attrs, rows: "3", value: model.details.notes, placeholder: rescheduling ? t(h, "booking.somethingCameUp") : t(h, "booking.whatYouDLike") }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "notes", value }))),
 						!rescheduling && TagInput(h, { key: "guests", props: { label: "Add guests", tags: model.details.guests, kind: "email", placeholder: "name@example.com", max: 10 }, onEmit: { RequestedTags: ({ tags }) => BookingPageMessage.RequestedGuests({ tags }) } }),
 						h.div.attrs(sx(styles.actions)).children(
-							h.button.attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", BookingPageMessage.ClickedBack()).children("Back"),
+							h.button.attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", BookingPageMessage.ClickedBack()).children(t(h, "booking.back")),
 							h.button.attrs({ type: "submit", disabled: pending ? "" : undefined, "aria-disabled": pending ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary" })) })
-								.children(pending ? (rescheduling ? "Moving…" : "Booking…") : rescheduling ? "Reschedule" : "Book it"),
+								.children(pending ? (rescheduling ? t(h, "booking.moving") : t(h, "booking.booking")) : (rescheduling ? t(h, "booking.reschedule") : t(h, "booking.bookIt"))),
 						),
 					),
 			))
@@ -539,8 +539,8 @@ export const BookingPage = Html.component({
 						})))),
 					),
 					byDay.size === 0 && h.p.attrs(sx(styles.noDay)).children(
-						`No times left in ${monthTitle.split(" ")[0]}.`,
-						nextOpen !== undefined && canNext && [" ", h.button.key("next").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", BookingPageMessage.ClickedMonth({ month: addMonths(first, 1).slice(0, 7) })).children("Show next month")],
+						t(h, "booking.noTimesLeftIn", { value: monthTitle.split(" ")[0] }),
+						nextOpen !== undefined && canNext && [" ", h.button.key("next").attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", BookingPageMessage.ClickedMonth({ month: addMonths(first, 1).slice(0, 7) })).children(t(h, "booking.showNextMonth"))],
 					),
 					h.div.attrs(sx(styles.zone)).children(TimeZonePicker(h, {
 						key: "zone",
@@ -615,22 +615,22 @@ export const BookingCancel = Html.component({
 		const when = whenText(props, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))
 		return h.section.attrs({ "aria-labelledby": "booking-cancel", ...sx(styles.root) }).children(h.div.attrs(sx(styles.card, styles.pickOne)).children(
 			h.form.attrs({ novalidate: "", ...sx(styles.done) }).on("submit", BookingCancelMessage.SubmittedCancel(), { preventDefault: true }).children(
-				h.h1.attrs({ id: "booking-cancel", ...sx(styles.doneTitle) }).children(done ? "Cancelled" : props.closed !== undefined ? "Nothing to cancel" : "Cancel this booking?"),
+				h.h1.attrs({ id: "booking-cancel", ...sx(styles.doneTitle) }).children(done ? t(h, "booking.cancelled") : (props.closed !== undefined ? t(h, "booking.nothingToCancel") : t(h, "booking.cancelThisBooking"))),
 				h.dl.attrs(sx(styles.summary)).children(
-					h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("What"), h.dd.attrs(sx(styles.summaryValue)).children(`${props.title} with ${props.host.name}`)),
-					h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children("When"), h.dd.attrs(sx(styles.summaryValue, done && styles.wasTime)).children(when)),
+					h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.what")), h.dd.attrs(sx(styles.summaryValue)).children(t(h, "booking.titleWithName", { title: props.title, name: props.host.name }))),
+					h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.when")), h.dd.attrs(sx(styles.summaryValue, done && styles.wasTime)).children(when)),
 				),
 				props.closed !== undefined && h.p.attrs(sx(styles.hint)).children(props.closed),
-				done && h.p.attrs({ role: "status", ...sx(styles.hint) }).children(`${props.host.name.split(" ")[0]} has been told.`),
+				done && h.p.attrs({ role: "status", ...sx(styles.hint) }).children(t(h, "booking.valueHasBeenTold", { value: props.host.name.split(" ")[0] })),
 				outcome?._tag === "Refused" && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(outcome.reason),
 				!done && props.closed === undefined && [
 					h.div.key("reason").attrs(sx(styles.summary)).children(
 						FormField(h, { id: "cancel-reason", label: "Reason", optional: true, description: `${props.host.name.split(" ")[0]} sees this.` }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3", value: model.reason }).on("input", ({ value }) => BookingCancelMessage.ChangedReason({ value }))),
 					),
-					h.button.key("go").attrs({ type: "submit", disabled: outcome?._tag === "Pending" ? "" : undefined, ...sx(...buttonStyle({ tone: "danger" })) }).children(outcome?._tag === "Pending" ? "Cancelling…" : "Cancel booking"),
+					h.button.key("go").attrs({ type: "submit", disabled: outcome?._tag === "Pending" ? "" : undefined, ...sx(...buttonStyle({ tone: "danger" })) }).children(outcome?._tag === "Pending" ? t(h, "booking.cancelling") : t(h, "booking.cancelBooking")),
 				],
-				(done || props.closed !== undefined) && props.bookAgain !== undefined && h.a.attrs({ href: props.bookAgain, ...sx(...buttonStyle()) }).children("Book another time"),
+				(done || props.closed !== undefined) && props.bookAgain !== undefined && h.a.attrs({ href: props.bookAgain, ...sx(...buttonStyle()) }).children(t(h, "booking.bookAnotherTime")),
 			),
 		))
 	},

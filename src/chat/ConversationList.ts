@@ -497,7 +497,7 @@ export const ConversationList = Html.component({
 								h.span.attrs({ dir: "auto", ...sx(styles.title) }).children(conversation.title),
 								conversation.shared === true && h.span.attrs({ title: t(h, "conversationList.shared"), ...sx(styles.shared) }).children(
 									Svg(h, "M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8", 12),
-									h.span.attrs(sx(styles.srOnly)).children("Shared"),
+									h.span.attrs(sx(styles.srOnly)).children(t(h, "conversationList.shared")),
 								),
 							),
 					renaming === null && menu.trigger({ element: h.button.key("more").attr("id", triggerId(conversation.id)) })
@@ -549,28 +549,28 @@ export const ConversationList = Html.component({
 					)
 				})
 				const popup = open === undefined ? [] : [
-					menu.item({ element: h.div, value: "rename" }).attrs(sx(styles.item)).children(Svg(h, "M10 3.5l2.5 2.5M3 13l.5-3 7-7 2.5 2.5-7 7z"), h.span.attrs(sx(styles.itemLabel)).children("Rename")),
+					menu.item({ element: h.div, value: "rename" }).attrs(sx(styles.item)).children(Svg(h, "M10 3.5l2.5 2.5M3 13l.5-3 7-7 2.5 2.5-7 7z"), h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.rename"))),
 					menu.item({ element: h.div, value: open.pinned === true ? "unpin" : "pin" }).attrs(sx(styles.item)).children(
 						Svg(h, "M9.5 2.5l4 4-2 .5-2.5 2.5.5 3-1 1-3-3-3.5 3.5M5.5 9.5l-3-3 1-1 3 .5L9 3.5z"),
-						h.span.attrs(sx(styles.itemLabel)).children(open.pinned === true ? "Unpin" : "Pin"),
+						h.span.attrs(sx(styles.itemLabel)).children(open.pinned === true ? t(h, "conversationList.unpin") : t(h, "conversationList.pin")),
 					),
 					menu.item({ element: h.div, value: "share" }).attrs(sx(styles.item)).children(
-						Svg(h, "M8 10V2.5M5 5.5l3-3 3 3M3 9v4.5h10V9"), h.span.attrs(sx(styles.itemLabel)).children("Share"),
+						Svg(h, "M8 10V2.5M5 5.5l3-3 3 3M3 9v4.5h10V9"), h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.share")),
 					),
 					projects.length > 0 && h.div.key("sep-move").attrs({ role: "separator", ...sx(styles.separator) }),
-					projects.length > 0 && h.div.key("move-label").attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children("Move to project"),
+					projects.length > 0 && h.div.key("move-label").attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children(t(h, "conversationList.moveToProject")),
 					...projects.map((p) => menu.item({ element: h.div, value: `move:${p.id}` }).attrs({ "aria-label": t(h, "conversationList.moveToName", { name: p.name }), ...sx(styles.item) }).children(
 						Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
 						h.span.attrs(sx(styles.itemLabel)).children(p.name),
 						open.project === p.id ? h.span.attrs(sx(styles.check)).children(Svg(h, "M3.5 8.5l3 3 6-7")) : h.span.attrs(sx(styles.check)),
 					)),
 					projects.length > 0 && open.project != null && menu.item({ element: h.div, value: "move:none" }).attrs(sx(styles.item)).children(
-						Svg(h, "M4 4l8 8M12 4l-8 8"), h.span.attrs(sx(styles.itemLabel)).children("Remove from project"),
+						Svg(h, "M4 4l8 8M12 4l-8 8"), h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.removeFromProject")),
 					),
 					h.div.key("sep-delete").attrs({ role: "separator", ...sx(styles.separator) }),
 					menu.item({ element: h.div, value: "delete" }).attrs(sx(styles.item, styles.danger)).children(
 						Svg(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.1a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.1"),
-						h.span.attrs(sx(styles.itemLabel)).children("Delete"),
+						h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.delete")),
 					),
 				]
 				return h.div.attrs(sx(styles.root)).children(
@@ -585,13 +585,13 @@ export const ConversationList = Html.component({
 					),
 					h.div.attrs(sx(styles.sections)).children(
 						conversations.length === 0
-							? h.p.key("none").attrs(sx(styles.empty)).children("No chats yet. Your conversations show up here.")
+							? h.p.key("none").attrs(sx(styles.empty)).children(t(h, "conversationList.noChatsYetYour"))
 							: shown.length === 0
-								? h.p.key("none").attrs({ role: "status", ...sx(styles.empty) }).children(`No chats match “${query}”.`)
+								? h.p.key("none").attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "conversationList.noChatsMatchQuery", { query }))
 								: [
 									section("pinned", "Pinned", pinned),
 									projects.length > 0 && projectSections.some((p) => p !== null) && h.section.key("projects").attrs({ "aria-label": t(h, "conversationList.projects"), ...sx(styles.section) }).children(
-										h.h3.attrs(sx(styles.heading)).children("Projects"),
+										h.h3.attrs(sx(styles.heading)).children(t(h, "conversationList.projects")),
 										h.ul.attrs(sx(styles.list)).children(...projectSections),
 									),
 									...groups.map((group) => section(`date:${group.label}`, group.label, group.items)),

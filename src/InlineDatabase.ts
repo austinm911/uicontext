@@ -413,7 +413,7 @@ export const InlineDatabase = Html.component({
 							h.button
 								.attrs({ type: "button", ...sx(styles.ghost, styles.primary) })
 								.on("click", InlineDatabaseMessage.ClickedCreate())
-								.children(p.create ?? "New"),
+								.children(p.create ?? t(h, "inlineDatabase.new")),
 					),
 				),
 				h.div
@@ -433,7 +433,7 @@ export const InlineDatabase = Html.component({
 										h.button
 											.attrs({ type: "button", ...sx(styles.ghost) })
 											.on("click", InlineDatabaseMessage.ClickedCreate())
-											.children(`+ ${p.create ?? "New"}`),
+											.children(`+ ${(p.create ?? t(h, "inlineDatabase.new"))}`),
 								)
 							: h.div.attrs(sx(loading && styles.busy)).children(h.slots.view),
 					),

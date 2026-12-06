@@ -378,7 +378,7 @@ export const DateRangePicker = Html.component({
 					h.span.attrs(sx(styles.icon)).children(icon(calendarIconPath)),
 					h.span.attrs({ id: `${id}-value`, ...sx(styles.summary) }).children(
 						p.value === null
-							? h.span.attrs(sx(styles.primaryText, styles.placeholder)).children(p.placeholder ?? "Pick a period")
+							? h.span.attrs(sx(styles.primaryText, styles.placeholder)).children(p.placeholder ?? t(h, "dateRangePicker.pickAPeriod"))
 							: h.span.attrs(sx(styles.primaryText)).children(applied?.label ?? range(p.value)),
 						p.value !== null && (applied !== undefined || p.compare === true) &&
 							h.span.attrs(sx(styles.secondaryText)).children(
@@ -396,7 +396,7 @@ export const DateRangePicker = Html.component({
 				.children(
 					h.div.attrs(sx(pickerStyles.sheetHeader)).children(
 						h.h2.attrs(sx(pickerStyles.sheetTitle)).children(p.label),
-						h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DateRangePickerMessage.ClickedCancel()).children("Cancel"),
+						h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DateRangePickerMessage.ClickedCancel()).children(t(h, "dateRangePicker.cancel")),
 					),
 					h.div.attrs(sx(styles.layout)).children(
 						presets.length > 0 &&
@@ -412,7 +412,7 @@ export const DateRangePicker = Html.component({
 									.key("custom")
 									.attrs({ type: "button", "aria-pressed": current !== null && matched === undefined ? "true" : "false", ...sx(styles.preset) })
 									.on("click", DateRangePickerMessage.ClickedCustom())
-									.children("Custom"),
+									.children(t(h, "dateRangePicker.custom")),
 							),
 						h.div.attrs(sx(styles.main)).children(
 							h.div.attrs(sx(styles.ends)).children(
@@ -483,7 +483,7 @@ export const DateRangePicker = Html.component({
 							h.div.attrs(sx(styles.footer)).children(
 								h.div.attrs(sx(styles.footerText)).children(
 									current === null
-										? h.span.attrs(sx(styles.count)).children("Pick the first day, then the last")
+										? h.span.attrs(sx(styles.count)).children(t(h, "dateRangePicker.pickTheFirstDay"))
 										: h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(`${range(current)} · ${plural(daysBetween(current), p.locale)}`),
 									p.offerCompare === true &&
 										h.label.attrs(sx(styles.compare)).children(
@@ -491,17 +491,17 @@ export const DateRangePicker = Html.component({
 												.attrs({ type: "checkbox", ...sx(styles.checkbox) })
 												.checked(model.compare)
 												.on("change", ({ checked }) => DateRangePickerMessage.ToggledCompare({ checked })),
-											h.span.children("Compare with the period before"),
+											h.span.children(t(h, "dateRangePicker.compareWithThePeriod")),
 											model.compare && compareRange !== null && h.span.attrs(sx(styles.compareRange)).children(range(compareRange)),
 										),
 								),
 								h.div.attrs(sx(styles.actions)).children(
-									h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DateRangePickerMessage.ClickedCancel()).children("Cancel"),
+									h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DateRangePickerMessage.ClickedCancel()).children(t(h, "dateRangePicker.cancel")),
 									h.button
 										.attrs({ type: "button", ...sx(pickerStyles.text, pickerStyles.primary) })
 										.disabled(current === null || (!dirty && !compareChanged))
 										.on("click", DateRangePickerMessage.ClickedApply())
-										.children("Apply"),
+										.children(t(h, "dateRangePicker.apply")),
 								),
 							),
 						),

@@ -331,8 +331,8 @@ export const ImageAnnotator = Html.component({
 		return h.div.attrs(sx(styles.wrap)).children(h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.stage)).children(
 				h.div.attrs(sx(styles.toolbar)).children(
-					h.span.children(readOnly ? "Read only" : "Click the picture to add a note."),
-					readOnly ? null : h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", ImageAnnotatorMessage.ClickedAddNote()).children("Add a note"),
+					h.span.children(readOnly ? t(h, "imageAnnotator.readOnly") : t(h, "imageAnnotator.clickThePictureTo")),
+					readOnly ? null : h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", ImageAnnotatorMessage.ClickedAddNote()).children(t(h, "imageAnnotator.addANote")),
 				),
 				h.div
 					.attrs({ role: "group", "aria-label": props.label, ...(readOnly ? { "data-readonly": "" } : {}), ...sx(styles.picture) })
@@ -381,8 +381,8 @@ export const ImageAnnotator = Html.component({
 										.on("input", ({ value }) => ImageAnnotatorMessage.ChangedDraft({ text: value }))
 										.on("keydown", ({ key, meta, ctrl }) => (key === "Escape" ? ImageAnnotatorMessage.ClickedCancel() : key === "Enter" && (meta || ctrl) ? ImageAnnotatorMessage.ClickedSave() : undefined)),
 									h.div.attrs(sx(styles.formActions)).children(
-										h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", ImageAnnotatorMessage.ClickedCancel()).children("Cancel"),
-										h.button.attrs({ type: "submit", ...sx(styles.button, styles.primary) }).children("Add note"),
+										h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", ImageAnnotatorMessage.ClickedCancel()).children(t(h, "imageAnnotator.cancel")),
+										h.button.attrs({ type: "submit", ...sx(styles.button, styles.primary) }).children(t(h, "imageAnnotator.addNote")),
 									),
 								),
 					),
@@ -392,10 +392,10 @@ export const ImageAnnotator = Html.component({
 					h.h3.attrs({ role: "status", ...sx(styles.sideTitle) }).children(formatCount(open, "open note", undefined, localeOf(h, props.locale))),
 					resolvedCount === 0
 						? null
-						: h.button.attrs({ type: "button", "aria-pressed": model.showResolved ? "true" : "false", ...sx(styles.link) }).on("click", ImageAnnotatorMessage.ToggledResolved()).children(model.showResolved ? "Hide resolved" : `Show resolved (${resolvedCount})`),
+						: h.button.attrs({ type: "button", "aria-pressed": model.showResolved ? "true" : "false", ...sx(styles.link) }).on("click", ImageAnnotatorMessage.ToggledResolved()).children(model.showResolved ? t(h, "imageAnnotator.hideResolved") : t(h, "imageAnnotator.showResolvedResolvedcount", { resolvedCount })),
 				),
 				shown.length === 0
-					? h.p.attrs(sx(styles.empty)).children(readOnly ? "No notes." : "No notes yet. Click the picture where something should change.")
+					? h.p.attrs(sx(styles.empty)).children(readOnly ? t(h, "imageAnnotator.noNotes") : t(h, "imageAnnotator.noNotesYetClick"))
 					: h.ol.attrs(sx(styles.list)).children(
 						shown.map(({ note, n }) =>
 							h.li.key(note.id).attrs({ ...(model.chosen === note.id ? { "data-chosen": "" } : {}), ...sx(styles.note, note.resolved && styles.noteResolved) }).children(
@@ -417,12 +417,12 @@ export const ImageAnnotator = Html.component({
 											h.button
 												.attrs({ type: "button", "aria-label": t(h, "imageAnnotator.valueNoteN", { value: (note.resolved === true ? t(h, "imageAnnotator.reopen") : t(h, "imageAnnotator.resolve")), n }), ...sx(styles.link) })
 												.on("click", ImageAnnotatorMessage.ClickedResolve({ id: note.id, resolved: note.resolved !== true }))
-												.children(note.resolved === true ? "Reopen" : "Resolve"),
+												.children(note.resolved === true ? t(h, "imageAnnotator.reopen") : t(h, "imageAnnotator.resolve")),
 										),
 								),
 							)),
 					),
-				readOnly || draft !== null ? null : h.p.attrs(sx(styles.hint)).children("Press Add a note to place one with the keyboard."),
+				readOnly || draft !== null ? null : h.p.attrs(sx(styles.hint)).children(t(h, "imageAnnotator.pressAddANote")),
 			),
 		))
 	},

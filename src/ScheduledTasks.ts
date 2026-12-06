@@ -202,7 +202,7 @@ export const ScheduledTaskCard = <M>(h: Html.H<M>, options: ScheduledTaskCardOpt
 			),
 			h.span.attrs(sx(styles.actions)).children(
 				options.onRunNow !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
-					.disabled(options.running === true).on("click", options.onRunNow).children(options.running === true ? "Starting…" : "Run now"),
+					.disabled(options.running === true).on("click", options.onRunNow).children(options.running === true ? t(h, "scheduledTasks.starting") : t(h, "scheduledTasks.runNow")),
 				options.onDelete !== undefined && h.button.attrs({ type: "button", "aria-label": t(h, "scheduledTasks.deleteTitle", { title: task.title }), title: t(h, "scheduledTasks.delete"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.danger })) })
 					.on("click", options.onDelete).children(Svg(h, "M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v5m4-5v5", 15)),
 			),
@@ -375,8 +375,8 @@ export const ScheduleForm = Html.component({
 			),
 			h.props.error != null && h.p.attrs({ role: "alert", ...sx(styles.instruction, styles.danger) }).children(h.props.error),
 			h.div.attrs(sx(styles.formActions)).children(
-				h.button.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost" })) }).on("click", ScheduleFormMessage.ClickedCancel()).children("Cancel"),
-				h.button.attrs({ type: "submit", "aria-disabled": saving ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary" })) }).children(saving ? "Scheduling…" : h.props.submitLabel ?? "Schedule"),
+				h.button.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost" })) }).on("click", ScheduleFormMessage.ClickedCancel()).children(t(h, "scheduledTasks.cancel")),
+				h.button.attrs({ type: "submit", "aria-disabled": saving ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary" })) }).children(saving ? t(h, "scheduledTasks.scheduling") : (h.props.submitLabel ?? t(h, "scheduledTasks.schedule"))),
 			),
 		)
 	},

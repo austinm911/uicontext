@@ -702,7 +702,7 @@ export const Chart = Html.component({
 			canToggle && h.button
 				.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 				.on("click", ChartMessage.ClickedTableToggle())
-				.children(model.table ? "View as chart" : "View as table"),
+				.children(model.table ? t(h, "chart.viewAsChart") : t(h, "chart.viewAsTable")),
 		)
 		if (layout === undefined || state !== undefined) {
 			return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "loading"}`, ...sx(frameStyles.root) }).children(top, state)

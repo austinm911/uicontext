@@ -800,7 +800,7 @@ const KeySequence = <M>(h: Html.H<M>, keys: string) => {
 		? Kbd(h, keys, { size: "sm" })
 		: h.span.attrs(sx(styles.sequence)).children(
 			...steps.flatMap((step, index) => [
-				index > 0 && h.span.key(`then${index}`).attrs(sx(styles.then)).children("then"),
+				index > 0 && h.span.key(`then${index}`).attrs(sx(styles.then)).children(t(h, "appShell.then")),
 				h.span.key(`step${index}`).children(Kbd(h, step, { size: "sm" })),
 			]),
 		)

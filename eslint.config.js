@@ -393,8 +393,8 @@ const noReachIn = {
 }
 
 /**
- * Pieces say what they are in the reader's language: an aria-label, title, placeholder or alt with
- * English in it comes from the locale (`t(h, "piece.key")`, with the text in src/locale/en.ts).
+ * Pieces speak the reader's language: English in an aria-label, title, placeholder or alt, or in an
+ * element's text, comes from the locale (`t(h, "piece.key")`, with the text in src/locale/en.ts).
  */
 const noLiteralLabel = {
 	meta: { type: "problem", schema: [] },
@@ -415,6 +415,13 @@ const noLiteralLabel = {
 				if (typeof name === "string" && keys.test(name) && call?.type === "CallExpression" && call.callee.type === "MemberExpression" && call.callee.property.name === "attrs" && literal(node.value)) report(node.value, name)
 			},
 			CallExpression(node) {
+				if (node.callee.type === "MemberExpression" && node.callee.property.name === "children") {
+					let element = node.callee.object
+					while (element.type === "CallExpression" && element.callee.type === "MemberExpression") element = element.callee.object
+					const tag = element.type === "MemberExpression" && !element.computed ? element.property.name : ""
+					if (!["code", "pre", "kbd", "samp", "style", "script"].includes(tag)) for (const argument of node.arguments) if (literal(argument)) report(argument, "text")
+					return
+				}
 				const [key, value] = node.arguments
 				if (node.callee.type === "MemberExpression" && node.callee.property.name === "attr" && key?.type === "Literal" && keys.test(String(key.value)) && literal(value)) report(value, key.value)
 			},

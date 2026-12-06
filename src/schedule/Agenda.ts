@@ -126,8 +126,8 @@ export const Agenda = <M, E extends View.Children<M> = []>(h: Html.H<M>, options
 	}
 	if (groups.length === 0) {
 		return h.div.attrs({ role: "status", ...sx(styles.empty) }).children(
-			h.p.attrs(sx(styles.emptyTitle)).children("Nothing scheduled"),
-			h.p.attrs(sx(styles.emptyHint)).children(options.days === 1 ? "This day is free." : `The next ${options.days} days are free.`),
+			h.p.attrs(sx(styles.emptyTitle)).children(t(h, "agenda.nothingScheduled")),
+			h.p.attrs(sx(styles.emptyHint)).children(options.days === 1 ? t(h, "agenda.thisDayIsFree") : t(h, "agenda.theNextDaysDays", { days: options.days })),
 			options.empty,
 		)
 	}
@@ -156,7 +156,7 @@ export const Agenda = <M, E extends View.Children<M> = []>(h: Html.H<M>, options
 							h.span.attrs(sx(styles.time)).children(h.span.children(start), end !== null && h.span.attrs(sx(styles.timeEnd)).children(end)),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, eventTints[o.color ?? "blue"]) }),
 							h.span.attrs(sx(styles.main)).children(
-								h.span.attrs(sx(styles.title, o.response === "declined" && styles.declined)).children(o.title === "" ? "Untitled event" : o.title),
+								h.span.attrs(sx(styles.title, o.response === "declined" && styles.declined)).children(o.title === "" ? t(h, "agenda.untitledEvent") : o.title),
 								meta.length > 0 && h.span.attrs(sx(styles.meta)).children(meta.join(" · ")),
 							),
 						),

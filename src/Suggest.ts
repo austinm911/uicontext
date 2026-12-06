@@ -333,16 +333,16 @@ export const Suggest = Html.component({
 							onOpenChange: (open) => SuggestMessage.ToggledWhy({ open }),
 							children: [
 								h.div.attrs(sx(styles.why)).children(
-									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? "AI" }), `suggests ${label}`),
+									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? "AI" }), t(h, "suggest.suggestsLabel", { label })),
 									p.reasonLoading === true || (p.reason === undefined && model.whyOpen)
 										? h.span
 												.attrs({ role: "status", ...sx(styles.shimmer) })
 												.attrs({ "aria-label": t(h, "suggest.loadingTheReason") })
-										: h.p.attrs(sx(styles.whyText)).children(p.reason ?? "No reason was given."),
+										: h.p.attrs(sx(styles.whyText)).children(p.reason ?? t(h, "suggest.noReasonWasGiven")),
 									(p.alternatives ?? []).length > 0 &&
 										acceptable(p) &&
 										h.div.attrs(sx(styles.alternatives)).children(
-											h.span.attrs(sx(styles.quiet)).children("Also considered:"),
+											h.span.attrs(sx(styles.quiet)).children(t(h, "suggest.alsoConsidered")),
 											...(p.alternatives ?? []).map((alt) =>
 												h.button
 													.key(alt.value)
@@ -379,11 +379,11 @@ export const Suggest = Html.component({
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 										.on("click", SuggestMessage.ClickedAccept({ value: p.value.value }))
-										.children(p.acceptLabel ?? "Accept"),
+										.children(p.acceptLabel ?? t(h, "suggest.accept")),
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 									.on("click", SuggestMessage.ClickedDismiss())
-									.children(p.dismissLabel ?? "Dismiss"),
+									.children(p.dismissLabel ?? t(h, "suggest.dismiss")),
 								...(p.actions ?? []).map((a) =>
 									h.button
 										.key(a.id)
@@ -395,14 +395,14 @@ export const Suggest = Html.component({
 						waitingOn !== null &&
 							h.span
 								.attrs(sx(styles.busy))
-								.children(waitingOn === "accept" ? "Accepting…" : waitingOn === "dismiss" ? "Dismissing…" : "Undoing…"),
+								.children(waitingOn === "accept" ? t(h, "suggest.accepting") : (waitingOn === "dismiss" ? t(h, "suggest.dismissing") : t(h, "suggest.undoing"))),
 						p.status === "auto-applied" && [
-							h.span.attrs(sx(styles.quiet)).children("Applied automatically"),
+							h.span.attrs(sx(styles.quiet)).children(t(h, "suggest.appliedAutomatically")),
 							waitingOn === null &&
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 									.on("click", SuggestMessage.ClickedUndo())
-									.children("Undo"),
+									.children(t(h, "suggest.undo")),
 						],
 						OUTCOME[p.status] !== undefined && h.span.attrs(sx(styles.quiet)).children(OUTCOME[p.status]),
 						p.status === "undone" &&
@@ -411,7 +411,7 @@ export const Suggest = Html.component({
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 								.on("click", SuggestMessage.ClickedAccept({ value: p.value.value }))
-								.children(p.reapply ?? "Apply again"),
+								.children(p.reapply ?? t(h, "suggest.applyAgain")),
 						notice,
 					),
 				)
@@ -438,7 +438,7 @@ export const Suggest = Html.component({
 					...why,
 					waitingOn === null
 						? iconButton("↺", `Undo ${p.value.label}`, SuggestMessage.ClickedUndo())
-						: h.span.attrs(sx(styles.busy)).children("Undoing…"),
+						: h.span.attrs(sx(styles.busy)).children(t(h, "suggest.undoing")),
 					notice,
 				)
 		}
@@ -450,7 +450,7 @@ export const Suggest = Html.component({
 					acceptable(p) &&
 						(waitingOn === null
 							? iconButton("↻", `${p.reapply ?? "Apply again"}: ${p.value.label}`, SuggestMessage.ClickedAccept({ value: p.value.value }))
-							: h.span.attrs({ role: "status", ...sx(styles.busy) }).children("Accepting…")),
+							: h.span.attrs({ role: "status", ...sx(styles.busy) }).children(t(h, "suggest.accepting"))),
 					notice,
 				)
 		}
@@ -470,7 +470,7 @@ export const Suggest = Html.component({
 				waitingOn !== null
 					? h.span
 							.attrs({ role: "status", ...sx(styles.busy) })
-							.children(waitingOn === "accept" ? "Accepting…" : "Dismissing…")
+							.children(waitingOn === "accept" ? t(h, "suggest.accepting") : t(h, "suggest.dismissing"))
 					: [
 							acceptable(p) &&
 								iconButton(

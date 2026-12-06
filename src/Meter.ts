@@ -3,7 +3,7 @@ import { Meter as KitMeter } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space } from "./tokens.stylex.ts"
-import { localeOf } from "./Locale.ts"
+import { localeOf, t } from "./Locale.ts"
 
 // Meter: how much of a fixed amount is used, read at a glance: a server's disk and memory, a
 // battery, a drive's storage by kind of file. It stands still, unlike Progress, which moves toward
@@ -157,7 +157,7 @@ export const MeterBreakdown = <M>(h: Html.H<M>, options: MeterBreakdownOptions) 
 						)),
 					h.li.key("free").attrs(sx(styles.legendItem)).children(
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles.free) }),
-						h.span.attrs(sx(styles.legendLabel)).children("Free"),
+						h.span.attrs(sx(styles.legendLabel)).children(t(h, "meter.free")),
 						`${number.format(Math.max(0, options.max - used))}${unit}`,
 					),
 				),

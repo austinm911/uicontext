@@ -560,9 +560,9 @@ const header = <M>(h: Html.H<M>, actor: Actor, m: Pick<ConversationMessage, "at"
 		Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 20),
 		h.span.attrs(sx(styles.name)).children(actor.name),
 		m?.onBehalfOf !== undefined &&
-			h.span.attrs({ title: t(h, "conversation.forName", { name: m.onBehalfOf.name }), ...sx(styles.meta, styles.behalf) }).children(`for ${m.onBehalfOf.name}`),
+			h.span.attrs({ title: t(h, "conversation.forName", { name: m.onBehalfOf.name }), ...sx(styles.meta, styles.behalf) }).children(t(h, "conversation.forName", { name: m.onBehalfOf.name })),
 		m !== null && h.time.attrs({ datetime: m.at, ...sx(styles.meta) }).children(timeOf(m.at, format)),
-		m?.edited && h.span.attrs(sx(styles.meta)).children("edited"),
+		m?.edited && h.span.attrs(sx(styles.meta)).children(t(h, "conversation.edited")),
 		m?.meta !== undefined && h.span.attrs(sx(styles.meta)).children(m.meta),
 	)
 
@@ -651,9 +651,7 @@ const content = <M, R = never>(h: Html.H<M>, m: ConversationMessage, body?: View
 		),
 		streaming && !empty && h.span.attrs({ "aria-hidden": "true", ...sx(styles.streamDot) }),
 		m.end !== undefined && h.p.attrs({ role: "status", ...sx(styles.ended, m.end.status === "failed" && styles.endedFailed) }).children(
-			m.end.status === "stopped"
-				? (m.end.reason ?? "Stopped")
-				: `Failed${m.end.reason === undefined ? "" : `: ${m.end.reason}`}`,
+			m.end.status === "stopped" ? (m.end.reason ?? t(h, "conversation.stopped")) : t(h, "conversation.failedValue", { value: (m.end.reason === undefined ? "" : `: ${m.end.reason}`) }),
 		),
 		Attachments(h, files),
 	]
@@ -724,7 +722,7 @@ const sourcesButton = <M>(h: Html.H<M>, citations: ReadonlyArray<Citation>, onOp
 		.on("click", onOpen)
 		.children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.sourceMarks) }).children(...hosts.map((letter, i) => h.span.key(String(i)).attrs(sx(styles.sourceMark)).children(letter))),
-			citations.length === 1 ? "1 source" : `${citations.length.toLocaleString()} sources`,
+			citations.length === 1 ? t(h, "conversation.source") : t(h, "conversation.tolocalestringSources", { toLocaleString: citations.length.toLocaleString() }),
 		)
 }
 
@@ -1165,7 +1163,7 @@ const messageTools = <M>(
 				...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger, pressed && styles.pressed),
 			}
 			const menu = layout.choices
-			if (menu === undefined || (a.choices ?? []).length === 0) return bind(h.button.key(a.id).attrs(attrs), a.id).children(done ? "Copied" : a.label)
+			if (menu === undefined || (a.choices ?? []).length === 0) return bind(h.button.key(a.id).attrs(attrs), a.id).children(done ? t(h, "conversation.copied") : a.label)
 			return menu(a, attrs)
 		}))
 }
@@ -1179,11 +1177,11 @@ const feedbackForm = <M>(h: Html.H<M>, feedback: { readonly reasons: ReadonlyArr
 		.on("keydown", ({ key }) => (key === "Escape" ? (ConversationViewMessage.ClickedCloseFeedback() as M) : undefined), { preventDefault: true })
 		.children(
 			h.div.attrs(sx(styles.feedbackHead)).children(
-				h.p.attrs(sx(styles.feedbackTitle)).children("What went wrong?"),
+				h.p.attrs(sx(styles.feedbackTitle)).children(t(h, "conversation.whatWentWrong")),
 				h.button
 					.attrs({ type: "button", "aria-label": t(h, "conversation.closeFeedback"), title: t(h, "conversation.close"), ...sx(styles.tool, styles.iconTool, icons.close) })
 					.on("click", ConversationViewMessage.ClickedCloseFeedback() as M)
-					.children("Close"),
+					.children(t(h, "conversation.close")),
 			),
 			h.div.attrs({ role: "group", "aria-label": t(h, "conversation.reasons"), ...sx(styles.reasons) }).children(
 				...feedbackReasons.map((reason) => {
@@ -1200,10 +1198,10 @@ const feedbackForm = <M>(h: Html.H<M>, feedback: { readonly reasons: ReadonlyArr
 				.value(feedback.comment)
 				.on("input", ({ value }) => ConversationViewMessage.ChangedFeedbackComment({ comment: value }) as M),
 			h.div.attrs(sx(styles.editBar)).children(
-				Button(h, { size: "sm", emphasis: "ghost" }).on("click", ConversationViewMessage.ClickedCloseFeedback() as M).children("Skip"),
+				Button(h, { size: "sm", emphasis: "ghost" }).on("click", ConversationViewMessage.ClickedCloseFeedback() as M).children(t(h, "conversation.skip")),
 				Button(h, { size: "sm", tone: "primary", type: "submit" })
 					.disabled(feedback.reasons.length === 0 && feedback.comment.trim() === "")
-					.children("Send feedback"),
+					.children(t(h, "conversation.sendFeedback")),
 			),
 		)
 
@@ -1229,12 +1227,12 @@ const editor = <M>(h: Html.H<M>, draft: string, original: string) =>
 				{ preventDefault: true },
 			),
 		h.div.attrs(sx(styles.editBar)).children(
-			h.span.attrs({ "aria-hidden": "true", ...sx(styles.editHint) }).children("Enter to save, Esc to cancel"),
-			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ConversationViewMessage.ClickedCancelEdit() as M).children("Cancel"),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.editHint) }).children(t(h, "conversation.enterToSaveEsc")),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ConversationViewMessage.ClickedCancelEdit() as M).children(t(h, "conversation.cancel")),
 			Button(h, { size: "sm", tone: "primary" })
 				.on("click", ConversationViewMessage.SubmittedEdit() as M)
 				.disabled(draft.trim() === "" || draft.trim() === original.trim())
-				.children("Save"),
+				.children(t(h, "conversation.save")),
 		),
 	)
 
@@ -1288,7 +1286,7 @@ export const ConversationView = Html.component({
 											kitMenu.popup(h.div).attrs(sx(motionStyles.popup, styles.menuPopup)).children(
 												kitMenu.item({ element: h.div, value: SAME }).attrs(sx(styles.menuItem)).children(a.label),
 												h.div.attrs({ role: "separator", ...sx(styles.menuSeparator) }),
-												h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuLabel) }).children("With another model"),
+												h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuLabel) }).children(t(h, "conversation.withAnotherModel")),
 												...choices.map((c) => kitMenu.item({ element: h.div, value: c.id }).attrs(sx(styles.menuItem)).children(c.label)),
 											),
 										),
@@ -1315,7 +1313,7 @@ export const ConversationView = Html.component({
 			h.slots.pending,
 			h.props,
 		),
-		h.span.attrs({ role: "status", ...sx(styles.visuallyHidden) }).children(model.copied == null ? "" : "Copied"),
+		h.span.attrs({ role: "status", ...sx(styles.visuallyHidden) }).children(model.copied == null ? "" : t(h, "conversation.copied")),
 	),
 })
 

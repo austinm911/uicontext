@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf } from "./Locale.ts"
+import { localeOf, t } from "./Locale.ts"
 
 // ShowMore: the footer of a list that shows part of it: "Showing 20 of 134 orders" and a button for
 // the next page. While the next page loads, the button says so and stays put, so a second press
@@ -106,7 +106,7 @@ export const ShowMore = <M>(h: Html.H<M>, options: ShowMoreOptions<M>): View.Con
 	const step = options.step === undefined ? undefined : total === undefined ? options.step : Math.min(options.step, total - shown)
 	const loading = options.loading === true
 	return h.div.attrs(sx(styles.root, options.align === "center" && styles.center, options.style)).children(
-		h.span.attrs({ role: "status" }).children(loading ? `${count}. Loading more…` : count),
+		h.span.attrs({ role: "status" }).children(loading ? t(h, "showMore.countLoadingMore", { count }) : count),
 		all
 			? null
 			: h.button
@@ -114,7 +114,7 @@ export const ShowMore = <M>(h: Html.H<M>, options: ShowMoreOptions<M>): View.Con
 				.on("click", (): M | undefined => (loading ? undefined : options.onMore))
 				.children(
 					loading ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner) }) : null,
-					loading ? "Loading…" : step === undefined ? "Show more" : `Show ${formatNumber(step, localeOf(h, options.locale))} more`,
+					loading ? t(h, "showMore.loading") : (step === undefined ? t(h, "showMore.showMore") : t(h, "showMore.showFormatnumberMore", { formatNumber: formatNumber(step, localeOf(h, options.locale)) })),
 				),
 	)
 }

@@ -389,11 +389,11 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 				Button(h, { size: "sm" })
 					.attrs({ "data-rows-add": "", disabled: full || options.disabled === true ? "" : undefined })
 					.on("click", options.onAdd)
-					.children(Icon(h, "M7 3v8M3 7h8"), `Add ${options.noun}`),
-				options.max === undefined ? null : h.span.attrs(sx(styles.limit)).children(full ? `Up to ${formatCount(options.max, options.noun)}` : `${count} of ${options.max}`),
+					.children(Icon(h, "M7 3v8M3 7h8"), t(h, "repeatingFields.addNoun", { noun: options.noun })),
+				options.max === undefined ? null : h.span.attrs(sx(styles.limit)).children(full ? t(h, "repeatingFields.upToFormatcount", { formatCount: formatCount(options.max, options.noun) }) : t(h, "repeatingFields.countOfMax", { count, max: options.max })),
 				options.footer ?? null,
 			),
-			h.span.attrs({ id: instructions, ...sx(styles.live) }).children("Press up or down arrow to move this row."),
+			h.span.attrs({ id: instructions, ...sx(styles.live) }).children(t(h, "repeatingFields.pressUpOrDown")),
 			h.span.attrs({ "data-rows-live": "", role: "status", "aria-live": "polite", ...sx(styles.live) }),
 		)
 }

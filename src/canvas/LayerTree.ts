@@ -482,7 +482,7 @@ export const LayerTree = Html.component({
 		const tabStop = model.focus !== null && rows.some((r) => r.shape.id === model.focus) ? model.focus : p.selection.find((id) => rows.some((r) => r.shape.id === id)) ?? rows[0]?.shape.id
 		const drag = model.drag
 		const revealId = p.selection.length > 0 ? p.selection[p.selection.length - 1]! : null
-		if (rows.length === 0) return h.div.attrs(sx(styles.root)).children(h.p.attrs(sx(styles.empty)).children("No layers yet. Draw a frame or a shape to start."))
+		if (rows.length === 0) return h.div.attrs(sx(styles.root)).children(h.p.attrs(sx(styles.empty)).children(t(h, "layerTree.noLayersYetDraw")))
 		return h.div.attrs({ role: "tree", "aria-label": p.label, "aria-multiselectable": "true", ...sx(styles.root) })
 			.onMount(TrackDrag())
 			.children(h.div.onMount(Reveal({ id: revealId })).children(rows.map((row) => {

@@ -1994,7 +1994,7 @@ export const CanvasViewport = Html.component({
 						"data-shape": f.id, "data-label": "",
 						...sx(styles.label, selected && styles.labelSelected, (f.kind === "component" || f.componentSet === true) && styles.labelComponent, busy && styles.labelAgent,
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y - 20, 1)}px)`), dyn.max(px(width))),
-					}).children(busy ? `✦ Generating: ${f.name}` : f.componentSet === true ? `❖ ${f.name}` : f.kind === "component" ? `◇ ${f.name}` : f.name)
+					}).children(busy ? t(h, "viewport.generatingName", { name: f.name }) : (f.componentSet === true ? `❖ ${f.name}` : (f.kind === "component" ? `◇ ${f.name}` : f.name)))
 				}),
 				selScreen !== null && gesture._tag !== "Marquee" && !singleConnector && (() => {
 					const b = selBox!

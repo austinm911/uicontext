@@ -249,23 +249,23 @@ export const RoutineEditor = Html.component({
 					onToggle: (active) => RoutineEditorMessage.ToggledActive({ active }),
 				}),
 				h.span.attrs(sx(styles.grow)),
-				can("delete") && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", RoutineEditorMessage.ClickedDelete()).children("Delete"),
+				can("delete") && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", RoutineEditorMessage.ClickedDelete()).children(t(h, "routineEditor.delete")),
 				can("test") && Button(h, { size: "sm", tone: "primary" }).disabled(busy !== null || changed)
 					.attrs({ title: changed ? t(h, "routineEditor.saveFirst") : undefined })
-					.on("click", RoutineEditorMessage.ClickedTestRun()).children(busy === "test" ? "Running…" : "Test run"),
+					.on("click", RoutineEditorMessage.ClickedTestRun()).children(busy === "test" ? t(h, "routineEditor.running") : t(h, "routineEditor.testRun")),
 			),
 			h.div.attrs(sx(styles.field)).children(
-				h.label.attrs({ for: id("name"), ...sx(styles.label) }).children("Name"),
+				h.label.attrs({ for: id("name"), ...sx(styles.label) }).children(t(h, "routineEditor.name")),
 				h.input.attrs({ id: id("name"), type: "text", readonly: editable ? undefined : "", autocomplete: "off", ...sx(field.input, styles.input) })
 					.value(draft.name).on("input", ({ value }) => RoutineEditorMessage.UpdatedName({ value })),
 			),
 			h.div.attrs(sx(styles.field)).children(
-				h.label.attrs({ for: id("instruction"), ...sx(styles.label) }).children("Instruction"),
+				h.label.attrs({ for: id("instruction"), ...sx(styles.label) }).children(t(h, "routineEditor.instruction")),
 				h.textarea.attrs({ id: id("instruction"), readonly: editable ? undefined : "", rows: "5", ...sx(field.input, styles.instruction) })
 					.value(draft.instruction).onMount(ShowText({ value: draft.instruction })).on("input", ({ value }) => RoutineEditorMessage.UpdatedInstruction({ value })),
 			),
 			h.div.attrs({ role: "group", "aria-labelledby": id("when"), ...sx(styles.field) }).children(
-				h.p.attrs({ id: id("when"), ...sx(styles.label) }).children("When to run"),
+				h.p.attrs({ id: id("when"), ...sx(styles.label) }).children(t(h, "routineEditor.whenToRun")),
 				h.ul.attrs(sx(styles.schedules)).children(
 					draft.schedules.map((schedule, index) =>
 						h.li.key(`s${index}`).attrs(sx(styles.schedule)).children(
@@ -279,14 +279,14 @@ export const RoutineEditor = Html.component({
 						)
 					),
 					editable && h.li.key("add").children(
-						h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", RoutineEditorMessage.ClickedAddSchedule()).children(Icon(h, "M12 5v14M5 12h14"), "Add another"),
+						h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", RoutineEditorMessage.ClickedAddSchedule()).children(Icon(h, "M12 5v14M5 12h14"), t(h, "routineEditor.addAnother")),
 					),
 				),
 			),
 			h.div.attrs(sx(styles.field)).children(
-				h.h3.attrs(sx(styles.label)).children("Run history"),
+				h.h3.attrs(sx(styles.label)).children(t(h, "routineEditor.runHistory")),
 				props.runs.length === 0
-					? h.p.attrs(sx(styles.none)).children("No runs yet")
+					? h.p.attrs(sx(styles.none)).children(t(h, "routineEditor.noRunsYet"))
 					: h.ul.attrs({ "aria-label": t(h, "routineEditor.runHistory"), ...sx(styles.runs) }).children(props.runs.map((run) =>
 						h.li.key(run.id).attrs(sx(styles.run)).children(
 							Ring(h, runRing[run.status]),
@@ -297,8 +297,8 @@ export const RoutineEditor = Html.component({
 			),
 			(changed || refusal !== null) && h.div.attrs(sx(styles.save)).children(
 				(invalid ?? refusal) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(invalid ?? refusal),
-				changed && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy === "save").on("click", RoutineEditorMessage.ClickedDiscard()).children("Discard"),
-				changed && Button(h, { size: "sm", tone: "primary" }).disabled(busy === "save" || invalid !== null).on("click", RoutineEditorMessage.ClickedSave()).children(busy === "save" ? "Saving…" : "Save"),
+				changed && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy === "save").on("click", RoutineEditorMessage.ClickedDiscard()).children(t(h, "routineEditor.discard")),
+				changed && Button(h, { size: "sm", tone: "primary" }).disabled(busy === "save" || invalid !== null).on("click", RoutineEditorMessage.ClickedSave()).children(busy === "save" ? t(h, "routineEditor.saving") : t(h, "routineEditor.save")),
 			),
 			ConfirmDialog(h, {
 				key: `delete-${props.id}`,

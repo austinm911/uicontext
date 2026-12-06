@@ -241,12 +241,12 @@ export const CohortTable = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 				h.div.attrs({ role: "group", "aria-label": t(h, "cohortTable.show"), ...sx(styles.switch) }).children(
-					h.button.attrs({ type: "button", "aria-pressed": model.show === "percent" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.ChoseShow({ show: "percent" })).children("Share"),
+					h.button.attrs({ type: "button", "aria-pressed": model.show === "percent" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.ChoseShow({ show: "percent" })).children(t(h, "cohortTable.share")),
 					h.button.attrs({ type: "button", "aria-pressed": model.show === "count" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.ChoseShow({ show: "count" })).children(nouns.charAt(0).toLocaleUpperCase() + nouns.slice(1)),
 				),
 			),
 			props.cohorts.length === 0
-				? h.p.attrs(sx(styles.empty)).children("No cohorts yet.")
+				? h.p.attrs(sx(styles.empty)).children(t(h, "cohortTable.noCohortsYet"))
 				: h.div.attrs(sx(styles.scroll)).children(
 					h.table
 						.attrs({ role: "grid", "aria-labelledby": `${base}-title`, "aria-describedby": `${base}-detail`, ...sx(styles.table) })
@@ -254,7 +254,7 @@ export const CohortTable = Html.component({
 						.children(
 							h.thead.children(
 								h.tr.children(
-									h.th.attrs({ scope: "col", ...sx(styles.th, styles.rowHead) }).children("Cohort"),
+									h.th.attrs({ scope: "col", ...sx(styles.th, styles.rowHead) }).children(t(h, "cohortTable.cohort")),
 									h.th.attrs({ scope: "col", ...sx(styles.th, styles.size) }).children(nouns.charAt(0).toLocaleUpperCase() + nouns.slice(1)),
 									Array.from({ length: cols }, (_, k) => h.th.key(`p${k}`).attrs({ scope: "col", ...sx(styles.th) }).children(`${period} ${k}`)),
 								),
@@ -269,7 +269,7 @@ export const CohortTable = Html.component({
 									)
 								}),
 								h.tr.key("avg").children(
-									h.th.attrs({ scope: "row", ...sx(styles.th, styles.rowHead, styles.avgHead) }).children("Average"),
+									h.th.attrs({ scope: "row", ...sx(styles.th, styles.rowHead, styles.avgHead) }).children(t(h, "cohortTable.average")),
 									h.td.attrs(sx(styles.th, styles.size, styles.avgHead)).children(formatNumber(props.cohorts.reduce((n, c) => n + c.size, 0), locale)),
 									Array.from({ length: cols }, (_, k) => cell(-1, k, avg[k] ?? null, null, "Average")),
 								),

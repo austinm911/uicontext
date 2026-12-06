@@ -450,10 +450,10 @@ export const RequestBuilder = Html.component({
 					.attrs({ type: "button", "aria-keyshortcuts": "Control+Enter Meta+Enter", ...sx(styles.send) })
 					.disabled(sending)
 					.on("click", RequestBuilderMessage.ClickedSend())
-					.children(sending ? "Sending…" : "Send"),
+					.children(sending ? t(h, "requestBuilder.sending") : t(h, "requestBuilder.send")),
 			),
 			h.p.attrs({ id: `${base}-resolved`, ...sx(styles.resolved, missing.length > 0 && styles.unknown) }).children(
-				missing.length > 0 ? `No value for ${missing.map((n) => `{{${n}}}`).join(", ")}` : resolved === req.url ? "" : resolved,
+				missing.length > 0 ? t(h, "requestBuilder.noValueForJoin", { join: missing.map((n) => `{{${n}}}`).join(", ") }) : (resolved === req.url ? "" : resolved),
 			),
 			h.div.attrs({ role: "tablist", "aria-label": t(h, "requestBuilder.request"), ...sx(styles.tabs) }).children(
 				tabs.map((t) =>
@@ -477,25 +477,25 @@ export const RequestBuilder = Html.component({
 							.onMount(ShowText({ value: req.body }))
 							.on("input", ({ value }) => RequestBuilderMessage.ChangedBody({ body: value })),
 						h.div.attrs(sx(styles.bodyFoot)).children(
-							h.p.attrs({ id: `${base}-body-note`, ...sx(problem === null ? styles.ok : styles.problem) }).children(problem === null ? (req.body.trim() === "" ? "No body." : "Valid JSON.") : problem),
-							h.button.attrs({ type: "button", ...sx(styles.small) }).disabled(problem !== null || req.body.trim() === "").on("click", RequestBuilderMessage.ClickedFormat()).children("Format"),
+							h.p.attrs({ id: `${base}-body-note`, ...sx(problem === null ? styles.ok : styles.problem) }).children(problem === null ? (req.body.trim() === "" ? t(h, "requestBuilder.noBody") : t(h, "requestBuilder.validJson")) : problem),
+							h.button.attrs({ type: "button", ...sx(styles.small) }).disabled(problem !== null || req.body.trim() === "").on("click", RequestBuilderMessage.ClickedFormat()).children(t(h, "requestBuilder.format")),
 						),
 					),
 			),
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
 				response === null
-					? h.p.attrs(sx(styles.waiting)).children(sending ? "Sending…" : "Send the request to see its response here.")
+					? h.p.attrs(sx(styles.waiting)).children(sending ? t(h, "requestBuilder.sending") : t(h, "requestBuilder.sendTheRequestTo"))
 					: h.section.attrs({ "aria-label": t(h, "requestBuilder.response"), ...sx(styles.response) }).children(
 						h.div.attrs(sx(styles.responseHead)).children(
 							h.span.attrs(sx(styles.status, statusStyle)).children(`${response.status}${response.statusText === undefined ? "" : ` ${response.statusText}`}`),
-							h.span.attrs(sx(styles.fact)).children(`${formatNumber(response.timeMs, localeOf(h, props.locale), { maximumFractionDigits: 0 })} ms`),
+							h.span.attrs(sx(styles.fact)).children(t(h, "requestBuilder.formatnumberMs", { formatNumber: formatNumber(response.timeMs, localeOf(h, props.locale), { maximumFractionDigits: 0 }) })),
 							response.sizeBytes === undefined ? null : h.span.attrs(sx(styles.fact)).children(bytes(response.sizeBytes, localeOf(h, props.locale))),
 							h.span.attrs(sx(styles.grow)),
 							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: "Copy as curl" } }),
 						),
 						h.div.attrs({ role: "group", "aria-label": t(h, "requestBuilder.show"), ...sx(styles.tabs) }).children(
-							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children("Body"),
-							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children("Headers", h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, localeOf(h, props.locale)))),
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children(t(h, "requestBuilder.body")),
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children(t(h, "requestBuilder.headers"), h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, localeOf(h, props.locale)))),
 						),
 						model.responseTab === "body"
 							? h.pre.attrs({ tabindex: "0", "aria-label": t(h, "requestBuilder.responseBody"), ...sx(styles.pre) }).children(response.body === "" ? "(empty)" : pretty(response.body))

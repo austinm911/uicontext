@@ -313,9 +313,9 @@ export const JsonViewer = Html.component({
 					.attrs({ type: "search", value: model.query, placeholder: t(h, "jsonViewer.filterKeysAndValues"), "aria-label": t(h, "jsonViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
 					.on("input", ({ value }) => JsonViewerMessage.ChangedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? JsonViewerMessage.ChangedQuery({ query: "" }) : undefined)),
-				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : found.matches.size === 0 ? "No matches" : formatCount(found.matches.size, "match", "matches")),
-				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedExpandAll()).children("Expand all"),
-				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedCollapseAll()).children("Collapse all"),
+				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : (found.matches.size === 0 ? t(h, "jsonViewer.noMatches") : formatCount(found.matches.size, "match", "matches"))),
+				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedExpandAll()).children(t(h, "jsonViewer.expandAll")),
+				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedCollapseAll()).children(t(h, "jsonViewer.collapseAll")),
 			)
 		const frame = sx(styles.frame, values.maxHeight(`${props.maxHeight ?? 360}px`))
 		// a lone string, number, boolean or null draws as one line
@@ -325,7 +325,7 @@ export const JsonViewer = Html.component({
 			)
 		}
 		if (rows.length === 0) {
-			return h.div.attrs(sx(styles.root)).children(h.div.attrs(frame).children(h.p.attrs(sx(styles.empty, styles.ltr)).children(root.kind === "array" ? "[] (empty)" : "{} (empty)")))
+			return h.div.attrs(sx(styles.root)).children(h.div.attrs(frame).children(h.p.attrs(sx(styles.empty, styles.ltr)).children(root.kind === "array" ? t(h, "jsonViewer.empty") : t(h, "jsonViewer.empty2"))))
 		}
 		return h.div.attrs(sx(styles.root)).children(
 			bar,

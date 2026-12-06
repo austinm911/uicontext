@@ -366,7 +366,7 @@ export const TextAnnotator = Html.component({
 				readOnly
 					? null
 					: h.div.attrs({ role: "toolbar", "aria-label": t(h, "textAnnotator.labels"), "aria-controls": `${base}-text`, ...sx(styles.toolbar) }).children(
-						h.span.attrs(sx(styles.toolbarLabel)).children(chosen !== undefined ? "Change to" : "Label as"),
+						h.span.attrs(sx(styles.toolbarLabel)).children(chosen !== undefined ? t(h, "textAnnotator.changeTo") : t(h, "textAnnotator.labelAs")),
 						...labels.map((l, i) =>
 							h.button
 								.key(l.id)
@@ -378,8 +378,8 @@ export const TextAnnotator = Html.component({
 									l.name,
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.key) }).children(String(i + 1)),
 								)),
-						chosen === undefined ? null : h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", TextAnnotatorMessage.ClickedRemove()).children("Remove label"),
-						picking ? h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", TextAnnotatorMessage.ClickedClear()).children("Cancel") : null,
+						chosen === undefined ? null : h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", TextAnnotatorMessage.ClickedRemove()).children(t(h, "textAnnotator.removeLabel")),
+						picking ? h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", TextAnnotatorMessage.ClickedClear()).children(t(h, "textAnnotator.cancel")) : null,
 					),
 				h.div
 					.attrs({
@@ -400,19 +400,13 @@ export const TextAnnotator = Html.component({
 					}, { preventDefault: true })
 					.children(...runs),
 				h.p.attrs({ id: `${base}-status`, role: "status", ...sx(styles.status) }).children(
-					chosen !== undefined
-						? `“${pickedText}” is ${nameOf.get(chosen.label) ?? chosen.label}. ${readOnly ? "" : "Pick another label, or Delete to remove it."}`
-						: pickedText !== ""
-						? `Selected “${pickedText}”. ${readOnly ? "" : `Press 1 to ${labels.length} to label it.`}`
-						: readOnly
-						? "Arrows move word by word."
-						: "Select words, then pick a label. Arrows move word by word, Shift and an arrow selects.",
+					chosen !== undefined ? t(h, "textAnnotator.pickedtextIsValueValue", { pickedText, value: (nameOf.get(chosen.label) ?? chosen.label), value2: (readOnly ? "" : t(h, "textAnnotator.pickAnotherLabelOr")) }) : (pickedText !== "" ? t(h, "textAnnotator.selectedPickedtextValue", { pickedText, value: (readOnly ? "" : t(h, "textAnnotator.pressToLengthTo", { length: labels.length })) }) : (readOnly ? t(h, "textAnnotator.arrowsMoveWordBy") : t(h, "textAnnotator.selectWordsThenPick"))),
 				),
 			),
 			h.section.attrs({ "aria-labelledby": `${base}-found`, ...sx(styles.side) }).children(
 				h.h3.attrs({ id: `${base}-found`, ...sx(styles.sideTitle) }).children(formatCount(model.spans.length, "label", undefined, localeOf(h, props.locale))),
 				model.spans.length === 0
-					? h.p.attrs(sx(styles.empty)).children("Nothing labeled yet.")
+					? h.p.attrs(sx(styles.empty)).children(t(h, "textAnnotator.nothingLabeledYet"))
 					: h.div.children(
 						grouped.filter((g) => g.spans.length > 0).map((g) =>
 							h.div.key(g.label.id).children(

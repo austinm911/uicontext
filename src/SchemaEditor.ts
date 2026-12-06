@@ -313,7 +313,7 @@ export const SchemaEditor = Html.component({
 								.on("change", ({ value }) => SchemaEditorMessage.ChoseType({ id: f.id, type: value }))
 								.children(
 									(["string", "number", "integer", "boolean", "enum", "object"] as const).map((t) => h.option.key(t).attrs({ value: t }).children(typeNames[t])),
-									(["string", "number", "integer", "boolean", "object"] as const).map((t) => h.option.key(`a-${t}`).attrs({ value: `array:${t}` }).children(`List of ${itemNames[t]}`)),
+									(["string", "number", "integer", "boolean", "object"] as const).map((kind) => h.option.key(`a-${kind}`).attrs({ value: `array:${kind}` }).children(t(h, "schemaEditor.listOfValue", { value: itemNames[kind] }))),
 								),
 							h.span.attrs(sx(styles.required)).children(
 								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: "Required", onToggle: (on) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { required: on } }) }),
@@ -336,7 +336,7 @@ export const SchemaEditor = Html.component({
 							})
 							: null,
 						problem === undefined ? null : h.p.attrs({ id: `${base}-${f.id}-problem`, ...sx(styles.problem) }).children(problem),
-						holdsFields(f) ? [list(f.id), h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: f.id, after: null })).children(`Add a field to ${label}`)] : null,
+						holdsFields(f) ? [list(f.id), h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: f.id, after: null })).children(t(h, "schemaEditor.addAFieldTo", { label }))] : null,
 					)
 				}),
 			)
@@ -348,15 +348,15 @@ export const SchemaEditor = Html.component({
 				h.button
 					.attrs({ type: "button", "aria-pressed": model.json ? "true" : "false", ...sx(styles.button, styles.toggle) })
 					.on("click", SchemaEditorMessage.ToggledJson())
-					.children("JSON Schema"),
+					.children(t(h, "schemaEditor.jsonSchema")),
 			),
 			model.json
 				? CodeBlock(h, { key: "json", props: { code: JSON.stringify(toJsonSchema(fields), null, 2), language: "json", filename: "schema.json" } })
 				: [
-					top === 0 ? h.p.key("none").attrs(sx(styles.summary)).children("No fields yet.") : list(null),
-					h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: null, after: null })).children("Add a field"),
+					top === 0 ? h.p.key("none").attrs(sx(styles.summary)).children(t(h, "schemaEditor.noFieldsYet")) : list(null),
+					h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: null, after: null })).children(t(h, "schemaEditor.addAField")),
 					h.p.key("sum").attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
-						problems.size === 0 ? `${fields.length === 1 ? "1 field" : `${fields.length} fields`}, ready to use.` : problems.size === 1 ? "1 field needs a fix." : `${problems.size} fields need a fix.`,
+						problems.size === 0 ? t(h, "schemaEditor.valueReadyToUse", { value: (fields.length === 1 ? t(h, "schemaEditor.field") : t(h, "schemaEditor.lengthFields", { length: fields.length })) }) : (problems.size === 1 ? t(h, "schemaEditor.fieldNeedsAFix") : t(h, "schemaEditor.sizeFieldsNeedA", { size: problems.size })),
 					),
 				],
 		)

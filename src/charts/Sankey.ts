@@ -8,7 +8,7 @@ import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
-import { localeOf, localeSource } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // SankeyChart: where things go from one stage to the next, as bands as wide as how many went: visits
 // from each source to signup and on to paid, a budget from income to spending, tickets from channel to
@@ -309,17 +309,17 @@ export const SankeyChart = Html.component({
 				h.button
 					.attrs({ type: "button", "aria-expanded": model.table ? "true" : "false", "aria-controls": `${base}-table`, ...sx(styles.toggle) })
 					.on("click", SankeyChartMessage.ToggledTable())
-					.children(model.table ? "Hide table" : "Show as table"),
+					.children(model.table ? t(h, "sankey.hideTable") : t(h, "sankey.showAsTable")),
 			),
 			model.table
 				? h.table.attrs({ id: `${base}-table`, ...sx(styles.table) }).children(
-					h.caption.attrs(sx(frameStyles.srOnly)).children(`${props.label}, every flow`),
+					h.caption.attrs(sx(frameStyles.srOnly)).children(t(h, "sankey.labelEveryFlow", { label: props.label })),
 					h.thead.children(
 						h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("From"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("To"),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Amount"),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Share of from"),
+							h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "sankey.from")),
+							h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "sankey.to")),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children(t(h, "sankey.amount")),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children(t(h, "sankey.shareOfFrom")),
 						),
 					),
 					h.tbody.children(

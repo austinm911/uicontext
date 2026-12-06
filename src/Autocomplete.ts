@@ -198,8 +198,8 @@ export const Autocomplete = Html.component({
 					),
 					auto.positioner(h.div).attrs(sx(styles.positioner)).children(
 						auto.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(
-							props.loading === true ? h.div.attrs(sx(styles.note)).children("Looking…") : null,
-							auto.empty(h.div).children(props.loading === true ? null : h.div.attrs(sx(styles.note)).children(props.empty ?? "No suggestions")),
+							props.loading === true ? h.div.attrs(sx(styles.note)).children(t(h, "autocomplete.looking")) : null,
+							auto.empty(h.div).children(props.loading === true ? null : h.div.attrs(sx(styles.note)).children(props.empty ?? t(h, "autocomplete.noSuggestions"))),
 							auto.list(h.div).children(
 								shown.map(({ value, label }) => {
 									const suggestion = props.suggestions.find((s) => s.value === value)
@@ -211,7 +211,7 @@ export const Autocomplete = Html.component({
 								}),
 							),
 							auto.status(h.div).attrs(sx(styles.hidden)).children(
-								props.loading === true ? "Looking for suggestions" : shown.length === 0 ? "" : formatCount(shown.length, "suggestion"),
+								props.loading === true ? t(h, "autocomplete.lookingForSuggestions") : (shown.length === 0 ? "" : formatCount(shown.length, "suggestion")),
 							),
 						),
 					),

@@ -610,7 +610,7 @@ export const AuditLog = Html.component({
 							.key("search")
 							.attrs(sx(field.label, styles.searchLabel))
 							.children(
-								"Search",
+								t(h, "audit.search"),
 								h.input
 									.attrs({
 										type: "search",
@@ -633,7 +633,7 @@ export const AuditLog = Html.component({
 									.attrs({ name: f.id, "aria-controls": `${base}-table`, ...sx(field.input, styles.select) })
 									.on("change", ({ value }) => AuditLogMessage.ChoseFilter({ filter: f.id, value }))
 									.children(
-										h.option.attrs({ value: "" }).selected((selected[f.id] ?? "") === "").children("All"),
+										h.option.attrs({ value: "" }).selected((selected[f.id] ?? "") === "").children(t(h, "audit.all")),
 										...f.options.map((o) =>
 											h.option.key(o.value).attrs({ value: o.value }).selected(selected[f.id] === o.value).children(o.label),
 										),
@@ -643,7 +643,7 @@ export const AuditLog = Html.component({
 					filtering &&
 						Button(h, { size: "sm", emphasis: "ghost", style: styles.clear })
 							.on("click", AuditLogMessage.ClearedFilters())
-							.children("Clear filters"),
+							.children(t(h, "audit.clearFilters")),
 				),
 			(props.entries.length > 0 || formats.length > 0) &&
 				h.div.attrs(sx(styles.tools)).children(
@@ -653,7 +653,7 @@ export const AuditLog = Html.component({
 							.attrs({ "aria-label": t(h, "audit.exportFormatValue", { format: format.toUpperCase(), value: (filtering ? t(h, "audit.theMatchingEntries") : t(h, "audit.theWholeLog")) }) })
 							.disabled(props.exporting === true)
 							.on("click", AuditLogMessage.ClickedExport({ format }))
-							.children(props.exporting === true ? "Exporting…" : `Export ${format.toUpperCase()}`),
+							.children(props.exporting === true ? t(h, "audit.exporting") : t(h, "audit.exportFormat", { format: format.toUpperCase() })),
 					),
 				),
 			props.entries.length === 0
@@ -663,7 +663,7 @@ export const AuditLog = Html.component({
 							...(filtering
 								? {
 										hint: "Try other words or fewer filters.",
-										actions: [Button(h, { size: "sm" }).on("click", AuditLogMessage.ClearedFilters()).children("Clear filters")],
+										actions: [Button(h, { size: "sm" }).on("click", AuditLogMessage.ClearedFilters()).children(t(h, "audit.clearFilters"))],
 									}
 								: props.emptyHint === undefined
 									? {}
@@ -677,11 +677,11 @@ export const AuditLog = Html.component({
 								h.caption.attrs({ id: `${base}-caption` }).children(VisuallyHidden(h, props.label)),
 								h.thead.children(
 									h.tr.attrs(sx(styles.headRow)).children(
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("When"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Who"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("What"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Where"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Outcome"),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.when")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.who")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.what")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.where")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.outcome")),
 										hasRowActions && h.th.attrs({ scope: "col", ...sx(styles.th) }).children(VisuallyHidden(h, "Actions")),
 									),
 								),

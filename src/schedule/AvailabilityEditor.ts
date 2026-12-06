@@ -186,7 +186,7 @@ export const AvailabilityEditor = Html.component({
 			Select(h, { style: styles.time }).attrs({ "aria-label": label, value: String(current), disabled: disabled ? "" : undefined }).on("change", ({ value: v }) => toMessage(v)).children(
 				// the value it has stays listed even off the step, so a stored 9:10 isn't lost
 				[...new Set([...times(from, to), current])].sort((a, b) => a - b).map((m) =>
-					h.option.key(String(m)).attrs({ value: String(m), selected: m === current ? "" : undefined }).children(m === 1440 ? `${formatMinute(0, localeOf(h, props.locale), props.hour12)} (next day)` : formatMinute(m, localeOf(h, props.locale), props.hour12))),
+					h.option.key(String(m)).attrs({ value: String(m), selected: m === current ? "" : undefined }).children(m === 1440 ? t(h, "availabilityEditor.formatminuteNextDay", { formatMinute: formatMinute(0, localeOf(h, props.locale), props.hour12) }) : formatMinute(m, localeOf(h, props.locale), props.hour12))),
 			)
 		const iconButton = (label: string, d: string, message: typeof AvailabilityEditorMessage.Type) =>
 			h.button.attrs({ type: "button", "aria-label": label, title: label, disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) }).on("click", message).children(Glyph(h, d))
@@ -200,7 +200,7 @@ export const AvailabilityEditor = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(model.said),
 			h.section.attrs({ "aria-labelledby": "availability-weekly", ...sx(styles.section) }).children(
-				h.h3.attrs({ id: "availability-weekly", ...sx(styles.heading) }).children("Weekly hours"),
+				h.h3.attrs({ id: "availability-weekly", ...sx(styles.heading) }).children(t(h, "availabilityEditor.weeklyHours")),
 				h.ul.attrs(sx(styles.days)).children(order.map((day) => {
 					const ranges = value.weekly[day] ?? []
 					const on = ranges.length > 0
@@ -216,7 +216,7 @@ export const AvailabilityEditor = Html.component({
 									timeSelect(`${name}, to`, range.end, step, 1440, (v) => AvailabilityEditorMessage.PickedRangeTime({ day, index, edge: "end", value: v })),
 									iconButton(`Remove ${formatHoursRange(range, localeOf(h, props.locale), props.hour12)} on ${name}`, xPath, AvailabilityEditorMessage.ClickedRemoveRange({ day, index })),
 								))
-								: h.span.attrs(sx(styles.off)).children("Unavailable"),
+								: h.span.attrs(sx(styles.off)).children(t(h, "availabilityEditor.unavailable")),
 							problem !== null && h.p.attrs({ role: "alert", ...sx(styles.problem) }).children(problem),
 						),
 						h.div.attrs(sx(styles.tools)).children(
@@ -227,13 +227,13 @@ export const AvailabilityEditor = Html.component({
 				})),
 			),
 			h.section.attrs({ "aria-labelledby": "availability-overrides", ...sx(styles.section) }).children(
-				h.h3.attrs({ id: "availability-overrides", ...sx(styles.heading) }).children("Date overrides"),
-				h.p.attrs(sx(styles.hint)).children("Days with other hours, or off: holidays, a conference, a late start."),
+				h.h3.attrs({ id: "availability-overrides", ...sx(styles.heading) }).children(t(h, "availabilityEditor.dateOverrides")),
+				h.p.attrs(sx(styles.hint)).children(t(h, "availabilityEditor.daysWithOtherHours")),
 				value.overrides.length > 0 && h.ul.attrs(sx(styles.overrides)).children(value.overrides.map((o) => h.li.key(o.date).attrs(sx(styles.override)).children(
 					h.div.attrs(sx(styles.range)).children(
-						h.span.attrs(sx(styles.overrideDay)).children(longDate(o.date), o.date < today ? " (past)" : ""),
+						h.span.attrs(sx(styles.overrideDay)).children(longDate(o.date), o.date < today ? t(h, "availabilityEditor.past") : ""),
 						o.ranges.length === 0
-							? h.span.attrs(sx(styles.overrideHours)).children("Unavailable")
+							? h.span.attrs(sx(styles.overrideHours)).children(t(h, "availabilityEditor.unavailable"))
 							: o.ranges.map((r, index) => h.span.key(String(index)).attrs(sx(styles.range)).children(
 								timeSelect(`${longDate(o.date)}, from`, r.start, 0, 1440 - step, (v) => AvailabilityEditorMessage.PickedOverrideTime({ date: o.date, index, edge: "start", value: v })),
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dash) }).children("–"),
@@ -243,18 +243,18 @@ export const AvailabilityEditor = Html.component({
 					iconButton(`Remove the override on ${longDate(o.date)}`, xPath, AvailabilityEditorMessage.ClickedRemoveOverride({ date: o.date })),
 				))),
 				model.adding === null
-					? h.div.children(h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm" })) }).on("click", AvailabilityEditorMessage.ClickedAddOverride()).children(Glyph(h, plusPath), "Add an override"))
+					? h.div.children(h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(...buttonStyle({ size: "sm" })) }).on("click", AvailabilityEditorMessage.ClickedAddOverride()).children(Glyph(h, plusPath), t(h, "availabilityEditor.addAnOverride")))
 					: h.div.attrs({ role: "group", "aria-label": t(h, "availabilityEditor.newOverride"), ...sx(styles.adding) }).children(
 						DatePicker(h, { key: "override-day", props: { label: "Day", value: model.adding.date, today, min: today, id: "availability-override-day", ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedOverrideDay({ value: v }) } }),
 						Switch(h, { key: "override-off", checked: model.adding.off, label: "Unavailable all day", size: "sm", onToggle: (checked) => AvailabilityEditorMessage.ToggledOverrideOff({ checked }) }),
 						h.div.attrs(sx(styles.row)).children(
-							h.button.attrs({ type: "button", disabled: model.adding.date === null ? "" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", AvailabilityEditorMessage.ClickedSaveOverride()).children(model.adding.off ? "Add day off" : "Add, then set hours"),
-							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", AvailabilityEditorMessage.ClickedCancelOverride()).children("Cancel"),
+							h.button.attrs({ type: "button", disabled: model.adding.date === null ? "" : undefined, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", AvailabilityEditorMessage.ClickedSaveOverride()).children(model.adding.off ? t(h, "availabilityEditor.addDayOff") : t(h, "availabilityEditor.addThenSetHours")),
+							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", AvailabilityEditorMessage.ClickedCancelOverride()).children(t(h, "availabilityEditor.cancel")),
 						),
 					),
 			),
 			h.section.attrs({ "aria-labelledby": "availability-rules", ...sx(styles.section) }).children(
-				h.h3.attrs({ id: "availability-rules", ...sx(styles.heading) }).children(props.hoursOnly === true ? "Time zone" : "Booking rules"),
+				h.h3.attrs({ id: "availability-rules", ...sx(styles.heading) }).children(props.hoursOnly === true ? t(h, "availabilityEditor.timeZone") : t(h, "availabilityEditor.bookingRules")),
 				h.div.attrs(sx(styles.grid)).children(
 					TimeZonePicker(h, { key: "zone", props: { label: "Time zone", value: value.timeZone, now: props.now, description: "The zone these hours are in.", ...given("locale", localeOf(h, props.locale)), ...(disabled ? { disabled } : {}) }, onEmit: { RequestedChange: ({ value: v }) => AvailabilityEditorMessage.PickedZone({ value: v }) } }),
 					props.hoursOnly !== true && [

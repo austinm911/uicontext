@@ -311,17 +311,17 @@ export const TimeTracker = Html.component({
 						.value(model.project ?? "")
 						.on("change", ({ value }) => TimeTrackerMessage.PickedProject({ project: value === "" ? null : value }))
 						.children(
-							h.option.key("none").attrs({ value: "" }).children("No project"),
+							h.option.key("none").attrs({ value: "" }).children(t(h, "timeTracker.noProject")),
 							props.projects.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.label)),
 						),
 					h.span.attrs({ role: "timer", "aria-label": running === undefined ? t(h, "timeTracker.notRunning") : t(h, "timeTracker.runningForSpokenduration", { spokenDuration: spokenDuration(elapsed) }), ...sx(styles.elapsed, running === undefined && styles.idleTime) }).children(formatDuration(elapsed)),
 					running === undefined
-						? h.button.key("start").attrs({ type: "submit", ...sx(styles.button) }).children(icon(h, "M5 3l8 5-8 5z", true), "Start")
-						: h.button.key("stop").attrs({ type: "button", ...sx(styles.button, styles.stop) }).on("click", () => TimeTrackerMessage.ClickedStop({ now: Date.now() })).children(icon(h, "M4 4h8v8H4z", true), "Stop"),
+						? h.button.key("start").attrs({ type: "submit", ...sx(styles.button) }).children(icon(h, "M5 3l8 5-8 5z", true), t(h, "timeTracker.start"))
+						: h.button.key("stop").attrs({ type: "button", ...sx(styles.button, styles.stop) }).on("click", () => TimeTrackerMessage.ClickedStop({ now: Date.now() })).children(icon(h, "M4 4h8v8H4z", true), t(h, "timeTracker.stop")),
 					running === undefined ? null : h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.discardThisTimer"), title: t(h, "timeTracker.discard"), ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDiscard()).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),
 				),
 			days.length === 0
-				? h.p.attrs(sx(styles.empty)).children("Nothing logged yet. Say what you're on and press Start.")
+				? h.p.attrs(sx(styles.empty)).children(t(h, "timeTracker.nothingLoggedYetSay"))
 				: days.map((d) =>
 					h.section.key(d.day).attrs({ "aria-labelledby": `${base}-${d.day}`, ...sx(styles.day) }).children(
 						h.h3.attrs({ id: `${base}-${d.day}`, ...sx(styles.dayHead) }).children(

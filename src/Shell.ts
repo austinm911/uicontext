@@ -886,14 +886,14 @@ export const FileEditor = Html.component({
 				h.p.attrs({ title: p.path, ...sx(editorStyles.path) }).children(h.bdi.children(p.path)),
 				dirty && h.span.attrs({ role: "img", "aria-label": t(h, "shell.unsavedChanges"), ...sx(editorStyles.dot) }),
 				dirty &&
-					Button(h, { size: "sm", emphasis: "ghost" }).on("click", FileEditorMessage.ClickedDiscard()).children("Discard"),
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", FileEditorMessage.ClickedDiscard()).children(t(h, "shell.discard")),
 				editable(p) &&
 					p.can.includes("save") &&
 					Button(h, { size: "sm", tone: "primary" })
 						.attrs({ "aria-keyshortcuts": "Meta+S Control+S" })
 						.disabled(!canSave(model, p))
 						.on("click", FileEditorMessage.SubmittedSave())
-						.children(pendingOf(p.outcome) === "save" ? "Saving…" : (p.saveLabel ?? "Save")),
+						.children(pendingOf(p.outcome) === "save" ? t(h, "shell.saving") : (p.saveLabel ?? t(h, "shell.save"))),
 			),
 			refusalOf(p.outcome) !== null &&
 				h.div.key("refusal").attrs(sx(editorStyles.notice)).children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
@@ -934,7 +934,7 @@ export const FileEditor = Html.component({
 				.attrs(sx(editorStyles.foot))
 				.children(
 					h.span.attrs(sx(editorStyles.grow)).children(p.language ?? ""),
-					editable(p) && h.span.children(`Ln ${model.line}, Col ${model.column}`),
+					editable(p) && h.span.children(t(h, "shell.lnLineColColumn", { line: model.line, column: model.column })),
 					h.span.children(formatCount(value.split("\n").length, "line")),
 				),
 		)

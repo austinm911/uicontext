@@ -290,7 +290,7 @@ export const ModelPicker = Html.component({
 							"aria-disabled": disabled === true ? "true" : undefined,
 							...sx(styles.trigger, disabled && styles.disabled),
 						})
-						.children(h.span.attrs(sx(styles.triggerName)).children(current?.name ?? "Pick a model"), Chevron(h, up)),
+						.children(h.span.attrs(sx(styles.triggerName)).children(current?.name ?? t(h, "modelPicker.pickAModel")), Chevron(h, up)),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(
 							menu.input(h.input).attrs({ placeholder: t(h, "modelPicker.searchModels"), "aria-label": t(h, "modelPicker.searchModels"), ...sx(styles.input) }),
@@ -313,7 +313,7 @@ export const ModelPicker = Html.component({
 															h.span.attrs(sx(styles.name)).children(m.name),
 															h.span.attrs({ "aria-hidden": "true", ...sx(styles.badges) }).children(
 																...m.capabilities.map((c) => h.span.key(c).attrs(sx(styles.badge)).children(capabilityLabel[c])),
-																isDefault && h.span.key("default").attrs(sx(styles.badge, styles.tag)).children("Default"),
+																isDefault && h.span.key("default").attrs(sx(styles.badge, styles.tag)).children(t(h, "modelPicker.default")),
 															),
 														),
 														(m.unavailable ?? m.description) !== undefined &&
@@ -338,8 +338,8 @@ export const ModelPicker = Html.component({
 								),
 								offerDefault && model.query.trim() === "" && h.div.key("sep").attrs({ role: "separator", ...sx(styles.separator) }),
 								offerDefault && menu.item({ element: h.div, value: DEFAULT_ITEM }).attrs(sx(styles.action, model.highlighted === DEFAULT_ITEM && styles.highlighted))
-									.children(`Use ${current.name} for new chats`),
-								menu.empty(h.div)?.attrs(sx(styles.empty)).children(`No model matches “${model.query.trim()}”`),
+									.children(t(h, "modelPicker.useNameForNew", { name: current.name })),
+								menu.empty(h.div)?.attrs(sx(styles.empty)).children(t(h, "modelPicker.noModelMatchesQuery", { query: model.query.trim() })),
 							),
 						),
 					),

@@ -360,7 +360,7 @@ export const TagInput = Html.component({
 								combobox.items.map(({ value, label }) =>
 									combobox.item({ element: h.div.attrs(sx(styles.item)), value }).children(
 										value.startsWith(CREATE)
-											? h.span.attrs(sx(styles.create)).children("Add ", h.span.attrs(sx(styles.createValue)).children(`“${label}”`))
+											? h.span.attrs(sx(styles.create)).children(t(h, "tagInput.add"), h.span.attrs(sx(styles.createValue)).children(`“${label}”`))
 											: label,
 									)),
 							),

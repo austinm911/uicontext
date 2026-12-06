@@ -248,7 +248,7 @@ export const FileField = Html.component({
 		const retry = (item: UploadItem) =>
 			!disabled && uploadStatus(item) === "failed" &&
 			h.button.key(`retry-${item.id}`).attrs({ type: "button", "aria-label": t(h, "fileField.retryName", { name: item.name }), ...sx(styles.icon, styles.retryText) })
-				.on("click", FileFieldMessage.ClickedRetry({ id: item.id })).children("Retry")
+				.on("click", FileFieldMessage.ClickedRetry({ id: item.id })).children(t(h, "fileField.retry"))
 		return h.div.attrs(sx(styles.root)).children(
 			h.div
 				.key("control")
@@ -273,7 +273,7 @@ export const FileField = Html.component({
 						.on("change", ({ files }) => FileFieldMessage.ReceivedFiles({ files })),
 					single === undefined
 						? [
-							h.span.key("choose").attrs(sx(styles.choose)).children(PaperClip(h), multiple ? "Choose files" : "Choose file"),
+							h.span.key("choose").attrs(sx(styles.choose)).children(PaperClip(h), multiple ? t(h, "fileField.chooseFiles") : t(h, "fileField.chooseFile")),
 							h.span.key("placeholder").attrs(sx(styles.placeholder)).children(placeholder),
 						]
 						: [

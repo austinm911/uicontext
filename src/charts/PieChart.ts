@@ -203,7 +203,7 @@ export const PieChart = Html.component({
 		const toggle = props.tableToggle !== false && state === undefined && h.button
 			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", PieChartMessage.ClickedTableToggle())
-			.children(model.table ? "View as chart" : "View as table")
+			.children(model.table ? t(h, "pieChart.viewAsChart") : t(h, "pieChart.viewAsTable"))
 		const table = {
 			caption: `${props.label}.`,
 			columns: ["Slice", "Value", "Share"],
@@ -230,7 +230,7 @@ export const PieChart = Html.component({
 		})
 		const reading = active === undefined ? undefined : `${active.label}: ${formatValue(active.value, props.format, locale)}, ${share(active.value)} of ${formatValue(total, props.format, locale)}.`
 		const center = active === undefined
-			? [h.span.key("v").attrs(sx(styles.value)).children(formatShort(total, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(props.center ?? "Total")]
+			? [h.span.key("v").attrs(sx(styles.value)).children(formatShort(total, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(props.center ?? t(h, "pieChart.total"))]
 			: [h.span.key("v").attrs(sx(styles.value)).children(formatShort(active.value, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(`${active.label} · ${share(active.value)}`)]
 		return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "refreshing"}`, ...sx(frameStyles.root) }).children(
 			h.div.attrs(sx(frameStyles.top)).children(h.span, toggle),

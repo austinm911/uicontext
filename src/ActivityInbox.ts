@@ -258,10 +258,10 @@ export const ActivityInbox = Html.component({
 							.children(filterLabels[f], n > 0 && h.span.attrs({ "aria-label": t(h, "activityInbox.nUnread", { n }), ...sx(styles.filterCount) }).children(formatNumber(n)))
 					}),
 				),
-				h.button.attrs({ type: "button", ...sx(styles.markAll) }).disabled(unread === 0).on("click", ActivityInboxMessage.ClickedMarkAllRead()).children("Mark all read"),
+				h.button.attrs({ type: "button", ...sx(styles.markAll) }).disabled(unread === 0).on("click", ActivityInboxMessage.ClickedMarkAllRead()).children(t(h, "activityInbox.markAllRead")),
 			),
 			shown.length === 0
-				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(props.filter === "all" ? "Nothing yet. Mentions, replies and reactions land here." : `No ${filterLabels[props.filter].toLowerCase()} yet.`)
+				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(props.filter === "all" ? t(h, "activityInbox.nothingYetMentionsReplies") : t(h, "activityInbox.noTolowercaseYet", { toLowerCase: filterLabels[props.filter].toLowerCase() }))
 				: h.ul.attrs({ "aria-label": filterLabels[props.filter], ...sx(styles.list) }).children(
 					...shown.map((item) => h.li.key(item.id).attrs(sx(styles.item, item.unread && styles.unread)).children(
 						h.span.attrs(sx(styles.face)).children(
@@ -276,7 +276,7 @@ export const ActivityInbox = Html.component({
 							h.time.attrs({ datetime: item.at, ...sx(styles.time) }).children(relativeTime(item.at, props.now)),
 							item.unread && h.span.attrs({ "aria-label": t(h, "activityInbox.unread"), role: "img", ...sx(styles.dot) }),
 							item.unread && h.button.attrs({ type: "button", "aria-label": t(h, "activityInbox.markReadVerb", { verb: verb(item) }), ...sx(styles.markRead) })
-								.on("click", ActivityInboxMessage.ClickedMarkRead({ id: item.id })).children("Mark read"),
+								.on("click", ActivityInboxMessage.ClickedMarkRead({ id: item.id })).children(t(h, "activityInbox.markRead")),
 						),
 					)),
 				),

@@ -229,7 +229,7 @@ export const Checks = Html.component({
 					h.div.attrs(sx(styles.text)).children(
 						h.span.attrs(sx(styles.name)).children(
 							check.href === undefined ? check.name : h.a.attrs({ href: check.href, ...sx(styles.nameLink) }).children(check.name),
-							check.required && h.span.attrs(sx(styles.required)).children("Required"),
+							check.required && h.span.attrs(sx(styles.required)).children(t(h, "checks.required")),
 						),
 						h.span.attrs(sx(styles.description, check.status === "failed" && styles.descriptionFailed)).children(
 							`${statusWords[check.status]}${check.description === undefined ? "" : ` · ${check.description}`}`,
@@ -240,22 +240,22 @@ export const Checks = Html.component({
 						.attrs({ type: "button", "aria-label": t(h, "checks.reRunName", { name: check.name }), ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 						.disabled(pending !== null)
 						.on("click", ChecksMessage.ClickedRerun({ check: check.name }))
-						.children(pending === `rerun:${check.name}` ? "Starting…" : "Re-run"),
+						.children(pending === `rerun:${check.name}` ? t(h, "checks.starting") : t(h, "checks.reRun")),
 				))),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 			(props.autoFix !== undefined || props.autoMerge !== undefined) && h.div.attrs(sx(styles.toggles)).children(
 				props.autoFix !== undefined && h.div.attrs(sx(styles.toggle)).children(
 					h.div.attrs(sx(styles.toggleText)).children(
-						h.span.attrs(sx(styles.toggleName)).children("Auto-fix"),
-						h.span.attrs(sx(styles.toggleHint)).children("A failed check goes back to the agent to fix."),
+						h.span.attrs(sx(styles.toggleName)).children(t(h, "checks.autoFix")),
+						h.span.attrs(sx(styles.toggleHint)).children(t(h, "checks.aFailedCheckGoes")),
 					),
 					Switch(h, { key: "auto-fix", checked: props.autoFix, disabled: !props.can.includes("auto"), size: "sm", ariaLabel: "Auto-fix", onToggle: (on) => ChecksMessage.ToggledAutoFix({ on }) }),
 				),
 				props.autoMerge !== undefined && h.div.attrs(sx(styles.toggle)).children(
 					h.div.attrs(sx(styles.toggleText)).children(
-						h.span.attrs(sx(styles.toggleName)).children("Auto-merge"),
+						h.span.attrs(sx(styles.toggleName)).children(t(h, "checks.autoMerge")),
 						h.span.attrs(sx(styles.toggleHint)).children(
-							counts.failed > 0 ? `Waits on ${formatCount(counts.failed, "failed check")}.` : "Merges once every required check passes.",
+							counts.failed > 0 ? t(h, "checks.waitsOnFormatcount", { formatCount: formatCount(counts.failed, "failed check") }) : t(h, "checks.mergesOnceEveryRequired"),
 						),
 					),
 					Switch(h, { key: "auto-merge", checked: props.autoMerge, disabled: !props.can.includes("auto"), size: "sm", ariaLabel: "Auto-merge", onToggle: (on) => ChecksMessage.ToggledAutoMerge({ on }) }),

@@ -558,11 +558,11 @@ export const MemoryViewer = Html.component({
 											Button(h, { size: "sm", tone: "primary", type: "submit" })
 												.attrs({ "aria-disabled": saving ? "true" : undefined })
 												.disabled(!saving && !canSubmit(model, p))
-												.children(saving ? "Saving…" : "Save"),
+												.children(saving ? t(h, "memory.saving") : t(h, "memory.save")),
 											Button(h, { size: "sm", emphasis: "ghost" })
 												.disabled(saving)
 												.on("click", MemoryViewerMessage.ClickedCancelCorrection())
-												.children("Cancel"),
+												.children(t(h, "memory.cancel")),
 										),
 								),
 					e.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(e.error),
@@ -586,14 +586,14 @@ export const MemoryViewer = Html.component({
 								.attrs({ "aria-label": t(h, "memory.approveText", { text: e.text }) })
 								.disabled(!may(p, "approve", e.id))
 								.on("click", MemoryViewerMessage.ClickedApprove({ entry: e.id }))
-								.children(busy("approve", e.id) ? "Approving…" : "Approve"),
+								.children(busy("approve", e.id) ? t(h, "memory.approving") : t(h, "memory.approve")),
 						e.state === "proposed" &&
 							p.can.includes("approve") &&
 							Button(h, { size: "sm" })
 								.attrs({ "aria-label": t(h, "memory.rejectText", { text: e.text }) })
 								.disabled(!may(p, "approve", e.id))
 								.on("click", MemoryViewerMessage.ClickedReject({ entry: e.id }))
-								.children("Reject"),
+								.children(t(h, "memory.reject")),
 						e.state === "remembered" &&
 							e.readOnly === undefined &&
 							editing === null &&
@@ -602,7 +602,7 @@ export const MemoryViewer = Html.component({
 								.attrs({ "aria-label": t(h, "memory.correctText", { text: e.text }) })
 								.disabled(!canStartCorrection(model, p, e.id))
 								.on("click", MemoryViewerMessage.ClickedCorrect({ entry: e.id }))
-								.children(busy("correct", e.id) ? "Saving…" : "Correct"),
+								.children(busy("correct", e.id) ? t(h, "memory.saving") : t(h, "memory.correct")),
 						e.state === "remembered" &&
 							e.readOnly === undefined &&
 							p.can.includes("forget") &&
@@ -610,7 +610,7 @@ export const MemoryViewer = Html.component({
 								.attrs({ "aria-label": t(h, "memory.forgetText", { text: e.text }) })
 								.disabled(!may(p, "forget", e.id))
 								.on("click", MemoryViewerMessage.ClickedForget({ entry: e.id }))
-								.children(busy("forget", e.id) ? "Forgetting…" : "Forget"),
+								.children(busy("forget", e.id) ? t(h, "memory.forgetting") : t(h, "memory.forget")),
 						),
 					),
 				)
@@ -623,8 +623,8 @@ export const MemoryViewer = Html.component({
 					? EmptyState(h, p.empty ?? { title: "Nothing remembered yet" })
 					: shown.length === 0
 						? h.div.attrs(sx(styles.row)).children(
-								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(`Nothing remembered matches “${model.query.trim()}”.`),
-								Button(h, { size: "sm", emphasis: "ghost" }).on("click", MemoryViewerMessage.ClickedClearQuery()).children("Clear search"),
+								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(t(h, "memory.nothingRememberedMatchesQuery", { query: model.query.trim() })),
+								Button(h, { size: "sm", emphasis: "ghost" }).on("click", MemoryViewerMessage.ClickedClearQuery()).children(t(h, "memory.clearSearch")),
 							)
 						: h.div.attrs(sx(styles.wrap)).children(
 							proposed.length > 0 &&
@@ -632,7 +632,7 @@ export const MemoryViewer = Html.component({
 									.key("review")
 									.attrs({ "aria-label": t(h, "memory.toReview"), ...sx(styles.group) })
 									.children(
-										h.h4.attrs(sx(styles.groupHead)).children(`To review (${proposed.length})`),
+										h.h4.attrs(sx(styles.groupHead)).children(t(h, "memory.toReviewLength", { length: proposed.length })),
 										h.ul.attrs(sx(styles.list)).children(...proposed.map(entryView)),
 									),
 							...groups.map((g, i) =>
@@ -664,7 +664,7 @@ export const MemoryViewer = Html.component({
 							.checked(p.memory.state === "on")
 							.disabled(!canSwitch(p))
 							.on("change", ({ checked }) => MemoryViewerMessage.ToggledMemory({ on: checked })),
-						p.memory.label ?? "Use memory",
+						p.memory.label ?? t(h, "memory.useMemory"),
 						p.memory.state === "locked" && StatusBadge(h, { tone: "neutral", label: "Locked" }),
 					),
 			),
@@ -673,12 +673,12 @@ export const MemoryViewer = Html.component({
 			correctionHidden(model, p) &&
 				h.div.key("hidden-correction").attrs(sx(styles.row)).children(
 					h.p.attrs({ role: "status", ...sx(styles.sub) }).children(
-						saving ? "Saving correction…" : "Return to the original entry to continue editing your draft.",
+						saving ? t(h, "memory.savingCorrection") : t(h, "memory.returnToTheOriginal"),
 					),
 					Button(h, { size: "sm", emphasis: "ghost" })
 						.disabled(saving)
 						.on("click", MemoryViewerMessage.ClickedCancelCorrection())
-						.children("Cancel correction"),
+						.children(t(h, "memory.cancelCorrection")),
 				),
 			(p.entries.length > 0 || p.can.includes("import")) &&
 				p.status !== "loading" &&
@@ -698,7 +698,7 @@ export const MemoryViewer = Html.component({
 					p.can.includes("import") &&
 						// a label styled as a button: the native file picker, reachable by keyboard
 						h.label.attrs(sx(...buttonStyle({ size: "sm", emphasis: "outline" }), styles.importLabel)).children(
-							pending?.action === "import" ? "Importing…" : "Import notes",
+							pending?.action === "import" ? t(h, "memory.importing") : t(h, "memory.importNotes"),
 							h.input
 								.key(`import-${p.entries.length}`)
 								.attrs({ type: "file", multiple: "", accept: ".md,.txt,.json,text/markdown,text/plain,application/json", ...sx(styles.fileInput) })
@@ -713,11 +713,11 @@ export const MemoryViewer = Html.component({
 					.key("reset")
 					.attrs(sx(styles.danger))
 					.children(
-						h.p.attrs(sx(styles.meta)).children(p.resetText ?? "Reset removes everything remembered here."),
+						h.p.attrs(sx(styles.meta)).children(p.resetText ?? t(h, "memory.resetRemovesEverythingRemembered")),
 						Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
 							.disabled(!canReset(p))
 							.on("click", MemoryViewerMessage.ClickedReset())
-							.children(pending?.action === "reset" ? "Resetting…" : "Reset memory"),
+							.children(pending?.action === "reset" ? t(h, "memory.resetting") : t(h, "memory.resetMemory")),
 					),
 			ConfirmDialog(h, {
 				open: forgetting !== undefined || model.resetting > 0,

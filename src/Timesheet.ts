@@ -360,18 +360,18 @@ export const Timesheet = Html.component({
 				h.table.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.table) }).children(
 					h.thead.children(
 						h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Project"),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children(t(h, "timesheet.project")),
 							days.map((d, i) =>
 								h.th.key(`d${i}`).attrs({ scope: "col", abbr: d.long, ...sx(styles.th, d.weekend && styles.weekend) }).children(
 									h.span.attrs(sx(styles.dayName)).children(d.short),
 									d.number,
 								)),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thEnd) }).children("Total"),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thEnd) }).children(t(h, "timesheet.total")),
 						),
 					),
 					h.tbody.children(
 						model.rows.length === 0
-							? h.tr.children(h.td.attrs({ colspan: String(props.days.length + 2), ...sx(styles.td, styles.empty) }).children(readOnly ? "No hours this week." : "No projects yet. Add one below, or copy last week's."))
+							? h.tr.children(h.td.attrs({ colspan: String(props.days.length + 2), ...sx(styles.td, styles.empty) }).children(readOnly ? t(h, "timesheet.noHoursThisWeek") : t(h, "timesheet.noProjectsYetAdd")))
 							: model.rows.map((r) => {
 								const p = projects.get(r.project)
 								const name = p?.name ?? r.project
@@ -385,7 +385,7 @@ export const Timesheet = Html.component({
 													? null
 													: h.span.attrs(sx(styles.projectMeta)).children(
 														p?.detail === undefined ? null : h.span.attrs(sx(styles.projectDetail)).children(p.detail),
-														p?.billable === true ? h.span.attrs(sx(styles.billable)).children("Billable") : null,
+														p?.billable === true ? h.span.attrs(sx(styles.billable)).children(t(h, "timesheet.billable")) : null,
 													),
 											),
 											readOnly
@@ -428,7 +428,7 @@ export const Timesheet = Html.component({
 					),
 					h.tfoot.children(
 						h.tr.attrs(sx(styles.foot)).children(
-							h.th.attrs({ scope: "row", ...sx(styles.td, styles.footLabel) }).children("Day total"),
+							h.th.attrs({ scope: "row", ...sx(styles.td, styles.footLabel) }).children(t(h, "timesheet.dayTotal")),
 							totals.byDay.map((n, i) =>
 								h.td.key(`t${i}`).attrs(sx(styles.td, days[i]!.weekend && styles.weekend, n > 24 && styles.over)).children(n === 0 ? "" : formatHours(n, style, locale))),
 							h.td.attrs({ ...sx(styles.td, styles.total) }).children(
@@ -439,7 +439,7 @@ export const Timesheet = Html.component({
 				),
 			),
 			h.p.attrs({ id: `${base}-problem`, role: "status", ...sx(styles.note, invalid > 0 && styles.over) }).children(
-				invalid > 0 ? "Some hours can't be read. Try 7.5, 7:30 or 7h 30m, up to 24 a day." : readOnly ? "" : "Type 7.5, 7:30 or 7h 30m. Up, Down and Enter move between rows.",
+				invalid > 0 ? t(h, "timesheet.someHoursCanT") : (readOnly ? "" : t(h, "timesheet.typeOrHM")),
 			),
 			h.div.attrs(sx(styles.bar)).children(
 				readOnly
@@ -449,17 +449,17 @@ export const Timesheet = Html.component({
 						.value("")
 						.on("change", ({ value }) => TimesheetMessage.ChoseProject({ project: value }))
 						.children(
-							h.option.attrs({ value: "" }).children("Add a project…"),
+							h.option.attrs({ value: "" }).children(t(h, "timesheet.addAProject2")),
 							props.projects.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.detail === undefined ? p.name : `${p.name} · ${p.detail}`)),
 						),
 				readOnly || props.previous === undefined
 					? null
-					: h.button.attrs({ type: "button", ...sx(styles.button) }).disabled(!copyable).on("click", TimesheetMessage.ClickedCopyPrevious()).children("Copy last week"),
+					: h.button.attrs({ type: "button", ...sx(styles.button) }).disabled(!copyable).on("click", TimesheetMessage.ClickedCopyPrevious()).children(t(h, "timesheet.copyLastWeek")),
 				h.span.attrs(sx(styles.grow)),
 				h.div.attrs(sx(styles.progress)).children(
 					h.span.attrs(sx(styles.plain)).children(
-						target === undefined ? `${hoursText(totals.week)} this week` : `${hoursText(totals.week)} of ${hoursText(target)}`,
-						totals.billable > 0 ? `, ${hoursText(totals.billable)} billable` : "",
+						target === undefined ? t(h, "timesheet.hourstextThisWeek", { hoursText: hoursText(totals.week) }) : t(h, "timesheet.hourstextOfHourstext", { hoursText: hoursText(totals.week), hoursText2: hoursText(target) }),
+						totals.billable > 0 ? t(h, "timesheet.hourstextBillable", { hoursText: hoursText(totals.billable) }) : "",
 					),
 					target === undefined
 						? null
@@ -471,7 +471,7 @@ export const Timesheet = Html.component({
 						.attrs({ type: "button", ...sx(styles.button, styles.primary) })
 						.disabled(totals.week === 0 || invalid > 0)
 						.on("click", TimesheetMessage.ClickedSubmit())
-						.children("Submit week"),
+						.children(t(h, "timesheet.submitWeek")),
 			),
 		)
 	},

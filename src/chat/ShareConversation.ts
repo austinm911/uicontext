@@ -141,9 +141,7 @@ export const ShareConversation = Html.component({
 					h.div.attrs(sx(styles.preview)).children(
 						h.p.attrs(sx(styles.previewTitle)).children(title),
 						h.p.attrs(sx(styles.previewMeta)).children(
-							link === null
-								? formatCount(messages, "message")
-								: `Shared ${formatCount(link.messages, "message")} · ${relativeTime(link.createdAt, now)}`,
+							link === null ? formatCount(messages, "message") : t(h, "shareConversation.sharedFormatcountRelativetime", { formatCount: formatCount(link.messages, "message"), relativeTime: relativeTime(link.createdAt, now) }),
 						),
 					),
 					link === null
@@ -154,20 +152,20 @@ export const ShareConversation = Html.component({
 								CopyButton(h, { key: link.url, props: { value: link.url, label: "Copy link" } }),
 							),
 							since > 0 && h.p.key("stale").attrs({ role: "status", ...sx(styles.stale) }).children(
-								`${formatCount(since, "message")} since you shared it ${since === 1 ? "isn't" : "aren't"} in the link.`,
-								Button(h, { size: "sm" }).disabled(busy).on("click", ShareConversationMessage.ClickedUpdate()).children("Update link"),
+								t(h, "shareConversation.formatcountSinceYouShared", { formatCount: formatCount(since, "message"), value: (since === 1 ? t(h, "shareConversation.isnT") : t(h, "shareConversation.arenT")) }),
+								Button(h, { size: "sm" }).disabled(busy).on("click", ShareConversationMessage.ClickedUpdate()).children(t(h, "shareConversation.updateLink")),
 							),
-							h.p.key("note").attrs(sx(styles.note)).children(link.showName ? "The shared chat shows your name." : "The shared chat doesn't show your name."),
+							h.p.key("note").attrs(sx(styles.note)).children(link.showName ? t(h, "shareConversation.theSharedChatShows") : t(h, "shareConversation.theSharedChatDoesn")),
 						],
 				)]),
 			],
 			footer: [
-				link !== null && Button(h, { emphasis: "ghost", tone: "danger" }).disabled(busy).on("click", ShareConversationMessage.ClickedDelete()).children("Delete link"),
+				link !== null && Button(h, { emphasis: "ghost", tone: "danger" }).disabled(busy).on("click", ShareConversationMessage.ClickedDelete()).children(t(h, "shareConversation.deleteLink")),
 				h.span.attrs(sx(styles.spacer)),
-				busy && h.span.attrs({ role: "status", ...sx(styles.busy) }).children("Saving…"),
+				busy && h.span.attrs({ role: "status", ...sx(styles.busy) }).children(t(h, "shareConversation.saving")),
 				link === null
-					? Button(h, { tone: "primary" }).disabled(busy).on("click", ShareConversationMessage.ClickedCreate()).children("Create link")
-					: Button(h, {}).on("click", ShareConversationMessage.ClickedClose()).children("Done"),
+					? Button(h, { tone: "primary" }).disabled(busy).on("click", ShareConversationMessage.ClickedCreate()).children(t(h, "shareConversation.createLink"))
+					: Button(h, {}).on("click", ShareConversationMessage.ClickedClose()).children(t(h, "shareConversation.done")),
 			],
 		})
 	},

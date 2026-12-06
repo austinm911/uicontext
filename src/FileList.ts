@@ -155,7 +155,7 @@ export const FileList = <M>(h: Html.H<M>, options: {
 	readonly locale?: string
 }) =>
 	options.files.length === 0
-		? h.p.attrs(sx(styles.empty)).children(options.empty ?? "No files yet.")
+		? h.p.attrs(sx(styles.empty)).children(options.empty ?? t(h, "fileList.noFilesYet"))
 		: h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(options.files.map((file) => {
 			const meta = [file.source, metaOf(file, localeOf(h, options.locale))].filter((part) => part !== undefined && part !== "").join(" · ")
 			const body = [KindTile(h, file.name), h.span.attrs(sx(styles.text)).children(FileName(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta))]

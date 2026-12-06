@@ -1631,7 +1631,7 @@ export const Editor = Html.component({
 									items.length === 0 &&
 										model.trigger !== null &&
 										model.trigger.kind !== "slash" &&
-										h.div.attrs(sx(styles.empty)).children(p.mentionsLoading === true ? "Searching…" : "No results"),
+										h.div.attrs(sx(styles.empty)).children(p.mentionsLoading === true ? t(h, "editor.searching") : t(h, "editor.noResults")),
 								),
 							// what the active block type looks like
 							model.trigger?.kind === "slash" &&
@@ -1654,9 +1654,9 @@ export const Editor = Html.component({
 								),
 						),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuFooter) }).children(
-							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↑"), h.kbd.attrs(sx(styles.cap)).children("↓"), "Navigate"),
-							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↵"), model.trigger?.kind === "slash" ? "Insert" : "Link"),
-							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("Esc"), "Close"),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↑"), h.kbd.attrs(sx(styles.cap)).children("↓"), t(h, "editor.navigate")),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↵"), model.trigger?.kind === "slash" ? t(h, "editor.insert") : t(h, "editor.link")),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("Esc"), t(h, "editor.close")),
 						),
 					),
 				// the selection toolbar
@@ -1694,18 +1694,18 @@ export const Editor = Html.component({
 												.on("input", ({ value }) => EditorMessage.UpdatedLinkDraft({ value })),
 											h.button
 												.attrs({ type: "submit", ...sx(styles.tool, styles.toolStrong) })
-												.children(model.linkRange !== null && rangeHref(p.blocks, model.linkRange) !== undefined ? "Save" : "Link"),
+												.children(model.linkRange !== null && rangeHref(p.blocks, model.linkRange) !== undefined ? t(h, "editor.save") : t(h, "editor.link")),
 											model.linkRange !== null &&
 												rangeHref(p.blocks, model.linkRange) !== undefined &&
 												h.button
 													.attrs({ type: "button", ...sx(styles.tool) })
 													.on("click", EditorMessage.ClickedRemoveLink())
-													.children("Remove"),
+													.children(t(h, "editor.remove")),
 										),
 										model.linkError &&
 											h.p
 												.attrs({ id: `${ids.toolbar}-error`, role: "alert", ...sx(styles.linkError) })
-												.children("Enter a web or email address, like example.com."),
+												.children(t(h, "editor.enterAWebOr")),
 									)
 							: card !== undefined
 								? h.div.attrs(sx(styles.toolbar)).children(
@@ -1724,12 +1724,12 @@ export const Editor = Html.component({
 											.attrs({ type: "button", ...sx(styles.tool) })
 											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 											.on("click", EditorMessage.ClickedEditLink())
-											.children("Edit"),
+											.children(t(h, "editor.edit")),
 										h.button
 											.attrs({ type: "button", ...sx(styles.tool) })
 											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 											.on("click", EditorMessage.ClickedRemoveLink())
-											.children("Remove"),
+											.children(t(h, "editor.remove")),
 									)
 								: h.div.attrs(sx(styles.toolbar)).children(
 									...(p.actions ?? []).map((action) =>
@@ -1763,7 +1763,7 @@ export const Editor = Html.component({
 										})
 										.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 										.on("click", EditorMessage.ClickedLinkButton())
-										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.u) }).children("Link")),
+										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.u) }).children(t(h, "editor.link"))),
 									h.span.attrs({ role: "separator", ...sx(styles.sep) }),
 									tool("Bold", "bold", "B", styles.b),
 									tool("Italic", "italic", "i", styles.i),

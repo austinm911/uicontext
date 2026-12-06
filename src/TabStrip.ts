@@ -411,7 +411,7 @@ export const TabStrip = Html.component({
 										: undefined,
 								{ preventDefault: true },
 							)
-							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty && h.span.attrs(sx(styles.sr)).children(" (edited)"))
+							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty && h.span.attrs(sx(styles.sr)).children(t(h, "tabStrip.edited")))
 						return h.div
 							.key(tab.id)
 							.attrs({

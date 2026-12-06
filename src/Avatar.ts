@@ -300,7 +300,7 @@ export const AvatarGroup = Html.component({
 										h.span.attrs({ dir: "auto", ...sx(groupStyles.name) }).children(person.name),
 										person.presence === undefined ? null : h.span.attrs(sx(groupStyles.status)).children(presenceWords[person.presence]),
 									)),
-								people.length > LISTED ? h.li.attrs(sx(groupStyles.rest)).children(`and ${formatNumber(people.length - LISTED)} more`) : null,
+								people.length > LISTED ? h.li.attrs(sx(groupStyles.rest)).children(t(h, "avatar.andFormatnumberMore", { formatNumber: formatNumber(people.length - LISTED) })) : null,
 							),
 						],
 					})

@@ -1439,7 +1439,7 @@ export const Board = Html.component({
 		const actionBar =
 			selectable && selected.size > 0
 				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "board.labelSelectedCards", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
+						h.span.attrs(sx(styles.barCount)).children(t(h, "board.sizeSelected", { size: selected.size })),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)
@@ -1459,7 +1459,7 @@ export const Board = Html.component({
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 							.on("click", BoardMessage.ClickedClearSelection())
-							.children("Clear"),
+							.children(t(h, "board.clear")),
 					)
 				: null
 		const notice =
@@ -1498,9 +1498,7 @@ export const Board = Html.component({
 			h.p
 				.attrs({ id: hintId, hidden: "" })
 				.children(
-					draggable
-						? "j and k move between cards, x selects, Space peeks, Enter opens. Mod+Left or Right moves the card to the next column."
-						: "j and k move between cards, Space peeks, Enter opens.",
+					draggable ? t(h, "board.jAndKMove") : t(h, "board.jAndKMove2"),
 				),
 			Menu(h, {
 				props: {
@@ -1779,7 +1777,7 @@ export const Board = Html.component({
 													.on("click", BoardMessage.ClickedCreate({ group: group.value }))
 													.attrs({ "aria-label": t(h, "board.createInLabel", { create: props.create, label: group.label }) })
 												.children(h.span.attrs({ "aria-hidden": "true" }).children("+"), props.create!)
-											: h.div.attrs(sx(styles.empty)).children(draggable ? "Drop a card here" : "No cards")
+											: h.div.attrs(sx(styles.empty)).children(draggable ? t(h, "board.dropACardHere") : t(h, "board.noCards"))
 									: VirtualList(h, {
 											key: group.value || ":none",
 											props: scrollTo === undefined ? sized : { ...sized, scrollTo },
@@ -1850,7 +1848,7 @@ export const Board = Html.component({
 												.attrs(sx(styles.menuHead))
 												.children(
 													h.span.children(pickingField.label),
-													h.span.children(pickingCount > 1 ? `${pickingCount} cards` : (pickingItem.prefix ?? "")),
+													h.span.children(pickingCount > 1 ? t(h, "board.pickingcountCards", { pickingCount }) : (pickingItem.prefix ?? "")),
 												),
 										menu.input(h.input).attrs({
 											placeholder: pickingField === undefined ? "" : t(h, "board.changeLabel", { label: pickingField.label.toLowerCase() }),
@@ -1890,7 +1888,7 @@ export const Board = Html.component({
 																		h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
 																)
 												}),
-												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "board.noMatches")),
 											),
 									),
 							),

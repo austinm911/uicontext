@@ -646,17 +646,17 @@ export const PageTitle = Html.component({
 								)
 								.children(
 									CoverView(h, cover, position),
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.moveHint) }).children("Drag the image, or use the arrow keys"),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.moveHint) }).children(t(h, "pageTitle.dragTheImageOr")),
 								),
 							h.div.attrs(sx(styles.coverActions, styles.coverActionsOn)).children(
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
 									.on("click", PageTitleMessage.ClickedSavePosition())
-									.children("Save position"),
+									.children(t(h, "pageTitle.savePosition")),
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
 									.on("click", PageTitleMessage.ClickedCancelPosition())
-									.children("Cancel"),
+									.children(t(h, "pageTitle.cancel")),
 							),
 						)
 					: h.div.attrs(sx(styles.cover)).children(
@@ -665,16 +665,16 @@ export const PageTitle = Html.component({
 								h.div.attrs(sx(styles.coverActions, styles.coverActionsShown)).children(
 									h.button
 										.attrs({ type: "button", popovertarget: coverPicker, ...sx(styles.tool, styles.onCover, anchorName(coverPicker)) })
-										.children("Change cover"),
+										.children(t(h, "pageTitle.changeCover")),
 									image &&
 										h.button
 											.attrs({ id: `${p.id}-reposition`, type: "button", ...sx(styles.tool, styles.onCover) })
 											.on("click", PageTitleMessage.ClickedReposition())
-											.children("Reposition"),
+											.children(t(h, "pageTitle.reposition")),
 									h.button
 										.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
 										.on("click", PageTitleMessage.PickedCover({ cover: null }))
-										.children("Remove cover"),
+										.children(t(h, "pageTitle.removeCover")),
 								),
 						)),
 			h.div.attrs(sx(styles.column, width)).children(
@@ -689,12 +689,12 @@ export const PageTitle = Html.component({
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool) })
 									.on("click", PageTitleMessage.ClickedAddIcon())
-									.children(Glyph(h, SMILE), "Add icon"),
+									.children(Glyph(h, SMILE), t(h, "pageTitle.addIcon")),
 							cover === null &&
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool) })
 									.on("click", PageTitleMessage.ClickedAddCover())
-									.children(Glyph(h, IMAGE), "Add cover"),
+									.children(Glyph(h, IMAGE), t(h, "pageTitle.addCover")),
 						)
 					: h.div.attrs(sx(icon === null && cover === null ? styles.iconSpacer : styles.titleGap)),
 				edit
@@ -728,7 +728,7 @@ export const PageTitle = Html.component({
 							)
 					: h.h1
 							.attrs(sx(styles.title, styles.titleRead, p.title === "" && styles.titleEmpty))
-							.children(p.title === "" ? (p.placeholder ?? "Untitled") : p.title),
+							.children(p.title === "" ? (p.placeholder ?? t(h, "pageTitle.untitled")) : p.title),
 				p.record !== undefined &&
 					h.dl.attrs({ "aria-label": t(h, "pageTitle.properties"), ...sx(styles.properties) }).children(
 						...p.record.fields.flatMap((field) => [
@@ -756,17 +756,17 @@ export const PageTitle = Html.component({
 					style: styles.picker,
 					children: [
 						h.div.attrs(sx(styles.pickerHead)).children(
-							"Icon",
+							t(h, "pageTitle.icon"),
 							h.span.attrs(sx(styles.pickerActions)).children(
 								h.button
 									.attrs({ type: "button", ...sx(styles.remove) })
 									.on("click", PageTitleMessage.ClickedRandomIcon())
-									.children("Random"),
+									.children(t(h, "pageTitle.random")),
 								icon !== null &&
 									h.button
 										.attrs({ type: "button", ...sx(styles.remove) })
 										.on("click", PageTitleMessage.PickedIcon({ icon: null }))
-										.children("Remove"),
+										.children(t(h, "pageTitle.remove")),
 							),
 						),
 						h.input
@@ -777,7 +777,7 @@ export const PageTitle = Html.component({
 								preventDefault: true,
 							}),
 						icons.length === 0
-							? h.p.attrs(sx(styles.noMatch)).children(`No icon matches “${model.iconQuery.trim()}”`)
+							? h.p.attrs(sx(styles.noMatch)).children(t(h, "pageTitle.noIconMatchesIconquery", { iconQuery: model.iconQuery.trim() }))
 							: h.div.attrs({ id: `${p.id}-icon-grid`, role: "group", "aria-label": t(h, "pageTitle.icons"), ...sx(styles.icons) }).children(
 									...icons.map((emoji) =>
 										h.button
@@ -812,7 +812,7 @@ export const PageTitle = Html.component({
 					placement: "bottom-end",
 					style: styles.picker,
 					children: [
-						h.div.attrs(sx(styles.pickerHead)).children("Cover"),
+						h.div.attrs(sx(styles.pickerHead)).children(t(h, "pageTitle.cover")),
 						h.div.attrs({ id: `${p.id}-cover-grid`, ...sx(styles.covers) }).children(
 							...covers.map((c) => {
 								const look = coverOf(c)
@@ -844,12 +844,12 @@ export const PageTitle = Html.component({
 									})
 									.value(model.coverLink)
 									.on("input", ({ value }) => PageTitleMessage.UpdatedCoverLink({ value })),
-								h.button.attrs({ type: "submit", ...sx(styles.use) }).children("Use"),
+								h.button.attrs({ type: "submit", ...sx(styles.use) }).children(t(h, "pageTitle.use")),
 							),
 						model.coverLinkRefused &&
 							h.p
 								.attrs({ id: linkError, role: "alert", ...sx(styles.linkError) })
-								.children("Use a link that starts with https:// and points to an image."),
+								.children(t(h, "pageTitle.useALinkThat")),
 					],
 				}),
 		)

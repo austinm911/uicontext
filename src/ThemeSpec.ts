@@ -451,9 +451,9 @@ const Surfaces = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 				// ink and muted ink read on the canvas; every surface is read on by the ink
 				const [fg, bg] = ink === null ? [null, null] : key === "fg" || key === "muted" ? [hex, values.color.app[mode]] : [pairOf(values, ink)[mode], hex]
 				return h.div.key(key).attrs({ role: "listitem", ...sx(styles.swatchCell) }).children(
-					h.div.attrs({ "aria-hidden": "true", ...sx(styles.chip, styles.chipFill(fillOf(key), ink === null ? color.fg : key === "fg" || key === "muted" ? color.app : fillOf(ink)), text.cardTitle) }).children(ink === null ? null : "Aa"),
+					h.div.attrs({ "aria-hidden": "true", ...sx(styles.chip, styles.chipFill(fillOf(key), ink === null ? color.fg : key === "fg" || key === "muted" ? color.app : fillOf(ink)), text.cardTitle) }).children(ink === null ? null : t(h, "themeSpec.aa")),
 					h.span.attrs(sx(styles.swatchName, text.control)).children(label),
-					fg === null || bg === null ? h.span.attrs(sx(styles.muted, text.meta)).children("No text") : ContrastBadge(h, fg, bg),
+					fg === null || bg === null ? h.span.attrs(sx(styles.muted, text.meta)).children(t(h, "themeSpec.noText")) : ContrastBadge(h, fg, bg),
 					h.span.attrs(sx(styles.hex, text.meta)).children(hex),
 				)
 			}),
@@ -486,9 +486,9 @@ const Typography = <M>(h: Html.H<M>, values: ThemeValues) =>
 		h.div.attrs(sx(styles.families)).children(
 			(["sans", "mono", "serif"] as const).map((key) =>
 				h.div.key(key).attrs(sx(styles.family)).children(
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.familySample, styles[key]) }).children("Ag"),
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.familySample, styles[key]) }).children(t(h, "themeSpec.ag")),
 					h.span.attrs(sx(text.control)).children(firstFamily(values.family[key])),
-					h.span.attrs(sx(styles.muted, text.meta)).children(key === "sans" ? "Interface" : key === "mono" ? "IDs, keys and code" : "Editorial"),
+					h.span.attrs(sx(styles.muted, text.meta)).children(key === "sans" ? t(h, "themeSpec.interface") : (key === "mono" ? t(h, "themeSpec.idsKeysAndCode") : t(h, "themeSpec.editorial"))),
 				),
 			),
 		),
@@ -505,7 +505,7 @@ const Typography = <M>(h: Html.H<M>, values: ThemeValues) =>
 		h.div.attrs({ role: "list", "aria-label": t(h, "themeSpec.weights"), ...sx(styles.weights) }).children(
 			(["regular", "medium", "semibold", "bold"] as const).map((key) =>
 				h.div.key(key).attrs({ role: "listitem", ...sx(styles.weight) }).children(
-					h.span.attrs({ "aria-hidden": "true", ...sx(styles.weightSample(values.weight[key])) }).children("Aa"),
+					h.span.attrs({ "aria-hidden": "true", ...sx(styles.weightSample(values.weight[key])) }).children(t(h, "themeSpec.aa")),
 					h.span.attrs(sx(styles.muted, text.meta)).children(`${key[0]!.toUpperCase()}${key.slice(1)} ${values.weight[key]}`),
 				),
 			),
@@ -524,7 +524,7 @@ const Elevation = <M>(h: Html.H<M>, values: ThemeValues, mode: Mode) =>
 			h.div.key(key).attrs(sx(styles.level, style)).children(
 				h.span.attrs(sx(text.cardTitle)).children(label),
 				h.span.attrs(sx(styles.recipe)).children(values.elevation[key][mode]),
-				(key !== "menu" && key !== "modal") || px(values.elevation.blur) === 0 ? null : h.span.attrs(sx(styles.recipe)).children(`blur ${values.elevation.blur} · ${Math.round(Number(values.elevation.opacity) * 100)}% fill`),
+				(key !== "menu" && key !== "modal") || px(values.elevation.blur) === 0 ? null : h.span.attrs(sx(styles.recipe)).children(t(h, "themeSpec.blurBlurRoundFill", { blur: values.elevation.blur, round: Math.round(Number(values.elevation.opacity) * 100) })),
 			),
 		),
 	)
@@ -579,7 +579,7 @@ const Icons = <M>(h: Html.H<M>, values: ThemeValues) =>
 				),
 			),
 		),
-		h.p.attrs(sx(styles.muted, text.meta)).children(`${px(values.icon.size)}px icons, ${px(values.icon.stroke)}px stroke`),
+		h.p.attrs(sx(styles.muted, text.meta)).children(t(h, "themeSpec.pxPxIconsPx", { px: px(values.icon.size), px2: px(values.icon.stroke) })),
 	] as const
 
 const Motion = <M>(h: Html.H<M>, values: ThemeValues) => {
@@ -638,7 +638,7 @@ export const ThemeSpec = <M, C extends View.Input<M, unknown> = null>(h: Html.H<
 	const heading = options.headingLevel === 1 ? h.h1 : h.h2
 	return h.article.attrs({ "aria-label": t(h, "themeSpec.labelTheme", { label: values.label }), "data-theme-spec": values.name, ...sx(...(options.theme ?? []), scheme[mode], styles.sheet) }).children(
 		h.header.attrs(sx(styles.head)).children(
-			h.p.attrs(sx(styles.kicker, text.meta)).children(`Design language · ${mode === "dark" ? "Dark" : "Light"}`),
+			h.p.attrs(sx(styles.kicker, text.meta)).children(t(h, "themeSpec.designLanguageValue", { value: (mode === "dark" ? t(h, "themeSpec.dark") : t(h, "themeSpec.light")) })),
 			heading.attrs(sx(styles.title, text.display)).children(values.label),
 			h.p.attrs(sx(styles.lede, text.body)).children(values.summary),
 			options.note === undefined ? null : h.p.attrs(sx(styles.lede, text.meta)).children(options.note),

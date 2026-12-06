@@ -7,6 +7,7 @@ import { Button } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Dialog: a modal window over the page, in the top layer. Focus moves in, stays inside and goes back
 // to where it was; the page behind is dimmed, takes no presses and is hidden from screen readers; and
@@ -320,7 +321,7 @@ export const ConfirmDialog = <M>(
 			...(options.body ?? []),
 		],
 		footer: [
-			Button(h, {}).on("click", options.onCancel).children("Cancel"),
+			Button(h, {}).on("click", options.onCancel).children(t(h, "dialog.cancel")),
 			Button(h, { tone: "danger" })
 				.disabled(options.confirmDisabled === true)
 				.on("click", options.onConfirm)

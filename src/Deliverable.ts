@@ -363,7 +363,7 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 		h.span.attrs(sx(card.text)).children(
 			FileName(h, options.name, card.name),
 			options.generating === true
-				? h.span.attrs({ role: "status", ...sx(card.meta, card.generating) }).children("Making it…")
+				? h.span.attrs({ role: "status", ...sx(card.meta, card.generating) }).children(t(h, "deliverable.makingIt"))
 				: h.span.attrs(sx(card.meta)).children(meta),
 		),
 		options.generating !== true && h.div.attrs(sx(card.actions)).children(
@@ -645,7 +645,7 @@ export const DeliverableViewer = Html.component({
 				head,
 				h.div.attrs(sx(viewer.sheetBody)).children(
 					sheet === undefined
-						? h.p.attrs(sx(viewer.empty)).children("This spreadsheet is empty.")
+						? h.p.attrs(sx(viewer.empty)).children(t(h, "deliverable.thisSpreadsheetIsEmpty"))
 						: SheetGrid(h, sheet, { scale: model.zoom === "fit" ? 1 : Number(model.zoom) / 100 }),
 					c.sheets.length > 1 && h.div.attrs({ role: "tablist", "aria-label": t(h, "deliverable.sheets"), ...sx(viewer.tabs) }).children(c.sheets.map((s, i) =>
 						h.button.key(`s${i}`).attrs({ type: "button", role: "tab", "aria-selected": `${i === model.sheet}`, ...sx(viewer.tab, i === model.sheet && viewer.tabOn) })
@@ -664,7 +664,7 @@ export const DeliverableViewer = Html.component({
 						h.span.attrs(sx(viewer.thumbNumber, on && viewer.thumbOnNumber)).children(String(i + 1)),
 						h.span.attrs(sx(viewer.thumbPage, on && viewer.thumbOn)).children(
 							pageOf(h, c, i),
-							changed.has(i) && h.span.attrs(sx(viewer.fresh)).children("New"),
+							changed.has(i) && h.span.attrs(sx(viewer.fresh)).children(t(h, "deliverable.new")),
 						),
 					)))
 				})),
@@ -675,7 +675,7 @@ export const DeliverableViewer = Html.component({
 					? undefined
 					: DeliverableViewerMessage.PressedPageKey({ key }), { preventDefault: true }).children(
 					pages === 0
-						? h.p.attrs(sx(viewer.empty)).children("This file has no pages.")
+						? h.p.attrs(sx(viewer.empty)).children(t(h, "deliverable.thisFileHasNo"))
 						: h.div.attrs({ ...sx(viewer.page), style: `width:${pageWidth(c, model.zoom)};box-sizing:content-box` }).children(
 							h.div.attrs(sx(viewer.pageInner)).children(pageOf(h, c, model.page)),
 						),

@@ -8,7 +8,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Channel Sidebar: a chat app's list of conversations, in sections: Starred, the reader's own
 // sections ("Launch"), Channels, Direct messages, Apps. Each row says what it is (# public, a lock for
@@ -428,9 +428,9 @@ export const ChannelSidebar = Html.component({
 			props.unreadsFilter !== false && h.div.attrs(sx(styles.filter)).children(
 				h.button.attrs({ type: "button", "aria-pressed": `${props.unreadsOnly === true}`, ...sx(styles.unreads, props.unreadsOnly && styles.unreadsOn) })
 					.on("click", ChannelSidebarMessage.ClickedUnreadsOnly())
-					.children("Unreads"),
+					.children(t(h, "channelSidebar.unreads")),
 			),
-			props.unreadsOnly === true && all.length === 0 && h.p.attrs({ role: "status", ...sx(styles.empty) }).children("You’re all caught up."),
+			props.unreadsOnly === true && all.length === 0 && h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "channelSidebar.youReAllCaught")),
 			h.nav.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 				...props.sections.map((section) => {
 					const rows = shownRows(section, props)

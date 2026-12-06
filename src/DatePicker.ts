@@ -282,7 +282,7 @@ export const DatePicker = Html.component({
 				.children(
 					h.div.attrs(sx(pickerStyles.sheetHeader)).children(
 						h.h2.attrs(sx(pickerStyles.sheetTitle)).children(p.label),
-						h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DatePickerMessage.ClickedDone()).children("Done"),
+						h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DatePickerMessage.ClickedDone()).children(t(h, "datePicker.done")),
 					),
 					h.div.attrs(sx(pickerStyles.body)).children(
 						p.typing !== false && p.readOnly !== true && h.div.children(
@@ -301,11 +301,7 @@ export const DatePicker = Html.component({
 								.on("input", ({ value }) => DatePickerMessage.UpdatedText({ text: value }))
 								.on("keydown", ({ key, composing }) => (key === "Enter" && !composing ? DatePickerMessage.SubmittedText() : undefined), { preventDefault: true }),
 							h.p.attrs({ id: `${id}-typed`, "aria-live": "polite", ...sx(pickerStyles.naturalHint, model.text.trim() !== "" && (typed === null || typedProblem !== null) && pickerStyles.naturalWrong) }).children(
-								model.text.trim() === ""
-									? ""
-									: typed === null
-										? "Not a date yet. Try “tomorrow”, “in 2 weeks” or “Mar 5”."
-										: typedProblem ?? `${formatDate(typed, p.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}. Press Enter to pick it.`,
+								model.text.trim() === "" ? "" : (typed === null ? t(h, "datePicker.notADateYet") : (typedProblem ?? t(h, "datePicker.formatdatePressEnterTo", { formatDate: formatDate(typed, p.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) }))),
 							),
 						),
 						KitCalendar(h, {
@@ -367,12 +363,12 @@ export const DatePicker = Html.component({
 							},
 						}),
 						h.div.attrs(sx(pickerStyles.footer)).children(
-							h.span.children(p.value === null ? "No date" : formatDate(p.value, p.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" })),
+							h.span.children(p.value === null ? t(h, "datePicker.noDate") : formatDate(p.value, p.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" })),
 							h.button
 								.attrs({ type: "button", ...sx(pickerStyles.text) })
 								.disabled(!todayAllowed || p.readOnly === true || p.disabled === true)
 								.on("click", DatePickerMessage.ClickedToday())
-								.children("Today"),
+								.children(t(h, "datePicker.today")),
 						),
 					),
 				),

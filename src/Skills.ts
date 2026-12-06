@@ -514,7 +514,7 @@ export const SkillLibrary = Html.component({
 				.on("submit", SkillLibraryMessage.SubmittedDraft())
 				.children(
 					h.label.attrs(sx(field.label)).children(
-						"Name",
+						t(h, "skills.name"),
 						h.input
 							.attrs({
 								type: "text",
@@ -527,7 +527,7 @@ export const SkillLibrary = Html.component({
 							.on("input", ({ value }) => SkillLibraryMessage.UpdatedDraft({ name: value })),
 					),
 					h.label.attrs(sx(field.label)).children(
-						"Description: when should it be used?",
+						t(h, "skills.descriptionWhenShouldIt"),
 						h.input
 							.attrs({
 								type: "text",
@@ -540,20 +540,20 @@ export const SkillLibrary = Html.component({
 							.on("input", ({ value }) => SkillLibraryMessage.UpdatedDraft({ description: value })),
 					),
 					h.label.attrs(sx(field.label)).children(
-						"Instructions",
+						t(h, "skills.instructions"),
 						h.textarea
 							.attrs({ spellcheck: "false", ...sx(field.input, styles.textarea) })
 							.value(d.body)
 							.on("input", ({ value }) => SkillLibraryMessage.UpdatedDraft({ body: value })),
 					),
-					d.tried && lacking.length > 0 && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(`Add ${lacking.join(" and ")} to save.`),
+					d.tried && lacking.length > 0 && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(t(h, "skills.addLackingToSave", { lacking: lacking.join(" and ") })),
 					h.div
 						.attrs(sx(styles.row))
 						.children(
 							Button(h, { size: "sm", tone: "primary", type: "submit" })
 								.disabled(!idle(p))
-								.children(pending === "save" ? "Saving…" : "Save"),
-							Button(h, { size: "sm", emphasis: "ghost" }).on("click", SkillLibraryMessage.ClickedCancelEdit()).children("Cancel"),
+								.children(pending === "save" ? t(h, "skills.saving") : t(h, "skills.save")),
+							Button(h, { size: "sm", emphasis: "ghost" }).on("click", SkillLibraryMessage.ClickedCancelEdit()).children(t(h, "skills.cancel")),
 						),
 				)
 		}
@@ -598,7 +598,7 @@ export const SkillLibrary = Html.component({
 						s.body !== "" &&
 						h.details
 							.attrs(sx(styles.body))
-							.children(h.summary.attrs(sx(styles.summary)).children("Instructions"), h.pre.attrs({ dir: "auto", ...sx(styles.pre) }).children(s.body)),
+							.children(h.summary.attrs(sx(styles.summary)).children(t(h, "skills.instructions")), h.pre.attrs({ dir: "auto", ...sx(styles.pre) }).children(s.body)),
 					s.readOnly !== undefined && Callout(h, s.readOnly, s.readOnly.text),
 					s.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(s.error),
 					s.readOnly === undefined &&
@@ -608,19 +608,19 @@ export const SkillLibrary = Html.component({
 								Button(h, { size: "sm", tone: "primary" })
 									.disabled(!may(p, "accept", s.id))
 									.on("click", SkillLibraryMessage.ClickedAccept({ skill: s.id }))
-									.children(busy("accept", s.id) ? "Accepting…" : "Accept"),
+									.children(busy("accept", s.id) ? t(h, "skills.accepting") : t(h, "skills.accept")),
 							s.draft === true &&
 								p.can.includes("accept") &&
 								Button(h, { size: "sm" })
 									.disabled(!may(p, "accept", s.id))
 									.on("click", SkillLibraryMessage.ClickedDecline({ skill: s.id }))
-									.children("Decline"),
+									.children(t(h, "skills.decline")),
 							p.can.includes("edit") &&
 								Button(h, { size: "sm", emphasis: "ghost" })
 									.attrs({ "aria-label": t(h, "skills.editName", { name: s.name }) })
 									.disabled(!may(p, "edit", s.id) || model.editing !== null)
 									.on("click", SkillLibraryMessage.ClickedEdit({ skill: s.id }))
-									.children("Edit"),
+									.children(t(h, "skills.edit")),
 							s.published === true &&
 								s.unsynced === true &&
 								p.can.includes("sync") &&
@@ -628,7 +628,7 @@ export const SkillLibrary = Html.component({
 									.attrs({ "aria-label": t(h, "skills.syncName", { name: s.name }) })
 									.disabled(!may(p, "sync", s.id))
 									.on("click", SkillLibraryMessage.ClickedSync({ skill: s.id }))
-									.children(busy("sync", s.id) ? "Syncing…" : "Sync changes"),
+									.children(busy("sync", s.id) ? t(h, "skills.syncing") : t(h, "skills.syncChanges")),
 							s.published !== undefined &&
 								s.draft !== true &&
 								p.can.includes("publish") &&
@@ -636,21 +636,21 @@ export const SkillLibrary = Html.component({
 									.attrs({ "aria-label": `${(s.published ? t(h, "skills.unpublish") : t(h, "skills.publish"))} ${s.name}` })
 									.disabled(!may(p, "publish", s.id))
 									.on("click", SkillLibraryMessage.ClickedPublish({ skill: s.id, publish: !s.published }))
-									.children(busy("publish", s.id) ? "Publishing…" : s.published ? "Unpublish" : "Publish"),
+									.children(busy("publish", s.id) ? t(h, "skills.publishing") : (s.published ? t(h, "skills.unpublish") : t(h, "skills.publish"))),
 							s.draft !== true &&
 								p.can.includes("default") &&
 								Button(h, { size: "sm", emphasis: "ghost" })
 									.attrs({ "aria-label": `${(s.isDefault === true ? t(h, "skills.removeDefault") : t(h, "skills.makeDefault"))}: ${s.name}` })
 									.disabled(!may(p, "default", s.id))
 									.on("click", SkillLibraryMessage.ClickedDefault({ skill: s.id, on: s.isDefault !== true }))
-									.children(s.isDefault === true ? "Remove default" : "Make default"),
+									.children(s.isDefault === true ? t(h, "skills.removeDefault") : t(h, "skills.makeDefault")),
 							s.draft !== true &&
 								p.can.includes("delete") &&
 								Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
 									.attrs({ "aria-label": `${deleteLabel} ${s.name}`, "aria-busy": deletePending ? "true" : undefined })
 									.disabled(!may(p, "delete", s.id))
 									.on("click", SkillLibraryMessage.ClickedDelete({ skill: s.id }))
-									.children(deletePending ? (p.deleteCopy?.pendingLabel ?? "Deleting…") : deleteLabel),
+									.children(deletePending ? (p.deleteCopy?.pendingLabel ?? t(h, "skills.deleting")) : deleteLabel),
 						),
 				),
 			)
@@ -661,17 +661,17 @@ export const SkillLibrary = Html.component({
 				p.limit !== undefined &&
 					h.span
 						.attrs(sx(styles.count))
-						.children(`${new Intl.NumberFormat().format(p.limit.used)} of ${new Intl.NumberFormat().format(p.limit.max)}`),
+						.children(t(h, "skills.formatOfFormat", { format: new Intl.NumberFormat().format(p.limit.used), format2: new Intl.NumberFormat().format(p.limit.max) })),
 				// at the limit, the reason New is off shows beside it rather than in a title
 				p.can.includes("create") &&
 					full(p) &&
 					h.span
 						.attrs({ id: `skills-${p.id}-full`, ...sx(styles.full) })
-						.children(`You've reached the limit of ${p.limit?.max} ${noun}s.`),
+						.children(t(h, "skills.youVeReachedThe", { value: p.limit?.max, noun })),
 				p.can.includes("import") &&
 					// a label styled as a button: the native file picker, reachable by keyboard
 					h.label.attrs(sx(...buttonStyle({ size: "sm", emphasis: "outline" }), styles.importLabel)).children(
-						pending === "import" ? "Importing…" : "Import",
+						pending === "import" ? t(h, "skills.importing") : t(h, "skills.import"),
 						h.input
 							.key(`import-${p.skills.length}`)
 							.attrs({ type: "file", multiple: "", accept: ".md,text/markdown", "aria-label": t(h, "skills.importNounSFrom", { noun }), ...sx(styles.fileInput) })
@@ -683,7 +683,7 @@ export const SkillLibrary = Html.component({
 						.attrs({ "aria-describedby": full(p) ? `skills-${p.id}-full` : undefined })
 						.disabled(full(p) || model.editing !== null || !idle(p))
 						.on("click", SkillLibraryMessage.ClickedNew())
-						.children(`New ${noun}`),
+						.children(t(h, "skills.newNoun", { noun })),
 			),
 			(p.scopes ?? []).length > 1 &&
 				h.div.key("scopes").children(
@@ -714,8 +714,8 @@ export const SkillLibrary = Html.component({
 						? EmptyState(h, p.empty ?? { title: `No ${noun}s yet` })
 						: shown.length === 0
 							? h.div.attrs(sx(styles.noMatch)).children(
-									h.p.attrs({ role: "status" }).children(`No ${noun}s match “${model.query.trim()}”.`),
-									Button(h, { size: "sm", emphasis: "ghost" }).on("click", SkillLibraryMessage.ClickedClearQuery()).children("Clear search"),
+									h.p.attrs({ role: "status" }).children(t(h, "skills.noNounSMatch", { noun, query: model.query.trim() })),
+									Button(h, { size: "sm", emphasis: "ghost" }).on("click", SkillLibraryMessage.ClickedClearQuery()).children(t(h, "skills.clearSearch")),
 								)
 							: h.ul.attrs(sx(styles.list)).children(...shown.map(skillView)),
 			),

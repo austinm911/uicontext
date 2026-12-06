@@ -565,8 +565,8 @@ export const AuthScreenNoDeps = Html.component({
 			return h.main.attrs(sx(styles.screen)).children(
 				h.div.attrs({ role: "region", "aria-label": t(h, "session.checkYourEmail"), ...sx(styles.form) }).children(
 					h.div.attrs(sx(styles.intro)).children(
-						h.h1.attrs(sx(styles.title)).children("Check your email"),
-						h.p.attrs({ role: "status", ...sx(styles.lede) }).children(`If ${model.sent} has an account, a sign-in link is on its way. It works once, for 15 minutes.`),
+						h.h1.attrs(sx(styles.title)).children(t(h, "session.checkYourEmail")),
+						h.p.attrs({ role: "status", ...sx(styles.lede) }).children(t(h, "session.ifSentHasAn", { sent: model.sent })),
 					),
 					model.error !== null && h.p.attrs({ role: "alert", ...sx(field.error) }).children(model.error),
 					h.div.attrs(sx(styles.sent)).children(
@@ -574,8 +574,8 @@ export const AuthScreenNoDeps = Html.component({
 							.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline", style: styles.full })) })
 							.disabled(busy)
 							.on("click", AuthMessage.ClickedSendAgain())
-							.children(busy ? "Sending…" : "Send the link again"),
-						h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AuthMessage.ClickedChangeEmail()).children("Use a different email"),
+							.children(busy ? t(h, "session.sending") : t(h, "session.sendTheLinkAgain")),
+						h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AuthMessage.ClickedChangeEmail()).children(t(h, "session.useADifferentEmail")),
 					),
 				),
 			)
@@ -592,19 +592,19 @@ export const AuthScreenNoDeps = Html.component({
 							h.p
 								.attrs(sx(styles.lede))
 								.children(
-									expired ? "This invitation link has expired or was already used. Ask for a new one." : lede,
+									expired ? t(h, "session.thisInvitationLinkHas") : lede,
 								),
 						),
 					signingUp &&
 						h.label.attrs(sx(field.label)).children(
-							"Name",
+							t(h, "session.name"),
 								h.input
 									.attrs({ name: "name", autocomplete: "name", required: "", ...sx(field.input) })
 									.value(model.name)
 									.on("input", ({ value }) => AuthMessage.ChangedName({ name: value })),
 						),
 					h.label.attrs(sx(field.label)).children(
-						"Email",
+						t(h, "session.email"),
 							h.input
 								.attrs({
 									type: "email",
@@ -620,7 +620,7 @@ export const AuthScreenNoDeps = Html.component({
 					!byLink &&
 						// the show button sits outside the label, so the field is named "Password" alone
 						h.div.attrs(sx(field.label)).children(
-							h.label.attrs({ for: `auth-password-${props.arrival._tag}` }).children("Password"),
+							h.label.attrs({ for: `auth-password-${props.arrival._tag}` }).children(t(h, "session.password")),
 								h.span.attrs(sx(styles.passwordRow)).children(
 									h.input
 										.attrs({
@@ -637,7 +637,7 @@ export const AuthScreenNoDeps = Html.component({
 									h.button
 										.attrs({ type: "button", "aria-controls": `auth-password-${props.arrival._tag}`, ...sx(styles.show) })
 										.on("click", AuthMessage.ToggledShowPassword())
-										.children(model.showPassword ? "Hide" : "Show"),
+										.children(model.showPassword ? t(h, "session.hide") : t(h, "session.show")),
 								),
 						),
 					model.error !== null && h.p.attrs({ role: "alert", ...sx(field.error) }).children(model.error),
@@ -653,22 +653,22 @@ export const AuthScreenNoDeps = Html.component({
 							),
 						})
 						.disabled(busy || expired)
-						.children(busy ? (byLink ? "Sending…" : "Signing in…") : signingUp ? "Create account" : byLink ? "Email me a sign-in link" : "Continue"),
+						.children(busy ? (byLink ? t(h, "session.sending") : t(h, "session.signingIn")) : (signingUp ? t(h, "session.createAccount") : (byLink ? t(h, "session.emailMeASign") : t(h, "session.continue")))),
 					!signingUp &&
 						(other || methods.includes("passkey")) &&
 						h.div.attrs(sx(styles.alt)).children(
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.or) }).children("or"),
+							h.span.attrs({ "aria-hidden": "true", ...sx(styles.or) }).children(t(h, "session.or")),
 							methods.includes("passkey") &&
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline", style: styles.full })) })
 									.disabled(busy)
 									.on("click", AuthMessage.ClickedPasskey())
-									.children("Sign in with a passkey"),
+									.children(t(h, "session.signInWithA")),
 							other &&
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "outline", style: styles.full })) })
 									.on("click", byLink ? AuthMessage.ClickedUsePassword() : AuthMessage.ClickedUseLink())
-									.children(byLink ? "Use a password instead" : "Email me a sign-in link instead"),
+									.children(byLink ? t(h, "session.useAPasswordInstead") : t(h, "session.emailMeASign2")),
 						),
 				),
 		)

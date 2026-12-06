@@ -168,7 +168,7 @@ export const BrowserPanel = <M, C extends View.Children<M>>(h: Html.H<M>, option
 			),
 		),
 		h.div.attrs({ "aria-label": active?.title, role: "region", ...sx(styles.page) }).children(
-			active === undefined ? h.div.attrs(sx(styles.empty)).children(options.empty ?? "No pages open.") : options.children,
+			active === undefined ? h.div.attrs(sx(styles.empty)).children(options.empty ?? t(h, "browser.noPagesOpen")) : options.children,
 		),
 	)
 }

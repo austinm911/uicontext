@@ -934,7 +934,7 @@ export const Timeline = Html.component({
 										})
 										.on("focusin", TimelineMessage.FocusedBar({ item: item.id }))
 										.on("click", () => (locked === undefined ? TimelineMessage.ClickedSchedule({ item: item.id }) : undefined))
-										.children(locked === undefined ? ["No dates · ", h.span.attrs(sx(styles.schedule)).children("Schedule")] : "No dates")
+										.children(locked === undefined ? ["No dates · ", h.span.attrs(sx(styles.schedule)).children(t(h, "timeline.schedule"))] : t(h, "timeline.noDates"))
 								: h.div
 										.ref(Bar.at(item.id))
 										.attrs({
@@ -976,7 +976,7 @@ export const Timeline = Html.component({
 											option?.glyph !== undefined && GlyphView(h, option.glyph, 12),
 											h.span
 												.attrs(sx(styles.barLabel))
-												.children(dragging && span !== null ? `${fmt(span.start)} to ${fmt(span.end)}` : item.title),
+												.children(dragging && span !== null ? t(h, "timeline.fmtToFmt", { fmt: fmt(span.start), fmt2: fmt(span.end) }) : item.title),
 											!dragging &&
 												marks.map((f) =>
 													h.span
@@ -1020,7 +1020,7 @@ export const Timeline = Html.component({
 					h.button
 						.attrs({ type: "button", disabled: props.today === undefined ? "" : undefined, ...sx(styles.tool, styles.toolToday) })
 						.on("click", TimelineMessage.ClickedToday())
-						.children("Today"),
+						.children(t(h, "timeline.today")),
 					h.button
 						.attrs({ type: "button", "aria-label": t(h, "timeline.later"), title: t(h, "timeline.later"), ...sx(styles.tool) })
 						.on("click", TimelineMessage.ClickedShift({ by: 1 }))

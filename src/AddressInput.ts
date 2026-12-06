@@ -7,7 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { flagOf } from "./PhoneInput.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // AddressInput: a postal address that fits the country it's in: checkout, shipping, billing, a
 // company's registered office. Pick the country and the fields change to match: ZIP code and state
@@ -261,7 +261,7 @@ export const AddressInput = Html.component({
 		const lines = formatAddress(a, countryName(a.country, locale))
 		const id = (k: string) => `${base}-${k}`
 		const label = (k: Field | "country", text: string, optional = false) =>
-			h.label.attrs({ for: id(k), ...sx(styles.label) }).children(text, optional ? h.span.attrs(sx(styles.optional)).children(" (optional)") : null)
+			h.label.attrs({ for: id(k), ...sx(styles.label) }).children(text, optional ? h.span.attrs(sx(styles.optional)).children(t(h, "addressInput.optional")) : null)
 		// street lines run full width; the rest share a row, three to a row with a region, two without
 		const width = (k: Field) => (k === "line1" || k === "line2" ? null : f.region !== null ? styles.third : styles.half)
 		const field = (k: Field) => {
@@ -293,7 +293,7 @@ export const AddressInput = Html.component({
 					.value(a.region)
 					.on("change", ({ value }) => AddressInputMessage.ChangedField({ field: "region", text: value }))
 					.children(
-						h.option.attrs({ value: "" }).children(`Choose a ${text.toLocaleLowerCase()}`),
+						h.option.attrs({ value: "" }).children(t(h, "addressInput.chooseAText", { text: text.toLocaleLowerCase() })),
 						f.regions.map(([code, name]) => h.option.key(code).attrs({ value: code }).children(name)),
 					)
 				: Input(h)
@@ -330,7 +330,7 @@ export const AddressInput = Html.component({
 			lines.length < 2
 				? null
 				: h.div.attrs(sx(styles.preview)).children(
-					h.span.attrs(sx(styles.previewHead)).children("On the label"),
+					h.span.attrs(sx(styles.previewHead)).children(t(h, "addressInput.onTheLabel")),
 					h.address.attrs(sx(styles.printed)).children(lines.flatMap((l, i) => (i === 0 ? [l] : [h.br.key(`b${i}`), l]))),
 				),
 		)

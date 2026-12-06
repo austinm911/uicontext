@@ -381,12 +381,12 @@ export const WorkspaceList = Html.component({
 							)
 						}),
 					),
-					!collapsed && group.workspaces.length === 0 && h.p.attrs(sx(styles.empty)).children("No workspaces yet."),
+					!collapsed && group.workspaces.length === 0 && h.p.attrs(sx(styles.empty)).children(t(h, "workspaceList.noWorkspacesYet")),
 					!collapsed && group.readOnly !== true && h.button.attrs({ type: "button", ...sx(styles.newRow) })
 						.on("click", WorkspaceListMessage.ClickedNew({ group: group.id }))
 						.children(
 							Glyph(h, paths.plus),
-							h.span.attrs(sx(styles.newLabel)).children("New workspace"),
+							h.span.attrs(sx(styles.newLabel)).children(t(h, "workspaceList.newWorkspace")),
 							index === firstOpen && props.newShortcut !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children(Kbd(h, props.newShortcut, { size: "sm" })),
 						),
 				)

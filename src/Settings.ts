@@ -227,12 +227,12 @@ export const SettingsSaveBar = <M>(
 					Button(h, { size: "sm", emphasis: "ghost" })
 						.disabled(options.state === "saving")
 						.on("click", options.onDiscard)
-						.children("Discard"),
+						.children(t(h, "settings.discard")),
 					Button(h, { size: "sm", tone: "primary" })
 						.attrs({ type: "submit" })
 						.disabled(options.state === "saving")
 						.on("click", options.onSave)
-						.children(options.state === "saving" ? "Saving…" : options.state === "failed" ? "Try again" : (options.saveLabel ?? "Save changes")),
+						.children(options.state === "saving" ? t(h, "settings.saving") : (options.state === "failed" ? t(h, "settings.tryAgain") : (options.saveLabel ?? t(h, "settings.saveChanges")))),
 				),
 		)
 }

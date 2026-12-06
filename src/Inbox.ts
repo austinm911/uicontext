@@ -499,7 +499,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 								.children(
 									item.needsYou === true &&
 										item.closed === undefined &&
-										h.span.attrs(sx(styles.needs)).children("Needs you"),
+										h.span.attrs(sx(styles.needs)).children(t(h, "inbox.needsYou2")),
 									" ",
 									h.span.attrs(sx(styles.summary, props.preview === "two-lines" && styles.summaryTwoLines)).children(item.closed ?? item.summary),
 								),
@@ -548,23 +548,21 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 										// a snoozed row's way back, so Tab reaches it (the tools show on focus) as well as s
 										.attrs({ type: "button", title: t(h, "inbox.wakeNowS"), ...sx(styles.tool) })
 										.on("click", InboxMessage.ClickedUnsnooze({ item: item.id }))
-										.children("Wake")
+										.children(t(h, "inbox.wake"))
 								: (props.snoozeChoices ?? []).length > 0 &&
 										PopoverTrigger(h, { target: popoverId, style: styles.tool })
 											.attrs({ tabindex: "-1", title: t(h, "inbox.snoozeS") })
-											.children("Snooze"),
+											.children(t(h, "inbox.snooze")),
 							canDone(props) &&
 							h.button
 								.attrs({ type: "button", tabindex: "-1", title: t(h, "inbox.doneE"), ...sx(styles.tool) })
 								.on("click", InboxMessage.ClickedDone({ item: item.id }))
-								.children("Done"),
+								.children(t(h, "inbox.done")),
 						),
 						h.time
 							.attrs({ datetime: item.at, ...sx(styles.time) })
 							.children(
-								isSnoozed && item.snoozedUntil !== undefined
-									? `Until ${timeText(item.snoozedUntil, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))}`
-									: timeText(item.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)),
+								isSnoozed && item.snoozedUntil !== undefined ? t(h, "inbox.untilTimetext", { timeText: timeText(item.snoozedUntil, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)) }) : timeText(item.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)),
 							),
 						!isSnoozed &&
 							(props.snoozeChoices ?? []).length > 0 &&
@@ -621,7 +619,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 					h.button
 						.attrs({ type: "button", ...sx(styles.tab, styles.headAction) })
 						.on("click", InboxMessage.ClickedMarkAllRead())
-						.children("Mark all read"),
+						.children(t(h, "inbox.markAllRead")),
 			),
 			props.loading === true
 				? h.div
@@ -634,11 +632,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 							.attrs({ role: "status", tabindex: "-1", ...sx(styles.empty) })
 							.on("keydown", onKey, { preventDefault: true })
 							.children(
-								model.view === "snoozed"
-									? "Nothing snoozed."
-									: model.view === "unread"
-										? "Nothing unread."
-										: (props.empty ?? "You're all caught up."),
+								model.view === "snoozed" ? t(h, "inbox.nothingSnoozed") : (model.view === "unread" ? t(h, "inbox.nothingUnread") : (props.empty ?? t(h, "inbox.youReAllCaught"))),
 							)
 					: h.ul
 							.attrs({ "aria-label": props.label, ...sx(styles.list) })
@@ -652,7 +646,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 						h.button
 							.attrs({ type: "button", "aria-keyshortcuts": "z", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InboxMessage.ClickedUndo())
-							.children("Undo", h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children("z")),
+							.children(t(h, "inbox.undo"), h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children("z")),
 					),
 		)
 	},

@@ -213,7 +213,7 @@ export const Heatmap = Html.component({
 		const toggle = props.tableToggle !== false && state === undefined && h.button
 			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", HeatmapMessage.ClickedTableToggle())
-			.children(model.table ? "View as chart" : "View as table")
+			.children(model.table ? t(h, "heatmap.viewAsChart") : t(h, "heatmap.viewAsTable"))
 		const range = `${formatTime(grid.first, "day", locale)} – ${formatTime(grid.first + (grid.count - 1) * day, "day", locale)}`
 		const table: TableData = {
 			caption: `${props.label}, ${range}.`,
@@ -286,11 +286,11 @@ export const Heatmap = Html.component({
 					),
 			),
 			h.div.attrs(sx(styles.foot)).children(
-				h.span.children(`${read(grid.total)}${grid.shownWeeks < grid.weeks ? ` in the last ${grid.shownWeeks} weeks` : ` in the last ${grid.weeks === 53 ? "year" : `${grid.weeks} weeks`}`}`),
+				h.span.children(`${read(grid.total)}${(grid.shownWeeks < grid.weeks ? t(h, "heatmap.inTheLastShownweeks", { shownWeeks: grid.shownWeeks }) : t(h, "heatmap.inTheLastValue", { value: (grid.weeks === 53 ? t(h, "heatmap.year") : t(h, "heatmap.weeksWeeks", { weeks: grid.weeks })) }))}`),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.key) }).children(
-					h.span.attrs(sx(styles.keyText)).children("Less"),
+					h.span.attrs(sx(styles.keyText)).children(t(h, "heatmap.less")),
 					...keyStyles.map((k, i) => h.span.key(String(i)).attrs(sx(styles.keyCell, k))),
-					h.span.attrs(sx(styles.keyText)).children("More"),
+					h.span.attrs(sx(styles.keyText)).children(t(h, "heatmap.more")),
 				),
 			),
 			Announce(h, model.keyboard && reading !== undefined ? `${reading.date}: ${reading.value}.` : ""),

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Callout: a short message beside the content it's about: why a setting is read-only, that a run
 // was refused, what an import skipped. The tone shows in a small dot; a danger callout is an alert,
@@ -77,7 +78,7 @@ export const Callout = <M, C extends View.Input<M, unknown>>(
 			options.title !== undefined && h.strong.attrs(sx(styles.title)).children(options.title),
 			content,
 			options.href !== undefined && " ",
-			options.href !== undefined && h.a.attrs({ href: options.href, ...sx(styles.link) }).children(options.linkLabel ?? "Learn more"),
+			options.href !== undefined && h.a.attrs({ href: options.href, ...sx(styles.link) }).children(options.linkLabel ?? t(h, "callout.learnMore")),
 		),
 	)
 }

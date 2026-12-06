@@ -284,10 +284,10 @@ export const SaveBar = <M>(
 		options.state === "saved"
 			? null
 			: h.div.attrs(sx(styles.barActions)).children(
-					Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy).on("click", options.onDiscard).children("Discard"),
+					Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy).on("click", options.onDiscard).children(t(h, "formLayout.discard")),
 					Button(h, { size: "sm", tone: "primary", type: "submit" })
 						.attrs({ "aria-disabled": busy ? "true" : undefined })
-						.children(busy ? "Saving…" : options.state === "failed" ? "Try again" : (options.saveLabel ?? "Save changes")),
+						.children(busy ? t(h, "formLayout.saving") : (options.state === "failed" ? t(h, "formLayout.tryAgain") : (options.saveLabel ?? t(h, "formLayout.saveChanges")))),
 				),
 	)
 }
@@ -370,7 +370,7 @@ export const LeaveDialog = <M>(
 		onOpenChange: () => options.onStay,
 		children: [],
 		footer: [
-			Button(h, {}).on("click", options.onStay).children("Keep editing"),
-			Button(h, { tone: "danger" }).on("click", options.onLeave).children("Discard and leave"),
+			Button(h, {}).on("click", options.onStay).children(t(h, "formLayout.keepEditing")),
+			Button(h, { tone: "danger" }).on("click", options.onLeave).children(t(h, "formLayout.discardAndLeave")),
 		],
 	})

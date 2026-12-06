@@ -243,7 +243,7 @@ export const AgentPlan = <M, R = never>(h: Html.H<M>, options: AgentPlanOptions<
 								(showsError || retry !== undefined) &&
 									h.div.attrs(sx(styles.errorRow)).children(
 										showsError && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(step.error),
-										retry !== undefined && Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children("Retry"),
+										retry !== undefined && Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children(t(h, "agentPlan.retry")),
 									),
 								detail,
 							),

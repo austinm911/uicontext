@@ -989,7 +989,7 @@ export const Share = Html.component({
 					h.div.attrs(sx(styles.addField)).children(
 						h.label
 							.attrs({ for: `${base}-query`, ...sx(field.label) })
-							.children(props.inviteEmails === true ? "Invite by name or email" : "Add people or groups"),
+							.children(props.inviteEmails === true ? t(h, "share.inviteByNameOr") : t(h, "share.addPeopleOrGroups")),
 						h.div.attrs(sx(styles.tokens, problems.length > 0 && styles.tokensInvalid)).children(
 							...model.picked.map((pick, i) => {
 								const problem = pickProblem(props, pick)
@@ -1072,7 +1072,7 @@ export const Share = Html.component({
 					),
 					h.div.attrs(sx(styles.addActions)).children(
 						h.label.attrs(sx(field.label, styles.roleField)).children(
-							h.span.attrs(sx(styles.visuallyHidden)).children("Role"),
+							h.span.attrs(sx(styles.visuallyHidden)).children(t(h, "share.role")),
 							h.select
 								.attrs({ name: "role", "aria-label": t(h, "share.roleForThePeople"), ...sx(field.input, styles.select) })
 								.on("change", ({ value }) => ShareMessage.ChoseInviteRole({ role: value }))
@@ -1080,7 +1080,7 @@ export const Share = Html.component({
 						),
 						Button(h, { tone: "primary", type: "submit" })
 							.disabled(model.picked.length === 0 && typed === "")
-							.children(emailsPending.length > 0 ? "Inviting…" : "Invite"),
+							.children(emailsPending.length > 0 ? t(h, "share.inviting") : t(h, "share.invite")),
 					),
 				)
 		const inviteNotes = [
@@ -1088,15 +1088,15 @@ export const Share = Html.component({
 				h.p
 					.key(`pending-${x.request}`)
 					.attrs({ role: "status", ...sx(styles.applying) })
-					.children(`Inviting ${x.emails.length === 1 ? x.emails[0]! : `${x.emails.length} people`}…`),
+					.children(t(h, "share.invitingValue", { value: (x.emails.length === 1 ? x.emails[0]! : t(h, "share.lengthPeople", { length: x.emails.length })) })),
 			),
 			...emailsRefused.map((x) =>
 				h.div
 					.key(`refused-${x.request}`)
 					.attrs({ role: "alert", ...sx(styles.error, styles.errorRow) })
 					.children(
-						h.span.children(`Couldn't invite ${x.emails.join(", ")}: ${x.reason}`),
-						Button(h, { size: "sm" }).on("click", ShareMessage.ClickedRetryInvite({ request: x.request })).children("Edit and retry"),
+						h.span.children(t(h, "share.couldnTInviteEmails", { emails: x.emails.join(", "), reason: x.reason })),
+						Button(h, { size: "sm" }).on("click", ShareMessage.ClickedRetryInvite({ request: x.request })).children(t(h, "share.editAndRetry")),
 					),
 			),
 		]
@@ -1114,7 +1114,7 @@ export const Share = Html.component({
 							.children(
 								h.p
 									.attrs(sx(styles.name))
-									.children(entry.name, entry.you && h.span.attrs(sx(styles.you)).children(" (you)")),
+									.children(entry.name, entry.you && h.span.attrs(sx(styles.you)).children(t(h, "share.you"))),
 								(entry.detail !== undefined || entry.source !== undefined) &&
 									h.p
 										.attrs(sx(styles.detail))
@@ -1133,7 +1133,7 @@ export const Share = Html.component({
 									.ref(RemoveButton.at(entry.id))
 									.attrs({ "aria-label": t(h, "share.removeLabel", { label }) })
 									.on("click", ShareMessage.ClickedRemove({ id: entry.id }))
-									.children("Remove"),
+									.children(t(h, "share.remove")),
 							!canChange &&
 								entry.lockedReason !== undefined && entry.lockedReason.toLocaleLowerCase() !== roleLabel(props, entry.role).toLocaleLowerCase() &&
 								h.span.attrs(sx(styles.locked)).children(entry.lockedReason),
@@ -1147,15 +1147,15 @@ export const Share = Html.component({
 								h.p
 									.attrs(sx(styles.confirmText))
 									.children(
-										`Remove ${entry.name}'s access to ${props.objectName}?${entry.kind === "group" ? " Everyone in the group loses it unless they have it another way." : ""}`,
+										t(h, "share.removeNameSAccess", { name: entry.name, objectName: props.objectName, value: (entry.kind === "group" ? t(h, "share.everyoneInTheGroup") : "") }),
 									),
 								Button(h, { size: "sm" })
 									.ref(KeepButton.at(entry.id))
 									.on("click", ShareMessage.ClickedKeep())
-									.children("Keep"),
+									.children(t(h, "share.keep")),
 								Button(h, { size: "sm", tone: "danger" })
 									.on("click", ShareMessage.ConfirmedRemove({ id: entry.id }))
-									.children("Remove"),
+									.children(t(h, "share.remove")),
 							),
 				)
 			}),
@@ -1217,23 +1217,23 @@ export const Share = Html.component({
 								h.p
 									.attrs(sx(styles.confirmText))
 									.children(
-										`Change to “${widening.label}”? ${(widening.description ?? "More people will be able to open it.").replace(/\.?$/u, ".")}`,
+										t(h, "share.changeToLabelReplace", { label: widening.label, replace: (widening.description ?? "More people will be able to open it.").replace(/\.?$/u, ".") }),
 									),
-								Button(h, { size: "sm" }).on("click", ShareMessage.CancelledGeneral()).children("Cancel"),
+								Button(h, { size: "sm" }).on("click", ShareMessage.CancelledGeneral()).children(t(h, "share.cancel")),
 								Button(h, { size: "sm", tone: "warning" })
 									.on("click", ShareMessage.ConfirmedGeneral({ value: widening.value }))
-									.children("Share more widely"),
+									.children(t(h, "share.shareMoreWidely")),
 							),
 				),
 			)
 		const footer = [
 			props.link !== undefined &&
-				Button(h, { size: "sm" }).on("click", ShareMessage.ClickedCopyLink()).children("Copy link"),
-			model.copied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children("Link copied"),
+				Button(h, { size: "sm" }).on("click", ShareMessage.ClickedCopyLink()).children(t(h, "share.copyLink")),
+			model.copied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children(t(h, "share.linkCopied")),
 			model.copied === false &&
-				h.span.attrs({ role: "status", ...sx(styles.muted) }).children(`Couldn't copy. The link is ${props.link ?? ""}`),
+				h.span.attrs({ role: "status", ...sx(styles.muted) }).children(t(h, "share.couldnTCopyThe", { link: (props.link ?? "") })),
 			h.span.attrs(sx(styles.spacer)),
-			dialog && Button(h, { tone: "primary" }).on("click", ShareMessage.ClickedClose()).children("Done"),
+			dialog && Button(h, { tone: "primary" }).on("click", ShareMessage.ClickedClose()).children(t(h, "share.done")),
 		] as const
 		const invite = props.invite
 		const inviteBlock =
@@ -1244,7 +1244,7 @@ export const Share = Html.component({
 					? Button(h, { size: "sm" })
 							.disabled(!mayInvite(props))
 							.on("click", ShareMessage.ClickedInviteLink())
-							.children(invitePending(props) ? "Making a link…" : (invite.label ?? "Create invite link"))
+							.children(invitePending(props) ? t(h, "share.makingALink") : (invite.label ?? t(h, "share.createInviteLink")))
 					: h.div.attrs(sx(styles.inviteRow)).children(
 							h.input
 								.attrs({
@@ -1257,26 +1257,26 @@ export const Share = Html.component({
 								}),
 							Button(h, { size: "sm", tone: "primary" })
 								.on("click", ShareMessage.ClickedCopyInvite())
-								.children("Copy invite link"),
+								.children(t(h, "share.copyInviteLink")),
 						),
-				invitePending(props) && h.span.attrs({ role: "status", ...sx(styles.muted) }).children("Making a link…"),
-				model.inviteCopied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children("Invite link copied"),
+				invitePending(props) && h.span.attrs({ role: "status", ...sx(styles.muted) }).children(t(h, "share.makingALink")),
+				model.inviteCopied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children(t(h, "share.inviteLinkCopied")),
 				model.inviteCopied === false &&
-					h.span.attrs({ role: "status", ...sx(styles.muted) }).children("Couldn't copy. Select the link and copy it."),
+					h.span.attrs({ role: "status", ...sx(styles.muted) }).children(t(h, "share.couldnTCopySelect")),
 				invite.note !== undefined &&
 					h.p.attrs({ id: `${base}-invite-note`, ...sx(styles.muted) }).children(invite.note),
 			)
 		const content = [
 			!canManage(props) &&
-				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can see who has access, but not change it."),
+				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? t(h, "share.youCanSeeWho")),
 			addRow,
 			...inviteNotes,
 			inviteBlock,
 			refusalIn(props) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalIn(props)),
 			props.applying !== undefined && h.p.attrs({ role: "status", ...sx(styles.applying) }).children(props.applying),
-			h.p.attrs(sx(styles.heading)).children("People with access"),
+			h.p.attrs(sx(styles.heading)).children(t(h, "share.peopleWithAccess")),
 			entries,
-			general !== undefined && h.p.attrs(sx(styles.heading)).children("General access"),
+			general !== undefined && h.p.attrs(sx(styles.heading)).children(t(h, "share.generalAccess")),
 			generalBlock,
 			props.note !== undefined && h.p.attrs(sx(styles.note)).children(props.note),
 		] as const

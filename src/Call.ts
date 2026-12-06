@@ -321,13 +321,13 @@ export const Call = Html.component({
 		return h.section.attrs({ "aria-label": t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title }), ...sx(scheme.dark, styles.stage) }).children(
 			h.div.attrs(sx(styles.stageHead)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.live) }),
-				h.h2.attrs(sx(styles.stageTitle)).children(props.noun === undefined ? props.title : `${nounOf(props, true)} in ${props.title}`),
+				h.h2.attrs(sx(styles.stageTitle)).children(props.noun === undefined ? props.title : t(h, "call.nounofInTitle", { nounOf: nounOf(props, true), title: props.title })),
 				h.span.attrs(sx(styles.stageMeta)).children(`${formatCount(people.length, "person", "people")} · ${length}`),
 				h.span.attrs({ role: "status", "aria-live": "polite", ...sx(styles.stageMeta) }).children(announcement),
 			),
 			h.ul.attrs({ "aria-label": t(h, "call.inTheNounof", { nounOf: nounOf(props) }), ...sx(styles.tiles) }).children(
 				sharer !== undefined && h.li.key("screen").attrs({ "aria-label": t(h, "call.nameSScreen", { name: sharer.name }), ...sx(styles.tile, styles.screen) }).children(
-					h.span.attrs(sx(styles.screenText)).children(`${sharer.name} is sharing their screen`),
+					h.span.attrs(sx(styles.screenText)).children(t(h, "call.nameIsSharingTheir", { name: sharer.name })),
 				),
 				...people.map((p) => h.li.key(p.id).attrs({
 					"aria-label": `${p.name}${(p.muted === true ? t(h, "call.muted") : "")}${(p.speaking === true && p.muted !== true ? t(h, "call.speaking") : "")}`,

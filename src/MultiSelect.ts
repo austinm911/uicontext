@@ -322,7 +322,7 @@ export const MultiSelect = Html.component({
 										)
 									}),
 								),
-								combobox.empty(h.div.attrs(sx(styles.empty))).children(`Nothing matches “${model.text.trim()}”.`),
+								combobox.empty(h.div.attrs(sx(styles.empty))).children(t(h, "multiSelect.nothingMatchesText", { text: model.text.trim() })),
 							),
 						),
 					),

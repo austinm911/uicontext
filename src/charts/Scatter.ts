@@ -202,7 +202,7 @@ export const ScatterChart = Html.component({
 		const toggle = props.tableToggle !== false && state === undefined && h.button
 			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", Message.ClickedTableToggle())
-			.children(model.table ? "View as chart" : "View as table")
+			.children(model.table ? t(h, "scatter.viewAsChart") : t(h, "scatter.viewAsTable"))
 		const legend = many && Legend(h, {
 			label: `${props.label} groups`,
 			entries: props.series.map((s, i) => ({ id: s.id, label: s.label, color: s.color, index: i, shape: "box", hidden: model.hidden.includes(s.id) })),

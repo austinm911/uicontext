@@ -175,7 +175,7 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 				options.pageSizes === undefined || options.onPageSize === undefined
 					? null
 					: h.label.attrs(sx(styles.size)).children(
-							"Rows per page",
+							t(h, "pagination.rowsPerPage"),
 							Select(h, { style: styles.select })
 								.attrs({ disabled: disabled ? "" : undefined })
 								.on("change", ({ value }) => {
@@ -189,7 +189,7 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 					h.li.children(
 						goTo(page - 1, { "aria-label": "Previous page", ...sx(styles.page, styles.step) }, disabled || page <= 1).children(
 							Arrow(h, "M10 4L6 8l4 4"),
-							h.span.attrs(sx(styles.stepLabel)).children("Previous"),
+							h.span.attrs(sx(styles.stepLabel)).children(t(h, "pagination.previous")),
 						),
 					),
 					...(pages === null
@@ -205,10 +205,10 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 											}, disabled).children(formatNumber(item)),
 								)
 							)),
-					pages === null ? null : h.li.attrs(sx(styles.compact)).children(`Page ${formatNumber(page)} of ${formatNumber(pages)}`),
+					pages === null ? null : h.li.attrs(sx(styles.compact)).children(t(h, "pagination.pageFormatnumberOfFormatnumber", { formatNumber: formatNumber(page), formatNumber2: formatNumber(pages) })),
 					h.li.children(
 						goTo(page + 1, { "aria-label": "Next page", ...sx(styles.page, styles.step) }, disabled || !hasNext).children(
-							h.span.attrs(sx(styles.stepLabel)).children("Next"),
+							h.span.attrs(sx(styles.stepLabel)).children(t(h, "pagination.next")),
 							Arrow(h, "M6 4l4 4-4 4"),
 						),
 					),

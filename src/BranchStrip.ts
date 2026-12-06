@@ -116,9 +116,7 @@ export const BranchStrip = <M, const P extends View.Children<M> = [], const A ex
 		),
 		h.div.attrs(sx(styles.end)).children(
 			o.sync != null && h.span.attrs(sx(styles.chip, o.sync.state === "conflicts" ? styles.conflicts : styles.behind)).children(
-				o.sync.state === "conflicts"
-					? `Conflicts in ${formatCount(o.sync.files, "file")}`
-					: `Behind ${o.base} by ${formatCount(o.sync.commits, "commit")}`,
+				o.sync.state === "conflicts" ? t(h, "branchStrip.conflictsInFormatcount", { formatCount: formatCount(o.sync.files, "file") }) : t(h, "branchStrip.behindBaseByFormatcount", { base: o.base, formatCount: formatCount(o.sync.commits, "commit") }),
 				o.syncAction !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.chipButton })) })
 					.on("click", o.syncAction.pressed).children(o.syncAction.label),
 			),

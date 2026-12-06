@@ -8,7 +8,7 @@ import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { frameStyles, Legend, slotOf } from "./Frame.ts"
-import { localeOf } from "../Locale.ts"
+import { localeOf, t } from "../Locale.ts"
 
 // K-TREEMAP: how a whole splits into many parts, as tiles whose areas are their values: cloud spend
 // by service, disk by folder, revenue by product. Parts can belong to groups, each its own color,
@@ -218,7 +218,7 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 		),
 		h.div.attrs(sx(styles.foot)).children(
 			h.span.children(formatCount(tiles.length, "part")),
-			h.span.children(`Total ${formatValue(total, options.format, localeOf(h, options.locale))}`),
+			h.span.children(t(h, "treemap.totalFormatvalue", { formatValue: formatValue(total, options.format, localeOf(h, options.locale)) })),
 		),
 	)
 }

@@ -103,7 +103,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 	readonly onRestore?: (id: string) => M
 	readonly onName?: (id: string) => M
 }) => {
-	if (options.versions.length === 0) return h.p.attrs(sx(styles.empty)).children("No versions yet. Edits save as you go.")
+	if (options.versions.length === 0) return h.p.attrs(sx(styles.empty)).children(t(h, "versionHistory.noVersionsYetEdits"))
 	// runs of consecutive autosaves fold under one line
 	type Item = { readonly _tag: "version"; readonly v: FileVersion } | { readonly _tag: "run"; readonly first: string; readonly items: ReadonlyArray<FileVersion> }
 	const items: Array<Item> = []
@@ -124,14 +124,14 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 			h.button.attrs({ type: "button", "aria-pressed": on ? "true" : "false", ...sx(styles.row, on && styles.rowOn) }).on("click", options.onCurrentChange(v.id)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.rail) }).children(h.span.attrs(sx(styles.dot, v.name !== null && styles.dotNamed, on && styles.dotCurrent))),
 				h.span.children(
-					h.div.attrs(sx(styles.name, v.name === null && styles.auto)).children(latest ? "Current version" : v.name ?? "Autosave"),
+					h.div.attrs(sx(styles.name, v.name === null && styles.auto)).children(latest ? t(h, "versionHistory.currentVersion") : (v.name ?? t(h, "versionHistory.autosave"))),
 					h.div.attrs(sx(styles.meta)).children(`${v.author} · ${versionTime(v.at, options.now)}`),
 					v.note !== undefined && h.div.attrs(sx(styles.note)).children(v.note),
 				),
 			),
 			on && !latest && (options.onRestore !== undefined || options.onName !== undefined) && h.div.attrs(sx(styles.actions)).children(
-				options.onRestore !== undefined && Button(h, { size: "sm" }).on("click", options.onRestore(v.id)).children("Restore"),
-				options.onName !== undefined && v.name === null && Button(h, { size: "sm", emphasis: "ghost" }).on("click", options.onName(v.id)).children("Name this version"),
+				options.onRestore !== undefined && Button(h, { size: "sm" }).on("click", options.onRestore(v.id)).children(t(h, "versionHistory.restore")),
+				options.onName !== undefined && v.name === null && Button(h, { size: "sm", emphasis: "ghost" }).on("click", options.onName(v.id)).children(t(h, "versionHistory.nameThisVersion")),
 			),
 		)
 	}
@@ -142,7 +142,7 @@ export const VersionHistory = <M>(h: Html.H<M>, options: {
 				options.open.includes(item.first)
 					? item.items.map((v) => row(v, false))
 					: h.button.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) }).on("click", options.onToggleRun(item.first)).children(
-						`${new Intl.NumberFormat("en-US").format(item.items.length)} autosaves`,
+						t(h, "versionHistory.formatAutosaves", { format: new Intl.NumberFormat("en-US").format(item.items.length) }),
 					),
 			)),
 	)

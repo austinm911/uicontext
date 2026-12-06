@@ -2399,7 +2399,7 @@ export const Table = Html.component({
 		const actionBar =
 			selectable && selected.size > 0
 				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "table.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
+						h.span.attrs(sx(styles.barCount)).children(t(h, "table.sizeSelected", { size: selected.size })),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)
@@ -2419,7 +2419,7 @@ export const Table = Html.component({
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 							.on("click", TableMessage.ClickedClearSelection())
-							.children("Clear"),
+							.children(t(h, "table.clear")),
 					)
 				: null
 		const noticeBar =
@@ -2595,7 +2595,7 @@ export const Table = Html.component({
 												...sx(styles.menuAction),
 											})
 											.on("click", TableMessage.ClickedFreezeColumn({ key: column.key }))
-											.children(layout.frozen === i ? "Unfreeze columns" : "Freeze up to here"),
+											.children(layout.frozen === i ? t(h, "table.unfreezeColumns") : t(h, "table.freezeUpToHere")),
 									props.hideable === true &&
 										isField &&
 										h.button
@@ -2606,7 +2606,7 @@ export const Table = Html.component({
 												...sx(styles.menuAction),
 											})
 											.on("click", TableMessage.ClickedHideColumn({ key: column.key }))
-											.children("Hide field"),
+											.children(t(h, "table.hideField")),
 								],
 								// Let these native buttons handle their keys instead of the grid.
 							}).on("keydown", () => undefined),
@@ -2690,7 +2690,7 @@ export const Table = Html.component({
 				return [
 					h.span
 						.attrs({ title: state.note, "aria-label": t(h, "table.errorNote", { note: (state.note ?? t(h, "table.couldnTCompute")) }), ...sx(styles.failed) })
-						.children("#ERROR"),
+						.children(t(h, "table.error")),
 				]
 			}
 			return [ValueView(h, { property, value, locale: localeOf(h, props.locale) })]
@@ -3126,7 +3126,7 @@ export const Table = Html.component({
 																				mi.checked && h.span.attrs(sx(styles.menuCheck)).children("✓"),
 																			)
 															}),
-															menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+															menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "table.noMatches")),
 														),
 												),
 										),
@@ -3139,7 +3139,7 @@ export const Table = Html.component({
 				.children(
 					formatCount(layout.order.length, "row", "rows", localeOf(h, props.locale)),
 					layout.order.length < props.records.length &&
-						h.span.children(`· ${new Intl.NumberFormat(localeOf(h, props.locale)).format(props.records.length - layout.order.length)} filtered out`),
+						h.span.children(t(h, "table.formatFilteredOut", { format: new Intl.NumberFormat(localeOf(h, props.locale)).format(props.records.length - layout.order.length) })),
 					props.readOnly !== undefined && h.span.children(`· ${props.readOnly}`),
 					spread !== null && h.span.attrs({ "aria-live": "polite" }).children(rangeSummary(spread, withLocale(h, props), model)),
 					props.readOnly === undefined &&
@@ -3154,7 +3154,7 @@ export const Table = Html.component({
 									...sx(styles.footerButton),
 								})
 								.on("click", TableMessage.ClickedUndo())
-								.children("Undo"),
+								.children(t(h, "table.undo")),
 							h.button
 								.attrs({
 									type: "button",
@@ -3164,7 +3164,7 @@ export const Table = Html.component({
 									...sx(styles.footerButton),
 								})
 								.on("click", TableMessage.ClickedRedo())
-								.children("Redo"),
+								.children(t(h, "table.redo")),
 						),
 				),
 			Peek(h, {

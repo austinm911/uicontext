@@ -1492,7 +1492,7 @@ export const RecordList = Html.component({
 		const actionBar =
 			selectable && selected.size > 0
 				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "recordList.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
+						h.span.attrs(sx(styles.barCount)).children(t(h, "recordList.sizeSelected", { size: selected.size })),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)
@@ -1514,7 +1514,7 @@ export const RecordList = Html.component({
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 							.on("click", RecordListMessage.ClickedClearSelection())
-							.children("Clear"),
+							.children(t(h, "recordList.clear")),
 						props.notice !== null &&
 							props.notice !== undefined &&
 							h.span.attrs({ role: "status", ...sx(styles.notice) }).children(props.notice),
@@ -1927,7 +1927,7 @@ export const RecordList = Html.component({
 																					mi.checked && h.span.attrs(sx(styles.menuCheck)).children("✓"),
 																				)
 																}),
-																menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+																menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "recordList.noMatches")),
 															),
 													),
 											),

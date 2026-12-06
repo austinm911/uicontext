@@ -996,7 +996,7 @@ export const Nav = Html.component({
 							GlyphView(h, item.glyph).attr("aria-hidden", item.glyph._tag === "Text" ? "true" : undefined),
 						h.span.attrs(sx(styles.label)).children(item.label),
 						item.attention === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-						item.attention && h.span.attrs(sx(styles.sr)).children(", needs you"),
+						item.attention && h.span.attrs(sx(styles.sr)).children(t(h, "nav.needsYou")),
 						item.badge !== undefined && h.span.attrs(sx(styles.badge)).children(item.badge),
 						item.count !== undefined &&
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(formatNumber(item.count)),
@@ -1104,7 +1104,7 @@ export const Nav = Html.component({
 											childRows.length === 0 &&
 											h.li
 												.attrs({ role: "none", ...sx(styles.loading, levels[Math.min(row.level + 1, levels.length) - 1]) })
-												.children("Loading…"),
+												.children(t(h, "nav.loading")),
 									),
 						)
 				}
@@ -1197,9 +1197,7 @@ export const Nav = Html.component({
 									h.span
 										.attrs({ id: h.id("move-hint", section.id), hidden: "", ...sx(styles.sr) })
 										.children(
-											section.reorderable === true
-												? "Alt+Up or Alt+Down moves it among its siblings, Alt+Right into the item above, Alt+Left out of its parent."
-												: "Alt+Right moves it into the item above, Alt+Left out of its parent.",
+											section.reorderable === true ? t(h, "nav.altUpOrAlt") : t(h, "nav.altRightMovesIt"),
 										),
 							)
 					}),

@@ -155,6 +155,6 @@ export const RefusalList = <M>(
 				.children(CloseGlyph(h)),
 		),
 		hidden > 0 &&
-			h.button.attrs({ type: "button", ...sx(styles.more) }).on("click", options.onShowAll).children(`Show ${hidden} more`),
+			h.button.attrs({ type: "button", ...sx(styles.more) }).on("click", options.onShowAll).children(t(h, "parts.showHiddenMore", { hidden })),
 	)
 }

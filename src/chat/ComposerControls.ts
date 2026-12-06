@@ -252,7 +252,7 @@ export const EffortPicker = Html.component({
 						),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(
-							h.div.attrs({ "aria-hidden": "true", ...sx(styles.heading) }).children("Effort"),
+							h.div.attrs({ "aria-hidden": "true", ...sx(styles.heading) }).children(t(h, "composerControls.effort")),
 							...effortLevels.map((l) =>
 								menu.item({ element: h.div, value: l.id }).key(l.id).attrs(sx(styles.item)).children(
 									h.span.attrs(sx(styles.itemText)).children(

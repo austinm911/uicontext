@@ -819,7 +819,7 @@ export const ValueView = <M>(
 	if (isComputedKind(property.kind) && property.error !== undefined) {
 		return h.span
 			.attrs({ title: property.error, "aria-label": t(h, "property.errorError", { error: property.error }), ...sx(styles.value, styles.failed) })
-			.children("#ERROR")
+			.children(t(h, "property.error"))
 	}
 	if (property.kind === "rating") {
 		const max = ratingMax(property)
@@ -967,7 +967,7 @@ export const CellMarks = <M>(h: Html.H<M>, state: CellState | undefined) =>
 						...sx(styles.outdated),
 					}),
 				state.status === "error" &&
-					h.span.attrs({ title: state.note, ...sx(styles.error) }).children(state.note ?? "Failed"),
+					h.span.attrs({ title: state.note, ...sx(styles.error) }).children(state.note ?? t(h, "property.failed")),
 				state.setBy?.agent === false &&
 					h.span.attrs({
 						role: "img",

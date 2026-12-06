@@ -187,14 +187,14 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 			id: "progress", title: "Progress", open: open.has("progress"), onToggle: options.onToggle,
 			...(options.progress.length > 0 ? { count: `${done} of ${options.progress.length}` } : {}),
 			children: options.progress.length === 0
-				? h.p.attrs(sx(styles.empty)).children("The plan shows here once the task starts.")
+				? h.p.attrs(sx(styles.empty)).children(t(h, "workRail.thePlanShowsHere"))
 				: ProgressList(h, options.progress),
 		}),
 		Card(h, {
 			id: "outputs", title: "Outputs", open: open.has("outputs"), onToggle: options.onToggle,
 			...(options.outputs.length > 0 ? { count: String(options.outputs.length) } : {}),
 			children: options.outputs.length === 0
-				? h.p.attrs(sx(styles.empty)).children("Files the task makes show here.")
+				? h.p.attrs(sx(styles.empty)).children(t(h, "workRail.filesTheTaskMakes"))
 				: h.ul.attrs({ "aria-label": t(h, "workRail.outputs"), ...sx(styles.list) }).children(options.outputs.map((output) => h.li.key(output.id).children(
 					h.button.attrs({ type: "button", "aria-pressed": `${output.current === true}`, ...sx(styles.output, output.current && styles.outputOn) })
 						.disabled(output.generating === true)
@@ -204,7 +204,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 							h.span.attrs(sx(styles.outputText)).children(
 								FileName(h, output.name),
 								output.generating === true
-									? h.span.attrs(sx(styles.meta, styles.making)).children("Making it…")
+									? h.span.attrs(sx(styles.meta, styles.making)).children(t(h, "workRail.makingIt"))
 									: output.detail !== undefined && h.span.attrs(sx(styles.meta)).children(output.detail),
 							),
 						),
@@ -213,20 +213,20 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 		Card(h, {
 			id: "context", title: "Context", open: open.has("context"), onToggle: options.onToggle,
 			children: !hasContext
-				? h.p.attrs(sx(styles.empty)).children("The apps and files the task uses show here.")
+				? h.p.attrs(sx(styles.empty)).children(t(h, "workRail.theAppsAndFiles"))
 				: h.div.attrs(sx(styles.contents)).children(
-					context.connectors.length > 0 && h.p.key("apps-label").attrs(sx(styles.label)).children("Connectors"),
+					context.connectors.length > 0 && h.p.key("apps-label").attrs(sx(styles.label)).children(t(h, "workRail.connectors")),
 					context.connectors.length > 0 && h.ul.key("apps").attrs({ "aria-label": t(h, "workRail.connectors"), ...sx(styles.list) }).children(context.connectors.map((c) => h.li.key(c.id).attrs(sx(styles.row)).children(
 						AppMark(h, c.mark),
 						h.span.attrs(sx(styles.name)).children(c.name),
 						c.access !== undefined && h.span.attrs(sx(styles.access)).children(c.access),
 					))),
-					context.folder !== undefined && h.p.key("folder-label").attrs(sx(styles.label)).children("Folder"),
+					context.folder !== undefined && h.p.key("folder-label").attrs(sx(styles.label)).children(t(h, "workRail.folder")),
 					context.folder !== undefined && h.p.key("folder").attrs(sx(styles.folder)).children(
 						h.span.attrs(sx(styles.folderIcon)).children(Svg(h, "M3 6h6l2 2h10v11H3z", 16)),
 						h.span.attrs(sx(styles.name)).children(context.folder),
 					),
-					files.length > 0 && h.p.key("files-label").attrs(sx(styles.label)).children("Files read"),
+					files.length > 0 && h.p.key("files-label").attrs(sx(styles.label)).children(t(h, "workRail.filesRead")),
 					files.length > 0 && h.ul.key("files").attrs({ "aria-label": t(h, "workRail.filesRead"), ...sx(styles.list) }).children(files.map((f) => h.li.key(f.id).attrs(sx(styles.row)).children(
 						h.span.attrs(sx(styles.folderIcon)).children(Svg(h, "M14 3H6v18h12V7l-4-4Zm0 0v4h4", 16)),
 						FileName(h, f.name, styles.file),

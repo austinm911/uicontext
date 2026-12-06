@@ -879,7 +879,7 @@ export const Detail = Html.component({
 			h.div.attrs({ role: "group", "aria-label": t(h, "detail.records"), ...sx(styles.stepper) }).children(
 				h.span
 					.attrs({ "aria-live": "polite", ...sx(styles.stepCount) })
-					.children(`${position.index + 1} of ${position.count}`),
+					.children(t(h, "detail.nOfCount", { n: position.index + 1, count: position.count })),
 				h.button
 					.attrs({
 						type: "button",
@@ -1123,7 +1123,7 @@ export const Detail = Html.component({
 							h.button
 								.attrs({ type: "button", "aria-expanded": `${open}`, ...sx(styles.asideToggle) })
 								.on("click", DetailMessage.ToggledPanel())
-								.children(props.panelLabel ?? "Properties", h.span.attrs({ "aria-hidden": "true", ...sx(styles.asideChevron, !open && styles.asideChevronClosed) }).children("⌄")),
+								.children(props.panelLabel ?? t(h, "detail.properties"), h.span.attrs({ "aria-hidden": "true", ...sx(styles.asideChevron, !open && styles.asideChevronClosed) }).children("⌄")),
 						),
 						...(open ? panel.map((property) => fieldView(property)) : []),
 						menu
@@ -1176,7 +1176,7 @@ export const Detail = Html.component({
 																						h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
 																)
 												}),
-												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "detail.noMatches")),
 											),
 									),
 							),

@@ -285,7 +285,7 @@ export const TraceView = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const spans = props.spans
-		if (spans.length === 0) return h.p.attrs(sx(styles.empty)).children("Nothing traced yet.")
+		if (spans.length === 0) return h.p.attrs(sx(styles.empty)).children(t(h, "traceView.nothingTracedYet"))
 		const summary = traceSummary(spans)
 		const total = Math.max(summary.end, 1)
 		const byId = new Map(spans.map((s) => [s.id, s]))
@@ -299,9 +299,9 @@ export const TraceView = Html.component({
 		const detailId = `trace-detail-${props.label.replace(/\W+/g, "-")}`
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.head)).children(
-				h.span.children(h.span.attrs(sx(styles.headStrong, styles.ltr)).children(fmt(summary.end)), " in all"),
+				h.span.children(h.span.attrs(sx(styles.headStrong, styles.ltr)).children(fmt(summary.end)), t(h, "traceView.inAll")),
 				h.span.children(formatCount(spans.length, "step", undefined, localeOf(h, props.locale))),
-				summary.tokens === 0 ? null : h.span.children(`${formatNumber(summary.tokens, localeOf(h, props.locale))} tokens`),
+				summary.tokens === 0 ? null : h.span.children(t(h, "traceView.formatnumberTokens", { formatNumber: formatNumber(summary.tokens, localeOf(h, props.locale)) })),
 				summary.errors === 0 ? null : h.span.attrs(sx(styles.headError)).children(formatCount(summary.errors, "error", undefined, localeOf(h, props.locale))),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.legend) }).children(
 					kinds.map((kind) => h.span.key(kind).attrs(sx(styles.legendItem)).children(h.span.attrs(sx(styles.swatch, styles[kind])), kindNames[kind])),
@@ -310,7 +310,7 @@ export const TraceView = Html.component({
 			h.div.attrs(sx(styles.frame)).children(
 				h.div.attrs(sx(styles.grid)).children(
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.axis) }).children(
-						h.span.attrs(sx(styles.axisName)).children("Step"),
+						h.span.attrs(sx(styles.axisName)).children(t(h, "traceView.step")),
 						h.span.attrs(sx(styles.axisTrack)).children(
 							ticks.map((t, i) =>
 								h.span.key(String(t)).attrs(sx(styles.tick, styles.ltr, i === 0 && styles.tickFirst, i === ticks.length - 1 && t / total > 0.9 && styles.tickLast, values.at(percent((t / total) * 100)))).children(fmt(t))),
@@ -355,7 +355,7 @@ export const TraceView = Html.component({
 										h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindDot, styles[s.kind]) }),
 										h.span.attrs({ title: s.name, ...sx(styles.label, failed && styles.failed) }).children(s.name),
 										// the name read aloud goes on from the visible one: what kind, how long, when
-										h.span.attrs(sx(styles.srOnly)).children(`, ${kindNames[s.kind]}, ${fmt(s.duration)}, starts at ${fmt(s.start)}${s.status === "error" ? ", failed" : ""}`),
+										h.span.attrs(sx(styles.srOnly)).children(t(h, "traceView.valueFmtStartsAt", { value: kindNames[s.kind], fmt: fmt(s.duration), fmt2: fmt(s.start), value2: (s.status === "error" ? t(h, "traceView.failed") : "") })),
 									),
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.track) }).children(
 										ticks.slice(1).map((t) => h.span.key(String(t)).attrs(sx(styles.gridline, values.at(percent((t / total) * 100))))),
@@ -378,7 +378,7 @@ export const TraceView = Html.component({
 						h.span.attrs(sx(styles.detailKind)).children(kindNames[chosen.kind]),
 					),
 					chosen.status === "error"
-						? h.p.attrs({ role: "alert", ...sx(styles.errorBox) }).children(h.span.attrs(sx(styles.errorWord)).children("Failed: "), chosen.error ?? "No reason given.")
+						? h.p.attrs({ role: "alert", ...sx(styles.errorBox) }).children(h.span.attrs(sx(styles.errorWord)).children(t(h, "traceView.failed2")), chosen.error ?? t(h, "traceView.noReasonGiven"))
 						: null,
 					h.dl.attrs(sx(styles.facts)).children(
 						[
@@ -401,8 +401,8 @@ export const TraceView = Html.component({
 					chosen.input === undefined && chosen.output === undefined
 						? null
 						: h.div.attrs(sx(styles.io)).children(
-							chosen.input === undefined ? null : h.div.children(h.p.attrs(sx(styles.ioTitle)).children("Input"), h.pre.attrs({ tabindex: "0", ...sx(styles.pre) }).children(chosen.input)),
-							chosen.output === undefined ? null : h.div.children(h.p.attrs(sx(styles.ioTitle)).children("Output"), h.pre.attrs({ tabindex: "0", ...sx(styles.pre) }).children(chosen.output)),
+							chosen.input === undefined ? null : h.div.children(h.p.attrs(sx(styles.ioTitle)).children(t(h, "traceView.input")), h.pre.attrs({ tabindex: "0", ...sx(styles.pre) }).children(chosen.input)),
+							chosen.output === undefined ? null : h.div.children(h.p.attrs(sx(styles.ioTitle)).children(t(h, "traceView.output")), h.pre.attrs({ tabindex: "0", ...sx(styles.pre) }).children(chosen.output)),
 						),
 				),
 		)

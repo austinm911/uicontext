@@ -245,7 +245,7 @@ export const Picker = Html.component({
 														o.value === selected && h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children("✓"),
 													),
 											),
-											menu.empty(h.div)?.attrs(sx(styles.empty)).children(`No ${name.toLowerCase()} matches “${model.query.trim()}”`),
+											menu.empty(h.div)?.attrs(sx(styles.empty)).children(t(h, "picker.noNameMatchesQuery", { name: name.toLowerCase(), query: model.query.trim() })),
 										),
 								),
 						),

@@ -397,7 +397,7 @@ export const TreeSelect = Html.component({
 			PopoverTrigger(h, { target: popId, style: styles.trigger })
 				.attrs({ "aria-labelledby": `${base}-label ${base}-value`, "aria-haspopup": "tree", "aria-expanded": model.open ? "true" : "false" })
 				.children(
-					h.span.attrs({ id: `${base}-value`, ...sx(styles.triggerText, summary === "" && styles.placeholder) }).children(summary === "" ? props.placeholder ?? "Choose…" : summary),
+					h.span.attrs({ id: `${base}-value`, ...sx(styles.triggerText, summary === "" && styles.placeholder) }).children(summary === "" ? (props.placeholder ?? t(h, "treeSelect.choose")) : summary),
 					extra > 0 ? h.span.attrs(sx(styles.more)).children(`+${extra}`) : null,
 					h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) }).children(
 						h.path.attrs({ d: "M4 6l4 4 4-4", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round" }),
@@ -417,13 +417,13 @@ export const TreeSelect = Html.component({
 						.on("input", ({ value }) => TreeSelectMessage.TypedQuery({ query: value }))
 						.on("keydown", ({ key }) => (key === "ArrowDown" || key === "Enter" ? TreeSelectMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
 					rows.length === 0
-						? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(`Nothing matches “${model.query.trim()}”.`)
+						? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "treeSelect.nothingMatchesQuery", { query: model.query.trim() }))
 						: h.div.attrs({ role: "tree", id: `${base}-tree`, "aria-label": props.label, "aria-multiselectable": multiple ? "true" : undefined, ...sx(styles.tree) }).children(...rows),
 					multiple
 						? h.div.attrs(sx(styles.foot)).children(
-							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(props.value.length === 0 ? "None ticked" : `${covering.length} chosen`),
-							props.value.length === 0 ? null : h.button.attrs({ type: "button", ...sx(styles.small) }).on("click", TreeSelectMessage.ClickedClear()).children("Clear"),
-							h.button.attrs({ type: "button", popovertarget: popId, popovertargetaction: "hide", ...sx(styles.small, styles.primary) }).children("Done"),
+							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(props.value.length === 0 ? t(h, "treeSelect.noneTicked") : t(h, "treeSelect.lengthChosen", { length: covering.length })),
+							props.value.length === 0 ? null : h.button.attrs({ type: "button", ...sx(styles.small) }).on("click", TreeSelectMessage.ClickedClear()).children(t(h, "treeSelect.clear")),
+							h.button.attrs({ type: "button", popovertarget: popId, popovertargetaction: "hide", ...sx(styles.small, styles.primary) }).children(t(h, "treeSelect.done")),
 						)
 						: null,
 				],

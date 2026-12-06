@@ -214,7 +214,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 		),
 		h.p.attrs({ "aria-hidden": "true", ...sx(styles.heading) }).children(heading),
 		shown.length === 0
-			? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(`No emoji match “${options.query.trim()}”`)
+			? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "emoji.noEmojiMatchQuery", { query: options.query.trim() }))
 			: h.div.attrs({ role: "group", "aria-label": heading, "data-emoji-grid": "", ...sx(styles.grid) }).children(
 				...shown.map((e) => options.choice(h.button.key(e.emoji).attrs({
 					type: "button",

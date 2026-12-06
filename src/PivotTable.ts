@@ -259,7 +259,7 @@ export const PivotTable = Html.component({
 				),
 			h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-caption`, ...sx(styles.frame) }).children(
 				h.table.attrs(sx(styles.table)).children(
-					h.caption.attrs({ id: `${base}-caption`, ...sx(styles.caption) }).children(`${props.label}: ${measureWord} by ${rowField.label.toLowerCase()}${hasColumns ? ` and ${columnField.label.toLowerCase()}` : ""}`),
+					h.caption.attrs({ id: `${base}-caption`, ...sx(styles.caption) }).children(t(h, "pivotTable.labelMeasurewordByLabel", { label: props.label, measureWord, label2: rowField.label.toLowerCase(), value: (hasColumns ? t(h, "pivotTable.andLabel", { label: columnField.label.toLowerCase() }) : "") })),
 					h.thead.children(h.tr.children(
 						h.th.attrs({ scope: "col", ...sx(styles.corner) }).children(hasColumns ? `${rowField.label} / ${columnField.label}` : rowField.label),
 						...(hasColumns
@@ -283,7 +283,7 @@ export const PivotTable = Html.component({
 							)),
 					),
 					h.tfoot.children(h.tr.children(
-						h.th.attrs({ scope: "row", ...sx(styles.rowHead, styles.totalRow) }).children("Total"),
+						h.th.attrs({ scope: "row", ...sx(styles.rowHead, styles.totalRow) }).children(t(h, "pivotTable.total")),
 						...(hasColumns ? result.columnKeys.map((c) => h.td.key(c).attrs(sx(styles.cell, styles.totalRow)).children(format(result.columnTotals.get(c) ?? 0))) : []),
 						h.td.key("total").attrs(sx(styles.cell, styles.totalRow, hasColumns && styles.totalCol)).children(format(result.total)),
 					)),

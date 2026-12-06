@@ -288,7 +288,7 @@ export const Gate = Html.component({
 				: Button(h, look)
 						.disabled(props.status === "requested")
 						.on("click", message)
-						.children(props.status === "requested" && primary ? "Requested" : action.label)
+						.children(props.status === "requested" && primary ? t(h, "gate.requested") : action.label)
 		}
 		const sentence = gateSentence(props)
 		const actions = h.div.attrs(sx(styles.actions)).children(step(props.action, true), step(props.secondary, false))

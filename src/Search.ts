@@ -524,16 +524,16 @@ export const Search = Html.component({
 							h.div
 								.attrs(sx(styles.answerHead))
 								.children(
-									h.h3.attrs(sx(styles.answerTitle)).children("✦ AI answer"),
+									h.h3.attrs(sx(styles.answerTitle)).children(t(h, "search.aiAnswer2")),
 									answer.status === "streaming" &&
 										Button(h, { size: "sm", emphasis: "outline" })
 											.on("click", SearchMessage.ClickedStop())
-											.children("Stop"),
+											.children(t(h, "search.stop")),
 									(answer.status === "succeeded" || answer.status === "failed") &&
 										allows(props.can, "ask") &&
 										Button(h, { size: "sm", emphasis: "ghost" })
 											.on("click", SearchMessage.ClickedAsk())
-											.children("Ask again"),
+											.children(t(h, "search.askAgain")),
 								),
 							answer.text !== "" && CitedProse(h, answer.text, answer.citations),
 							answer.notice !== undefined &&
@@ -551,7 +551,7 @@ export const Search = Html.component({
 								h.details
 									.attrs(sx(styles.sourcesList))
 									.children(
-										h.summary.attrs(sx(styles.summary)).children(`Sources (${answer.citations.length})`),
+										h.summary.attrs(sx(styles.summary)).children(t(h, "search.sourcesLength", { length: answer.citations.length })),
 										CiteList(h, { citations: answer.citations }),
 									),
 						)
@@ -560,11 +560,11 @@ export const Search = Html.component({
 					h.div.children(
 						Button(h, { size: "sm", emphasis: "outline" })
 							.on("click", SearchMessage.ClickedAsk())
-							.children(`✦ Ask AI about “${props.query}”`),
+							.children(t(h, "search.askAiAboutQuery", { query: props.query })),
 					)
 
 		const recentList = h.div.attrs(sx(styles.recent)).children(
-			h.p.attrs({ id: h.id("recent-label"), ...sx(styles.recentTitle) }).children("Recent searches"),
+			h.p.attrs({ id: h.id("recent-label"), ...sx(styles.recentTitle) }).children(t(h, "search.recentSearches")),
 			h.ul
 				.attrs({ id: listId, role: "listbox", "aria-labelledby": h.id("recent-label"), ...sx(styles.list) })
 				.children(
@@ -714,7 +714,7 @@ export const Search = Html.component({
 			query !== "" &&
 				h.p
 					.attrs({ role: "status", ...sx(styles.count) })
-					.children(props.status === "loading" ? "Searching…" : countText(total, localeOf(h, props.locale))),
+					.children(props.status === "loading" ? t(h, "search.searching") : countText(total, localeOf(h, props.locale))),
 			body,
 		)
 	},

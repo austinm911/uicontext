@@ -338,7 +338,7 @@ export const Lightbox = Html.component({
 					? []
 					: h.div.attrs({ tabindex: "-1", ...sx(styles.viewer) }).on("keydown", ({ key, editable }) => (!editable && (key.startsWith("Arrow") || key === "Home" || key === "End" || key === "+" || key === "=" || key === "-" || key === "0") ? LightboxMessage.PressedKey({ key }) : undefined), { preventDefault: true }).children(
 						h.div.attrs(sx(styles.bar)).children(
-							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(`${model.index + 1} of ${n}`),
+							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(t(h, "lightbox.nOfN", { n: model.index + 1, n2: n })),
 							h.button
 								.attrs({ type: "button", "aria-label": model.zoomed ? t(h, "lightbox.zoomOut") : t(h, "lightbox.zoomIn"), "aria-pressed": model.zoomed ? "true" : "false", title: model.zoomed ? t(h, "lightbox.zoomOut2") : t(h, "lightbox.zoomIn2"), ...sx(styles.tool) })
 								.on("click", LightboxMessage.ClickedZoom({ zoom: !model.zoomed }))

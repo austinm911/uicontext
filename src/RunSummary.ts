@@ -160,7 +160,7 @@ export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {
 	return (options.onOpenChange === undefined ? details : details.on("toggle", ({ open: now }) => (now === open ? undefined : options.onOpenChange?.(now)))).children(
 		summary,
 		options.receipts.length === 0
-			? h.p.attrs(sx(styles.empty, styles.list)).children(options.running ? "Getting started…" : "No steps.")
+			? h.p.attrs(sx(styles.empty, styles.list)).children(options.running ? t(h, "runSummary.gettingStarted") : t(h, "runSummary.noSteps"))
 			: h.ol.attrs({ "aria-label": t(h, "runSummary.steps"), ...sx(styles.list) }).children(options.receipts.map((r) => Receipt(h, r))),
 	)
 }

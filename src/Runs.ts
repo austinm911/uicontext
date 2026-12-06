@@ -641,14 +641,14 @@ export const RunHistory = Html.component({
 											.attrs({ type: "button", ...sx(styles.titleLink) })
 											.on("click", RunHistoryMessage.ClickedRun({ id: run.id }))
 											.children(run.title),
-								run.test && h.span.attrs(sx(styles.tag)).children("Test"),
+								run.test && h.span.attrs(sx(styles.tag)).children(t(h, "runs.test")),
 								run.version !== undefined && h.span.attrs(sx(styles.tag)).children(run.version),
-								(run.replayCount ?? 0) > 0 && h.span.attrs(sx(styles.tag)).children(`Replayed ${run.replayCount}×`),
+								(run.replayCount ?? 0) > 0 && h.span.attrs(sx(styles.tag)).children(t(h, "runs.replayedReplaycount", { replayCount: run.replayCount })),
 							),
 							run.reason !== undefined &&
 								h.span.attrs(sx(run.status === "failed" ? styles.reason : styles.sub)).children(run.reason),
 							refusalOf(run.outcome) !== null && h.span.attrs({ role: "alert", ...sx(styles.reason) }).children(refusalOf(run.outcome)),
-							run.onBehalfOf !== undefined && h.span.attrs(sx(styles.sub)).children(`For ${run.onBehalfOf.name}`),
+							run.onBehalfOf !== undefined && h.span.attrs(sx(styles.sub)).children(t(h, "runs.forName", { name: run.onBehalfOf.name })),
 						),
 					),
 					showTrigger && h.td.key("trigger").attrs(sx(styles.td, styles.muted, styles.wide)).children(run.trigger ?? ""),
@@ -672,12 +672,12 @@ export const RunHistory = Html.component({
 								Button(h, { size: "sm" })
 									.attrs({ "aria-label": t(h, "runs.stopName", { name }) })
 									.on("click", RunHistoryMessage.ClickedStop({ id: run.id }))
-									.children("Stop"),
+									.children(t(h, "runs.stop")),
 							canReplay(run, "failed") &&
 								Button(h, { size: "sm" })
 									.attrs({ "aria-label": t(h, "runs.replayName", { name }) })
 									.on("click", RunHistoryMessage.ClickedReplay({ id: run.id, from: "failed" }))
-									.children("Replay"),
+									.children(t(h, "runs.replay")),
 							// delete waits behind the row's menu: a red word on every row shouts
 							canDelete(run) &&
 								Menu(h, {
@@ -706,14 +706,14 @@ export const RunHistory = Html.component({
 				selectable &&
 					model.checked.length > 0 &&
 					h.div.attrs({ role: "toolbar", "aria-label": t(h, "runs.selectedRuns"), ...sx(styles.bulk) }).children(
-						`${new Intl.NumberFormat(p.locale).format(model.checked.length)} selected`,
-						Button(h, { size: "sm" }).on("click", RunHistoryMessage.ClickedReplayChecked()).children("Replay"),
+						t(h, "runs.formatSelected", { format: new Intl.NumberFormat(p.locale).format(model.checked.length) }),
+						Button(h, { size: "sm" }).on("click", RunHistoryMessage.ClickedReplayChecked()).children(t(h, "runs.replay")),
 						Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
 							.on("click", RunHistoryMessage.ClickedDeleteChecked())
-							.children("Delete"),
+							.children(t(h, "runs.delete")),
 						Button(h, { size: "sm", emphasis: "ghost" })
 							.on("click", RunHistoryMessage.ToggledAll({ checked: false }))
-							.children("Clear"),
+							.children(t(h, "runs.clear")),
 					),
 			),
 			kinds.length > 1 &&
@@ -741,13 +741,13 @@ export const RunHistory = Html.component({
 											.on("change", ({ checked }) => RunHistoryMessage.ToggledAll({ checked })),
 									),
 								),
-							h.th.key("status").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Status"),
-							h.th.key("run").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Run"),
-							showTrigger && h.th.key("trigger").attrs({ scope: "col", ...sx(styles.th, styles.wide) }).children("Trigger"),
-							h.th.key("started").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children("Started"),
+							h.th.key("status").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(t(h, "runs.status")),
+							h.th.key("run").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(t(h, "runs.run")),
+							showTrigger && h.th.key("trigger").attrs({ scope: "col", ...sx(styles.th, styles.wide) }).children(t(h, "runs.trigger")),
+							h.th.key("started").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(t(h, "runs.started")),
 							showDuration &&
-								h.th.key("duration").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.wide) }).children("Duration"),
-							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.headCell) }).children("Cost"),
+								h.th.key("duration").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.wide) }).children(t(h, "runs.duration")),
+							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.headCell) }).children(t(h, "runs.cost")),
 							h.th.key("actions").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(VisuallyHidden(h, "Actions")),
 						),
 					),
@@ -999,17 +999,17 @@ export const RunDetail = Html.component({
 		return h.article.attrs({ "aria-label": t(h, "runs.runTitle", { title: run.title }), ...sx(styles.detail) }).children(
 			h.header.attrs(sx(styles.head)).children(
 				h.h2.attrs(sx(styles.h)).children(run.title),
-				run.test && h.span.attrs(sx(styles.tag)).children("Test"),
+				run.test && h.span.attrs(sx(styles.tag)).children(t(h, "runs.test")),
 				StatusBadge(h, { tone: statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
-				canStop(run) && Button(h, { size: "sm" }).on("click", RunDetailMessage.ClickedStop()).children("Stop"),
+				canStop(run) && Button(h, { size: "sm" }).on("click", RunDetailMessage.ClickedStop()).children(t(h, "runs.stop")),
 				canReplay(run, "failed") &&
 					Button(h, { size: "sm" })
 						.on("click", RunDetailMessage.ClickedReplay({ from: "failed" }))
-						.children(run.status === "failed" ? "Replay from failed step" : "Replay"),
+						.children(run.status === "failed" ? t(h, "runs.replayFromFailedStep") : t(h, "runs.replay")),
 				canReplay(run, "start") &&
 					Button(h, { size: "sm", emphasis: "ghost" })
 						.on("click", RunDetailMessage.ClickedReplay({ from: "start" }))
-						.children("Replay from start"),
+						.children(t(h, "runs.replayFromStart")),
 				!live(run.status) &&
 					run.can.includes("replayFromStep") &&
 					steps.length > 1 &&
@@ -1036,7 +1036,7 @@ export const RunDetail = Html.component({
 			h.dl
 				.attrs(sx(styles.facts))
 				.children(
-					h.dt.attrs(sx(styles.dt)).children("Started"),
+					h.dt.attrs(sx(styles.dt)).children(t(h, "runs.started")),
 					h.dd
 						.attrs(sx(styles.dd))
 						.children(
@@ -1059,7 +1059,7 @@ export const RunDetail = Html.component({
 						h.li.key(s.id).attrs(sx(styles.problem)).children(
 							h.span.attrs(sx(styles.problemTitle)).children(s.title),
 							s.reason !== undefined && h.span.children(s.reason),
-							s.why !== undefined && h.p.attrs(sx(styles.problemWhy)).children(h.strong.children("Why: "), s.why),
+							s.why !== undefined && h.p.attrs(sx(styles.problemWhy)).children(h.strong.children(t(h, "runs.why")), s.why),
 							(s.fix !== undefined || canReplayFromStep(run, steps, s.id)) &&
 								h.div.attrs(sx(styles.problemActions)).children(
 									s.fix !== undefined &&
@@ -1068,7 +1068,7 @@ export const RunDetail = Html.component({
 										Button(h, { size: "sm" })
 											.attrs({ "aria-label": t(h, "runs.replayFromHereTitle", { title: s.title }) })
 											.on("click", RunDetailMessage.PickedReplayFrom({ step: s.id }))
-											.children("Replay from here"),
+											.children(t(h, "runs.replayFromHere")),
 								),
 						),
 					),
@@ -1082,7 +1082,7 @@ export const RunDetail = Html.component({
 								.key(s.id)
 								.children(
 									`${s.title}: ${s.reason} `,
-									h.a.attrs({ href: s.reasonHref, ...sx(styles.link) }).children("Open the setting"),
+									h.a.attrs({ href: s.reasonHref, ...sx(styles.link) }).children(t(h, "runs.openTheSetting")),
 								),
 						),
 					),

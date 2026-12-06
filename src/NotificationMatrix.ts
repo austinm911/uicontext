@@ -214,7 +214,7 @@ export const NotificationMatrix = Html.component({
 				h.table.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.table) }).children(
 					h.thead.children(
 						h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.corner) }).children("Tell me about"),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.corner) }).children(t(h, "notificationMatrix.tellMeAbout")),
 							props.channels.map((ch) => {
 								const state = channelState(props.groups, model.value, ch.id)
 								const off = ch.unavailable !== undefined
@@ -264,7 +264,7 @@ export const NotificationMatrix = Html.component({
 													.on("change", NotificationMatrixMessage.ToggledCell({ event: e.id, channel: ch.id }))
 													.on("focus", NotificationMatrixMessage.FocusedCell({ event: e.id, channel: ch.id }))
 													.on("keydown", ({ key: k }) => (k.startsWith("Arrow") || k === "Home" || k === "End" ? NotificationMatrixMessage.PressedKey({ key: k, event: e.id, channel: ch.id }) : undefined), { preventDefault: true }),
-												h.span.attrs(sx(styles.srOnly)).children(`${e.label} by ${ch.name}`),
+												h.span.attrs(sx(styles.srOnly)).children(t(h, "notificationMatrix.labelByName", { label: e.label, name: ch.name })),
 											),
 										)
 									}),
@@ -273,7 +273,7 @@ export const NotificationMatrix = Html.component({
 					hasCadence
 						? h.tfoot.children(
 							h.tr.children(
-								h.th.attrs({ scope: "row", ...sx(styles.footLabel) }).children("How often"),
+								h.th.attrs({ scope: "row", ...sx(styles.footLabel) }).children(t(h, "notificationMatrix.howOften")),
 								props.channels.map((ch) => {
 									const options = ch.cadences ?? []
 									return h.td.key(ch.id).attrs(sx(styles.foot)).children(
@@ -291,7 +291,7 @@ export const NotificationMatrix = Html.component({
 						: null,
 				),
 			),
-			locks ? h.p.attrs({ id: `${base}-locked`, ...sx(styles.note) }).children("Some boxes are always on: hover them to see why.") : null,
+			locks ? h.p.attrs({ id: `${base}-locked`, ...sx(styles.note) }).children(t(h, "notificationMatrix.someBoxesAreAlways")) : null,
 		)
 	},
 })

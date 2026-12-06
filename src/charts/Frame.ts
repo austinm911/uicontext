@@ -450,7 +450,7 @@ export const Tooltip = <M>(h: Html.H<M>, options: {
 					: [
 						h.span.key("total-key").attrs(sx(frameStyles.key, frameStyles.keyEmpty, frameStyles.tipTotal)),
 						h.span.key("total-value").attrs(sx(frameStyles.tipValue, frameStyles.tipTotal)).children(options.total),
-						h.span.key("total-name").attrs(sx(frameStyles.tipName, frameStyles.tipTotal)).children("Total"),
+						h.span.key("total-name").attrs(sx(frameStyles.tipName, frameStyles.tipTotal)).children(t(h, "frame.total")),
 					]),
 			),
 		),
@@ -512,15 +512,15 @@ export const ChartState = <M>(h: Html.H<M>, options: StateOptions<M>) => {
 	}
 	if (options.status === "error") {
 		return h.div.attrs({ role: "alert", ...sx(frameStyles.state, box) }).children(
-			h.p.attrs(sx(frameStyles.stateTitle, frameStyles.stateDanger)).children("Couldn't load this chart."),
+			h.p.attrs(sx(frameStyles.stateTitle, frameStyles.stateDanger)).children(t(h, "frame.couldnTLoadThis")),
 			options.error !== undefined && h.p.attrs(sx(frameStyles.stateText)).children(options.error),
-			options.retry !== undefined && h.button.attrs({ type: "button", ...sx(frameStyles.stateButton) }).on("click", options.retry).children("Retry"),
+			options.retry !== undefined && h.button.attrs({ type: "button", ...sx(frameStyles.stateButton) }).on("click", options.retry).children(t(h, "frame.retry")),
 		)
 	}
 	if (options.allHidden !== undefined) {
 		return h.div.attrs({ role: "status", ...sx(frameStyles.state, box) }).children(
-			h.p.attrs(sx(frameStyles.stateText)).children("Every series is hidden."),
-			h.button.attrs({ type: "button", ...sx(frameStyles.stateButton) }).on("click", options.allHidden).children("Show all"),
+			h.p.attrs(sx(frameStyles.stateText)).children(t(h, "frame.everySeriesIsHidden")),
+			h.button.attrs({ type: "button", ...sx(frameStyles.stateButton) }).on("click", options.allHidden).children(t(h, "frame.showAll")),
 		)
 	}
 	if (options.empty) {

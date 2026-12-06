@@ -228,10 +228,10 @@ export const LogViewer = Html.component({
 			: formatCount(props.lines.length, "line", undefined, localeOf(h, props.locale))
 		const content = h.div.children(
 			drawn.length < passing.length
-				? h.p.attrs(sx(styles.note)).children(`${formatCount(passing.length - drawn.length, "older line", undefined, localeOf(h, props.locale))} not shown`)
+				? h.p.attrs(sx(styles.note)).children(t(h, "logViewer.formatcountNotShown", { formatCount: formatCount(passing.length - drawn.length, "older line", undefined, localeOf(h, props.locale)) }))
 				: null,
 			drawn.length === 0
-				? h.p.attrs(sx(styles.empty)).children(props.lines.length === 0 ? "Nothing logged yet." : "No lines match.")
+				? h.p.attrs(sx(styles.empty)).children(props.lines.length === 0 ? t(h, "logViewer.nothingLoggedYet") : t(h, "logViewer.noLinesMatch"))
 				: h.ol.attrs({ "aria-label": props.label, ...sx(styles.list, model.wrap && styles.listWrap, styles.ltr) }).children(
 					drawn.map((line) =>
 						h.li.key(line.id).attrs(sx(styles.line, line.level === "error" && styles.error, line.level === "warn" && styles.warn)).children(
@@ -262,9 +262,9 @@ export const LogViewer = Html.component({
 				h.button
 					.attrs({ type: "button", "aria-pressed": model.wrap ? "true" : "false", ...sx(styles.toggle) })
 					.on("click", LogViewerMessage.ToggledWrap())
-					.children("Wrap"),
+					.children(t(h, "logViewer.wrap")),
 				h.span.attrs(sx(styles.status)).children(
-					props.live === true ? h.span.attrs(sx(styles.live)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse) }), "Live") : null,
+					props.live === true ? h.span.attrs(sx(styles.live)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse) }), t(h, "logViewer.live")) : null,
 					h.span.attrs({ role: "status", dir: "auto" }).children(status),
 				),
 			),

@@ -278,7 +278,7 @@ export const Histogram = Html.component({
 				h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
 					range === undefined
 						? plural(total)
-						: h.span.children(h.span.attrs(sx(styles.strong)).children(formatValue(counted, { style: "number" }, locale)), ` of ${plural(props.values.length)} in range`),
+						: h.span.children(h.span.attrs(sx(styles.strong)).children(formatValue(counted, { style: "number" }, locale)), t(h, "histogram.ofPluralInRange", { plural: plural(props.values.length) })),
 				),
 			),
 			model.table
@@ -365,8 +365,8 @@ export const Histogram = Html.component({
 						h.li.key("b").attrs(sx(styles.legendItem)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatchLine) }), `${names[1]} · ${plural(ghostTotal)}`),
 					),
 				h.div.attrs(sx(styles.actions)).children(
-					range === undefined || full ? null : h.button.key("reset").attrs({ type: "button", ...sx(styles.button) }).on("click", HistogramMessage.ClickedReset()).children("Reset range"),
-					h.button.key("table").attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(styles.button) }).on("click", HistogramMessage.ToggledTable()).children(model.table ? "Show as chart" : "Show as table"),
+					range === undefined || full ? null : h.button.key("reset").attrs({ type: "button", ...sx(styles.button) }).on("click", HistogramMessage.ClickedReset()).children(t(h, "histogram.resetRange")),
+					h.button.key("table").attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(styles.button) }).on("click", HistogramMessage.ToggledTable()).children(model.table ? t(h, "histogram.showAsChart") : t(h, "histogram.showAsTable")),
 				),
 			),
 		)

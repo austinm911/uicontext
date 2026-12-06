@@ -8,6 +8,7 @@ import { SkeletonList } from "./Skeleton.ts"
 import { EmptyState, type RejectionCopy, sentenceOf } from "./States.ts"
 import { sx } from "./Sx.ts"
 import { space } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // A query's four states, each drawn from the kit's own pieces: a skeleton while it loads, the failure
 // in words with a way to try again, an empty state when it came back with nothing, and the content.
@@ -49,7 +50,7 @@ export const QueryView = <M, A, E, R = never>(h: Html.H<M>, result: AsyncResult.
 		return h.div.attrs({ role: "alert" }).children(EmptyState(h, {
 			title: sentenceOf(options.copy ?? {}, Option.getOrUndefined(error), "Couldn't load this."),
 			hint: "Check your connection, then try again.",
-			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children("Try again")] }),
+			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children(t(h, "queryView.tryAgain"))] }),
 		}))
 	}
 	return options.loading?.() ?? SkeletonList(h, { label: options.label, shape: "rows", count: 6 })
@@ -79,5 +80,5 @@ export const LoadMore = <M>(h: Html.H<M>, options: LoadMoreOptions<M>) =>
 			.attrs({ "aria-controls": options.controls, "aria-busy": options.loadingMore === true ? "true" : undefined })
 			.disabled(options.loadingMore === true)
 			.on("click", options.onMore)
-			.children(options.loadingMore === true ? "Loading…" : (options.label ?? "Load more")),
+			.children(options.loadingMore === true ? t(h, "queryView.loading") : (options.label ?? t(h, "queryView.loadMore"))),
 	)

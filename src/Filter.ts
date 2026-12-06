@@ -892,8 +892,8 @@ export const FilterBar = Html.component({
 						.value(condition.value === true ? "true" : "false")
 						.on("change", ({ value }) => FilterBarMessage.ChangedValue({ index, value: value === "true", ...inGroup }))
 						.children(
-							h.option.attrs({ value: "true" }).children("Checked"),
-							h.option.attrs({ value: "false" }).children("Unchecked"),
+							h.option.attrs({ value: "true" }).children(t(h, "filter.checked")),
+							h.option.attrs({ value: "false" }).children(t(h, "filter.unchecked")),
 						)
 				case "rating": {
 					const picked = typeof condition.value === "number" ? condition.value : 0
@@ -1023,7 +1023,7 @@ export const FilterBar = Html.component({
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) })
 										.on("click", FilterBarMessage.RemovedCondition({ index, ...inGroup }))
-										.children("Remove"),
+										.children(t(h, "filter.remove")),
 								),
 							),
 						],
@@ -1046,8 +1046,8 @@ export const FilterBar = Html.component({
 					FilterBarMessage.ChangedMatch({ match: value === "any" ? "any" : "all", ...(group === undefined ? {} : { group }) }),
 				)
 				.children(
-					h.option.attrs({ value: "all" }).children(group === undefined ? "Match all" : "All of"),
-					h.option.attrs({ value: "any" }).children(group === undefined ? "Match any" : "Any of"),
+					h.option.attrs({ value: "all" }).children(group === undefined ? t(h, "filter.matchAll") : t(h, "filter.allOf")),
+					h.option.attrs({ value: "any" }).children(group === undefined ? t(h, "filter.matchAny") : t(h, "filter.anyOf")),
 				)
 
 		/** the list of fields to filter on: a new condition at the top, or in a group */
@@ -1073,7 +1073,7 @@ export const FilterBar = Html.component({
 								p.label,
 							),
 					),
-					addable.length === 0 && h.span.attrs(sx(styles.note)).children("No matches"),
+					addable.length === 0 && h.span.attrs(sx(styles.note)).children(t(h, "filter.noMatches")),
 				),
 				group === undefined &&
 					h.button
@@ -1081,7 +1081,7 @@ export const FilterBar = Html.component({
 						.on("click", FilterBarMessage.AddedGroup())
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.kindGlyph) }).children("( )"),
-							"Add a group",
+							t(h, "filter.addAGroup"),
 						),
 			)
 
@@ -1097,7 +1097,7 @@ export const FilterBar = Html.component({
 					...group.conditions.map((condition, index) => chip(condition, index, g)),
 					PopoverTrigger(h, { target: pickerId, style: styles.groupButton })
 						.attrs({ "aria-label": t(h, "filter.addAFilterTo", { g: g + 1 }) })
-						.children(group.conditions.length === 0 ? "+ Add a filter" : "+"),
+						.children(group.conditions.length === 0 ? t(h, "filter.addAFilter") : "+"),
 					Popover(h, {
 						id: pickerId,
 						open: model.open === popover,
@@ -1126,7 +1126,7 @@ export const FilterBar = Html.component({
 							.on("click", FilterBarMessage.ClickedView({ view: v.id }))
 							.children(
 								v.label,
-								v.shared && h.span.attrs(sx(styles.shared)).children("Shared"),
+								v.shared && h.span.attrs(sx(styles.shared)).children(t(h, "filter.shared")),
 								v.id === props.view &&
 									unsaved &&
 									h.span.attrs({ role: "img", "aria-label": t(h, "filter.unsavedChanges"), ...sx(styles.dirty) }),
@@ -1138,7 +1138,7 @@ export const FilterBar = Html.component({
 				...groups.map((group, g) => groupBox(group, g)),
 				parts > 1 && matchSelect(filter.match, undefined),
 				PopoverTrigger(h, { target: addId, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
-					.children(parts === 0 ? "≡ Filter" : "+ Filter"),
+					.children(parts === 0 ? t(h, "filter.filter") : t(h, "filter.filter2")),
 				Popover(h, {
 					id: addId,
 					open: model.open === "add",
@@ -1150,25 +1150,25 @@ export const FilterBar = Html.component({
 					h.button
 						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 						.on("click", FilterBarMessage.ClearedFilter())
-						.children("Clear"),
+						.children(t(h, "filter.clear")),
 				unsaved &&
 					props.locked === undefined &&
 					h.button
 						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 						.on("click", FilterBarMessage.ClickedResetView())
-						.children("Reset"),
+						.children(t(h, "filter.reset")),
 				unsaved &&
 					props.locked === undefined &&
 					h.button
 						.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary", emphasis: "soft" })) })
 						.on("click", FilterBarMessage.ClickedSaveView())
-						.children(active?.shared === true ? "Save for everyone" : "Save"),
+						.children(active?.shared === true ? t(h, "filter.saveForEveryone") : t(h, "filter.save")),
 				parts > 0 &&
 					props.locked === undefined &&
 					props.saveAs !== false &&
 					h.div.key("save-view").attrs(sx(styles.saveView)).children(
 						PopoverTrigger(h, { target: saveId, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
-							.children("Save as view"),
+							.children(t(h, "filter.saveAsView")),
 						Popover(h, {
 							id: saveId,
 							open: model.open === "save",
@@ -1201,7 +1201,7 @@ export const FilterBar = Html.component({
 														"aria-disabled": saving ? "true" : undefined,
 														...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 													})
-													.children(saving ? "Saving…" : "Save view"),
+													.children(saving ? t(h, "filter.saving") : t(h, "filter.saveView")),
 											),
 									),
 							],
@@ -2115,7 +2115,7 @@ export const ViewToolbar = Html.component({
 					.key("reset")
 					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 					.on("click", ViewToolbarMessage.ClickedResetView())
-					.children("Reset"),
+					.children(t(h, "filter.reset")),
 			unsaved &&
 				editable &&
 				h.button
@@ -2126,14 +2126,14 @@ export const ViewToolbar = Html.component({
 						...sx(...buttonStyle({ size: "sm", tone: "primary", emphasis: "soft" })),
 					})
 					.on("click", ViewToolbarMessage.ClickedSaveView())
-					.children(active?.shared === true ? "Save for everyone" : "Save"),
+					.children(active?.shared === true ? t(h, "filter.saveForEveryone") : t(h, "filter.save")),
 		]
 
 		const saveAs =
 			offerSaveAs &&
 			h.div.key("save-as").attrs(sx(bar.saveAs)).children(
 				PopoverTrigger(h, { target: saveAsId, style: buttonStyle({ size: "sm", emphasis: "ghost" }) })
-					.children(active === undefined ? "Save view" : "Save as new"),
+					.children(active === undefined ? t(h, "filter.saveView") : t(h, "filter.saveAsNew")),
 				Popover(h, {
 					id: saveAsId,
 					open: model.naming,
@@ -2145,10 +2145,10 @@ export const ViewToolbar = Html.component({
 							.attrs({ "aria-busy": saving ? "true" : undefined, ...sx(bar.panel) })
 							.on("submit", ViewToolbarMessage.SubmittedNewView({}))
 							.children(
-								h.p.attrs(sx(bar.panelTitle)).children("New view"),
+								h.p.attrs(sx(bar.panelTitle)).children(t(h, "filter.newView")),
 								h.p
 									.attrs(sx(bar.panelHint))
-									.children(`Keeps the ${layoutNames[view.layout].toLowerCase()} layout, filter, sort, grouping and fields.`),
+									.children(t(h, "filter.keepsTheTolowercaseLayout", { toLowerCase: layoutNames[view.layout].toLowerCase() })),
 								h.input
 									.attrs({
 										type: "text",
@@ -2168,7 +2168,7 @@ export const ViewToolbar = Html.component({
 											"aria-disabled": saving ? "true" : undefined,
 											...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 										})
-										.children(saving ? "Saving…" : "Save view"),
+										.children(saving ? t(h, "filter.saving") : t(h, "filter.saveView")),
 								),
 							),
 					],
@@ -2224,7 +2224,7 @@ export const ViewToolbar = Html.component({
 				.value(value ?? "")
 				.on("change", ({ value: picked }) => onPick(picked === "" ? null : picked))
 				.children(
-					h.option.attrs({ value: "" }).children("No grouping"),
+					h.option.attrs({ value: "" }).children(t(h, "filter.noGrouping")),
 					...groupFields.filter((f) => f.key !== exclude).map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
 				)
 		const displayPanel =
@@ -2232,7 +2232,7 @@ export const ViewToolbar = Html.component({
 			h.div.key("display").attrs(sx(bar.saveAs)).children(
 				PopoverTrigger(h, { target: displayId, style: buttonStyle({ size: "sm", emphasis: "outline" }) })
 					.attrs({ "aria-label": t(h, "filter.displayOptions") })
-					.children(h.span.attrs({ "aria-hidden": "true" }).children("☰"), "Display"),
+					.children(h.span.attrs({ "aria-hidden": "true" }).children("☰"), t(h, "filter.display")),
 				Popover(h, {
 					id: displayId,
 					open: model.displaying === true,
@@ -2266,7 +2266,7 @@ export const ViewToolbar = Html.component({
 										.value(primary?.key ?? "")
 										.on("change", ({ value }) => (value === "" ? ViewToolbarMessage.PickedClearSort() : ViewToolbarMessage.PickedSortField({ key: value })))
 										.children(
-											h.option.attrs({ value: "" }).children("Manual"),
+											h.option.attrs({ value: "" }).children(t(h, "filter.manual")),
 											...sortable_.map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
 										),
 									h.button
@@ -2286,7 +2286,7 @@ export const ViewToolbar = Html.component({
 								),
 							),
 							h.div.attrs({ role: "group", "aria-labelledby": `${displayId}-props`, ...sx(bar.displayProps) }).children(
-								h.span.attrs({ id: `${displayId}-props`, ...sx(bar.displayLabel) }).children("Display properties"),
+								h.span.attrs({ id: `${displayId}-props`, ...sx(bar.displayLabel) }).children(t(h, "filter.displayProperties")),
 								h.div.attrs(sx(bar.displayChips)).children(
 									...props.fields.map((f) => {
 										const shown = !view.hidden.includes(f.key)
@@ -2401,16 +2401,16 @@ export const ViewToolbar = Html.component({
 				deleting !== undefined
 					? h.div.key("confirm-delete").attrs({ role: "alert", ...sx(bar.actions, bar.confirm) }).children(
 							h.span.attrs(sx(bar.confirmText)).children(
-								deleting.shared === true ? `Delete “${deleting.label}” for everyone?` : `Delete “${deleting.label}”?`,
+								deleting.shared === true ? t(h, "filter.deleteLabelForEveryone", { label: deleting.label }) : t(h, "filter.deleteLabel", { label: deleting.label }),
 							),
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 								.on("click", ViewToolbarMessage.ClickedKeepView())
-								.children("Keep"),
+								.children(t(h, "filter.keep")),
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "danger" })) })
 								.on("click", ViewToolbarMessage.ClickedDeleteView({ view: deleting.id }))
-								.children("Delete view"),
+								.children(t(h, "filter.deleteView")),
 						)
 					: h.div.attrs(sx(bar.actions)).children(...saveActions(), saveAs),
 				viewMenu,
@@ -2440,9 +2440,7 @@ export const ViewToolbar = Html.component({
 					h.div.key("sort").attrs(sx(bar.saveAs)).children(
 						PopoverTrigger(h, { target: sortId, style: buttonStyle({ size: "sm", emphasis: primary === undefined ? "ghost" : "outline" }) })
 							.children(
-							sortField === undefined || primary === undefined
-								? "Sort"
-								: `Sort: ${sortField.label} ${primary.direction === "asc" ? "↑" : "↓"}${view.sort.length > 1 ? ` +${view.sort.length - 1}` : ""}`,
+							sortField === undefined || primary === undefined ? t(h, "filter.sort") : t(h, "filter.sortLabelValueValue", { label: sortField.label, value: (primary.direction === "asc" ? "↑" : "↓"), value2: (view.sort.length > 1 ? ` +${view.sort.length - 1}` : "") }),
 						),
 						Popover(h, {
 							id: sortId,
@@ -2453,15 +2451,15 @@ export const ViewToolbar = Html.component({
 							style: bar.sortPopover,
 							children: [
 								h.div.attrs(sx(bar.panel)).children(
-									h.p.attrs(sx(bar.panelTitle)).children("Sort"),
+									h.p.attrs(sx(bar.panelTitle)).children(t(h, "filter.sort")),
 									view.sort.length === 0
-										? h.p.attrs(sx(bar.panelHint)).children("Records show in the order they were added. Add a field to sort by.")
+										? h.p.attrs(sx(bar.panelHint)).children(t(h, "filter.recordsShowInThe"))
 										: h.ol.attrs({ "aria-label": t(h, "filter.sortOrder"), ...sx(bar.sortList) }).children(
 												...view.sort.map((level, index) => {
 													const field = fieldIn(props, level.key)
 													const name = field?.label ?? level.key
 													return h.li.key(`${index}:${level.key}`).attrs(sx(bar.sortRow)).children(
-														h.span.attrs({ "aria-hidden": "true", ...sx(bar.sortRank) }).children(index === 0 ? "Sort by" : "then by"),
+														h.span.attrs({ "aria-hidden": "true", ...sx(bar.sortRank) }).children(index === 0 ? t(h, "filter.sortBy") : t(h, "filter.thenBy")),
 														h.select
 															.attrs({ "aria-label": t(h, "filter.sortLevelNField", { n: index + 1 }), ...sx(bar.input, bar.sortField) })
 															.value(level.key)
@@ -2504,14 +2502,14 @@ export const ViewToolbar = Html.component({
 												.value("")
 												.on("change", ({ value }) => (value === "" ? undefined : ViewToolbarMessage.PickedAddSort({ key: value })))
 												.children(
-													h.option.attrs({ value: "" }).children(view.sort.length === 0 ? "+ Add a sort" : "+ Then by…"),
+													h.option.attrs({ value: "" }).children(view.sort.length === 0 ? t(h, "filter.addASort2") : t(h, "filter.thenBy2")),
 													...unsorted.map((f) => h.option.key(f.key).attrs({ value: f.key }).children(f.label)),
 												),
 										view.sort.length > 0 &&
 											h.button
 												.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 												.on("click", ViewToolbarMessage.PickedClearSort())
-												.children("Clear sort"),
+												.children(t(h, "filter.clearSort")),
 									),
 								),
 							],

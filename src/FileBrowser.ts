@@ -464,7 +464,7 @@ export const FileBrowser = Html.component({
 		const sortLabel = (by: SortBy, text: string) => [
 			text,
 			model.sort.by !== by ? null : h.span.attrs({ "aria-hidden": "true" }).children(model.sort.descending ? "↓" : "↑"),
-			h.span.attrs(sx(styles.srOnly)).children(model.sort.by !== by ? ", sort" : model.sort.descending ? ", sorted descending" : ", sorted ascending"),
+			h.span.attrs(sx(styles.srOnly)).children(model.sort.by !== by ? t(h, "fileBrowser.sort") : (model.sort.descending ? t(h, "fileBrowser.sortedDescending") : t(h, "fileBrowser.sortedAscending"))),
 		]
 		const folderPath = (f: FileItem) => pathTo(props.items, f.id).map((p) => p.name).join(" / ")
 		return h.div.attrs(sx(styles.root)).onMount(HearDrags({})).children(
@@ -482,9 +482,9 @@ export const FileBrowser = Html.component({
 					),
 				),
 				h.div.attrs({ role: "toolbar", "aria-label": t(h, "fileBrowser.actions"), "aria-controls": `${base}-list`, ...sx(styles.actions) }).children(
-					readOnly ? null : h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", FileBrowserMessage.ClickedNewFolder()).children("New folder"),
-					h.button.attrs({ type: "button", ...sx(styles.action) }).disabled(one === undefined).on("click", FileBrowserMessage.ClickedOpen()).children("Open"),
-					readOnly ? null : h.button.attrs({ type: "button", "aria-keyshortcuts": "F2", ...sx(styles.action) }).disabled(one === undefined).on("click", FileBrowserMessage.ClickedRename()).children("Rename"),
+					readOnly ? null : h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", FileBrowserMessage.ClickedNewFolder()).children(t(h, "fileBrowser.newFolder")),
+					h.button.attrs({ type: "button", ...sx(styles.action) }).disabled(one === undefined).on("click", FileBrowserMessage.ClickedOpen()).children(t(h, "fileBrowser.open")),
+					readOnly ? null : h.button.attrs({ type: "button", "aria-keyshortcuts": "F2", ...sx(styles.action) }).disabled(one === undefined).on("click", FileBrowserMessage.ClickedRename()).children(t(h, "fileBrowser.rename")),
 					readOnly
 						? null
 						: Select(h, { size: "sm", style: styles.moveTo })
@@ -493,11 +493,11 @@ export const FileBrowser = Html.component({
 							.value("")
 							.on("change", ({ value }) => FileBrowserMessage.ChoseMoveTo({ to: value }))
 							.children(
-								h.option.attrs({ value: "" }).children("Move to…"),
+								h.option.attrs({ value: "" }).children(t(h, "fileBrowser.moveTo2")),
 								h.option.attrs({ value: TOP }).children(props.label),
 								folders.filter((f) => !selected.has(f.id)).map((f) => h.option.key(f.id).attrs({ value: f.id }).children(folderPath(f))),
 							),
-					readOnly ? null : h.button.attrs({ type: "button", "aria-keyshortcuts": "Delete", ...sx(styles.action, styles.danger) }).disabled(model.selected.length === 0).on("click", FileBrowserMessage.ClickedDelete()).children("Delete"),
+					readOnly ? null : h.button.attrs({ type: "button", "aria-keyshortcuts": "Delete", ...sx(styles.action, styles.danger) }).disabled(model.selected.length === 0).on("click", FileBrowserMessage.ClickedDelete()).children(t(h, "fileBrowser.delete")),
 				),
 			),
 			h.div.attrs(sx(styles.frame)).children(
@@ -507,7 +507,7 @@ export const FileBrowser = Html.component({
 					h.button.attrs({ type: "button", ...sx(styles.sort, styles.sortEnd) }).on("click", FileBrowserMessage.ClickedSort({ by: "size" })).children(sortLabel("size", "Size")),
 				),
 				rows.length === 0
-					? h.p.attrs({ "data-drop": model.folder ?? TOP, "data-over": model.over !== null && model.over === (model.folder ?? TOP) ? "" : undefined, ...sx(styles.empty) }).children(readOnly ? "This folder is empty." : "This folder is empty. Drag files here, or press New folder.")
+					? h.p.attrs({ "data-drop": model.folder ?? TOP, "data-over": model.over !== null && model.over === (model.folder ?? TOP) ? "" : undefined, ...sx(styles.empty) }).children(readOnly ? t(h, "fileBrowser.thisFolderIsEmpty") : t(h, "fileBrowser.thisFolderIsEmpty2"))
 					: h.div
 						.ref(List)
 						.attrs({
@@ -565,11 +565,9 @@ export const FileBrowser = Html.component({
 			),
 			h.div.attrs({ role: "status", ...sx(styles.foot) }).children(
 				h.span.attrs(sx(styles.plain)).children(
-					model.selected.length === 0
-						? formatCount(rows.length, "item", undefined, localeOf(h, props.locale))
-						: `${formatNumber(model.selected.length, localeOf(h, props.locale))} of ${formatCount(rows.length, "item", undefined, localeOf(h, props.locale))} selected${selectedBytes === 0 ? "" : `, ${bytes(selectedBytes, localeOf(h, props.locale))}`}`,
+					model.selected.length === 0 ? formatCount(rows.length, "item", undefined, localeOf(h, props.locale)) : t(h, "fileBrowser.formatnumberOfFormatcountSelected", { formatNumber: formatNumber(model.selected.length, localeOf(h, props.locale)), formatCount: formatCount(rows.length, "item", undefined, localeOf(h, props.locale)), value: (selectedBytes === 0 ? "" : `, ${bytes(selectedBytes, localeOf(h, props.locale))}`) }),
 				),
-				h.span.attrs(sx(styles.plain)).children(readOnly ? "Double-click or Enter opens." : "Double-click or Enter opens. Drag onto a folder to move."),
+				h.span.attrs(sx(styles.plain)).children(readOnly ? t(h, "fileBrowser.doubleClickOrEnter") : t(h, "fileBrowser.doubleClickOrEnter2")),
 			),
 		)
 	},

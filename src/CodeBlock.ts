@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { CopyButton } from "./CopyButton.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, space, stroke, typography } from "./tokens.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // CodeBlock: code to read and copy: an install command, an API example, a config file, the snippet
 // an agent wrote. It colors TypeScript, JavaScript, JSON and shell, numbers the lines of a whole
@@ -231,7 +231,7 @@ export const CodeBlock = Html.component({
 						h.button
 							.attrs({ type: "button", "aria-expanded": model.expanded ? "true" : "false", ...sx(styles.foldButton) })
 							.on("click", model.expanded ? Message.ClickedShowLess() : Message.ClickedShowAll())
-							.children(model.expanded ? "Show less" : `Show all ${new Intl.NumberFormat().format(lines.length)} lines`),
+							.children(model.expanded ? t(h, "codeBlock.showLess") : t(h, "codeBlock.showAllFormatLines", { format: new Intl.NumberFormat().format(lines.length) })),
 					)
 				: null,
 		)

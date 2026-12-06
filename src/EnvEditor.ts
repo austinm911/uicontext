@@ -318,8 +318,8 @@ export const EnvEditor = Html.component({
 				}),
 			),
 			h.div.attrs(sx(styles.foot)).children(
-				h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", EnvEditorMessage.ClickedAdd()).children(svg(h, ["M8 3v10M3 8h10"]), "Add variable"),
-				h.p.attrs(sx(styles.hint)).children("Paste a ", h.span.attrs(sx(styles.code)).children(".env"), " file into a name to add every line."),
+				h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", EnvEditorMessage.ClickedAdd()).children(svg(h, ["M8 3v10M3 8h10"]), t(h, "envEditor.addVariable")),
+				h.p.attrs(sx(styles.hint)).children(t(h, "envEditor.pasteA"), h.span.attrs(sx(styles.code)).children(t(h, "envEditor.env")), t(h, "envEditor.fileIntoAName")),
 			),
 		)
 	},

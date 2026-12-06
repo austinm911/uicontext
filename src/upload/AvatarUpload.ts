@@ -272,7 +272,7 @@ export const AvatarUpload = Html.component({
 							.key("upload")
 							.attrs(sx(...buttonStyle({ size: "sm" }), styles.upload, styles.focusRing))
 							.children(
-								shown === null ? "Upload" : "Change",
+								shown === null ? t(h, "avatarUpload.upload") : t(h, "avatarUpload.change"),
 								h.input
 									.attrs({
 										type: "file",
@@ -290,7 +290,7 @@ export const AvatarUpload = Html.component({
 								.attrs({ "aria-label": t(h, "avatarUpload.removeLabel", { label: props.label.toLowerCase() }) })
 								.disabled(saving || removing)
 								.on("click", AvatarUploadMessage.ClickedRemove())
-								.children("Remove"),
+								.children(t(h, "avatarUpload.remove")),
 					),
 				h.p.key("hint").attrs({ id: hintId, role: failing ? "alert" : undefined, ...sx(failing ? styles.error : styles.hint) }).children(hint),
 			),
@@ -314,11 +314,11 @@ export const AvatarUpload = Html.component({
 					)]),
 				],
 				footer: [
-					Button(h).on("click", AvatarUploadMessage.ClickedCancelCrop()).disabled(model.rendering).children("Cancel"),
+					Button(h).on("click", AvatarUploadMessage.ClickedCancelCrop()).disabled(model.rendering).children(t(h, "avatarUpload.cancel")),
 					Button(h, { tone: "primary" })
 						.on("click", AvatarUploadMessage.ClickedSaveCrop())
 						.disabled(model.rendering || !model.cropping || editing?.area == null)
-						.children(model.rendering ? "Saving…" : "Save"),
+						.children(model.rendering ? t(h, "avatarUpload.saving2") : t(h, "avatarUpload.save")),
 				],
 			}),
 		)

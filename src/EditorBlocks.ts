@@ -671,7 +671,7 @@ export const BlocksView = <M>(
 					h.nav
 						.attrs({ "aria-label": t(h, "editorBlocks.tableOfContents"), ...sx(blockStyles.toc) })
 						.children(
-							headings.length === 0 && h.span.attrs(sx(blockStyles.tocEmpty)).children("Add headings to the page and they're listed here."),
+							headings.length === 0 && h.span.attrs(sx(blockStyles.tocEmpty)).children(t(h, "editorBlocks.addHeadingsToThe")),
 							...headings.map((heading) =>
 								h.a.attrs({ href: `#${headingAnchor(heading.id)}`, ...sx(blockStyles.tocLink, tocLevels[heading.level]) }).children(heading.text),
 							),
@@ -726,8 +726,8 @@ export const BlocksView = <M>(
 					h.div
 						.attrs(sx(blockStyles.databaseCard))
 						.children(
-							h.span.attrs(sx(blockStyles.embedKind)).children("Database"),
-							h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? "Untitled database"),
+							h.span.attrs(sx(blockStyles.embedKind)).children(t(h, "editorBlocks.database")),
+							h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? t(h, "editorBlocks.untitledDatabase")),
 						),
 				)
 			}

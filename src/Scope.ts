@@ -10,7 +10,7 @@ import { sx } from "./Sx.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource } from "./Locale.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Inherited Settings: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -363,7 +363,7 @@ export const ScopeSetting = Html.component({
 				: resolved.setHere
 					? resolved.overridden && resolved.inherited !== null
 						? chip(resolved.inherited.from, `Overrides ${resolved.inherited.from.label}`, styles.sourceHere)
-						: h.span.attrs(sx(styles.source, styles.sourceHere)).children("Set here")
+						: h.span.attrs(sx(styles.source, styles.sourceHere)).children(t(h, "scope.setHere"))
 					: resolved.source !== null && chip(resolved.source, `From ${resolved.source.label}`)
 		const inheritText = (plain: boolean) =>
 			resolved.inherited === null
@@ -371,9 +371,9 @@ export const ScopeSetting = Html.component({
 				: plain
 					? `Inherit: ${optionLabel(props, resolved.inherited.value)} (from ${resolved.inherited.from.label})`
 					: [
-							h.span.attrs(sx(styles.inheritLabel)).children("Inherit: "),
+							h.span.attrs(sx(styles.inheritLabel)).children(t(h, "scope.inherit")),
 							h.span.attrs(sx(styles.strong)).children(optionLabel(props, resolved.inherited.value)),
-							h.span.attrs(sx(styles.inheritLabel)).children(` from ${resolved.inherited.from.label}`),
+							h.span.attrs(sx(styles.inheritLabel)).children(t(h, "scope.fromLabel", { label: resolved.inherited.from.label })),
 						]
 		const radio = (value: string, label: unknown, hint: string | undefined, locked: string | undefined) => {
 			const checked = chosen === value
@@ -444,11 +444,11 @@ export const ScopeSetting = Html.component({
 				resolved.enforcedBy !== null &&
 					h.p
 						.attrs(sx(styles.note))
-						.children(`${resolved.enforcedBy.label} sets this for everything under it, so it can't change here.`),
+						.children(t(h, "scope.labelSetsThisFor", { label: resolved.enforcedBy.label })),
 				resolved.enforcedBy === null &&
 					!canEdit(props) &&
-					h.p.attrs(sx(styles.note)).children(props.readOnlyReason ?? "You can't change this here."),
-				pendingOf(props.outcome) !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children("Saving…"),
+					h.p.attrs(sx(styles.note)).children(props.readOnlyReason ?? t(h, "scope.youCanTChange")),
+				pendingOf(props.outcome) !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(t(h, "scope.saving")),
 				refusalOf(props.outcome) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(props.outcome)),
 			)
 	},

@@ -407,7 +407,7 @@ export const ColorPicker = Html.component({
 				h.select.attrs({ "aria-label": t(h, "colorPicker.colorFormat"), ...sx(styles.select) })
 					.on("change", ({ value }) => ColorPickerMessage.PickedFormat({ format: value === "rgb" ? "rgb" : value === "hsl" ? "hsl" : "hex" }))
 					.children(
-						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f }).selected(model.format === f).children(f === "hex" ? "Hex" : f.toUpperCase())),
+						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f }).selected(model.format === f).children(f === "hex" ? t(h, "colorPicker.hex") : f.toUpperCase())),
 					),
 				h.div.attrs(sx(styles.inputs)).children(fields.map(field)),
 				showAlpha ? field({ field: "a", label: "Opacity", text: `${pct(rgb.a)}%` }) : h.span(),

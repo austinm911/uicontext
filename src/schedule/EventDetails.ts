@@ -171,7 +171,7 @@ export const EventPopover = <M, X extends View.Children<M> = []>(h: Html.H<M>, o
 		.children(
 			h.div.attrs(sx(pop.head)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(pop.swatch, swatches[o.color ?? "blue"]) }),
-				h.h2.attrs({ id: titleId, ...sx(pop.title) }).children(o.title === "" ? "Untitled event" : o.title),
+				h.h2.attrs({ id: titleId, ...sx(pop.title) }).children(o.title === "" ? t(h, "eventDetails.untitledEvent") : o.title),
 				h.button.attrs({ type: "button", "aria-label": t(h, "eventDetails.close"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: pop.close })) })
 					.on("click", options.onClose)
 					.children(Icon(h, "close")),
@@ -190,18 +190,18 @@ export const EventPopover = <M, X extends View.Children<M> = []>(h: Html.H<M>, o
 				guests.length > 0 && h.div.attrs(sx(pop.row)).children(
 					Icon(h, "people"),
 					h.div.attrs(sx(pop.guests)).children(
-						h.span.children(`${guests.length} ${plural.select(guests.length) === "one" ? "guest" : "guests"}`, answered === "" ? "" : h.span.attrs(sx(pop.muted)).children(` · ${answered}`)),
+						h.span.children(`${guests.length} ${(plural.select(guests.length) === "one" ? t(h, "eventDetails.guest") : t(h, "eventDetails.guests"))}`, answered === "" ? "" : h.span.attrs(sx(pop.muted)).children(` · ${answered}`)),
 						AvatarGroup(h, { key: `guests-${o.id}`, props: { label: "Guests", people: guests.map((g) => ({ id: g.id, name: g.name })), max: 6, size: "sm" } }),
 					),
 				),
 				event.description !== undefined && event.description !== "" && h.div.attrs(sx(pop.row)).children(Icon(h, "notes"), h.p.attrs(sx(pop.notes)).children(event.description)),
 			),
 			(options.onEdit !== undefined || options.onDelete !== undefined || options.extra !== undefined || o.video !== undefined) && h.div.attrs(sx(pop.actions)).children(
-				o.video !== undefined && o.video !== "" && h.a.attrs({ href: o.video, target: "_blank", rel: "noreferrer", ...sx(...buttonStyle({ size: "sm", tone: "primary", style: pop.join })) }).children("Join call"),
+				o.video !== undefined && o.video !== "" && h.a.attrs({ href: o.video, target: "_blank", rel: "noreferrer", ...sx(...buttonStyle({ size: "sm", tone: "primary", style: pop.join })) }).children(t(h, "eventDetails.joinCall")),
 				locked !== undefined && h.span.attrs(sx(pop.locked)).children(locked),
 				options.extra,
-				locked === undefined && options.onDelete !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) }).on("click", options.onDelete).children("Delete"),
-				locked === undefined && options.onEdit !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", options.onEdit).children("Edit"),
+				locked === undefined && options.onDelete !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", tone: "danger" })) }).on("click", options.onDelete).children(t(h, "eventDetails.delete")),
+				locked === undefined && options.onEdit !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", options.onEdit).children(t(h, "eventDetails.edit")),
 			),
 		)
 }
@@ -515,7 +515,7 @@ export const EventEditor = Html.component({
 							)),
 						draft.repeat === "custom" && h.div.attrs({ role: "group", "aria-label": t(h, "eventDetails.customRepeat"), ...sx(ed.custom) }).children(
 							h.div.attrs(sx(ed.inline)).children(
-								h.label.attrs({ for: `${id}-interval` }).children("Every"),
+								h.label.attrs({ for: `${id}-interval` }).children(t(h, "eventDetails.every")),
 								Input(h, { style: ed.small }).attrs({ id: `${id}-interval`, type: "number", min: "1", max: "99", inputmode: "numeric", value: String(draft.interval) }).on("input", ({ value }) => EventEditorMessage.ChangedInterval({ value })),
 								Select(h).attrs({ "aria-label": t(h, "eventDetails.unit"), value: draft.freq }).on("change", ({ value }) => EventEditorMessage.PickedFrequency({ value })).children(
 									(["daily", "weekly", "monthly"] as const).map((f) => h.option.key(f).attrs({ value: f, selected: draft.freq === f ? "" : undefined }).children(
@@ -532,15 +532,15 @@ export const EventEditor = Html.component({
 								}),
 							),
 							h.div.attrs(sx(ed.inline)).children(
-								h.label.attrs({ for: `${id}-ends` }).children("Ends"),
+								h.label.attrs({ for: `${id}-ends` }).children(t(h, "eventDetails.ends")),
 								Select(h).attrs({ id: `${id}-ends`, value: draft.ends }).on("change", ({ value }) => EventEditorMessage.PickedEnds({ value })).children(
-									h.option.attrs({ value: "never", selected: draft.ends === "never" ? "" : undefined }).children("Never"),
-									h.option.attrs({ value: "on", selected: draft.ends === "on" ? "" : undefined }).children("On a day"),
-									h.option.attrs({ value: "after", selected: draft.ends === "after" ? "" : undefined }).children("After a number of times"),
+									h.option.attrs({ value: "never", selected: draft.ends === "never" ? "" : undefined }).children(t(h, "eventDetails.never")),
+									h.option.attrs({ value: "on", selected: draft.ends === "on" ? "" : undefined }).children(t(h, "eventDetails.onADay")),
+									h.option.attrs({ value: "after", selected: draft.ends === "after" ? "" : undefined }).children(t(h, "eventDetails.afterANumberOf")),
 								),
 								draft.ends === "after" && [
 									Input(h, { style: ed.small }).key("count").attrs({ type: "number", min: "1", inputmode: "numeric", "aria-label": t(h, "eventDetails.times"), value: String(draft.count) }).on("input", ({ value }) => EventEditorMessage.ChangedCount({ value })),
-									h.span.key("times").children(draft.count === 1 ? "time" : "times"),
+									h.span.key("times").children(draft.count === 1 ? t(h, "eventDetails.time") : t(h, "eventDetails.times2")),
 								],
 							),
 							draft.ends === "on" && DatePicker(h, { key: "until", props: { label: "Last day", value: draft.until, today, min: day, clearable: false, id: `${id}-until`, error: problems.until ?? null, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedUntil({ value }) } }),
@@ -555,7 +555,7 @@ export const EventEditor = Html.component({
 						FormField(h, { id: `${id}-video`, label: "Video call", optional: true, ...(problems.video === undefined ? {} : { error: problems.video }) }, (attrs) =>
 							h.div.attrs(sx(ed.videoRow)).children(
 								Input(h, { invalid: problems.video !== undefined, style: ed.grow }).attrs({ ...attrs, type: "url", inputmode: "url", value: draft.video, placeholder: t(h, "eventDetails.https"), autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedVideo({ value })),
-								draft.video === "" && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", EventEditorMessage.ClickedAddVideo()).children("Add link"),
+								draft.video === "" && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", EventEditorMessage.ClickedAddVideo()).children(t(h, "eventDetails.addLink")),
 							)),
 						FormField(h, { id: `${id}-color`, label: "Color", group: true }, (field) =>
 							h.div.attrs({ role: "radiogroup", "aria-labelledby": field["aria-labelledby"], ...sx(ed.colors) }).children(
@@ -570,9 +570,9 @@ export const EventEditor = Html.component({
 					)),
 			],
 			footer: [
-				!props.isNew && h.button.key("delete").attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost", tone: "danger", style: ed.deleteButton })) }).on("click", EventEditorMessage.ClickedDelete()).children("Delete"),
-				h.button.key("cancel").attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", EventEditorMessage.RequestedCloseDialog()).children("Cancel"),
-				h.button.key("save").attrs({ type: "submit", form: `${id}-form`, ...sx(...buttonStyle({ tone: "primary" })) }).children(props.isNew ? "Add event" : "Save"),
+				!props.isNew && h.button.key("delete").attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost", tone: "danger", style: ed.deleteButton })) }).on("click", EventEditorMessage.ClickedDelete()).children(t(h, "eventDetails.delete")),
+				h.button.key("cancel").attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", EventEditorMessage.RequestedCloseDialog()).children(t(h, "eventDetails.cancel")),
+				h.button.key("save").attrs({ type: "submit", form: `${id}-form`, ...sx(...buttonStyle({ tone: "primary" })) }).children(props.isNew ? t(h, "eventDetails.addEvent") : t(h, "eventDetails.save")),
 			],
 		})
 	},

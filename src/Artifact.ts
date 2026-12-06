@@ -517,7 +517,7 @@ export const ArtifactCard = Html.component({
 						),
 					})
 					.children(p.notice !== undefined && (status === "failed" || status === "blocked") ? p.notice : word),
-			p.pinned === true && h.span.children("Pinned"),
+			p.pinned === true && h.span.children(t(h, "artifact.pinned")),
 			p.detail !== undefined && h.span.children(p.detail),
 			p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
 			p.origin !== undefined &&
@@ -731,11 +731,11 @@ export const ArtifactViewer = Html.component({
 				.on("click", ArtifactViewerMessage.ClickedAction({ action: a.id }))
 				.children(a.label)
 		const content = (() => {
-			if (status === "deleted") return h.p.attrs(sx(styles.empty)).children("This was deleted.")
-			if (status === "unavailable") return h.p.attrs(sx(styles.empty)).children("This isn't available. It may have been deleted, or you don't have access.")
-			if (status === "generating") return h.p.attrs({ role: "status", ...sx(styles.empty) }).children("Generating…")
-			if (status === "blocked") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children("Blocked by content rules.")
-			if (status === "failed") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children("This couldn't be made.")
+			if (status === "deleted") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisWasDeleted"))
+			if (status === "unavailable") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisIsnTAvailable"))
+			if (status === "generating") return h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "artifact.generating"))
+			if (status === "blocked") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children(t(h, "artifact.blockedByContentRules"))
+			if (status === "failed") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children(t(h, "artifact.thisCouldnTBe"))
 			const c = p.content
 			if (c === undefined) return h.div.attrs(sx(styles.content)).children(h.slots.body)
 			switch (c._tag) {
@@ -755,7 +755,7 @@ export const ArtifactViewer = Html.component({
 					const lines = c.text.replace(/\n$/u, "").split("\n")
 					return h.div.attrs(sx(styles.flush, styles.codeWrap)).children(
 						h.div.attrs(sx(styles.codeBar)).children(
-							h.span.attrs(sx(styles.codeName)).children(c.filename ?? c.language ?? "Code"),
+							h.span.attrs(sx(styles.codeName)).children((c.filename ?? c.language) ?? t(h, "artifact.code")),
 							h.span.attrs(sx(styles.meta)).children(formatCount(lines.length, "line")),
 							h.span.attrs(sx(styles.spacer)),
 							CopyButton(h, { key: "copy", props: { value: c.text, label: "Copy", accessibleName: `Copy ${c.filename ?? p.title}` } }),
@@ -776,7 +776,7 @@ export const ArtifactViewer = Html.component({
 				case "Frame": {
 					const src = safeHref(c.src)
 					return src === undefined
-						? h.p.attrs(sx(styles.empty)).children("This page can't be shown.")
+						? h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisPageCanT"))
 						: h.div.attrs(sx(styles.content, styles.flush)).children(
 								h.iframe.attrs({
 									src,
@@ -794,7 +794,7 @@ export const ArtifactViewer = Html.component({
 			h.header.attrs(sx(styles.viewerHead)).children(
 				kindIcon(h, p.kind, true),
 				h.h2.attrs(sx(styles.viewerTitle)).children(p.title),
-				status === "draft" && h.span.attrs(sx(styles.meta, styles.warnText)).children("Draft"),
+				status === "draft" && h.span.attrs(sx(styles.meta, styles.warnText)).children(t(h, "artifact.draft")),
 				p.detail !== undefined && h.span.attrs(sx(styles.meta)).children(p.detail),
 				h.span.attrs(sx(styles.spacer)),
 				versions.length > 1 &&
@@ -925,7 +925,7 @@ export const ArtifactLink = <M>(
 			h.span.attrs(sx(linkStyles.text)).children(
 				h.span.attrs(sx(linkStyles.title)).children(options.title),
 				h.span.attrs(sx(linkStyles.detail, options.writing && linkStyles.writing)).children(
-					options.writing === true ? "Writing…" : (options.detail ?? "Click to open"),
+					options.writing === true ? t(h, "artifact.writing") : (options.detail ?? t(h, "artifact.clickToOpen")),
 				),
 			),
 		))
@@ -1187,7 +1187,7 @@ export const ArtifactPanel = Html.component({
 					),
 				)
 			}
-			if (p.writing === true) return h.p.key("writing").attrs({ role: "status", ...sx(panelStyles.waiting) }).children("Writing… The preview shows once it's done.")
+			if (p.writing === true) return h.p.key("writing").attrs({ role: "status", ...sx(panelStyles.waiting) }).children(t(h, "artifact.writingThePreviewShows"))
 			switch (preview) {
 				case "frame":
 					return h.iframe.key("frame").attrs({ title: p.title, sandbox: "allow-scripts", srcdoc: p.source, referrerpolicy: "no-referrer", ...sx(panelStyles.frame) })
@@ -1231,7 +1231,7 @@ export const ArtifactPanel = Html.component({
 							.children(panelIcon(h, "M6 3.5 10.5 8 6 12.5", 14)),
 					),
 				h.span.attrs(sx(panelStyles.edited)).children(
-					p.writing === true ? "Writing…" : p.editedAt === undefined ? "" : `Edited ${relativeTime(p.editedAt, p.now)}`,
+					p.writing === true ? t(h, "artifact.writing") : (p.editedAt === undefined ? "" : t(h, "artifact.editedRelativetime", { relativeTime: relativeTime(p.editedAt, p.now) })),
 				),
 				h.span.attrs(sx(panelStyles.spacer)),
 				CopyButton(h, { key: "copy", props: { value: p.source, label: "Copy", accessibleName: `Copy ${p.title}` } }),

@@ -427,8 +427,8 @@ export const ImageCrop = Html.component({
 							h.span.attrs(sx(styles.ring)),
 							image === null && !failed && h.span.attrs(sx(styles.loading)),
 						),
-					failed && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children("This image can't be shown. Try a PNG or JPG."),
-					h.span.attrs({ id: hintId, ...sx(styles.srOnly) }).children("Drag or use the arrow keys to move. Pinch, scroll, or press plus and minus to zoom. Press 0 to start over."),
+					failed && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children(t(h, "imageCrop.thisImageCanT")),
+					h.span.attrs({ id: hintId, ...sx(styles.srOnly) }).children(t(h, "imageCrop.dragOrUseThe")),
 				),
 			h.div.key("controls").attrs(sx(styles.controls)).children(
 				h.button

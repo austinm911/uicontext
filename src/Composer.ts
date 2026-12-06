@@ -616,7 +616,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 			: form
 		return receiving
 			.children(
-				model.dropping === true && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.dropHint) }).children("Drop to attach"),
+				model.dropping === true && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.dropHint) }).children(t(h, "composer.dropToAttach")),
 				choices.length > 0 &&
 					h.div.key("mentions").attrs(sx(styles.mentions, anchoredTo(fieldId))).popover("manual", true).onMount(followAnchor(withAttr("id", fieldId), { side: "top", align: "start", sideOffset: 6 })).children(
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(heading),
@@ -635,7 +635,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									.children(
 										Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 22),
 										h.span.attrs(sx(styles.optionName)).children(a.name),
-										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : "Agent"),
+										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : t(h, "composer.agent")),
 									),
 							),
 							...pathItems.map((path, i) =>
@@ -664,9 +664,9 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							),
 						),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionFoot) }).children(
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, ["up"], { size: "sm" }), Kbd(h, ["down"], { size: "sm" }), "to choose"),
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), "to pick"),
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), "to dismiss"),
+							h.span.attrs(sx(styles.hint)).children(Kbd(h, ["up"], { size: "sm" }), Kbd(h, ["down"], { size: "sm" }), t(h, "composer.toChoose")),
+							h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), t(h, "composer.toPick")),
+							h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), t(h, "composer.toDismiss")),
 						),
 					),
 				model.files.length > 0 &&
@@ -804,7 +804,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							// the field keeps focus and its selection; a key press on the button toggles too
 							.on("mousedown", ComposerMessage.ClickedFormatting(), { preventDefault: true })
 							.on("click", ({ pointerType }) => (pointerType === "" ? ComposerMessage.ClickedFormatting() : undefined))
-							.children(h.span.attrs({ "aria-hidden": "true" }).children("Aa")),
+							.children(h.span.attrs({ "aria-hidden": "true" }).children(t(h, "composer.aa"))),
 					(h.props.shortcuts ?? []).length > 0 && !blocked &&
 						Menu(h, {
 							key: "shortcuts",
@@ -835,14 +835,14 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 						),
 					blocked && h.span.attrs({ role: "status", ...sx(styles.reason) }).children(h.props.disabledReason ?? ""),
 					sending && h.span.key("progress").attrs({ role: "status", ...sx(styles.progress) })
-						.children(h.props.busy === true ? "Queuing…" : "Sending…"),
+						.children(h.props.busy === true ? t(h, "composer.queuing") : t(h, "composer.sending")),
 					h.span.attrs(sx(styles.spacer)),
 					h.props.hints !== false && !blocked && !sending &&
 						h.span.key("hints").attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
 							stop
-								? h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), "to stop")
-								: h.span.attrs(sx(styles.hint)).children(Kbd(h, modSend ? "mod+enter" : "enter", { size: "sm" }), h.props.busy === true ? "to queue" : "to send"),
-							!modSend && h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), "new line"),
+								? h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), t(h, "composer.toStop"))
+								: h.span.attrs(sx(styles.hint)).children(Kbd(h, modSend ? "mod+enter" : "enter", { size: "sm" }), h.props.busy === true ? t(h, "composer.toQueue") : t(h, "composer.toSend")),
+							!modSend && h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), t(h, "composer.newLine")),
 						),
 					// one slot: Send, or Stop while the agent runs and nothing is written
 					stop

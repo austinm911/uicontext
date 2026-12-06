@@ -136,7 +136,7 @@ export const AgentRow = <M>(h: Html.H<M>, options: AgentRowOptions<M>) => {
 			h.span.attrs(sx(styles.bottom)).children(
 				h.span.attrs({ dir: "auto", ...sx(styles.preview, options.lines === 1 && styles.previewOne, unread && styles.unreadPreview) }).children(options.preview ?? ""),
 				unread && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-				unread && h.span.attrs(sx(styles.hidden)).children("Unread"),
+				unread && h.span.attrs(sx(styles.hidden)).children(t(h, "agentList.unread")),
 			),
 		),
 	] as const
@@ -183,7 +183,7 @@ export const PinnedAgents = <M>(h: Html.H<M>, options: { readonly label?: string
 					PersonaAvatar(h, { persona: agent.persona, size: "lg", state: agent.state ?? "idle" }),
 					h.span.attrs(sx(styles.pinName)).children(agent.name),
 					agent.unread === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.pinDot) }),
-					agent.unread && h.span.attrs(sx(styles.hidden)).children("Unread"),
+					agent.unread && h.span.attrs(sx(styles.hidden)).children(t(h, "agentList.unread")),
 				),
 			)
 		),

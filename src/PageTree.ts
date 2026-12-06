@@ -1011,7 +1011,7 @@ export const PageTree = Html.component({
 							children.length === 0 &&
 								h.li
 									.attrs({ role: "none", ...sx(styles.empty, indent(row.level + 1)) })
-									.children(page.hasChildren === true ? "Loading…" : "No pages inside"),
+									.children(page.hasChildren === true ? t(h, "pageTree.loading") : t(h, "pageTree.noPagesInside")),
 						),
 				)
 		}
@@ -1059,7 +1059,7 @@ export const PageTree = Html.component({
 						),
 						!closed &&
 							(rows.length === 0
-								? h.p.attrs(sx(styles.empty)).children(section === "private" ? "Pages only you can see" : "No pages yet")
+								? h.p.attrs(sx(styles.empty)).children(section === "private" ? t(h, "pageTree.pagesOnlyYouCan") : t(h, "pageTree.noPagesYet"))
 								: h.ul
 										.attrs({ id: treeId, role: "tree", "aria-labelledby": titleId, ...sx(styles.list) })
 										.children(...tops.map((row) => rowView(row, byParent, tabStop)))),

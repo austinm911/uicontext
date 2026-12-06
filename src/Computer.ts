@@ -538,28 +538,28 @@ export const ComputerView = Html.component({
 						h.span
 							.attrs(sx(styles.rec))
 							.children(
-								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot)), "Recording"),
+								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot)), t(h, "computer.recording")),
 								recording.endsAt !== undefined &&
 									h.span.children(
-										"stops at ",
+										t(h, "computer.stopsAt"),
 										h.time.attrs({ datetime: recording.endsAt }).children(formatDateTime(recording.endsAt, where)),
 									),
 							),
 					recording !== undefined &&
 						recording.state === "processing" &&
-						h.span.attrs(sx(styles.rec)).children(recording.note ?? "Processing the recording…"),
+						h.span.attrs(sx(styles.rec)).children(recording.note ?? t(h, "computer.processingTheRecording")),
 					p.can.includes("record") &&
 						recording?.state === "off" &&
 						Button(h, { size: "sm" })
 							.disabled(!canRecord(p, true))
 							.on("click", ComputerViewMessage.ClickedStartRecording())
-							.children(pending === "record" ? "Starting…" : "Record a task"),
+							.children(pending === "record" ? t(h, "computer.starting") : t(h, "computer.recordATask")),
 					p.can.includes("record") &&
 						recording?.state === "recording" &&
 						Button(h, { size: "sm", tone: "danger", emphasis: "soft" })
 							.disabled(!canRecord(p, false))
 							.on("click", ComputerViewMessage.ClickedStopRecording())
-							.children(pending === "record" ? "Stopping…" : "Stop recording"),
+							.children(pending === "record" ? t(h, "computer.stopping") : t(h, "computer.stopRecording")),
 					// an action that's off says why beside it, not in a title that touch and focus never show
 					...(p.actions ?? []).flatMap((a) => {
 						const whyId = h.id(`action-${a.id}-why`)
@@ -572,7 +572,7 @@ export const ComputerView = Html.component({
 							a.disabled !== undefined && h.span.attrs({ id: whyId, ...sx(styles.why) }).children(a.disabled),
 						]
 					}),
-					p.href !== undefined && h.a.attrs({ href: p.href, target: "_blank", rel: "noopener", ...sx(styles.link) }).children("Open"),
+					p.href !== undefined && h.a.attrs({ href: p.href, target: "_blank", rel: "noopener", ...sx(styles.link) }).children(t(h, "computer.open")),
 				),
 			),
 			refusalOf(p.outcome) !== null &&
@@ -633,7 +633,7 @@ export const ComputerView = Html.component({
 											Button(h, { size: "sm" })
 												.disabled(!canReconnect(p))
 												.on("click", ComputerViewMessage.ClickedReconnect())
-												.children(pending === "reconnect" ? "Reconnecting…" : "Reconnect"),
+												.children(pending === "reconnect" ? t(h, "computer.reconnecting") : t(h, "computer.reconnect")),
 									),
 						),
 					p.control === "offered" &&
@@ -643,14 +643,14 @@ export const ComputerView = Html.component({
 								h.p
 									.attrs(sx(styles.bannerText))
 									.children(
-										h.span.attrs(sx(styles.bannerStrong)).children("The agent needs you. "),
-										p.controlNote ?? "Take over to finish this step, then hand it back.",
+										h.span.attrs(sx(styles.bannerStrong)).children(t(h, "computer.theAgentNeedsYou")),
+										p.controlNote ?? t(h, "computer.takeOverToFinish"),
 									),
 								p.can.includes("take") &&
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(!canTake(p))
 										.on("click", ComputerViewMessage.ClickedTakeControl())
-										.children(pending === "take" ? "Taking over…" : "Take over"),
+										.children(pending === "take" ? t(h, "computer.takingOver") : t(h, "computer.takeOver")),
 							),
 					p.control === "person" &&
 						h.div
@@ -659,14 +659,14 @@ export const ComputerView = Html.component({
 								h.p
 									.attrs(sx(styles.bannerText))
 									.children(
-										h.span.attrs(sx(styles.bannerStrong)).children("You have control. "),
-										p.controlNote ?? "The agent waits until you hand it back.",
+										h.span.attrs(sx(styles.bannerStrong)).children(t(h, "computer.youHaveControl")),
+										p.controlNote ?? t(h, "computer.theAgentWaitsUntil"),
 									),
 								p.can.includes("return") &&
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(!canReturn(p))
 										.on("click", ComputerViewMessage.ClickedReturnControl())
-										.children(pending === "return" ? "Handing back…" : "Hand back"),
+										.children(pending === "return" ? t(h, "computer.handingBack") : t(h, "computer.handBack")),
 							),
 					p.control === "agent" &&
 						p.can.includes("take") &&
@@ -676,11 +676,11 @@ export const ComputerView = Html.component({
 							.children(
 								h.p
 									.attrs(sx(styles.bannerText, styles.overlayText))
-									.children("You're watching. Taking control pauses the agent."),
+									.children(t(h, "computer.youReWatchingTaking")),
 								Button(h, { size: "sm" })
 									.disabled(!canTake(p))
 									.on("click", ComputerViewMessage.ClickedTakeControl())
-									.children(pending === "take" ? "Taking control…" : "Take control"),
+									.children(pending === "take" ? t(h, "computer.takingControl") : t(h, "computer.takeControl")),
 							),
 				),
 			ConfirmDialog(h, {
@@ -756,11 +756,11 @@ export const ComputerPreview = <M>(h: Html.H<M>, options: ComputerPreviewOptions
 	const person = options.control === "person"
 	const screen = [
 		options.src === undefined
-			? h.span.attrs(sx(previewStyles.blank)).children("No screen yet")
+			? h.span.attrs(sx(previewStyles.blank)).children(t(h, "computer.noScreenYet"))
 			: h.img.attrs({ src: options.src, alt: options.label, ...sx(previewStyles.image) }),
 		(options.live || person) && h.span.attrs(sx(previewStyles.badge)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(previewStyles.dot, person && previewStyles.personDot) }),
-			person ? "You" : "Live",
+			person ? t(h, "computer.you") : t(h, "computer.live"),
 		),
 	]
 	const busy = options.busy === true
@@ -772,10 +772,10 @@ export const ComputerPreview = <M>(h: Html.H<M>, options: ComputerPreviewOptions
 		options.control === "offered" && options.note !== undefined && h.p.attrs({ role: "status", ...sx(previewStyles.note) }).children(options.note),
 		h.div.attrs(sx(previewStyles.actions)).children(
 			person
-				? options.onHandBack !== undefined && Button(h, { size: "sm", tone: "primary" }).disabled(busy).on("click", options.onHandBack).children("Hand back")
+				? options.onHandBack !== undefined && Button(h, { size: "sm", tone: "primary" }).disabled(busy).on("click", options.onHandBack).children(t(h, "computer.handBack"))
 				: options.control !== "none" && options.onTakeOver !== undefined &&
 					Button(h, options.control === "offered" ? { size: "sm", tone: "primary" } : { size: "sm" })
-						.disabled(busy).on("click", options.onTakeOver).children("Take over"),
+						.disabled(busy).on("click", options.onTakeOver).children(t(h, "computer.takeOver")),
 		),
 	)
 }

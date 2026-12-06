@@ -529,18 +529,14 @@ export const RoutineCard = Html.component({
 								p.trigger.text,
 								p.trigger.parsed !== undefined && h.code.attrs(sx(styles.parsed)).children(p.trigger.parsed),
 							),
-						p.trigger.kind === "schedule" && h.dt.attrs(sx(styles.dt)).children("Time zone"),
+						p.trigger.kind === "schedule" && h.dt.attrs(sx(styles.dt)).children(t(h, "routine.timeZone")),
 						p.trigger.kind === "schedule" && h.dd.attrs(sx(styles.dd, styles.zone)).children(p.timeZone),
-						p.nextRun !== undefined && h.dt.attrs(sx(styles.dt)).children("Next run"),
+						p.nextRun !== undefined && h.dt.attrs(sx(styles.dt)).children(t(h, "routine.nextRun")),
 						p.nextRun !== undefined &&
 							h.dd
 								.attrs(sx(styles.dd))
 								.children(
-									p.nextRun === null
-										? p.state === "paused"
-											? "Not while paused"
-											: "Nothing scheduled"
-										: h.time.attrs({ datetime: p.nextRun }).children(formatDateTime(p.nextRun, where, { ...dateOptions, zone: true })),
+									p.nextRun === null ? (p.state === "paused" ? t(h, "routine.notWhilePaused") : t(h, "routine.nothingScheduled")) : h.time.attrs({ datetime: p.nextRun }).children(formatDateTime(p.nextRun, where, { ...dateOptions, zone: true })),
 								),
 					),
 				p.webhook !== undefined &&
@@ -548,14 +544,14 @@ export const RoutineCard = Html.component({
 						h.label
 							.attrs(sx(field.label))
 							.children(
-								"Address",
+								t(h, "routine.address"),
 								h.input
 									.attrs({ type: "text", readonly: "readonly", ...sx(field.input, styles.secret) })
 									.value(p.webhook.url),
 							),
 						p.webhook.secret !== undefined &&
 							h.label.attrs(sx(field.label)).children(
-								"Key",
+								t(h, "routine.key"),
 								h.input
 									.attrs({
 										type: "text",
@@ -566,7 +562,7 @@ export const RoutineCard = Html.component({
 									.value(Redacted.value(p.webhook.secret)),
 							),
 						p.webhook.secret !== undefined &&
-							h.p.attrs(sx(styles.hint)).children("Copy the key now. It won't be shown again."),
+							h.p.attrs(sx(styles.hint)).children(t(h, "routine.copyTheKeyNow")),
 					),
 				p.state === "paused" &&
 					p.pausedReason !== undefined &&
@@ -598,7 +594,7 @@ export const RoutineCard = Html.component({
 						.children(
 							h.div.attrs(sx(styles.row)).children(
 								h.label.attrs(sx(field.label, styles.grow)).children(
-									"When should it run?",
+									t(h, "routine.whenShouldItRun"),
 									h.input
 										.attrs({
 											type: "text",
@@ -611,7 +607,7 @@ export const RoutineCard = Html.component({
 										.on("input", ({ value }) => RoutineCardMessage.UpdatedSchedule({ text: value })),
 								),
 								h.label.attrs(sx(field.label)).children(
-									"Time zone",
+									t(h, "routine.timeZone"),
 									h.select
 										.attrs({ name: "timeZone", ...sx(field.input, styles.select) })
 										.value(model.zone)
@@ -623,13 +619,13 @@ export const RoutineCard = Html.component({
 								.attrs({ role: "status", "aria-live": "polite" })
 								.children(
 									p.requirePreview === true && preview === undefined && model.draft.trim() !== "" && canReschedule(p) &&
-										h.p.attrs(sx(styles.hint)).children("Checking schedule…"),
+										h.p.attrs(sx(styles.hint)).children(t(h, "routine.checkingSchedule")),
 									preview?.error !== undefined && h.p.attrs(sx(styles.previewError)).children(preview.error),
 									preview !== undefined &&
 										preview.error === undefined &&
 										h.p
 											.attrs(sx(styles.hint))
-											.children(preview.parsed !== undefined ? `Understood as ${preview.parsed}.` : "Next runs:"),
+											.children(preview.parsed !== undefined ? t(h, "routine.understoodAsParsed", { parsed: preview.parsed }) : t(h, "routine.nextRuns2")),
 									preview !== undefined &&
 										preview.error === undefined &&
 										preview.nextRuns.length > 0 &&
@@ -654,10 +650,10 @@ export const RoutineCard = Html.component({
 								.children(
 									Button(h, { type: "submit", tone: "primary", size: "sm" })
 										.disabled(!canSubmit(model, p))
-										.children("Save schedule"),
+										.children(t(h, "routine.saveSchedule")),
 									Button(h, { size: "sm", emphasis: "ghost" })
 										.on("click", RoutineCardMessage.ClickedCancelEdit())
-										.children("Cancel"),
+										.children(t(h, "routine.cancel")),
 								),
 						),
 				h.div.attrs(sx(styles.actions)).children(

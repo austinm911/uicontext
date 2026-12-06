@@ -408,7 +408,7 @@ export const Ask = Html.component({
 			h.button
 				.attrs({ type: "submit", "aria-busy": busy ? "true" : undefined, ...sx(...buttonStyle({ size: "md", tone: "primary" })) })
 				.disabled(busy)
-				.children(busy ? "Sending…" : label)
+				.children(busy ? t(h, "ask.sending") : label)
 		const body = () => {
 			if (answer !== null && answer !== undefined) {
 				return h.p.attrs({ role: "status", ...sx(styles.result) }).children(
@@ -417,12 +417,12 @@ export const Ask = Html.component({
 					h.span.children(
 						answer.value.split(", ").map((v) => labelOf(props, v)).join(", "),
 						// "Mira Patel · answered by Mira Patel" says the name twice
-						h.span.attrs(sx(styles.muted)).children(answer.value === answer.actor.id || labelOf(props, answer.value) === answer.actor.name ? " · answered" : ` · answered by ${answer.actor.name}`),
+						h.span.attrs(sx(styles.muted)).children(answer.value === answer.actor.id || labelOf(props, answer.value) === answer.actor.name ? t(h, "ask.answered") : t(h, "ask.answeredByName", { name: answer.actor.name })),
 					),
 				)
 			}
 			if (props.closed !== undefined) return h.p.attrs({ role: "status", ...sx(styles.detail) }).children(props.closed)
-			if (!props.can.includes("answer")) return h.p.attrs(sx(styles.detail)).children(props.whoMayAnswer ?? "Waiting for an answer.")
+			if (!props.can.includes("answer")) return h.p.attrs(sx(styles.detail)).children(props.whoMayAnswer ?? t(h, "ask.waitingForAnAnswer"))
 			if (typing(model, props)) {
 				return h.form.attrs({ novalidate: "", ...sx(styles.form) }).on("submit", AskMessage.SubmittedText(), { preventDefault: true }).children(
 					h.div.attrs(sx(styles.inputRow)).children(
@@ -434,8 +434,8 @@ export const Ask = Html.component({
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 					(kind === "long" || hasOptions(props)) && h.div.attrs(sx(styles.footer)).children(
 						hasOptions(props)
-							? h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AskMessage.ClickedBackToOptions()).children("Back to the choices")
-							: h.span.attrs(sx(styles.hint)).children("⌘↵ to send"),
+							? h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AskMessage.ClickedBackToOptions()).children(t(h, "ask.backToTheChoices"))
+							: h.span.attrs(sx(styles.hint)).children(t(h, "ask.toSend")),
 						kind === "long" && sendButton("Answer"),
 					),
 				)
@@ -458,10 +458,10 @@ export const Ask = Html.component({
 							)
 						}),
 					),
-					model.tried && model.picked.length === 0 && h.p.attrs({ role: "alert", ...sx(styles.error) }).children("Pick at least one."),
+					model.tried && model.picked.length === 0 && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(t(h, "ask.pickAtLeastOne")),
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 					h.div.attrs(sx(styles.footer)).children(
-						h.span.attrs(sx(styles.meta)).children(model.picked.length === 0 ? "Pick any that apply" : `${model.picked.length} picked`),
+						h.span.attrs(sx(styles.meta)).children(model.picked.length === 0 ? t(h, "ask.pickAnyThatApply") : t(h, "ask.lengthPicked", { length: model.picked.length })),
 						h.div.attrs(sx(styles.footerEnd)).children(
 							props.other !== undefined && h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AskMessage.ClickedOther()).children(props.other),
 							sendButton("Send"),
@@ -486,7 +486,7 @@ export const Ask = Html.component({
 					),
 				),
 				refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
-				busy && h.p.attrs({ role: "status", ...sx(styles.hint) }).children("Sending…"),
+				busy && h.p.attrs({ role: "status", ...sx(styles.hint) }).children(t(h, "ask.sending")),
 				props.other !== undefined && h.div.attrs(sx(styles.footer)).children(
 					h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AskMessage.ClickedOther()).children(props.other),
 				),
@@ -498,7 +498,7 @@ export const Ask = Html.component({
 				h.div.attrs(sx(styles.header)).children(
 					actor !== undefined && Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 28),
 					h.div.attrs(sx(styles.heading)).children(
-						actor !== undefined && h.span.attrs(sx(styles.asker)).children(`${actor.name} asks`),
+						actor !== undefined && h.span.attrs(sx(styles.asker)).children(t(h, "ask.nameAsks", { name: actor.name })),
 						h.p.attrs(sx(styles.question)).children(question),
 						props.detail !== undefined && h.p.attrs(sx(styles.detail)).children(props.detail),
 					),

@@ -288,7 +288,7 @@ export const Carousel = <M, A>(h: Html.H<M>, options: CarouselOptions<M, A>) => 
 						)
 					: null,
 				// says where you are after a move, once, without reading every slide
-				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(count > 1 ? `Slide ${carousel.index + 1} of ${count}` : ""),
+				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(count > 1 ? t(h, "carousel.slideNOfCount", { n: carousel.index + 1, count }) : ""),
 			),
 	})
 }

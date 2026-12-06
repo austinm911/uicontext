@@ -196,7 +196,7 @@ export const RetrievalResults = Html.component({
 			if (i === cutAt && props.cutoff !== undefined) {
 				items.push(
 					h.li.key("cutoff").attrs(sx(styles.cutoff)).children(
-						h.span.children(`Below the ${score(props.cutoff)} cutoff`),
+						h.span.children(t(h, "retrievalResults.belowTheScoreCutoff", { score: score(props.cutoff) })),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.rule) }),
 					),
 				)
@@ -210,13 +210,13 @@ export const RetrievalResults = Html.component({
 				h.li.key(c.id).attrs({ "aria-labelledby": `${base}-${c.id}-title`, ...sx(styles.item, c.used === true && !out && styles.itemUsed, out && styles.itemOut) }).children(
 					h.div.attrs(sx(styles.rank)).children(
 						h.span.attrs(sx(styles.rankNumber)).children(`#${rank}`),
-						h.span.attrs(sx(styles.score)).children(h.span.attrs({ "aria-hidden": "true" }).children(score(c.score)), h.span.attrs(sx(styles.srOnly)).children(`Score ${score(c.score)}`)),
+						h.span.attrs(sx(styles.score)).children(h.span.attrs({ "aria-hidden": "true" }).children(score(c.score)), h.span.attrs(sx(styles.srOnly)).children(t(h, "retrievalResults.scoreScore", { score: score(c.score) }))),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.meter) }).children(h.span.attrs(sx(styles.meterFill, values.fill(`${Math.round(Math.max(0, Math.min(1, c.score)) * 100)}%`)))),
 					),
 					h.div.attrs(sx(styles.meta)).children(
 						h.span.attrs({ id: `${base}-${c.id}-title`, ...sx(styles.sourceTitle) }).children(c.location === undefined ? c.source : `${c.source}, ${c.location}`),
-						c.used === true && !out ? h.span.attrs(sx(styles.badge)).children("Used in answer") : null,
-						out ? h.span.attrs(sx(styles.badge, styles.outBadge)).children("Excluded") : null,
+						c.used === true && !out ? h.span.attrs(sx(styles.badge)).children(t(h, "retrievalResults.usedInAnswer")) : null,
+						out ? h.span.attrs(sx(styles.badge, styles.outBadge)).children(t(h, "retrievalResults.excluded")) : null,
 					),
 					h.p.attrs({ id: `${base}-${c.id}-text`, ...sx(styles.text, long && !isOpen && styles.clamped, (below || out) && styles.faded) }).children(...marked(c.text)),
 					h.div.attrs(sx(styles.actions)).children(
@@ -224,12 +224,12 @@ export const RetrievalResults = Html.component({
 							? h.button
 								.attrs({ type: "button", "aria-expanded": isOpen ? "true" : "false", "aria-controls": `${base}-${c.id}-text`, ...sx(styles.link) })
 								.on("click", RetrievalResultsMessage.ToggledOpen({ id: c.id }))
-								.children(isOpen ? "Show less" : "Show all")
+								.children(isOpen ? t(h, "retrievalResults.showLess") : t(h, "retrievalResults.showAll"))
 							: null,
 						h.button
 							.attrs({ type: "button", "aria-pressed": out ? "true" : "false", ...sx(styles.link) })
 							.on("click", RetrievalResultsMessage.ToggledExcluded({ id: c.id }))
-							.children(out ? "Include" : "Exclude"),
+							.children(out ? t(h, "retrievalResults.include") : t(h, "retrievalResults.exclude")),
 					),
 				),
 			)
@@ -237,10 +237,10 @@ export const RetrievalResults = Html.component({
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
-				h.p.attrs(sx(styles.query)).children(h.span.attrs(sx(styles.queryLabel)).children("Searched for "), `“${props.query}”`),
+				h.p.attrs(sx(styles.query)).children(h.span.attrs(sx(styles.queryLabel)).children(t(h, "retrievalResults.searchedFor")), `“${props.query}”`),
 				h.p.attrs({ role: "status", ...sx(styles.tally) }).children(
-					`${formatCount(ranked.length, "passage", undefined, localeOf(h, props.locale))} from ${formatCount(sources.length, "source", undefined, localeOf(h, props.locale))} · ${formatNumber(used, localeOf(h, props.locale))} used`,
-					model.excluded.length === 0 ? "" : ` · ${formatNumber(model.excluded.length, localeOf(h, props.locale))} excluded`,
+					t(h, "retrievalResults.formatcountFromFormatcountFormatnumber", { formatCount: formatCount(ranked.length, "passage", undefined, localeOf(h, props.locale)), formatCount2: formatCount(sources.length, "source", undefined, localeOf(h, props.locale)), formatNumber: formatNumber(used, localeOf(h, props.locale)) }),
+					model.excluded.length === 0 ? "" : t(h, "retrievalResults.formatnumberExcluded", { formatNumber: formatNumber(model.excluded.length, localeOf(h, props.locale)) }),
 				),
 			),
 			sources.length < 2
@@ -253,7 +253,7 @@ export const RetrievalResults = Html.component({
 							.on("click", RetrievalResultsMessage.ChoseSource({ source: s.source }))
 							.children(h.span.attrs(sx(styles.sourceName)).children(s.source), h.span.attrs(sx(styles.sourceCount)).children(formatNumber(s.count, localeOf(h, props.locale))))),
 				),
-			shown.length === 0 ? h.p.attrs(sx(styles.empty)).children("Nothing was found.") : h.ol.attrs({ "aria-label": props.label, ...sx(styles.list) }).children(...items),
+			shown.length === 0 ? h.p.attrs(sx(styles.empty)).children(t(h, "retrievalResults.nothingWasFound")) : h.ol.attrs({ "aria-label": props.label, ...sx(styles.list) }).children(...items),
 		)
 	},
 })

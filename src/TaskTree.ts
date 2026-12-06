@@ -122,9 +122,9 @@ const TaskRow = <M>(h: Html.H<M>, task: TreeTask) => {
 				...sx(styles.link, styles.taskLink, task.current && styles.taskCurrent) }).children(
 				h.span.attrs({ dir: "auto", ...sx(styles.taskTitle, unread && styles.unreadTitle) }).children(task.title),
 				h.span.attrs(sx(styles.meta)).children(
-					task.routine === true && h.span.attrs({ title: t(h, "taskTree.runsOnARoutine"), ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(styles.hidden)).children("Routine")),
+					task.routine === true && h.span.attrs({ title: t(h, "taskTree.runsOnARoutine"), ...sx(styles.meta) }).children(Icon(h, clock), h.span.attrs(sx(styles.hidden)).children(t(h, "taskTree.routine"))),
 					unread ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }) : task.age,
-					unread && h.span.attrs(sx(styles.hidden)).children(`Unread, ${task.age ?? ""}`),
+					unread && h.span.attrs(sx(styles.hidden)).children(t(h, "taskTree.unreadAge", { age: (task.age ?? "") })),
 				),
 			),
 		),

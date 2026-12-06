@@ -539,7 +539,7 @@ export const StepPicker = Html.component({
 					),
 					event === undefined
 						? h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("›")
-						: open === undefined && h.span.attrs(sx(styles.meta)).children(event.kind === "search" ? "Search" : event.kind === "trigger" ? "Trigger" : "Action"),
+						: open === undefined && h.span.attrs(sx(styles.meta)).children(event.kind === "search" ? t(h, "stepPicker.search") : (event.kind === "trigger" ? t(h, "stepPicker.trigger") : t(h, "stepPicker.action"))),
 				)
 		}
 
@@ -549,7 +549,7 @@ export const StepPicker = Html.component({
 					h.button
 						.attrs({ type: "button", "aria-label": t(h, "stepPicker.backToAllApps"), ...sx(styles.back) })
 						.on("click", StepPickerMessage.ClickedBack())
-						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹"), "Apps"),
+						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹"), t(h, "stepPicker.apps")),
 				h.label.attrs(sx(styles.search)).children(
 					h.svg
 						.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.searchIcon) })
@@ -593,7 +593,7 @@ export const StepPicker = Html.component({
 						h.span.attrs(sx(styles.appHeadText)).children(
 							h.span.attrs(sx(styles.appHeadName)).children(open.name),
 							h.span.attrs(sx(styles.appHeadHint)).children(
-								p.for === "trigger" ? "Choose what starts the workflow." : "Choose what this step does.",
+								p.for === "trigger" ? t(h, "stepPicker.chooseWhatStartsThe") : t(h, "stepPicker.chooseWhatThisStep"),
 							),
 						),
 					)
@@ -603,7 +603,7 @@ export const StepPicker = Html.component({
 								.key("all")
 								.attrs({ type: "button", "aria-pressed": model.category === null ? "true" : "false", ...sx(styles.chip, model.category === null && styles.chipOn) })
 								.on("click", StepPickerMessage.ClickedCategory({ category: null }))
-								.children("All"),
+								.children(t(h, "stepPicker.all")),
 							...categoriesOf(p).map((c) =>
 								h.button
 									.key(c)
@@ -616,12 +616,10 @@ export const StepPicker = Html.component({
 			count === 0
 				? h.div.key("empty").attrs(sx(styles.empty)).children(
 						h.p.attrs(sx(styles.emptyTitle)).children(
-							model.query.trim() === "" ? "Nothing to choose here yet" : `Nothing matches “${model.query.trim()}”`,
+							model.query.trim() === "" ? t(h, "stepPicker.nothingToChooseHere") : t(h, "stepPicker.nothingMatchesQuery", { query: model.query.trim() }),
 						),
 						h.p.attrs(sx(styles.emptyHint)).children(
-							open !== undefined
-								? `${open.name} has no ${p.for === "trigger" ? "triggers" : "actions"} like that. Go back to search every app.`
-								: "Try the app’s name, or what you want to do, like “send email”.",
+							open !== undefined ? t(h, "stepPicker.nameHasNoValue", { name: open.name, value: (p.for === "trigger" ? t(h, "stepPicker.triggers") : t(h, "stepPicker.actions")) }) : t(h, "stepPicker.tryTheAppS"),
 						),
 					)
 				: h.ul.key("list").attrs({ id: listId, role: "listbox", "aria-label": open?.name ?? t(h, "stepPicker.apps"), ...sx(styles.list) }).children(

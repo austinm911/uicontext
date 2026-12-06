@@ -7,7 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
-import { localeOf, localeSource } from "../Locale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Dropzone: where files come in. Drop them on it, click it (or Tab to it and press Space or Enter)
 // to open the picker, or paste. With `page`, a drop or paste anywhere on the page counts too, and
@@ -263,17 +263,15 @@ export const Dropzone = Html.component({
 					h.span.attrs(sx(styles.badge, small && styles.badgeSmall, over && styles.badgeOver)).children(UploadGlyph(h, small ? 18 : 20)),
 					h.span.attrs(sx(styles.text)).children(
 						h.p.attrs({ id: promptId, ...sx(styles.prompt) }).children(
-							over
-								? "Drop to upload"
-								: props.prompt ?? [
+							over ? t(h, "dropzone.dropToUpload") : (props.prompt ?? [
 									h.span.key("pointer").attrs(sx(styles.pointerOnly)).children(
-										multiple ? "Drop files here or " : "Drop a file here or ",
-										h.span.attrs(sx(styles.choose)).children("choose"),
+										multiple ? t(h, "dropzone.dropFilesHereOr") : t(h, "dropzone.dropAFileHere"),
+										h.span.attrs(sx(styles.choose)).children(t(h, "dropzone.choose")),
 									),
 									h.span.key("touch").attrs(sx(styles.touchOnly)).children(
-										h.span.attrs(sx(styles.choose)).children(multiple ? "Choose files" : "Choose a file"),
+										h.span.attrs(sx(styles.choose)).children(multiple ? t(h, "dropzone.chooseFiles") : t(h, "dropzone.chooseAFile")),
 									),
-								],
+								]),
 						),
 						disabled
 							? h.p.attrs({ id: hintId, ...sx(styles.reason) }).children(props.disabledReason ?? "")
@@ -292,7 +290,7 @@ export const Dropzone = Html.component({
 					h.span.attrs(sx(styles.coverFrame)),
 					h.span.attrs(sx(styles.coverCard)).children(
 						UploadGlyph(h, 20),
-						h.span.attrs(sx(styles.text)).children(h.span.children("Drop to upload"), h.span.attrs(sx(styles.hint)).children(props.label)),
+						h.span.attrs(sx(styles.text)).children(h.span.children(t(h, "dropzone.dropToUpload")), h.span.attrs(sx(styles.hint)).children(props.label)),
 					),
 				),
 		)

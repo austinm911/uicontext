@@ -144,7 +144,7 @@ export const CommandCards = <M>(h: Html.H<M>, options: {
 				h.span.attrs(sx(styles.text)).children(
 					h.span.attrs(sx(styles.name)).children(`/${command.name}`),
 					h.span.attrs(sx(styles.description)).children(command.description),
-					command.pluginName !== undefined && h.span.attrs(sx(styles.plugin)).children(`${command.pluginName} plugin`),
+					command.pluginName !== undefined && h.span.attrs(sx(styles.plugin)).children(t(h, "pluginMenu.pluginnamePlugin", { pluginName: command.pluginName })),
 				),
 			),
 		)))

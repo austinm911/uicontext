@@ -405,7 +405,7 @@ export const TranscriptPlayer = Html.component({
 					.attrs({ type: "search", "aria-label": t(h, "transcriptPlayer.searchLabel", { label: props.label }), placeholder: t(h, "transcriptPlayer.searchTheTranscript"), autocomplete: "off" })
 					.value(model.query)
 					.on("input", ({ value }) => TranscriptPlayerMessage.ChangedQuery({ query: value })),
-				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : hits === 0 ? "No matches" : formatCount(hits, "match", "matches", localeOf(h, props.locale))),
+				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : (hits === 0 ? t(h, "transcriptPlayer.noMatches") : formatCount(hits, "match", "matches", localeOf(h, props.locale)))),
 			),
 			h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": t(h, "transcriptPlayer.transcriptFormatcount", { formatCount: formatCount(segments.length, "line", undefined, localeOf(h, props.locale)) }), ...sx(styles.pane) }).children(
 				segments.map((s, i) => {

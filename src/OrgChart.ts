@@ -445,7 +445,7 @@ export const OrgChart = Html.component({
 									.children(
 										h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar, vacant && styles.vacantAvatar) }).children(vacant ? "+" : initials(p.name)),
 										h.span.attrs(sx(styles.text)).children(
-											h.span.attrs({ id: `${base}-${p.id}-name`, ...sx(styles.name) }).children(vacant ? `Open role: ${p.name}` : p.name),
+											h.span.attrs({ id: `${base}-${p.id}-name`, ...sx(styles.name) }).children(vacant ? t(h, "orgChart.openRoleName", { name: p.name }) : p.name),
 											h.span.attrs({ id: `${base}-${p.id}-title`, ...sx(styles.title) }).children(p.title),
 											p.note === undefined ? null : h.span.attrs(sx(styles.note)).children(p.note),
 											p.team === undefined ? null : h.span.attrs(sx(styles.team)).children(p.team),
@@ -472,14 +472,14 @@ export const OrgChart = Html.component({
 					.on("input", ({ value }) => OrgChartMessage.ChangedQuery({ text: value }))
 					.on("keydown", ({ key, shift }) => (key === "Enter" || key === "Escape" ? OrgChartMessage.PressedQueryKey({ key, shift }) : undefined)),
 				h.span.attrs({ id: `${base}-found`, role: "status", ...sx(styles.found) }).children(
-					model.query.trim() === "" ? "" : found.length === 0 ? "No one found" : `${Math.min(model.hit + 1, found.length)} of ${formatCount(found.length, "match", "matches", locale)}; Enter for the next`,
+					model.query.trim() === "" ? "" : (found.length === 0 ? t(h, "orgChart.noOneFound") : t(h, "orgChart.minOfFormatcountEnter", { min: Math.min(model.hit + 1, found.length), formatCount: formatCount(found.length, "match", "matches", locale) })),
 				),
 				h.span.attrs(sx(styles.grow)),
-				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedExpandAll()).children("Open all"),
-				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedCollapseAll()).children("Close all"),
+				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedExpandAll()).children(t(h, "orgChart.openAll")),
+				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedCollapseAll()).children(t(h, "orgChart.closeAll")),
 			),
 			h.div.attrs(sx(styles.scroll)).children(
-				props.people.length === 0 ? h.p.attrs(sx(styles.empty)).children("No people yet.") : branch(null, 1),
+				props.people.length === 0 ? h.p.attrs(sx(styles.empty)).children(t(h, "orgChart.noPeopleYet")) : branch(null, 1),
 			),
 		)
 	},

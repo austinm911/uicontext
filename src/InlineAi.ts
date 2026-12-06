@@ -520,9 +520,9 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 			(p.status === "failed" || p.status === "refused") &&
 				h.p
 					.attrs({ role: "alert", ...sx(styles.notice, p.status === "refused" && styles.refused) })
-					.children(p.notice ?? (p.status === "failed" ? "Couldn't write that. Try again." : "AI isn't available here.")),
+					.children(p.notice ?? (p.status === "failed" ? t(h, "inlineAi.couldnTWriteThat") : t(h, "inlineAi.aiIsnTAvailable"))),
 			(p.status === "kept" || p.status === "discarded") &&
-				h.p.attrs({ role: "status", ...sx(styles.outcome) }).children(p.status === "kept" ? "Kept." : "Discarded."),
+				h.p.attrs({ role: "status", ...sx(styles.outcome) }).children(p.status === "kept" ? t(h, "inlineAi.kept") : t(h, "inlineAi.discarded")),
 			canAsk &&
 				h.form
 					.attrs(sx(styles.prompt))
@@ -584,18 +584,18 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 						h.button
 							.attrs({ type: "button", "aria-keyshortcuts": "Escape", title: t(h, "inlineAi.discardEsc"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InlineAiMessage.ClickedDiscard())
-							.children("Discard"),
+							.children(t(h, "inlineAi.discard")),
 					retryable(p) &&
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InlineAiMessage.ClickedRetry())
-							.children("Try again"),
+							.children(t(h, "inlineAi.tryAgain")),
 					h.span.attrs(sx(styles.spacer)),
 					diffable &&
 						h.button
 							.attrs({ type: "button", "aria-pressed": model.showDiff ? "true" : "false", ...sx(styles.toggle) })
 							.on("click", InlineAiMessage.ToggledDiff())
-							.children(model.showDiff ? "Hide changes" : "Show changes"),
+							.children(model.showDiff ? t(h, "inlineAi.hideChanges") : t(h, "inlineAi.showChanges")),
 					p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
 					p.generatedAt !== undefined && h.span.attrs(sx(styles.meta)).children(generatedText(p)),
 					p.usage !== undefined && h.span.attrs(sx(styles.meta)).children(p.usage),
@@ -644,19 +644,19 @@ const cellView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 							.children(h.span.attrs({ "aria-hidden": "true" }).children("■")),
 				]
 			case "failed":
-				return [h.span.attrs({ role: "alert", ...sx(styles.failedText) }).children(p.notice ?? "Failed"), regenerate("Try again")]
+				return [h.span.attrs({ role: "alert", ...sx(styles.failedText) }).children(p.notice ?? t(h, "inlineAi.failed")), regenerate("Try again")]
 			case "refused":
-				return [h.span.attrs({ title: p.notice, ...sx(styles.refusedText) }).children(p.notice ?? "Not available")]
+				return [h.span.attrs({ title: p.notice, ...sx(styles.refusedText) }).children(p.notice ?? t(h, "inlineAi.notAvailable"))]
 			case "stale":
 				return [
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
 					text(p.result, "Its inputs changed since it was generated"),
-					h.span.attrs({ ...sx(styles.meta, styles.staleText) }).children("Inputs changed"),
+					h.span.attrs({ ...sx(styles.meta, styles.staleText) }).children(t(h, "inlineAi.inputsChanged")),
 					regenerate("Regenerate"),
 				]
 			case "edited":
 				// visible, like "Inputs changed": a reason that lived only in a title never reached touch or focus
-				return [text(p.result), h.span.attrs(sx(styles.meta)).children("Edited, runs skip it")]
+				return [text(p.result), h.span.attrs(sx(styles.meta)).children(t(h, "inlineAi.editedRunsSkipIt"))]
 			default:
 				return [
 					h.span.attrs({ "aria-label": t(h, "inlineAi.generatedByAi"), title: t(h, "inlineAi.generatedByAi"), ...sx(styles.cellMark) }).children("✦"),

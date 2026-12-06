@@ -299,14 +299,14 @@ export const PromptTemplate = Html.component({
 				unknown.length === 0
 					? null
 					: h.p.attrs({ id: warnId, role: "status", ...sx(styles.warn) }).children(
-						h.span.attrs(sx(styles.warnMark)).children("Unknown: "),
-						`${unknown.map((name) => `{{${name}}}`).join(", ")} ${unknown.length === 1 ? "isn't a variable" : "aren't variables"} the app fills in, so ${unknown.length === 1 ? "it" : "they"} would be sent as written.`,
+						h.span.attrs(sx(styles.warnMark)).children(t(h, "promptTemplate.unknown")),
+						t(h, "promptTemplate.joinValueTheApp", { join: unknown.map((name) => `{{${name}}}`).join(", "), value: (unknown.length === 1 ? t(h, "promptTemplate.isnTAVariable") : t(h, "promptTemplate.arenTVariables")), value2: (unknown.length === 1 ? t(h, "promptTemplate.it") : t(h, "promptTemplate.they")) }),
 					),
 			),
 			listed.length === 0
 				? null
 				: h.section.attrs({ "aria-labelledby": `${base}-vars`, ...sx(styles.wrap) }).children(
-					h.h3.attrs({ id: `${base}-vars`, ...sx(styles.sectionTitle) }).children("Variables"),
+					h.h3.attrs({ id: `${base}-vars`, ...sx(styles.sectionTitle) }).children(t(h, "promptTemplate.variables")),
 					h.ul.attrs(sx(styles.vars)).children(
 						listed.map((v) => {
 							const n = counts.get(v.name) ?? 0
@@ -317,8 +317,8 @@ export const PromptTemplate = Html.component({
 										h.button
 											.attrs({ type: "button", "data-insert": v.name, "aria-label": t(h, "promptTemplate.insertName", { token: `{{${v.name}}}` }), ...sx(styles.insert) })
 											.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"), `{{${v.name}}}`),
-										v.unknown ? h.span.attrs(sx(styles.unknownTag)).children("Unknown") : null,
-										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? "Not used" : `Used ${formatCount(n, "time", undefined, localeOf(h, props.locale))}`),
+										v.unknown ? h.span.attrs(sx(styles.unknownTag)).children(t(h, "promptTemplate.unknown2")) : null,
+										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? t(h, "promptTemplate.notUsed") : t(h, "promptTemplate.usedFormatcount", { formatCount: formatCount(n, "time", undefined, localeOf(h, props.locale)) })),
 									),
 									v.description === undefined ? null : h.p.attrs(sx(styles.description)).children(v.description),
 								),
@@ -331,10 +331,10 @@ export const PromptTemplate = Html.component({
 					),
 				),
 			h.section.attrs({ "aria-labelledby": `${base}-preview`, ...sx(styles.wrap) }).children(
-				h.h3.attrs({ id: `${base}-preview`, ...sx(styles.sectionTitle) }).children("Preview"),
+				h.h3.attrs({ id: `${base}-preview`, ...sx(styles.sectionTitle) }).children(t(h, "promptTemplate.preview")),
 				h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-preview`, ...sx(styles.preview) }).children(
 					model.text.trim() === ""
-						? h.span.attrs(sx(styles.empty)).children("The prompt shows here as it will be sent.")
+						? h.span.attrs(sx(styles.empty)).children(t(h, "promptTemplate.thePromptShowsHere"))
 						: templateParts(model.text).map((part) => {
 							if (part.variable === undefined) return part.text
 							const value = model.samples[part.variable] ?? ""

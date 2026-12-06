@@ -665,7 +665,7 @@ export const Calendar = Html.component({
 						.attrs({ "aria-hidden": "true", ...sx(mark) })
 						.children(ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: localeOf(h, props.locale) })),
 				),
-			h.span.attrs(sx(styles.chipTitle)).children(item.title === "" ? "Unnamed record" : item.title),
+			h.span.attrs(sx(styles.chipTitle)).children(item.title === "" ? t(h, "calendar.unnamedRecord") : item.title),
 		]
 		const tip = (item: Item, locked: string | undefined) =>
 			[
@@ -734,7 +734,7 @@ export const Calendar = Html.component({
 						h.a
 							.attrs({ href: props.links.previous, "aria-label": t(h, "calendar.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
 							.children(arrow("‹")),
-						h.a.attrs({ href: props.links.today, ...sx(styles.nav, styles.navToday) }).children("Today"),
+						h.a.attrs({ href: props.links.today, ...sx(styles.nav, styles.navToday) }).children(t(h, "calendar.today")),
 						h.a
 							.attrs({ href: props.links.next, "aria-label": t(h, "calendar.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
 							.children(arrow("›")),
@@ -753,7 +753,7 @@ export const Calendar = Html.component({
 								...sx(styles.nav, styles.navToday),
 							})
 							.on("click", CalendarMessage.ChoseMonth({ month: today?.slice(0, 7) ?? month }))
-							.children("Today"),
+							.children(t(h, "calendar.today")),
 						h.button
 							.attrs({ type: "button", "aria-label": t(h, "calendar.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
 							.on("click", CalendarMessage.ChoseMonth({ month: shiftMonth(month, 1) }))
@@ -861,7 +861,7 @@ export const Calendar = Html.component({
 																		...sx(styles.more),
 																	})
 																	.on("click", CalendarMessage.ToggledDay({ day }))
-																	.children(open ? "Show less" : `${hidden} more`),
+																	.children(open ? t(h, "calendar.showLess") : t(h, "calendar.hiddenMore", { hidden })),
 															),
 													),
 												records.length > 0 &&

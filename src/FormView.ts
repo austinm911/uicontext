@@ -1186,7 +1186,7 @@ const Control = (
 							.children(StarIcon(h, on))
 					}),
 				),
-				h.span.attrs({ "aria-hidden": "true", ...sx(styles.starCaption) }).children(value === 0 ? "" : `${value} of ${max}`),
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.starCaption) }).children(value === 0 ? "" : t(h, "formView.valueOfMax", { value, max })),
 			)
 		}
 		case "checkbox":
@@ -1220,7 +1220,7 @@ const Control = (
 					Button(h, { emphasis: "outline", style: styles.control })
 						.attrs({ "aria-label": t(h, "formView.addLinkToLabel", { label: asked.label }) })
 						.on("click", FormViewMessage.AddedLink({ field: asked.key }))
-						.children("Add link"),
+						.children(t(h, "formView.addLink")),
 				),
 			)
 		}
@@ -1248,7 +1248,7 @@ const Control = (
 					.value(draft)
 					.on("input", ({ value }) => FormViewMessage.ChangedDraft({ field: asked.key, text: value })),
 				options.length === 0
-					? h.p.attrs({ role: "status", ...sx(styles.noMatch) }).children(`No ${field.relation?.target?.toLowerCase() ?? "records"} match “${draft.trim()}”.`)
+					? h.p.attrs({ role: "status", ...sx(styles.noMatch) }).children(t(h, "formView.noValueMatchDraft", { value: (field.relation?.target?.toLowerCase() ?? t(h, "formView.records")), draft: draft.trim() }))
 					: h.ul.attrs({ ...group(single ? "radiogroup" : "group"), id: listId, ...sx(styles.options) }).children(
 							...options.map((option, index) => {
 								const on = picked.includes(option.value)
@@ -1335,7 +1335,7 @@ const NativeSelect = (
 		.on("change", ({ value }) => change(value))
 		.children(
 			h.option.attrs({ value: "", disabled: asked.required ? "" : undefined }).children(
-				asked.field.kind === "person" ? "Choose someone…" : "Choose…",
+				asked.field.kind === "person" ? t(h, "formView.chooseSomeone") : t(h, "formView.choose"),
 			),
 			...(asked.field.options ?? []).map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label)),
 		)
@@ -1365,11 +1365,11 @@ const Question = (
 	const grouped = (asked.field.kind === "select" && choiceCards(asked.field)) || ["multiSelect", "rating", "relation"].includes(asked.field.kind)
 	const mark = asked.required && [
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.star) }).children("*"),
-		h.span.attrs(sx(styles.srOnly)).children(" (required)"),
+		h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.required")),
 	]
 	const count =
 		(asked.field.kind === "multiSelect" || asked.field.kind === "relation") && Array.isArray(held) && held.length > 0
-			? h.span.attrs(sx(styles.count)).children(`${held.length} selected`)
+			? h.span.attrs(sx(styles.count)).children(t(h, "formView.lengthSelected", { length: held.length }))
 			: null
 	const errorLine = h.p.attrs({ id: errorId, ...sx(error === undefined ? styles.hiddenError : styles.error) }).children(
 		error !== undefined && ErrorMark(h),
@@ -1437,7 +1437,7 @@ const Panel = (
 			Button(h, { emphasis: "outline" })
 				.attrs({ "data-action": "submit-another" })
 				.on("click", FormViewMessage.ClickedSubmitAnother())
-				.children("Submit another response"),
+				.children(t(h, "formView.submitAnotherResponse")),
 	)
 
 // --- update helpers ------------------------------------------------------------------------------
@@ -1612,13 +1612,13 @@ export const FormView = Html.component({
 							.children(
 								refusal !== null &&
 									h.div.key(`refusal-${model.request ?? ""}`).attrs({ role: "alert", ...sx(styles.alert) }).children(
-										h.p.attrs(sx(styles.alertTitle)).children("We couldn't take this response"),
+										h.p.attrs(sx(styles.alertTitle)).children(t(h, "formView.weCouldnTTake")),
 										h.p.attrs(sx(styles.alertText)).children(refusal),
 									),
 								model.attempt > 0 && errors.length > 0 &&
 									h.div.key(`summary-${model.attempt}`).attrs({ role: "alert", ...sx(styles.alert) }).children(
 										h.p.attrs(sx(styles.alertTitle)).children(
-											errors.length === 1 ? "Fix 1 field to submit" : `Fix ${errors.length} fields to submit`,
+											errors.length === 1 ? t(h, "formView.fixFieldToSubmit") : t(h, "formView.fixLengthFieldsTo", { length: errors.length }),
 										),
 										h.ul.attrs(sx(styles.alertList)).children(
 											...errors.map(({ asked, message }) =>
@@ -1645,16 +1645,14 @@ export const FormView = Html.component({
 									)
 								}),
 								h.div.attrs(sx(styles.footer)).children(
-									h.p.attrs(sx(styles.footerNote)).children("Never submit passwords or payment details through this form."),
+									h.p.attrs(sx(styles.footerNote)).children(t(h, "formView.neverSubmitPasswordsOr")),
 									Button(h, { tone: "primary", type: "submit", style: styles.submit })
 										.attrs({ "aria-disabled": submitting ? "true" : undefined, "data-action": "submit" })
 										.children(
-											submitting
-												? h.span.attrs(sx(styles.busy)).children(
+											submitting ? h.span.attrs(sx(styles.busy)).children(
 														h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner) }),
-														"Submitting…",
-													)
-												: (config.submitLabel ?? "Submit"),
+														t(h, "formView.submitting"),
+													) : (config.submitLabel ?? t(h, "formView.submit")),
 										),
 								),
 							)
@@ -1667,10 +1665,10 @@ export const FormView = Html.component({
 						h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(config.title),
 						config.description !== undefined && phase !== "submitted" && h.p.attrs(sx(styles.description)).children(config.description),
 						anyRequired && fillable(phase) && h.p.attrs(sx(styles.requiredNote)).children(
-							"Fields marked ",
+							t(h, "formView.fieldsMarked"),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
-							h.span.attrs(sx(styles.srOnly)).children("with an asterisk"),
-							" are required.",
+							h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.withAnAsterisk")),
+							t(h, "formView.areRequired"),
 						),
 					),
 					body,

@@ -106,14 +106,14 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const locale = localeOf(h, o.locale)
 	const facts = [
 		state === "running"
-			? h.span.attrs({ role: "status", ...sx(styles.running) }).children(Spinner(h, "Working"), `Working · ${formatElapsed(o.elapsed)}`)
+			? h.span.attrs({ role: "status", ...sx(styles.running) }).children(Spinner(h, "Working"), t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }))
 			: h.span.attrs(sx(state === "stopped" && styles.stopped, state === "failed" && styles.failed)).children(
-				state === "stopped" ? `Stopped after ${formatElapsed(o.elapsed)}` : state === "failed" ? `Failed after ${formatElapsed(o.elapsed)}` : formatElapsed(o.elapsed),
+				state === "stopped" ? t(h, "turnFooter.stoppedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : (state === "failed" ? t(h, "turnFooter.failedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : formatElapsed(o.elapsed)),
 			),
 		o.at !== undefined && state !== "running" && h.time.attrs({ datetime: o.at, title: new Date(o.at).toISOString() }).children(timeOf(o.at, timeZoneOf(h, o.timeZone), locale)),
 		o.model !== undefined && h.span.children(o.model),
 		o.tokens !== undefined && h.span.attrs({ title: formatCount(o.tokens, "token", "tokens", locale) })
-			.children(`${formatTokenCount(o.tokens)} ${new Intl.PluralRules(locale).select(o.tokens) === "one" ? "token" : "tokens"}`),
+			.children(`${formatTokenCount(o.tokens)} ${(new Intl.PluralRules(locale).select(o.tokens) === "one" ? t(h, "turnFooter.token") : t(h, "turnFooter.tokens"))}`),
 		o.cost !== undefined && h.span.children(formatCost(o.cost, locale)),
 	].filter((f) => f !== false)
 	const chip = (file: TurnFooterFile) => {
@@ -133,7 +133,7 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 		files.length > 0 && h.span.attrs({ role: "group", "aria-label": t(h, "turnFooter.filesChangedInThis"), ...sx(styles.chips) }).children(
 			shown.map(chip),
 			rest.length > 0 && h.span.attrs({ title: rest.map((f) => f.path).join("\n"), ...sx(styles.chip) }).children(
-				`+${formatNumber(rest.length, locale)} more`,
+				t(h, "turnFooter.formatnumberMore", { formatNumber: formatNumber(rest.length, locale) }),
 				DiffStat(h, restTotal),
 			),
 		),

@@ -859,13 +859,13 @@ export const Comments = Html.component({
 						h.div.attrs(sx(styles.head)).children(
 							h.span.attrs({ title: comment.actor.name, ...sx(styles.name, agentLike && styles.agentName) }).children(comment.actor.name),
 							comment.onBehalfOf !== undefined &&
-								h.span.attrs(sx(styles.meta)).children(`for ${comment.onBehalfOf.name}`),
+								h.span.attrs(sx(styles.meta)).children(t(h, "comments.forName", { name: comment.onBehalfOf.name })),
 							h.time
 								.attrs({ datetime: comment.at, title: timeText(comment.at, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)), ...sx(styles.meta) })
 								.children(timeText(comment.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
 							saving
-								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? "Deleting…" : "Saving…")
-								: comment.edited && h.span.attrs(sx(styles.meta)).children("(edited)"),
+								? h.span.attrs(sx(styles.meta)).children(changed.body === null ? t(h, "comments.deleting") : t(h, "comments.saving"))
+								: comment.edited && h.span.attrs(sx(styles.meta)).children(t(h, "comments.edited")),
 							// the picker and the tools stay together, so a narrow head wraps them as one group
 							idleReactions && h.span.attrs(sx(styles.idleReact)).children(reactionsView),
 							comment.mine === true &&
@@ -877,12 +877,12 @@ export const Comments = Html.component({
 										.ref(EditButton.at(comment.id))
 										.attrs({ type: "button", "aria-label": t(h, "comments.editComment"), ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedEdit({ comment: comment.id }))
-										.children("Edit"),
+										.children(t(h, "comments.edit")),
 									h.button
 										.ref(DeleteButton.at(comment.id))
 										.attrs({ type: "button", "aria-label": t(h, "comments.deleteComment"), ...sx(styles.tool) })
 										.on("click", CommentsMessage.ClickedDelete({ comment: comment.id }))
-										.children("Delete"),
+										.children(t(h, "comments.delete")),
 								),
 						),
 						editing
@@ -906,18 +906,18 @@ export const Comments = Html.component({
 												{ preventDefault: true },
 											),
 										h.div.attrs(sx(styles.boxRow)).children(
-											h.span.attrs(sx(styles.hint)).children("Esc to cancel"),
+											h.span.attrs(sx(styles.hint)).children(t(h, "comments.escToCancel")),
 											h.button
 												.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 												.on("click", CommentsMessage.CanceledEdit())
-												.children("Cancel"),
+												.children(t(h, "comments.cancel")),
 											h.button
 												.attrs({
 													type: "submit",
 													disabled: model.editing!.draft.trim() === "" ? "" : undefined,
 													...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 												})
-												.children("Save"),
+												.children(t(h, "comments.save")),
 										),
 									)
 							: h.div.attrs(sx(styles.body)).children(
@@ -929,39 +929,39 @@ export const Comments = Html.component({
 								.attrs({ role: "group", "aria-label": t(h, "comments.deleteThisComment"), ...sx(styles.confirm) })
 								.on("keydown", ({ key }) => (key === "Escape" ? CommentsMessage.CanceledDelete() : undefined))
 								.children(
-									h.span.attrs(sx(styles.confirmText)).children("Delete this comment? This can't be undone."),
+									h.span.attrs(sx(styles.confirmText)).children(t(h, "comments.deleteThisCommentThis")),
 									h.button
 										.ref(KeepButton)
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 										.on("click", CommentsMessage.CanceledDelete())
-										.children("Keep"),
+										.children(t(h, "comments.keep")),
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "danger" })) })
 										.on("click", CommentsMessage.ConfirmedDelete({ comment: comment.id }))
-										.children("Delete"),
+										.children(t(h, "comments.delete")),
 								),
 						changed !== undefined &&
 							refused !== null &&
 							h.div
 								.attrs({ role: "alert", ...sx(styles.refusal) })
 								.children(
-									h.span.children(`${changed.body === null ? "Not deleted" : "Not saved"}: ${refused}`),
+									h.span.children(`${(changed.body === null ? t(h, "comments.notDeleted") : t(h, "comments.notSaved"))}: ${refused}`),
 									changed.body !== null &&
 										h.button
 											.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 											.on("click", CommentsMessage.ClickedEditAgain({ request: changed.request }))
-											.children("Edit again"),
+											.children(t(h, "comments.editAgain")),
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 										.on("click", CommentsMessage.ClickedDismissChange({ request: changed.request }))
-										.children("Dismiss"),
+										.children(t(h, "comments.dismiss")),
 								),
 						reactions.length > 0 && !editing && h.div.attrs(sx(styles.reactions)).children(reactionsView),
 						comment.streaming === true &&
 							h.button
 								.attrs({ type: "button", ...sx(styles.stop, ...buttonStyle({ size: "sm", emphasis: "outline" })) })
 								.on("click", CommentsMessage.ClickedStop({ comment: comment.id }))
-								.children("Stop"),
+								.children(t(h, "comments.stop")),
 					),
 				)
 		}
@@ -990,18 +990,18 @@ export const Comments = Html.component({
 							.attrs({ role: "alert", ...sx(styles.refusal, styles.refusalCard) })
 							.children(
 								h.span.attrs(sx(styles.refusalText)).children(
-									h.strong.children(`Not posted: ${r.sentence}`),
+									h.strong.children(t(h, "comments.notPostedSentence", { sentence: r.sentence })),
 									h.span.attrs(sx(styles.refusalBody)).children(excerpt(r.body)),
 								),
 								h.span.attrs(sx(styles.refusalActions)).children(
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 										.on("click", CommentsMessage.ClickedDismiss({ request: r.request }))
-										.children("Edit"),
+										.children(t(h, "comments.edit")),
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 										.on("click", CommentsMessage.ClickedRetry({ request: r.request }))
-										.children("Retry"),
+										.children(t(h, "comments.retry")),
 								),
 							),
 					),
@@ -1060,9 +1060,7 @@ export const Comments = Html.component({
 						h.span
 							.attrs(sx(styles.hint, agents.length > 0 && styles.agentHint))
 							.children(
-								agents.length > 0
-									? `${agents.map((a) => a.name).join(" and ")} will start work when you post.`
-									: ["Markdown · @ to mention · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " to post"],
+								agents.length > 0 ? t(h, "comments.joinWillStartWork", { join: agents.map((a) => a.name).join(" and ") }) : ["Markdown · @ to mention · ", Kbd(h, "Meta+Enter", { size: "sm", mac: props.mac ?? true }), " to post"],
 							),
 						h.button
 							.attrs({
@@ -1070,7 +1068,7 @@ export const Comments = Html.component({
 								disabled: draft.trim() === "" ? "" : undefined,
 								...sx(...buttonStyle({ size: "sm", tone: "primary" })),
 							})
-							.children(box === NEW ? "Comment" : "Reply"),
+							.children(box === NEW ? t(h, "comments.comment") : t(h, "comments.reply")),
 					),
 				)
 		}
@@ -1088,7 +1086,7 @@ export const Comments = Html.component({
 								.attrs(sx(styles.head))
 								.children(
 									h.span.attrs(sx(styles.name)).children(props.me.name),
-									h.span.attrs(sx(styles.meta)).children("Posting…"),
+									h.span.attrs(sx(styles.meta)).children(t(h, "comments.posting2")),
 								),
 							bodyView(p.body),
 						),
@@ -1108,7 +1106,7 @@ export const Comments = Html.component({
 					.key(`fold:${thread.id}`)
 					.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.fold) })
 					.on("click", CommentsMessage.ClickedShowReplies({ thread: thread.id }))
-					.children(`Show ${formatCount(hidden, "more reply", "more replies", localeOf(h, props.locale))}`),
+					.children(t(h, "comments.showFormatcount", { formatCount: formatCount(hidden, "more reply", "more replies", localeOf(h, props.locale)) })),
 				...all.slice(-3).map(commentView),
 			]
 		}
@@ -1121,12 +1119,12 @@ export const Comments = Html.component({
 					.attrs({ "aria-label": t(h, "comments.resolvedDiscussion"), ...sx(styles.thread, styles.threadResolved) })
 					.children(
 						h.div.attrs(sx(styles.resolvedBar)).children(
-							h.span.children(`Resolved · ${count(thread.comments.length)}`),
+							h.span.children(t(h, "comments.resolvedCount", { count: count(thread.comments.length) })),
 							may(props, "resolve") &&
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool, styles.barTool) })
 									.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: false }))
-									.children("Reopen"),
+									.children(t(h, "comments.reopen")),
 						),
 						thread.quote !== undefined && h.blockquote.attrs(sx(styles.quote)).children(thread.quote),
 						...commentsView(thread),
@@ -1146,7 +1144,7 @@ export const Comments = Html.component({
 								h.button
 									.attrs({ type: "button", "aria-label": t(h, "comments.resolveDiscussion"), title: t(h, "comments.resolve"), ...sx(styles.tool, styles.barTool) })
 									.on("click", CommentsMessage.ClickedResolve({ thread: thread.id, resolved: true }))
-									.children("✓ Resolve"),
+									.children(t(h, "comments.resolve2")),
 						),
 					...commentsView(thread),
 					...posting.map(pendingView),
@@ -1160,25 +1158,15 @@ export const Comments = Html.component({
 			h.div
 				.attrs({ "aria-live": "polite", ...sx(styles.live) })
 				.children(
-					model.mention === null
-						? ""
-						: `${mentionMatches(actors, mentionQuery(model.drafts[model.mention.box] ?? "", model.carets[model.mention.box]) ?? "").length} matches`,
+					model.mention === null ? "" : t(h, "comments.lengthMatches", { length: mentionMatches(actors, mentionQuery(model.drafts[model.mention.box] ?? "", model.carets[model.mention.box]) ?? "").length }),
 				),
 			open.length === 0 &&
 				newPosting.length === 0 &&
 				props.empty !== "" &&
 				h.div.attrs(sx(styles.empty)).children(
-					h.p.attrs(sx(styles.emptyTitle)).children(resolved.length > 0 ? "Every discussion is resolved" : "No comments yet"),
+					h.p.attrs(sx(styles.emptyTitle)).children(resolved.length > 0 ? t(h, "comments.everyDiscussionIsResolved") : t(h, "comments.noCommentsYet")),
 					h.p.attrs(sx(styles.note)).children(
-						props.empty !== undefined
-							? props.empty
-							: canPost && props.newThread !== false
-							? resolved.length > 0
-								? "Reopen one below, or start a new discussion."
-								: "Ask a question or leave feedback. Type @ to bring someone in."
-							: resolved.length > 0
-								? "Show them below to read them again."
-								: "Discussions on this will show here.",
+						props.empty !== undefined ? props.empty : (canPost && props.newThread !== false ? (resolved.length > 0 ? t(h, "comments.reopenOneBelowOr") : t(h, "comments.askAQuestionOr")) : (resolved.length > 0 ? t(h, "comments.showThemBelowTo") : t(h, "comments.discussionsOnThisWill"))),
 					),
 				),
 			...open.map(threadView),
@@ -1187,13 +1175,13 @@ export const Comments = Html.component({
 					.ref(ResolvedToggle)
 					.attrs({ type: "button", "aria-expanded": `${model.showResolved}`, ...sx(styles.toggle) })
 					.on("click", CommentsMessage.ToggledResolved())
-					.children(model.showResolved ? "Hide resolved" : `Show ${resolved.length} resolved`),
+					.children(model.showResolved ? t(h, "comments.hideResolved") : t(h, "comments.showLengthResolved", { length: resolved.length })),
 			...(model.showResolved ? resolved.map(threadView) : []),
 			newPosting.length > 0 && h.section.attrs(sx(styles.thread)).children(...newPosting.map(pendingView)),
 			props.newThread !== false &&
 				boxView(NEW, open.length === 0 ? "Leave a comment…" : "Start a new discussion…", true),
 			!canPost &&
-				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.cannotComment ?? "You can read comments here, not add them."),
+				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.cannotComment ?? t(h, "comments.youCanReadComments")),
 		)
 	},
 })
