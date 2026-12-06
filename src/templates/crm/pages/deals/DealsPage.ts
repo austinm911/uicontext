@@ -251,7 +251,7 @@ export const DealsPageNoDeps = Html.component({
 			}),
 			view !== undefined && h.div.attrs(sx(styles.toolbar)).children(ViewToolbar(h, {
 				props: { label: "Deals", agentId: "crm-deals-view", fields, view, views, active: saved?.id ?? null, layouts: ["table"],
-					count: { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: localeOf(h, undefined) ?? "en-US" },
+					count: loading ? undefined : { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: localeOf(h, undefined) ?? "en-US" },
 				onEmit: only({
 					RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => DealsPageMessage.SelectedView({ view }),

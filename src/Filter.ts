@@ -1260,7 +1260,7 @@ export const ViewToolbarProps = Schema.Struct({
 	active: Schema.optional(Schema.NullOr(Schema.String)),
 	/** the layouts the switcher offers, in order; every layout by default */
 	layouts: Schema.optional(Schema.Array(ViewLayout)),
-	/** how many records pass the filter, of how many */
+	/** how many records pass the filter, of how many; leave it out while they load, so it never reads "0" */
 	count: Schema.optional(Schema.Struct({
 		shown: Schema.Number,
 		total: Schema.Number,
@@ -2405,7 +2405,8 @@ export const ViewToolbar = Html.component({
 						props: {
 							label: props.label,
 							agentId: `${props.agentId ?? `view:${props.label}`}:filter`,
-							properties: props.fields,
+							// the title filters like any text field, as it sorts
+							properties: props.fields.some((f) => f.key === TITLE_FIELD.key) ? props.fields : [TITLE_FIELD, ...props.fields],
 							filter: view.filter,
 							saveAs: false,
 							...given("locale", localeOf(h, props.locale)),

@@ -19,9 +19,12 @@ export const roundTrip = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effec
 /** The server didn't answer. Reads that can fail this way show it, rather than loading forever. */
 export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
 
-/** When true, the reads that can fail with `Unreachable` do, so tests and demos can show it. */
+/**
+ * When true, the reads that can fail with `Unreachable` do, so tests and demos can show it. In
+ * development, `?fixture=offline` in the page's URL turns it on.
+ */
 export const SampleOutage: Context.Reference<boolean> = Context.Reference<boolean>("templates/SampleOutage", {
-	defaultValue: () => false,
+	defaultValue: () => import.meta.env.DEV && typeof location !== "undefined" && new URLSearchParams(location.search).get("fixture") === "offline",
 })
 
 /** A read over `roundTrip` that fails with `Unreachable` during a sample outage. */
