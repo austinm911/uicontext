@@ -895,7 +895,7 @@ export const WorkflowPageNoDeps = Html.component({
 				onOpenChange: () => WorkflowPageMessage.ClosedVersions(),
 				children: [
 					workflow !== undefined && workflow.changed && h.p.attrs(sx(styles.draftRow)).children(live === null ? "Draft · never published" : "Draft · has changes that aren’t live yet"),
-					QueryView(h, h.queries.versions, {
+					h.div.children(QueryView(h, h.queries.versions, {
 						label: "Loading versions",
 						loading: () => SkeletonList(h, { label: "Loading versions", shape: "rows", count: 3 }),
 						isEmpty: (list) => list.length === 0,
@@ -915,7 +915,7 @@ export const WorkflowPageNoDeps = Html.component({
 								),
 							),
 						),
-					}),
+					})),
 				],
 			}),
 			ConfirmDialog(h, {
