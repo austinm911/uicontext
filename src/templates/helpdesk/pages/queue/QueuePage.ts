@@ -32,6 +32,7 @@ import { HelpdeskRoute, SIDEBAR, ticketHref, ticketRoute } from "../../routes.ts
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/` and `/views/:view`: the queue. One view of the tickets, nearest SLA first, as a keyboard list:
 // j/k to move, x to select, a to assign, s for the status, p for the priority, t to tag, e to solve,
@@ -194,7 +195,7 @@ export const QueuePageNoDeps = Html.component({
 		settings: { query: GetSettings, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], bulk: null }),
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, medium: false, seq: 0 }),
 	subscriptions: ($) => [

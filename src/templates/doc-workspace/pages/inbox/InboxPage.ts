@@ -17,6 +17,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/inbox`: what's waiting on you. Pages you own whose verification has run out or runs out within
 // two weeks come first, as reminders to check them and verify again; then the places people
@@ -49,6 +50,7 @@ export const InboxPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
+	reads: { locale: localeSource },
 	queries: {
 		inbox: { query: GetInbox, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },

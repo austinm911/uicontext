@@ -5,6 +5,7 @@ import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource } from "../Locale.ts"
 
 // Voice Input: talk instead of typing. Press the mic and let go to keep listening (then Send or
 // Cancel), or hold it, talk, and let go to send. While it listens it covers the box it sits in (the
@@ -300,6 +301,7 @@ export const VoiceInput = Html.component({
 	model: VoiceInputModel,
 	message: VoiceInputMessage,
 	events: VoiceInputEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, phase: "idle" as const, mode: "toggle" as const, swallowClick: false }),
 }).make({
 	init: () => ({ phase: "idle", mode: "toggle", press: 0, swallowClick: false }),

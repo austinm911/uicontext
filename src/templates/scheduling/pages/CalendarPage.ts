@@ -39,6 +39,7 @@ import { pageKeys } from "../../../PageKeys.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { SidebarButton } from "../../../AppShell.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`: the team calendar. A week of hours by default, or a day, a month or an agenda; whose
 // calendars show is picked in People, with a second time zone beside the hours when the team is
@@ -256,7 +257,7 @@ export const CalendarPageNoDeps = Html.component({
 		availability: { query: ListAvailability, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], editing: null, asking: null, selected: null, peopleOpen: false }),
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: ($) => ({
 		date: wallTime(millis($.props.now), timeZone).date,

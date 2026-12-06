@@ -14,6 +14,7 @@ import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesPr
 import { millis } from "./Events.ts"
 import { formatCount } from "../domain/Format.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource } from "../Locale.ts"
 
 // AvailabilityEditor: when someone can be booked. Each weekday is on or off, with one or more
 // stretches of hours ("9:00 AM – 12:00 PM, 1:00 – 5:00 PM"); a day's hours copy to the rest of the
@@ -123,6 +124,7 @@ export const AvailabilityEditor = Html.component({
 	model: AvailabilityEditorModel,
 	message: AvailabilityEditorMessage,
 	events: AvailabilityEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ adding: null, said: "" }),
 	update: ($, message) => {

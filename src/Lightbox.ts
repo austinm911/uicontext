@@ -6,6 +6,7 @@ import { Dialog } from "./Dialog.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Lightbox: pictures as thumbnails that open full size, one at a time: a listing's photos, a design
 // review's screens, attachments in a thread, a product's gallery. Arrows, a swipe or the strip
@@ -261,7 +262,7 @@ export const Lightbox = Html.component({
 	}),
 	message: LightboxMessage,
 	events: LightboxEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: () => ({ open: false, index: 0, zoomed: false, x: 0.5, y: 0.5 }),
 	update: {

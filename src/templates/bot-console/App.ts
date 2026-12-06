@@ -26,6 +26,7 @@ import { TodayPage } from "./pages/today/TodayPage.ts"
 import { WatchBots, WatchGroups, WatchReports, WatchRoutines, WatchWaiting } from "./queries/WatchBots.ts"
 import { botOf, BotsRoute, directoryHref, panelOf, todayHref } from "./routes.ts"
 import { BotsLive } from "./services/Bots.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Bots' root: the sidebar of bots and groups beside the page. It holds the route, the clock and the
 // sidebar's search, reads the live lists every page shares, and owns the `Bots` service's lifetime.
@@ -95,6 +96,7 @@ export const BotsAppNoDeps = Html.component({
 	props: BotsAppProps,
 	model: BotsAppModel,
 	message: BotsAppMessage,
+	reads: { locale: localeSource },
 	queries: {
 		bots: { query: WatchBots, args: () => ({}) },
 		groups: { query: WatchGroups, args: () => ({}) },

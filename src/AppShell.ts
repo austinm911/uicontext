@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, icon, motion, space, stroke } 
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
+import { localeSource } from "./Locale.ts"
 
 // App Shell: the app frame, the anatomy most apps share. Six regions, each optional and each a named
 // landmark, so a chat app fills rail, sidebar and main while an editor fills all six:
@@ -857,7 +858,7 @@ export const AppShellComponent = Html.component({
 	props: AppShellProps,
 	model: ShellModel,
 	message: ShellMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: AppShellEvents,
 	slots: ["rail", "sidebar", "sidebarHeader", "tabs", "main", "panel", "status", "banner"],
 }).make({

@@ -7,6 +7,7 @@ import { Input } from "./FormControls.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // TreeSelect: a field that picks from a tree: a folder to move a file to, a category for a product,
 // the teams a rule applies to, a region inside a country. It opens a tree with a search: typing
@@ -255,7 +256,7 @@ export const TreeSelect = Html.component({
 	}),
 	message: TreeSelectMessage,
 	events: TreeSelectEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => {
 		// the way to what's picked starts open

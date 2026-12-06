@@ -18,6 +18,7 @@ import type { Dashboard } from "../../domain/Store.ts"
 import { GetDashboard } from "../../queries/GetDashboard.ts"
 import { href, ordersHref, productEditorHref, SIDEBAR, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/admin`: how the shop is doing. Sales, orders, conversion and the average order over the last 7,
 // 14 or 30 days, each against the days before; the same three as charts; then what needs doing
@@ -52,6 +53,7 @@ export const DashboardPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ days: Schema.Literals(["7", "14", "30"]) }),
 	message: DashboardPageMessage,
+	reads: { locale: localeSource },
 	queries: { dashboard: { query: GetDashboard, args: () => ({}) } },
 }).make({
 	init: () => ({ days: "14" as const }),

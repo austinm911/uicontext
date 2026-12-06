@@ -23,6 +23,7 @@ import { ListBookings } from "./queries/ListBookings.ts"
 import { ListPeople } from "./queries/ListPeople.ts"
 import { isPublic, SchedulingRoute, SIDEBAR } from "./routes.ts"
 import { Scheduling, SchedulingFixture, SchedulingLive } from "./services/Scheduling.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The scheduling app's root: it holds the route and the clock, draws the frame (the calendar,
 // finding a time, bookings and booking settings in the sidebar) and picks the page. Public pages, a
@@ -98,6 +99,7 @@ export const SchedulingNoDeps = Html.component({
 	}),
 	model: SchedulingModel,
 	message: SchedulingMessage,
+	reads: { locale: localeSource },
 	queries: {
 		people: { query: ListPeople, args: () => ({}) },
 		bookings: { query: ListBookings, args: () => ({}) },

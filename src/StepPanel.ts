@@ -19,6 +19,7 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { anchorName } from "./Anchor.ts"
+import { localeSource } from "./Locale.ts"
 
 // Step Panel: one step's setup in three stages, Setup › Configure › Test, each marked done, needing
 // attention or not started, with Continue at the foot. Setup chooses what the step does (from a
@@ -1110,7 +1111,7 @@ export const StepPanel = Html.component({
 	model: StepPanelModel,
 	message: StepPanelMessage,
 	events: StepPanelEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, picking: null, pickQuery: "", pickActive: null, renaming: null }),
 }).make({
 	init: () => ({

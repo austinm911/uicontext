@@ -27,6 +27,7 @@ import {
 	TrackPlot,
 } from "./Frame.ts"
 import { bands, decimate, linear, monotonePath, niceStep, niceTicks, round, stack, type Ticks, timeTicks, unitFor } from "./Scale.ts"
+import { localeSource } from "../Locale.ts"
 
 // Charts: line, area, bar and combo charts on one set of axes. The app owns the data and, if it
 // wants, which series are hidden; the chart owns the reading: where the pointer or the keyboard is,
@@ -617,6 +618,7 @@ export const Chart = Html.component({
 	model: ChartModel,
 	message: ChartMessage,
 	events: ChartEvents,
+	reads: { locale: localeSource },
 	// a measurement and a reading belong to the page as it was drawn, not to history
 	restore: (model) => ({ ...model, width: 0, active: null, keyboard: false }),
 }).make({

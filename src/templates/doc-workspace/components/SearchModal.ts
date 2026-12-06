@@ -20,6 +20,7 @@ import { SearchPages } from "../queries/SearchPages.ts"
 import { DocWorkspaceRoute, pageRoute } from "../routes.ts"
 import { DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // Search: a modal over every page, opened with Mod+K or the sidebar's Search. Filters narrow it by
 // teamspace, author, kind and date, or to titles only. Before anything is typed it lists recent
@@ -145,6 +146,7 @@ export const SearchModalNoDeps = Html.component({
 	model: SearchModalModel,
 	message: SearchModalMessage,
 	events: SearchModalEvents,
+	reads: { locale: localeSource },
 	queries: {
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		hits: {

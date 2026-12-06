@@ -23,6 +23,7 @@ import { AccountTag, CatalogTag, type Order, OrdersTag, RefundRequest } from "..
 import { GetOrder } from "../../../queries/GetOrder.ts"
 import { ordersHref, SIDEBAR } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/admin/orders/:id`: one order, for the person packing and answering. The status path on top says
 // where it stands; Fulfill takes a carrier and a tracking number, then the order moves to In transit
@@ -169,6 +170,7 @@ export const AdminOrderPageNoDeps = Html.component({
 	props: AdminOrderProps,
 	model: AdminOrderModel,
 	message: AdminOrderPageMessage,
+	reads: { locale: localeSource },
 	queries: { order: { query: GetOrder, args: ({ props }) => ({ id: props.id }) } },
 	restore: (model) => ({ ...model, dialog: null, busy: false }),
 }).make({

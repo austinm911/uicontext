@@ -31,6 +31,7 @@ import { ListThreads } from "./queries/ListThreads.ts"
 import { boxRoute, href, MailRoute, SIDEBAR, threadRoute } from "./routes.ts"
 import { Mail, MailFixture, MailLive, UNDO_SEND_MS } from "./services/Mail.ts"
 import { pageKeys } from "../../PageKeys.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The mail client's root: it holds the route and the clock, draws the frame (Compose, the
 // mailboxes with their counts, the labels, Settings) and picks the page. It owns the `Mail`
@@ -210,6 +211,7 @@ const EmailDef = Html.component({
 	}),
 	model: EmailModel,
 	message: EmailMessage,
+	reads: { locale: localeSource },
 	queries: {
 		threads: { query: ListThreads, args: () => ({}) },
 		labels: { query: ListLabels, args: () => ({}) },

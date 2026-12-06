@@ -19,6 +19,7 @@ import { ListReturns } from "../../queries/ListReturns.ts"
 import { href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/account/orders/:id`: one order. Tracking reads as steps with the time each happened and what's
 // next; the carrier and number sit under it. A delivered order can start a return here: pick what
@@ -76,6 +77,7 @@ export const AccountOrderPageNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: AccountOrderModel,
 	message: AccountOrderPageMessage,
+	reads: { locale: localeSource },
 	queries: { order: { query: GetMyOrder, args: ({ props }) => ({ id: props.id }) }, returns: { query: ListReturns, args: () => ({}) } },
 	restore: (model) => ({ ...model, returning: model.returning === null ? null : { ...model.returning, busy: false } }),
 }).make({

@@ -9,6 +9,7 @@ import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
+import { localeSource } from "../Locale.ts"
 
 // Upload Queue: the files on their way, one row each, with the line over them saying how far the
 // whole batch is ("3 of 5 uploaded · 12.4 MB of 31 MB"). The app owns the transfer: it passes each
@@ -203,6 +204,7 @@ export const UploadQueue = Html.component({
 	model: Schema.Struct({}),
 	message: UploadQueueMessage,
 	events: UploadQueueEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	update: {

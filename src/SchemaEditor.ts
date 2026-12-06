@@ -8,6 +8,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // SchemaEditor: the shape of some data, field by field: a tool's parameters for an agent, the
 // structured output a model must return, a webhook's payload, a form's fields. Each field has a
@@ -207,6 +208,7 @@ export const SchemaEditor = Html.component({
 	model: Schema.Struct({ value: Schema.Array(SchemaField), json: Schema.Boolean, made: Schema.Number }),
 	message: SchemaEditorMessage,
 	events: SchemaEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ value: props.value, json: false, made: props.value.length }),
 	update: {

@@ -9,6 +9,7 @@ import { touchArea } from "../touch.stylex.ts"
 import { canvasColor } from "./canvas.stylex.ts"
 import { type CanvasChange, CanvasChange as CanvasChangeSchema, indexScene, isContainer, patch, reparent, Shape, type ShapeKind } from "./Scene.ts"
 import { direction, inlineKey } from "../Direction.ts"
+import { localeSource } from "../Locale.ts"
 
 // LayerTree: a canvas's layers as a tree, front-most first, as they stack. Each row has its type's
 // icon and name; hovering or focusing it shows hide and lock, which stay visible once on. Click
@@ -358,7 +359,7 @@ export const LayerTree = Html.component({
 	props: LayerTreeProps,
 	model: LayerTreeModel,
 	message: LayerTreeMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: LayerTreeEvents,
 	restore: (model) => ({ ...model, renaming: null, drag: null }),
 }).make({

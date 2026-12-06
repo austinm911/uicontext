@@ -6,6 +6,7 @@ import { formatCount } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // ImageAnnotator: notes pinned to places on a picture: feedback on a design, a bug on a screenshot,
 // a fix marked on a floor plan. Click the picture where the note goes, write it, and a numbered
@@ -288,6 +289,7 @@ export const ImageAnnotator = Html.component({
 	model: Schema.Struct({ draft: Schema.NullOr(Draft), chosen: Schema.NullOr(Schema.String), showResolved: Schema.Boolean }),
 	message: ImageAnnotatorMessage,
 	events: ImageAnnotatorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ draft: null, chosen: null, showResolved: false }),
 	update: {

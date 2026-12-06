@@ -13,6 +13,7 @@ import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { InlineDiff } from "./Diff.ts"
 import { Prose } from "./Prose.ts"
 import { Stream } from "./Stream.ts"
+import { localeSource } from "./Locale.ts"
 
 // Inline AI: generate, rewrite or summarize in place, with keep, try again and discard. The run is
 // the app's: this component asks (`RequestedGenerate` with the prompt), shows what streams back, and
@@ -421,6 +422,7 @@ export const InlineAi = Html.component({
 	model: InlineAiModel,
 	message: InlineAiMessage,
 	events: InlineAiEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, usageTip: false }),
 }).make({
 	init: () => ({ draft: "", showDiff: true, keeping: null, usageTip: false }),

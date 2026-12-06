@@ -11,6 +11,7 @@ import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextLink } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // An invitation, opened from its email: who invited you, to which workspace, with which role, and
 // Accept or Decline. Signed in as someone else, it says so and offers to switch, since accepting
@@ -74,6 +75,7 @@ export const AcceptInvite = Html.component({
 	model: Schema.Null,
 	message: AcceptInviteMessage,
 	events: AcceptInviteEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	update: {

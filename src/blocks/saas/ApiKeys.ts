@@ -15,6 +15,7 @@ import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // API keys: every key by name, with the start of the key to recognize it, what it may do, and when
 // it was last used. Creating one asks for a name, access and an expiry, then shows the whole key
@@ -118,6 +119,7 @@ export const ApiKeys = Html.component({
 	model: ApiKeysModel,
 	message: ApiKeysMessage,
 	events: ApiKeysEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, creating: false, revoking: null }),
 }).make({
 	init: () => ({ creating: false, name: "", access: "read", expires: "90", tried: false, revoking: null }),

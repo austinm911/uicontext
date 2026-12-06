@@ -25,6 +25,7 @@ import { ListTasks } from "../../queries/ListTasks.ts"
 import { CrmRoute, dealHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/tasks`: what to do today. Overdue first, then today, then the week ahead; each task links to
 // its deal and person. Ticking one off shows at once and stays in place until you leave, so a slip
@@ -118,6 +119,7 @@ export const TasksPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: TasksPageModel,
 	message: TasksPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		tasks: { query: ListTasks, args: () => ({}) },
 		deals: { query: ListDeals, args: () => ({}) },

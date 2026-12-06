@@ -6,6 +6,7 @@ import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Breadcrumbs: where a page sits, from the top of its tree down to it. Each step opens its page
 // (a real link when it has `href`); the last is the page itself. A long trail keeps its first step
@@ -108,6 +109,7 @@ export const Breadcrumbs = Html.component({
 	model: Schema.Struct({}),
 	message: BreadcrumbsMessage,
 	events: BreadcrumbsEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	update: {

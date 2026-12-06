@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../../tokens.stylex.ts"
+import { localeSource } from "../../Locale.ts"
 
 // A one-time code: one real input drawn as a row of boxes. Because it's one input, paste, the
 // phone's "from Messages" suggestion (`autocomplete="one-time-code"`), Backspace and selection all
@@ -107,6 +108,7 @@ export const CodeField = Html.component({
 	model: Schema.Struct({ focused: Schema.Boolean }),
 	message: CodeFieldMessage,
 	events: CodeFieldEvents,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ focused: false }),

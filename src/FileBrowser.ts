@@ -6,6 +6,7 @@ import { formatCount, formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // FileBrowser: folders and files to find, open and tidy: a shared drive, a project's documents,
 // what an agent saved to its workspace. The path runs across the top, each folder in it a way back;
@@ -318,6 +319,7 @@ export const FileBrowser = Html.component({
 	}),
 	message: FileBrowserMessage,
 	events: FileBrowserEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ folder: props.value ?? null, selected: [], anchor: null, active: null, renaming: null, over: null, draft: "", sort: { by: "name", descending: false } }),
 	update: {

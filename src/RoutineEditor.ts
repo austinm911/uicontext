@@ -14,6 +14,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { RoutineResult } from "./Routine.ts"
 import { ConfirmDialog } from "./Dialog.ts"
+import { localeSource } from "./Locale.ts"
 
 // Routine Editor: one routine, open beside the conversation that made it. An Active switch, Test
 // run and Delete at the top; its name and the instruction the agent follows; when it runs, as rows
@@ -189,6 +190,7 @@ export const RoutineEditor = Html.component({
 	model: RoutineEditorModel,
 	message: RoutineEditorMessage,
 	events: RoutineEditorEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, confirmingDelete: false }),
 }).make({
 	init: () => ({ draft: null, confirmingDelete: false }),

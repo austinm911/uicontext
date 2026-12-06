@@ -20,6 +20,7 @@ import { WatchGroupSession } from "../../queries/WatchSession.ts"
 import { botHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/groups/:group`: several bots and you in one conversation. Each bot speaks in its own color under
 // its face and name. Mention a bot with @ to hear from it; mention one that isn't here and it joins.
@@ -94,6 +95,7 @@ export const GroupPageNoDeps = Html.component({
 	props: GroupPageProps,
 	model: GroupPageModel,
 	message: GroupPageMessage,
+	reads: { locale: localeSource },
 	queries: { session: { query: WatchGroupSession, args: ({ props }) => ({ group: props.group.id }) } },
 	restore: (model) => ({ ...model, send: null }),
 }).make({

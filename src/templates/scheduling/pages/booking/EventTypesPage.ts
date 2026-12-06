@@ -24,6 +24,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/booking`: the booking pages people can open from a link, one per kind of meeting. Each says
 // how long, where, and whether it's taking bookings; its link copies in one press. Edit changes the
@@ -117,7 +118,7 @@ export const EventTypesPageNoDeps = Html.component({
 	message: EventTypesPageMessage,
 	queries: { types: { query: ListEventTypes, args: () => ({}) }, people: { query: ListPeople, args: () => ({}) } },
 	restore: () => ({ editing: null }),
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ editing: null }),
 	subscriptions: ($) => [EventTypesAgent($)],

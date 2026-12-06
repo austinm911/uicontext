@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // RetrievalResults: what a search over documents found for a question, before an assistant answers
 // from it: each passage ranked by score, with its source and place, the question's words marked in
@@ -166,6 +167,7 @@ export const RetrievalResults = Html.component({
 	model: Schema.Struct({ source: Schema.NullOr(Schema.String), excluded: Schema.Array(Schema.String), open: Schema.Array(Schema.String) }),
 	message: RetrievalResultsMessage,
 	events: RetrievalResultsEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ source: null, excluded: props.value ?? [], open: [] }),
 	update: {

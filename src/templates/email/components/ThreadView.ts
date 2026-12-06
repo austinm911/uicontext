@@ -39,6 +39,7 @@ import { printableThread, PrintThread } from "./print.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // One conversation, as it's read: the subject with its labels and star, then the messages oldest
 // first. The newest message and any unread ones are open; earlier ones fold to a line, and a long
@@ -249,6 +250,7 @@ export const ThreadViewNoDeps = Html.component({
 	model: ThreadViewModel,
 	message: ThreadViewMessage,
 	events: ThreadViewEvents,
+	reads: { locale: localeSource },
 	queries: {
 		thread: {
 			query: GetThread,

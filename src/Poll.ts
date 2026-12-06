@@ -7,6 +7,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Poll: a question with choices, to vote on and see how it went: lunch in a team channel, a date for
 // the offsite, which feature next. Before voting it's a list of choices (one, or several with
@@ -193,6 +194,7 @@ export const Poll = Html.component({
 	model: Schema.Struct({ picked: Schema.Array(Schema.String), changing: Schema.Boolean }),
 	message: PollMessage,
 	events: PollEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ picked: props.mine, changing: false }),
 	update: {
@@ -317,6 +319,7 @@ export const PollComposer = Html.component({
 	}),
 	message: PollComposerMessage,
 	events: PollComposerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ question: "", choices: ["", ""], multiple: false, anonymous: false, closes: "1d", tried: false }),
 	update: {

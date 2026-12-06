@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Changed Files Summary: what an agent's turn changed, as one card at the end of it. "Edited 16 files
 // +824 −317" with Review, then the files with the most change first, each with its own stat, and
@@ -181,6 +182,7 @@ export const ChangeSummary = Html.component({
 	model: ChangeSummaryModel,
 	message: ChangeSummaryMessage,
 	events: ChangeSummaryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ expanded: false }),
 	subscriptions: ($) => [ChangeSummaryAgent($)],

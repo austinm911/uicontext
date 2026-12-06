@@ -6,6 +6,7 @@ import { formatCount } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // VideoPlayer: a video with the page's own controls: a product tour, a lesson, a recorded demo, a
 // clip attached to a bug. Play, back and forward 10 seconds, a position bar that shows what's loaded,
@@ -432,6 +433,7 @@ export const VideoPlayer = Html.component({
 	}),
 	message: VideoPlayerMessage,
 	events: VideoPlayerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ playing: false, ended: false, started: false, waiting: false, time: 0, buffered: 0, duration: null, volume: 1, muted: false, rate: 1, captions: props.captionsOn ?? false, fullscreen: false, idle: false, hover: null }),
 	update: {

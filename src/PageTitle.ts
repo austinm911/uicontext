@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
+import { localeSource } from "./Locale.ts"
 
 // PageTitle: the top of a document. A large title the person types into, with "Untitled" until
 // they do; an icon (an emoji) and a cover that "Add icon" and "Add cover" put there, showing as
@@ -490,7 +491,7 @@ export const PageTitle = Html.component({
 	model: PageTitleModel,
 	message: PageTitleMessage,
 	events: PageTitleEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, picker: null, reposition: null }),
 }).make({
 	init: () => ({ picker: null, iconQuery: "", coverLink: "", coverLinkRefused: false, reposition: null }),

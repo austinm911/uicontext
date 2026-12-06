@@ -24,6 +24,7 @@ import {
 	zonedInstant,
 	zoneCity,
 } from "./dates/DateMath.ts"
+import { localeSource } from "./Locale.ts"
 
 // DateTimePicker: a day, a time and, when it matters, a time zone: a meeting, a booking, a release.
 // The value is the wall-clock time in `timeZone` ("2026-12-04T09:30"), and every pick also reports
@@ -136,6 +137,7 @@ export const DateTimePicker = Html.component({
 	model: DateTimePickerModel,
 	message: DateTimePickerMessage,
 	events: DateTimePickerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ date: null, time: null, moved: null }),
 	update: ($, message: DateTimePickerMessage) => {

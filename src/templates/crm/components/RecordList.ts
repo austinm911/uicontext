@@ -21,6 +21,7 @@ import { ReloadCrm } from "../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, personHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The companies or the people, in a grid: search, sort by any column, edit in place, and open one
 // on its own page. Enrichment's columns say where their values came from.
@@ -61,6 +62,7 @@ export const RecordListNoDeps = Html.component({
 	props: RecordListProps,
 	model: Schema.Struct({ query: Schema.String, view: Schema.NullOr(View), outcomes: Schema.Array(Outcome) }),
 	message: RecordListMessage,
+	reads: { locale: localeSource },
 	queries: {
 		companies: { query: ListCompanies, args: () => ({}) },
 		people: { query: ListPeople, args: () => ({}) },

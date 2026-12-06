@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { CopyButton } from "./CopyButton.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, space, stroke, typography } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // CodeBlock: code to read and copy: an install command, an API example, a config file, the snippet
 // an agent wrote. It colors TypeScript, JavaScript, JSON and shell, numbers the lines of a whole
@@ -188,6 +189,7 @@ export const CodeBlock = Html.component({
 	props: CodeBlockProps,
 	model: Schema.Struct({ expanded: Schema.Boolean }),
 	message: Message,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ expanded: false }),
 	update: {

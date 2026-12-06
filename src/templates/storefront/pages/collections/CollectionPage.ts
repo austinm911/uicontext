@@ -24,6 +24,7 @@ import { type CollectionRoute, collectionHref, Sort, StoreRoute } from "../../ro
 import { StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/collections/:id`: a collection's products in a grid, narrowed by price, size, color and what's
 // in stock, and sorted. Every choice lives in the URL, so a filtered list is a link, Back undoes a
@@ -185,6 +186,7 @@ export const CollectionPageNoDeps = Html.component({
 	}),
 	message: CollectionPageMessage,
 	events: ShopPageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		catalog: { query: ListCatalog, args: () => ({}) },
 		collections: { query: ListCollections, args: () => ({}) },

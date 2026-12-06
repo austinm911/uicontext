@@ -16,6 +16,7 @@ import { GetOrg } from "../../queries/GetOrg.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { customerHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/orgs/:id`: one organization. Its plan, seats and what it has paid, the team's notes about it, its
 // people, and every ticket they've opened: what the account looks like from support.
@@ -27,6 +28,7 @@ export const OrgPageNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
 	message: OrgPageMessage,
+	reads: { locale: localeSource },
 	queries: { detail: { query: GetOrg, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({}),

@@ -7,6 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // TranscriptPlayer: a recording and what was said in it, kept together: a meeting, a support call,
 // an interview, a voice note. The line being spoken lights up as it plays and the list keeps it in
@@ -339,6 +340,7 @@ export const TranscriptPlayer = Html.component({
 	props: TranscriptPlayerProps,
 	model: Schema.Struct({ time: Schema.Number, playing: Schema.Boolean, duration: Schema.NullOr(Schema.Number), rate: Schema.Number, query: Schema.String }),
 	message: TranscriptPlayerMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ time: 0, playing: false, duration: null, rate: 1, query: "" }),
 	update: {

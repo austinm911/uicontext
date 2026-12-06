@@ -28,6 +28,7 @@ import { CrmRoute, dealHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`: the pipeline. Open deals in columns by stage, each column's amount on its header, and above
 // them what the pipeline is worth: open, weighted by each stage's odds, closing this month, and won
@@ -134,7 +135,7 @@ export const PipelinePageNoDeps = Html.component({
 		companies: { query: ListCompanies, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], moving: {}, creating: null }),
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ outcomes: [], moving: {}, creating: null, owner: "all", opened: 0 }),
 	subscriptions: ($) => [

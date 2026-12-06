@@ -18,6 +18,7 @@ import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
 import { formatCount } from "../domain/Format.ts"
+import { localeSource } from "../Locale.ts"
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,
@@ -338,7 +339,7 @@ export const BookingPage = Html.component({
 	model: BookingPageModel,
 	message: BookingPageMessage,
 	events: BookingPageEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), request: null }),
 }).make({
 	init: ($) => {
@@ -595,6 +596,7 @@ export const BookingCancel = Html.component({
 	model: Schema.Struct({ reason: Schema.String, nonce: Schema.String, request: Schema.NullOr(Schema.String) }),
 	message: BookingCancelMessage,
 	events: BookingCancelEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), request: null }),
 }).make({
 	init: () => ({ reason: "", nonce: makeRequestNonce(), request: null }),

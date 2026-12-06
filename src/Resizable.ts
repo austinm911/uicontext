@@ -6,6 +6,7 @@ import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, motion } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
+import { localeSource } from "./Locale.ts"
 
 // Resizable: panels side by side (or stacked) with a handle between each pair: a mail app's list and
 // message, an editor and its preview, a chat and its thread. Drag a handle, or focus it and use the
@@ -182,7 +183,7 @@ export const ResizableParts = Html.component({
 	}),
 	model: Schema.Struct({ sizes: Schema.NullOr(Sizes), last: Sizes, dragging: Schema.Number }),
 	message: ResizableMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: ResizableEvents,
 }).make({
 	init: () => ({ sizes: null, last: [], dragging: -1 }),

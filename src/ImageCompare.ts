@@ -6,6 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // ImageCompare: two pictures of the same thing, one over the other, with a line to drag between
 // them: a photo before and after editing, a page before and after a redesign, a screenshot from the
@@ -185,7 +186,7 @@ export const ImageCompare = Html.component({
 	props: ImageCompareProps,
 	model: Schema.Struct({ at: Schema.Number, mode: Schema.Literals(["slide", "side"]) }),
 	message: ImageCompareMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({ at: clamp(props.start ?? 50), mode: "slide" }),
 	update: {

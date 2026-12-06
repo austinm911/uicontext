@@ -10,6 +10,7 @@ import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
 import { Spoken } from "./Spoken.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Workspace List: the sidebar of an app that runs many agents at once, each in its own workspace
 // (a branch or a worktree), grouped by repository. A row says what the workspace is, where its agent
@@ -309,6 +310,7 @@ export const WorkspaceList = Html.component({
 	model: Schema.Struct({}),
 	message: WorkspaceListMessage,
 	events: WorkspaceListEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	subscriptions: ($) => [

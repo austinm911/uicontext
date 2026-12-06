@@ -10,6 +10,7 @@ import { Bot, type Skill } from "../domain/Bot.ts"
 import { ListSkills, SkillsTag } from "../queries/ListSkills.ts"
 import { Bots, BotsLive, type SkillChange } from "../services/Bots.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // What a bot knows how to do, in its side panel: turn a skill on or off, accept one the bot
 // wrote for itself, or remove one.
@@ -43,6 +44,7 @@ export const SkillsPanelNoDeps = Html.component({
 	props: Schema.Struct({ bot: Bot }),
 	model: Schema.Struct({ outcome: Schema.NullOr(Outcome) }),
 	message: SkillsPanelMessage,
+	reads: { locale: localeSource },
 	queries: { skills: { query: ListSkills, args: ({ props }) => ({ bot: props.bot.id }) } },
 	restore: () => ({ outcome: null }),
 }).make({

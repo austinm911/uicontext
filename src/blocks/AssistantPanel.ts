@@ -19,6 +19,7 @@ import { Suggest, SuggestValue } from "../Suggest.ts"
 import { Conversation, ConversationMessage } from "../Conversation.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
+import { localeSource } from "../Locale.ts"
 
 // Assistant Panel: a side chat docked beside any work surface (a workflow, a table, a document). In
 // Ask it answers; in Build it proposes changes to the surface: each change shows as a diff or a
@@ -310,6 +311,7 @@ export const AssistantPanel = Html.component({
 	model: AssistantPanelModel,
 	message: AssistantPanelMessage,
 	events: AssistantPanelEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), requests: [] }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), sequence: 0, requests: [] }),

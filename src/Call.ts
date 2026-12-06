@@ -8,6 +8,7 @@ import { sx } from "./Sx.ts"
 import { scheme } from "./themes.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatCount } from "./domain/Format.ts"
+import { localeSource } from "./Locale.ts"
 
 // Call: a quick call in a channel or a DM. As a `bar` it docks under the sidebar while you work:
 // who's in it (a ring around whoever's speaking), how long it's run, and mute, video, share and leave.
@@ -264,6 +265,7 @@ export const Call = Html.component({
 	model: Schema.Null,
 	message: CallMessage,
 	events: CallEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [CallAgent($)],

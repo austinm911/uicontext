@@ -9,6 +9,7 @@ import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
+import { localeSource } from "./Locale.ts"
 
 // Activity Inbox: everything in a chat aimed at the reader: mentions, replies in threads they're in,
 // and reactions to what they wrote. Filters narrow it (each with its unread count), every row says
@@ -230,6 +231,7 @@ export const ActivityInbox = Html.component({
 	model: Schema.Null,
 	message: ActivityInboxMessage,
 	events: ActivityInboxEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [InboxAgent($)],

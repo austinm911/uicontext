@@ -19,6 +19,7 @@ import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/bookings`: what people booked on your pages, soonest first, then past and cancelled ones. Each
 // says who, which page, when in your zone and theirs, and links to move or cancel it.
@@ -52,6 +53,7 @@ export const BookingsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
 	message: BookingsPageMessage,
+	reads: { locale: localeSource },
 	queries: { bookings: { query: ListBookings, args: () => ({}) }, types: { query: ListEventTypes, args: () => ({}) } },
 }).make({
 	init: () => ({}),

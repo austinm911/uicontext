@@ -37,6 +37,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/w/:id`: one workspace. The conversation with its agent on the start side, and a pane beside it:
 // the changes to review and comment on, the CI checks, the terminal, the dev server's page and the
@@ -485,6 +486,7 @@ export const WorkspacePageNoDeps = Html.component({
 	props: WorkspacePageProps,
 	model: WorkspacePageModel,
 	message: WorkspacePageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
 		capabilities: { query: GetCapabilities, args: () => ({}) },

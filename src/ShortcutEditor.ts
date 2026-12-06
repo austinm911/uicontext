@@ -6,6 +6,7 @@ import { Input } from "./FormControls.ts"
 import { formatKeys, Kbd, splitKeys, spokenKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // ShortcutEditor: the keyboard shortcuts an app has, to change: a settings page's Keyboard
 // section, an editor's key bindings. Each command shows its keys; press the keys button and then
@@ -239,6 +240,7 @@ export const ShortcutEditor = Html.component({
 	}),
 	message: ShortcutEditorMessage,
 	events: ShortcutEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ value: tidy(props.commands, props.value), query: "", recording: null, held: "", problem: null }),
 	update: {

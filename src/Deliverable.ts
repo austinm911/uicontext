@@ -11,6 +11,7 @@ import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeSource } from "./Locale.ts"
 
 // Deliverable Viewer: the finished file an agent hands back, and a viewer to read it before you take it.
 //
@@ -578,7 +579,7 @@ export const DeliverableViewer = Html.component({
 	model: DeliverableViewerModel,
 	message: DeliverableViewerMessage,
 	events: DeliverableViewerEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ($) => ({ page: clampPage($.props.initialPage ?? 0, $.props.content), zoom: "fit", thumbnails: true, sheet: 0 }),
 	subscriptions: ($) => [DeliverableViewerAgent($)],

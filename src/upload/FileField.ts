@@ -12,6 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource } from "../Locale.ts"
 
 // File Field: a file input that sits with a form's other fields, the same height and edge. With one
 // file it holds the file itself (its name, size and a remove button); with several it lists them
@@ -209,6 +210,7 @@ export const FileField = Html.component({
 	model: FileFieldModel,
 	message: FileFieldMessage,
 	events: FileFieldEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ over: false, refused: [] }),
 }).make({
 	init: () => ({ over: false, refused: [] }),

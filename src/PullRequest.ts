@@ -13,6 +13,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource } from "./Locale.ts"
 
 // Pull Request: a pull request: its state, branch and base, the size of the change, checks, reviewers, and
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a
@@ -429,6 +430,7 @@ export const PullRequestCard = Html.component({
 	model: PullRequestCardModel,
 	message: PullRequestCardMessage,
 	events: PullRequestCardEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ reran: false }),
 	subscriptions: ($) => [PullRequestCardAgent($)],

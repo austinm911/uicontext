@@ -8,6 +8,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // ShiftPlanner: who works when, for a week: a café's rota, a support desk's cover, a clinic's
 // nurses. People down the side, days across; each shift is a block in its cell with its hours.
@@ -276,7 +277,7 @@ export const ShiftPlanner = Html.component({
 	model: Schema.Struct({ shifts: Schema.Array(Shift), focus: Cell, open: Schema.NullOr(Schema.String), next: Schema.Number }),
 	message: ShiftPlannerMessage,
 	events: ShiftPlannerEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({ shifts: props.value, focus: { person: 0, day: 0 }, open: null, next: props.value.length + 1 }),
 	update: {

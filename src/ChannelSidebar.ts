@@ -8,6 +8,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeSource } from "./Locale.ts"
 
 // Channel Sidebar: a chat app's list of conversations, in sections: Starred, the reader's own
 // sections ("Launch"), Channels, Direct messages, Apps. Each row says what it is (# public, a lock for
@@ -369,6 +370,7 @@ export const ChannelSidebar = Html.component({
 	model: ChannelSidebarModel,
 	message: ChannelSidebarMessage,
 	events: ChannelSidebarEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ dragging: null, drop: null }),
 }).make({
 	init: () => ({ dragging: null, drop: null }),

@@ -8,6 +8,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // CsvImport: bring a spreadsheet's rows into the app: contacts, products, transactions. Drop or
 // choose a CSV (commas, semicolons or tabs, quoted or not, from Excel or Sheets), match its columns
@@ -289,6 +290,7 @@ export const CsvImport = Html.component({
 	model: CsvImportModel,
 	message: CsvImportMessage,
 	events: CsvImportEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ stage: "pick" as const, name: "", text: "", mapping: {}, error: null, imported: 0, skipped: 0 }),
 	update: {

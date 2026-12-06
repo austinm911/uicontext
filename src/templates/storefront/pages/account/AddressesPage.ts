@@ -18,6 +18,7 @@ import { AccountTag, Address, type SavedAddress } from "../../domain/Store.ts"
 import { ListAddresses } from "../../queries/ListAddresses.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/account/addresses`: where the shopper ships, with one default that checkout offers first. Add and
 // edit in a dialog whose fields follow the country; deleting asks first, and the default passes to
@@ -83,6 +84,7 @@ export const AddressesPageNoDeps = Html.component({
 	props: Schema.Struct({}),
 	model: AddressesModel,
 	message: AddressesPageMessage,
+	reads: { locale: localeSource },
 	queries: { addresses: { query: ListAddresses, args: () => ({}) } },
 	restore: (model) => ({ ...model, busy: false, deleting: null }),
 }).make({

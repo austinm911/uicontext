@@ -12,6 +12,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { mirrorInRtl } from "./Direction.ts"
+import { localeSource } from "./Locale.ts"
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long
@@ -357,6 +358,7 @@ export const Activity = Html.component({
 	model: ActivityModel,
 	message: ActivityMessage,
 	events: ActivityEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ more: 0, open: [] }),
 	subscriptions: ($) => [ActivityAgent($)],

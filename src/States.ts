@@ -8,6 +8,7 @@ import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Empty State: the states every screen has besides "here is your data".
 //
@@ -265,6 +266,7 @@ export const ErrorBanner = Html.component({
 	model: Schema.Null,
 	message: ErrorBannerMessage,
 	events: ErrorBannerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [ErrorBannerAgent($)],

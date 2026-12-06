@@ -10,6 +10,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // MultiSelect: pick several from a known list: an issue's assignees, a project's teams, the regions
 // a deploy goes to. The picks show as chips in the field, each with its own remove button; the list
@@ -222,6 +223,7 @@ export const MultiSelect = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean, text: Schema.String, error: Schema.NullOr(Schema.String) }),
 	message: MultiSelectMessage,
 	events: MultiSelectEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false, text: "", error: null }),
 	update: {

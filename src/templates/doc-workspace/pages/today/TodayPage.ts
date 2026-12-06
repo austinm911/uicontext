@@ -10,6 +10,7 @@ import { DocWorkspaceRoute } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { sampleClock } from "../../../shared/clock.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/today`: the daily note. It asks for today's page (made the first time) and replaces itself with
 // it, so the link is the same every day and Back skips this stop.
@@ -36,6 +37,7 @@ export const TodayPageNoDeps = Html.component({
 	props: Schema.Struct({}),
 	model: Schema.Struct({}),
 	message: TodayMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => $.set({}).run(OpenDailyNote.make({ section: "private" })),
 	update: {

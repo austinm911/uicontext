@@ -12,6 +12,7 @@ import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
+import { localeSource } from "./Locale.ts"
 
 // AI Summary: a summary a model wrote, with the sources it used, a regenerate control, and a stale
 // mark once its inputs changed. Text streams in as it's written (through Stream, with Stop), and
@@ -232,6 +233,7 @@ export const Summary = Html.component({
 	model: SummaryModel,
 	message: SummaryMessage,
 	events: SummaryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ expanded: false }),
 	subscriptions: ($) => [SummaryAgent($)],

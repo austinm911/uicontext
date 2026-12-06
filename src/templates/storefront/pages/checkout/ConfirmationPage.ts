@@ -16,6 +16,7 @@ import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/checkout/thank-you/:id`: the order is in. It says what was ordered, where it's going and when it
 // should arrive, and where to follow it. It doesn't say the card was charged: the provider confirms
@@ -43,6 +44,7 @@ export const ConfirmationPageNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
+	reads: { locale: localeSource },
 	queries: { order: { query: GetMyOrder, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({}),

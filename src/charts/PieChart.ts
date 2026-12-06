@@ -9,6 +9,7 @@ import { formatShort, formatValue } from "./Format.ts"
 import { series } from "./chart.stylex.ts"
 import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry, navigationKeys, slotOf, stepFor } from "./Frame.ts"
 import { round } from "./Scale.ts"
+import { localeSource } from "../Locale.ts"
 
 // Donut Chart: shares of one total as a donut, the total in the middle. Hover, tap or arrow to a slice and
 // the middle reads it instead: its value and its share. Past eight slices, the smallest fold into
@@ -140,6 +141,7 @@ export const PieChart = Html.component({
 	model: PieChartModel,
 	message: PieChartMessage,
 	events: PieChartEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, active: null, keyboard: false }),
 }).make({
 	init: () => ({ active: null, keyboard: false, pointer: "", hidden: [], table: false }),

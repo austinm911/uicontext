@@ -9,6 +9,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
+import { localeSource } from "../Locale.ts"
 
 // Context Meter: how much of the model's context window a conversation has used. A small ring in the
 // composer fills as the chat grows; pressing it opens where the tokens go (instructions, files, the
@@ -103,6 +104,7 @@ export const ContextMeter = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean }),
 	message: ContextMeterMessage,
 	events: ContextMeterEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ open: false }),
 }).make({
 	init: () => ({ open: false }),

@@ -12,6 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
 import { formatCount } from "./domain/Format.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeSource } from "./Locale.ts"
 
 // Channel Header: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every
@@ -237,7 +238,7 @@ export const ChannelHeader = Html.component({
 	model: Schema.Null,
 	message: ChannelHeaderMessage,
 	events: ChannelHeaderEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [HeaderAgent($)],

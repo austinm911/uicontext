@@ -16,6 +16,7 @@ import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeSource } from "./Locale.ts"
 
 // Artifact: something an agent produced (a document, deck, spreadsheet, chart, page, image, video,
 // pull request) as a card, and a viewer for it.
@@ -475,6 +476,7 @@ export const ArtifactCard = Html.component({
 	model: CardModel,
 	message: ArtifactCardMessage,
 	events: ArtifactEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ menuOpen: false }),
 	subscriptions: ($) => [ArtifactCardAgent($)],
@@ -697,6 +699,7 @@ export const ArtifactViewer = Html.component({
 	model: ViewerModel,
 	message: ArtifactViewerMessage,
 	events: ArtifactViewerEvents,
+	reads: { locale: localeSource },
 	slots: ["body"],
 }).make({
 	init: () => ({ menuOpen: false }),
@@ -1149,6 +1152,7 @@ export const ArtifactPanel = Html.component({
 	model: PanelModel,
 	message: ArtifactPanelMessage,
 	events: ArtifactPanelEvents,
+	reads: { locale: localeSource },
 	slots: ["preview"],
 }).make({
 	init: () => ({}),

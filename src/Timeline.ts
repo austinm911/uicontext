@@ -31,6 +31,7 @@ import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { localeSource } from "./Locale.ts"
 
 // Timeline: bars over time, one row per record, between two date fields (`view.start` and
 // `view.end`: a project's start and target, a cycle's dates). `view.filter` and `view.sort` choose
@@ -651,7 +652,7 @@ export const Timeline = Html.component({
 	model: TimelineModel,
 	message: TimelineMessage,
 	events: TimelineEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null, reveal: 0 }),

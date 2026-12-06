@@ -22,6 +22,7 @@ import { customerHref } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
 import { count, dateOf, perMonth, signedMoney } from "./format.ts"
 import { formatNumber } from "../../../domain/Format.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // One account: who they are, what they pay and how healthy they are, what happened to them, and
 // the team's notes. The side panel shows it narrow, for the account picked anywhere; the account's
@@ -116,6 +117,7 @@ export const CustomerCardNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String, wide: Schema.Boolean }),
 	model: Schema.Struct({ draft: Schema.String, saving: Schema.Boolean, error: Schema.NullOr(Schema.String) }),
 	message: CustomerCardMessage,
+	reads: { locale: localeSource },
 	queries: { detail: { query: GetCustomer, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({ draft: "", saving: false, error: null }),

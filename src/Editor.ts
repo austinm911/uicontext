@@ -53,6 +53,7 @@ import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFi
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -1105,6 +1106,7 @@ export const Editor = Html.component({
 	model: EditorModel,
 	message: EditorMessage,
 	events: EditorEvents,
+	reads: { locale: localeSource },
 	slots: ["aside", "databases"],
 }).make({
 	init: () => ({

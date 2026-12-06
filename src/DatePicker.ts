@@ -35,6 +35,7 @@ import {
 	startOfMonth,
 	UnavailableDates,
 } from "./dates/DateMath.ts"
+import { localeSource } from "./Locale.ts"
 
 // DatePicker: a DateField with a calendar beside it. The calendar opens from its button or with
 // Alt+ArrowDown: the arrow keys move by day and week, PageUp and PageDown by month (with Shift, by
@@ -163,6 +164,7 @@ export const DatePicker = Html.component({
 	model: DatePickerModel,
 	message: DatePickerMessage,
 	events: DatePickerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: false }),
 }).make({
 	init: () => ({ open: false, month: null, text: "" }),

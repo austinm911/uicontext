@@ -11,6 +11,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Avatar: a person's picture, or their initials on a color fixed by their id, with an optional
 // presence dot. A picture that fails to load falls back to the initials. AvatarGroup stacks several
@@ -253,6 +254,7 @@ export const AvatarGroup = Html.component({
 	}),
 	model: Schema.Struct({ open: Schema.Boolean }),
 	message: AvatarGroupMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false }),
 	update: { ToggledMore: ($, { open }) => $.evolve({ open }) },

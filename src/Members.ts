@@ -14,6 +14,7 @@ import { formatCount, formatNumber } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
+import { localeSource } from "./Locale.ts"
 
 // Members: a workspace's people and invitations. Who is here with their role, searchable once the
 // list is long and shown a page at a time; a role change (a native select) and removal (an inline
@@ -384,6 +385,7 @@ export const Members = Html.component({
 	model: MembersModel,
 	message: MembersMessage,
 	events: MembersEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, removing: null, copied: null }),
 }).make({
 	init: () => ({ email: "", role: null, removing: null, copied: null, query: "", shown: PAGE }),

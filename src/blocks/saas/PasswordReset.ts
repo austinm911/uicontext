@@ -11,6 +11,7 @@ import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLi
 import { clock, emailProblem, errorOf, isPending, outcomeOf, refusal, WaitOneSecond } from "./form.ts"
 import { Icon } from "./Icons.ts"
 import { MIN_PASSWORD, PasswordInput, StrengthMeter } from "./Password.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Forgot and reset password, the two ends of one email:
 //
@@ -82,6 +83,7 @@ export const ForgotPassword = Html.component({
 	model: ForgotPasswordModel,
 	message: ForgotPasswordMessage,
 	events: ForgotPasswordEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, tried: false, wait: 0 }),
 }).make({
 	init: () => ({ email: "", tried: false, attempt: 0, resending: false, wait: 0 }),
@@ -208,6 +210,7 @@ export const ResetPassword = Html.component({
 	model: ResetPasswordModel,
 	message: ResetPasswordMessage,
 	events: ResetPasswordEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, password: "", shown: false, tried: false }),
 }).make({
 	init: () => ({ password: "", shown: false, tried: false, edited: false }),

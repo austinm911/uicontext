@@ -15,6 +15,7 @@ import { FilePage } from "./pages/FilePage.ts"
 import { GetFile } from "./queries/GetFile.ts"
 import { DesignRoute, pageHref } from "./routes.ts"
 import { DesignLive } from "./services/Design.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The design tool's root: it holds the route and the clock, loads the file, and shows the editor on
 // the routed page. It owns the `Design` service's lifetime. `DesignToolApp` reads the route from the
@@ -59,6 +60,7 @@ export const DesignToolNoDeps = Html.component({
 	props: Schema.Struct({ route: Schema.optional(DesignRoute) }),
 	model: DesignToolModel,
 	message: DesignToolMessage,
+	reads: { locale: localeSource },
 	queries: { file: { query: GetFile, args: () => ({ id: FILE }) } },
 }).make({
 	init: ($) => ({ route: $.props.route ?? DesignRoute.File(), now: sampleNow }),

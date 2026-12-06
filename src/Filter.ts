@@ -43,6 +43,7 @@ import {
 } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 /** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
 const formatCount = (count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {
@@ -731,6 +732,7 @@ export const FilterBar = Html.component({
 	model: FilterBarModel,
 	message: FilterBarMessage,
 	events: FilterBarEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: null, saving: null, nonce: makeRequestNonce(), seq: 0 }),
 }).make({
 	init: () => ({ open: null, query: "", name: "", nonce: makeRequestNonce(), seq: 0 }),
@@ -1816,6 +1818,7 @@ export const ViewToolbar = Html.component({
 	model: ViewToolbarModel,
 	message: ViewToolbarMessage,
 	events: ViewToolbarEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({
 		...model,
 		naming: false,

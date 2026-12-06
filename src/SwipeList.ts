@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // SwipeList: rows a phone user swipes to act on, as a mail inbox, notifications or a task list
 // work: swipe left to archive, right to mark read. The action's color and name show under the row as
@@ -170,6 +171,7 @@ export const SwipeList = Html.component({
 	}),
 	message: Message,
 	events: SwipeListEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ dragging: null, leaving: null, rounds: [] }),
 	update: {

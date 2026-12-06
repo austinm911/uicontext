@@ -8,6 +8,7 @@ import { sx } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
 import { color, corner, density, elevation, family, motion, signal, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // ThemeSignature: the one piece of UI that shows a design language's personality, small but working,
 // drawn only with the language's role tokens. Eight of them, one per language:
@@ -639,6 +640,7 @@ export const ThemeSignature = Html.component({
 	props: Schema.Struct({ signature: Signature }),
 	model: ThemeSignatureModel,
 	message: ThemeSignatureMessage,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: ({ props }) => ({ query: "", active: 0, done: false, draft: props.signature === "query-panel" ? query : "", sent: "", picked: null }),

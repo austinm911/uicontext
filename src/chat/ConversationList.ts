@@ -12,6 +12,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
+import { localeSource } from "../Locale.ts"
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30
@@ -383,6 +384,7 @@ export const ConversationList = Html.component({
 	model: ConversationListModel,
 	message: ConversationListMessage,
 	events: ConversationListEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, menuFor: null, renaming: null }),
 }).make({
 	init: () => ({ query: "", menuFor: null, renaming: null, folded: [] }),

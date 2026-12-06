@@ -10,6 +10,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, font, space, density } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
 // or an invitation (`AuthScreen`), and signing out (`SignOut`). Apps use these as they are, with
@@ -500,6 +501,7 @@ export const AuthScreenNoDeps = Html.component({
 		sent: Schema.NullOr(Schema.String),
 	}),
 	message: AuthMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, password: "", showPassword: false }),
 	queries: {
 		invitation: {

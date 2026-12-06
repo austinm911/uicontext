@@ -8,6 +8,7 @@ import { RunDetail, RunHistory, RunHistoryEvents, RunStep, RunSummary } from "..
 import { color, font, space, stroke } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 import { only } from "../Emit.ts"
+import { localeSource } from "../Locale.ts"
 
 const Filters = [
 	["", "All runs"], ["failed", "Failed"], ["running", "Running"], ["succeeded", "Succeeded"],
@@ -44,6 +45,7 @@ export const AutomationRuns = Html.component({
 	model: Schema.Struct({ status: Schema.String, selected: Schema.NullOr(Schema.String) }),
 	message: Message,
 	events: RunHistoryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ status: "", selected: null }),
 	update: {

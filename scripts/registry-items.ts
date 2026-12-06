@@ -33,6 +33,7 @@ export const companions: Readonly<Record<string, ReadonlyArray<string>>> = {
 	form: ["input"],
 	// a textarea shows its controlled value through ShowText
 	input: ["src/ShowText.ts"],
+	"locale-de": ["locale"],
 	"page-header": ["button"],
 	popover: ["button"],
 	themes: ["segmented-control"],

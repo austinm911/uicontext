@@ -10,6 +10,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Usage: spend, credits or tasks against a limit, per scope, and what happens at the limit.
 //
@@ -341,6 +342,7 @@ export const UsageLimit = Html.component({
 	model: UsageLimitModel,
 	message: UsageLimitMessage,
 	events: UsageLimitEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ editing: false, draft: "", error: null }),
 	subscriptions: ($) => [UsageLimitAgent($)],

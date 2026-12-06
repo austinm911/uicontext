@@ -22,6 +22,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Flow Diagram: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
@@ -756,6 +757,7 @@ export const FlowDiagram = Html.component({
 	model: FlowDiagramModel,
 	message: FlowDiagramMessage,
 	events: FlowDiagramEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, tip: null }),
 }).make({
 	init: () => ({ confirming: null, tip: null, zoom: "100", collapsed: [] }),

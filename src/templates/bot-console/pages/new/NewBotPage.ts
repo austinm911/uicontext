@@ -16,6 +16,7 @@ import { BotDraft, connections, draftFrom, parseSchedule, tools } from "../../do
 import { BotsRoute } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { suggestions } from "../../services/seed.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/new`: make a bot from one sentence. Say what it does, when and where; the page drafts the bot
 // (its name, face, role, instructions, schedule, tools, connections and channels) and shows it to
@@ -169,6 +170,7 @@ export const NewBotPageNoDeps = Html.component({
 	props: NewBotPageProps,
 	model: NewBotPageModel,
 	message: NewBotPageMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, outcome: null }),
 }).make({
 	init: () => ({

@@ -8,6 +8,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // VariantEditor: a product's options and the variants they make: sizes and colors for a shirt,
 // plans and terms for a subscription, formats for a print. Name up to three options and type their
@@ -176,6 +177,7 @@ export const VariantEditor = Html.component({
 	}),
 	message: VariantEditorMessage,
 	events: VariantEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ value: props.value, drafts: {}, selected: [], bulkPrice: "", bulkStock: "" }),
 	update: {

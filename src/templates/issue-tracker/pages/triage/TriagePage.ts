@@ -32,6 +32,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -163,7 +164,7 @@ export const TriagePageNoDeps = Html.component({
 			},
 		},
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, handled: [], merge: null }),
 }).make({
 	init: () => ({ focus: null, handled: [], merge: null }),

@@ -8,6 +8,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { treeKey, visibleRows, type TreeNode } from "./TreeView.ts"
+import { localeSource } from "./Locale.ts"
 
 // TraceView: where an agent's run, a request or a job spent its time, as a waterfall: each step
 // (a model call, a tool, a search, a query) is a row named in a tree, with a bar that starts when
@@ -256,7 +257,7 @@ export const TraceView = Html.component({
 	props: TraceViewProps,
 	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), selected: Schema.NullOr(Schema.String), focus: Schema.NullOr(Schema.String), typed: Schema.String }),
 	message: TraceViewMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	// open is null until a row is opened or closed: until then `depth` decides
 	init: () => ({ open: null, selected: null, focus: null, typed: "" }),

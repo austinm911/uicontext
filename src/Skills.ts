@@ -15,6 +15,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource } from "./Locale.ts"
 
 // Skills: a library of reusable skills (playbooks, plugins): list them by scope, read and edit one,
 // publish it to others and sync later edits, turn it on per agent, make it a default, accept a draft
@@ -425,6 +426,7 @@ export const SkillLibrary = Html.component({
 	model: SkillLibraryModel,
 	message: SkillLibraryMessage,
 	events: SkillLibraryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ editing: null, deleting: null, query: "" }),
 	subscriptions: ($) => [SkillLibraryAgent($)],

@@ -12,6 +12,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Agent Permissions: what an agent may do without asking.
 //
@@ -390,6 +391,7 @@ export const ToolRules = Html.component({
 	model: ToolRulesModel,
 	message: ToolRulesMessage,
 	events: ToolRulesEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", requested: {} }),
 	subscriptions: ($) => [ToolRulesAgent($)],
@@ -756,6 +758,7 @@ export const PlainRules = Html.component({
 	model: PlainRulesModel,
 	message: PlainRulesMessage,
 	events: PlainRulesEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ adding: null, draft: "", problem: null, sent: null }),
 	subscriptions: ($) => [PlainRulesAgent($)],

@@ -17,6 +17,7 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { timeZone } from "../../../shared/clock.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/cart`: the bag at full size. Quantities edit in place and a removal offers Undo; a code applies
 // or says why it can't; shipping is estimated from a country before checkout asks for an address.
@@ -83,6 +84,7 @@ export const CartPageNoDeps = Html.component({
 	model: CartPageModel,
 	message: CartPageMessage,
 	events: ShopPageEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, promoBusy: false }),
 }).make({
 	init: () => ({ code: "", promoBusy: false, promoError: null, country: "US", delivery: "standard" }),

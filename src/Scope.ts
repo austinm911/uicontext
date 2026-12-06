@@ -10,6 +10,7 @@ import { sx } from "./Sx.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Inherited Settings: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -328,6 +329,7 @@ export const ScopeSetting = Html.component({
 	model: Schema.Null,
 	message: ScopeSettingMessage,
 	events: ScopeSettingEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [ScopeSettingAgent($)],

@@ -18,6 +18,7 @@ import { Prose } from "./Prose.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { Reaction, Reactions } from "./Reactions.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { localeSource } from "./Locale.ts"
 
 // Comments: threaded comments on an object. Each thread is a discussion (a page's inline
 // discussion has the text it's about); replies follow. Bodies are Markdown through Prose, and
@@ -575,6 +576,7 @@ export const Comments = Html.component({
 	model: CommentsModel,
 	message: CommentsMessage,
 	events: CommentsEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), mention: null, deleting: null, picker: null }),
 }).make({
 	init: () => ({

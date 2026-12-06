@@ -23,6 +23,7 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -513,6 +514,7 @@ export const RunHistory = Html.component({
 	model: RunHistoryModel,
 	message: RunHistoryMessage,
 	events: RunHistoryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ checked: [], confirming: null, filter: "all" }),
 	subscriptions: ($) => [RunHistoryAgent($)],
@@ -948,6 +950,7 @@ export const RunDetail = Html.component({
 	model: RunDetailModel,
 	message: RunDetailMessage,
 	events: RunDetailEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ confirming: null }),
 	subscriptions: ($) => [RunDetailAgent($)],

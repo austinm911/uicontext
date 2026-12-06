@@ -8,6 +8,7 @@ import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
+import { localeSource } from "../Locale.ts"
 
 // SankeyChart: where things go from one stage to the next, as bands as wide as how many went: visits
 // from each source to signup and on to paid, a budget from income to spending, tickets from channel to
@@ -222,6 +223,7 @@ export const SankeyChart = Html.component({
 	model: Schema.Struct({ active: Schema.NullOr(Schema.String), table: Schema.Boolean }),
 	message: SankeyChartMessage,
 	events: SankeyChartEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ active: null, table: false }),
 	update: {

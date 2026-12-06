@@ -19,6 +19,7 @@ import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/connections`: the accounts workflows sign in with, each with where it stands and how many
 // workflows use it, and every app that signs in, to connect another account. An expired account is
@@ -99,6 +100,7 @@ export const ConnectionsPageNoDeps = Html.component({
 	props: Schema.Struct({}),
 	model: ConnectionsPageModel,
 	message: ConnectionsPageMessage,
+	reads: { locale: localeSource },
 	queries: { connections: { query: ListConnections, args: () => ({}) } },
 	restore: () => ({ busy: null, notice: null }),
 }).make({

@@ -26,6 +26,7 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { EmptyState } from "./States.ts"
 import { direction, inlineKey } from "./Direction.ts"
+import { localeSource } from "./Locale.ts"
 
 // Calendar: records on a month of days, by a date field (`view.start`, a database's calendar
 // view). The month is the app's (usually in the URL): Previous, Today and Next ask for another month
@@ -520,7 +521,7 @@ export const Calendar = Html.component({
 	model: CalendarModel,
 	message: CalendarMessage,
 	events: CalendarEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), dragging: null, over: null }),
 }).make({
 	init: () => ({

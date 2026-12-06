@@ -21,6 +21,7 @@ import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { articleHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/articles`: the knowledge base, by section. Each article shows whether it's live on the help
 // center, how often it's read and how often it helps. New article starts a draft and opens it.
@@ -68,6 +69,7 @@ export const ArticlesPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ query: Schema.String, filter: Filter, creating: Schema.Boolean }),
 	message: ArticlesPageMessage,
+	reads: { locale: localeSource },
 	queries: { articles: { query: ListArticles, args: () => ({}) } },
 	restore: (model) => ({ ...model, creating: false }),
 }).make({

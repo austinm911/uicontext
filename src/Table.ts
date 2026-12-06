@@ -77,6 +77,7 @@ import {
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Data Grid, the Data Grid: records as rows and fields as typed columns. A real <table> in the
 // WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter
@@ -1522,7 +1523,7 @@ export const Table = Html.component({
 	model: TableModel,
 	message: TableMessage,
 	events: TableEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	slots: ["empty"],
 	restore: (model) => ({
 		...model,

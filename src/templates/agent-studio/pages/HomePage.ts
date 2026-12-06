@@ -11,6 +11,7 @@ import { NewWorkspace } from "../components/NewWorkspace.ts"
 import { diffSize, statusOf, Workspace } from "../domain/Workspace.ts"
 import { StudioRoute, workspaceHref, workspaceRoute } from "../routes.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`: start a workspace, and see what needs you across every one. The agent starts as soon as the
 // workspace is created, and the page opens it.
@@ -58,6 +59,7 @@ export const HomePage = Html.component({
 	props: HomePageProps,
 	model: Schema.Struct({}),
 	message: HomePageMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	update: {

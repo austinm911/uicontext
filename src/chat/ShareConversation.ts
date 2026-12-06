@@ -10,6 +10,7 @@ import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
+import { localeSource } from "../Locale.ts"
 
 // Share Conversation: a read-only link to a chat as it is now. The link is a snapshot: messages sent
 // after it stay private until the person updates it, and the dialog says how many that is. Copy the
@@ -115,6 +116,7 @@ export const ShareConversation = Html.component({
 	model: Schema.Struct({ showName: Schema.Boolean }),
 	message: ShareConversationMessage,
 	events: ShareConversationEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ showName: false }),
 	update: {

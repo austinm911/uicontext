@@ -11,6 +11,7 @@ import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour }
 import { makeSegmentField } from "./dates/SegmentField.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Times of day. TimeField is typed part by part, like DateField: hour, minute and, on a 12-hour
 // clock, AM or PM, with the arrow keys stepping by `minuteStep`. TimePicker is one box you type in
@@ -234,6 +235,7 @@ export const TimePicker = Html.component({
 	model: TimePickerModel,
 	message: TimePickerMessage,
 	events: TimePickerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: false }),
 }).make({
 	init: () => ({ open: false, text: null, problem: null, instant: false }),

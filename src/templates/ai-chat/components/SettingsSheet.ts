@@ -16,6 +16,7 @@ import { type ChatSettings, SettingsTag, Theme } from "../domain/Chat.ts"
 import { GetSettings } from "../queries/GetSettings.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The settings sheet: how the app looks, the model new chats start with, what the assistant is told
 // about the person, and whether it remembers across chats. A switch or a pick saves at once; the
@@ -90,6 +91,7 @@ export const SettingsSheetNoDeps = Html.component({
 	model: SettingsSheetModel,
 	message: SettingsSheetMessage,
 	events: SettingsSheetEvents,
+	reads: { locale: localeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 	restore: (model) => ({ ...model, saving: false, notice: null, pending: null }),
 }).make({

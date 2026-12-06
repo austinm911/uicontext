@@ -9,6 +9,7 @@ import { formatKeys } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, icon, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Menu: a button that opens a list of actions: plain items, checkbox items, a radio group, labels,
 // separators, shortcuts and one level of submenus. The arrow keys move through it, typing jumps to an
@@ -454,6 +455,7 @@ export const Menu = Html.component({
 	model: MenuModel,
 	message: MenuMessage,
 	events: MenuEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false, submenu: null }),
 	update: {

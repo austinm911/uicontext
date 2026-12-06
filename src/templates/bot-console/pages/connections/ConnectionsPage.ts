@@ -9,6 +9,7 @@ import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Bot, connections } from "../../domain/Bot.ts"
 import { formatList } from "../../../../domain/Format.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/connections`: the apps bots work in. Each says which bots use it; disconnect one and those bots
 // lose it. A real backend runs each connection's sign-in; here the sample waits a moment and connects.
@@ -48,6 +49,7 @@ export const ConnectionsPage = Html.component({
 	props: Props,
 	model: Model,
 	message: ConnectionsPageMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, connecting: [] }),
 }).make({
 	init: () => ({ connected: connections.map((c) => c.id).filter((id) => id !== "calendar"), connecting: [] }),

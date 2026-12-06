@@ -7,6 +7,7 @@ import { SkeletonList } from "../../../Skeleton.ts"
 import { MeTag, WorkspaceTag } from "../domain/Chat.ts"
 import { GetMe } from "../queries/GetMe.ts"
 import { Chat, ChatLive } from "../services/Chat.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The reader's status, availability and paused notifications: in a popover from their avatar on a
 // wide screen, and on the You tab on a phone. A change shows at once; the service catches up.
@@ -39,6 +40,7 @@ export const StatusPanelNoDeps = Html.component({
 		pausedUntil: Schema.optional(Schema.NullOr(Schema.String)),
 	}),
 	message: StatusPanelMessage,
+	reads: { locale: localeSource },
 	queries: { me: { query: GetMe, args: () => ({}) } },
 }).make({
 	init: () => ({}),

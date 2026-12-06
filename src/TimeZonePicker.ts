@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // TimeZonePicker: every IANA time zone, found by what people know: a city ("berlin", "são paulo"),
 // a region, a zone's name ("pacific"), its abbreviation ("CET") or its offset ("+5:30", "utc-3").
@@ -189,6 +190,7 @@ export const TimeZonePicker = Html.component({
 	model: TimeZonePickerModel,
 	message: TimeZonePickerMessage,
 	events: TimeZonePickerEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ open: false, query: "", instant: false }),
 }).make({
 	init: () => ({ open: false, query: "", instant: false }),

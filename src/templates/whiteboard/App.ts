@@ -16,6 +16,7 @@ import { ListBoards } from "./queries/ListBoards.ts"
 import { BoardRoute } from "./routes.ts"
 import { Boards, BoardsLive } from "./services/Boards.ts"
 import { firstBoard } from "./services/seed.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The whiteboard's root: it holds the route and the clock, loads the board the route names and shows
 // it, opened on a frame when the link names one. `WhiteboardApp` reads the route from the Router you
@@ -67,6 +68,7 @@ export const WhiteboardNoDeps = Html.component({
 	props: Schema.Struct({ route: Schema.optional(BoardRoute) }),
 	model: WhiteboardModel,
 	message: WhiteboardMessage,
+	reads: { locale: localeSource },
 	queries: {
 		board: { query: GetBoard, args: ({ model }) => ({ id: boardOf(model.route) }) },
 		boards: { query: ListBoards, args: () => ({}) },

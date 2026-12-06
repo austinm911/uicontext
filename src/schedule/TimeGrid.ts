@@ -16,6 +16,7 @@ import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } fro
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
+import { localeSource } from "../Locale.ts"
 
 // TimeGrid: a day, three days, a work week or a week of hours, with the events on them. Overlapping
 // events sit side by side; an event past midnight shows on both days; all-day events and trips sit
@@ -836,7 +837,7 @@ export const TimeGrid = Html.component({
 	model: TimeGridModel,
 	message: TimeGridMessage,
 	events: TimeGridEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
 	init: () => ({

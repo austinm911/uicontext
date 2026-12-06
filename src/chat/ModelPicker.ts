@@ -10,6 +10,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
+import { localeSource } from "../Locale.ts"
 
 // Model Picker: which model answers. A button with the model's name opens a list you type to search,
 // grouped by family, where each model shows what it's good at (vision, reasoning, fast), how much it
@@ -234,6 +235,7 @@ export const ModelPicker = Html.component({
 	model: ModelPickerModel,
 	message: ModelPickerMessage,
 	events: ModelPickerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: false, query: "", highlighted: null }),
 }).make({
 	init: () => ({ open: false, query: "", highlighted: null }),

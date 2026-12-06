@@ -9,6 +9,7 @@ import { formatCount } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // TimeTracker: a running timer and the time it has logged: what you're working on, for which
 // project, ticking while it runs, then the day's entries under it with each day's total. Start
@@ -224,6 +225,7 @@ export const TimeTracker = Html.component({
 	}),
 	message: TimeTrackerMessage,
 	events: TimeTrackerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => {
 		const running = props.entries.find((e) => e.end === null)

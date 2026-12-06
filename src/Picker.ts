@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 export const PickerOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
 export type PickerOption = typeof PickerOption.Type
@@ -169,6 +170,7 @@ export const Picker = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean, query: Schema.String, highlighted: Schema.NullOr(Schema.String) }),
 	message: PickerMessage,
 	events: PickerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false, query: "", highlighted: null }),
 	subscriptions: ($) => ($.props.agent === false ? [] : [PickerAgent($)]),

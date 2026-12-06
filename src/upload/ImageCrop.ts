@@ -6,6 +6,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Size, zoomArea, zoomOf } from "./crop.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource } from "../Locale.ts"
 
 // Image Crop: choose the part of a picture to keep. Drag to move it, pinch, scroll or use the
 // slider to zoom, or, from the keyboard, move with the arrow keys (Shift for bigger steps), zoom
@@ -322,6 +323,7 @@ export const ImageCrop = Html.component({
 	model: ImageCropModel,
 	message: CropMessage,
 	events: ImageCropEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, gesturing: false }),
 }).make({
 	init: () => ({ natural: null, failed: null, gesturing: false }),

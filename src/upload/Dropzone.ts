@@ -7,6 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
+import { localeSource } from "../Locale.ts"
 
 // Dropzone: where files come in. Drop them on it, click it (or Tab to it and press Space or Enter)
 // to open the picker, or paste. With `page`, a drop or paste anywhere on the page counts too, and
@@ -211,6 +212,7 @@ export const Dropzone = Html.component({
 	model: DropzoneModel,
 	message: DropzoneMessage,
 	events: DropzoneEvents,
+	reads: { locale: localeSource },
 	// a drag and a list of refusals belong to the moment, not to the page's history
 	restore: () => ({ over: "none" as const, refused: [], showAll: false }),
 }).make({

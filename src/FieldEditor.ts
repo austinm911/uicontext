@@ -29,6 +29,7 @@ import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from 
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Field Editor: a dialog to create a field or change one: its name, kind, description, and what the
 // kind needs: choices and their colors for a select, the format of a number (with a live preview),
@@ -712,7 +713,7 @@ export const FieldEditor = Html.component({
 	props: FieldEditorProps,
 	model: FieldEditorModel,
 	message: FieldEditorMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: FieldEditorEvents,
 	restore: (model) => ({ ...model, saving: null, toneOpen: null, nonce: makeRequestNonce(), seq: 0 }),
 }).make({

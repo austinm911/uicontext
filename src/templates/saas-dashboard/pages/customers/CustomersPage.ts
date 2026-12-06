@@ -20,6 +20,7 @@ import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/customers`, the Customers tab: every account in a data grid, sorted by any column, searched,
 // and narrowed to the ones at risk or on a trial. Enter or a row's open button shows the account in
@@ -95,6 +96,7 @@ export const CustomersPageNoDeps = Html.component({
 	model: CustomersModel,
 	message: CustomersPageMessage,
 	events: CustomersPageEvents,
+	reads: { locale: localeSource },
 	queries: { customers: { query: ListCustomers, args: () => ({}) } },
 }).make({
 	init: () => ({ query: "", show: "all", view: null }),

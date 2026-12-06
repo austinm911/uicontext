@@ -19,6 +19,7 @@ import { ListFields } from "../../../queries/ListFields.ts"
 import { recordHref, SIDEBAR, tableHref, TablesRoute } from "../../../routes.ts"
 import { Base, BaseLive } from "../../../services/Base.ts"
 import { only } from "../../../../../Emit.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/tables/:table/records/:id`: one record on its own page, every field editable in place, with the
 // records it links to in the other table. The link is the one to share; the grid's expand opens it.
@@ -86,6 +87,7 @@ export const RecordPageNoDeps = Html.component({
 	props: Schema.Struct({ table: TableName, id: Schema.String }),
 	model: Schema.Struct({ outcomes: Schema.Array(Outcome) }),
 	message: RecordPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		detail: { query: GetRecord, args: ({ props }) => ({ table: props.table, id: props.id }) },
 		fields: { query: ListFields, args: ({ props }) => ({ table: props.table }) },

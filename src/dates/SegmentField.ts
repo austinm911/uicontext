@@ -37,6 +37,7 @@ import {
 	type,
 	valueOf,
 } from "./Segments.ts"
+import { localeSource } from "../Locale.ts"
 
 // A segmented date or time field: each part (month, day, year; hour, minute, AM/PM) is its own small
 // spin button, in the locale's order. Type digits and the field moves on by itself; the arrow keys
@@ -290,6 +291,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 		model: SegmentFieldModel,
 		message: SegmentFieldMessage,
 		events: SegmentFieldEvents,
+		reads: { locale: localeSource },
 		slots: ["end"],
 		restore: (model) => ({ ...model, buffer: "", focused: null }),
 	}).make({

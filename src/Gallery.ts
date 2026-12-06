@@ -11,6 +11,7 @@ import { filterItems } from "./Filter.ts"
 import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
+import { localeSource } from "./Locale.ts"
 
 // Gallery: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
@@ -297,6 +298,7 @@ export const Gallery = Html.component({
 	model: GalleryModel,
 	message: GalleryMessage,
 	events: GalleryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ broken: [] }),
 	subscriptions: ($) => [GalleryAgent($)],

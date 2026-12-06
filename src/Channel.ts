@@ -22,6 +22,7 @@ import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Channel: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its
@@ -905,6 +906,7 @@ const ChannelActions = Html.component({
 	model: ChannelModel,
 	message: ChannelMessages,
 	events: ChannelEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, ...closed }),
 }).make({
 	init: () => ({ ...closed, editing: null, returnTo: null }),

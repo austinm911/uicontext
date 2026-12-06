@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { dragMount } from "./Drag.ts"
+import { localeSource } from "../Locale.ts"
 
 // NumberScrubber: the inspector's number field. Drag its label left or right to change the value
 // (Shift is ten times faster, Alt a tenth), or type: the arrow keys step by 1 and Shift+arrow by 10,
@@ -182,6 +183,7 @@ export const NumberScrubber = Html.component({
 	model: NumberScrubberModel,
 	message: NumberScrubberMessage,
 	events: NumberScrubberEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ draft: null, scrub: null }),
 }).make({
 	init: () => ({ draft: null, scrub: null }),

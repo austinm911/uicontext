@@ -13,6 +13,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource } from "../Locale.ts"
 
 // Project Knowledge: what an assistant reads in every chat of a project. The files people added
 // (picked with Add, or dropped on the card), and the project's own instructions: how to behave and
@@ -283,6 +284,7 @@ export const ProjectKnowledge = Html.component({
 	model: ProjectKnowledgeModel,
 	message: ProjectKnowledgeMessage,
 	events: ProjectKnowledgeEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ dropping: false, draft: null }),
 }).make({
 	init: () => ({ dropping: false, draft: null }),

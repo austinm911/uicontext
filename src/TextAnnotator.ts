@@ -6,6 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // TextAnnotator: labels on stretches of text: names, companies and amounts in a support email for
 // training a model, clauses in a contract, symptoms in a clinical note. Select words with the
@@ -256,7 +257,7 @@ export const TextAnnotator = Html.component({
 	}),
 	message: TextAnnotatorMessage,
 	events: TextAnnotatorEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({ spans: [...props.value].sort((a, b) => a.start - b.start), cursor: 0, anchor: null, chosen: null }),
 	update: {

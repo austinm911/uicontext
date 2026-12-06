@@ -7,6 +7,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, motion, space, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Carousel: a row of slides you swipe, scroll or step through: product shots, onboarding cards,
 // templates to start from. It's a native scroll-snap row, so a finger, a trackpad and a scroll wheel
@@ -112,7 +113,7 @@ export const CarouselParts = Html.component({
 	}),
 	model: Schema.Struct({ index: Schema.Number, atStart: Schema.Boolean, atEnd: Schema.Boolean, target: Schema.Number, nonce: Schema.Number, moving: Schema.Boolean }),
 	message: CarouselMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: false,
 }).make({
 	init: () => ({ index: 0, atStart: true, atEnd: false, target: 0, nonce: 0, moving: false }),

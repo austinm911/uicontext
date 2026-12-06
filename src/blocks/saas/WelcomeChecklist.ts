@@ -7,6 +7,7 @@ import { formatCount } from "../../domain/Format.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon, type IconName } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The first screen of an empty workspace: a short checklist that gets it useful, with how far along
 // it is. One step is open at a time, the first one not done, with what it's for and the button
@@ -212,6 +213,7 @@ export const WelcomeChecklist = Html.component({
 	model: Schema.Struct({ open: Schema.NullOr(Schema.String) }),
 	message: WelcomeChecklistMessage,
 	events: WelcomeChecklistEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: null }),
 	update: {

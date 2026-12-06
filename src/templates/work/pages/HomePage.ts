@@ -16,6 +16,7 @@ import { App, agentName, Plugin, WorkMode } from "../domain/Work.ts"
 import { scheduledHref, WorkRoute } from "../routes.ts"
 import { Work, WorkLive } from "../services/Work.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`: what you're working on today. A heading, the plugins' commands as cards, and the composer:
 // describe the outcome you want, pick Work (it does it in your apps) or Ask (it only answers), tick
@@ -119,6 +120,7 @@ export const HomePageNoDeps = Html.component({
 	props: HomePageProps,
 	model: HomePageModel,
 	message: HomePageMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, start: null }),
 }).make({
 	init: () => ({ mode: "work", without: [], draft: "", fill: 0, start: null, seq: 0 }),

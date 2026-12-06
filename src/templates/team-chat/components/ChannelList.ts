@@ -13,6 +13,7 @@ import {
 	ChannelListDoc, formatDue, groupByStatus, isOverdue, type ListItem, ListItem as ListItemSchema, ListPriority, ListStatus, ListView,
 	priorities, priorityLabel, statuses, statusLabel,
 } from "../domain/ChannelTools.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // A channel's List tab: a small tracker the channel keeps beside its talk. A table (Task, Status,
 // Priority, Owner, Due) or a board with a column per status. Every field edits in place with a native
@@ -303,6 +304,7 @@ export const ChannelList = Html.component({
 	model: ChannelListModel,
 	message: ChannelListMessage,
 	events: ChannelListEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ editing: null, adding: null }),
 	subscriptions: ($) => [ListAgent($)],

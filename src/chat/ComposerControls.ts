@@ -9,6 +9,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
+import { localeSource } from "../Locale.ts"
 
 // Composer Controls: the switches that sit in a chat composer beside the model. `ResearchToggle`
 // turns research on for the next message: the assistant searches and reads many sources and writes
@@ -206,6 +207,7 @@ export const EffortPicker = Html.component({
 	model: EffortPickerModel,
 	message: EffortPickerMessage,
 	events: EffortPickerEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ open: false }),
 }).make({
 	init: () => ({ open: false }),

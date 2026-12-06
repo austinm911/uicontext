@@ -7,6 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // LineItems: the lines of an invoice, a quote or a purchase order, typed in place: what it is, how
 // many, at what price, and the tax it takes. Each line's amount and the totals under them (subtotal,
@@ -255,6 +256,7 @@ export const LineItems = Html.component({
 	model: Schema.Struct({ rows: Schema.Array(Row), next: Schema.Number }),
 	message: LineItemsMessage,
 	events: LineItemsEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => {
 		const rows = props.value.map((line, i) => toRow(line, i, props.locale))

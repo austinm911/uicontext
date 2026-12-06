@@ -31,6 +31,7 @@ export {
 	FREQUENT_EMOJI,
 	insertEmoji,
 } from "./Emoji.core.ts"
+import { localeSource } from "./Locale.ts"
 
 // --- styles ----------------------------------------------------------------------------------------
 
@@ -256,6 +257,7 @@ export const EmojiPicker = Html.component({
 	model: EmojiPickerModel,
 	message: EmojiPickerMessage,
 	events: EmojiPickerEvents,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ query: "", category: "frequent" as const }),

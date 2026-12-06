@@ -35,6 +35,7 @@ import { IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewRoute } from "../rout
 import { Issues, IssuesLive } from "../services/Issues.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`, `/views/:view`, `/teams/:team` and `/my-issues`: one saved view of the issues, as a list, a
 // board or a timeline. Keyboard triage (j/k to move, x to select, Space to peek, s/a/l/p/e to change
@@ -256,6 +257,7 @@ export const IssuesPageNoDeps = Html.component({
 	model: IssuesPageModel,
 	message: IssuesPageMessage,
 	events: PageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },

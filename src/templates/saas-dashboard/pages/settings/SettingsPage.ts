@@ -20,6 +20,7 @@ import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../../routes.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/settings` and `/settings/:tab`: your profile, what you're notified about, and the team. Each tab
 // is an app block; this page wires their requests to the service and passes back how each settled.
@@ -120,6 +121,7 @@ export const SettingsPageNoDeps = Html.component({
 	props: Schema.Struct({ tab: Schema.String, now: Schema.String }),
 	model: SettingsModel,
 	message: SettingsPageMessage,
+	reads: { locale: localeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 	restore: (model) => ({ ...model, outcome: null }),
 }).make({

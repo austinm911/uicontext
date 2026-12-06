@@ -10,6 +10,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
+import { localeSource } from "./Locale.ts"
 
 // Suggestions: a value an AI proposes, beside the property it would set, for a person to accept or
 // dismiss, with "why" (the model's reason). A value that was applied automatically shows a badge
@@ -273,6 +274,7 @@ export const Suggest = Html.component({
 	model: SuggestModel,
 	message: SuggestMessage,
 	events: SuggestEvents,
+	reads: { locale: localeSource },
 	slots: ["detail"],
 }).make({
 	init: () => ({ whyOpen: false, acting: null }),

@@ -24,6 +24,7 @@ import { GetOverview } from "../queries/GetOverview.ts"
 import { ReloadReports } from "../queries/ReloadReports.ts"
 import { settingsHref } from "../routes.ts"
 import { AnalyticsLive } from "../services/Analytics.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`: how the product is doing and why. Five numbers with their change against the period before
 // and their trend; revenue and active users by day, with the period before as a dashed line; and the
@@ -101,6 +102,7 @@ export const OverviewPageNoDeps = Html.component({
 	model: Schema.Struct({ metric: Metric }),
 	message: OverviewPageMessage,
 	events: OverviewPageEvents,
+	reads: { locale: localeSource },
 	queries: { overview: { query: GetOverview, args: ({ props }) => ({ range: props.range, segment: props.segment }) } },
 }).make({
 	init: () => ({ metric: "revenue" }),

@@ -12,6 +12,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource } from "./Locale.ts"
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
@@ -416,6 +417,7 @@ export const ComputerView = Html.component({
 	model: ComputerViewModel,
 	message: ComputerViewMessage,
 	events: ComputerViewEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ confirming: null, confirmingTake: false, shown: null }),
 	subscriptions: ($) => [ComputerViewAgent($)],

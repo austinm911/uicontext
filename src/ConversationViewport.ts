@@ -6,6 +6,7 @@ import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, density } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // A conversation's scrolling region, anchored to the bottom: it follows new messages until the reader
 // scrolls back, then offers "Jump to latest". Older messages loading above keep the reader's place
@@ -382,6 +383,7 @@ export const ConversationViewport = Html.component({
 	model: Schema.Struct({ following: Schema.Boolean, jump: Schema.Number, toUnread: Schema.Number, unreadAbove: Schema.Boolean }),
 	message: Message,
 	events: ConversationViewportEvents,
+	reads: { locale: localeSource },
 	slots: ["content"],
 	restore: false,
 }).make({

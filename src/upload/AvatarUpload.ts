@@ -14,6 +14,7 @@ import { CropArea } from "./crop.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource } from "../Locale.ts"
 
 // Avatar Upload: a person's photo or a workspace's logo, with Upload, Change and Remove beside it.
 // Choosing, dropping or pasting a picture opens a cropper (a circle for a person, a rounded square
@@ -174,6 +175,7 @@ export const AvatarUpload = Html.component({
 	model: AvatarUploadModel,
 	message: AvatarUploadMessage,
 	events: AvatarUploadEvents,
+	reads: { locale: localeSource },
 	// object URLs don't outlive the page, and a half-done crop doesn't outlive a visit
 	restore: () => ({ editing: null, cropping: false, rendering: false, optimistic: null, refused: [], error: null, over: false }),
 }).make({

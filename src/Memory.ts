@@ -17,6 +17,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource } from "./Locale.ts"
 
 // Memory: what an agent remembers in one scope. Each entry says what it is, where it came from and
 // when. A person corrects it in place, forgets it (after a confirmation that quotes it), approves or
@@ -405,6 +406,7 @@ export const MemoryViewer = Html.component({
 	model: MemoryViewerModel,
 	message: MemoryViewerMessage,
 	events: MemoryViewerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce() }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, editing: null, forgetting: null, resetting: 0, query: "" }),

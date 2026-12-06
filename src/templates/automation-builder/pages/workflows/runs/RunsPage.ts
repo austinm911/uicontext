@@ -25,6 +25,7 @@ import { runRoute, SIDEBAR, stepRoute, workflowHref, WorkflowRoute } from "../..
 import { Workflows, WorkflowsLive } from "../../../services/Workflows.ts"
 import { Callout } from "../../../../../Callout.ts"
 import { only } from "../../../../../Emit.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/workflows/:id/runs` and `/workflows/:id/runs/:run`: a workflow's runs, newest first, filtered by
 // outcome, with the selected run's steps, inputs and outputs beside them. Replay runs one again with
@@ -143,6 +144,7 @@ export const RunsPageNoDeps = Html.component({
 	props: RunsPageProps,
 	model: RunsPageModel,
 	message: RunsPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		runs: { query: ListRuns, args: ({ props }) => ({ id: props.id }) },

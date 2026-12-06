@@ -19,6 +19,7 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { ListIssues } from "../queries/ListIssues.ts"
 import { Issues, IssuesLive } from "../services/Issues.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The new-issue dialog: a title, a description in Markdown, and a chip per property (team, status,
 // priority, assignee, estimate, cycle, project, labels). Mod+Enter creates from anywhere in it;
@@ -91,7 +92,7 @@ export const NewIssueDialogNoDeps = Html.component({
 		issues: { query: ListIssues, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: false,
 }).make({
 	init: ($) => ({ title: "", description: "", values: $.props.initialValues, createMore: false, creating: false, error: null }),

@@ -10,6 +10,7 @@ import { SegmentedControl } from "../../SegmentedControl.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The notification center: a bell in the header with the unread count, opening a panel of what
 // happened, newest first, grouped by day. Tabs narrow it to unread or mentions. Opening one follows
@@ -199,6 +200,7 @@ export const NotificationCenter = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean, tab: Tab }),
 	message: NotificationCenterMessage,
 	events: NotificationCenterEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => ({ open: $.props.initialOpen === true, tab: "all" as const }),
 	update: {

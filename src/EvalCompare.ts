@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // EvalCompare: two or three versions of a prompt, a model or an agent run on the same test cases,
 // side by side: what each answered, whether its checks passed, its score, how long it took. The
@@ -266,6 +267,7 @@ export const EvalCompare = Html.component({
 	model: Schema.Struct({ verdicts: Schema.Record(Schema.String, Schema.String), filter: Schema.NullOr(EvalFilter) }),
 	message: EvalCompareMessage,
 	events: EvalCompareEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ verdicts: props.value ?? {}, filter: null }),
 	update: {

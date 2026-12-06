@@ -6,6 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber, formatPercent } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // CohortTable: how many of each group came back: customers by the month they signed up, still
 // paying a month, two, three on; users still active each week; revenue kept. A row per cohort, a
@@ -160,7 +161,7 @@ export const CohortTable = Html.component({
 	}),
 	message: CohortTableMessage,
 	events: CohortTableEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({ show: props.show ?? "percent", row: 0, col: 0, touched: false }),
 	update: {

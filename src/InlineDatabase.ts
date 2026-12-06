@@ -10,6 +10,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // InlineDatabase: a view of records living inside a document. It draws the frame (the collection's
 // title, a switcher between its saved views, open and new) and the app draws the records in the
@@ -268,7 +269,7 @@ export const InlineDatabase = Html.component({
 	props: InlineDatabaseProps,
 	model: InlineDatabaseModel,
 	message: InlineDatabaseMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: InlineDatabaseEvents,
 	slots: ["view"],
 }).make({

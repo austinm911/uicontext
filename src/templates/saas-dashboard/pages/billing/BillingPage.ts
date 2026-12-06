@@ -19,6 +19,7 @@ import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/billing`, the Billing tab: an account's plan, usage, card and invoices, as they see it on their
 // own billing page. It follows the account picked in the side panel, or pick one here. Cancelling and
@@ -89,7 +90,7 @@ export const BillingPageNoDeps = Html.component({
 			},
 		},
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, outcome: null }),
 }).make({
 	init: () => ({ account: null, outcome: null }),

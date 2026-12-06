@@ -19,6 +19,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/book/:host/:type`: the public page a visitor opens from a link. It reads the host's hours and
 // calendar, offers the open times, and books one; a time someone took in the meantime is refused
@@ -78,6 +79,7 @@ export const BookPageNoDeps = Html.component({
 	props: Schema.Struct({ host: Schema.String, type: Schema.String, now: Schema.String }),
 	model: Schema.Struct({ outcome: Schema.NullOr(Outcome), booked: Schema.NullOr(Schema.String) }),
 	message: BookPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		types: { query: ListEventTypes, args: () => ({}) },
 		people: { query: ListPeople, args: () => ({}) },

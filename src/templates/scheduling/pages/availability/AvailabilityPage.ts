@@ -20,6 +20,7 @@ import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { SIDEBAR } from "../../routes.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/availability`: your weekly hours, date overrides and booking rules, saved as you change them.
 // Beside them, the next times a 30-minute booking would be offered, so a change shows its effect
@@ -81,6 +82,7 @@ export const AvailabilityPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: AvailabilityPageModel,
 	message: AvailabilityPageMessage,
+	reads: { locale: localeSource },
 	queries: { availability: { query: ListAvailability, args: () => ({}) }, events: { query: ListEvents, args: () => ({}) } },
 	restore: (model) => ({ ...model, status: model.status === "saving" ? "idle" : model.status }),
 }).make({

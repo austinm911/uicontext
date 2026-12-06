@@ -10,6 +10,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Diff: before and after, for text or code. Lines are compared with Myers' algorithm and the words
 // inside a changed line with it again, so a one-word edit reads as one word. Removed text is a real
@@ -1013,6 +1014,7 @@ export const Diff = Html.component({
 	model: DiffModel,
 	message: DiffMessage,
 	events: DiffEvents,
+	reads: { locale: localeSource },
 	slots: ["thread"],
 	// folds, pages and loads are cheap to redo and depend on texts that may change while away
 	restore: (model) => ({ ...model, cursor: null, narrow: false }),
@@ -1598,6 +1600,7 @@ export const ChangedFiles = Html.component({
 	model: ChangedFilesModel,
 	message: ChangedFilesMessage,
 	events: ChangedFilesEvents,
+	reads: { locale: localeSource },
 	slots: ["thread"],
 }).make({
 	init: () => ({ selected: null, treeOpen: false }),

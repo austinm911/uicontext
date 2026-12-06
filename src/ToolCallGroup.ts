@@ -9,6 +9,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Tool Call Group: a run of an agent's tool calls, folded into one receipt. Folded, it reads like a
 // sentence: "Read 4 files, edited 2 files, ran 3 commands". Open, each call is a row in the past
@@ -244,6 +245,7 @@ export const ToolCallGroup = Html.component({
 	props: ToolCallGroupProps,
 	model: ToolCallGroupModel,
 	message: ToolCallGroupMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: null }),
 	subscriptions: ($) => [ToolCallGroupAgent($)],

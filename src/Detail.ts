@@ -41,6 +41,7 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { pageKeys } from "./PageKeys.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Record Detail: one record's page. A title (editable in place), a banner when the record is in a
 // special state (a duplicate, in the trash), the app's body (an editor) and footer (activity,
@@ -626,7 +627,7 @@ export const Detail = Html.component({
 	message: DetailMessage,
 	events: DetailEvents,
 	slots: ["body", "activity", "footer"],
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), editing: null, draft: "", query: "" }),
 }).make({
 	init: () => ({

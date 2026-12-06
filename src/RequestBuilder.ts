@@ -10,6 +10,7 @@ import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // RequestBuilder: an HTTP request to try out and its response: a webhook's test send, an API
 // console in a developer portal, an agent tool's request checked by hand. The method, the URL and
@@ -322,7 +323,7 @@ export const RequestBuilder = Html.component({
 	}),
 	message: RequestBuilderMessage,
 	events: RequestBuilderEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({
 		request: { ...props.value, headers: filled(props.value.headers) },

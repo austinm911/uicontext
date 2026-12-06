@@ -20,6 +20,7 @@ import { ReloadWorkflows } from "../../queries/Reload.ts"
 import { homeHref, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/templates`: workflows to start from, by category, searchable by name or app. Use template makes
 // a draft with the template's steps in the chosen folder and opens it: each step still needs its
@@ -97,6 +98,7 @@ export const TemplatesPageNoDeps = Html.component({
 	props: Schema.Struct({}),
 	model: TemplatesPageModel,
 	message: TemplatesPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		templates: { query: ListTemplates, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },

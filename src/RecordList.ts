@@ -73,6 +73,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -1030,7 +1031,7 @@ export const RecordList = Html.component({
 	model: RecordListModel,
 	message: RecordListMessage,
 	events: RecordListEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	slots: ["empty"],
 	restore: (model) => ({
 		...model,

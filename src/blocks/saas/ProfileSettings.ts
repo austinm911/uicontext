@@ -13,6 +13,7 @@ import { color, corner, font, space } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Profile settings: a photo, the name and title teammates see, the time zone dates are shown in,
 // and the sign-in email. Name, title and zone save together, with the save bar while there are
@@ -127,6 +128,7 @@ export const ProfileSettings = Html.component({
 	model: ProfileSettingsModel,
 	message: ProfileSettingsMessage,
 	events: ProfileSettingsEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ name: null, title: null, zone: null, tried: false, photoProblem: null, changingEmail: false, newEmail: "", emailTried: false }),
 	update: {

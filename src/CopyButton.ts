@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ClickedCopy: {},
@@ -64,6 +65,7 @@ export const CopyButton = Html.component({
 		feedback: Schema.Literals(["idle", "copied", "failed"]),
 	}),
 	message: Message,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ attempt: 0, feedback: "idle" }),

@@ -18,6 +18,7 @@ import { formatCount } from "../../../../domain/Format.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/trash`: pages moved to the trash, with the subpages they took along. Restore one to put it
 // back where it was (or at the top of the workspace when its parent is gone too), or delete it
@@ -78,6 +79,7 @@ export const TrashPageNoDeps = Html.component({
 	name: "DocTrash",
 	model: Schema.Struct({}),
 	message: TrashPageMessage,
+	reads: { locale: localeSource },
 	queries: { trash: { query: ListTrash, args: () => ({}) } },
 }).make({
 	init: () => ({}),

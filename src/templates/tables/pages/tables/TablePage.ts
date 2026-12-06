@@ -32,6 +32,7 @@ import { ListViews } from "../../queries/ListViews.ts"
 import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../routes.ts"
 import { Base, BaseLive } from "../../services/Base.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
 // Toolbar holds the saved views, the layout switcher (table, board, list, calendar, form), Sort,
@@ -229,6 +230,7 @@ export const TablePageNoDeps = Html.component({
 	model: TablePageModel,
 	message: TablePageMessage,
 	events: TablePageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		records: { query: ListRecords, args: ({ props }) => ({ table: props.table }) },
 		fields: { query: ListFields, args: ({ props }) => ({ table: props.table }) },

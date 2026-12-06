@@ -22,6 +22,7 @@ import { bytes, laterPresets, laterTime } from "./format.ts"
 import { IconButton, MailIcon } from "./parts.ts"
 import { RecipientField } from "./RecipientField.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // A message being written, in a window that floats over the mailbox so you can keep reading while
 // you write. Several can be open: each minimizes to its title bar, expands to fill the screen, and
@@ -288,6 +289,7 @@ const ComposeWindowDef = Html.component({
 	model: ComposeWindowModel,
 	message: ComposeWindowMessage,
 	events: ComposeWindowEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, over: "none" as const, scheduling: false, tip: null }),
 })
 

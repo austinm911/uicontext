@@ -12,6 +12,7 @@ import { SearchChat } from "../../queries/SearchChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/search?q=`: every message, file, channel and person that matches, grouped. `from:`, `in:` and
 // `has:file` narrow it. A question ("what's our discount policy") gets an answer at the top that
@@ -33,6 +34,7 @@ export const SearchPageNoDeps = Html.component({
 	props: Schema.Struct({ query: Schema.String, people: Schema.Array(Person), conversations: Schema.Array(Conversation) }),
 	model: Schema.Struct({ recent: Schema.Array(Schema.String) }),
 	message: SearchPageMessage,
+	reads: { locale: localeSource },
 	queries: { results: { query: SearchChat, debounce: "200 millis", args: ({ props }) => (props.query.trim() === "" ? undefined : { query: props.query }) } },
 }).make({
 	init: () => ({ recent: [] }),

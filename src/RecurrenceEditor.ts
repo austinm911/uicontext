@@ -7,6 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // RecurrenceEditor: when something repeats: a meeting, a report an agent writes every Monday, a
 // backup each night, an invoice on the first of the month. Hourly, daily, weekly or monthly, every
@@ -429,6 +430,7 @@ export const RecurrenceEditor = Html.component({
 	model: Schema.Struct({ rule: Recurrence, cronDraft: Schema.String, cronProblem: Schema.NullOr(Schema.String) }),
 	message: RecurrenceEditorMessage,
 	events: RecurrenceEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ rule: props.value, cronDraft: toCron(props.value) ?? "", cronProblem: null }),
 	update: {

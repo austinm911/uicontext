@@ -6,6 +6,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, font, space, stroke, corner } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // PivotTable: records summed up two ways at once: revenue by region and quarter, tickets by team
 // and priority, hours by person and project. Pick what goes down the side, what goes across, and
@@ -187,6 +188,7 @@ export const PivotTable = Html.component({
 		sort: Schema.NullOr(Schema.Struct({ column: Schema.String, descending: Schema.Boolean })),
 	}),
 	message: PivotTableMessage,
+	reads: { locale: localeSource },
 }).make({
 	// null until changed: the props decide until then
 	init: () => ({ rows: null, columns: null, value: null, aggregate: null, sort: null }),

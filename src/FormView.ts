@@ -26,6 +26,7 @@ import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Form View: a public form over a collection. Each response asks to create one record. It's the
 // `form` layout of a View: `view.form` (a FormConfig) says which fields it asks, in what order, with
@@ -1455,7 +1456,7 @@ export const FormView = Html.component({
 	props: FormViewProps,
 	model: FormViewModel,
 	message: FormViewMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: FormViewEvents,
 	slots: ["share"],
 }).make({

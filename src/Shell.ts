@@ -14,6 +14,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource } from "./Locale.ts"
 
 // Shell Pane: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
@@ -572,6 +573,7 @@ export const FileTree = Html.component({
 	model: FileTreeModel,
 	message: FileTreeMessage,
 	events: FileTreeEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({
 		open: props.defaultOpen ?? props.nodes.flatMap((n) => (n.kind === "dir" ? [n.path] : [])),
@@ -846,6 +848,7 @@ export const FileEditor = Html.component({
 	model: FileEditorModel,
 	message: FileEditorMessage,
 	events: FileEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ draft: null, base: null, sent: false, line: 1, column: 1 }),
 	subscriptions: ($) => [FileEditorAgent($)],

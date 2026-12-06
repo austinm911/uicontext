@@ -15,6 +15,7 @@ import { ListModels } from "../queries/ListModels.ts"
 import { ListRepos } from "../queries/ListRepos.ts"
 import { Workspaces, WorkspacesLive } from "../services/Workspaces.ts"
 import { effortOptions, modelOptions, ModeSwitch, PillSelect } from "./Pickers.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // Start a workspace: the repository and the branch it starts from, what the agent should do, and how
 // (Code or Ask, the model, the effort). Enter creates it; the runner makes the worktree, runs the
@@ -150,6 +151,7 @@ export const NewWorkspaceNoDeps = Html.component({
 	model: NewWorkspaceModel,
 	message: NewWorkspaceMessage,
 	events: NewWorkspaceEvents,
+	reads: { locale: localeSource },
 	queries: { repos: { query: ListRepos, args: () => ({}) }, capabilities: { query: GetCapabilities, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
 	restore: (model) => ({ ...model, creating: false, queued: false, error: null }),
 }).make({

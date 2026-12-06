@@ -12,6 +12,7 @@ import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Question: the agent needs something from a person to go on, and waits. It asks one question, says
 // why, and takes the answer as a choice, several choices, or text the card checks before sending:
@@ -324,6 +325,7 @@ export const Ask = Html.component({
 	model: AskModel,
 	message: AskMessage,
 	events: AskEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ text: "", picked: [], writing: false, tried: false, sent: 0 }),
 	subscriptions: ($) => [AskAgent($)],

@@ -33,6 +33,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/projects/:id`: one project. Its summary and properties (status, lead, members, dates, teams),
 // its milestones with their progress, the latest update with its health, and a composer to post the
@@ -153,7 +154,7 @@ export const ProjectPageNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, posting: null, outcomes: [] }),
 }).make({
 	init: () => ({ health: "onTrack" as const, body: "", posting: null, error: null, outcomes: [] }),

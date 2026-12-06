@@ -15,6 +15,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource } from "./Locale.ts"
 
 // Agent Settings: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and
@@ -270,6 +271,7 @@ export const AgentCard = Html.component({
 	model: Schema.Null,
 	message: AgentCardMessage,
 	events: AgentCardEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [AgentCardAgent($)],
@@ -885,6 +887,7 @@ export const AgentEditor = Html.component({
 	model: AgentEditorModel,
 	message: AgentEditorMessage,
 	events: AgentEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ drafts: noTexts, base: noTexts, sent: false, caret: -1, confirming: false, typedName: "" }),
 	subscriptions: ($) => [AgentEditorAgent($)],

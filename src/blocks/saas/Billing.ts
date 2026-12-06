@@ -16,6 +16,7 @@ import { color, corner, font, space, stroke, density } from "../../tokens.stylex
 import { FormAlert } from "./AuthFrame.ts"
 import { formatMoney, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The billing page: the plan and what it costs, usage against the plan's limits, the card on file,
 // and every invoice with its PDF. Cancelling asks why (optional) and says what happens before it
@@ -181,6 +182,7 @@ export const Billing = Html.component({
 	model: BillingModel,
 	message: BillingMessage,
 	events: BillingEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, cancelling: false }),
 }).make({
 	init: () => ({ cancelling: false, reason: null, note: "" }),

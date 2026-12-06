@@ -9,6 +9,7 @@ import { Icon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
 import { Action, sectionStyles } from "./Section.ts"
+import { localeSource } from "../../Locale.ts"
 
 // A blog post: the headline, who wrote it and when, then the text at a reading width (about 65
 // characters a line) with a list of its sections beside it on a wide screen and above it on a
@@ -213,6 +214,7 @@ export const BlogPost = Html.component({
 	props: BlogPostProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.String) }),
 	message: BlogPostMessage,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ active: null }),

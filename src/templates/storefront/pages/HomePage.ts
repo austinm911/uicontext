@@ -18,6 +18,7 @@ import { ListCollections } from "../queries/ListCollections.ts"
 import { collectionHref } from "../routes.ts"
 import { StoreLive } from "../services/Store.ts"
 import { linkButton } from "../components/Bits.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`: the shop's front. The hero says what the shop is and where to start; the collections are
 // the ways in; the best sellers open in quick view; new arrivals scroll in a row. Every picture is
@@ -81,6 +82,7 @@ export const HomePageNoDeps = Html.component({
 	model: Schema.Struct({ quick: Schema.NullOr(Schema.String) }),
 	message: HomePageMessage,
 	events: ShopPageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		catalog: { query: ListCatalog, args: () => ({}) },
 		collections: { query: ListCollections, args: () => ({}) },

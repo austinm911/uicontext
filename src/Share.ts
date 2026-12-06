@@ -12,6 +12,7 @@ import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Sharing: who has which role on an object, add people or groups, change a role, remove someone, and
 // set general access (who else can open it). Shown as a native modal <dialog> or inline on a page.
@@ -756,6 +757,7 @@ export const Share = Html.component({
 	model: ShareModel,
 	message: ShareMessage,
 	events: ShareEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({
 		removing: null,

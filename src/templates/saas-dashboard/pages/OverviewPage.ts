@@ -27,6 +27,7 @@ import { ListCustomers } from "../queries/ListCustomers.ts"
 import { ReloadDashboard } from "../queries/ReloadDashboard.ts"
 import { DashboardRoute } from "../routes.ts"
 import { Dashboard, DashboardLive } from "../services/Dashboard.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`, the Overview tab: how revenue and accounts moved in the period. Four numbers against the
 // period before, revenue by day, new and lost revenue, three accounts worth a look, payments that
@@ -174,7 +175,7 @@ export const OverviewPageNoDeps = Html.component({
 		overview: { query: GetOverview, args: ({ props }) => ({ range: props.range }) },
 		customers: { query: ListCustomers, args: () => ({}) },
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, retrying: false }),
 }).make({
 	init: () => ({ sort: "mrr", descending: true, retrying: false }),

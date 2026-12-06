@@ -35,6 +35,7 @@ import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -475,6 +476,7 @@ export const ConversationPageNoDeps = Html.component({
 	model: ConversationPageModel,
 	message: ConversationPageMessage,
 	events: ConversationPageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		detail: {
 			query: GetConversation,

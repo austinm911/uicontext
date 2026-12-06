@@ -19,6 +19,7 @@ import { ListViews } from "./queries/ListViews.ts"
 import { recordRoute, SIDEBAR, TablesRoute, viewRoute } from "./routes.ts"
 import { Base, BaseLive } from "./services/Base.ts"
 import { only } from "../../Emit.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The database's root: it holds the route, draws the app frame (the base's tables and the current
 // table's saved views in the sidebar), docks the assistant in the shell's end panel, and picks the
@@ -123,6 +124,7 @@ export const TablesNoDeps = Html.component({
 	}),
 	model: TablesModel,
 	message: TablesMessage,
+	reads: { locale: localeSource },
 	queries: {
 		companies: { query: ListRecords, args: () => ({ table: "Companies" as const }) },
 		contacts: { query: ListRecords, args: () => ({ table: "Contacts" as const }) },

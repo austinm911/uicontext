@@ -12,6 +12,7 @@ import { color, corner, elevation, font, space, stroke } from "../../tokens.styl
 import { FormAlert } from "./AuthFrame.ts"
 import { emailProblem, errorOf, formatMoney, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Checkout for a seat-based plan: the order on one side (plan, period, a seats stepper, a promo
 // code, tax and the total due today, then what renews), and billing details on the other.
@@ -263,6 +264,7 @@ export const Checkout = Html.component({
 	model: CheckoutModel,
 	message: CheckoutMessage,
 	events: CheckoutEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, number: "", cvc: "", tried: false }),
 }).make({
 	init: ($) => ({

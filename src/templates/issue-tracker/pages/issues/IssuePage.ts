@@ -37,6 +37,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/issues/:id`: one issue on its own page. Every property is editable in place in the Properties
 // rail, by click or by its key (s, a, l, p, e), and so are its relations: parent, blocks, blocked by,
@@ -247,6 +248,7 @@ export const IssuePageNoDeps = Html.component({
 	model: IssuePageModel,
 	message: IssuePageMessage,
 	events: PageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		detail: { query: GetIssue, args: ({ props }) => ({ id: props.id }) },
 		issues: { query: ListIssues, args: () => ({}) },

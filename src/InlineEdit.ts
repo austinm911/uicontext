@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // InlineEdit: text you change where it sits, without a form: a project's name in its header, a
 // task's title, a dashboard's name, a column's heading. It reads as plain text until pressed; then
@@ -100,6 +101,7 @@ export const InlineEdit = Html.component({
 	model: Schema.Struct({ editing: Schema.Boolean, draft: Schema.String }),
 	message: Message,
 	events: InlineEditEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ editing: false, draft: "" }),
 	update: {

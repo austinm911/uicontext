@@ -10,6 +10,7 @@ import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
+import { localeSource } from "./Locale.ts"
 
 // Code Review: review an agent's change and send it back with notes on its lines. Every changed
 // file as a diff; hover a line (or Tab to it and use the arrows) and press + to write a comment
@@ -205,6 +206,7 @@ export const DiffReview = Html.component({
 	model: DiffReviewModel,
 	message: DiffReviewMessage,
 	events: DiffReviewEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: null }),
 }).make({
 	init: () => ({ open: null, draft: "" }),

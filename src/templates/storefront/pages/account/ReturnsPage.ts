@@ -14,6 +14,7 @@ import { returnReasons, type ReturnRequest } from "../../domain/Store.ts"
 import { ListReturns } from "../../queries/ListReturns.ts"
 import { accountOrderHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/account/returns`: each return with what's going back, why, and where it stands, from the label
 // to the refund. A return starts from a delivered order's page.
@@ -45,6 +46,7 @@ export const ReturnsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
+	reads: { locale: localeSource },
 	queries: { returns: { query: ListReturns, args: () => ({}) } },
 }).make({
 	init: () => ({}),

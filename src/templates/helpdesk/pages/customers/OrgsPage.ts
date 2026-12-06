@@ -18,6 +18,7 @@ import { ListTickets } from "../../queries/ListTickets.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/orgs`: the businesses customers belong to, biggest accounts first: plan, seats, what they've
 // paid, and how many of their tickets are open now.
@@ -29,6 +30,7 @@ export const OrgsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ query: Schema.String }),
 	message: OrgsPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		orgs: { query: ListOrgs, args: () => ({}) },
 		customers: { query: ListCustomers, args: () => ({}) },

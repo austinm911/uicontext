@@ -7,6 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { hslToRgb, hsvToRgb, parseHex, rgbToHsl, rgbToHsv, toHex, toHex6 } from "./Color.ts"
 import { dragMount, type DragPoint } from "./Drag.ts"
+import { localeSource } from "../Locale.ts"
 
 // ColorPicker: a saturation and brightness square, hue and alpha sliders, the value as hex, RGB or
 // HSL, the screen eyedropper where the browser has one, and swatches: the document's colors and
@@ -283,6 +284,7 @@ export const ColorPicker = Html.component({
 	model: ColorPickerModel,
 	message: ColorPickerMessage,
 	events: ColorPickerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, draft: null, picking: false }),
 }).make({
 	init: ($) => ({ format: "hex" as const, hue: rgbToHsv(parseHex($.props.value) ?? { r: 0, g: 0, b: 0, a: 1 }).h, draft: null, picking: false, noEyedropper: false }),

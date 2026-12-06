@@ -2,6 +2,7 @@ import { Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Schema, Stream } from "effect"
 import { closeToast, showToast, ToastProvider, ToastVariant } from "../../../Toast.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The root renders the Toaster, so it sits above the toasts' provider and can't post to it. It
 // writes what to say as `notices` instead, and this child, inside the Toaster, posts each one once.
@@ -27,7 +28,7 @@ export const Notices = Html.component({
 	props: Schema.Struct({ notices: Schema.Array(Notice) }),
 	model: Schema.Struct({ posted: Schema.Array(Schema.String) }),
 	message: NoticesMessage,
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ posted: [] }),
 	subscriptions: ($) => $.props.notices.length === 0 ? [] : [

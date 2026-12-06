@@ -11,6 +11,7 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 import type { Tone } from "./variants.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge } from "./StatusBadge.ts"
+import { localeSource } from "./Locale.ts"
 
 // Connections: an outside app, account or server an agent can use, and where it stands.
 //
@@ -380,6 +381,7 @@ export const ConnectorCard = Html.component({
 	model: ConnectorCardModel,
 	message: ConnectorCardMessage,
 	events: ConnectorCardEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ confirming: false }),
 	subscriptions: ($) => [ConnectorCardAgent($)],
@@ -686,6 +688,7 @@ export const ConnectorCatalog = Html.component({
 	model: ConnectorCatalogModel,
 	message: ConnectorCatalogMessage,
 	events: ConnectorCatalogEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", category: ALL }),
 	subscriptions: ($) => [ConnectorCatalogAgent($)],

@@ -7,6 +7,7 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // EnvEditor: the names and values an app, a deploy or an agent's tools run with: API keys, a
 // database's address, feature switches. One row each, a name and a value; a secret's value is
@@ -208,6 +209,7 @@ export const EnvEditor = Html.component({
 	model: Schema.Struct({ rows: Schema.Array(Row), next: Schema.Number }),
 	message: EnvEditorMessage,
 	events: EnvEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => {
 		const rows = toRows(props.value, 0)

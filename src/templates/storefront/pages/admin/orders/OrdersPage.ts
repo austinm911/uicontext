@@ -18,6 +18,7 @@ import { ListOrders } from "../../../queries/ListOrders.ts"
 import { adminOrderHref, type OrdersRoute, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/admin/orders`: every order, newest first, in tabs by where it stands (unfulfilled first in the
 // sidebar, since that's the day's work). Search finds an order by number, name or email. The tab,
@@ -73,6 +74,7 @@ export const OrdersPageNoDeps = Html.component({
 	props: Schema.Struct({ route: StoreRoute.cases.Orders, now: Schema.String }),
 	model: Schema.Struct({}),
 	message: OrdersPageMessage,
+	reads: { locale: localeSource },
 	queries: { orders: { query: ListOrders, args: () => ({}) } },
 }).make({
 	init: () => ({}),

@@ -14,6 +14,7 @@ import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { WorkRoute } from "../../routes.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/scheduled`: work that runs on its own. Each scheduled task says what it does and when in plain
 // words, when it last ran and runs next; pause it, run it now, or delete it. New makes one.
@@ -109,6 +110,7 @@ export const ScheduledPageNoDeps = Html.component({
 	props: ScheduledPageProps,
 	model: ScheduledPageModel,
 	message: ScheduledPageMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, creating: false, saving: false, error: null, starting: null, notice: null }),
 }).make({
 	init: () => ({ creating: false, saving: false, error: null, starting: null, notice: null }),

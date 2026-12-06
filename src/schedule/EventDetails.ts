@@ -16,6 +16,7 @@ import { choice, color, corner, density, elevation, font, motion, space, stroke 
 import { describeRecurrence, EventColor, eventAnchor, eventColors, Guest, millis, type Occurrence, Recurrence, ScheduleEvent, Weekday } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchoredTo, followAnchor, withAttr } from "../Anchor.ts"
+import { localeSource } from "../Locale.ts"
 
 // An event's details beside it, and the form that writes one. EventPopover opens next to the event
 // a TimeGrid marks as `selected` (on a phone, from the bottom): the title, when it is in the reader's
@@ -424,6 +425,7 @@ export const EventEditor = Html.component({
 	model: EventEditorModel,
 	message: EventEditorMessage,
 	events: EventEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => ({ draft: draftOf($.props.initial), tried: false }),
 	update: ($, message) => {

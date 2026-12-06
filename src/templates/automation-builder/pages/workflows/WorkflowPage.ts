@@ -40,6 +40,7 @@ import { runRoute, SIDEBAR, WorkflowRoute } from "../../routes.ts"
 import { Workflows, WorkflowsLive } from "../../services/Workflows.ts"
 import { Callout } from "../../../../Callout.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/workflows/:id`: the editor. The flow diagram holds the trigger and its steps, with paths and loops;
 // "+" adds a step there and opens the catalog to choose what it does. The selected step's setup
@@ -475,6 +476,7 @@ export const WorkflowPageNoDeps = Html.component({
 	props: WorkflowPageProps,
 	model: WorkflowPageModel,
 	message: WorkflowPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		workflow: { query: GetWorkflow, args: ({ props }) => ({ id: props.id }) },
 		assistant: { query: GetAssistant, args: ({ props }) => ({ id: props.id }) },

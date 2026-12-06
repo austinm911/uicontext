@@ -28,6 +28,7 @@ import { companyHref, CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/deals/:id`: one deal. The stage path on top moves it; every field edits in place on the side;
 // the next step is the first thing in the body, then the people on the deal and its tasks; below
@@ -165,6 +166,7 @@ export const DealPageNoDeps = Html.component({
 	props: DealPageProps,
 	model: DealPageModel,
 	message: DealPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		detail: { query: GetDeal, args: ({ props }) => ({ id: props.id }) },
 		companies: { query: ListCompanies, args: () => ({}) },

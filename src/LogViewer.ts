@@ -6,6 +6,7 @@ import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // LogViewer: the lines a deploy, a job, an agent's run or a server writes, as they come: each with
 // its time, its level and where it came from. It follows the newest line until the reader scrolls
@@ -206,6 +207,7 @@ export const LogViewer = Html.component({
 	props: LogViewerProps,
 	model: Schema.Struct({ query: Schema.String, hidden: Schema.Array(LogLevel), wrap: Schema.Boolean }),
 	message: LogViewerMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", hidden: [], wrap: false }),
 	update: {

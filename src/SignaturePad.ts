@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { formatCount } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // SignaturePad: sign with a finger, a pen or the mouse, as a contract, a delivery or a consent form
 // asks. Or type your name instead, drawn in a hand: the keyboard and a screen reader have a way to
@@ -210,6 +211,7 @@ export const SignaturePad = Html.component({
 	model: Schema.Struct({ mode: Schema.Literals(["draw", "type"]), strokes: Schema.Array(Stroke), drawing: Schema.Boolean, text: Schema.String }),
 	message: Message,
 	events: SignaturePadEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ mode: "draw" as const, strokes: [], drawing: false, text: "" }),
 	update: {

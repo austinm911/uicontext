@@ -12,6 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
+import { localeSource } from "./Locale.ts"
 
 // Search: search with an AI answer. A search field (an ARIA combobox over the results), filters by
 // source with counts, the results as real links with the matched words marked, and above them an AI
@@ -409,6 +410,7 @@ export const Search = Html.component({
 	model: SearchModel,
 	message: SearchMessage,
 	events: SearchEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => ({ draft: $.props.query, active: null }),
 	subscriptions: ($) => [SearchAgent($)],

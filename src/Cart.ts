@@ -6,6 +6,7 @@ import { Input } from "./FormControls.ts"
 import { orderTotals } from "./OrderSummary.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Cart: what someone is about to buy, to change before paying: a shop's bag, a ticket basket, seats
 // and add-ons in a plan. Each line's quantity steps or takes a typed number, stops at what's in
@@ -226,6 +227,7 @@ export const Cart = Html.component({
 	}),
 	message: CartMessage,
 	events: CartEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ drafts: {}, removed: [], promoOpen: false, promo: "" }),
 	update: {

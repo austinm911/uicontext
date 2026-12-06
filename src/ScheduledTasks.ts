@@ -9,6 +9,7 @@ import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Switch } from "./Switch.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // Scheduled Tasks: work an agent does on its own, on a schedule, written as plain sentences.
 //
@@ -300,6 +301,7 @@ export const ScheduleForm = Html.component({
 	model: ScheduleFormModel,
 	message: ScheduleFormMessage,
 	events: ScheduleFormEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => {
 		const initial = $.props.initial

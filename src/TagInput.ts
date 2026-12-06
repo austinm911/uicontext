@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the
@@ -229,6 +230,7 @@ export const TagInput = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean, text: Schema.String, highlighted: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String), added: Schema.NullOr(Schema.String) }),
 	message: TagInputMessage,
 	events: TagInputEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false, text: "", highlighted: null, error: null, added: null }),
 	update: {

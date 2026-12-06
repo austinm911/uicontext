@@ -9,6 +9,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Tab Strip: document tabs over the app's main area, as an editor or a browser has them: one per
 // open thing, opened, closed and reordered by the person. Not the tabs inside a page (`Tabs`), which
@@ -321,7 +322,7 @@ export const TabStrip = Html.component({
 	model: TabStripModel,
 	message: TabStripMessage,
 	events: TabStripEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: () => ({ drag: null }),
 	subscriptions: ($) => [TabStripAgent($)],

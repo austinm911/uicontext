@@ -17,6 +17,7 @@ import { type Funnels, Segment } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
 import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/funnels`: where people drop off between visiting and paying, against the period before, and
 // how many of each week's signups are still around in the weeks after. Pick a step to see its
@@ -44,6 +45,7 @@ export const FunnelsPageNoDeps = Html.component({
 	props: Schema.Struct({ range: DateRange, compare: Schema.Boolean, segment: Segment, now: Schema.String }),
 	model: Schema.Struct({ step: Schema.NullOr(Schema.String) }),
 	message: FunnelsPageMessage,
+	reads: { locale: localeSource },
 	queries: { funnels: { query: GetFunnels, args: ({ props }) => ({ range: props.range, segment: props.segment }) } },
 }).make({
 	init: () => ({ step: null }),

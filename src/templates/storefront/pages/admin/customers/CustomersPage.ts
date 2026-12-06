@@ -20,6 +20,7 @@ import { ListOrders } from "../../../queries/ListOrders.ts"
 import { adminOrderHref, SIDEBAR } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/admin/customers`: everyone who has bought or signed up, with what they've spent and when they
 // last ordered. Search by name, email or city; sort by spend, orders or the newest order. A row opens
@@ -66,6 +67,7 @@ export const CustomersPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ q: Schema.String, sort: Schema.String, open: Schema.NullOr(Schema.String) }),
 	message: CustomersPageMessage,
+	reads: { locale: localeSource },
 	queries: { customers: { query: ListCustomers, args: () => ({}) }, orders: { query: ListOrders, args: () => ({}) } },
 	restore: (model) => ({ ...model, open: null }),
 }).make({

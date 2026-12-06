@@ -17,6 +17,7 @@ import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource } from "./Locale.ts"
 
 // Routines: one routine (a schedule or a trigger that starts an agent or automation). Its trigger
 // in plain words with the parsed result, the time zone, the next run in the person's time zone,
@@ -426,6 +427,7 @@ export const RoutineCard = Html.component({
 	model: RoutineCardModel,
 	message: RoutineCardMessage,
 	events: RoutineCardEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),

@@ -17,6 +17,7 @@ import { chatHref, homeHref } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { chatType } from "./typography.ts"
 import { formatNumber } from "../../../domain/Format.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // A project's home, where a new chat in it starts: its name and what it's for, the composer (the
 // chat page's, passed in), the chats already in it, and its knowledge: the files and instructions
@@ -120,6 +121,7 @@ export const ProjectHomeNoDeps = Html.component({
 	props: Schema.Struct({ project: Schema.String, now: Schema.String }),
 	model: ProjectHomeModel,
 	message: ProjectHomeMessage,
+	reads: { locale: localeSource },
 	queries: {
 		project: { query: GetProject, args: ({ props }) => ({ id: props.project }) },
 		list: { query: ListChats, args: () => ({}) },

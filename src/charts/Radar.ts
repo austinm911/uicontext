@@ -8,6 +8,7 @@ import { chart, series as seriesVar } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, Legend, slotOf } from "./Frame.ts"
+import { localeSource } from "../Locale.ts"
 
 // RadarChart: a few things scored on the same handful of measures, each a shape around one center:
 // two plans by price, speed, support and storage; a candidate against the role; a model's evals this
@@ -112,6 +113,7 @@ export const RadarChart = Html.component({
 	props: RadarChartProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.Number), keyed: Schema.Boolean, hidden: Schema.Array(Schema.String), table: Schema.Boolean }),
 	message: RadarChartMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ active: null, keyed: false, hidden: [], table: false }),
 	update: {

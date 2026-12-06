@@ -29,6 +29,7 @@ import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -146,7 +147,7 @@ export const FindTimePageNoDeps = Html.component({
 		availability: { query: ListAvailability, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, editing: null }),
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ people: [me, "priya", "sofia"], duration: 30, week: 0, day: null, editing: null, opened: 0 }),
 	subscriptions: ($) => [FindTimeAgent($)],

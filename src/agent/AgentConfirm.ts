@@ -8,6 +8,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
+import { localeSource } from "../Locale.ts"
 
 // AgentConfirm: a person answers before a consequential agent step runs. `AgentConfirm.layer`
 // provides an AgentPolicy that holds each consequential step until someone answers, and the
@@ -353,6 +354,7 @@ export const AgentConfirm = Html.component({
 		now: Schema.Number,
 	}),
 	message: AgentConfirmMessage,
+	reads: { locale: localeSource },
 	// a step waiting after Back is no longer waiting: start closed
 	restore: () => ({ request: null, remember: false, now: 0 }),
 }).make({

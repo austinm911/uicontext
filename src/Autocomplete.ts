@@ -8,6 +8,7 @@ import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Autocomplete: a text field that suggests as you type, and keeps whatever you write: a city, a
 // job title, an address, a search. Unlike a Combobox, the text is the value; a suggestion only fills
@@ -154,6 +155,7 @@ export const Autocomplete = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean }),
 	message: Message,
 	events: AutocompleteEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false }),
 	update: {

@@ -7,6 +7,7 @@ import { Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // TreeView: nested items you open and close: a repository's folders, a drive, a product catalog's
 // categories, an org's teams. Rows are given flat, each naming its parent, so the tree comes straight
@@ -233,7 +234,7 @@ export const TreeView = Html.component({
 	model: Schema.Struct({ focus: Schema.NullOr(Schema.String), typed: Schema.String }),
 	message: TreeViewMessage,
 	events: TreeViewEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: () => ({ focus: null, typed: "" }),
 	update: {

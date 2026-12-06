@@ -16,6 +16,7 @@ import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
+import { localeSource } from "./Locale.ts"
 
 // Audit Log: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -484,6 +485,7 @@ export const AuditLog = Html.component({
 	model: Schema.Null,
 	message: AuditLogMessage,
 	events: AuditLogEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [AuditLogAgent($)],

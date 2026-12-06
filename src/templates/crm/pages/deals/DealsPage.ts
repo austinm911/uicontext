@@ -29,6 +29,7 @@ import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CrmRoute, dealHref, dealsViewRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/deals` and `/deals/views/:view`: every deal in a grid, on a saved view. The toolbar filters,
 // sorts and groups, and a change can be saved as a new view; the close-date range narrows any view
@@ -161,7 +162,7 @@ export const DealsPageNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, outcomes: [], creating: null }),
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ config: null, query: "", range: null, outcomes: [], creating: null, opened: 0 }),
 	subscriptions: ($) => [DealsAgent($)],

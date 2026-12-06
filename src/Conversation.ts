@@ -22,6 +22,7 @@ import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // Conversation: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO
@@ -1012,7 +1013,7 @@ const WaitBeforeCopyFeedbackEnds = Command.make(
 const EditField = Html.ref("Conversation.edit", "textarea")
 const silent = () => Component.noop
 
-const ThreadActionsDefinition = Html.component({ name: "ThreadActions", ...threadDefinition })
+const ThreadActionsDefinition = Html.component({ name: "ThreadActions", reads: { locale: localeSource }, ...threadDefinition })
 
 /** `editInPlace`: the reader's own "edit" opens a field in the bubble (ConversationView draws it). */
 const threadBehavior = (editInPlace: boolean) => ({
@@ -1240,6 +1241,7 @@ const editor = <M>(h: Html.H<M>, draft: string, original: string) =>
 /** A thread whose messages have actions. */
 export const ConversationView = Html.component({
 	name: "ConversationView",
+	reads: { locale: localeSource },
 	...threadDefinition,
 	slots: ["pending"],
 }).make({

@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource } from "./Locale.ts"
 
 // Streaming Text: a message an agent is still writing. Before the first word it shows a quiet shimmering
 // "Thinking…", never an empty row. Then the text as it arrives, a Stop button while it runs, and a
@@ -219,6 +220,7 @@ export const CodeBlockView = Html.component({
 	model: Schema.Struct({ wrap: Schema.Boolean, unfolded: Schema.Boolean }),
 	message: CodeBlockMessage,
 	events: CodeBlockEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ wrap: false, unfolded: false }),
 	update: {

@@ -11,6 +11,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
+import { localeSource } from "./Locale.ts"
 
 // Secrets: write-only entry for a credential. A saved value is never shown again: the field says
 // when it was saved and by whom, and offers Replace and Remove.
@@ -598,6 +599,7 @@ export const SecretField = Html.component({
 	model: SecretFieldModel,
 	message: SecretFieldMessage,
 	events: SecretFieldEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ mode: "view", reveal: false, problem: null, attempt: 0 }),
 	subscriptions: ($) => [SecretFieldAgent($)],
@@ -909,6 +911,7 @@ export const Vault = Html.component({
 	model: VaultModel,
 	message: VaultMessage,
 	events: VaultEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ replacing: null, removing: null, rotating: null, reveal: false, problem: null, attempt: 0 }),
 	subscriptions: ($) => [VaultAgent($)],
@@ -1171,6 +1174,7 @@ export const ShownOnce = Html.component({
 	model: ShownOnceModel,
 	message: ShownOnceMessage,
 	events: ShownOnceEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ copied: null }),
 	subscriptions: ($) => [ShownOnceAgent($)],

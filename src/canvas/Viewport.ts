@@ -24,6 +24,7 @@ import {
 } from "./Scene.ts"
 import { headPath, inkOutline, routePath, shapePaths, sketchRoute } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove } from "./Snap.ts"
+import { localeSource } from "../Locale.ts"
 
 // CanvasViewport: the infinite canvas every canvas product starts from. It draws a scene of shapes
 // (frames, shapes, text, sticky notes, ink, connectors, images, components) on a dotted plane, and
@@ -1781,6 +1782,7 @@ export const CanvasViewport = Html.component({
 	model: CanvasViewportModel,
 	message: CanvasViewportMessage,
 	events: CanvasViewportEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, gesture: idle, hover: null, pointer: null, space: false, alt: false, editing: null, draft: "", trail: [], nonce: makeRequestNonce(), counter: 0, size: { w: 0, h: 0 }, pendingReveal: null }),
 }).make({
 	init: () => ({

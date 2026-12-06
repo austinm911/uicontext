@@ -24,6 +24,7 @@ import { ListWorkflows } from "./queries/ListWorkflows.ts"
 import { folderHref, historyHref, homeHref, runsHref, SIDEBAR, workflowHref, WorkflowRoute } from "./routes.ts"
 import { WorkflowsLive } from "./services/Workflows.ts"
 import { formatNumber } from "../../domain/Format.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The workflow builder's root: it holds the route and the clock, draws the app frame (the places,
 // the folders, the open workflow's editor and run history, and a status bar with the month's task
@@ -77,6 +78,7 @@ export const AutomationBuilderNoDeps = Html.component({
 	props: Schema.Struct({ route: Schema.optional(WorkflowRoute) }),
 	model: AutomationBuilderModel,
 	message: AutomationBuilderMessage,
+	reads: { locale: localeSource },
 	queries: {
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },

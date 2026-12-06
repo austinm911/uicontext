@@ -7,6 +7,7 @@ import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource } from "./Locale.ts"
 
 // PromptTemplate: the instructions an agent or an AI feature runs with, with {{variables}} the app
 // fills in each time: a customer's name, the ticket's text, today's date. The variables stand out
@@ -245,6 +246,7 @@ export const PromptTemplate = Html.component({
 	model: Schema.Struct({ text: Schema.String, samples: Schema.Record(Schema.String, Schema.String) }),
 	message: PromptTemplateMessage,
 	events: PromptTemplateEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ text: props.value, samples: Object.fromEntries((props.variables ?? []).flatMap((v) => (v.sample === undefined ? [] : [[v.name, v.sample] as const]))) }),
 	update: {
