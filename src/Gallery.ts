@@ -5,6 +5,8 @@ import { Effect, Schema, Stream } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Item, Property, RecordViewEvents, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
 import { inlineKey } from "./Direction.ts"
+import { galleryVars } from "./gallery.stylex.ts"
+import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { filterItems } from "./Filter.ts"
@@ -40,6 +42,8 @@ export const GalleryProps = Schema.Struct({
 	size: Schema.optional(Schema.Literals(["small", "medium", "large"])),
 	/** fill the cover box and crop ("cover", photos), or show the whole image ("contain", logos); cover by default */
 	fit: Schema.optional(Schema.Literals(["cover", "contain"])),
+	/** how tightly cards sit: `comfortable` (the default) or `compact`, with less padding and smaller gaps */
+	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
 	/** a last card with this label ("New project"), emitting `RequestedCreate` */
 	create: Schema.optional(Schema.String),
 	/** shows placeholder cards while the records load */
@@ -183,6 +187,7 @@ const styles = stylex.create({
 		listStyle: "none",
 		alignContent: "start",
 	},
+	gridCompact: { gap: space.md, padding: { default: space.md, "@container (max-width: 480px)": space.sm } },
 	small: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))" },
 	large: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" },
 	scroller: { overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, containerType: "inline-size" },
@@ -200,7 +205,7 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		backgroundColor: color.overlay,
+		backgroundColor: galleryVars.cardBackground,
 		color: color.fg,
 		boxShadow: { default: elevation.card, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": elevation.raised } },
 		outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.focusRing}` },
@@ -211,6 +216,7 @@ const styles = stylex.create({
 		// a card is wide: half the button press reads the same
 		transform: { default: "none", ":active": `scale(calc((1 + ${motion.press}) / 2))` },
 	},
+	cardCompact: { gap: space.xs, padding: space.sm, paddingBottom: space.md },
 	coverBox: {
 		position: "relative",
 		display: "grid",
@@ -218,7 +224,7 @@ const styles = stylex.create({
 		aspectRatio: "16 / 9",
 		overflow: "hidden",
 		borderRadius: `calc(${corner.card} - 4px)`,
-		backgroundColor: color.raised,
+		backgroundColor: galleryVars.coverBackground,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 	},
 	cover: { display: "block", width: "100%", height: "100%", objectFit: "cover" },
@@ -302,6 +308,7 @@ export const Gallery = Html.component({
 	message: GalleryMessage,
 	events: GalleryEvents,
 	reads: { locale: localeSource },
+	slots: ["empty"],
 }).make({
 	init: () => ({ broken: [] }),
 	subscriptions: ($) => [GalleryAgent($)],
@@ -319,20 +326,27 @@ export const Gallery = Html.component({
 			return SkeletonList(h, { label: t(h, "gallery.loadingLabel", { label: props.label }), shape: "block" })
 		}
 		if (records.length === 0 && props.create === undefined) {
-			return EmptyState(
-				h,
-				props.empty?.hint === undefined
-					? { title: props.empty?.title ?? t(h, "gallery.noRecordsYet") }
-					: { title: props.empty.title, hint: props.empty.hint },
+			return h.div.attrs(sx(styles.scroller)).children(
+				// the caller's own empty state, when it passes `slots.empty`, replaces this one
+				h.div.attrs(sx(slot.box)).children(h.slots.empty),
+				h.div.attrs(sx(slot.fallback)).children(
+					EmptyState(
+						h,
+						props.empty?.hint === undefined
+							? { title: props.empty?.title ?? t(h, "gallery.noRecordsYet") }
+							: { title: props.empty.title, hint: props.empty.hint },
+					),
+				),
 			)
 		}
 		const fields = shownFields(props)
 		const coverKey = props.view?.cover
 		const cover = coverKey === undefined ? undefined : props.fields.find((p) => p.key === coverKey)
 		const size = props.size ?? "medium"
+		const compact = props.density === "compact"
 		return h.div.attrs(sx(styles.scroller)).children(
 			h.ul
-				.attrs({ "aria-label": props.label, "aria-keyshortcuts": "ArrowLeft ArrowRight ArrowUp ArrowDown Home End", ...sx(styles.grid, size === "small" && styles.small, size === "large" && styles.large) })
+				.attrs({ "aria-label": props.label, "aria-keyshortcuts": "ArrowLeft ArrowRight ArrowUp ArrowDown Home End", ...sx(styles.grid, compact && styles.gridCompact, size === "small" && styles.small, size === "large" && styles.large) })
 				.onMount(CardArrows({}).pipe(Mount.map(() => Component.noop)))
 				.children(
 					...records.map((item) => {
@@ -398,7 +412,7 @@ export const Gallery = Html.component({
 						return h.li
 							.key(item.id)
 							.attrs(sx(styles.cell))
-							.children(h.div.attrs(sx(styles.card)).children(...body))
+							.children(h.div.attrs(sx(styles.card, compact && styles.cardCompact)).children(...body))
 					}),
 					props.create !== undefined &&
 						h.li

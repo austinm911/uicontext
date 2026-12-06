@@ -76,6 +76,8 @@ export const InboxProps = Schema.Struct({
 	tools: Schema.optional(Schema.Struct({ read: Schema.optional(Schema.Boolean), done: Schema.optional(Schema.Boolean) })),
 	/** how much of each row's summary shows: `one-line` (the default) or `two-lines`, for summaries that are messages */
 	preview: Schema.optional(Schema.Literals(["one-line", "two-lines"])),
+	/** how tightly rows sit: `comfortable` (the default) or `compact`, with shorter rows */
+	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
 	/** what an empty inbox says: "You're all caught up" */
 	empty: Schema.optional(Schema.String),
 	/**
@@ -168,6 +170,8 @@ const InboxDefinition = Component.define({
 	message: InboxCoreMessage,
 	events: InboxEvents,
 	reads: { locale: localeSource },
+	// the browser's inbox places it; the terminal's and the native one's leave it out
+	slots: ["empty"],
 	restore: (model) => ({ ...model, snoozing: null }),
 })
 

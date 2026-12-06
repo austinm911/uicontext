@@ -22,6 +22,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
 import { boardVars } from "./board.stylex.ts"
+import { slot } from "./Slot.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
@@ -93,8 +94,6 @@ export const BoardCardProperty = Schema.Struct({
 	at: Schema.optional(Schema.Literals(["corner", "footer"])),
 	/** only the value's glyph */
 	iconOnly: Schema.optional(Schema.Boolean),
-	/** @deprecated Use `iconOnly`. */
-	compact: Schema.optional(Schema.Boolean),
 })
 export type BoardCardProperty = typeof BoardCardProperty.Type
 
@@ -153,6 +152,8 @@ export const BoardProps = Schema.Struct({
 	locale: Schema.optional(Schema.String),
 	/** how wide columns are: `regular` (300px, the default) or `narrow` (240px), for a board inside a page */
 	columnWidth: Schema.optional(Schema.Literals(["regular", "narrow"])),
+	/** how tightly cards sit: `comfortable` (the default) or `compact`, with less padding and smaller gaps */
+	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
 })
 export type BoardProps = typeof BoardProps.Type
 
@@ -624,6 +625,7 @@ const styles = stylex.create({
 		scrollSnapType: { default: "none", [NARROW]: "x mandatory" },
 		scrollPaddingInline: space.md,
 	},
+	boardCompact: { gap: space.md, padding: { default: space.md, [NARROW]: space.sm } },
 	column: {
 		display: "flex",
 		flexDirection: "column",
@@ -632,7 +634,7 @@ const styles = stylex.create({
 		scrollSnapAlign: "start",
 		minHeight: 0,
 		borderRadius: corner.card,
-		backgroundColor: color.raised,
+		backgroundColor: boardVars.columnBackground,
 		boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.line}`,
 		transitionProperty: "background-color, box-shadow",
 		transitionDuration: motion.fast,
@@ -755,6 +757,7 @@ const styles = stylex.create({
 		outline: { default: "none", ":focus": "2px solid transparent" },
 	},
 	list: { display: "flex", flexDirection: "column", gap: space.sm, margin: 0, padding: 0, listStyle: "none" },
+	listCompact: { gap: space.xs },
 	slot: { position: "relative" },
 	card: {
 		position: "relative",
@@ -767,7 +770,7 @@ const styles = stylex.create({
 		borderWidth: stroke.hairline,
 		borderStyle: "solid",
 		borderColor: { default: color.line, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.lineStrong } },
-		backgroundColor: color.overlay,
+		backgroundColor: boardVars.cardBackground,
 		boxShadow: elevation.card,
 		cursor: "default",
 		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
@@ -776,6 +779,7 @@ const styles = stylex.create({
 		transitionDuration: motion.fast,
 		transitionTimingFunction: motion.ease,
 	},
+	cardCompact: { gap: space.sm, padding: space.md },
 	cardPeeked: { boxShadow: `0 0 0 2px ${color.focusRing}` },
 	cardSelected: {
 		borderColor: { default: color.fg, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.fg } },
@@ -785,7 +789,7 @@ const styles = stylex.create({
 	cardPending: { opacity: 0.75 },
 	cardRefused: { borderColor: { default: color.danger, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.danger } } },
 	cardLocked: { cursor: "not-allowed" },
-	cardAttention: { backgroundColor: `color-mix(in srgb, ${color.warning} 4%, ${color.overlay})` },
+	cardAttention: { backgroundColor: `color-mix(in srgb, ${color.warning} 4%, ${boardVars.cardBackground})` },
 	// clears the peek button, which grows to a 40px target on touch; left out when it would be empty
 	top: { display: "flex", alignItems: "center", gap: space.sm, minHeight: 18, paddingInlineEnd: { default: 24, "@media (pointer: coarse)": 40 } },
 	check: {
@@ -995,6 +999,7 @@ export const Board = Html.component({
 	message: BoardMessage,
 	events: BoardEvents,
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
+	slots: ["empty"],
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -1413,6 +1418,7 @@ export const Board = Html.component({
 		const groupBy = layout.groupBy
 		const view = viewOf(props.view, "board")
 		const selectable = props.selectable !== false
+		const compact = props.density === "compact"
 		const selected = new Set(visibleSelection(model, layout))
 		const refused = refusals(model.pending, props.records, props.outcomes).filter(
 			(r) => !model.dismissed.includes(r.request),
@@ -1427,7 +1433,7 @@ export const Board = Html.component({
 			shown.filter((p) => p.key !== groupBy).map((p): BoardCardProperty => ({ key: p.key }))
 		).flatMap((c) => {
 			const property = props.fields.find((p) => p.key === c.key)
-			return property === undefined ? [] : [{ ...c, iconOnly: c.iconOnly ?? c.compact, property }]
+			return property === undefined ? [] : [{ ...c, property }]
 		})
 		const draggable = props.readOnly === undefined && layout.property?.readOnly === undefined
 		const hintId = h.id("hint")
@@ -1476,7 +1482,7 @@ export const Board = Html.component({
 
 		if (props.loading === true) {
 			return h.div.attrs({ "aria-busy": "true", "aria-label": props.label, ...sx(styles.root) }).children(
-				h.div.attrs(sx(styles.board)).children(
+				h.div.attrs(sx(styles.board, compact && styles.boardCompact)).children(
 					...[0, 1, 2, 3].map((c) =>
 						h.div
 							.key(String(c))
@@ -1573,6 +1579,7 @@ export const Board = Html.component({
 								...sx(
 									...cellHintHost,
 									styles.card,
+									compact && styles.cardCompact,
 									isSelected && styles.cardSelected,
 									item.attention && styles.cardAttention,
 									model.peek === item.id && styles.cardPeeked,
@@ -1668,7 +1675,7 @@ export const Board = Html.component({
 						const headingId = h.id("column", group.value)
 						const over = model.dragging !== null && model.over?.group === group.value
 						const scrollTo = model.scroll?.group === group.value ? model.scroll.to : undefined
-						const sized = { keys: items.map((i) => i.id), itemSize: 96, initialCount: 24, overscan: 4 }
+						const sized = { keys: items.map((i) => i.id), itemSize: compact ? 80 : 96, initialCount: 24, overscan: 4 }
 						const limit = props.limits?.[group.value]
 						const overLimit = limit !== undefined && items.length > limit
 						const cardsLabel =
@@ -1793,7 +1800,7 @@ export const Board = Html.component({
 													.children(
 														virtualList
 															.list(h.div)
-															.attrs({ role: "list", "aria-labelledby": headingId, ...sx(styles.list) })
+															.attrs({ role: "list", "aria-labelledby": headingId, ...sx(styles.list, compact && styles.listCompact) })
 															.children(
 																...virtualList.items.map((index) => {
 																	const item = items[index]!
@@ -1828,8 +1835,10 @@ export const Board = Html.component({
 					}
 
 					return h.div.attrs(sx(styles.menuHost)).children(
-						h.div
-							.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board) })
+						// with no card to show, the caller's own empty state, when it passes `slots.empty`, replaces the columns
+						layout.order.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),
+						h.div.attrs(sx(slot.fallback)).children(h.div
+							.attrs({ role: "group", "aria-label": props.label, "data-board": "", ...sx(styles.board, compact && styles.boardCompact) })
 							.on(
 								"keydown",
 								({ key, shift, alt, ctrl, meta, editable }) =>
@@ -1839,7 +1848,7 @@ export const Board = Html.component({
 								{ preventDefault: true },
 							)
 							.on("dragend", BoardMessage.EndedDrag())
-							.children(...layout.columns.map(columnView)),
+							.children(...layout.columns.map(columnView))),
 						menu
 							.positioner(h.div)
 							.attrs(sx(styles.positioner))

@@ -5,6 +5,8 @@ import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { Item, Property, RecordViewEvents, type Value, ViewInput, viewOf, visibleFields } from "./domain/Record.ts"
+import { calendarVars } from "./calendar.stylex.ts"
+import { slot } from "./Slot.ts"
 import { sx } from "./Sx.ts"
 import { ToastProvider } from "./Toast.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -71,6 +73,8 @@ export const CalendarProps = Schema.Struct({
 	weekStart: Schema.optional(Schema.Number),
 	/** how many chips a day shows before "N more"; 3 by default */
 	perDay: Schema.optional(Schema.Number),
+	/** how tightly days sit: `comfortable` (the default) or `compact`, with shorter days and less padding */
+	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
 	/** each day's number becomes a button with this label ("New task"), asking for a record on that day */
 	create: Schema.optional(Schema.String),
 	/** why records can't be rescheduled here: "You can view this calendar, not edit it" */
@@ -302,7 +306,7 @@ const CalendarAgent = Agent.contract({
 	},
 })
 
-const line = { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line } as const
+const line = { borderWidth: stroke.hairline, borderStyle: "solid", borderColor: calendarVars.line } as const
 
 // A calendar narrower than this shows dots on its days and lists the month's records under the grid,
 // since a day is too narrow for a title.
@@ -320,6 +324,7 @@ const styles = stylex.create({
 		containerType: "inline-size",
 		containerName: "calendar",
 	},
+	rootCompact: { padding: { default: space.md, [NARROW]: space.sm }, gap: space.sm, [calendarVars.dayHeight]: "84px" },
 	head: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: space.md },
 	title: { margin: 0, marginInlineEnd: "auto", fontSize: font.lg, fontWeight: 600, letterSpacing: "-0.01em", color: color.fg },
 	navGroup: { display: "inline-flex", alignItems: "center", gap: space.xxs },
@@ -391,12 +396,12 @@ const styles = stylex.create({
 	day: {
 		...line,
 		position: "relative",
-		height: { default: 112, [NARROW]: 52 },
+		height: { default: calendarVars.dayHeight, [NARROW]: 52 },
 		padding: space.xs,
 		// on a touch screen the day's button runs edge to edge, so a finger gets the whole width
 		paddingInline: { default: space.xs, [COARSE]: 0 },
 		verticalAlign: "top",
-		backgroundColor: color.panel,
+		backgroundColor: calendarVars.dayBackground,
 		overflow: "hidden",
 		transitionProperty: "background-color, box-shadow",
 		transitionDuration: motion.fast,
@@ -525,6 +530,7 @@ export const Calendar = Html.component({
 	message: CalendarMessage,
 	events: CalendarEvents,
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
+	slots: ["empty"],
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), dragging: null, over: null }),
 }).make({
 	init: () => ({
@@ -763,7 +769,7 @@ export const Calendar = Html.component({
 							.children(arrow("›")),
 					)
 		return h.section
-			.attrs({ "aria-label": t(h, "calendar.labelByLabel", { label: props.label, label2: date.label }), ...sx(styles.root) })
+			.attrs({ "aria-label": t(h, "calendar.labelByLabel", { label: props.label, label2: date.label }), ...sx(styles.root, props.density === "compact" && styles.rootCompact) })
 			.on(
 				"keydown",
 				({ key, shift, alt, ctrl, meta, editable }) =>
@@ -877,6 +883,8 @@ export const Calendar = Html.component({
 							),
 						),
 					),
+				// a month with nothing on it: the caller's own empty state, when it passes `slots.empty`
+				agendaDays.length === 0 && h.div.attrs(sx(slot.box)).children(h.slots.empty),
 				agendaDays.length > 0 &&
 					h.ol.attrs({ "aria-label": t(h, "calendar.titleAgenda", { title }), ...sx(styles.agenda) }).children(
 						...agendaDays.map((day) =>

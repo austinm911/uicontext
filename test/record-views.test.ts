@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import { Calendar, CalendarEvents, CalendarMessage, type CalendarProps, monthOf, shiftMonth, weeksOf } from "../src/Calendar.ts"
 import { Gallery, GalleryEvents, GalleryMessage, type GalleryProps } from "../src/Gallery.ts"
 import type { Item, Property } from "../src/Property.ts"
-import { agentPage, renderHtml, run } from "./kitHarness.ts"
+import { agentPage, renderHtml, run, serverHtml } from "./kitHarness.ts"
 
 // K-GALLERY and K-CALENDAR: records as cards, and records on a month of days.
 
@@ -69,7 +69,8 @@ describe("K-GALLERY", () => {
 		))
 
 	it("says when there's nothing, in the app's words", async () => {
-		const html = await renderHtml(Gallery, { ...gallery, records: [], empty: { title: "No projects", hint: "Add one." } })
+		// a piece with no record places its empty slot, so it renders under a page, as in an app
+		const html = await serverHtml((h) => Gallery(h, { props: { ...gallery, records: [], empty: { title: "No projects", hint: "Add one." } } }))
 		expect(html).toContain("No projects")
 		expect(html).toContain("Add one.")
 	})

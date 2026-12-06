@@ -4,6 +4,10 @@ import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { EmptyList } from "../../www/src/examples/record-list/empty.ts"
 import { NoMatches } from "../../www/src/examples/record-list/own-empty.ts"
+import { RestyledBoard } from "../../www/src/examples/board/restyled.ts"
+import { RestyledCalendar } from "../../www/src/examples/calendar/restyled.ts"
+import { RestyledGallery } from "../../www/src/examples/gallery/restyled.ts"
+import { RestyledInbox } from "../../www/src/examples/inbox/restyled.ts"
 import { DataGrid } from "../../src/DataGrid.ts"
 import { EmptyState } from "../../src/States.ts"
 import { issueFields } from "../../www/src/examples/_shared/issues.ts"
@@ -54,4 +58,21 @@ it("does the same for a table", async () => {
 	const without = mount(Page(false), {}, { width: 600 })
 	mounted.push(without)
 	await until(() => shows(without.root, "No rows here"), "the table's own empty state shows")
+})
+
+it.each([
+	{ name: "board", page: RestyledBoard, hide: "Hide the issues", own: "Nothing to show", theirs: "No cards" },
+	{ name: "gallery", page: RestyledGallery, hide: "Hide the accounts", own: "Nothing to show", theirs: "No records yet" },
+	{ name: "calendar", page: RestyledCalendar, hide: "Hide the deals", own: "No deals close this month", theirs: "" },
+	{ name: "inbox", page: RestyledInbox, hide: "Hide the requests", own: "All clear", theirs: "caught up" },
+])("shows the caller's empty state in a $name", async ({ page, hide, own, theirs }) => {
+	const m = mount(page, {}, { width: 900 })
+	mounted.push(m)
+	expect(shows(m.root, own)).toBe(false)
+	const toggle = () => [...m.root.querySelectorAll("button")].find((b) => b.textContent === hide)
+	await until(() => toggle() !== undefined, "the toggle shows")
+	await userEvent.click(toggle()!)
+	await until(() => shows(m.root, own), "the caller's empty state shows")
+	// innerText leaves out what CSS hides: the piece's own empty state steps aside
+	if (theirs !== "") expect(m.root.innerText.includes(theirs)).toBe(false)
 })

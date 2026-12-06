@@ -15040,6 +15040,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/Slot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slot.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -15093,6 +15098,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/slot.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/slot.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -15156,6 +15166,11 @@
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
         },
         {
+          "path": "src/Slot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slot.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -15164,6 +15179,11 @@
           "path": "src/agent/Agent.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
+        },
+        {
+          "path": "src/calendar.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/calendar.stylex.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -15199,6 +15219,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/slot.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/slot.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -15250,6 +15275,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Slot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slot.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -15270,6 +15300,11 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/gallery.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/gallery.stylex.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -15288,6 +15323,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/slot.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/slot.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -24349,6 +24389,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Slot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slot.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -24379,6 +24424,11 @@
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
         },
         {
+          "path": "src/inbox.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/inbox.stylex.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -24397,6 +24447,11 @@
           "path": "src/locale/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/slot.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/slot.stylex.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -30768,6 +30823,11 @@
           "target": "~/src/ui/uicontext/components/button.stylex.ts"
         },
         {
+          "path": "src/calendar.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/calendar.stylex.ts"
+        },
+        {
           "path": "src/canvas/Camera.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Camera.ts"
@@ -31148,6 +31208,11 @@
           "target": "~/src/ui/uicontext/components/forms/repeatingFields.stylex.ts"
         },
         {
+          "path": "src/gallery.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/gallery.stylex.ts"
+        },
+        {
           "path": "src/grid.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/grid.stylex.ts"
@@ -31156,6 +31221,11 @@
           "path": "src/hint.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/hint.stylex.ts"
+        },
+        {
+          "path": "src/inbox.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/inbox.stylex.ts"
         },
         {
           "path": "src/locale/ar.ts",
