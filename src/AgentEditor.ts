@@ -15,7 +15,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, tParts } from "./Locale.ts"
 
 // Agent Settings: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and
@@ -1279,7 +1279,7 @@ export const AgentEditor = Html.component({
 						? [
 								DialogBody(h, [
 									h.label.attrs(sx(field.label)).children(
-										h.span.children(t(h, "agentEditor.type"), h.strong.children(p.name), t(h, "agentEditor.toConfirm")),
+										h.span.children(...tParts(h, "agentEditor.typeToConfirm", { name: h.strong.children(p.name) })),
 										h.input
 											.attrs({ type: "text", autocomplete: "off", spellcheck: "false", ...sx(field.input) })
 											.value(model.typedName)

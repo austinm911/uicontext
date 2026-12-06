@@ -6,7 +6,7 @@ import {
 } from "../../../canvas/Inspector.ts"
 import { NumberScrubber } from "../../../canvas/NumberScrubber.ts"
 import type { AlignEdge, Constraint, EffectKind, LayoutAlign, Paint, Shape, Sizing, TextStyle } from "../../../canvas/Scene.ts"
-import { framePresets } from "../../../canvas/Viewport.ts"
+import { framePresetLabel, framePresets } from "../../../canvas/Viewport.ts"
 import { Button } from "../../../Button.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../tokens.stylex.ts"
@@ -190,8 +190,8 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 				allFrames && one !== null && (one.parent ?? null) === null && one.componentSet !== true && h.select.attrs({ "aria-label": "Frame size", ...sx(styles.select) })
 					.on("change", ({ value }) => on.preset(value))
 					.children(
-						h.option.attrs({ value: "" }).selected(true).disabled(true).children(framePresets.find((p) => p.w === one.w && p.h === one.h)?.label ?? "Custom size"),
-						framePresets.map((p) => h.option.key(p.value).attrs({ value: p.value }).children(`${p.label} · ${p.w}×${p.h}`)),
+						h.option.attrs({ value: "" }).selected(true).disabled(true).children(((preset) => (preset === undefined ? "Custom size" : framePresetLabel(h, preset)))(framePresets.find((p) => p.w === one.w && p.h === one.h))),
+						framePresets.map((p) => h.option.key(p.value).attrs({ value: p.value }).children(`${framePresetLabel(h, p)} · ${p.w}×${p.h}`)),
 					),
 				allFrames && h.label.attrs(sx(styles.check)).children(
 					h.input.attrs({ type: "checkbox" }).checked(frames.every((f) => f.clip === true)).on("change", ({ checked }) => on.clip(checked)),

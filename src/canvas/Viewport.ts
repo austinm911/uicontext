@@ -24,7 +24,7 @@ import {
 } from "./Scene.ts"
 import { headPath, inkOutline, routePath, shapePaths, sketchRoute } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove } from "./Snap.ts"
-import { localeSource, t } from "../Locale.ts"
+import { countLabel, localeSource, t, withNotes } from "../Locale.ts"
 
 // CanvasViewport: the infinite canvas every canvas product starts from. It draws a scene of shapes
 // (frames, shapes, text, sticky notes, ink, connectors, images, components) on a dotted plane, and
@@ -2024,11 +2024,11 @@ export const CanvasViewport = Html.component({
 				pins.map((pin) => {
 					const at = toScreen(camera, pin)
 					const initials = pin.author.split(/\s+/u).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase()
-					const count = pin.count === 1 ? "1 comment" : `${new Intl.NumberFormat("en-US").format(pin.count)} comments`
+					const count = countLabel(h, pin.count, "comment")
 					return h.button.key(`pin-${pin.id}`).attrs({
 						type: "button",
 						"data-canvas-ui": "",
-						"aria-label": `${pin.author}: ${(pin.preview ?? t(h, "viewport.comment"))}. ${count}${(pin.resolved === true ? t(h, "viewport.resolved") : "")}`,
+						"aria-label": withNotes(h, t(h, "viewport.pinLabel", { author: pin.author, preview: pin.preview ?? t(h, "viewport.comment"), count }), [pin.resolved === true && t(h, "viewport.resolved")]),
 						"aria-pressed": props.activePin === pin.id ? "true" : "false",
 						// the initials are drawn: the pin is named by its comment
 						"data-initials": initials,
@@ -2112,6 +2112,9 @@ export const framePresets = [
 	{ value: "desktop", label: "Desktop", w: 1440, h: 1024 },
 	{ value: "slide", label: "Slide 16:9", w: 1920, h: 1080 },
 ] as const
+
+/** A size preset's name in the reader's language: "Phone", or "Telefon" under German labels. */
+export const framePresetLabel = (from: object, preset: (typeof framePresets)[number]) => t(from, `viewport.device.${preset.value}`)
 
 export { round as roundCanvas }
 export type { Box, Point }

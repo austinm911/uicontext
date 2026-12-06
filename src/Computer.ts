@@ -12,7 +12,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { localeSource, t, tParts, withLocale } from "./Locale.ts"
 import type { LabelKey } from "./locale/en.ts"
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
@@ -541,10 +541,7 @@ export const ComputerView = Html.component({
 							.children(
 								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot)), t(h, "computer.recording")),
 								recording.endsAt !== undefined &&
-									h.span.children(
-										t(h, "computer.stopsAt"),
-										h.time.attrs({ datetime: recording.endsAt }).children(formatDateTime(recording.endsAt, where)),
-									),
+									h.span.children(...tParts(h, "computer.stopsAtTime", { time: h.time.attrs({ datetime: recording.endsAt }).children(formatDateTime(recording.endsAt, where)) })),
 							),
 					recording !== undefined &&
 						recording.state === "processing" &&

@@ -8,7 +8,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeSource, t, tParts } from "../Locale.ts"
 
 // AgentConfirm: a person answers before a consequential agent step runs. `AgentConfirm.layer`
 // provides an AgentPolicy that holds each consequential step until someone answers, and the
@@ -441,9 +441,7 @@ const Content = <M>(
 			h.p
 				.attrs(sx(styles.where))
 				.children(
-					t(h, "agentConfirm.on"),
-					h.span.attrs(sx(styles.strong)).children(request.label),
-					request.reversible ? "." : t(h, "agentConfirm.itCanTBe"),
+					...tParts(h, request.reversible ? "agentConfirm.onLabel" : "agentConfirm.onLabelForGood", { label: h.span.attrs(sx(styles.strong)).children(request.label) }),
 				),
 			Fields(h, "It applies to", request.target),
 			Fields(h, "With", request.input),

@@ -135,7 +135,13 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
  * pointer and the others make room; on release the move is reported. Escape puts it back. The mount
  * also keeps focus where a person expects it as rows come and go, and reads each move out.
  */
-const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun: Schema.String } }, (node: HTMLElement, { noun }) =>
+const movedText = (template: string, from: number, to: number, count: number) =>
+	template.replaceAll("{from}", String(from)).replaceAll("{to}", String(to)).replaceAll("{count}", String(count))
+
+// what a move or removal says, in the reader's language: `moved` has {from}, {to} and {count}
+const Spoken = { removed: Schema.String, moved: Schema.String, first: Schema.String, last: Schema.String }
+
+const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: Spoken }, (node: HTMLElement, spoken) =>
 	Stream.callback<typeof Moved.Type>((queue) =>
 		Effect.acquireRelease(
 			Effect.sync(() => {
@@ -166,7 +172,7 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 						firstControl(rows()[now.indexOf(added[0]!)])?.focus()
 						return
 					}
-					if (removed.length > 0) say(`Removed ${noun}`)
+					if (removed.length > 0) say(spoken.removed)
 					const active = document.activeElement
 					if (last === null || (active !== null && active !== document.body)) return
 					const row = rows()[now.indexOf(last.id)]
@@ -204,11 +210,11 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					const from = moved !== null && moved.id === id && moved.shownAt === shown ? moved.to : shown
 					const to = from + (event.key === "ArrowUp" ? -1 : 1)
 					if (from < 0 || to < 0 || to >= all.length) {
-						say(to < 0 ? "Already first" : "Already last")
+						say(to < 0 ? spoken.first : spoken.last)
 						return
 					}
 					moved = { id, to, shownAt: shown }
-					say(`Moved ${noun} ${from + 1} to position ${to + 1} of ${all.length}`)
+					say(movedText(spoken.moved, from + 1, to + 1, all.length))
 					Queue.offerUnsafe(queue, { id, to })
 				}
 
@@ -233,7 +239,7 @@ const ManageRows = Mount.makeStream("RepeatingFields.ManageRows", { args: { noun
 					}
 					row.removeAttribute("data-dragging")
 					if (commit && to !== from) {
-						say(`Moved ${noun} ${from + 1} to position ${to + 1} of ${rows().length}`)
+						say(movedText(spoken.moved, from + 1, to + 1, rows().length))
 						Queue.offerUnsafe(queue, { id, to })
 					}
 				}
@@ -348,7 +354,13 @@ export const RepeatingFields = <M, R extends { readonly id: string }, C extends 
 	const instructions = `${options.id}-reorder-help`
 	return h.fieldset
 		.attrs({ "aria-describedby": options.description === undefined ? undefined : `${options.id}-description`, ...sx(styles.root, columns.template(options.columns), options.style) })
-		.onMount(ManageRows({ noun: options.noun }).pipe(Mount.map(({ id, to }) => (options.onMove === undefined ? Component.noop : options.onMove(id, to)))))
+		.onMount(ManageRows({
+			removed: t(h, "repeatingFields.removedNoun", { noun: options.noun }),
+			// the mount fills in the numbers as the row moves
+			moved: t(h, "repeatingFields.movedNoun", { noun: options.noun, from: "{from}", to: "{to}", count: "{count}" }),
+			first: t(h, "repeatingFields.alreadyFirst"),
+			last: t(h, "repeatingFields.alreadyLast"),
+		}).pipe(Mount.map(({ id, to }) => (options.onMove === undefined ? Component.noop : options.onMove(id, to)))))
 		.children(
 			h.legend.attrs(sx(styles.legend)).children(options.legend),
 			options.description === undefined ? null : h.p.attrs({ id: `${options.id}-description`, ...sx(styles.description) }).children(options.description),
