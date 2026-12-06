@@ -2910,7 +2910,6 @@ export const ja: Translation = {
 	"timeGrid.untitledEvent": "無題の予定",
 	"timeGrid.view": "表示",
 	"timeGrid.week": "週",
-	"timePicker.am": "午前 9:30",
 	"timePicker.pmP": "午後 9:30、930p",
 	"timePicker.showTimesForLabel": "{label}の時刻を表示",
 	"timePicker.typeATimeLike": "{value} のように時刻を入力",

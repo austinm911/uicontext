@@ -6529,6 +6529,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FieldMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -8454,6 +8459,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FieldMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
+        },
+        {
           "path": "src/FormControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FormControls.ts"
@@ -10344,6 +10354,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/FieldMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
+        },
+        {
           "path": "src/IconStroke.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/IconStroke.ts"
@@ -10704,6 +10719,11 @@
           "path": "src/Emit.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/FieldMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
         },
         {
           "path": "src/IconStroke.ts",
@@ -29941,6 +29961,11 @@
           "path": "src/FieldEditor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/FieldEditor.ts"
+        },
+        {
+          "path": "src/FieldMessage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/FieldMessage.ts"
         },
         {
           "path": "src/FileBrowser.ts",

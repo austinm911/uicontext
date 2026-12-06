@@ -3183,7 +3183,6 @@ export const ar: Translation = {
 	"timeGrid.untitledEvent": "حدث بلا عنوان",
 	"timeGrid.view": "العرض",
 	"timeGrid.week": "الأسبوع",
-	"timePicker.am": "9:30 ص",
 	"timePicker.pmP": "9:30 م، 930م",
 	"timePicker.showTimesForLabel": "عرض الأوقات لـ {label}",
 	"timePicker.typeATimeLike": "اكتب وقتًا مثل {value}",

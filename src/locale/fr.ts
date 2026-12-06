@@ -2910,7 +2910,6 @@ export const fr: Translation = {
 	"timeGrid.untitledEvent": "Événement sans titre",
 	"timeGrid.view": "Vue",
 	"timeGrid.week": "Semaine",
-	"timePicker.am": "9 h 30",
 	"timePicker.pmP": "21 h 30, 21h30",
 	"timePicker.showTimesForLabel": "Afficher les heures pour {label}",
 	"timePicker.typeATimeLike": "Saisissez une heure comme {value}",
