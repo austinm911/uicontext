@@ -1,10 +1,11 @@
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ProjectKnowledge } from "../../../chat/ProjectKnowledge.ts"
 import { formatAge } from "../../../domain/Time.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
@@ -13,6 +14,7 @@ import { FrameIcon } from "../../../AppFrame.ts"
 import { ProjectsTag } from "../domain/Chat.ts"
 import { GetProject } from "../queries/GetProject.ts"
 import { ListChats } from "../queries/ListChats.ts"
+import { ReloadChats } from "../queries/ReloadChats.ts"
 import { chatHref, homeHref } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { chatType } from "./typography.ts"
@@ -30,6 +32,7 @@ export const ProjectHomeMessage = UiSchema.TaggedEnum({
 	SucceededChange: {},
 	FailedChange: { reason: Schema.String },
 	ClickedDismissNotice: {},
+	ClickedRetry: {},
 })
 
 const failed = (reason: string) => ProjectHomeMessage.FailedChange({ reason })
@@ -138,14 +141,23 @@ export const ProjectHomeNoDeps = Html.component({
 		SucceededChange: ($) => $.evolve({ adding: 0 }),
 		FailedChange: ($, { reason }) => $.evolve({ adding: 0, notice: reason }),
 		ClickedDismissNotice: ($) => $.evolve({ notice: null }),
+		ClickedRetry: ($) => $.run(ReloadChats.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.project
 		const project = AsyncResult.getOrElse(result, () => undefined)
-		if (AsyncResult.isFailure(result)) {
+		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ProjectNotFound")) {
 			return EmptyState(h, { heading: "h2", title: "This project doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a new chat")] })
 		}
-		if (project === undefined) return h.div.attrs(sx(styles.home)).children(SkeletonList(h, { label: "Loading the project", shape: "rows", count: 4 }))
+		if (project === undefined) {
+			return h.div.attrs(sx(styles.home)).children(QueryView(h, result, {
+				label: "Loading the project",
+				loading: () => SkeletonList(h, { label: "Loading the project", shape: "rows", count: 4 }),
+				copy: { Unreachable: "Couldn’t load this project." },
+				retry: ProjectHomeMessage.ClickedRetry(),
+				ready: () => null,
+			}))
+		}
 		const chats = (AsyncResult.getOrElse(h.queries.list, () => undefined)?.conversations ?? [])
 			.filter((c) => c.project === project.id)
 			.toSorted((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))

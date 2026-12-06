@@ -1,7 +1,7 @@
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Duration, Effect, Layer, Schema, Stream } from "effect"
+import { Duration, Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Actor } from "../../../../domain/Actor.ts"
@@ -13,6 +13,7 @@ import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../ChannelHeade
 import { Composer, ComposerFile } from "../../../../Composer.ts"
 import { AttachmentCards } from "../../../../MessageCards.ts"
 import { ProfileCard } from "../../../../Presence.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { toggleReaction } from "../../../../Reactions.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
@@ -29,6 +30,7 @@ import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetScheduled } from "../../queries/GetScheduled.ts"
 import { GetThread } from "../../queries/GetThread.ts"
 import { GetTools } from "../../queries/GetTools.ts"
+import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { conversationHref, dmsHref, homeHref, scheduledHref, TeamChatRoute } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
@@ -54,6 +56,7 @@ import { localeSource } from "../../../../Locale.ts"
 const PAGE = 60
 
 export const ConversationPageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	LoadedConversation: {},
 	SentComposer: { text: Schema.String, files: Schema.Array(ComposerFile) },
 	SentReplyComposer: { text: Schema.String, broadcast: Schema.Boolean },
@@ -352,6 +355,7 @@ const styles = stylex.create({
 	readOnly: { margin: 0, paddingBlock: space.lg, paddingInline: space.xl, textAlign: "center", fontSize: font.sm, color: color.muted, borderTopWidth: stroke.hairline, borderTopStyle: "solid", borderTopColor: color.line },
 	error: { margin: 0, paddingInline: space.lg, paddingBlockEnd: space.xs, color: color.danger, fontSize: font.sm },
 	loading: { padding: space.xl },
+	olderFailed: { display: "flex", alignItems: "center", justifyContent: "center", gap: space.sm, margin: 0, paddingInline: space.lg, paddingBlock: space.xs, color: color.danger, fontSize: font.sm },
 	panel: { overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, flexGrow: 1, padding: space.xl },
 	panelEmpty: { margin: 0, color: color.muted, fontSize: font.sm },
 	files: { display: "grid", gap: space.lg },
@@ -519,6 +523,7 @@ export const ConversationPageNoDeps = Html.component({
 				: read.length > 0 ? $.run(...read) : $.model
 		},
 		PressedEscape: ($) => $.evolve({ unreadFrom: null }),
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 		RequestedOlderChannel: ($) =>
 			AsyncResult.isSuccess($.queries.detail) && $.queries.detail.value.more ? $.evolve({ limit: (n) => n + PAGE }) : $.model,
 		SentComposer: ($, { text, files }) => {
@@ -659,13 +664,16 @@ export const ConversationPageNoDeps = Html.component({
 		const { people, conversations } = props
 		const result = h.queries.detail
 		const summary = conversations.find((c) => c.id === props.id)
-		if (AsyncResult.isFailure(result)) {
+		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ConversationNotFound")) {
 			return h.div.attrs(sx(styles.page)).children(EmptyState(h, {
 				heading: "h2", title: "This conversation doesn’t exist", hint: "It may have been archived, or you were removed from it.",
 				actions: [h.a.attrs({ href: homeHref() }).children("Back to your conversations")],
 			}))
 		}
+		// what was last read stays on screen when earlier messages fail to load
 		const detail = AsyncResult.getOrElse(result, () => undefined)
+		const olderFailed = AsyncResult.isFailure(result) && detail !== undefined
+		const retry = ConversationPageMessage.ClickedRetry()
 		// drawn with the first messages, before the page keeps it: no render without it
 		const unreadFrom = model.unreadFrom !== undefined ? model.unreadFrom : detail === undefined ? null : unreadLineOf(detail, props.me.id)
 		const conversation = detail?.conversation ?? summary
@@ -815,11 +823,23 @@ export const ConversationPageNoDeps = Html.component({
 				}),
 			})),
 			detail === undefined
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${label}`, shape: "rows", count: 6 }))
+				? QueryView(h, result, {
+					label: `Loading ${label}`,
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: `Loading ${label}`, shape: "rows", count: 6 })),
+					copy: { Unreachable: "Couldn’t load this conversation." },
+					retry,
+					ready: () => null,
+				})
 				: model.tab === "canvas" || model.tab === "list"
 				? h.div.attrs({ role: "tabpanel", "aria-label": model.tab === "canvas" ? "Canvas" : "List", ...sx(styles.tool) }).children(
 					model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
-					tools === undefined ? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 4 })) : toolBody,
+					QueryView(h, h.queries.tools, {
+						label: "Loading",
+						loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 4 })),
+						copy: { Unreachable: model.tab === "canvas" ? "Couldn’t load the canvas." : "Couldn’t load the list." },
+						retry,
+						ready: () => toolBody,
+					}),
 				)
 				: model.tab === "files"
 				? h.div.attrs(sx(styles.panel)).children(files.length === 0
@@ -845,10 +865,14 @@ export const ConversationPageNoDeps = Html.component({
 								...(channelLike && conversation !== undefined ? { start: `This is the very beginning of #${conversation.name}. ${conversation.topic ?? ""}`.trim() } : { start: `This is the beginning of your conversation with ${label}.` }),
 							},
 							onEmit: channelEvents,
-							older: { more: model.tab === "messages" && detail.more, request: ConversationPageMessage.RequestedOlderChannel() },
+							older: { more: model.tab === "messages" && detail.more && !olderFailed, request: ConversationPageMessage.RequestedOlderChannel() },
 							profile,
 							empty: model.tab === "pins" ? "Nothing pinned yet." : "No messages yet. Say hello.",
 						}),
+						olderFailed && h.div.attrs({ role: "alert", ...sx(styles.olderFailed) }).children(
+							"Couldn’t load earlier messages.",
+							Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children("Try again"),
+						),
 						readOnly
 							? h.p.attrs(sx(styles.readOnly)).children("Only admins can post in #announcements. Reply in a thread instead.")
 							: h.div.attrs(sx(styles.composer)).children(
@@ -898,8 +922,14 @@ export const ConversationPageNoDeps = Html.component({
 						props: { open: props.thread !== null, title: "Thread", subtitle: label, compactAs: "screen", breakpoint: 640 },
 						onEmit: { RequestedClose: () => ConversationPageMessage.RequestedCloseThreadPane() },
 						slots: {
-							content: parent === undefined
-								? props.thread === null ? null : SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 })
+							content: parent === undefined || AsyncResult.isFailure(threadResult)
+								? props.thread === null ? null : QueryView(h, threadResult, {
+									label: "Loading the thread",
+									loading: () => SkeletonList(h, { label: "Loading the thread", shape: "rows", count: 3 }),
+									copy: { ConversationNotFound: "This thread doesn’t exist.", Unreachable: "Couldn’t load this thread." },
+									retry,
+									ready: () => null,
+								})
 								: h.div.children(
 									(parent.replies?.count ?? replies.length) > 1 && h.div.attrs(sx(styles.threadTools)).children(
 										h.button.attrs({ type: "button", ...sx(styles.summarize) }).on("click", ConversationPageMessage.ClickedSummarizeThread()).children(SparkIcon(h), "Summarize thread"),

@@ -1,7 +1,7 @@
 import { Layer } from "effect"
 import { afterEach, describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { TeamChat } from "../../../src/templates/team-chat/App.ts"
 import { TeamChatRoute } from "../../../src/templates/team-chat/routes.ts"
 import { ChatFixture, ChatKeeps } from "../../../src/templates/team-chat/services/Chat.ts"
@@ -14,11 +14,11 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (options: { readonly route?: TeamChatRoute; readonly width?: number; readonly fixture?: "sample" | "worst" } = {}) => {
+const start = (options: { readonly route?: TeamChatRoute; readonly width?: number; readonly fixture?: "sample" | "worst"; readonly outage?: boolean } = {}) => {
 	const mounted = mount(TeamChat, options.route === undefined ? {} : { route: options.route }, {
 		width: options.width ?? 1280,
 		height: 800,
-		layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(ChatFixture, options.fixture ?? "sample"), Layer.succeed(ChatKeeps, false)),
+		layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(ChatFixture, options.fixture ?? "sample"), Layer.succeed(ChatKeeps, false), Layer.succeed(SampleOutage, options.outage ?? false)),
 	})
 	dispose = mounted.dispose
 	return mounted.root
@@ -33,6 +33,16 @@ const found = async <T>(get: () => T | undefined, what: string): Promise<T> => {
 const conversation = (id: string) => TeamChatRoute.Conversation({ params: { id } })
 
 describe("team chat template", () => {
+	it("says so when the conversation and the sidebar can't load, instead of loading forever", async () => {
+		const root = start({ route: conversation("design-crit"), outage: true })
+		const alerts = () => [...root.querySelectorAll('[role="alert"]')].map((a) => a.textContent ?? "")
+		await until(() => alerts().some((a) => a.includes("Couldn’t load this conversation.")) && alerts().some((a) => a.includes("Couldn’t load your conversations.")), "both failures show")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => alerts().some((a) => a.includes("Couldn’t load this conversation.")), "it fails again, and says so again")
+	})
+
 	it("opens a conversation at its New line, and walks the list with Alt+Down", async () => {
 		const root = start({ route: conversation("design-crit") })
 		await until(() => text(root).includes("Can you mock the sticky header"), "design-crit loads")

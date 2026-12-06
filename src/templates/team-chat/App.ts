@@ -9,6 +9,7 @@ import { AppShell } from "../../AppShell.ts"
 import { Call, CallLayout } from "../../Call.ts"
 import { ChannelSidebar, PresenceDot, type SidebarSection } from "../../ChannelSidebar.ts"
 import { type CommandItem, CommandMenu } from "../../CommandMenu.ts"
+import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { type RailPlace, RailIconView, WorkspaceRail } from "../../WorkspaceRail.ts"
@@ -28,6 +29,7 @@ import { ScheduledPage } from "./pages/scheduled/ScheduledPage.ts"
 import { SearchPage } from "./pages/search/SearchPage.ts"
 import { UnreadsPage } from "./pages/unreads/UnreadsPage.ts"
 import { GetWorkspace } from "./queries/GetWorkspace.ts"
+import { ReloadChat } from "./queries/ReloadChat.ts"
 import { activityHref, conversationHref, dmsHref, homeHref, savedHref, scheduledHref, searchHref, TeamChatRoute, unreadsHref, youHref } from "./routes.ts"
 import { Chat, ChatLive } from "./services/Chat.ts"
 import { iconStroke } from "../../IconStroke.ts"
@@ -67,6 +69,7 @@ export const TeamChatMessage = UiSchema.TaggedEnum({
 	RequestedCatchUpUnreads: {},
 	RequestedClosePanel: {},
 	RequestedTogglePanel: {},
+	ClickedRetry: {},
 })
 
 export class ToggleSection extends Command.Service<ToggleSection>()("team-chat/ToggleSection", {
@@ -242,6 +245,7 @@ export const TeamChatNoDeps = Html.component({
 	],
 	update: {
 		ChangedRoute: ($, { route }) => $.evolve({ route, last: conversationOf(route) ?? $.model.last }),
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 		// the clock also sends what was scheduled for now
 		Ticked: ($, { now }) => {
 			const waiting = AsyncResult.getOrElse($.queries.workspace, () => undefined)?.scheduled ?? 0
@@ -335,6 +339,14 @@ export const TeamChatNoDeps = Html.component({
 			...(model.jump.trim() === "" ? [] : [{ id: searchHref(model.jump.trim()), label: `Search messages for “${model.jump.trim()}”`, group: "Search", keywords: [model.jump.trim()] }]),
 		]
 		const dmSections = sections.filter((s) => s.id === "dms")
+		// the conversation list, or why it isn't there
+		const sidebarOf = (only: ReadonlyArray<SidebarSection> | undefined, key: string) => QueryView(h, h.queries.workspace, {
+			label: "Loading conversations",
+			loading: () => SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }),
+			copy: { Unreachable: "Couldn’t load your conversations." },
+			retry: TeamChatMessage.ClickedRetry(),
+			ready: () => sidebar(only, key),
+		})
 		const sidebar = (only: ReadonlyArray<SidebarSection> | undefined, key: string) => ChannelSidebar(h, {
 			key,
 			props: { label: "Conversations", sections: only ?? sections, current, unreadsOnly, unreadsFilter: false, movable: true, agentId: `team-chat-${key}` },
@@ -379,12 +391,12 @@ export const TeamChatNoDeps = Html.component({
 			? h.div.attrs(sx(styles.stage)).children(callView("stage"))
 			: TeamChatRoute.match(route, {
 				Home: () => h.div.attrs(sx(styles.main)).children(
-					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(workspace === undefined ? SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "home-list"))),
+					h.div.attrs(sx(styles.onlyPhone)).children(views("home-views"), h.div.attrs(sx(styles.page)).children(sidebarOf(undefined, "home-list"))),
 					h.div.attrs(sx(styles.notPhone)).children(conversationPage(model.last, null)),
 				),
 				Conversation: (r) => conversationPage(r.params.id, null),
 				Thread: (r) => conversationPage(r.params.id, r.params.thread),
-				Dms: () => h.div.attrs(sx(styles.page)).children(h.h1.attrs(sx(styles.pageTitle)).children("Direct messages"), sidebar(dmSections, "dms")),
+				Dms: () => h.div.attrs(sx(styles.page)).children(h.h1.attrs(sx(styles.pageTitle)).children("Direct messages"), sidebarOf(dmSections, "dms")),
 				Activity: () => ActivityPage(h, { key: "activity", props: { now } }),
 				Unreads: () => UnreadsPage(h, { key: "unreads", props: { now }, onEmit: { RequestedCatchUp: () => TeamChatMessage.RequestedCatchUpUnreads() } }),
 				Saved: () => SavedPage(h, { key: "saved", props: { now } }),
@@ -459,7 +471,7 @@ export const TeamChatNoDeps = Html.component({
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.jumpKeys) }).children("⌘K to jump"),
 						),
 						views("views"),
-						h.div.attrs(sx(styles.list)).children(workspace === undefined ? SkeletonList(h, { label: "Loading conversations", shape: "rows", count: 8 }) : sidebar(undefined, "sidebar")),
+						h.div.attrs(sx(styles.list)).children(sidebarOf(undefined, "sidebar")),
 						inCall && model.call.layout === "bar" && h.div.attrs(sx(styles.callDock)).children(callView("bar")),
 					),
 					main: page,

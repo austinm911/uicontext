@@ -2,13 +2,14 @@ import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import { ActivityFilter, ActivityInbox } from "../../../../ActivityInbox.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { ActivityTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetActivity } from "../../queries/GetActivity.ts"
+import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { localeSource } from "../../../../Locale.ts"
 
@@ -19,6 +20,7 @@ const ActivityPageMessage = UiSchema.TaggedEnum({
 	RequestedFilterInbox: { filter: ActivityFilter },
 	RequestedMarkReadInbox: { id: Schema.String },
 	RequestedMarkAllReadInbox: { ids: Schema.Array(Schema.String) },
+	ClickedRetry: {},
 })
 
 export class MarkActivityRead extends Command.Service<MarkActivityRead>()("team-chat/MarkActivityRead", {
@@ -46,17 +48,21 @@ export const ActivityPageNoDeps = Html.component({
 		RequestedFilterInbox: ($, { filter }) => $.evolve({ filter }),
 		RequestedMarkReadInbox: ($, { id }) => $.evolve({ read: (all) => [...all, id] }).run(MarkActivityRead.make({ ids: [id] }).pipe(Command.afterRefetch("3 seconds"))),
 		RequestedMarkAllReadInbox: ($, { ids }) => $.evolve({ read: (all) => [...all, ...ids] }).run(MarkActivityRead.make({ ids })),
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.activity
 		const read = new Set(model.read)
 		return h.div.attrs(sx(styles.page)).children(
 			h.h1.attrs(sx(styles.head)).children("Activity"),
-			!AsyncResult.isSuccess(result)
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading activity", shape: "rows", count: 6 }))
-				: ActivityInbox(h, {
+			QueryView(h, result, {
+				label: "Loading activity",
+				loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading activity", shape: "rows", count: 6 })),
+				copy: { Unreachable: "Couldn’t load your activity." },
+				retry: ActivityPageMessage.ClickedRetry(),
+				ready: (activity) => ActivityInbox(h, {
 					props: {
-						items: result.value.items.map((i) => (read.has(i.id) ? { ...i, unread: false } : i)),
+						items: activity.items.map((i) => (read.has(i.id) ? { ...i, unread: false } : i)),
 						filter: model.filter,
 						now: h.props.now,
 						agentId: "team-chat-activity",
@@ -67,6 +73,7 @@ export const ActivityPageNoDeps = Html.component({
 						RequestedMarkAllRead: ({ ids }) => ActivityPageMessage.RequestedMarkAllReadInbox({ ids }),
 					},
 				}),
+			}),
 		)
 	},
 })

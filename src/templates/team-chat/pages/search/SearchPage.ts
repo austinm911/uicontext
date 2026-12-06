@@ -3,11 +3,13 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { QueryView } from "../../../../QueryView.ts"
 import { Search } from "../../../../Search.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, font, space } from "../../../../tokens.stylex.ts"
 import { kitCitation } from "../../components/RecapPanel.ts"
 import { Conversation, Person } from "../../domain/Chat.ts"
+import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { SearchChat } from "../../queries/SearchChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { ChatLive } from "../../services/Chat.ts"
@@ -22,6 +24,7 @@ import { localeSource } from "../../../../Locale.ts"
 const SearchPageMessage = UiSchema.TaggedEnum({
 	RequestedSearchQuery: { query: Schema.String },
 	RequestedOpenResult: { id: Schema.String },
+	ClickedRetry: {},
 })
 
 const styles = stylex.create({
@@ -46,14 +49,22 @@ export const SearchPageNoDeps = Html.component({
 			const route = result?.href === undefined ? Option.none() : TeamChatRoute.parse(result.href)
 			return Option.match(route, { onNone: () => $.model, onSome: (r) => $.run(Router.push(TeamChatRoute, r).pipe(Command.asNoop)) })
 		},
+		ClickedRetry: ($) => $.run(ReloadChat.make()),
 	},
 	view: (h, model) => {
 		const result = h.queries.results
 		const value = AsyncResult.getOrElse(result, () => undefined)
 		const query = h.props.query
+		// the search couldn't run: say so where the results go, with a way to run it again
+		const failed = query.trim() !== "" && AsyncResult.isFailure(result)
 		return h.div.attrs(sx(styles.page)).children(
 			h.h1.attrs(sx(styles.head)).children("Search"),
-			Search(h, {
+			failed ? QueryView(h, result, {
+				label: "Searching",
+				copy: { Unreachable: "Couldn’t search messages." },
+				retry: SearchPageMessage.ClickedRetry(),
+				ready: () => null,
+			}) : Search(h, {
 				props: {
 					query,
 					results: query.trim() === "" ? [] : value?.results ?? [],

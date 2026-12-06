@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Duration, Effect, Layer, Schema, Stream } from "effect"
+import { Duration, Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
@@ -21,6 +21,7 @@ import { SidebarButton } from "../../../../AppShell.ts"
 import { type ConversationMessage, ConversationView, type MessageAction, type MessageArtifact } from "../../../../Conversation.ts"
 import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { EmptyState } from "../../../../States.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
@@ -33,6 +34,7 @@ import {
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetSettings } from "../../queries/GetSettings.ts"
 import { ListChats } from "../../queries/ListChats.ts"
+import { ReloadChats } from "../../queries/ReloadChats.ts"
 import { AiChatRoute, homeHref, projectHref } from "../../routes.ts"
 import { Chats, ChatsLive } from "../../services/Chats.ts"
 import { assistant, me, suggestions } from "../../services/seed.ts"
@@ -54,6 +56,7 @@ import { localeSource } from "../../../../Locale.ts"
 const ArtifactStart = Schema.Struct({ id: Schema.String, kind: ArtifactKind, title: Schema.String, language: Schema.String, version: Schema.Number })
 
 export const ChatPageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	SentComposer: { text: Schema.String, files: Schema.Array(ComposerFile) },
 	/** an agent sends a message as the person */
 	RequestedSend: { text: Schema.String },
@@ -577,6 +580,7 @@ export const ChatPageNoDeps = Html.component({
 	}),
 	subscriptions: ($) => [ChatPageAgent($)],
 	update: {
+		ClickedRetry: ($) => $.run(ReloadChats.make()),
 		SentComposer: ($, { text, files }) => {
 			// sent while an answer streams: it waits its turn, as the composer said ("to queue")
 			if ($.model.working?.status === "running") {
@@ -733,7 +737,7 @@ export const ChatPageNoDeps = Html.component({
 		const list = AsyncResult.getOrElse(h.queries.list, () => undefined)
 		const models = settingsResult?.models ?? []
 		const current = model.model ?? conversation?.model ?? settingsResult?.settings.defaultModel ?? "quill-4"
-		const missing = AsyncResult.isFailure(result) && model.working === null
+		const missing = AsyncResult.isFailure(result) && model.working === null && Option.exists(AsyncResult.error(result), (e) => e._tag === "ChatNotFound")
 		if (missing) {
 			return h.div.attrs(sx(frame.page)).children(
 				EmptyState(h, { heading: "h2", title: "This chat doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a new chat")] }),
@@ -913,7 +917,13 @@ export const ChatPageNoDeps = Html.component({
 					.children(FrameIcon(h, "upload"), h.span.attrs(sx(frame.hideNarrow)).children("Share")),
 			),
 			loading
-				? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the chat", shape: "rows", count: 5 }))
+				? QueryView(h, result, {
+					label: "Loading the chat",
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the chat", shape: "rows", count: 5 })),
+					copy: { Unreachable: "Couldn’t load this chat." },
+					retry: ChatPageMessage.ClickedRetry(),
+					ready: () => null,
+				})
 				: empty && project !== undefined
 					? h.div.key("project").attrs(sx(styles.projectHero)).children(
 						ProjectHome(h, { key: project, props: { project, now }, slots: { composer: h.div.children(notice, composer) } }),

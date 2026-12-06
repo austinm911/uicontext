@@ -2,6 +2,7 @@ import { Query } from "effect/ui"
 import { Schema } from "effect"
 import { ConversationNotFound, Recap } from "../domain/Chat.ts"
 import { Chat } from "../services/Chat.ts"
+import { Unreachable } from "../../shared/sample.ts"
 
 /**
  * An agent's summary: of a conversation, a thread in it, or everything unread (`conversation` null).
@@ -10,7 +11,7 @@ import { Chat } from "../services/Chat.ts"
 export class GetRecap extends Query.Service<GetRecap>()("team-chat/GetRecap", {
 	args: { conversation: Schema.NullOr(Schema.String), parent: Schema.NullOr(Schema.String), asked: Schema.String },
 	success: Recap,
-	error: ConversationNotFound,
+	error: Schema.Union([ConversationNotFound, Unreachable]),
 	staleTime: "1 hour",
 }) {
 	static readonly layer = this.toLayer(Chat.useSync((chat) => ({ conversation, parent }) => chat.recap({ conversation, parent })))

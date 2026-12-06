@@ -6,6 +6,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ConversationList } from "../../../chat/ConversationList.ts"
 import type { ConversationSummary } from "../../../domain/Chat.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
@@ -13,6 +14,7 @@ import { color, corner, font, motion, space, stroke, density } from "../../../to
 import { FrameIcon } from "../../../AppFrame.ts"
 import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
+import { ReloadChats } from "../queries/ReloadChats.ts"
 import { AiChatRoute, chatPattern, homeHref, projectPattern } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
 import { localeSource } from "../../../Locale.ts"
@@ -29,6 +31,7 @@ export const SidebarMessage = UiSchema.TaggedEnum({
 	ClickedSettings: {},
 	SettledChange: { id: Schema.String },
 	FailedChange: { id: Schema.String },
+	ClickedRetry: {},
 })
 
 export const SidebarEvents = UiSchema.TaggedEnum({
@@ -154,6 +157,7 @@ export const SidebarNoDeps = Html.component({
 }).make({
 	init: () => ({ edits: [] }),
 	update: {
+		ClickedRetry: ($) => $.run(ReloadChats.make()),
 		RequestedRenameList: ($, { id, title }) => $.evolve({ edits: (all) => [...all, { id, title }] }).run(change({ id, title })),
 		RequestedPinList: ($, { id, pinned }) => $.evolve({ edits: (all) => [...all, { id, pinned }] }).run(change({ id, pinned })),
 		RequestedMoveList: ($, { id, project }) => $.evolve({ edits: (all) => [...all, { id, project }] }).run(change({ id, project })),
@@ -178,16 +182,18 @@ export const SidebarNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const result = h.queries.list
-		const list = AsyncResult.getOrElse(result, () => undefined)
 		return h.div.attrs(sx(styles.body)).children(
 			h.a.attrs({ href: homeHref(), ...sx(styles.new) }).children(
 				FrameIcon(h, "plus"),
 				h.span.attrs(sx(styles.newLabel)).children("New chat"),
 			),
 			h.div.attrs(sx(styles.scroll)).children(
-				list === undefined
-					? SkeletonList(h, { label: "Loading chats", shape: "rows", count: 8 })
-					: ConversationList(h, {
+				QueryView(h, result, {
+					label: "Loading chats",
+					loading: () => SkeletonList(h, { label: "Loading chats", shape: "rows", count: 8 }),
+					copy: { Unreachable: "Couldn’t load your chats." },
+					retry: SidebarMessage.ClickedRetry(),
+					ready: (list) => ConversationList(h, {
 						props: {
 							conversations: apply(list.conversations, model.edits),
 							projects: list.projects,
@@ -206,6 +212,7 @@ export const SidebarNoDeps = Html.component({
 							RequestedDelete: ({ id }) => SidebarMessage.RequestedDeleteList({ id }),
 						},
 					}),
+				}),
 			),
 			h.div.attrs(sx(styles.footer)).children(
 				Avatar(h, { id: h.props.account.name, name: h.props.account.name, size: "sm", decorative: true }),

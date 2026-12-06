@@ -4,7 +4,7 @@ import type { SharedLink } from "../../../chat/ShareConversation.ts"
 import type { ChatModel, KnowledgeFile, Rating } from "../../../domain/Chat.ts"
 import type { Citation } from "../../../Cite.ts"
 import type { MessageAttachment } from "../../../Conversation.ts"
-import { roundTrip, SampleLatency } from "../../shared/sample.ts"
+import { read, roundTrip, SampleLatency, type Unreachable } from "../../shared/sample.ts"
 import {
 	type ArtifactKind, type ChatArtifact, type ChatList, type ChatNode, ChatNotFound, ChatRefused, type ChatSettings, type Conversation, latestArtifact, pathOf,
 	type Project, ProjectNotFound, type ReplyChunk, ROOT, titleFrom,
@@ -46,9 +46,9 @@ export interface NewFile {
 }
 
 export class Chats extends Context.Service<Chats, {
-	readonly list: Effect.Effect<ChatList>
-	readonly conversation: (id: string) => Effect.Effect<Conversation, ChatNotFound>
-	readonly models: Effect.Effect<ReadonlyArray<ChatModel>>
+	readonly list: Effect.Effect<ChatList, Unreachable>
+	readonly conversation: (id: string) => Effect.Effect<Conversation, ChatNotFound | Unreachable>
+	readonly models: Effect.Effect<ReadonlyArray<ChatModel>, Unreachable>
 	/**
 	 * Stores the person's message (starting the chat if it's new), then streams the answer. The
 	 * answer is stored when the stream ends, or as far as it got when it's stopped.
@@ -69,11 +69,11 @@ export class Chats extends Context.Service<Chats, {
 	readonly unshare: (id: string) => Effect.Effect<void, ChatNotFound>
 	/** a new chat that starts with a summary of `id`; answers the new chat's id */
 	readonly summarize: (id: string, into: string) => Effect.Effect<string, ChatNotFound>
-	readonly settings: Effect.Effect<ChatSettings>
+	readonly settings: Effect.Effect<ChatSettings, Unreachable>
 	readonly saveSettings: (settings: ChatSettings) => Effect.Effect<ChatSettings, ChatRefused>
 	/** what was said in a recording */
 	readonly transcribe: (audio: Blob, seconds: number) => Effect.Effect<string, ChatRefused>
-	readonly project: (id: string) => Effect.Effect<Project, ProjectNotFound>
+	readonly project: (id: string) => Effect.Effect<Project, ProjectNotFound | Unreachable>
 	/** stores a project's instructions; empty clears them */
 	readonly setInstructions: (id: string, instructions: string) => Effect.Effect<void, ProjectNotFound | ChatRefused>
 	readonly addFiles: (id: string, files: ReadonlyArray<NewFile>) => Effect.Effect<void, ProjectNotFound | ChatRefused>
@@ -111,7 +111,7 @@ export class Chats extends Context.Service<Chats, {
 				Effect.flatMap(find(id), () => Ref.update(chats, (all) => all.map((c) => (c.id === id ? f(c) : c))))
 			const touch = (chat: Conversation, at: string): Conversation => ({ ...chat, updatedAt: at })
 			return Chats.of({
-				list: roundTrip(Effect.gen(function* () {
+				list: read(Effect.gen(function* () {
 					const all = yield* Ref.get(chats)
 					return {
 						conversations: all.map(({ id, title, updatedAt, pinned, project, link }) => ({
@@ -123,8 +123,8 @@ export class Chats extends Context.Service<Chats, {
 						projects: (yield* Ref.get(projects)).map(({ id, name }) => ({ id, name })),
 					}
 				})),
-				conversation: (id) => roundTrip(find(id)),
-				models: roundTrip(Effect.succeed(models)),
+				conversation: (id) => read(find(id)),
+				models: read(Effect.succeed(models)),
 				ask: (request) => Stream.unwrap(Effect.gen(function* () {
 					const pause = yield* Effect.service(SampleLatency)
 					const at = yield* nowIso
@@ -270,13 +270,13 @@ export class Chats extends Context.Service<Chats, {
 					}, ...all])
 					return into
 				})),
-				settings: roundTrip(Ref.get(settings)),
+				settings: read(Ref.get(settings)),
 				saveSettings: (next) => roundTrip(Effect.gen(function* () {
 					if (next.instructions.length > 1_500) return yield* new ChatRefused({ reason: "Custom instructions can be up to 1,500 characters." })
 					yield* Ref.set(settings, next)
 					return next
 				})),
-				project: (id) => roundTrip(findProject(id)),
+				project: (id) => read(findProject(id)),
 				setInstructions: (id, instructions) => roundTrip(Effect.gen(function* () {
 					if (instructions.length > 1_500) return yield* new ChatRefused({ reason: "Instructions can be up to 1,500 characters." })
 					yield* changeProject(id, (p) => ({ ...p, instructions }))

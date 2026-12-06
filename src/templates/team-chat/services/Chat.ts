@@ -8,7 +8,7 @@ import type { UserStatus } from "../../../Presence.ts"
 import { type Reaction, toggleReaction } from "../../../Reactions.ts"
 import { parseSearchQuery, type SearchResult } from "../../../Search.ts"
 import { fresh } from "../../shared/clock.ts"
-import { roundTrip } from "../../shared/sample.ts"
+import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import type { Block } from "../../../Blocks.ts"
 import {
 	type Activity, type CallState, ChatRefused, type Citation, type Conversation, type ConversationDetail, ConversationNotFound, firstLink, type Me, mentions,
@@ -42,10 +42,10 @@ export const ChatFixture: Context.Reference<"sample" | "worst"> = Context.Refere
 export const ChatKeeps: Context.Reference<boolean> = Context.Reference<boolean>("team-chat/ChatKeeps", { defaultValue: () => true })
 
 export class Chat extends Context.Service<Chat, {
-	readonly workspace: Effect.Effect<Workspace>
+	readonly workspace: Effect.Effect<Workspace, Unreachable>
 	/** the newest `limit` messages of a conversation */
-	readonly conversation: (id: string, limit: number) => Effect.Effect<ConversationDetail, ConversationNotFound>
-	readonly thread: (conversation: string, parent: string) => Effect.Effect<ThreadDetail, ConversationNotFound>
+	readonly conversation: (id: string, limit: number) => Effect.Effect<ConversationDetail, ConversationNotFound | Unreachable>
+	readonly thread: (conversation: string, parent: string) => Effect.Effect<ThreadDetail, ConversationNotFound | Unreachable>
 	readonly post: (post: Post) => Effect.Effect<void, ChatRefused>
 	readonly edit: (edit: { readonly id: string; readonly body: string }) => Effect.Effect<void, ChatRefused>
 	readonly remove: (id: string) => Effect.Effect<void>
@@ -62,13 +62,13 @@ export class Chat extends Context.Service<Chat, {
 	readonly toggleSection: (toggle: { readonly section: string; readonly collapsed: boolean }) => Effect.Effect<void>
 	readonly setUnreadsOnly: (on: boolean) => Effect.Effect<void>
 	readonly saveDraft: (draft: { readonly conversation: string; readonly text: string }) => Effect.Effect<void>
-	readonly me: Effect.Effect<Me>
+	readonly me: Effect.Effect<Me, Unreachable>
 	readonly setStatus: (status: UserStatus | null) => Effect.Effect<void>
 	readonly setAway: (away: boolean) => Effect.Effect<void>
 	readonly pause: (until: string | null) => Effect.Effect<void>
-	readonly activity: Effect.Effect<Activity>
+	readonly activity: Effect.Effect<Activity, Unreachable>
 	readonly markActivityRead: (ids: ReadonlyArray<string>) => Effect.Effect<void>
-	readonly search: (query: string) => Effect.Effect<SearchResults>
+	readonly search: (query: string) => Effect.Effect<SearchResults, Unreachable>
 	readonly joinCall: (conversation: string, at: string) => Effect.Effect<void>
 	readonly leaveCall: Effect.Effect<void>
 	/** a button on an app's card: retry a deploy, vote in a poll */
@@ -76,7 +76,7 @@ export class Chat extends Context.Service<Chat, {
 	/** the other person in a DM answers the reader, as the sample's stand-in for a real person */
 	readonly answer: (answer: { readonly conversation: string; readonly to: string; readonly id: string; readonly at: string }) => Effect.Effect<boolean>
 	/** messages waiting to send, soonest first */
-	readonly scheduled: Effect.Effect<ReadonlyArray<ScheduledMessage>>
+	readonly scheduled: Effect.Effect<ReadonlyArray<ScheduledMessage>, Unreachable>
 	readonly schedule: (message: ScheduledMessage) => Effect.Effect<void, ChatRefused>
 	/** change a waiting message's text or time */
 	readonly reschedule: (change: { readonly id: string; readonly body: string; readonly at: string }) => Effect.Effect<void, ChatRefused>
@@ -86,18 +86,18 @@ export class Chat extends Context.Service<Chat, {
 	/** send every waiting message whose time has come; true when one went */
 	readonly deliverDue: (now: string) => Effect.Effect<boolean>
 	/** what the reader saved, with reminders, newest first */
-	readonly saved: Effect.Effect<ReadonlyArray<SavedItem>>
+	readonly saved: Effect.Effect<ReadonlyArray<SavedItem>, Unreachable>
 	readonly remind: (reminder: { readonly message: string; readonly at: string | null }) => Effect.Effect<void>
 	readonly completeSaved: (done: { readonly message: string; readonly done: boolean }) => Effect.Effect<void>
 	/** every conversation with something unread, and what */
-	readonly unreads: Effect.Effect<ReadonlyArray<UnreadGroup>>
+	readonly unreads: Effect.Effect<ReadonlyArray<UnreadGroup>, Unreachable>
 	readonly markAllRead: Effect.Effect<void>
 	/** an agent's summary of a conversation (or a thread in it), or of everything unread when `conversation` is null */
-	readonly recap: (scope: { readonly conversation: string | null; readonly parent: string | null }) => Effect.Effect<Recap, ConversationNotFound>
+	readonly recap: (scope: { readonly conversation: string | null; readonly parent: string | null }) => Effect.Effect<Recap, ConversationNotFound | Unreachable>
 	/** an agent answers a message that mentions it, where it was asked */
 	readonly askAgent: (ask: { readonly conversation: string; readonly parent: string | null; readonly agent: string; readonly question: string; readonly id: string; readonly at: string }) => Effect.Effect<void>
 	/** a channel's canvas and list */
-	readonly tools: (conversation: string) => Effect.Effect<ChannelTools>
+	readonly tools: (conversation: string) => Effect.Effect<ChannelTools, Unreachable>
 	readonly saveCanvas: (canvas: { readonly conversation: string; readonly blocks: ReadonlyArray<Block>; readonly at: string }) => Effect.Effect<void>
 	readonly createTool: (create: { readonly conversation: string; readonly tool: "canvas" | "list"; readonly at: string }) => Effect.Effect<void>
 	readonly addListItem: (add: { readonly conversation: string; readonly item: ListItem; readonly at: string }) => Effect.Effect<void>
@@ -296,7 +296,6 @@ const make = (initial: State, persist: boolean) => {
 		state = f(state)
 		if (persist) keep(state)
 	})
-	const read = Effect.sync(() => state)
 	const info = (id: string) => {
 		const found = state.conversations.find((c) => c.id === id)
 		return found === undefined ? Effect.fail(new ConversationNotFound({ id })) : Effect.succeed(found)
@@ -533,7 +532,7 @@ const make = (initial: State, persist: boolean) => {
 	})
 
 	return Chat.of({
-		workspace: roundTrip(Effect.sync((): Workspace => {
+		workspace: read(Effect.sync((): Workspace => {
 			const byId = new Map(state.conversations.map((c) => [c.id, c]))
 			const sections: ReadonlyArray<SidebarSection> = state.sections.map((s) => ({
 				id: s.id, label: s.label, collapsed: s.collapsed,
@@ -555,7 +554,7 @@ const make = (initial: State, persist: boolean) => {
 				scheduled: state.scheduled.length,
 			}
 		})),
-		conversation: (id, limit) => roundTrip(Effect.gen(function* () {
+		conversation: (id, limit) => read(Effect.gen(function* () {
 			const conversation = yield* info(id)
 			const list = (state.messages[id] ?? []).filter((m) => !(m.deleted === true && (state.threads[m.id] ?? []).length === 0))
 			return {
@@ -569,7 +568,7 @@ const make = (initial: State, persist: boolean) => {
 				next: state.posted + 1,
 			}
 		})),
-		thread: (conversation, parent) => roundTrip(Effect.gen(function* () {
+		thread: (conversation, parent) => read(Effect.gen(function* () {
 			yield* info(conversation)
 			const found = (state.messages[conversation] ?? []).find((m) => m.id === parent)
 			if (found === undefined) return yield* new ConversationNotFound({ id: `${conversation}/${parent}` })
@@ -633,7 +632,7 @@ const make = (initial: State, persist: boolean) => {
 		setUnreadsOnly: (on) => roundTrip(update((s) => ({ ...s, unreadsOnly: on }))),
 		// drafts save without a delay: they're written as the reader types
 		saveDraft: ({ conversation, text }) => update((s) => ((s.drafts[conversation] ?? "") === text ? s : { ...s, drafts: { ...s.drafts, [conversation]: text } })),
-		me: roundTrip(Effect.sync((): Me => ({
+		me: read(Effect.sync((): Me => ({
 			person: { ...me, presence: state.pausedUntil !== null ? "dnd" : state.away ? "away" : "active", ...(state.status === null ? {} : { status: state.status }) },
 			away: state.away,
 			pausedUntil: state.pausedUntil,
@@ -641,7 +640,7 @@ const make = (initial: State, persist: boolean) => {
 		setStatus: (status) => roundTrip(update((s) => ({ ...s, status }))),
 		setAway: (away) => roundTrip(update((s) => ({ ...s, away }))),
 		pause: (until) => roundTrip(update((s) => ({ ...s, pausedUntil: until }))),
-		activity: roundTrip(Effect.sync(() => ({ items: activityOf() }))),
+		activity: read(Effect.sync(() => ({ items: activityOf() }))),
 		markActivityRead: (ids) => roundTrip(update((s) => {
 			const threads = ids.filter((id) => id.startsWith("thread:")).map((id) => id.slice("thread:".length))
 			const threadRead = { ...s.threadRead }
@@ -651,7 +650,7 @@ const make = (initial: State, persist: boolean) => {
 			}
 			return { ...s, threadRead, activityRead: [...new Set([...s.activityRead, ...ids.filter((id) => !id.startsWith("thread:"))])] }
 		})),
-		search: (query) => roundTrip(Effect.sync((): SearchResults => {
+		search: (query) => read(Effect.sync((): SearchResults => {
 			const { text, scopes } = parseSearchQuery(query)
 			const q = text.toLowerCase()
 			const terms = termsOf(text)
@@ -741,7 +740,7 @@ const make = (initial: State, persist: boolean) => {
 			yield* append(conversation, { id, actor: actorOf(who), at, body: text })
 			return true
 		})),
-		scheduled: roundTrip(Effect.sync(() => state.scheduled.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at)))),
+		scheduled: read(Effect.sync(() => state.scheduled.toSorted((a, b) => Date.parse(a.at) - Date.parse(b.at)))),
 		schedule: (message) => roundTrip(Effect.gen(function* () {
 			const conversation = yield* Effect.mapError(info(message.conversation), () => new ChatRefused({ reason: "That conversation is gone." }))
 			if (conversation.readOnly === true) return yield* new ChatRefused({ reason: "Only admins can post here." })
@@ -764,7 +763,7 @@ const make = (initial: State, persist: boolean) => {
 			yield* update((s) => due.reduce((next, waiting) => deliver(next, waiting, waiting.at), s))
 			return true
 		}),
-		saved: roundTrip(Effect.sync(() => state.saved.toReversed().flatMap((id): ReadonlyArray<SavedItem> => {
+		saved: read(Effect.sync(() => state.saved.toReversed().flatMap((id): ReadonlyArray<SavedItem> => {
 			const found = findMessage(id)
 			if (found === undefined) return []
 			const parent = found.where === "threads" ? found.key : null
@@ -778,14 +777,14 @@ const make = (initial: State, persist: boolean) => {
 			return { ...s, saved: s.saved.includes(message) ? s.saved : [...s.saved, message], done: s.done.filter((x) => x !== message), reminders: at === null ? rest : { ...rest, [message]: at } }
 		})),
 		completeSaved: ({ message, done }) => roundTrip(update((s) => ({ ...s, done: done ? [...s.done.filter((x) => x !== message), message] : s.done.filter((x) => x !== message) }))),
-		unreads: roundTrip(Effect.sync(() => state.sections.flatMap((section) => section.rows).flatMap((id): ReadonlyArray<UnreadGroup> => {
+		unreads: read(Effect.sync(() => state.sections.flatMap((section) => section.rows).flatMap((id): ReadonlyArray<UnreadGroup> => {
 			const c = state.conversations.find((x) => x.id === id)
 			if (c === undefined || state.muted.includes(c.id)) return []
 			const unread = unreadIn(c)
 			return unread.length === 0 ? [] : [{ conversation: c, messages: unread.map(view) }]
 		}))),
 		markAllRead: roundTrip(update((s) => ({ ...s, lastRead: { ...s.lastRead, ...Object.fromEntries(Object.entries(s.messages).map(([id, list]) => [id, list.at(-1)?.id ?? null])) } }))),
-		recap: ({ conversation, parent }) => roundTrip(Effect.gen(function* () {
+		recap: ({ conversation, parent }) => read(Effect.gen(function* () {
 			if (conversation === null) {
 				const groups = state.conversations.filter((c) => !state.muted.includes(c.id))
 					.flatMap((c) => unreadIn(c).filter((m) => m.actor.kind === "person").slice(-6).map((m): Found => ({ c, m })))
@@ -811,7 +810,7 @@ const make = (initial: State, persist: boolean) => {
 					: { ...next, threads: { ...next.threads, [ask.parent]: [...(next.threads[ask.parent] ?? []), message] }, threadRead: { ...next.threadRead, [ask.parent]: message.id } }
 			})
 		})),
-		tools: (conversation) => roundTrip(Effect.sync((): ChannelTools => ({ canvas: state.canvases[conversation] ?? null, list: state.lists[conversation] ?? null }))),
+		tools: (conversation) => read(Effect.sync((): ChannelTools => ({ canvas: state.canvases[conversation] ?? null, list: state.lists[conversation] ?? null }))),
 		saveCanvas: ({ conversation, blocks, at }) => update((s) => {
 			const canvas = s.canvases[conversation]
 			return canvas === undefined ? s : { ...s, canvases: { ...s.canvases, [conversation]: { ...canvas, blocks, updatedAt: at, updatedBy: me.name } } }

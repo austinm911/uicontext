@@ -1,16 +1,18 @@
-import { Component } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Layer, Schema } from "effect"
+import { Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { type Citation as KitCitation, CiteChip, CiteList } from "../../../Cite.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Avatar } from "../../../Glyph.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
-import type { Citation } from "../domain/Chat.ts"
+import type { Citation, Recap } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
+import { ReloadChat } from "../queries/ReloadChat.ts"
 import { ChatLive } from "../services/Chat.ts"
 import { localeSource } from "../../../Locale.ts"
 
@@ -30,8 +32,11 @@ export const kitCitation = (c: Citation, index: number): KitCitation => ({
 	snippet: c.snippet,
 })
 
+const RecapPanelMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+
 const styles = stylex.create({
 	panel: { display: "flex", flexDirection: "column", gap: space.lg, padding: space.lg, minWidth: 0 },
+	summary: { display: "flex", flexDirection: "column", gap: space.lg, minWidth: 0 },
 	who: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	whoText: { display: "flex", flexDirection: "column", minWidth: 0 },
 	title: { margin: 0, fontSize: font.base, fontWeight: 650, overflowWrap: "anywhere" },
@@ -59,51 +64,57 @@ export const RecapPanelNoDeps = Html.component({
 		asked: Schema.String,
 	}),
 	model: Schema.Null,
-	message: Schema.Never,
+	message: RecapPanelMessage,
 	reads: { locale: localeSource },
 	queries: { recap: { query: GetRecap, args: ({ props }) => ({ conversation: props.conversation, parent: props.parent, asked: props.asked }) } },
 }).make({
 	init: () => null,
-	update: {},
+	update: { ClickedRetry: ($) => $.run(ReloadChat.make()) },
 	view: (h) => {
 		const result = h.queries.recap
-		if (AsyncResult.isFailure(result)) {
+		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ConversationNotFound")) {
 			return h.div.attrs(sx(styles.panel)).children(EmptyState(h, { title: "Couldn’t summarize this", hint: "The conversation may have been archived. Try again from the channel." }))
 		}
-		if (!AsyncResult.isSuccess(result)) {
-			return h.div.attrs(sx(styles.panel)).children(SkeletonList(h, { label: "Dispatch is reading the messages", shape: "text", count: 5 }))
-		}
-		const recap = result.value
-		const citations = recap.citations.map(kitCitation)
-		const headings = [...new Set(recap.points.map((p) => p.heading))]
-		return h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
-			h.div.attrs(sx(styles.who)).children(
-				Avatar(h, { id: "dispatch", name: "Dispatch", agent: true }, 28),
-				h.div.attrs(sx(styles.whoText)).children(
-					h.h3.attrs(sx(styles.title)).children(recap.title),
-					recap.scope !== "" && h.p.attrs(sx(styles.scope)).children(recap.scope),
-				),
-				h.span.attrs(sx(styles.tag)).children("Agent"),
-			),
-			...headings.map((heading) => h.section.key(heading).attrs({ "aria-label": heading }).children(
-				h.h4.attrs(sx(styles.heading)).children(heading),
-				h.ul.attrs(sx(styles.group)).children(
-					...recap.points.filter((p) => p.heading === heading).map((p, i) => h.li.key(`${heading}-${i}`).attrs(sx(styles.point)).children(
-						h.span.attrs(sx(styles.pointText)).children(p.text),
-						...p.cites.flatMap((n) => {
-							const c = citations[n - 1]
-							return c === undefined ? [] : [CiteChip(h, c)]
-						}),
-					)),
-				),
-			)),
-			citations.length > 0 && h.div.attrs(sx(styles.sources)).children(
-				h.h4.attrs(sx(styles.heading)).children("Sources"),
-				CiteList(h, { citations }),
-			),
-			h.p.attrs(sx(styles.note)).children("Summaries can miss things. Open a source to check."),
-		)
+		return h.div.attrs(sx(styles.panel)).children(QueryView(h, result, {
+			label: "Dispatch is reading the messages",
+			loading: () => SkeletonList(h, { label: "Dispatch is reading the messages", shape: "text", count: 5 }),
+			copy: { Unreachable: "Couldn’t load the summary." },
+			retry: RecapPanelMessage.ClickedRetry(),
+			ready: (recap) => Summary(h, recap),
+		}))
 	},
 })
+
+const Summary = <M>(h: Html.H<M>, recap: Recap) => {
+	const citations = recap.citations.map(kitCitation)
+	const headings = [...new Set(recap.points.map((p) => p.heading))]
+	return h.div.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
+		h.div.attrs(sx(styles.who)).children(
+			Avatar(h, { id: "dispatch", name: "Dispatch", agent: true }, 28),
+			h.div.attrs(sx(styles.whoText)).children(
+				h.h3.attrs(sx(styles.title)).children(recap.title),
+				recap.scope !== "" && h.p.attrs(sx(styles.scope)).children(recap.scope),
+			),
+			h.span.attrs(sx(styles.tag)).children("Agent"),
+		),
+		...headings.map((heading) => h.section.key(heading).attrs({ "aria-label": heading }).children(
+			h.h4.attrs(sx(styles.heading)).children(heading),
+			h.ul.attrs(sx(styles.group)).children(
+				...recap.points.filter((p) => p.heading === heading).map((p, i) => h.li.key(`${heading}-${i}`).attrs(sx(styles.point)).children(
+					h.span.attrs(sx(styles.pointText)).children(p.text),
+					...p.cites.flatMap((n) => {
+						const c = citations[n - 1]
+						return c === undefined ? [] : [CiteChip(h, c)]
+					}),
+				)),
+			),
+		)),
+		citations.length > 0 && h.div.attrs(sx(styles.sources)).children(
+			h.h4.attrs(sx(styles.heading)).children("Sources"),
+			CiteList(h, { citations }),
+		),
+		h.p.attrs(sx(styles.note)).children("Summaries can miss things. Open a source to check."),
+	)
+}
 
 export const RecapPanel = RecapPanelNoDeps.pipe(Component.provide(GetRecap.layer.pipe(Layer.provide(ChatLive))))
