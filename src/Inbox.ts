@@ -6,6 +6,8 @@ import * as Agent from "./agent/Agent.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { buttonStyle } from "./Button.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
+import { inboxVars } from "./inbox.stylex.ts"
+import { slot } from "./Slot.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
@@ -210,11 +212,12 @@ const styles = stylex.create({
 		borderRadius: corner.control,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } },
 	},
-	rowCurrent: { backgroundColor: { default: color.selected, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.selected } } },
+	rowCompact: { minHeight: `calc(${density.row} + 4px)` },
+	rowCurrent: { backgroundColor: { default: inboxVars.current, ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": inboxVars.current } } },
 	// "needs you" is carried by the chip; the row itself stays calm
 	rowNeeds: {},
 	rowClosed: { opacity: 0.55 },
-	unread: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: color.accent },
+	unread: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: inboxVars.unread },
 	who: { display: "grid", placeItems: "center", color: color.agent },
 	link: {
 		display: "flex",
@@ -229,6 +232,7 @@ const styles = stylex.create({
 		"::after": { content: '""', position: "absolute", inset: 0, borderRadius: corner.control },
 		":focus-visible::after": { outline: `2px solid ${color.focusRing}`, outlineOffset: -2 },
 	},
+	linkCompact: { gap: 0, paddingBlock: space.xs },
 	line: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	title: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	titleUnread: { fontWeight: 600 },
@@ -382,7 +386,7 @@ const styles = stylex.create({
 
 const Row = Html.ref("Inbox.row", "a")
 const Choice = Html.ref("Inbox.snoozeChoice", "button")
-const Empty = Html.ref("Inbox.empty", "p")
+const Empty = Html.ref("Inbox.empty", "div")
 const MARKS = { person: "", agent: "✦", routine: "↻", integration: "⇄", system: "⚙" } as const
 const silent = () => Component.noop
 
@@ -438,6 +442,8 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 		const focusId = rows.some((r) => r.id === model.focus) ? model.focus : (rows[0]?.id ?? null)
 		const unread = inboxRows(props.items, "all", props.now).filter((i) => !i.read).length
 		const snoozedCount = inboxRows(props.items, "snoozed", props.now).length
+		const compact = props.density === "compact"
+		const empty = props.loading !== true && rows.length === 0
 		const tab = (view: InboxView, label: string, count: number) =>
 			h.button
 				.key(view)
@@ -458,6 +464,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 					sx(
 						stylex.defaultMarker(),
 						styles.row,
+						compact && styles.rowCompact,
 						props.current === item.id && styles.rowCurrent,
 						item.needsYou === true && item.closed === undefined && styles.rowNeeds,
 						item.closed !== undefined && styles.rowClosed,
@@ -486,7 +493,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 								const label = t(h, "inbox.recordWhy", { record: head, why: item.closed ?? item.summary })
 								return item.read ? label : t(h, "inbox.recordUnread", { record: label })
 							})(item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`),
-							...sx(styles.link),
+							...sx(styles.link, compact && styles.linkCompact),
 						})
 						.on("focusin", InboxMessage.FocusedItem({ item: item.id }))
 						.on("click", InboxMessage.ClickedOpen({ item: item.id }))
@@ -636,14 +643,18 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 							.attrs({ "aria-label": props.label, ...sx(styles.list) })
 							.on("keydown", onKey, { preventDefault: true })
 							.children(...rows.map(rowView)),
-			h.p
+			h.div
 				.ref(Empty)
 				// focus lands here when the last row leaves, so z still brings it back
 				.attrs({ role: "status", tabindex: "-1", ...sx(liveRegion.quiet, styles.empty) })
 				.on("keydown", onKey, { preventDefault: true })
-				.children(props.loading !== true && rows.length === 0 ? (
-					model.view === "snoozed" ? t(h, "inbox.nothingSnoozed") : (model.view === "unread" ? t(h, "inbox.nothingUnread") : (props.empty ?? t(h, "inbox.youReAllCaught")))
-				) : null),
+				.children(empty ? [
+					// the caller's own empty state, when it passes `slots.empty`, replaces this one
+					h.div.attrs(sx(slot.box)).children(h.slots.empty),
+					h.p.attrs(sx(slot.fallback)).children(
+						model.view === "snoozed" ? t(h, "inbox.nothingSnoozed") : (model.view === "unread" ? t(h, "inbox.nothingUnread") : (props.empty ?? t(h, "inbox.youReAllCaught"))),
+					),
+				] : null),
 			h.div
 					.attrs({ role: "status", ...sx(liveRegion.quiet, styles.undo) })
 					.children(
