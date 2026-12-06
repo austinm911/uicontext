@@ -9,7 +9,7 @@ import { buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
@@ -490,7 +490,7 @@ export const Members = Html.component({
 										.children(`Remove ${p.name.split(" ")[0] ?? ""}`.trim()),
 								)
 						: h.div.attrs(sx(styles.controls)).children(
-								busy && h.span.attrs({ role: "status", ...sx(styles.tag) }).children(t(h, "members.saving")),
+								h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.tag) }).children(busy ? t(h, "members.saving") : null),
 								canEdit
 									? h.select
 											// held, not disabled, while it saves: disabling the focused control drops focus to the page
@@ -596,7 +596,7 @@ export const Members = Html.component({
 											: inv.sent !== undefined && h.span.attrs(sx(styles.email)).children(inv.sent),
 									),
 								h.div.attrs(sx(styles.controls)).children(
-									busy && h.span.attrs({ role: "status", ...sx(styles.tag) }).children(t(h, "members.saving")),
+									h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.tag) }).children(busy ? t(h, "members.saving") : null),
 									h.span.attrs(sx(styles.role)).children(roleLabel(props, inv.role)),
 									props.invite !== undefined &&
 										h.button
@@ -654,14 +654,13 @@ export const Members = Html.component({
 						props.invite.roles.length > 1 &&
 						h.p.attrs({ id: `${roleId}-d`, ...sx(styles.note, styles.link) }).children(roleDescription),
 					props.invite.note !== undefined && h.p.attrs(sx(styles.note, styles.link)).children(props.invite.note),
-					props.invitation !== undefined &&
-						props.invitation !== null &&
-						h.div.attrs({ role: "status", ...sx(styles.link) }).children(
-							h.span.attrs(sx(styles.linkText)).children(Redacted.value(props.invitation)),
+					h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.link) }).children(
+							(props.invitation !== undefined &&
+						props.invitation !== null) ? [h.span.attrs(sx(styles.linkText)).children(Redacted.value(props.invitation)),
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 								.on("click", MembersMessage.ClickedCopy())
-								.children(model.copied === true ? t(h, "members.copied") : t(h, "members.copyLink")),
+								.children(model.copied === true ? t(h, "members.copied") : t(h, "members.copyLink"))] : null,
 						),
 					model.copied === false &&
 						h.p.attrs({ role: "alert", ...sx(styles.error, styles.link) }).children(t(h, "members.couldnTCopySelect")),

@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { AgentRegistry } from "../../../src/agent/Agent.ts"
 import { Button } from "../../../src/Button.ts"
 import { AgentCard, AgentEditor } from "../../../src/AgentEditor.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { Section } from "../Section.ts"
 import { formatCount } from "../../../src/domain/Format.ts"
@@ -252,7 +252,7 @@ export const AgentSection = Html.component({
 									),
 								),
 							),
-						model.agentNote !== null && h.p.attrs({ role: "status", ...sx(styles.muted) }).children(model.agentNote),
+						h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.muted) }).children(model.agentNote !== null ? model.agentNote : null),
 					),
 				h.props.example === "agent-settings" &&
 					!model.deleted &&

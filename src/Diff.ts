@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -1166,10 +1166,9 @@ export const Diff = Html.component({
 					h.div.attrs(sx(styles.hunkHead)).children(
 						h.span.children(`@@ −${hunk.beforeStart} +${hunk.afterStart} @@`),
 						h.span.attrs(sx(styles.spacer)),
-						decision !== undefined &&
-							h.span
-								.attrs({ role: "status", ...sx(styles.decided, decision === "accepted" ? styles.accepted : styles.rejected) })
-								.children(decision === "accepted" ? t(h, "diff.accepted") : t(h, "diff.rejected")),
+						h.span
+								.attrs({ role: "status", ...sx(liveRegion.quiet, styles.decided, decision === "accepted" ? styles.accepted : styles.rejected) })
+								.children(decision !== undefined ? decision === "accepted" ? t(h, "diff.accepted") : t(h, "diff.rejected") : null),
 						open(p) &&
 							h.button
 								.ref(RejectButton.at(hunk.key))

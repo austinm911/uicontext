@@ -91,7 +91,7 @@ it.each(["light", "dark"] as const)("retains a refused draft and ignores a stale
 	const first = output.dataset["request"]
 	expect(first).toBeDefined()
 	await until(() => input.readOnly && send.getAttribute("aria-disabled") === "true", "the pending draft cannot be resubmitted")
-	expect((await find(mounted.root, "[role=status]")).textContent).toBe("Queuing…")
+	expect((await find(mounted.root, "[role=status]:not(:empty)")).textContent).toBe("Queuing…")
 	await userEvent.keyboard("{Enter}")
 	send.click()
 	;(await find(mounted.root, "#refuse")).click()

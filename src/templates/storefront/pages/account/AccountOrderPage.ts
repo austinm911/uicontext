@@ -9,7 +9,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { AccountFrame, day, moment, Pill, shopperStatus } from "../../components/Account.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
@@ -167,10 +167,10 @@ const OrderView = (h: H, order: Order, returns: ReadonlyArray<ReturnRequest>, mo
 			BagLines(h, { lines: order.lines.map((l) => ({ ...l, compareAt: null, stock: l.quantity })), readOnly: true }),
 			Summary(h, { totals: { subtotal: order.subtotal, discount: order.discount, shipping: order.shipping, tax: order.tax, taxIncluded: rules.taxIncluded, total: order.total }, code: order.discountCode }),
 		),
-		model.returned && h.div.key("returned").attrs({ role: "status", ...sx(styles.success) }).children(
-			h.strong.children("Return requested."),
+		h.div.key("returned").attrs({ role: "status", ...sx(liveRegion.quiet, styles.success) }).children(
+			model.returned ? [h.strong.children("Return requested."),
 			h.span.children(`We’ve emailed a free label to ${order.email}. Drop the parcel off within 14 days.`),
-			h.a.attrs({ href: href(StoreRoute.Returns()) }).children("See your returns"),
+			h.a.attrs({ href: href(StoreRoute.Returns()) }).children("See your returns")] : null,
 		),
 		canReturn && model.returning === null && !model.returned && h.div.key("start").attrs(sx(styles.actions)).children(
 			Button(h, {}).on("click", AccountOrderPageMessage.ClickedStartReturn()).children("Start a return"),

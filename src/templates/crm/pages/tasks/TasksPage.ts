@@ -13,7 +13,7 @@ import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { count, due, localDate } from "../../components/format.ts"
@@ -185,7 +185,7 @@ export const TasksPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(styles.title)).children("Tasks"),
-						AsyncResult.isSuccess(result) && h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(dueToday === 0 ? "Nothing due today." : `${count(dueToday, "task", "tasks", locale)} due today or overdue.`),
+						h.p.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.sub) }).children(AsyncResult.isSuccess(result) ? dueToday === 0 ? "Nothing due today." : `${count(dueToday, "task", "tasks", locale)} due today or overdue.` : null),
 					),
 					SegmentedControl(h, { label: "Whose tasks", size: "sm", value: model.scope, options: [{ value: "mine", label: "Mine" }, { value: "everyone", label: "Everyone" }],
 						onChange: (scope) => TasksPageMessage.PickedScope({ scope }) }),

@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { field as fieldStyles } from "./FormControls.ts"
 import { Popover } from "./Popover.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
@@ -1723,13 +1723,12 @@ export const StepPanel = Html.component({
 							Button(h, { size: "sm", emphasis: "outline" }).on("click", StepPanelMessage.ClickedAddGroup({ field: f.id })).children(t(h, "stepPanel.addOrGroup")),
 						),
 					),
-					summary !== undefined &&
-						h.div.key("summary").attrs({ role: "status", ...sx(styles.ruleSummary) }).children(
-							h.p.attrs(sx(styles.ruleSummaryText)).children(summary.text),
+					h.div.key("summary").attrs({ role: "status", ...sx(liveRegion.quiet, styles.ruleSummary) }).children(
+							summary !== undefined ? [h.p.attrs(sx(styles.ruleSummaryText)).children(summary.text),
 							summary.sample !== undefined &&
 								h.p.attrs(sx(styles.ruleSummaryVerdict, summary.sample ? styles.samplePass : styles.sampleFail)).children(
 									summary.sample ? t(h, "stepPanel.theSampleDataPasses") : t(h, "stepPanel.theSampleDataDoesn"),
-								),
+								)] : null,
 						),
 					hintView,
 					errorView,

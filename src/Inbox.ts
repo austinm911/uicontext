@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Avatar, GlyphView } from "./Glyph.ts"
 import { buttonStyle } from "./Button.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { timeText } from "./Activity.ts"
 import { formatTime } from "./domain/Time.ts"
@@ -625,28 +625,26 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 				? h.div
 						.attrs({ "aria-busy": "true" })
 						.children(...[0, 1, 2, 3].map((i) => h.div.key(String(i)).attrs(sx(styles.skeleton))))
-				: rows.length === 0
-					? h.p
-							.ref(Empty)
-							// focus lands here when the last row leaves, so z still brings it back
-							.attrs({ role: "status", tabindex: "-1", ...sx(styles.empty) })
-							.on("keydown", onKey, { preventDefault: true })
-							.children(
-								model.view === "snoozed" ? t(h, "inbox.nothingSnoozed") : (model.view === "unread" ? t(h, "inbox.nothingUnread") : (props.empty ?? t(h, "inbox.youReAllCaught"))),
-							)
-					: h.ul
+				: rows.length > 0 && h.ul
 							.attrs({ "aria-label": props.label, ...sx(styles.list) })
 							.on("keydown", onKey, { preventDefault: true })
 							.children(...rows.map(rowView)),
-			props.undo != null &&
-				h.div
-					.attrs({ role: "status", ...sx(styles.undo) })
+			h.p
+				.ref(Empty)
+				// focus lands here when the last row leaves, so z still brings it back
+				.attrs({ role: "status", tabindex: "-1", ...sx(liveRegion.quiet, styles.empty) })
+				.on("keydown", onKey, { preventDefault: true })
+				.children(props.loading !== true && rows.length === 0 ? (
+					model.view === "snoozed" ? t(h, "inbox.nothingSnoozed") : (model.view === "unread" ? t(h, "inbox.nothingUnread") : (props.empty ?? t(h, "inbox.youReAllCaught")))
+				) : null),
+			h.div
+					.attrs({ role: "status", ...sx(liveRegion.quiet, styles.undo) })
 					.children(
-						h.span.attrs(sx(styles.undoText)).children(props.undo.text),
+						props.undo != null ? [h.span.attrs(sx(styles.undoText)).children(props.undo.text),
 						h.button
 							.attrs({ type: "button", "aria-keyshortcuts": "z", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InboxMessage.ClickedUndo())
-							.children(t(h, "inbox.undo"), h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children("z")),
+							.children(t(h, "inbox.undo"), h.kbd.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children("z"))] : null,
 					),
 		)
 	},

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Call, CallLayout } from "../../../../src/Call.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { liveRegion, sx } from "../../../../src/Sx.ts"
 import { color, corner, font } from "../../../../src/tokens.stylex.ts"
 import { callers } from "../_shared/chat-call.ts"
 import { now } from "../_shared/chat.ts"
@@ -37,9 +37,9 @@ export const DesignReviewCall = Html.component({
 		ChangedLayout: ($, { layout }) => $.evolve({ layout }),
 	},
 	view: (h, model) =>
-		model.left
-			? h.p.attrs({ role: "status", ...sx(styles.left) }).children("You left the call.")
-			: h.div.attrs(sx(model.layout === "bar" ? styles.bar : styles.stage)).children(Call(h, {
+		h.div.children(
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.left) }).children(model.left ? "You left the call." : null),
+			!model.left && h.div.attrs(sx(model.layout === "bar" ? styles.bar : styles.stage)).children(Call(h, {
 				props: {
 					layout: model.layout,
 					title: "#design-crit",
@@ -58,6 +58,7 @@ export const DesignReviewCall = Html.component({
 					RequestedLayout: ({ layout }) => Message.ChangedLayout({ layout }),
 				},
 			})),
+		),
 })
 
 export const example = { title: "Call", uses: "domain" }

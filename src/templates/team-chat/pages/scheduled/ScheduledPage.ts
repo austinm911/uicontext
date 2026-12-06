@@ -8,7 +8,7 @@ import { Prose } from "../../../../Prose.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
 import { Conversation, MessagesTag, ScheduledTag, WorkspaceTag } from "../../domain/Chat.ts"
@@ -154,9 +154,9 @@ export const ScheduledPageNoDeps = Html.component({
 				AsyncResult.isSuccess(result) && h.span.attrs(sx(styles.count)).children(all.length === 0 ? "" : `${all.length} waiting to send`),
 			),
 			model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
-			model.cancelled !== null && h.div.attrs({ role: "status", ...sx(styles.note) }).children(
-				"Message cancelled.",
-				Button(h, { size: "sm", emphasis: "outline" }).on("click", ScheduledPageMessage.ClickedUndoCancel()).children("Undo"),
+			h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(
+				model.cancelled !== null ? ["Message cancelled.",
+				Button(h, { size: "sm", emphasis: "outline" }).on("click", ScheduledPageMessage.ClickedUndoCancel()).children("Undo")] : null,
 			),
 			QueryView(h, result, {
 				label: "Loading scheduled messages",

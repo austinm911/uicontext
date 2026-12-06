@@ -53,7 +53,7 @@ it("renames with Enter, and Escape puts the old name back", async () => {
 	await find(m.root, "input[aria-label='Project name']")
 	await userEvent.keyboard("Nope{Escape}")
 	await find(m.root, "button[aria-label='Checkout v2, edit project name']")
-	expect(m.root.querySelector("[role=status]")?.textContent).toBe("Saved once.")
+	expect(m.root.querySelector("[role=status]:not(:empty)")?.textContent).toBe("Saved once.")
 })
 
 it("suggests as you type and fills in the one picked with the keys", async () => {

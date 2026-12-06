@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Can } from "./domain/Permission.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { buttonStyle } from "./Button.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
@@ -327,10 +327,8 @@ export const Summary = Html.component({
 						.attrs({ type: "button", "aria-expanded": model.expanded ? "true" : "false", ...sx(styles.more) })
 						.on("click", SummaryMessage.ToggledExpanded())
 						.children(model.expanded ? t(h, "summary.showLess") : t(h, "summary.showMore")),
-				p.status === "empty" &&
-					h.p.attrs({ role: "status", ...sx(styles.idle) }).children(p.notice ?? t(h, "summary.nothingToSummarizeYet")),
-				p.status === "stopped" &&
-					h.p.attrs({ role: "status", ...sx(styles.idle) }).children(t(h, "summary.stoppedBeforeItFinished")),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.idle) }).children(p.status === "empty" ? p.notice ?? t(h, "summary.nothingToSummarizeYet") : null),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.idle) }).children(p.status === "stopped" ? t(h, "summary.stoppedBeforeItFinished") : null),
 				(p.status === "failed" || p.status === "refused") &&
 					h.p
 						.attrs({ role: "alert", ...sx(styles.notice, p.status === "refused" && styles.refused) })

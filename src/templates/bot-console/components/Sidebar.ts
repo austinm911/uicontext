@@ -6,7 +6,7 @@ import { formatStamp } from "../../../domain/Time.ts"
 import { AgentGroup, AgentList, AgentRow } from "../../../AgentList.ts"
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Spoken } from "../../../Spoken.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, cadenceOf, cadences, type Group, me, type Routine, timeZone } from "../domain/Bot.ts"
@@ -100,9 +100,8 @@ export const Sidebar = <M>(h: Html.H<M>, options: {
 				.on("input", ({ value }) => options.onQuery(value)),
 		),
 		h.div.attrs(sx(styles.scroll)).children(
-			!options.loading && shown.length === 0 && groups.length === 0
-				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(query === "" ? "No bots yet. Make one from a sentence." : `Nothing matches “${options.query.trim()}”.`)
-				: AgentList(h, {
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children((!options.loading && shown.length === 0 && groups.length === 0) ? query === "" ? "No bots yet. Make one from a sentence." : `Nothing matches “${options.query.trim()}”.` : null),
+			!(!options.loading && shown.length === 0 && groups.length === 0) && AgentList(h, {
 					label: "Your bots",
 					children: cadences.map((cadence) => {
 						const members = shown.filter((b) => cadenceOf(b, options.routines) === cadence)

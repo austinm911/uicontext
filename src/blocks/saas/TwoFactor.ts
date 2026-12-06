@@ -7,7 +7,7 @@ import { Checkbox } from "../../Checkbox.ts"
 import { CopyButton } from "../../CopyButton.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { CodeField, codeDigits, CodeInputRef } from "./CodeField.ts"
@@ -219,7 +219,7 @@ export const TwoFactorSetup = Html.component({
 							onToggle: (checked) => TwoFactorSetupMessage.ToggledSaved({ checked }),
 							field: { id: "two-factor-saved", "aria-describedby": unsaved ? "two-factor-saved-error" : undefined, "aria-invalid": unsaved ? "true" : undefined },
 						}),
-						unsaved && h.p.attrs({ id: "two-factor-saved-error", role: "status", ...sx(styles.error, authStyles.headStart) }).children("Save the codes first. You won’t see them again."),
+						h.p.attrs({ id: "two-factor-saved-error", role: "status", ...sx(liveRegion.quiet, styles.error, authStyles.headStart) }).children(unsaved ? "Save the codes first. You won’t see them again." : null),
 					),
 					Button(h, { tone: "primary", size: "lg", style: authStyles.full })
 						.attr("aria-disabled", isPending(finish) ? "true" : undefined)

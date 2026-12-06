@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { type Step, Stepper } from "../Stepper.ts"
-import { type Style, sx } from "../Sx.ts"
+import { type Style, sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { localeSource, t } from "../Locale.ts"
 
@@ -165,7 +165,7 @@ export const FormWizard = <M, C extends View.Children<M>>(h: Html.H<M>, options:
 				options.children,
 				h.div.attrs(sx(styles.foot)).children(
 					first ? null : Button(h, {}).key("back").on("click", options.onBack).children(t(h, "wizard.back")),
-					options.saved === undefined ? null : h.span.attrs({ role: "status", ...sx(styles.saved) }).children(options.saved),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.saved) }).children(!(options.saved === undefined) ? options.saved : null),
 					h.div.attrs(sx(styles.end)).children(
 						step?.optional === true && options.onSkip !== undefined && index < total - 1
 							? Button(h, { emphasis: "ghost" }).key("skip").on("click", options.onSkip).children(t(h, "wizard.skipForNow"))

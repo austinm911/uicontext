@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { buttonStyle } from "../../../../src/Button.ts"
 import { SignaturePad } from "../../../../src/SignaturePad.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
@@ -36,7 +36,7 @@ export const SignContract = Html.component({
 				onEmit: { Changed: ({ path, text }) => Message.Signed({ path, text }) },
 			}),
 			h.button.attrs({ type: "submit", ...sx(...buttonStyle({ tone: "primary" }), styles.submit) }).children("Sign agreement"),
-			model.sent ? h.p.attrs({ role: "status", ...sx(styles.done) }).children("Signed. A copy is on its way to your email.") : null,
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.done) }).children(model.sent ? "Signed. A copy is on its way to your email." : null),
 		),
 })
 

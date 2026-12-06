@@ -20,7 +20,7 @@ import { StatusBadge } from "../../../../StatusBadge.ts"
 import type { StepPickerApp } from "../../../../StepPicker.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Switch } from "../../../../Switch.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
@@ -772,7 +772,7 @@ export const WorkflowPageNoDeps = Html.component({
 							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": "Versions" }).on("click", WorkflowPageMessage.ClickedVersions()).children(FrameIcon(h, "clock"), h.span.attrs(sx(styles.label)).children("Versions")),
 						],
 					}),
-					model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "neutral" }, model.notice)),
+					h.div.key("notice").attrs({ ...sx(liveRegion.quiet), role: "status" }).children(model.notice !== null ? Callout(h, { tone: "neutral" }, model.notice) : null),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.canvas, model.detail && styles.canvasAway)).children(FlowDiagram(h, { key: "canvas", props: {
 							id: workflow.id, agentId: `canvas:${workflow.id}`, label: "Workflow steps", selected: model.detail || model.selected !== null ? selected : null,

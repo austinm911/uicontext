@@ -7,7 +7,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { formatCount } from "./domain/Format.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, liveRegion } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
@@ -362,9 +362,8 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 		KindTile(h, options.name, card.tile),
 		h.span.attrs(sx(card.text)).children(
 			FileName(h, options.name, card.name),
-			options.generating === true
-				? h.span.attrs({ role: "status", ...sx(card.meta, card.generating) }).children(t(h, "deliverable.makingIt"))
-				: h.span.attrs(sx(card.meta)).children(meta),
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, card.meta, card.generating) }).children(options.generating === true ? t(h, "deliverable.makingIt") : null),
+			!(options.generating === true) && h.span.attrs(sx(card.meta)).children(meta),
 		),
 		options.generating !== true && h.div.attrs(sx(card.actions)).children(
 			h.button.attrs({

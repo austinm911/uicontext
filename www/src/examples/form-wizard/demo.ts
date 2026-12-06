@@ -11,7 +11,7 @@ import { FieldGrid } from "../../../../src/forms/FormLayout.ts"
 import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields.ts"
 import { FormWizard, goToStep, nextStep, previousStep, skipStep, startWizard, stepHeadingId, WizardReview, WizardState } from "../../../../src/forms/Wizard.ts"
 import type { Step } from "../../../../src/Stepper.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // Onboarding: a workspace, then you, then (if you like) your teammates, then a review. Each step
@@ -236,12 +236,10 @@ export const OnboardingWizardNoDeps = Html.component({
 			review: "Check everything, then create the workspace.",
 		}
 		return h.div.attrs(sx(styles.card)).onMount(RestoreDraft({ key: DRAFT }).pipe(Mount.map(({ json }) => Message.FoundDraft({ json })))).children(
-			model.resumed
-				? h.p.attrs({ role: "status", ...sx(styles.resumed) }).children(
-						"Picked up where you left off.",
-						Button(h, { size: "sm", emphasis: "ghost" }).on("click", Message.ClickedStartOver()).children("Start over"),
-					)
-				: null,
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.resumed) }).children(
+						model.resumed ? ["Picked up where you left off.",
+						Button(h, { size: "sm", emphasis: "ghost" }).on("click", Message.ClickedStartOver()).children("Start over")] : null,
+					),
 			FormWizard(h, {
 				id: ID,
 				steps,

@@ -23,7 +23,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
@@ -2433,9 +2433,8 @@ export const DataGrid = Html.component({
 									.on("click", DataGridMessage.ClickedDismissNotice())
 									.children("×"),
 							),
-						props.notice !== null &&
-							props.notice !== undefined &&
-							h.span.attrs({ role: "status", ...sx(styles.notice) }).children(props.notice),
+						h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.notice) }).children((props.notice !== null &&
+							props.notice !== undefined) ? props.notice : null),
 						...refused.slice(-3).map((r) => {
 							const row = layout.byId.get(r.item)
 							return h.span
@@ -3141,7 +3140,7 @@ export const DataGrid = Html.component({
 					layout.order.length < props.records.length &&
 						h.span.children(t(h, "table.formatFilteredOut", { format: new Intl.NumberFormat(localeOf(h, props.locale)).format(props.records.length - layout.order.length) })),
 					props.readOnly !== undefined && h.span.children(`· ${props.readOnly}`),
-					spread !== null && h.span.attrs({ "aria-live": "polite" }).children(rangeSummary(spread, withLocale(h, props), model)),
+					h.span.attrs({ ...sx(liveRegion.quiet), "aria-live": "polite" }).children(spread !== null ? rangeSummary(spread, withLocale(h, props), model) : null),
 					props.readOnly === undefined &&
 						(model.history.length > 0 || model.future.length > 0) &&
 						h.span.attrs(sx(styles.footerTools)).children(

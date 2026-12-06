@@ -10,7 +10,7 @@ import { RunStatus } from "./domain/Run.ts"
 import { formatTime, relativeTime, type TimeFormat } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "./Anchor.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { ConversationViewport } from "./ConversationViewport.ts"
 import { EmojiCategory, EmojiPanel, emojiName, FREQUENT_EMOJI } from "./Emoji.ts"
@@ -1316,7 +1316,7 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 				...(m.links ?? []).map((link) => LinkCard(h, link)),
 				m.card !== undefined && AppCardView(h, m.card, (button, id) => channel.action(button, m.id, id)),
 			),
-			m.delivery === "pending" && h.span.attrs({ role: "status", ...sx(styles.delivery) }).children(t(h, "channel.sending")),
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.delivery) }).children(m.delivery === "pending" ? t(h, "channel.sending") : null),
 			m.delivery === "failed" && h.div.attrs({ role: "alert", ...sx(styles.delivery) }).children(
 				h.span.attrs(sx(styles.notSent)).children(t(h, "channel.notSent2")),
 				channel.retry(h.button.attrs({ type: "button", ...sx(styles.inlineButton) }), m.id).children(t(h, "channel.retry")),
@@ -1589,11 +1589,9 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					)
 				})()
 				: h.div.attrs(sx(styles.timeline)).children(
-					start > 0
-						? channel.earlier(h.div.key("earlier").attrs({ role: "status", ...sx(styles.older) }), shown[0]!.id).children(t(h, "channel.loadingEarlierMessages"))
-						: older?.more === true
-						? h.p.key("older").attrs({ role: "status", ...sx(styles.older) }).children(t(h, "channel.loadingEarlierMessages"))
-						: props.start !== undefined && h.p.key("start").attrs(sx(styles.intro)).children(props.start),
+					start > 0 && channel.earlier(h.div.key("earlier").attrs({ role: "status", ...sx(styles.older) }), shown[0]!.id).children(t(h, "channel.loadingEarlierMessages")),
+					h.p.key("older").attrs({ role: "status", ...sx(liveRegion.quiet, styles.older) }).children(start === 0 && older?.more === true ? t(h, "channel.loadingEarlierMessages") : null),
+					start === 0 && older?.more !== true && props.start !== undefined && h.p.key("start").attrs(sx(styles.intro)).children(props.start),
 					messages.length === 0 && h.p.attrs(sx(styles.empty)).children(options.empty ?? t(h, "channel.noMessagesYet")),
 					...channelDays(shown, now, props).map((day) =>
 						h.section.key(day.key).attrs({ "aria-label": day.label, ...sx(styles.day) }).children(

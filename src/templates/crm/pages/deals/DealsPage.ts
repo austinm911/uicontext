@@ -14,7 +14,7 @@ import { filterItems, ViewToolbar } from "../../../../Filter.ts"
 import { Edit } from "../../../../Property.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { DataGrid } from "../../../../DataGrid.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
@@ -271,9 +271,9 @@ export const DealsPageNoDeps = Html.component({
 				}),
 				model.range !== null && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Clear close dates ${formatRange(model.range, localeOf(h, undefined) ?? "en-US")}` })
 					.on("click", DealsPageMessage.ClearedRange()).children("Clear"),
-				!loading && h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
-					h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(total, localeOf(h, undefined) ?? "en-US")), " total"),
-					weightedTotal > 0 && h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(weightedTotal, localeOf(h, undefined) ?? "en-US")), " weighted"),
+				h.p.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.summary) }).children(
+					!loading ? [h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(total, localeOf(h, undefined) ?? "en-US")), " total"),
+					weightedTotal > 0 && h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(weightedTotal, localeOf(h, undefined) ?? "en-US")), " weighted")] : null,
 				),
 			),
 			h.div.attrs(sx(styles.stage)).children(QueryView(h, AsyncResult.all({ deals: h.queries.deals, views: h.queries.views }), {

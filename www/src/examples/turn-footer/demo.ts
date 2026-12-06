@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema, Stream } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { TurnFooter } from "../../../../src/TurnFooter.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
@@ -59,7 +59,7 @@ export const TurnFooterDemo = Html.component({
 			timeZone: "UTC",
 			openedFile: (path) => Message.OpenedFile({ path }),
 		}),
-		model.said !== "" && h.p.attrs({ role: "status", ...sx(styles.said) }).children(model.said),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.said) }).children(model.said !== "" ? model.said : null),
 		h.div.children(model.state === "running"
 			? Button(h, { size: "sm" }).on("click", Message.ClickedStop()).children("Stop")
 			: Button(h, { size: "sm" }).on("click", Message.ClickedRestart()).children("Run again")),

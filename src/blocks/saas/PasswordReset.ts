@@ -5,7 +5,7 @@ import { Redacted, Schema } from "effect"
 import { Button, buttonStyle } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLink } from "./AuthFrame.ts"
 import { clock, emailProblem, errorOf, isPending, outcomeOf, refusal, WaitOneSecond } from "./form.ts"
@@ -274,7 +274,7 @@ export const ResetPassword = Html.component({
 								onInput: (value) => ResetPasswordMessage.UpdatedPassword({ password: Redacted.make(value) }),
 								onToggleShown: ResetPasswordMessage.ToggledShown(),
 							}),
-							problem !== undefined && h.p.attrs({ id: "reset-password-error", role: "status", ...sx(styles.error) }).children(problem),
+							h.p.attrs({ id: "reset-password-error", role: "status", ...sx(liveRegion.quiet, styles.error) }).children(problem !== undefined ? problem : null),
 							StrengthMeter(h, model.password, "reset-password-strength"),
 						),
 						Button(h, { tone: "primary", size: "lg", type: "submit", style: authStyles.full })

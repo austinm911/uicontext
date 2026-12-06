@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Outcome } from "../../../../src/domain/Outcome.ts"
 import { CheckRun, Checks, checksSummary } from "../../../../src/Checks.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
@@ -66,6 +66,6 @@ export const BranchChecks = Html.component({
 				RequestedAutoMerge: ({ on }) => Message.RequestedAutoMergeChecks({ on }),
 			},
 		}),
-		model.merged && h.p.attrs({ role: "status", ...sx(styles.merged) }).children("Merged into main."),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.merged) }).children(model.merged ? "Merged into main." : null),
 	),
 })

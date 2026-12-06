@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Checkbox } from "./Checkbox.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, liveRegion } from "./Sx.ts"
 import { color, density, font, space, stroke } from "./tokens.stylex.ts"
 import { localeSource, t } from "./Locale.ts"
 
@@ -140,6 +140,6 @@ export const CheckboxGroup = <M>(h: Html.H<M>, options: CheckboxGroupOptions<M>)
 				}),
 			),
 			error === undefined ? null : h.p.attrs({ id: `${id}-error`, role: "alert", ...sx(styles.error) }).children(error),
-			options.max === undefined ? null : h.p.attrs({ "aria-live": "polite", ...sx(styles.hint) }).children(atMax ? t(h, "checkboxGroup.thatSMaxThe", { max: options.max }) : t(h, "checkboxGroup.upToMax", { max: options.max })),
+			h.p.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.hint) }).children(!(options.max === undefined) ? atMax ? t(h, "checkboxGroup.thatSMaxThe", { max: options.max }) : t(h, "checkboxGroup.upToMax", { max: options.max }) : null),
 		)
 }

@@ -22,7 +22,7 @@ import { Comments, CommentsEvents } from "../../../Comments.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
 import { SegmentedControl } from "../../../SegmentedControl.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { Outcome } from "../../../domain/Outcome.ts"
 import { DesignInspector, type NumberField, type PaintListName } from "../components/DesignInspector.ts"
@@ -1411,10 +1411,10 @@ export const FilePageNoDeps = Html.component({
 						},
 						onEmit: (event) => FilePageMessage.RequestedCanvas({ event }),
 					}),
-					viewing !== null && h.div.attrs({ role: "status", ...sx(styles.banner) }).children(
-						`Viewing ${m.versions.find((v) => v.id === m.viewing)?.name ?? "an earlier version"}`,
+					h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner) }).children(
+						viewing !== null ? [`Viewing ${m.versions.find((v) => v.id === m.viewing)?.name ?? "an earlier version"}`,
 						!phone && Button(h, { size: "sm" }).on("click", FilePageMessage.ClickedRestore({ id: m.viewing! })).children("Restore"),
-						Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedBackToCurrent()).children("Back to current"),
+						Button(h, { size: "sm", emphasis: "ghost" }).on("click", FilePageMessage.ClickedBackToCurrent()).children("Back to current")] : null,
 					),
 					phone && h.div.attrs({ role: "note", ...sx(styles.banner) }).children("View only on small screens. Edit on a computer."),
 					canEdit && PromptBar(h, m, working !== undefined || (run !== undefined && !run.settled && run.page === m.page) ? run : undefined),

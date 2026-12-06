@@ -19,7 +19,7 @@ import {
 	ViewInput,
 } from "./domain/Record.ts"
 import { Input, Select, Textarea } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { matches } from "./Filter.ts"
 import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
@@ -1247,9 +1247,8 @@ const Control = (
 					})
 					.value(draft)
 					.on("input", ({ value }) => FormViewMessage.ChangedDraft({ field: asked.key, text: value })),
-				options.length === 0
-					? h.p.attrs({ role: "status", ...sx(styles.noMatch) }).children(t(h, "formView.noValueMatchDraft", { value: (field.relation?.target?.toLowerCase() ?? t(h, "formView.records")), draft: draft.trim() }))
-					: h.ul.attrs({ ...group(single ? "radiogroup" : "group"), id: listId, ...sx(styles.options) }).children(
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.noMatch) }).children(options.length === 0 ? t(h, "formView.noValueMatchDraft", { value: (field.relation?.target?.toLowerCase() ?? t(h, "formView.records")), draft: draft.trim() }) : null),
+				!(options.length === 0) && h.ul.attrs({ ...group(single ? "radiogroup" : "group"), id: listId, ...sx(styles.options) }).children(
 							...options.map((option, index) => {
 								const on = picked.includes(option.value)
 								// one pick: a radio group, one tab stop with arrows between; many: each box its own stop

@@ -11,7 +11,7 @@ import { direction, inlineKey } from "../../../../Direction.ts"
 import { LoadMore, QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { RatingDisplay } from "../../../../Rating.ts"
 import { Price, QuantityStepper, srOnly, linkButton } from "../../components/Bits.ts"
@@ -350,9 +350,9 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 						product.reviews > 0
 							? h.a.attrs({ href: "#reviews", ...sx(styles.ratingLink) }).children(RatingDisplay(h, { value: product.rating, count: product.reviews, locale: localeOf(h, undefined) ?? "en-US" }))
 							: h.span.attrs(sx(styles.noReviews)).children("No reviews yet"),
-						shown !== undefined && h.div.attrs({ "aria-live": "polite" }).children(
-							Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
-							saving > 0 && h.span.attrs(sx(styles.saving)).children(` Save ${money(saving, localeOf(h, undefined) ?? "en-US")}`),
+						h.div.attrs({ ...sx(liveRegion.quiet), "aria-live": "polite" }).children(
+							shown !== undefined ? [Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
+							saving > 0 && h.span.attrs(sx(styles.saving)).children(` Save ${money(saving, localeOf(h, undefined) ?? "en-US")}`)] : null,
 						),
 					),
 					h.p.attrs(sx(styles.description)).children(product.description),
@@ -411,9 +411,9 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 							})),
 						),
 						h.div.children(
-							model.stars !== null && h.div.attrs({ role: "status", ...sx(styles.filterNote) }).children(
-								`${filtered.length} ${model.stars}-star ${filtered.length === 1 ? "review" : "reviews"}`,
-								Button(h, { size: "sm", emphasis: "ghost" }).on("click", ProductPageMessage.ClickedClearStarFilter()).children("Show all"),
+							h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.filterNote) }).children(
+								model.stars !== null ? [`${filtered.length} ${model.stars}-star ${filtered.length === 1 ? "review" : "reviews"}`,
+								Button(h, { size: "sm", emphasis: "ghost" }).on("click", ProductPageMessage.ClickedClearStarFilter()).children("Show all")] : null,
 							),
 							h.ul.attrs({ id: "product-reviews", "aria-label": "Reviews", ...sx(styles.list) }).children(filtered.slice(0, model.reviews).map((r) => ReviewItem(h, r))),
 							filtered.length > model.reviews && h.div.attrs(sx(styles.moreRow)).children(LoadMore(h, {

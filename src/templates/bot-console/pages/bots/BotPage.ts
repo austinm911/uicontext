@@ -15,7 +15,7 @@ import { scheduleSentence } from "../../../../ScheduledTasks.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -517,9 +517,9 @@ export const BotPageNoDeps = Html.component({
 					),
 					takeover !== false ? takeover : h.div.attrs(sx(styles.thread)).children(thread),
 					h.div.attrs(sx(styles.composer)).children(
-						bot.paused && h.div.attrs({ role: "status", ...sx(styles.paused) }).children(
-							h.span.attrs(sx(styles.pausedText)).children(`${bot.name} is paused. Its routines won't run, and it won't read new messages.`),
-							h.button.attrs({ type: "button", disabled: pendingOf(model.change) !== null ? "" : undefined, ...sx(styles.resume) }).on("click", BotPageMessage.ClickedResume()).children(`Resume ${bot.name}`),
+						h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.paused) }).children(
+							bot.paused ? [h.span.attrs(sx(styles.pausedText)).children(`${bot.name} is paused. Its routines won't run, and it won't read new messages.`),
+							h.button.attrs({ type: "button", disabled: pendingOf(model.change) !== null ? "" : undefined, ...sx(styles.resume) }).on("click", BotPageMessage.ClickedResume()).children(`Resume ${bot.name}`)] : null,
 						),
 						about !== undefined && h.div.attrs(sx(styles.about)).children(
 							FrameIcon(h, "chat", 14),

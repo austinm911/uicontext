@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { ConfirmDialog, DialogBody } from "./Dialog.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
@@ -316,8 +316,7 @@ export const AgentCard = Html.component({
 							.on("click", AgentCardMessage.ClickedRequestAccess())
 							.children(pendingOf(p.outcome) === "access" ? t(h, "agentEditor.asking") : t(h, "agentEditor.requestAccess")),
 					),
-				p.access === "requested" &&
-					h.p.attrs({ role: "status", ...sx(cardStyles.asked) }).children(t(h, "agentEditor.accessRequested")),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, cardStyles.asked) }).children(p.access === "requested" ? t(h, "agentEditor.accessRequested") : null),
 				// why the star is off, in view: a disabled button takes no focus and a title never showed on touch
 				p.primary?.disabled !== undefined &&
 					h.p.attrs({ id: reasonId, ...sx(cardStyles.reason) }).children(p.primary.disabled),
@@ -853,7 +852,8 @@ const styles = stylex.create({
 	none: { margin: 0, fontSize: font.sm, color: color.faint },
 	// stays put at the bottom of a scrolling settings pane
 	footer: {
-		position: "sticky",
+		// out of the flow while it has nothing to say
+		position: { default: "sticky", ":empty": "absolute" },
 		bottom: 0,
 		display: "flex",
 		alignItems: "center",
@@ -1039,19 +1039,18 @@ export const AgentEditor = Html.component({
 								.children(pending === "publish" ? t(h, "agentEditor.publishing") : t(h, "agentEditor.publish")),
 					),
 			),
-			locked(p) &&
-				h.div
+			h.div
 					.key("locked")
-					.attrs({ role: "status", ...sx(styles.footer) })
+					.attrs({ role: "status", ...sx(liveRegion.quiet, styles.footer) })
 					.children(
-						h.p
+						locked(p) ? [h.p
 							.attrs(sx(styles.footerText))
 							.children(t(h, "agentEditor.thisIsTheLive")),
 						p.can.includes("edit") &&
 							Button(h, { size: "sm", tone: "primary", emphasis: "soft" })
 								.disabled(!canOpenDraft(p))
 								.on("click", AgentEditorMessage.ClickedEdit())
-								.children(pending === "edit" ? t(h, "agentEditor.opening") : t(h, "agentEditor.edit")),
+								.children(pending === "edit" ? t(h, "agentEditor.opening") : t(h, "agentEditor.edit"))] : null,
 					),
 			p.readOnly !== undefined && h.div.key("readonly").children(Callout(h, p.readOnly, p.readOnly.text)),
 			refusalOf(p.outcome) !== null &&

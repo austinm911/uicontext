@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { allows, Can } from "./domain/Permission.ts"
 import { Button, buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { EmptyState } from "./States.ts"
@@ -771,10 +771,9 @@ export const ConnectorCatalog = Html.component({
 									),
 							),
 				),
-			searchable &&
-				h.p
-					.attrs({ role: "status", ...sx(styles.count) })
-					.children(filtered ? t(h, "connect.lengthOfLengthShown", { length: shown.length, length2: props.connectors.length }) : ""),
+			h.p
+					.attrs({ role: "status", ...sx(liveRegion.quiet, styles.count) })
+					.children(searchable ? filtered ? t(h, "connect.lengthOfLengthShown", { length: shown.length, length2: props.connectors.length }) : "" : null),
 			shown.length === 0
 				? EmptyState(h, {
 						title: filtered ? t(h, "connect.nothingMatches") : (props.emptyTitle ?? t(h, "connect.nothingToConnectYet")),

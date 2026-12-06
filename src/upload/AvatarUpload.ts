@@ -8,7 +8,7 @@ import { initials } from "../domain/Format.ts"
 import { Outcome } from "../domain/Outcome.ts"
 import { acceptAttribute, checkFiles, describeAccept, UploadAccept, UploadRefusal } from "../domain/Upload.ts"
 import { Avatar } from "../Glyph.ts"
-import { sx } from "../Sx.ts"
+import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CropArea } from "./crop.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
@@ -253,12 +253,11 @@ export const AvatarUpload = Html.component({
 					: circle
 						? Avatar(h, { id: props.id ?? props.name, name: props.name }, size)
 						: h.span.attrs({ role: "img", "aria-label": props.name }).children(initials(props.name)),
-				(saving || removing) &&
-					h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? t(h, "avatarUpload.saving") : t(h, "avatarUpload.removing"), ...sx(styles.spinner) }).children(
-						h.svg.attrs({ width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", ...sx(styles.spin) }).children(
+				h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? t(h, "avatarUpload.saving") : removing ? t(h, "avatarUpload.removing") : undefined, ...sx(liveRegion.quiet, styles.spinner) }).children(
+						(saving || removing) ? h.svg.attrs({ width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", ...sx(styles.spin) }).children(
 							h.circle.attrs({ cx: "10", cy: "10", r: "8", stroke: "currentColor", "stroke-opacity": "0.3", "stroke-width": "2.5", ...sx(iconStroke.w250) }),
 							h.path.attrs({ d: "M10 2a8 8 0 0 1 8 8", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", ...sx(iconStroke.w250) }),
-						),
+						) : null,
 					),
 			)
 		const hint = model.refused[0]?.message ?? refusal ?? props.disabledReason ?? describeAccept(accept, localeOf(h, props.locale))

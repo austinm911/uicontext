@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Checkbox } from "../../Checkbox.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivider, Testimonial, TextLink } from "./AuthFrame.ts"
 import { AuthProvider, emailProblem, errorOf, FocusById, isPending, refusal, requiredProblem } from "./form.ts"
@@ -170,7 +170,7 @@ export const SignUp = Html.component({
 								onInput: (value) => SignUpMessage.UpdatedPassword({ password: Redacted.make(value) }),
 								onToggleShown: SignUpMessage.ToggledShown(),
 							}),
-							found.password !== undefined && h.p.attrs({ id: "sign-up-password-error", role: "status", ...sx(styles.error) }).children(found.password),
+							h.p.attrs({ id: "sign-up-password-error", role: "status", ...sx(liveRegion.quiet, styles.error) }).children(found.password !== undefined ? found.password : null),
 							StrengthMeter(h, model.password, "sign-up-password-strength"),
 						),
 						h.div.attrs(sx(styles.terms)).children(
@@ -194,7 +194,7 @@ export const SignUp = Html.component({
 									".",
 								),
 							),
-							found.terms !== undefined && h.p.attrs({ id: "sign-up-terms-error", role: "status", ...sx(styles.error) }).children(found.terms),
+							h.p.attrs({ id: "sign-up-terms-error", role: "status", ...sx(liveRegion.quiet, styles.error) }).children(found.terms !== undefined ? found.terms : null),
 						),
 						Button(h, { tone: "primary", size: "lg", type: "submit", style: authStyles.full })
 							.attr("aria-disabled", busy ? "true" : undefined)
