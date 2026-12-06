@@ -1,4 +1,5 @@
 export const inboxLabels = {
+	"inbox.all": "All",
 	"inbox.answerTitle": "Answer: {title}",
 	"inbox.done": "Done",
 	"inbox.doneE": "Done (e)",
@@ -17,7 +18,9 @@ export const inboxLabels = {
 	"inbox.snooze": "Snooze",
 	"inbox.snoozeS": "Snooze (s)",
 	"inbox.snoozeUntil": "Snooze until",
+	"inbox.snoozed": "Snoozed",
 	"inbox.undo": "Undo",
+	"inbox.unread": "Unread",
 	"inbox.untilTimetext": "Until {timeText}",
 	"inbox.wake": "Wake",
 	"inbox.wakeNowS": "Wake now (s)",
