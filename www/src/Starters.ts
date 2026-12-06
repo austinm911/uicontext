@@ -201,26 +201,27 @@ export const StarterDetail = Html.component({
 // A link inside an embedded template leads to a screen in this preview: `/blocks/crm/preview/deals/42`
 // serves the preview's own page, which hydrates as it is and then opens that screen.
 
-const Hydrated = Mount.make("StandaloneStarter.Hydrated", {}, () => Effect.void)
-const StandaloneMessage = UiSchema.TaggedEnum({ Hydrated: {} })
+// the server sees only the path; the query (a page's `?block=`) is read once the page is live
+const Hydrated = Mount.make("StandaloneStarter.Hydrated", {}, () => Effect.sync(() => location.search))
+const StandaloneMessage = UiSchema.TaggedEnum({ Hydrated: { search: Schema.String } })
 
 export const StandaloneStarter = Html.component({
 	name: "StandaloneStarter",
 	props: Schema.Struct({ slug: StarterSlug, fixture: Schema.optional(Fixture), at: Schema.optional(Schema.String) }),
-	model: Schema.Struct({ hydrated: Schema.Boolean }),
+	model: Schema.Struct({ hydrated: Schema.Boolean, search: Schema.String }),
 	message: StandaloneMessage,
 }).make({
-	init: () => ({ hydrated: false }),
-	update: { Hydrated: ($) => $.evolve({ hydrated: true }) },
-	view: (h, { hydrated }) => {
+	init: () => ({ hydrated: false, search: "" }),
+	update: { Hydrated: ($, { search }) => $.evolve({ hydrated: true, search }) },
+	view: (h, { hydrated, search }) => {
 		const { slug, fixture, at } = h.props
-		const route = hydrated && at !== undefined ? templateRouteAt(slug, at) : undefined
+		const route = hydrated && at !== undefined ? templateRouteAt(slug, `${at}${search}`) : undefined
 		const key = route !== undefined ? `${slug}@${at}` : fixture === undefined ? slug : `${slug}:${fixture}`
 		return h.div.attr("class", "blocks-shell block-standalone block-standalone--app").children(
 			PreviewBack(h, blockHref(slug), appName(slug)),
 			h.div
 				.attrs({ ...prerenderedPreviewAttrs, ...themedAttrs(templateTheme(slug), insetFreeClass("starter-viewport")), "data-theme": templateTheme(slug) })
-				.onMount(Hydrated().pipe(Mount.map(() => StandaloneMessage.Hydrated())))
+				.onMount(Hydrated().pipe(Mount.map((search) => StandaloneMessage.Hydrated({ search }))))
 				.children(Demo(h, slug, key, fixture, route)),
 		)
 	},
