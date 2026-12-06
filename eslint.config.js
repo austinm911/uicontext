@@ -162,6 +162,28 @@ const MOTION = [{
 	message: "Scroll smoothly only without reduced motion: behavior: matchMedia(\"(prefers-reduced-motion: reduce)\").matches ? \"auto\" : \"smooth\".",
 }]
 
+// `init`, `update` and `view` stay pure: time comes from the model's `now`, a prop, or Clock in a Command.
+const CLOCK = {
+	selector: "Property[key.name=/^(view|init|update)$/] CallExpression[callee.object.name='Date'][callee.property.name='now']",
+	message: "Don't read the clock in init, update or view: keep `now` in the model from a clock Subscription, take it as a prop, or read Clock in a Command.",
+}
+
+// Components that name sides by reading direction hold in right-to-left languages. Where a physical
+// side is meant (a chart's x axis, canvas coordinates), disable the rule on that line and say why.
+const READING_SIDES = [{
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
+	message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
+}, {
+	selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^(textAlign|float|clear)$/] :matches(Literal[value=/^(left|right)$/])",
+	message: "Use \"start\" or \"end\" (\"inline-start\"/\"inline-end\" for float), so the style holds in right-to-left text.",
+}]
+
+// A template reaches only its own elements: a page-wide query finds another component's.
+const DOCUMENT_QUERY = {
+	selector: "CallExpression[callee.object.name='document'][callee.property.name=/^(querySelector|querySelectorAll|getElementById)$/]",
+	message: "Reach an element through Html.ref and HtmlCommand (focus, scroll), or a mount on the component's own node. An entry point that finds its host element may disable this and say why.",
+}
+
 // Shape, density and depth come from the theme's roles (tokens/source.ts), so switching the design
 // language reshapes every component: corners from `corner`, lift from `elevation`, control and row
 // heights from `density`.
@@ -498,19 +520,12 @@ export default [
 		},
 	},
 	{
-		// Components must lay out the same in right-to-left languages, so styles name sides by reading
-		// direction. Where a physical side is meant (a chart's x axis, canvas coordinates), disable the
-		// rule on that line and say why.
 		files: ["src/**/*.ts"],
-		rules: {
-			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, {
-				selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
-				message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
-			}, {
-				selector: "CallExpression[callee.object.name='stylex'][callee.property.name='create'] Property[key.name=/^(textAlign|float|clear)$/] :matches(Literal[value=/^(left|right)$/])",
-				message: "Use \"start\" or \"end\" (\"inline-start\"/\"inline-end\" for float), so the style holds in right-to-left text.",
-			}],
-		},
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK] },
+	},
+	{
+		files: ["src/templates/**/*.ts"],
+		rules: { "no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, ...READING_SIDES, CLOCK, DOCUMENT_QUERY] },
 	},
 	{
 		files: ["src/**/*.ts"],

@@ -16,7 +16,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { RatingDisplay } from "../../../../Rating.ts"
 import { Price, QuantityStepper, srOnly, linkButton } from "../../components/Bits.ts"
 import { GridItem, ProductGrid, Section } from "../../components/Grid.ts"
-import { FocusById, TrackZoom, WatchVisible } from "../../components/mounts.ts"
+import { askFocus, FocusAsk, FocusById, noFocusAsk, TrackZoom, WatchVisible } from "../../components/mounts.ts"
 import { type ArtView, artViews, ProductImage } from "../../components/ProductArt.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
 import { galleryMarker, zoomVars } from "../../components/shop.stylex.ts"
@@ -71,6 +71,7 @@ const ProductPageModel = Schema.Struct({
 	addVisible: Schema.Boolean,
 	stars: Schema.NullOr(Schema.Number),
 	reviews: Schema.Number,
+	focus: FocusAsk,
 })
 type ProductPageModel = typeof ProductPageModel.Type
 
@@ -229,7 +230,7 @@ export const ProductPageNoDeps = Html.component({
 	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, lightbox: false, addVisible: true, tried: false }),
 }).make({
-	init: () => ({ size: null, color: null, quantity: 1, tried: false, image: 0, lightbox: false, addVisible: true, stars: null, reviews: REVIEWS }),
+	init: () => ({ size: null, color: null, quantity: 1, tried: false, image: 0, lightbox: false, addVisible: true, stars: null, reviews: REVIEWS, focus: noFocusAsk }),
 	subscriptions: ($) => [ProductAgent($)],
 	update: ($, message) => {
 		const detail = detailOf($.queries.detail)
@@ -256,7 +257,7 @@ export const ProductPageNoDeps = Html.component({
 			UpdatedQuantity: ({ quantity }) => $.evolve({ quantity }),
 			ClickedAdd: () => {
 				if (detail === undefined || current === undefined) return $.model
-				if (detail.product.sizes.length > 0 && current.size === null) return $.evolve({ tried: true }).run(FocusById.make({ id: "product-picker-size" }))
+				if (detail.product.sizes.length > 0 && current.size === null) return $.evolve({ tried: true, focus: askFocus("product-picker-size") })
 				if (current.variant === undefined || current.variant.stock === 0) return $.model
 				return $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Add", variant: current.variant.id, quantity: $.model.quantity }, open: true }))
 			},
@@ -319,7 +320,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 	const filtered = model.stars === null ? detail.reviews : detail.reviews.filter((r) => r.rating === model.stars)
 	const total = detail.reviews.length
 	const average = total === 0 ? 0 : detail.reviews.reduce((n, r) => n + r.rating, 0) / total
-	return h.div.attrs(sx(styles.page)).children(
+	return h.div.attrs(sx(styles.page)).onMount(FocusById({ ask: model.focus })).children(
 		h.div.children(
 			h.nav.attrs({ "aria-label": "Breadcrumb" }).children(h.ol.attrs(sx(styles.crumbs)).children(
 				h.li.children(h.a.attrs({ href: href(StoreRoute.Home()), ...sx(styles.crumbLink) }).children("Home")),

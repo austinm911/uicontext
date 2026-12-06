@@ -101,18 +101,20 @@ export class DeleteView extends Command.Service<DeleteView>()("issue-tracker/Del
 		Effect.as(issues.deleteView(id), IssuesPageMessage.SucceededDeleteView({ id }))))
 }
 
-/** Focuses the issues' current row or card, unless focus is already among them. */
-const FocusIssues = Command.make("IssuesPage/FocusIssues", {}, () => Effect.sync(() => {
-	const stage = document.querySelector<HTMLElement>("[data-issues-stage]")
-	if (stage === null || stage.contains(document.activeElement)) return Component.noop
-	// a list's current cell (its scroller takes Tab too, but keys go to the cells), else a card or a
-	// bar; a group's heading isn't an issue, so the first j lands on the first issue under it
-	const current = stage.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
-	const heading = current?.closest('[role="row"]')?.getAttribute("data-key")?.startsWith("g:") === true
-	const target = (heading ? stage.querySelector<HTMLElement>('[role="row"][data-key^="r:"] [data-title-cell]') : current) ?? stage.querySelector<HTMLElement>('[tabindex="0"]')
-	target?.focus()
-	return Component.noop
-}))
+/** Focuses the issues' current row or card each time `asked` changes, unless focus is already among them. */
+const FocusIssues = Mount.makeStream("IssuesPage/FocusIssues", { args: { asked: Schema.Number } }, (stage: HTMLElement, _args, changes) =>
+	Stream.drop(changes, 1).pipe(
+		Stream.tap(() => Effect.sync(() => {
+			if (stage.contains(document.activeElement)) return
+			// a list's current cell (its scroller takes Tab too, but keys go to the cells), else a card or a
+			// bar; a group's heading isn't an issue, so the first j lands on the first issue under it
+			const current = stage.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+			const heading = current?.closest('[role="row"]')?.getAttribute("data-key")?.startsWith("g:") === true
+			const target = (heading ? stage.querySelector<HTMLElement>('[role="row"][data-key^="r:"] [data-title-cell]') : current) ?? stage.querySelector<HTMLElement>('[tabindex="0"]')
+			target?.focus()
+		})),
+		Stream.drain,
+	))
 
 const ObserveLayout = Mount.makeStream("IssuesPage/ObserveLayout", {}, (node: HTMLElement) =>
 	Stream.callback<IssuesPageMessage>((queue) => Effect.acquireRelease(Effect.sync(() => {
@@ -193,6 +195,8 @@ const IssuesPageModel = Schema.Struct({
 	/** the timeline's days and column width, when the person moved them */
 	range: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
 	scale: Schema.Literals(["day", "week", "month"]),
+	/** counts move keys pressed outside the issues, each of which brings focus to the current one */
+	focusAsked: Schema.Number,
 })
 type IssuesPageModel = typeof IssuesPageModel.Type
 
@@ -265,7 +269,7 @@ export const IssuesPageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, outcomes: [] }),
 }).make({
-	init: () => ({ config: null, query: "", outcomes: [], compact: false, range: null, scale: "week" as const }),
+	init: () => ({ config: null, query: "", outcomes: [], compact: false, range: null, scale: "week" as const, focusAsked: 0 }),
 	subscriptions: ($) => [
 		IssuesAgent($),
 		// j and k work from anywhere on the page, as in the list itself
@@ -309,7 +313,7 @@ export const IssuesPageNoDeps = Html.component({
 			const team = $.props.scope._tag === "Team" ? { team: $.props.scope.team } : {}
 			return $.emit(PageEvents.RequestedCreate({ values: { ...team, ...grouped, ...values } }))
 		},
-		PressedMoveKey: ($) => $.run(FocusIssues.make()),
+		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedTimelineRange: ($, { from, to }) => $.evolve({ range: { from, to } }),
 		RequestedTimelineScale: ($, { scale }) => $.evolve({ scale }),
@@ -419,7 +423,7 @@ export const IssuesPageNoDeps = Html.component({
 					},
 				}),
 			})),
-			h.div.attrs({ "data-issues-stage": "", ...sx(styles.stage) }).children(stage()),
+			h.div.attrs(sx(styles.stage)).onMount(FocusIssues({ asked: model.focusAsked })).children(stage()),
 			h.details.attrs(sx(styles.footer)).children(
 				h.summary.attrs(sx(styles.summary)).children(
 					h.span.children("Keyboard shortcuts"),

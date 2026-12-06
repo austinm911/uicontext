@@ -1,7 +1,7 @@
-import { Component, Subscription, UiSchema } from "effect/ui"
+import { Command, Component, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Clock, Schema, Stream } from "effect"
+import { Clock, Effect, Schema, Stream } from "effect"
 import { ChartColor } from "./charts/Data.ts"
 import { slotOf } from "./charts/Frame.ts"
 import { series } from "./charts/chart.stylex.ts"
@@ -71,6 +71,8 @@ export const TimeTrackerProps = Schema.Struct({
 	timeZone: Schema.optional(Schema.String),
 	/** Starts the ids inside it, unique on the page; "time" by default. */
 	id: Schema.optional(Schema.String),
+	/** Now, in milliseconds, for the first render; the clock's after. Without it the server's HTML leaves out Today and the running time. */
+	now: Schema.optional(Schema.Number),
 	locale: Schema.optional(Schema.String),
 })
 export type TimeTrackerProps = typeof TimeTrackerProps.Type
@@ -90,10 +92,12 @@ const TimeTrackerMessage = UiSchema.TaggedEnum({
 	Ticked: { now: Schema.Number },
 	TypedWhat: { text: Schema.String },
 	PickedProject: { project: Schema.NullOr(Schema.String) },
-	ClickedStart: { now: Schema.Number },
-	ClickedStop: { now: Schema.Number },
+	ClickedStart: {},
+	ClickedStop: {},
 	ClickedDiscard: {},
-	ClickedContinue: { id: Schema.String, now: Schema.Number },
+	ClickedContinue: { id: Schema.String },
+	/** the clock, read for a press: an entry starts or stops when it was pressed */
+	TimedPress: { press: Schema.Literals(["start", "stop", "continue"]), id: Schema.String, now: Schema.Number },
 	ClickedRename: { id: Schema.String },
 	TypedRename: { text: Schema.String },
 	FinishedRename: { keep: Schema.Boolean },
@@ -105,12 +109,16 @@ const Rename = Html.ref("TimeTracker.rename", "input")
 const Name = Html.ref("TimeTracker.name", "button")
 const silent = () => Component.noop
 
-const clock = (id: string) =>
-	Subscription.make("time-tracker-clock", id, () =>
-		Stream.tick("1 second").pipe(
+// every second while an entry runs, else every minute so Today stays today
+const clock = (id: string, running: boolean) =>
+	Subscription.make("time-tracker-clock", `${id}:${running}`, () =>
+		Stream.tick(running ? "1 second" : "1 minute").pipe(
 			Stream.mapEffect(() => Clock.currentTimeMillis),
 			Stream.map((now) => TimeTrackerMessage.Ticked({ now })),
 		))
+
+const TimePress = Command.make("TimeTracker/TimePress", { args: { press: Schema.Literals(["start", "stop", "continue"]), id: Schema.String } }, ({ press, id }) =>
+	Effect.map(Clock.currentTimeMillis, (now) => TimeTrackerMessage.TimedPress({ press, id, now })))
 
 const styles = stylex.create({
 	bar: {
@@ -216,7 +224,8 @@ export const TimeTracker = Html.component({
 	name: "TimeTracker",
 	props: TimeTrackerProps,
 	model: Schema.Struct({
-		now: Schema.Number,
+		/** null until the clock is read: the server renders without it */
+		now: Schema.NullOr(Schema.Number),
 		what: Schema.String,
 		project: Schema.NullOr(Schema.String),
 		renaming: Schema.NullOr(Schema.String),
@@ -228,9 +237,9 @@ export const TimeTracker = Html.component({
 }).make({
 	init: ({ props }) => {
 		const running = props.entries.find((e) => e.end === null)
-		return { now: Date.now(), what: running?.description ?? "", project: running?.project ?? null, renaming: null, rename: "" }
+		return { now: props.now ?? null, what: running?.description ?? "", project: running?.project ?? null, renaming: null, rename: "" }
 	},
-	subscriptions: ($) => [$.props.entries.some((e) => e.end === null) && clock($.props.id ?? "time")],
+	subscriptions: ($) => [clock($.props.id ?? "time", $.props.entries.some((e) => e.end === null))],
 	update: {
 		Ticked: ($, { now }) => $.evolve({ now }),
 		TypedWhat: ($, { text }) => {
@@ -244,26 +253,27 @@ export const TimeTracker = Html.component({
 			const next = $.evolve({ project })
 			return running === undefined ? next : next.emit(TimeTrackerEvents.RequestedMove({ id: running.id, project }))
 		},
-		ClickedStart: ($, { now }) =>
-			$.evolve({ now }).emit(TimeTrackerEvents.RequestedStart({ description: $.model.what.trim(), project: $.model.project, start: new Date(now).toISOString() })),
-		ClickedStop: ($, { now }) => {
+		ClickedStart: ($) => $.run(TimePress.make({ press: "start", id: "" })),
+		ClickedStop: ($) => $.run(TimePress.make({ press: "stop", id: "" })),
+		ClickedContinue: ($, { id }) => $.run(TimePress.make({ press: "continue", id })),
+		TimedPress: ($, { press, id, now }) => {
 			const running = $.props.entries.find((e) => e.end === null)
-			return running === undefined
-				? $.model
-				: $.evolve({ now, what: "", project: null }).emit(TimeTrackerEvents.RequestedStop({ id: running.id, end: new Date(now).toISOString() })).run(HtmlCommand.focus(What, silent))
+			if (press === "start")
+				return running !== undefined ? $.model : $.evolve({ now }).emit(TimeTrackerEvents.RequestedStart({ description: $.model.what.trim(), project: $.model.project, start: new Date(now).toISOString() }))
+			if (press === "stop")
+				return running === undefined
+					? $.model
+					: $.evolve({ now, what: "", project: null }).emit(TimeTrackerEvents.RequestedStop({ id: running.id, end: new Date(now).toISOString() })).run(HtmlCommand.focus(What, silent))
+			const entry = $.props.entries.find((e) => e.id === id)
+			if (entry === undefined) return $.model
+			const start = new Date(now).toISOString()
+			const next = $.evolve({ now, what: entry.description, project: entry.project })
+			const stopped = running === undefined ? next : next.emit(TimeTrackerEvents.RequestedStop({ id: running.id, end: start }))
+			return stopped.emit(TimeTrackerEvents.RequestedStart({ description: entry.description, project: entry.project, start }))
 		},
 		ClickedDiscard: ($) => {
 			const running = $.props.entries.find((e) => e.end === null)
 			return running === undefined ? $.model : $.evolve({ what: "", project: null }).emit(TimeTrackerEvents.RequestedDiscard({ id: running.id })).run(HtmlCommand.focus(What, silent))
-		},
-		ClickedContinue: ($, { id, now }) => {
-			const entry = $.props.entries.find((e) => e.id === id)
-			if (entry === undefined) return $.model
-			const start = new Date(now).toISOString()
-			const running = $.props.entries.find((e) => e.end === null)
-			const next = $.evolve({ now, what: entry.description, project: entry.project })
-			const stopped = running === undefined ? next : next.emit(TimeTrackerEvents.RequestedStop({ id: running.id, end: start }))
-			return stopped.emit(TimeTrackerEvents.RequestedStart({ description: entry.description, project: entry.project, start }))
 		},
 		ClickedRename: ($, { id }) => {
 			const entry = $.props.entries.find((e) => e.id === id)
@@ -289,16 +299,17 @@ export const TimeTracker = Html.component({
 			return i === -1 ? undefined : { p: props.projects[i]!, i }
 		}
 		const time = new Intl.DateTimeFormat(localeOf(h, props.locale), { timeZone: timeZoneOf(h, props.timeZone), hour: "numeric", minute: "2-digit" })
-		const today = dayKey(new Date(now).toISOString(), timeZoneOf(h, props.timeZone))
-		const yesterday = dayKey(new Date(now - 86400e3).toISOString(), timeZoneOf(h, props.timeZone))
+		const today = now === null ? null : dayKey(new Date(now).toISOString(), timeZoneOf(h, props.timeZone))
+		const yesterday = now === null ? null : dayKey(new Date(now - 86400e3).toISOString(), timeZoneOf(h, props.timeZone))
 		const dayName = (key: string) =>
 			key === today ? "Today" : key === yesterday ? "Yesterday" : new Intl.DateTimeFormat(localeOf(h, props.locale), { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${key}T12:00:00Z`))
-		const days = dayTotals(props.entries.filter((e) => e.end !== null), now, timeZoneOf(h, props.timeZone))
-		const elapsed = running === undefined ? 0 : entrySeconds(running, now)
+		// finished entries don't need the clock
+		const days = dayTotals(props.entries.filter((e) => e.end !== null), 0, timeZoneOf(h, props.timeZone))
+		const elapsed = running === undefined || now === null ? 0 : entrySeconds(running, now)
 		return h.section.attrs({ "aria-label": t(h, "timeTracker.timeTracker"), ...sx(styles.wrap) }).children(
 			h.form
 				.attrs({ "aria-label": running === undefined ? t(h, "timeTracker.startATimer") : t(h, "timeTracker.runningTimer"), ...(running === undefined ? {} : { "data-running": "" }), ...sx(styles.bar) })
-				.on("submit", () => (running === undefined ? TimeTrackerMessage.ClickedStart({ now: Date.now() }) : undefined), { preventDefault: true })
+				.on("submit", () => (running === undefined ? TimeTrackerMessage.ClickedStart() : undefined), { preventDefault: true })
 				.children(
 					Input(h, { style: styles.what })
 						.ref(What)
@@ -316,7 +327,7 @@ export const TimeTracker = Html.component({
 					h.span.attrs({ role: "timer", "aria-label": running === undefined ? t(h, "timeTracker.notRunning") : t(h, "timeTracker.runningForSpokenduration", { spokenDuration: spokenDuration(h, elapsed) }), ...sx(styles.elapsed, running === undefined && styles.idleTime) }).children(formatDuration(elapsed)),
 					running === undefined
 						? h.button.key("start").attrs({ type: "submit", ...sx(styles.button) }).children(icon(h, "M5 3l8 5-8 5z", true), t(h, "timeTracker.start"))
-						: h.button.key("stop").attrs({ type: "button", ...sx(styles.button, styles.stop) }).on("click", () => TimeTrackerMessage.ClickedStop({ now: Date.now() })).children(icon(h, "M4 4h8v8H4z", true), t(h, "timeTracker.stop")),
+						: h.button.key("stop").attrs({ type: "button", ...sx(styles.button, styles.stop) }).on("click", TimeTrackerMessage.ClickedStop()).children(icon(h, "M4 4h8v8H4z", true), t(h, "timeTracker.stop")),
 					running === undefined ? null : h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.discardThisTimer"), title: t(h, "timeTracker.discard"), ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDiscard()).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),
 				),
 			days.length === 0
@@ -330,7 +341,7 @@ export const TimeTracker = Html.component({
 						h.ul.attrs(sx(styles.list)).children(
 							d.entries.map((e) => {
 								const proj = projectOf(e.project)
-								const secs = entrySeconds(e, now)
+								const secs = entrySeconds(e, 0)
 								const label = e.description === "" ? "(no description)" : e.description
 								return h.li.key(e.id).attrs(sx(styles.entry)).children(
 									h.div.attrs(sx(styles.desc)).children(
@@ -352,7 +363,7 @@ export const TimeTracker = Html.component({
 									h.span.attrs(sx(styles.range)).children(`${time.format(new Date(e.start))}–${time.format(new Date(e.end!))}`),
 									h.span.attrs({ "aria-label": spokenDuration(h, secs), ...sx(styles.dur) }).children(formatDuration(secs)),
 									h.div.attrs(sx(styles.actions)).children(
-										h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.continueLabel", { label }), title: t(h, "timeTracker.continue"), ...sx(styles.icon) }).on("click", () => TimeTrackerMessage.ClickedContinue({ id: e.id, now: Date.now() })).children(icon(h, "M5 3l8 5-8 5z", true)),
+										h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.continueLabel", { label }), title: t(h, "timeTracker.continue"), ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedContinue({ id: e.id })).children(icon(h, "M5 3l8 5-8 5z", true)),
 										h.button.attrs({ type: "button", "aria-label": t(h, "timeTracker.deleteLabel", { label }), title: t(h, "timeTracker.delete"), ...sx(styles.icon) }).on("click", TimeTrackerMessage.ClickedDelete({ id: e.id })).children(icon(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5")),
 									),
 								)

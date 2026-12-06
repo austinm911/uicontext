@@ -1,4 +1,4 @@
-import { Command, Component, Mount } from "effect/ui"
+import { Mount } from "effect/ui"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { varName } from "../../../Sx.ts"
 import { zoomVars } from "./shop.stylex.ts"
@@ -71,14 +71,22 @@ export const ScrollToTop = Mount.makeStream("Store.ScrollToTop", { args: { page:
 		Stream.drain,
 	))
 
-/** Brings the element with this id into view and focuses it, or its first control. */
-export const FocusById = Command.make("store/FocusById", { args: { id: Schema.String } }, ({ id }) =>
-	Effect.sync(() => {
-		if (typeof document === "undefined") return
-		const element = document.getElementById(id)
-		const target = element?.matches("button, input, select, textarea, a[href], [tabindex]") === true
-			? element
-			: element?.querySelector<HTMLElement>("input:checked, input:not([type=hidden]), button, select, textarea")
-		element?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
-		target?.focus({ preventScroll: true })
-	}).pipe(Effect.as(Component.noop)))
+/** Where a page last asked focus to go: the id of an element inside it, and a count of asks. */
+export const FocusAsk = Schema.Struct({ asked: Schema.Number, id: Schema.String })
+export const noFocusAsk: typeof FocusAsk.Type = { asked: 0, id: "" }
+/** The next ask, for `$.evolve({ focus: askFocus(id) })`. */
+export const askFocus = (id: string) => (ask: typeof FocusAsk.Type): typeof FocusAsk.Type => ({ asked: ask.asked + 1, id })
+
+/** On each ask, brings the element with its id into view and focuses it, or its first control. */
+export const FocusById = Mount.makeStream("store/FocusById", { args: { ask: FocusAsk } }, (node: HTMLElement, _args, changes) =>
+	Stream.drop(changes, 1).pipe(
+		Stream.tap(({ ask }) => Effect.sync(() => {
+			const element = node.querySelector<HTMLElement>(`#${CSS.escape(ask.id)}`)
+			const target = element?.matches("button, input, select, textarea, a[href], [tabindex]") === true
+				? element
+				: element?.querySelector<HTMLElement>("input:checked, input:not([type=hidden]), button, select, textarea")
+			element?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+			target?.focus({ preventScroll: true })
+		})),
+		Stream.drain,
+	))
